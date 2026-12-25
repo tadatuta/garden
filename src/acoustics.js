@@ -441,19 +441,26 @@ export function orchestra(w, context, output, buffer) {
         source.next = now + (source.delay ?? 0.238 + 1.31 * random(source.id, 91))
         continue
       }
-      near.push({ source, d: d / source.range })
+      // A glance can lead to a short, wordless exchange. Wait for the
+      // gesture to start before drawing a breath. Never let a distant
+      // partner suppress an isolated visitor's idle sounds.
+      const a = source.actor
+      const paired = source.crowd && a?.body && (a.greeting || a.peer)
+      const answering = paired && a.answer > 0.22
+      if (paired && !answering && now - source.next < 3.1) continue
+      near.push({ source, d: (d / source.range) * (answering ? 0.56 : 1), answering })
     }
     near.sort((a, b) => a.d - b.d)
-    for (const { source } of near) {
+    for (const { source, answering } of near) {
       if (playing.size >= 10) break
       if (!source.stage && now < (source.crowd ? crowdAt : birdAt)) continue
       const i = source.take++
-      const key = source.second && i % 3 === 1 ? source.second : source.name
+      const key = !answering && source.second && i % 3 === 1 ? source.second : source.name
       const rate = source.pitch * (0.964 + 0.068 * random(source.id, i))
       if (source.slot != null) source.actor.b.vocal ??= {}
       play(source, camera, now, key, rate)
       if (!source.stage) {
-        if (source.crowd) crowdAt = now + 2.94 + random(source.id, i) * 1.97
+        if (source.crowd) crowdAt = now + (answering ? 1.81 : 2.94 + random(source.id, i) * 1.97)
         else birdAt = now + 1.53
       }
       source.next = now + source.rest * (0.932 + 0.31 * random(source.id + 142, i))

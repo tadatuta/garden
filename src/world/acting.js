@@ -299,6 +299,7 @@ export function act(a, t, eye) {
     look.yaw - face.angles[1] - turn,
     tilt
   )
+  a.answer = look.talk
   const voice = look.talk * (0.18 + 0.66 * Math.sin(t * 8.37 + phase) ** 2)
   expression(
     b,

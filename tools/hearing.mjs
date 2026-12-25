@@ -62,6 +62,23 @@ try {
       }
       bell.position.set(-2, 0, 0)
       bell.updateMatrixWorld()
+      // A beak-synchronised call must fire just once, even if the
+      // animation reports contact in successive frames or while muted.
+      const visitor = new T.Group()
+      visitor.userData.foley = { profile: ['warble', 7, 0.11, 5, 1.27], event: true }
+      visitor.position.set(46, 2.3, 26)
+      const listener = new T.Group()
+      listener.position.set(49, 2.3, 26)
+      w.scene.add(visitor, listener)
+      w.scene.updateMatrixWorld()
+      w.cast.push({
+        id: 1,
+        o: listener,
+        b: [new T.Matrix4()],
+        peer: {},
+        answer: 1,
+        body: { face: { origin: [0, 0, 0], slot: 0 } },
+      })
       const ctx = new Playback(2, rate * 18, rate)
       const play = orchestra(w, ctx, ctx.destination, buffer)
       const events = []
@@ -83,6 +100,7 @@ try {
           bell.position.set(55, 2.2, 23)
           bell.updateMatrixWorld()
         }
+        if ([10, 119, 120, 320].includes(i)) w.cue('detail', visitor)
         if (i === 147) w.cue('drum', bell)
         if (i === 178) w.cue('herald', bell)
         if (i === 225) w.cue('horn', w.resonators.horn)
@@ -116,6 +134,8 @@ try {
   assert(distance.every((x) => x < 0.0001))
   assert(music.every((x) => x > 0.001))
   assert(Object.values(response).every((x) => x > 0.6 && x <= 1))
+  assert.equal(events.filter((k) => k === 'warble').length, 1)
+  assert(events.includes('laugh'))
   assert(peak.every((x) => x < 1))
   for (const key of ['harp', 'wheel', 'lute', 'reed', 'groan', 'drum']) assert(events.includes(key), key)
 } finally {

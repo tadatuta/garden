@@ -48,7 +48,9 @@ try {
       await page.keyboard.press('Tab')
       const area = angle ? '#close' : '#scenes'
       const selector =
-        area + ' a[href*="start=' + key + '"]' + (angle ? '[href*="view=' + angle + '"]' : '')
+        key === 'world'
+          ? 'header .enter'
+          : area + ' a[href*="start=' + key + '"]' + (angle ? '[href*="view=' + angle + '"]' : '')
       await page
         .frameLocator('iframe')
         .locator(selector)

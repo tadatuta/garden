@@ -36,6 +36,10 @@ export function shore(w) {
   const shade = new T.DataTexture(pixels, 256, 128, T.RedFormat)
   shade.minFilter = shade.magFilter = T.LinearFilter
   w.uniforms.riderShadow.value = shade
+  const feet = new Uint8Array(304 * 224)
+  const walkers = new T.DataTexture(feet, 304, 224, T.RedFormat)
+  walkers.magFilter = walkers.minFilter = T.LinearFilter
+  w.uniforms.footShadow.value = walkers
   let last = -1
   w.animate.push((t) => {
     if (t - last < 0.04) return
@@ -56,11 +60,28 @@ export function shore(w) {
           if (area < 3.5) pixels[k] = Math.max(pixels[k], Math.floor(240 * Math.exp(-area)))
         }
     }
+    feet.fill(0)
+    for (const { o, beast } of w.walkers) {
+      const x = (o.position.x + 76) * 2 - 0.5,
+        z = (o.position.z + 56) * 2 - 0.5
+      const size = (beast ? 2.54 : 0.937) * o.scale.y
+      const c = Math.cos(o.rotation.y),
+        s = Math.sin(o.rotation.y)
+      for (let j = Math.floor(z) - 6; j <= z + 6; j++)
+        for (let i = Math.floor(x) - 6; i <= x + 6; i++) {
+          const a = (i - x) * c - (j - z) * s,
+            b = (i - x) * s + (j - z) * c
+          const area = (a * a + b * b * (beast ? 2.72 : 1.14)) / (size * size)
+          if (area < 4) feet[304 * j + i] = Math.max(feet[304 * j + i], Math.floor(239 * Math.exp(-area)))
+        }
+    }
+    walkers.needsUpdate = true
     shade.needsUpdate = true
   })
   const dispose = w.dispose
   w.dispose = () => {
     ground.dispose()
+    walkers.dispose()
     shade.dispose()
     dispose()
   }

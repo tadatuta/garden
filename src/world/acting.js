@@ -107,6 +107,10 @@ function plant(b, i, p, mid, q, parent, target) {
   const projection = (a * a - c * c + d * d) / (2 * d)
   const depth = Math.sqrt(Math.max(0.00004, a * a - projection * projection))
   pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
+  if (i === 19 || i === 22) {
+    pole.set(0, 0, 1)
+    pole.addScaledVector(axis, -axis.z).normalize()
+  }
   joint.copy(v1).addScaledVector(axis, projection).addScaledVector(pole, depth)
   const end = plantedEnd.copy(v2)
   const begin = plantedStart.copy(v1)
@@ -171,6 +175,8 @@ function sight(a, t, eye) {
     const k = u - (first ? 0 : 0.57)
     eyes(a.peer, focus).applyMatrix4(inverse)
     weight =
+      (1 - (a.stride?.weight ?? 0)) *
+      (1 - (a.peer.stride?.weight ?? 0)) *
       pulse(k, 0.12, 0.81, 4.64, 5.41) *
       (1 - T.MathUtils.smoothstep(focus.distanceTo(v1.fromArray(face.origin)), 2.95, 4.41))
     talk = pulse(u - (first ? 0 : 2.31), 0.463, 0.856, 1.802, 2.48) * weight
@@ -299,7 +305,7 @@ export function act(a, t, eye) {
   }
   for (const { hip, knee, ankle, thigh, d } of legs) {
     const foot = stride?.feet[d < 0 ? 0 : 1]
-    if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, 0, foot.y, foot.z)
+    if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, foot.x, foot.y, foot.z)
     else b[thigh + 2].identity()
     if (ride || kneel || sit || swim) {
       b[thigh].copy(b[1])
@@ -320,11 +326,7 @@ export function act(a, t, eye) {
       out = d * (0.112 + effort * 0.189 + gesture * 0.096),
       bend = -0.113 - 0.946 * lead,
       turnHand = d * 0.355 * gesture
-    if (stride) {
-      raise = d * stride.swing
-      out = 0.087 * d
-      bend = -0.222 - 0.098 * gesture
-    } else if (grip) {
+    if (grip) {
       raise = 0
       out = 0
       bend = 0
@@ -354,6 +356,15 @@ export function act(a, t, eye) {
       out = d * (0.594 * gesture + 0.265 * phrase - 0.11)
       raise = 0.449 * rest - 0.362 * lead
       bend = -0.576 * lead
+    }
+    if (stride) {
+      const f = stride.weight
+      // Fold open arms before walking. Gradually blend them into the
+      // counter-swing of the opposite foot, including at the last step.
+      const open = pose === 'open'
+      raise = raise * (1 - f) + d * stride.swing + (open ? 0.721 * f : 0)
+      out = out * (1 - f) + d * (open ? -0.722 : 0.087) * f
+      bend = bend * (1 - f) - (0.222 + 0.098 * gesture) * f
     }
     if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()

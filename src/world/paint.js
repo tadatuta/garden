@@ -42,6 +42,7 @@ export function light(w, panels) {
     bankTexture: { value: null },
     bankCoord: { value: new T.Vector4() },
     riderShadow: { value: null },
+    footShadow: { value: null },
     oil: { value: panels?.[4] },
     plumage: { value: null },
   })
@@ -108,7 +109,7 @@ export function light(w, panels) {
         atmosphere +
         `
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;uniform vec3 sun;
-    uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow;
+    uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     uniform vec4 bankCoord;
     void main(){
      float night=hell(wp.x),morning=day(wp.x);
@@ -179,7 +180,8 @@ export function light(w, panels) {
        float stain=cloud(wp.xz*.21);
        vec2 bank=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).rg;
        float moving=texture2D(riderShadow,(wp.xz+vec2(24.1,29.6))/vec2(51.2,25.6)).x;
-       c*=1.-.438*max(moving,bank.g);
+       float stepShade=texture2D(footShadow,(wp.xz+vec2(76.,56.))/vec2(152.,112.)).x;
+       c*=1.-.438*max(max(moving,stepShade),bank.g);
        float flecks=texture2D(oil,wp.xz*vec2(.41,.871)+relief.rg*.073).b-.5;
        float field=cloud(wp.xz*vec2(.064,.12));
        c*=.599+.454*stain+.177*field+.094*mark.r+.26*flecks;

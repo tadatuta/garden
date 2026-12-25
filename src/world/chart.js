@@ -102,3 +102,29 @@ for (const [start, variants] of Object.entries(closeUps)) {
     close.append(link)
   }
 }
+
+import { movement, remember } from './mode.js'
+const explanation = {
+  near: 'Люди и звери меняют позы и отходят на несколько шагов.',
+  posed: 'Жесты, мимика и взгляды в исходной композиции. Кавалькада продолжает путь.',
+  roam: 'Часть обитателей навещает соседние группы и возвращается обратно.',
+}
+const choices = document.querySelector('#motion')
+function select(mode, save) {
+  choices.querySelector('[value="' + mode + '"]').checked = true
+  document.querySelector('#pace-note').textContent = explanation[mode]
+  if (save) remember(mode)
+  // Keep explicit choices in the link, including on browsers without storage.
+  for (const a of document.querySelectorAll('#painting a,#scenes a,#close a,header .enter')) {
+    const params = new URL(a.href).searchParams
+    if (save || mode !== 'near' || location.search.includes('motion=')) params.set('motion', mode)
+    a.href = './?' + params
+  }
+  if (save) {
+    const page = new URL(location.href)
+    page.searchParams.set('motion', mode)
+    history.replaceState(null, '', page)
+  }
+}
+select(movement(), false)
+choices.addEventListener('change', (e) => select(e.target.value, true))

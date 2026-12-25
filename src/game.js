@@ -1,3 +1,4 @@
+import { movement } from './world/mode.js'
 import { entrance } from './world/map.js'
 import * as T from 'three'
 import { paints, randomSeed, clamp, mix } from './paint.js'
@@ -113,7 +114,7 @@ export async function game(canvas, zone, input, study = false) {
     zone = next
     if (!cache.has(zone)) {
       const area = panoramic
-        ? region[0].triptych(renderer, cpu, region[1], indices)
+        ? region[0].triptych(renderer, cpu, region[1], indices, movement())
         : createScene(renderer, zone, cpu)
       area.step = input.sound.step
       cache.set(zone, area)

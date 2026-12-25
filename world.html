@@ -23,6 +23,17 @@
             <path d="M1 8h19m-7-7 7 7-7 7" stroke="currentColor" stroke-width="1.2" fill="none" /></svg
         ></a>
       </header>
+      <fieldset id="motion" aria-describedby="pace-note">
+        <legend>Движение в мире</legend>
+        <div class="choices">
+          <label
+            ><input type="radio" name="motion" value="near" checked /><span>В своей группе</span></label
+          >
+          <label><input type="radio" name="motion" value="posed" /><span>На своих местах</span></label>
+          <label><input type="radio" name="motion" value="roam" /><span>Между сценами</span></label>
+        </div>
+        <p id="pace-note" aria-live="polite"></p>
+      </fieldset>
       <div class="wrap">
         <nav id="painting" aria-label="Входы на картине">
           <img

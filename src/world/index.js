@@ -1,3 +1,4 @@
+import { routes, travel } from './walk.js'
 import { conversations } from './acting.js'
 import { perform } from './rig.js'
 import { meadow } from './grove.js'
@@ -20,7 +21,7 @@ import { light } from './paint.js'
 import { height, bounds, X, Z } from './map.js'
 import { cove } from '../cove/index.js'
 import { transplant } from './art.js'
-export function triptych(renderer, cpu, panels, cache) {
+export function triptych(renderer, cpu, panels, cache, mode = 'near') {
   detail(cpu)
   const blocks = [],
     scene = new T.Scene()
@@ -51,13 +52,17 @@ export function triptych(renderer, cpu, panels, cache) {
   w.cove = local.rookery
   w.scene.updateMatrixWorld()
   conversations(w)
+  routes(w, mode)
   distanceDetail(w, cache)
   shore(w)
   for (const group of w.mounts) group.visible = false
+  for (const a of w.walkers) a.o.visible = false
   w.bake(renderer)
+  for (const a of w.walkers) a.o.visible = true
   for (const group of w.mounts) group.visible = true
   meadow(w)
   w.perform = (t, eye) => {
+    travel(w, t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
   }

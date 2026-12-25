@@ -53,6 +53,18 @@ try {
     })
     console.log(width, 'ok', targets.length)
   }
+  assert.equal(await page.locator('#motion input:checked').inputValue(), 'near')
+  const address = page.url()
+  for (const mode of ['roam', 'posed', 'near']) {
+    await page.locator('#motion input[value="' + mode + '"]').check()
+    await page.goto(address)
+    assert.equal(await page.locator('#motion input:checked').inputValue(), mode)
+    const found = await page
+      .locator('header .enter,#painting a,#scenes a,#close a')
+      .evaluateAll((links) => links.map((l) => new URL(l.href).searchParams.get('motion') || 'near'))
+    assert.equal(found.length, 53)
+    assert.ok(found.every((m) => m === mode))
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

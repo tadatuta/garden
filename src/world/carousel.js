@@ -42,13 +42,13 @@ export function carp(m, c = blue) {
 // Mark the fore and hind legs for alternating flexion in the vertex shader.
 // Reserve negative wind values for the diagonal pairs of a walking animal.
 function markFeet(m, phase) {
-  for (const g of m.shapes) {
+  for (const g of m.feet) {
     const { position: p, wind } = g.attributes
     for (let j = 0; j < p.count; j++) {
       const x = p.getX(j),
         y = p.getY(j),
         z = p.getZ(j)
-      if (y < 0.81 && Math.abs(x) < 1.19) wind.setX(j, -1 - phase - (x * z < 0 ? Math.PI : 0))
+      if (y < 1.18) wind.setX(j, -1 - phase - (x * z < 0 ? Math.PI : 0))
     }
   }
 }
@@ -81,13 +81,26 @@ function race(w, lane, total) {
       'stag',
     ][i % 11]
     const tint = kind === 'unicorn' ? ivory : coats[i % 8]
-    const phase = r(0, TAU)
-    const m = new Model(w, 913, 450, 'Кавалькада · ' + kind)
-    animal(m, kind, tint)
-    markFeet(m, phase)
+    // Equal coats share all three meshes and one of several gait phases.
+    const key = kind + tint
+    const stable = (w.stable ??= new Map())
+    const seed = r(0, TAU)
+    let mount, phase
+    if (stable.has(key)) {
+      const copy = stable.get(key)
+      mount = copy.mesh.clone()
+      phase = copy.phase
+    } else {
+      phase = seed
+      const m = new Model(w, 913, 450, 'Кавалькада · ' + kind)
+      animal(m, kind, tint)
+      markFeet(m, phase)
+      mount = m.place()
+      mount.material = w.coat
+      stable.set(key, { mesh: mount, phase })
+    }
     const s = r(0.73, 0.88),
       seat = kind === 'boar' ? 1.45 : 1.77
-    const mount = m.place()
     mount.position.set(0, 0, 0)
     group.add(mount)
     const rider = person(w, 913, 450, 1.31, 1.571, 'ride', i % 6 === 3 ? 3 : i % 3, 0, (i % 4) * 0.129)

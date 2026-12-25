@@ -89,8 +89,11 @@ export function light(w, panels) {
          p.xyz+=mat3(modelMatrix)*vec3(0.,.005,.006)*smoothstep(.56,1.45,position.y)*breath;
        #endif
        if(wind<-.999){
-         float a=time*3.8-wind, k=1.-smoothstep(.044,.81,position.y);
-         p.xyz+=mat3(modelMatrix)*vec3(.29*k*sin(a),k*.19*max(0.,cos(a)),0.);
+         float a=time*3.8-wind-1., k=1.-smoothstep(.07,1.15,position.y);
+         float up=pow(max(0.,cos(a)),1.6);
+         float joint=sin(k*3.14159)*up;
+         float front=sign(position.x);
+         p.xyz+=mat3(modelMatrix)*vec3(.413*k*sin(a)+front*.124*joint,k*.264*up,.021*sign(position.z)*joint);
        }else
        p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
@@ -151,6 +154,10 @@ export function light(w, panels) {
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
+     #ifdef COAT
+       tooth=.19*mark.b+.077*mark.g+.052*streak+relief.z*.149;
+       light+=vec3(.115,.081,.046)*(1.-lit)*skyLight;
+     #endif
      #ifdef FIGURE
        tooth=mark.b*.13+streak*.057+relief.z*.129;
        light+=vec3(.132,.089,.044)*(1.-lit)*(.71+.29*skyLight);
@@ -190,6 +197,8 @@ export function light(w, panels) {
     return mat
   }
   w.paints = [0, 1, 2].map(pigment)
+  w.coat = pigment(1)
+  w.coat.defines = { COAT: 1 }
   w.flesh = pigment(1)
   w.flesh.defines = { FIGURE: 1 }
   w.paint = w.paints[1]

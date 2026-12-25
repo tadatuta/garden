@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
-import { views } from '../src/world/map.js'
+import { views, closeUps } from '../src/world/map.js'
 
 await mkdir('research', { recursive: true })
 const browser = await chromium.launch({
@@ -13,9 +13,10 @@ try {
   const samples = []
   const names = process.argv.length > 3 ? process.argv.slice(3) : ['world', 'creation', 'circle', 'fire']
   for (const name of names) {
-    assert.ok(views[name])
+    const [start, view] = name.split('-')
+    assert.ok(views[start] && (!view || closeUps[start]?.[view]))
     const url = new URL(process.argv[2] || 'http://localhost:3000/')
-    url.search = new URLSearchParams({ start: name })
+    url.search = new URLSearchParams(view ? { start, view } : { start })
     const page = await browser.newPage({ viewport: { width: 1024, height: 666 } })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))

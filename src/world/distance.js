@@ -25,7 +25,7 @@ export function distanceDetail(w) {
     scale.setFromMatrixScale(object.matrixWorld)
     const s = Math.max(scale.x, scale.y, scale.z, 0.001)
     if (!g.boundingSphere) g.computeBoundingSphere()
-    const smallSubject = object.name.startsWith('Фигура')
+    const smallSubject = object.material === w.flesh || object.material === w.coat
     let levels = sources.get(g)
     if (!levels) {
       const { array: indices } = g.index

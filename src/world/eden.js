@@ -1,10 +1,125 @@
+import * as T from 'three'
+import { rings, sweep } from './sculpt.js'
 import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
 import { X, Z, base } from './map.js'
 import { animal, bird, placeAnimal, flock, eye } from './fauna.js'
-import { TAU } from '../paint.js'
+import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
 import { height, blade } from '../land.js'
 import { radial } from '../forms.js'
+function pinna(m, j) {
+  const edge = [
+    [1.94, 3.42],
+    [1.74, 3.711],
+    [1.33, 3.883],
+    [0.84, 3.804],
+    [0.56, 3.614],
+    [0.416, 3.344],
+    [0.419, 3.037],
+    [0.546, 2.768],
+    [0.602, 2.437],
+    [0.781, 2.298],
+    [0.969, 2.14],
+    [1.144, 1.969],
+    [1.448, 1.937],
+    [1.574, 2.168],
+    [1.655, 2.404],
+    [1.765, 2.672],
+    [1.801, 3.003],
+  ]
+  const line = new T.CatmullRomCurve3(
+    edge.map(([x, y]) => new T.Vector3(x, y, 0)),
+    true
+  )
+  const ear = (t, r, thick = 0) => {
+    const e = line.getPoint(t)
+    const y = 2.885 + (e.y - 2.885) * r,
+      x = 1.684 + (e.x - 1.684) * r
+    return [
+      x,
+      y,
+      j *
+        (1.038 +
+          0.22 * (1.63 - x) +
+          Math.sin(t * 52 + r * 2.67) * 0.045 * r -
+          0.11 * Math.cos(r * 6.3) +
+          thick),
+    ]
+  }
+  rings(
+    m,
+    19,
+    73,
+    (i, t) => ear(t / TAU, i <= 9 ? i / 9 : (18 - i) / 9, i <= 9 ? 0.047 : -0.016),
+    (x, y, z) =>
+      color(0x76735e).lerp(color(0xb5a387), clamp((y - 2.61) * 0.86 + 0.124 * Math.cos(23 * y + x * 5.5)))
+  )
+  const points = Array.from({ length: 49 }, (_, i) => ear(i / 48, 1, 0.036))
+  m.curl(
+    points,
+    points.map(() => 0.039),
+    0x998164,
+    88,
+    7
+  )
+  for (let i = 2; i < 13; i++) {
+    const path = [0.13, 0.41, 0.678, 0.875].map((r) => ear(i / 17, r, 0.048))
+    m.curl(path, [0.014, 0.027, 0.021, 0.002], 0x908266, 13, 6)
+  }
+  const lid = [
+    [1.915, 3.162, 0.931 * j],
+    [2.096, 3.243, 0.939 * j],
+    [2.246, 3.217, 0.877 * j],
+    [2.351, 3.098, 0.776 * j],
+  ]
+  m.curl(lid, [0.016, 0.079, 0.068, 0.012], 0xa79b7c, 22, 8)
+  m.oval([2.16, 3.118, 0.897 * j], [0.139, 0.082, 0.059], 0x473326, [0, 0.53 * j, 0.04], 18)
+  eye(m, 2.193, 3.119, 0.92 * j, 0.072)
+  for (let i = 0; i < 3; i++)
+    m.curl(
+      [
+        [1.899, 3.104 - i * 0.071, 0.979 * j],
+        [2.034, 3.032 - i * 0.071, 0.979 * j],
+        [2.19, 3.019 - i * 0.049, 0.917 * j],
+        [2.371, 3.062 - i * 0.06, 0.762 * j],
+      ],
+      [0.009, 0.021, 0.024, 0.003],
+      0x746950,
+      18,
+      6
+    )
+}
+function trunk(m) {
+  const spline = new T.CatmullRomCurve3(
+    [
+      [2.16, 3.28, 0],
+      [2.56, 2.976, 0],
+      [2.71, 2.46, 0],
+      [2.786, 1.767, 0.03],
+      [2.89, 1.18, 0.082],
+      [3.233, 0.751, 0.09],
+      [3.557, 0.71, 0.042],
+      [3.816, 1.008, 0.011],
+      [3.747, 1.253, 0.042],
+    ].map((p) => new T.Vector3(...p))
+  )
+  const rows = spline.getSpacedPoints(119).map((p, i) => {
+    const t = i / 119,
+      w = 0.114 + 0.473 * (1 - t) ** 1.81 + 0.012 * Math.cos(i * 2.37)
+    return [...p.toArray(), w, w * 0.968]
+  })
+  sweep(
+    m,
+    rows,
+    (x, y, z, i) => color(0x908f70).multiplyScalar(0.889 + 0.135 * Math.cos(Math.floor(i / 21) * 2.37)),
+    21,
+    [0, 0, 1]
+  )
+  m.oval([3.747, 1.253, 0.042], [0.106, 0.028, 0.119], 0x514334, [0, 0, 0.263], 19)
+  for (const d of [-1, 1])
+    m.oval([3.744, 1.274, 0.043 + 0.047 * d], [0.046, 0.017, 0.038], ink, [0, 0, 0.252], 13)
+}
+
 function elephant(w) {
   const m = new Model(w, 148, 333, 'Слон в роще')
   const stone = 0x999879
@@ -12,7 +127,7 @@ function elephant(w) {
   m.wash(g, [128, 292, 42, 31], 0.76)
   m.oval([1.69, 2.92, 0], [1.01, 1.16, 1.05], stone, [], 25)
   for (const j of [-1, 1]) {
-    m.oval([1.13, 2.85, j * 0.884], [0.799, 1.03, 0.212], 0x85866f, [0, -0.31 * j, 0.49], 20)
+    pinna(m, j)
     m.curl(
       [
         [2.2, 2.58, j * 0.46],
@@ -23,7 +138,7 @@ function elephant(w) {
       [0.12, 0.103, 0.067, 0.009],
       ivory
     )
-    eye(m, 2.19, 3.11, 0.846 * j, 0.091)
+
     for (const k of [-1, 1]) {
       const x = k * 1.27 + 0.13 * j
       m.curl(
@@ -38,6 +153,16 @@ function elephant(w) {
         15,
         11
       )
+      for (let toe = -2; toe <= 2; toe++) {
+        const a = toe * 0.512 + 0.318 * j
+        m.oval(
+          [x + 0.439 * Math.cos(a), 0.075, j * 0.729 + 0.369 * Math.sin(a)],
+          [0.071, 0.116, 0.106],
+          0xafa48b,
+          [0, -a, 0.319],
+          14
+        )
+      }
       m.oval([x, 0.109, j * 0.729], [0.496, 0.147, 0.429], 0x736a56)
     }
   }
@@ -50,22 +175,7 @@ function elephant(w) {
     [0.072, 0.053, 0.031],
     stone
   )
-  m.curl(
-    [
-      [2.26, 3.18, 0],
-      [2.69, 2.41, 0],
-      [2.84, 1.39, 0.07],
-      [3.38, 0.66, 0.12],
-      [3.84, 0.97, 0],
-      [3.77, 1.22, 0.04],
-    ],
-    [0.521, 0.361, 0.253, 0.181, 0.138, 0.102],
-    stone,
-    28,
-    14
-  )
-  for (let j = 0; j < 13; j++)
-    m.ring([2.68 + j * 0.017, 2.4 - 0.084 * j, 0.03], 0.353 - j * 0.008, 0.013, 0x66644d, undefined, 16)
+  trunk(m)
   const o = m.place(1.27, 0.17, 1.78)
   w.animate.push((t) => (o.scale.y = 1.27 + 0.009 * Math.sin(t * 1.03)))
 }

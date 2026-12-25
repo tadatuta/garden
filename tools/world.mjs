@@ -1,5 +1,5 @@
 import { triptych } from '../src/world/index.js'
-import { views } from '../src/world/map.js'
+import { views, closeUps, entrance } from '../src/world/map.js'
 import { ready, walker } from '../src/walker.js'
 import * as T from 'three'
 import assert from 'node:assert/strict'
@@ -40,7 +40,15 @@ for (const t of [0, 1.8, 37.6, 320]) {
 }
 assert.ok(w.blocks.every((row) => row.every(Number.isFinite)))
 assert.equal(w.banks.glass.children.filter((o) => o.name === 'Хрустальная сфера').length, 1)
-for (const [name, start] of Object.entries(views)) {
+const routes = { ...views }
+for (const [name, variants] of Object.entries(closeUps)) {
+  assert.equal(entrance(name, 'unknown'), views[name])
+  for (const [angle, point] of Object.entries(variants)) {
+    assert.equal(entrance(name, angle), point)
+    routes[name + '-' + angle] = point
+  }
+}
+for (const [name, start] of Object.entries(routes)) {
   const cam = new T.PerspectiveCamera()
   const motor = walker(w, cam, start)
   motor.tick(0.25)
@@ -65,7 +73,8 @@ for (const [name, start] of Object.entries(views)) {
     run('KeyD', 2440)
     assert.ok(eye.x > 60, 'east bank')
   } else {
-    run('KeyW', 65)
+    if (name.includes('-')) run('KeyS', 65)
+    else run('KeyW', 65)
     assert.ok(eye.distanceTo(origin) > 0.55, name + ' blocked')
   }
   console.log(
@@ -78,4 +87,4 @@ for (const [name, start] of Object.entries(views)) {
   motor.dispose()
 }
 w.dispose()
-console.log(Object.keys(views).length, 'entrances and both crossings ok')
+console.log(Object.keys(routes).length, 'entrances and both crossings ok')

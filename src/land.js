@@ -14,8 +14,8 @@ function trail(x, z) {
 }
 export function height(x, z, zone = 1) {
   const base = originalHeight(x, z)
-  if (zone !== 1 || z >= -21.9 || Math.abs(x) > 18) return base
-  const valley = clamp((18 - Math.abs(x)) / 8) * clamp((-z - 21.9) / 2.69)
+  if (zone !== 1 || z >= -21.9 || Math.abs(x) > 23) return base
+  const valley = clamp((23 - Math.abs(x)) / 8) * clamp((-z - 21.9) / 2.69)
   const h =
     z > -30
       ? 1.24 - 1.72 * clamp((-z - 26.6) / 3.4)
@@ -51,7 +51,7 @@ function ground(world) {
       .lerp(path, edge * 0.84)
       .lerp(
         color(0xcac044),
-        world.zone === 1 ? clamp((-z - 33) * 0.21) * clamp((18 - Math.abs(x)) * 0.125) : 0
+        world.zone === 1 ? clamp((-z - 33) * 0.21) * clamp((23 - Math.abs(x)) * 0.125) : 0
       )
       .multiplyScalar(1 + 0.116 * fb(x * 1.75, z * 1.75))
       .toArray(colors, i * 3)

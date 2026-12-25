@@ -1,3 +1,4 @@
+import { figures } from './figures.js'
 import * as T from 'three'
 import { varnish } from './studio.js'
 import { birds } from './birds.js'
@@ -10,4 +11,5 @@ export function cove(world) {
   world.scene.add(world.rookery)
   hedge(world)
   birds(world)
+  figures(world)
 }

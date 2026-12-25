@@ -62,9 +62,9 @@ export function varnish(world) {
         vec3 original=texture2D(scan,paintUV).rgb;
         vec2 p=vec2(wp.x+wp.z*.67,wp.y-wp.z*.68);
         vec3 patina=texture2D(grain,p*.67).rgb-.5;
-        vec2 fissure=vec2(.543,.588)+.016*sin(19.*p);
+        vec2 fissure=vec2(.568,.43)+vec2(.019,.039)*(abs(fract(p*.93)*2.-1.)-.5);
         vec3 crack=texture2D(scan,fissure).rgb;
-        float detail=clamp(dot(crack,vec3(.353,.46,.106))+.56,.89,1.10);
+        float detail=clamp(dot(crack,vec3(.353,.46,.106))+.44,.95,1.05);
         vec3 c=mix(pigment.rgb*detail,original,pigment.a);
         vec3 light=normalize(vec3(.54,.73,.52));
         float diffuse=dot(n,light);
@@ -72,10 +72,10 @@ export function varnish(world) {
         float shadow=1.-smoothstep(-.04,.084,wp.y);
         float glint=pow(max(.0,dot(n,normalize(view+light))),42.);
         if(pigment.a>.479&&pigment.a<.481){
-          vec2 tile=vec2(.446,.163)+.043*sin(7.*p);
+          vec2 tile=vec2(.509,.697)+vec2(.045,.048)*(abs(fract(p*1.58)*2.-1.)-.5);
           float speck=texture2D(scan,tile).g;
-          c *= .79+.62*speck;
-          c += vec3(.16,.138,.025)*smoothstep(.40,.61,speck);
+          c *= .68+.83*speck;
+          c += vec3(.16,.138,.025)*smoothstep(.37,.48,speck);
         }
         c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-pigment.a*.57));
         c*=mix(.79+.42*diffuse, .97+.14*diffuse,pigment.a);

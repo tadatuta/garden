@@ -39,6 +39,8 @@ export async function game(canvas, input, start, angle) {
   window.addEventListener('resize', resize)
   const world = triptych(renderer, cpu, panels, indices, movement())
   world.step = input.sound.step
+  world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
+  world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)
   if (cpu) cacheReflection(world)
   let player
   function cacheReflection(world) {

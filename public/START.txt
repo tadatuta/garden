@@ -94,3 +94,11 @@
 https://commons.wikimedia.org/wiki/File:The_Garden_of_earthly_delights.jpg
 Музыка и звуковые среды созданы для этой игры с помощью Sound.
 Условия использования Three.js, Rapier и шрифтов приведены в licenses.
+
+Правая створка
+
+Сценарий «Под троном» и три ракурса
+http://127.0.0.1:3000/throne.html
+
+Анимация с восьмисекундной паузой в позе с полотна
+http://127.0.0.1:3000/?start=throne&view=shell&cycle=1

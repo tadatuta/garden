@@ -4,7 +4,7 @@ import { Model, ivory, gold, brown, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
 import { TAU, color } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
-import { drift } from './rig.js'
+import { drift, attach, assign, pivot } from './rig.js'
 
 const woad = 0x346789,
   sky = 0x6d98ab,
@@ -332,6 +332,7 @@ function captive(f) {
       9
     )
   }
+  const flock = []
   // Interrupted fan of small black silhouettes, modelled on both sides.
   for (const [x, y, z, roll, s] of [
     [-2.016, 0.387, 0.373, -0.48, 0.61],
@@ -340,6 +341,8 @@ function captive(f) {
     [-3.947, 0.776, -0.056, 0.474, 0.84],
     [-3.641, 1.499, -0.263, -0.537, 1.04],
   ]) {
+    const slot = 1 + flock.length * 3
+    flock.push({ point: [x, y, z], slot, roll })
     const j = f.shapes.length
     const soot = 0x151314
     f.oval([0, 0, 0], [0.176, 0.076, 0.078], soot, [], 12)
@@ -347,6 +350,7 @@ function captive(f) {
     f.rod([-0.185, 0.064, 0], [-0.296, 0.049, 0], 0.029, 0.001, soot)
     for (const d of [-1, 1]) {
       f.rod([0.087, 0, 0], [0.371, 0.059, 0.078 * d], 0.052, 0.003, soot)
+      const wing = f.shapes.length
       for (let i = 0; i < 5; i++)
         f.curl(
           [
@@ -360,13 +364,16 @@ function captive(f) {
           9,
           6
         )
+      assign(f, wing, slot + (d < 0 ? 1 : 2))
     }
+    assign(f, j, slot)
     for (const g of f.shapes.slice(j))
       g.scale(s, s, s)
         .rotateX(roll + 0.53)
         .rotateZ(roll)
         .translate(x, y, z)
   }
+  return flock
 }
 
 function head(w, u, v, y) {
@@ -487,11 +494,39 @@ function head(w, u, v, y) {
       )
   }
   for (const g of f.shapes.slice(start)) g.rotateZ(-0.681).translate(0.209, 0.762, -0.097)
-  captive(f)
+  const flock = captive(f)
+  assign(f, 0, 0)
   const o = f.place(1, 0, 0, y + 10.341)
   o.position.x -= 1.06
   o.position.z += 0.28
+  o.material = w.tableau
+  w.judgement.head = o
+  attach(w, o, ({ b }) => {
+    const { flutter, t } = w.judgement.pose
+    for (const { point, slot, roll } of flock) {
+      const beat = flutter * Math.sin((6.58 + roll) * t + slot * 1.743)
+      pivot(
+        b[slot],
+        b[0],
+        point,
+        0.11 * beat,
+        roll * 0.203 * flutter,
+        -0.107 * flutter,
+        -0.341 * flutter,
+        0.379 * flutter + 0.073 * beat,
+        roll * 0.481 * flutter
+      )
+      pivot(b[slot + 1], b[slot], point, 0.61 * beat)
+      pivot(b[slot + 2], b[slot], point, -0.61 * beat)
+    }
+  })
   w.animate.push((t) => {
+    if (w.cycle) {
+      const { bill, breath } = w.judgement.pose
+      o.rotation.y = -0.067 + 0.118 * bill
+      o.rotation.z = -0.091 * bill + 0.032 * breath
+      return
+    }
     o.rotation.y = -0.067 + 0.138 * drift(t, 191, 12, 4.19)
     o.rotation.z = 0.039 * Math.sin(t * 0.673) + 0.016 * drift(t, 191, 16, 2.1)
   })

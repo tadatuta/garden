@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { Model, ink, gold, cream } from './art.js'
-import { TAU, color } from '../paint.js'
+import { color } from '../paint.js'
 import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand, person } from './people.js'
 import { assign, bind, attach, pivot } from './rig.js'
+import { stageAt, play } from './cycle.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
 import { terrainY } from './grove.js'
@@ -152,8 +153,40 @@ function soul(w, u, v, upper) {
     mesh,
     (actor) => {
       const { b } = actor
-      pivot(b[face.slot], b[0], neck)
-      expression(b, face, 0, upper ? -0.21 : 0.17, upper ? -0.76 : 0.68, -0.9, -0.48, 0.61)
+      const { reach, slip, release, shiver } = w.judgement.pose
+      const look = upper ? reach : slip
+      pivot(
+        b[face.slot],
+        b[0],
+        neck,
+        upper ? 0.198 * reach : -0.373 * reach + 0.231 * slip,
+        upper ? -0.116 * look : -0.217 * reach,
+        0.071 * shiver
+      )
+      if (upper) {
+        pivot(b[13], b[0], [-0.021, 6.163, 0.127], -0.066 * reach, 0.021 * reach, 0.164 * reach)
+      } else {
+        pivot(b[13], b[0], [0.43, 4.031, 0.494], 0.094 * reach, -0.058 * slip, 0.167 * slip)
+        pivot(
+          b[14],
+          b[0],
+          [0.077, 2.39, 0.214],
+          -0.096 * release,
+          0.088 * slip,
+          -0.185 * slip + 0.044 * shiver
+        )
+        pivot(b[15], b[0], [0.313, 2.47, -0.078], 0.09 * release, -0.07 * slip, 0.114 * release)
+      }
+      expression(
+        b,
+        face,
+        0.526 * release,
+        upper ? -0.21 + look * 0.42 : 0.17 - 0.81 * reach,
+        upper ? -0.76 + 0.19 * look : 0.68 - 0.97 * release,
+        -0.9 + 0.53 * reach,
+        -0.48,
+        0.61 + 0.33 * slip
+      )
     },
     { faces: m.faces }
   )
@@ -191,14 +224,14 @@ function membrane(w, u, v) {
   rings(m, profile.length, 96, point, blue)
   const shell = m.place()
   shell.material = new T.ShaderMaterial({
-    uniforms: w.uniforms,
+    uniforms: { ...w.uniforms, wash: { value: 0 } },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 wp,n,local;
    void main(){local=position;vec4 v=modelMatrix*vec4(position,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
-    fragmentShader: `uniform sampler2D oil,grain;varying vec3 wp,n,local;
+    fragmentShader: `uniform sampler2D oil,grain; uniform float wash;varying vec3 wp,n,local;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
       vec3 N=normalize(n);
@@ -207,12 +240,13 @@ function membrane(w, u, v) {
       float streak=texture2D(grain,vec2(p.x*.52+p.y*.171,p.y*.084)).r-.5;
       float f=abs(dot(eye,N));
       float rim=pow(1.-f,2.7);
-      float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65,.49,.781)))+.053*streak,0.,1.),64.);
+      float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65+.86*wash,.49-.42*wash,.781)))+.053*streak,0.,1.),64.);
       float core=.12+.065*local.y+.46*coarse+.306*streak;
       vec3 c=mix(vec3(.019,.061,.122),vec3(.165,.382,.527),core);
       c+=vec3(.216,.298,.33)*rim+vec3(.91,.765,.416)*flare;
       float glint=smoothstep(.75,1.,rim);
       c+=glint*vec3(.419,.359,.281);
+      c+=vec3(.15,.22,.28)*wash*exp(-pow(abs(local.y-5.9+wash*2.05)*3.12,2.));
       float opacity=gl_FrontFacing?.239+.57*rim+.51*flare+.47*coarse+.204*streak:.891;
       gl_FragColor=vec4(c,opacity);
     }`,
@@ -270,9 +304,13 @@ function pit(w, u, v) {
     if (x > 0 && z > 0) continue
     m.oval([x, depth + 0.009, z], [0.069, 0.008, 0.071], i % 3 ? 0x5a371d : 0x956339, [], 14)
   }
-  for (let k = 0; k < 4; k++)
-    m.ring([-0.628, depth + 0.012, 0.168], 0.097 + k * 0.097, 0.005, 0x705234, undefined, 36)
   m.place()
+  const ripple = new Model(w, u, v, 'Круги в яме')
+  for (let k = 0; k < 4; k++) ripple.ring([0, 0, 0], 0.097 + k * 0.097, 0.005, 0xaa7a3a, undefined, 36)
+  const waves = ripple.place(1, 0, 0, 0.081)
+  waves.position.x -= 0.612
+  waves.position.z += 0.17
+  return waves
 }
 // Arcs at the hem are rolled back over the cheeks, leaving a dark lining.
 function cowl(m, p, k, angles, size, dye = 0xa48450) {
@@ -454,7 +492,7 @@ function penitents(w, u, v) {
     w.block(X(u) + x, Z(v) + z, r)
 }
 function coins(w, u, v) {
-  return [0, 1, 2].map((k) => {
+  return [0, 1, 2].map(() => {
     const m = new Model(w, u, v, 'Летящий дукат')
     m.lathe(
       [0, 0, 0],
@@ -474,10 +512,12 @@ function coins(w, u, v) {
       for (const sign of [-1, 1])
         m.rod([-0.03, 0.014 * d, -0.03 * sign], [0.03, 0.014 * d, 0.03 * sign], 0.006, 0.006, cream, 7)
     }
-    const o = m.place()
-    o.rotation.set(1.43 + k * 0.249, 0.551 - k * 0.494, 0.17 + k * 1.17)
-    o.position.add(new T.Vector3(-1.109 + k * 0.18, 0.938 - k * 0.521, -0.121 + k * 0.131))
-    return o
+    // Catch the light above the dark opening, even on the thin rim.
+    for (const g of m.shapes) {
+      const c = g.attributes.color
+      for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 1.7, c.getY(i) * 1.54, c.getZ(i) * 1.16)
+    }
+    return m.place()
   })
 }
 function mirror(w, u, v) {
@@ -667,11 +707,12 @@ function pavilion(w, u, v) {
 }
 
 export function judgement(w, u, v) {
-  pit(w, u, v)
+  const ripples = pit(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
   const shell = membrane(w, u, v)
   penitents(w, u, v)
   pavilion(w, u, v)
-  w.judgement = { lower, upper, shell, coins: coins(w, u, v) }
+  w.judgement = { lower, upper, shell, ripples, coins: coins(w, u, v), pose: stageAt(0) }
+  play(w, w.judgement, shell.position.clone())
 }

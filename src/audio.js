@@ -113,6 +113,43 @@ export function soundscape() {
       if (name === 'garden') s.src.playbackRate.setTargetAtTime(zone === 0 ? 1.12 : 1, t, 0.61)
     }
   }
+  // A coin against the side of the pit. Two very short, inharmonic
+  // partials are damped by the same filtered noise used for wet steps.
+  function ducat(camera, x, z, k) {
+    if (!ctx || muted || document.hidden || ctx.state !== 'running') return
+    const dx = x - camera.position.x,
+      dz = z - camera.position.z
+    const d = Math.hypot(dx, dz, camera.position.y)
+    if (d >= 15) return
+    const start = ctx.currentTime,
+      pan = ctx.createStereoPanner()
+    pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)
+    pan.connect(master)
+    const volume = (1 - d / 15) ** 1.45
+    function decay(node, peak, duration) {
+      const envelope = ctx.createGain()
+      envelope.gain.setValueAtTime(0.00001, start)
+      envelope.gain.exponentialRampToValueAtTime(0.00001 + peak * volume, start + 0.005)
+      envelope.gain.exponentialRampToValueAtTime(0.00001, start + duration)
+      node.connect(envelope).connect(pan)
+    }
+    for (const ratio of [1, 1.736]) {
+      const partial = ctx.createOscillator()
+      partial.frequency.value = (1645 + 47 * k) * ratio
+      decay(partial, 0.033 / ratio, 0.37 / ratio)
+      partial.start(start)
+      partial.stop(start + 0.4)
+    }
+    const bubble = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter()
+    bubble.buffer = noise
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(265, start)
+    filter.frequency.exponentialRampToValueAtTime(1077, start + 0.138)
+    bubble.connect(filter)
+    decay(filter, 0.164, 0.286)
+    bubble.start(start + 0.016)
+  }
   function step(wet) {
     if (!ctx || muted) return
     const src = ctx.createBufferSource(),
@@ -139,6 +176,7 @@ export function soundscape() {
   return {
     start,
     mix,
+    ducat,
     step,
     toggle() {
       muted = !muted

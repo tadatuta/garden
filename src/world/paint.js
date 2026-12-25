@@ -325,6 +325,10 @@ export function light(w, panels) {
          c+=vec3(.206,.119,.027)*smoothstep(35.,49.,wp.z)*beam*night;
        }
        c*=mix(vec3(1.),vec3(.72,.831,.903),night*cold);
+       // The open ice throws a cool bounce under the projecting plate.
+       float iceLight=1.-smoothstep(5.,14.,length(wp.xz-vec2(53.,-6.)));
+       float reflected=.48+.52*max(0.,dot(n,normalize(vec3(-.48,-.42,.82))));
+       c+=tint0*vec3(.464,.471,.421)*iceLight*reflected*smoothstep(.5,4.2,wp.y);
        c*=1.-night*(.22*shade+.19*(1.-court));
        c+=night*vec3(.086,.092,.093)*pow(edge,2.)*cold;
        vec3 delta=wp-vec3(sink.x,4.97,sink.y);

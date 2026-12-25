@@ -279,6 +279,7 @@ function music(w) {
   folio(b)
   rose(b)
   b.place(1, 0.1, 1.44)
+  for (const x of [-0.998, 0.998]) w.block(X(1414) + x, Z(757) + 2.445, 1.019)
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
   drum.rod([0, 1, 1], [0, 1, -1.63], 1, 1, teal, 23)
   for (const z of [1.01, -1.64]) {
@@ -302,10 +303,12 @@ function music(w) {
     const u = w.r(1390, 1620),
       v = w.r(660, 792)
     if (Math.abs(u - 1540) < 32 && Math.abs(v - 758) < 31) continue
+    // Leave the soundboard and the open book clear on both detail levels.
+    const atLute = Math.abs(u - 1414) < 31 && v > 737
     person(
       w,
-      u,
-      v,
+      atLute ? 1446 + (i % 4) * 9 : u,
+      atLute ? 767 + i * 0.753 : v,
       w.r(0.98, 1.62),
       w.r(-3, 3),
       ['bend', 'guard', 'sit', 'reach', 'kneel', 'open'][i % 6],
@@ -453,47 +456,85 @@ function playingCard(card, j) {
 // A bound folio propped at the foot of the lute. Thread, ruling and ink
 // flecks are geometry, so the book retains relief from a grazing angle.
 function folio(b) {
-  b.box([-0.21, 0.174, 2.412], [3.24, 0.165, 2.21], brown)
-  for (let d of [-1, 1]) {
+  const start = b.shapes.length
+  const dye = 0x8f3120,
+    soot = 0x3f2c1f
+  // Bevelled bookboards with brass clasps, rag paper and a pitched spine.
+  b.box([-0.21, 0.147, 2.412], [3.24, 0.125, 2.21], 0x62371c)
+  for (const d of [-1, 1]) {
     const x = -0.21 + 0.776 * d
-    for (let i = 0; i < 7; i++)
-      b.box([x, 0.253 + i * 0.014, 2.424 + i * 0.004], [1.507, 0.018, 2.095], i % 2 ? cream : ivory, [
-        0.0,
-        0,
-        0.097 * d,
-      ])
-    for (let j = 0; j < 6; j++) {
-      const z = 1.694 + 0.288 * j
-      for (let k = 0; k < 3; k++)
+    const root = b.shapes.length
+    for (let i = 0; i < 9; i++)
+      b.box(
+        [0, -0.141 + i * 0.016, 0.002 * i],
+        [1.521, 0.016, 2.117 - 0.006 * (i % 3)],
+        i % 3 ? 0xe2c690 : ivory
+      )
+    for (const a of [-1, 1]) {
+      b.box([a * 0.639, 0.003, 0], [0.006, 0.005, 1.853], dye)
+      b.box([0, 0.003, a * 0.926], [1.288, 0.005, 0.008], dye)
+      b.box([d * 0.775, -0.065, a * 0.821], [0.096, 0.16, 0.116], gold)
+    }
+    // Short independent pen strokes over red rules.
+    for (let j = 0; j < 5; j++) {
+      const z = -0.764 + j * 0.341
+      const margin = j === 0 || j === 3 ? 0.225 : 0
+      for (let i = 0; i < 4; i++)
         b.rod(
-          [x - 0.657 * d, 0.312, z + 0.047 * k],
-          [x + 0.644 * d, 0.439, z + 0.047 * k],
-          0.006,
-          0.006,
-          0x904c35,
+          [-0.584 + margin, 0.004, z + 0.046 * i],
+          [0.583, 0.004, z + 0.046 * i],
+          0.003,
+          0.003,
+          0xa14f35,
           5
         )
-      // Calligraphic flourishes, no musical transcription.
-      for (let i = 0; i < 7; i++) {
-        const a = 0.19 * i - 0.575
+      if (margin) {
+        b.box([-0.481, 0.006, z + 0.074], [0.194, 0.005, 0.213], dye)
+        b.ring([-0.48, 0.011, z + 0.074], 0.076, 0.009, gold, undefined, 22)
         b.curl(
           [
-            [x + d * a, 0.328 + a * 0.097 + 0.049, z + 0.061],
-            [x + d * (a + 0.045), 0.385 + a * 0.097, z + 0.141],
-            [x + d * (a + 0.087), 0.386 + a * 0.097, z - 0.016],
+            [-0.45, 0.009, z + 0.161],
+            [-0.51, 0.01, z + 0.061],
+            [-0.426, 0.01, z + 0.044],
           ],
-          [0.019, 0.016, 0.004],
-          ink,
-          6,
+          [0.02, 0.013, 0.004],
+          cream,
+          11,
           5
         )
       }
+      for (let i = 0; i < 14; i++) {
+        const seed = i * 72 + j * 47 + d * 9
+        const l = -0.552 + i * 0.079 + margin + 0.012 * Math.cos(seed)
+        if (l > 0.55 || Math.sin(seed * 1.15) > 0.843) continue
+        const t = z + 0.061 + 0.043 * Math.sin(seed * 5.43)
+        b.oval([l, 0.008, t], [0.021, 0.005, 0.015], soot, [0, 0.55, 0], 9)
+        b.rod(
+          [l + 0.014, 0.007, t],
+          [l + 0.022, 0.007, t - 0.071 * Math.sin(seed)],
+          0.004,
+          0.003,
+          soot,
+          5
+        )
+        b.curl(
+          [
+            [l - 0.026, 0.007, z + 0.201],
+            [l, 0.007, z + 0.212 + 0.013 * Math.sin(seed)],
+            [l + 0.024, 0.007, z + 0.183],
+          ],
+          [0.004, 0.008, 0.003],
+          soot,
+          5,
+          4
+        )
+      }
     }
-    for (let i = 0; i < 4; i++)
-      b.oval([x + 0.747 * d, 0.393, 1.497 + 0.608 * i], [0.04, 0.018, 0.038], gold, [], 10)
+    placeParts(b, root, [x, 0.318, 2.411], [0, 0, 0.066 * d])
   }
+  for (const g of b.shapes.slice(start)) g.translate(0, 0, -3.52).rotateX(0.178).translate(0, 0, 3.52)
+  for (const d of [-1, 1]) b.box([-0.21 + 1.219 * d, 0.063, 1.83], [0.173, 0.573, 0.31], brown)
 }
-
 function gaming(w) {
   diceTable(w)
   for (const [u, v, h, s] of [

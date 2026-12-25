@@ -5,12 +5,14 @@ let textures
 export function loadPanels() {
   const loader = new T.TextureLoader()
   return (textures ??= Promise.all(
-    ['world/panel0', 'world/panel1', 'world/panel2', 'brushwork'].map(async (file, i) => {
-      const a = await loader.loadAsync('./' + file + '.webp')
-      if (i === 3) a.wrapS = a.wrapT = T.RepeatWrapping
-      a.anisotropy = 2
-      return a
-    })
+    ['world/panel0', 'world/panel1', 'world/panel2', 'brushwork', 'world/pigment'].map(
+      async (file, i) => {
+        const a = await loader.loadAsync('./' + file + '.webp')
+        if (i >= 3) a.wrapS = a.wrapT = T.RepeatWrapping
+        a.anisotropy = 2
+        return a
+      }
+    )
   ))
 }
 const atmosphere = `
@@ -28,7 +30,7 @@ export function light(w, panels) {
   const { scene, cpu } = w
   const size = cpu ? 1536 : 3072
   const map = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
-  const sun = new T.Vector3(-0.59, 0.71, 0.46).normalize()
+  const sun = new T.Vector3(-0.61, 0.49, -0.87).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
     grain: { value: paper() },
@@ -36,6 +38,10 @@ export function light(w, panels) {
     shadowMapTex: { value: map.depthTexture },
     sm: { value: new T.Matrix4() },
     strokes: { value: panels?.[3] },
+    bankTexture: { value: null },
+    bankCoord: { value: new T.Vector4() },
+    riderShadow: { value: null },
+    oil: { value: panels?.[4] },
     plumage: { value: null },
   })
   u.t = u.time
@@ -49,17 +55,20 @@ export function light(w, panels) {
       fragmentShader:
         atmosphere +
         `
-   varying vec3 dir;void main(){
+   uniform vec3 sun; varying vec3 dir;void main(){
     vec3 d=normalize(dir);float x=cameraPosition.x+44.*d.x;
-    float night=mix(smoothstep(14.,58.,x),hell(cameraPosition.x),.7);
+    float night=mix(smoothstep(15.,54.,x),hell(cameraPosition.x),.69+.23*hell(cameraPosition.x));
     vec2 q=d.xz/(.29+max(0.,d.y))*vec2(.155,.27)+time*.00084;
     float h=smoothstep(-.06,.62,d.y), c=cloud(q);
-    vec3 base=mix(vec3(.977,.87,.625),vec3(.127,.4,.55),pow(h,.49));
+    vec3 base=mix(vec3(.977,.87,.625),vec3(.092,.305,.51),pow(h,.49));
     base+=vec3(.16,.13,.14)*day(x);
-    base=mix(base,vec3(1.,.894,.699),smoothstep(.473,.71,c)*.64);
-    float a=max(0.,dot(d,normalize(vec3(-.42,.27,-.94))));
-    base+=vec3(.99,.67,.31)*(.59*pow(a,8.)+.91*pow(a,140.)+smoothstep(.99915,.99935,a));
-    vec3 smoke=mix(vec3(.52,.185,.059),vec3(.028,.044,.057),pow(h,.24))+(.52-c)*vec3(.35,.29,.21);
+    base=mix(base,vec3(1.,.894,.699),smoothstep(.463,.66,c)*.66);
+    float a=max(0.,dot(d,sun));
+    base+=vec3(.99,.67,.31)*(.369*pow(a,11.)+.589*pow(a,116.)+smoothstep(.99915,.99935,a));
+    vec3 smoke=mix(vec3(.61,.202,.081),vec3(.033,.046,.065),pow(h,.33))+(.5-c)*vec3(.39,.358,.287);
+    float ash=cloud(q*2.23-time*.004+vec2(c*.27,0.));
+    smoke+=smoothstep(.434,.652,ash)*vec3(.155,.154,.11)*(.52+h);
+
     gl_FragColor=vec4(grainy(mix(base,smoke,night)),1.);
    }`,
     })
@@ -72,7 +81,7 @@ export function light(w, panels) {
       vertexColors: true,
       uniforms: { ...u, panel: { value: panels?.[index] } },
       vertexShader: `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
-      varying vec3 wp,norm,tint,uvInk,lightCoord;
+      varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
       void main(){
        vec4 p=modelMatrix*vec4(position,1.);
        if(wind<-.999){
@@ -80,56 +89,93 @@ export function light(w, panels) {
          p.xyz+=mat3(modelMatrix)*vec3(.29*k*sin(a),k*.19*max(0.,cos(a)),0.);
        }else
        p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
+       objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
        wp=p.xyz;norm=mat3(modelMatrix)*normal;tint=color;uvInk=art;
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
       }`,
       fragmentShader:
         atmosphere +
         `
-    varying vec3 wp,norm,tint,uvInk,lightCoord;uniform vec3 sun;
-    uniform sampler2D panel,strokes,shadowMapTex;
+    varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;uniform vec3 sun;
+    uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow;
+    uniform vec4 bankCoord;
     void main(){
      float night=hell(wp.x),morning=day(wp.x);
      vec3 view=cameraPosition-wp;
      float d=length(view);view/=d;vec3 n=normalize(norm);if(dot(n,view)<0.)n=-n;
-     vec2 coord=uvInk.z<-.5?wp.xz:vec2(wp.x+wp.z*.67,wp.y-wp.z*.71);
+     vec2 coord=uvInk.z<-.5?wp.xz:vec2(objectPoint.x+objectPoint.z*.67,objectPoint.y-objectPoint.z*.71);
+     // Cross the first brush direction with a second glaze, fixed to the object.
+     vec2 brush=coord*(uvInk.z<-.5?vec2(.078,.129):vec2(.46,.267));
+     vec3 oil1=texture2D(oil,brush).rgb-.5;
+     vec3 oil2=texture2D(oil,mat2(.81,.58,-.58,.81)*brush*.36+.27).rgb-.5;
+     vec3 relief=oil1+oil2*.62;
+     vec3 tangent=normalize(vec3(n.y,-n.x,0.)+vec3(.0001,0.,0.));
+     vec3 slope=tangent*relief.x+cross(n,tangent)*relief.y;
+     n=normalize(n+slope*(uvInk.z<-.5?.25:.156));
+
      vec3 mark=texture2D(strokes,coord*vec2(.39,.31)).rgb-.5;
      vec3 tint0=tint;
      if(uvInk.z>0.)tint0=mix(tint,texture2D(panel,uvInk.xy).rgb,uvInk.z);
      float streak=texture2D(grain,coord*vec2(.28,.58)).g-.5;
+     float facing=max(0.,dot(n,sun));
+     float bias=.00013+.00031*(1.-facing);
      vec2 cell=1./vec2(textureSize(shadowMapTex,0));
      float shade=0.;
-     float bias=.00081+.0014*(1.-abs(dot(n,sun)));
-     for(int i=0;i<2;i++)for(int j=0;j<2;j++){
-       float da=lightCoord.z-texture2D(shadowMapTex,lightCoord.xy+(vec2(i,j)-.5)*cell*1.33).x;
-       shade+=.25*smoothstep(bias,bias+.0023,da);
+     // Nine depth tests in a rotated disk. Slope offset is expressed
+     // in the light's depth units so toes and roots retain their shadow.
+     vec2 offset=vec2(.34,-.17);
+     for(int i=0;i<9;i++){
+       float z=texture2D(shadowMapTex,lightCoord.xy+offset*cell).x;
+       shade+=smoothstep(bias,bias+.00053,lightCoord.z-z)/9.;
+       offset=mat2(-.73737,.67549,-.67549,-.73737)*offset*1.196;
      }
-     float lit=max(0.,dot(n,sun));
-     float diffuse=pow(lit,.76)*(1.-shade*.91);
      float edge=1.-abs(dot(n,view));
-     vec3 light=vec3(.62,.647,.69)+.105*n.y+vec3(.594,.471,.306)*diffuse;
-     light+=morning*vec3(.033,.062,.079);
-     float heat=pow(max(0.,dot(n,normalize(vec3(.25,-.15,-1.)))),2.);
-     vec3 fire=vec3(1.23,.502,.149)*heat*(.86+.096*sin(wp.x+time*2.6));
-     light=mix(light,vec3(.46,.473,.526)+.47*diffuse+fire,night);
-     float tooth=mark.b*.49+mark.g*.34+streak*.16;
+     float skyLight=.5+.5*n.y;
+     float goldLight=max(0.,dot(-view,sun));
+     float foliage=smoothstep(.07,.27,tint0.g-tint0.b)*smoothstep(-.035,.08,tint0.g-tint0.r);
+     float lit=pow(facing,.713)*(1.-shade*.955);
+     float shadowCloud=smoothstep(.28,.67,cloud((wp.xz+vec2(1.1,.44)*wp.y)*.012+time*.0017));
+     lit*=.75+.42*shadowCloud;
+     vec3 ambient=mix(vec3(.436,.313,.259),vec3(.568,.706,.844),skyLight);
+     ambient+=vec3(.102,.052,.014)*(1.-facing);
+     vec3 light=ambient+vec3(.863,.648,.35)*lit;
+     light+=morning*vec3(.041,.069,.092);
+     vec3 heatRay=normalize(vec3(.14,.14,-1.));
+     float heat=pow(max(0.,dot(n,heatRay)),1.46);
+     float flames=.89+.092*sin(wp.x+time*2.6)+.061*sin(time*5.38+wp.z*3.);
+     float city=1.-smoothstep(-47.,-12.,wp.z);
+     vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
+     light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
-     c*=1.-.22*smoothstep(.68,1.,edge);
-     c+=vec3(1.,.737,.328)*pow(edge,3.)*(.125+.31*night)*(.34+diffuse+heat);
-     c+=vec3(.088,.067,.04)*pow(max(0.,dot(normalize(view+sun),n)),32.)*(1.-shade);
+     float wax=pow(max(0.,dot(normalize(view+sun),n)),36.);
+     float glint=(.11+.12*foliage)*wax*(1.-shade);
+     c+=vec3(1.,.863,.641)*glint;
+     c*=1.-.25*smoothstep(.74,1.,edge);
+     c+=vec3(1.,.669,.247)*pow(edge,3.)*(.11+.19*night)*(.42+lit+heat+goldLight);
+     c+=foliage*vec3(.22,.174,.027)*(1.-night)*(1.-shade)*pow(goldLight,3.)*(1.-facing);
      if(uvInk.z<-.5){
       if(uvInk.z< -1.5)c=tint0*(1.+.18*sin(time*4.+wp.x)+.091*sin(time*6.4+wp.z));
       else {
-       float stain=cloud(wp.xz*.166);
-       c*=.793+.374*stain+.16*mark.r;
-       c*=.62+.38*smoothstep(-.18,.83,wp.y);
+       float stain=cloud(wp.xz*.21);
+       vec2 bank=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).rg;
+       float moving=texture2D(riderShadow,(wp.xz+vec2(24.1,29.6))/vec2(51.2,25.6)).x;
+       c*=1.-.438*max(moving,bank.g);
+       c*=.619+.527*stain+.17*mark.r;
+       c*=.43+.57*smoothstep(-.18,.53,wp.y);
+       c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
       }
      }
-     float far=1.-exp(-pow(max(0.,d-7.)*.0066,1.92));
-     vec3 haze=horizon(wp.x);
+     float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
+     float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
+     far+=mist*smoothstep(6.,65.,d)*(1.-far);
+     vec3 haze=mix(vec3(.468,.696,.712),vec3(.977,.858,.656),pow(goldLight,3.4));
+     haze=mix(haze,vec3(.411,.232,.178),night);
+     far*=mix(.95,.72,night);
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
-     if(abs(cameraPosition.x)>31.&&abs(cameraPosition.x)<44.)far=max(far,seam*smoothstep(1.,14.,d)*.67);
-     gl_FragColor=vec4(grainy(mix(c,haze,far*.78)),1.);
+     float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
+     far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74);
+     gl_FragColor=vec4(mix(c,haze,far*.714),1.);
     }`,
     })
     mat.defaultAttributeValues.art = [0, 0, 0]
@@ -149,23 +195,42 @@ export function light(w, panels) {
  void main(){tex=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
       fragmentShader:
         atmosphere +
-        `uniform sampler2D tDiffuse;varying vec4 tex;varying vec3 wp;
+        `uniform sampler2D tDiffuse,bankTexture,oil;
+ uniform vec4 bankCoord;
+ uniform vec3 sun;
+ varying vec4 tex;varying vec3 wp;
  void main(){
- vec2 q=wp.xz*vec2(.059,.314);
- float a=texture2D(grain,q+time*vec2(.004,.016)).b-.5;
- float b=texture2D(grain,q*vec2(.57,3.9)+time*vec2(.005,-.027)).b-.5;
- vec3 ref=texture2D(tDiffuse,tex.xy/tex.w+vec2(.006,.032)*(a+b*.51)).rgb;
- vec3 pond=mix(vec3(.24,.473,.524),vec3(.071,.117,.128),hell(wp.x));
- float t=1.-normalize(cameraPosition-wp).y;
- vec3 c=mix(pond,ref,.35+.32*t*t)+(a+b)*.092;
- c+=vec3(.98,.855,.623)*smoothstep(.364,.513,a+.74*b)*.62;
- gl_FragColor=vec4(grainy(c),1.);
+
+ float night=hell(wp.x);
+ vec3 view=normalize(cameraPosition-wp);
+ vec2 q=wp.xz*vec2(.097,.341);
+ vec3 pigment=texture2D(oil,wp.xz*vec2(.127,.382)+time*vec2(.008,-.013)).rgb-.5;
+ vec2 undulation=texture2D(grain,q+time*vec2(.004,.016)).gb-.5;
+ vec2 riffle=texture2D(grain,q*vec2(.57,3.9)+time*vec2(.005,-.027)).gb-.5;
+ vec2 wave=undulation+riffle*.59+pigment.xy*.27;
+ float floorY=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).r;
+ float shallows=smoothstep(.108,.535,floorY);
+ vec2 uv=tex.xy/tex.w+vec2(.008,.046)*wave;
+ vec3 ref=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;
+ vec3 pond=mix(mix(vec3(.076,.317,.381),vec3(.31,.532,.424),shallows),vec3(.059,.081,.102),night);
+ float facing=clamp(view.y,0.,1.);
+ vec3 c=mix(pond,ref,.225+.59*pow(1.-facing,2.41));
+ c+=wave.y*.083+pigment.z*.082;
+ vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
+ float flash=max(0.,dot(reflect(-view,ripple),sun));
+ c+=vec3(.92,.75,.46)*(pow(flash,289.)+.186*pow(flash,28.))*(1.-night)*(.23+.77*smoothstep(-.157,.164,wave.y))*(1.-.7*smoothstep(20.,68.,distance(cameraPosition,wp)));
+ float film=(.46+.04*wave.y-floorY);
+ float line=exp(-abs(film)*135.)+.42*exp(-abs(film-.068)*137.);
+ c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
+ c+=vec3(.982,.871,.63)*smoothstep(.35,.551,wave.y+.31*pigment.x)*.63;
+ gl_FragColor=vec4(c,1.);
  }`,
     },
   })
   water.rotation.x = -Math.PI / 2
   water.material.uniforms.time = u.time
   water.material.uniforms.grain = u.grain
+  for (const key of ['oil', 'sun', 'bankTexture', 'bankCoord']) water.material.uniforms[key] = u[key]
   w.bake = (renderer) => {
     const camera = new T.OrthographicCamera(-111, 111, 111, -111, 0.1, 354)
     camera.position.copy(sun).multiplyScalar(175)

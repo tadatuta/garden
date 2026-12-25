@@ -122,6 +122,7 @@ function race(w, lane, total) {
     }
     group.scale.setScalar(s)
     w.scene.add(group)
+    w.mounts.push(group)
     const start = (j + 0.53 + lane * 0.34 + r(-0.12, 0.12)) / total
     w.animate.push((t) => {
       const a = ((start + t * 0.0107) % 1) * n,

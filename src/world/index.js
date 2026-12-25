@@ -1,3 +1,5 @@
+import { shore } from './shore.js'
+import { optics } from './optics.js'
 import { distanceDetail } from './distance.js'
 import { garden } from './garden.js'
 import { fruits } from './fruits.js'
@@ -24,6 +26,7 @@ export function triptych(renderer, cpu, panels) {
     cpu,
     zone: 3,
     blocks,
+    mounts: [],
     animate: [],
     after: [],
     r: randomSeed(7934),
@@ -44,7 +47,11 @@ export function triptych(renderer, cpu, panels) {
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
   distanceDetail(w)
+  shore(w)
+  for (const group of w.mounts) group.visible = false
   w.bake(renderer)
+  for (const group of w.mounts) group.visible = true
+  optics(w)
   for (const f of w.after) f()
   return w
 }

@@ -1,7 +1,6 @@
 import { globe, crown } from './world/carving.js'
 import * as T from 'three'
 import { Forms, radial } from './forms.js'
-import { blade, height } from './land.js'
 import { TAU, color } from './paint.js'
 
 const gold = 0xdca956,
@@ -179,102 +178,4 @@ export function fountain(world) {
       })
     }
   }
-}
-
-export function roseHouse(world, x, z, s = 1, azure = false) {
-  const { scene, paint, block } = world
-  const f = new Forms(),
-    body = azure ? blue : rose,
-    trim = azure ? 0x73a0b8 : light
-  f.oval([0, 3.81, 0], [4.08, 3.62, 3.69], body, [], 30)
-  radial(7, (dx, dz, a, i) => {
-    const pt = (d, h) => [d * dx, h, d * dz]
-    f.curl(
-      [pt(3.66, -0.78), pt(3.15, 2.8), pt(3.24, 5.21), pt(4.13, 6.52), pt(5.64, 7.74)],
-      [1.17, 0.81, 1.14, 0.42, 0.017],
-      i % 2 ? trim : body,
-      20,
-      12
-    )
-    f.oval(pt(4.17, 4.99), [0.24, 0.43, 0.15], slate, [0, a, 0])
-    f.oval(pt(4.18, 5.03), [0.12, 0.26, 0.152], gold, [0, a, 0])
-    f.oval(pt(3.37, 1.13), [0.88, 1.86, 0.51], ebony, [0, a + 0.44, 0])
-    f.curl(
-      [pt(0.98, 6.1), pt(2.01, 8.18), pt(1.36, 10.26), pt(1, 11.43)],
-      [0.82, 0.62, 0.41, 0.22],
-      trim,
-      24,
-      10
-    )
-    const h = 12.03 + (i % 3)
-    f.curl(
-      [pt(1.7, 8.51), pt(2.41, 10.43), pt(2.57, h), pt(3.01, h + 0.93)],
-      [0.4, 0.14, 0.071, 0.013],
-      body
-    )
-    f.oval(pt(3, h + 0.92), [0.14, 0.22, 0.14], gold)
-  })
-  f.ring([0, 3.77, 0], 4.23, 0.152, trim)
-  f.ring([0, 4, 0], 4.24, 0.061, gold)
-  f.ring([0, 7.19, 0], 2.57, 0.115, body)
-  f.oval([0, 11.36, 0], [1.27, 1.43, 1.27], body, [], 24)
-  f.rod([0, 12, 0], [0, 16.6, 0], 0.37, 0.011, red)
-  f.ring([0, 13.91, 0], 0.75, 0.1, gold, [0, 0, 0])
-  f.curl(
-    [
-      [0, 11, 0],
-      [1.69, 14, 0],
-      [3.51, 14.98, 0.35],
-      [4.71, 13, 0.85],
-    ],
-    [0.19, 0.11, 0.045, 0.018],
-    gold
-  )
-  f.oval([4.71, 12.78, 0.85], [0.31, 0.31, 0.31], red)
-  f.ring([0, 11.57, 0], 1.26, 0.088, trim)
-  const mesh = f.mesh(paint)
-  mesh.position.set(x, height(x, z) - 0.1, z)
-  mesh.scale.setScalar(s)
-  scene.add(mesh)
-  block(x, z, s * 4.2)
-}
-
-export function berry(world, x, z, s) {
-  const { paint, block, r, scene } = world
-  const f = new Forms()
-  const skin = new T.SphereGeometry(1, 40, 32)
-  const p = skin.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i),
-      d = 1 + 0.31 * y
-    p.setXYZ(i, p.getX(i) * d, y * 1.24, p.getZ(i) * d)
-  }
-  skin.computeVertexNormals()
-  f.ink(skin, (x, y, z) => color(0xad1b17).lerp(color(0xff7d42), 0.38 + y * 0.19 + r(-0.11, 0.081)))
-  for (let j = 0; j < 12; j++) {
-    const v = (j - 5.5) * 0.231,
-      d = Math.cos(v) * (1 + 0.31 * Math.sin(v))
-    radial(~~(d * 21), (dx, dz, a) => {
-      const u = a + j * 0.45
-      const o = [Math.sin(u) * d, Math.sin(v) * 1.24, Math.cos(u) * d]
-      f.oval(o, [0.041, 0.079, 0.032], 0xffcc6a, [0.24 - v, u, 0.19], 7)
-    })
-  }
-  radial(10, (dx, dz, a) => blade(f, 0, 1.26, 0, a, r(-0.35, 0.44), 0.19, r(0.85, 1.24), 0x678334))
-  f.curl(
-    [
-      [0, 1.1, 0],
-      [0.06, 1.58, 0.02],
-      [-0.32, 1.81, 0.11],
-    ],
-    [0.089, 0.06, 0.018],
-    0x546523
-  )
-  const mesh = f.mesh(paint)
-  mesh.rotation.z = 0.49
-  mesh.rotation.y = r(0, TAU)
-  mesh.position.set(x, height(x, z) + s * 0.94, z)
-  mesh.scale.setScalar(s)
-  scene.add(mesh)
-  block(x, z, s * 1.06)
 }

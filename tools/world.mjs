@@ -1,3 +1,4 @@
+import { point, project, waterline } from '../src/cove/studio.js'
 import { gunzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
 import { readLevels } from '../src/world/reductions.js'
@@ -51,6 +52,43 @@ for (const t of [0, 1.8, 37.6, 320]) {
 }
 assert.ok(w.blocks.every((row) => row.every(Number.isFinite)))
 assert.equal(w.banks.glass.children.filter((o) => o.name === 'Хрустальная сфера').length, 1)
+for (const [u, v, d] of [
+  [349, 447, 9.4],
+  [1141, 674, 9.23],
+  [99, 1203, 5.02],
+]) {
+  const p = project(point(u, v, d))
+  assert.ok(Math.hypot(u - p[0], v - p[1], d - p[2]) < 1e-7)
+  assert.ok(Math.abs(point(u, v + 500, waterline(v + 500)).y) < 1e-6)
+}
+function checkCove(world) {
+  let near = Infinity,
+    far = -Infinity
+  const sitters = []
+  world.cove.updateWorldMatrix(true, true)
+  world.cove.traverse((o) => {
+    if (o.name.endsWith(' · голова') && o.parent.isMesh) sitters.push(o)
+    if (!o.geometry) return
+    o.geometry.computeBoundingBox()
+    const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
+    near = Math.min(near, box.min.z)
+    far = Math.max(far, box.max.z)
+    for (const attribute of Object.values(o.geometry.attributes))
+      assert.ok(attribute.array.every(Number.isFinite), o.name)
+  })
+  assert.ok(far - near > 10)
+  assert.ok(sitters.length >= 16)
+  const witness = sitters.find((o) => o.name.startsWith('Слушатель на крыле'))
+  const eye = witness.getWorldPosition(new T.Vector3()).add(new T.Vector3(-0.43, 0.02, 0.92))
+  for (const time of [0, 1, 1.5, 2.3, 4.4, 8.1]) {
+    for (const fn of world.animate) fn(time, eye)
+    world.cove.updateMatrixWorld()
+    for (const head of sitters) assert.ok(head.matrixWorld.elements.every(Number.isFinite))
+  }
+  assert.ok(sitters.some((o) => Math.abs(o.rotation.y) > 0.001))
+  console.log(sitters.length, 'articulated portraits in the cove')
+}
+checkCove(w)
 const routes = { ...views }
 for (const [name, variants] of Object.entries(closeUps)) {
   assert.equal(entrance(name, 'unknown'), views[name])

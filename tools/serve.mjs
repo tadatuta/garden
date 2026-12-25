@@ -1,3 +1,4 @@
+import { views } from '../src/world/map.js'
 import { createServer } from 'node:http'
 import { statSync, createReadStream } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
@@ -14,7 +15,10 @@ const types = {
 }
 createServer((req, res) => {
   try {
-    const path = decodeURIComponent(new URL(req.url, 'http://preview').pathname)
+    const url = new URL(req.url, 'http://preview')
+    const path = decodeURIComponent(url.pathname)
+    const start = url.searchParams.get('start')
+    if (start !== null && !Object.hasOwn(views, start)) throw Error()
     const prefix = path.match(/^\/(v\d+)(?:\/|$)/)?.[1]
     const root = resolve('builds', prefix || 'latest')
     const file = resolve(

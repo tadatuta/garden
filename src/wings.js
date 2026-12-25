@@ -1,8 +1,6 @@
 import { globe, crown } from './world/carving.js'
 import * as T from 'three'
 import { Forms, radial } from './forms.js'
-import { height, blade } from './land.js'
-import { airFish, finch, lilies } from './life.js'
 import { sweep } from './world/sculpt.js'
 import { TAU, color } from './paint.js'
 
@@ -214,7 +212,7 @@ export function giraffe(world, x, z, s) {
   }
   const head = skull.mesh(world.paint)
   head.position.set(2.15, 6.21, 0)
-  group.position.set(x, height(x, z), z)
+  group.position.set(x, 0, z)
   group.scale.setScalar(s)
   group.rotation.y = 2.52
   group.add(f.mesh(world.paint), head)
@@ -225,53 +223,6 @@ export function giraffe(world, x, z, s) {
     head.rotation.z = 0.12 * Math.cos(t * 1.13)
   })
 }
-export function paradise(world) {
-  spring(world)
-  giraffe(world, 10, 3.7, 1.31)
-  giraffe(world, 13, 1.1, 0.84)
-  finch(world, -7.1, 11, 1.32, -0.39)
-  airFish(world, 0.64, 0.66)
-  lilies(world)
-  const f = new Forms()
-  for (const [x, z, s] of [
-    [-16, -8, 1.6],
-    [18, 18, 1.31],
-    [-6, -26, 1],
-    [6, 24, 1.1],
-  ]) {
-    const y = height(x, z)
-    f.curl(
-      [
-        [x, y - 0.57, z],
-        [x + 0.27, y + 2 * s, z],
-        [x, y + 4 * s, z],
-      ],
-      [s * 0.41, s * 0.36, s * 0.47],
-      0x836032,
-      14,
-      11
-    )
-    radial(20, (dx, dz, a, i) => {
-      blade(
-        f,
-        x,
-        y + 4 * s,
-        z,
-        a,
-        world.r(-0.93, 2.53) * s,
-        s * 0.5,
-        world.r(1.31, 2.7) * s,
-        i % 2 ? 0x637633 : 0xabb949,
-        0.055
-      )
-      if (i % 2 === 0)
-        f.oval([x + dx * s * 0.57, y + s * 3.86, z + dz * s * 0.57], [0.3, 0.43, 0.29], gold)
-    })
-    world.block(x, z, 0.46 * s)
-  }
-  world.scene.add(f.mesh(world.paint))
-}
-
 export function treeMan(world) {
   const f = new Forms(),
     ash = 0xc4ae8f
@@ -370,91 +321,9 @@ export function harp(world, x, z, s) {
     )
   }
   const mesh = f.mesh(world.paint)
-  mesh.position.set(x, height(x, z), z)
+  mesh.position.set(x, -0.54, z)
   mesh.scale.setScalar(s)
   mesh.rotation.y = 0.35
   world.scene.add(mesh)
   world.block(x, z, 1.84 * s)
-}
-function fires(world) {
-  const { scene, r } = world
-  const f = new Forms(),
-    fire = new Forms(),
-    plumes = []
-  radial(42, (x, z, a, i) => {
-    const d = r(32, 48),
-      h = r(5, 21)
-    f.box([x * d, h / 2 - 1, z * d], [5, h, 4], i % 2 ? 0x27232a : 0x321e14, [0, a, 0])
-    f.rod([x * d, h - 1, z * d], [x * d, h + r(2, 10), z * d], 3.441, 0.047, black, 4)
-    for (let j = 0; j < 6; j++) {
-      f.box([x * (d - 2.08), (h * j) / 7, z * (d - 2.08)], [0.361, 1, 0.08], 0xff9534, [0, a, 0])
-    }
-    if (i % 2) plumes.push([x * d, h - 1, z * d])
-  })
-  for (const [x, z] of [
-    [-9, 3],
-    [11, 12],
-    [1, -13],
-    [-17, -16],
-    [21, 0],
-    [-3, 26],
-    [14, -15],
-  ])
-    plumes.push([x, 0.35, z])
-  for (const [x, y, z] of plumes) {
-    for (let j = 0; j < 8; j++) {
-      const h = r(1, 7),
-        dx = x + r(-1.61, 1.61),
-        dz = z + r(-1.23, 1.23)
-      fire.curl(
-        [
-          [dx, y - 0.7, dz],
-          [dx + 0.443, y + h * 0.61, dz],
-          [dx - 0.41, y + h, dz],
-        ],
-        [0.62, 0.264, 0.002],
-        j % 2 ? 0xff5a0c : 0xffad32,
-        7,
-        5,
-        0.16
-      )
-    }
-  }
-  const glow = new T.ShaderMaterial({
-    uniforms: world.uniforms,
-    vertexColors: true,
-    side: T.DoubleSide,
-    blending: T.AdditiveBlending,
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `uniform float t;varying vec3 tint;varying vec3 wp;
-      void main(){vec3 p=position;p.x+=.32*sin(3.*p.y+4.*t+p.z);p.y+=.4*cos(t*4.3+p.z);
-        wp=p;tint=color;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float t;uniform sampler2D grain;varying vec3 tint,wp;
-      void main(){float heat=texture2D(grain,vec2(wp.x*.11,wp.y*.06-t*.151)).b;
-        gl_FragColor=vec4(tint,pow(heat,3.)*1.111);}`,
-  })
-  scene.add(f.mesh(world.paint))
-  world.after.push(() => scene.add(fire.mesh(glow)))
-}
-export function inferno(world) {
-  treeMan(world)
-  harp(world, -13, 2.5, 1.45)
-  fires(world)
-  const f = new Forms()
-  owl(f, 7.3, 3.12, 5.81, 2.78)
-  f.oval([7.3, 0.35, 5.81], [2.55, 0.576, 1.891], 0x544252)
-  world.block(7.3, 5.81, 2.15)
-  for (const side of [-1, 1]) {
-    f.curl(
-      [
-        [7.3 + side * 1.36, 2.1, 6.2],
-        [7.3 + side * 2.13, 1.83, 7.42],
-        [7.3 + side * 3.43, 3.82, 8],
-      ],
-      [0.214, 0.164, 0.079],
-      red
-    )
-  }
-  world.scene.add(f.mesh(world.paint))
 }

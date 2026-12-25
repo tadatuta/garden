@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color, mix } from '../paint.js'
 
 import { sheet, cx, cy, focal, perch } from './register.js'
-export { viewAngle, perch, sheet } from './register.js'
+export { sheet } from './register.js'
 const S = Math.sin(perch.pitch),
   C = Math.cos(perch.pitch)
 export function point(u, v, d) {
@@ -34,7 +34,7 @@ export function varnish(world) {
   return new T.ShaderMaterial({
     uniforms: {
       approach: { value: 1 },
-      hazeRange: { value: world.bounds ? 4.27 : 1 },
+      hazeRange: { value: 4.27 },
       scan: { value: panel },
       strokes: { value: strokeMap },
       grain: world.uniforms.grain,

@@ -13,7 +13,6 @@
       body,
       main,
       canvas,
-      #mist,
       main::after {
         position: fixed;
         margin: 0;
@@ -46,10 +45,6 @@
         pointer-events: none;
         background: radial-gradient(ellipse at 50% 43%, transparent 43%, #090b1929 78%, #10081270);
       }
-      #mist {
-        opacity: 0;
-        pointer-events: none;
-      }
       #failure {
         position: relative;
         text-align: center;
@@ -65,7 +60,6 @@
       <canvas
         aria-label="Сад земных наслаждений. Движение WASD, взгляд мышью или стрелками. На сенсорном экране проведите слева для движения, справа для обзора. M переключает звук, F разворачивает игру. Home возвращает к точке входа."
       ></canvas>
-      <div id="mist"></div>
       <div id="failure" hidden></div>
     </main>
     <script type="module" src="./src/main.js"></script>

@@ -8,7 +8,7 @@ import { X, Z, base } from './map.js'
 import { animal, bird, placeAnimal, flock, eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
-import { height, blade } from '../land.js'
+import { blade } from '../land.js'
 import { radial } from '../forms.js'
 function pinna(m, j) {
   const first = m.shapes.length
@@ -421,7 +421,7 @@ function pondCreatures(w) {
 export function eden(w) {
   spires(w)
   elephant(w)
-  transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404) - height(0, 0))
+  transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404))
   for (const [u, v, s, a, k, c] of [
     [81, 382, 0.89, 2.6, 'unicorn', ivory],
     [101, 385, 0.83, 2.89, 'horse', 0xaa8752],

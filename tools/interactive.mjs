@@ -19,34 +19,28 @@ try {
     if (r.url().endsWith('.mp3') && r.ok()) sound.add(r.url())
   })
   await page.goto(url)
-  async function zone(name) {
-    await page.waitForFunction(
-      (expected) => document.querySelector('canvas').dataset.zone === expected,
-      name,
-      { timeout: 100000, polling: 150 }
-    )
-    console.log('Entered', name)
-  }
-  await zone('garden')
-  await page.keyboard.down('ShiftLeft')
-  for (const [key, name] of [
-    ['a', 'eden'],
-    ['d', 'garden'],
-    ['d', 'hell'],
-    ['a', 'garden'],
-  ]) {
-    await page.keyboard.down(key)
-    await zone(name)
-    await page.keyboard.up(key)
-    await page.waitForFunction(() => +document.querySelector('#mist').style.opacity < 0.85, null, {
-      timeout: 50000,
-      polling: 200,
-    })
-  }
-  await page.keyboard.up('ShiftLeft')
+  await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
+    timeout: 180000,
+    polling: 200,
+  })
+  const canvas = page.locator('canvas')
+  assert.equal(await canvas.getAttribute('data-start'), 'world')
+  assert.equal(await canvas.getAttribute('data-zone'), 'world')
+  await page.keyboard.down('w')
+  await page.waitForFunction(
+    () => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.mp3')).length === 4,
+    null,
+    { timeout: 90000, polling: 200 }
+  )
+  await page.keyboard.up('w')
+  await page.keyboard.press('Home')
+  await page.waitForFunction(() => document.querySelector('canvas').dataset.start === 'world', null, {
+    polling: 200,
+    timeout: 60000,
+  })
   assert.equal(sound.size, 4)
   assert.deepEqual(errors, [])
-  console.log('Verified both round trips and all four audio requests.')
+  console.log('High bank and four sound requests verified.')
 } finally {
   await browser.close()
 }

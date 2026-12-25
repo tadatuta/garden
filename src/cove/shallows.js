@@ -373,7 +373,7 @@ function knot(w) {
   const p = new Studio(w, 'Розовый плод и белая цапля')
   const z = 5.65
   oval(p, 2067, 1082, z, 242, 248, 217, [0xc2706b, 0.94], 30)
-  if (w.banks) {
+  {
     // The plume atlas ends just inside the contour of this fruit. Let
     // its pigment take over before sampling beyond the scan's edge.
     const { uv, dye } = p.shapes[0].attributes
@@ -727,23 +727,14 @@ const ashColor = 0x342827
 export function shallows(w) {
   owl(w)
   // The full triptych places both groups on their own banks.
-  if (w.banks) {
-    orb({ ...w, rookery: w.banks.glass })
-    knot({ ...w, rookery: w.banks.fruit })
-  } else {
-    orb(w)
-    knot(w)
-  }
+  orb({ ...w, rookery: w.banks.glass })
+  knot({ ...w, rookery: w.banks.fruit })
   smallBirds(w)
   flyingBowl(w)
   for (const [x, y, d, r] of [
     [118, 1400, 5.04, 0.41],
-    [688, 1471, 4.45, 0.69],
-    [1588, 1300, 5.2, 0.39],
-    [2059, 1160, 5.61, 0.66],
     [2020, 519, 13.42, 0.71],
   ]) {
-    if (w.banks && [688, 1588, 2059].includes(x)) continue
     const p = point(x, y, d)
     w.block(p.x, p.z, r)
   }

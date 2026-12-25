@@ -82,30 +82,23 @@ export function soundscape() {
     }
   }
 
-  function mix(camera, zone) {
+  function mix(camera) {
     if (!ctx) return
     const { x, z } = camera.position,
       angle = camera.rotation.y
-    const whole = zone === 3
-    if (whole) zone = x < -37 ? 0 : x > 38 ? 2 : 1
-    const dx = whole ? x + (zone === 0 ? 54.72 : -0.56) : x,
-      dz = whole ? z + (zone === 0 ? 5.28 : 33.24) : z + 9
+    const zone = x < -37 ? 0 : x > 38 ? 2 : 1
+    const dx = x + (zone === 0 ? 54.72 : -0.56),
+      dz = z + (zone === 0 ? 5.28 : 33.24)
     const dist = Math.hypot(dx, dz),
       t = ctx.currentTime
     const side = (-dx * Math.cos(angle) + dz * Math.sin(angle)) / Math.max(dist, 1)
-    const bx = whole ? x + 26 : x + 0.52,
-      bz = whole ? z - 8 : z + 33.74,
+    const bx = x + 26,
+      bz = z - 8,
       shore = Math.hypot(bx, bz)
     const birds = zone === 1 ? Math.max(0, 1 - shore / 18) : 0
     const bank = (-bx * Math.cos(angle) + bz * Math.sin(angle)) / Math.max(shore, 1)
-    const east = whole
-      ? Math.min(1, Math.max(0, (x - 32) / 10))
-      : zone === 2
-        ? 1
-        : zone === 1
-          ? Math.min(1, Math.max(0, (x - 19) / 14))
-          : 0
-    if (whole && zone === 1) hooves(x, z, angle, t)
+    const east = Math.min(1, Math.max(0, (x - 32) / 10))
+    if (zone === 1) hooves(x, z, angle, t)
     const levels = {
       garden: (1 - east) * (zone === 0 ? 25 : 16 + 5 * birds),
       spring: (1 - east) * Math.min(3.5, 41 / (dist + 2) + 1.92 * birds),

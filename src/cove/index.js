@@ -1,6 +1,5 @@
 import { banks } from './banks.js'
 import { shallows } from './shallows.js'
-import { procession } from './procession.js'
 import { figures } from './figures.js'
 import * as T from 'three'
 import { varnish } from './studio.js'
@@ -16,7 +15,6 @@ export function cove(world) {
   hedge(world)
   birds(world)
   figures(world)
-  if (!world.bounds) procession(world)
   shallows(world)
   banks(world)
   for (const [x, z, r] of clearances) world.block(x, z, r)

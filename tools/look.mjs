@@ -14,7 +14,7 @@ try {
       window.requestAnimationFrame = (fn) =>
         document.querySelector('[data-loaded]') ? 0 : raf.call(window, fn)
     })
-  await page.goto(process.argv[2] || 'http://localhost:3000/v2/')
+  await page.goto(process.argv[2] || 'http://localhost:3000/')
   console.log('ready', Date.now() - now)
   await page.waitForFunction(() => document.querySelector('[data-loaded]'), null, {
     timeout: 40000,

@@ -29,9 +29,10 @@ try {
   await page.goto(process.argv[2] || 'http://localhost:3000/')
   await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
     polling: 200,
+    timeout: 180000,
   })
   await page.addStyleTag({ content: 'canvas{transition:none!important}' })
-  await page.screenshot({ path: 'research/portrait.png', timeout: 60000 })
+  await page.screenshot({ path: 'research/portrait.png', timeout: 120000 })
   const cdp = await page.context().newCDPSession(page)
   const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
   await touch('touchStart', [
@@ -44,7 +45,7 @@ try {
   ])
   await page.evaluate(() => window.advance())
   await touch('touchEnd', [])
-  await page.screenshot({ path: 'research/turned.png', timeout: 60000 })
+  await page.screenshot({ path: 'research/turned.png', timeout: 120000 })
   assert.deepEqual(errors, [])
   console.log('Mobile load, two concurrent touch gestures and release complete.')
 } finally {

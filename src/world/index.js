@@ -28,7 +28,6 @@ export function triptych(renderer, cpu, panels, cache, mode = 'near') {
   const w = {
     scene,
     cpu,
-    zone: 3,
     blocks,
     mounts: [],
     animate: [],

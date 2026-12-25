@@ -22,6 +22,11 @@ try {
       page.evaluate(async () => {
         await document.fonts.ready
         await Promise.all([...document.images].map((i) => i.decode()))
+        const height = document.querySelector('#plate').getBoundingClientRect().height
+        for (const frame of document.querySelectorAll('#plate img')) {
+          if (Math.abs(frame.getBoundingClientRect().height - height) > 1)
+            throw Error('The comparison frame has an empty strip')
+        }
         return [
           document.body.scrollWidth,
           ...[...document.querySelectorAll('#plate img')].map((i) => i.naturalWidth),

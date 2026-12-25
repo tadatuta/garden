@@ -53,7 +53,7 @@ function meadow(world){
   const {r,scene,paint}=world
   // Short grass in patches, bent in the vertex shader.
   const verts=[],cols=[],winds=[],indices=[]
-  for(let i=0;i<(world.cpu?6200:25000);i++){
+  for(let i=0;i<(world.cpu?4100:25000);i++){
     const x=r(-36,36),z=r(-34,36),y=height(x,z)
     if(y<.05||trail(x,z)<r(.67,1.25))continue
     const shade=color(r()<.42?0xd4c85c:0x93a636).multiplyScalar(r(.73,1.04))
@@ -92,6 +92,10 @@ function meadow(world){
 function treeTemplate(r,paint,dark,far=false,cpu=false){
   const f=new Forms(),oak=0x5e422a
   f.curl([[0,-.5,0],[.1,1.8,0],[-.24,3.4,.1],[.04,5.8,.31]],[.39,.215,.17,.035],oak,12)
+  if(cpu&&far){
+    if(!dark)f.oval([0,4.22,0],[2.56,2.91,2.51],0x627839,[],14)
+    return f.mesh(paint)
+  }
   radial(far?5:8,(x,z,a,i)=>{
     const y=r(1.7,4.2),d=r(.8,1.75)
     f.curl([[0,y,0],[x*.67,y+.32,z*.64],[x*d,y+1.18,z*d],[x*d*1.18,y+2,z*d*1.16]],[.14,.085,.065,.01],0x513e2b,9,5)
@@ -118,8 +122,10 @@ export function landscape(world){
     f.oval([dx*dist,-2,dz*dist],[s,h,s*.87],dark?0x31242a:(i%3?0x2f6372:0x638983),[0,a,r(-.37,.37)],14)
     if(i%3===0)f.curl([[dx*dist,0,dz*dist],[dx*dist+1,h*.86,dz*dist],[dx*dist+4,h*1.46,dz*dist+1]], [s*.6,4,.02],dark?0x2d272a:0x2c5a75,9,9)
   })
-  scene.add(f.mesh(paint))
-  const tree=treeTemplate(r,paint,dark,false,world.cpu),distant=treeTemplate(r,paint,dark,true)
+  const peaks=f.mesh(world.solid)
+  peaks.renderOrder=4
+  scene.add(peaks)
+  const tree=treeTemplate(r,world.solid,dark,false,world.cpu),distant=treeTemplate(r,world.solid,dark,true,world.cpu)
   function plant(x,z,s){
     const mesh=(Math.hypot(x,z)>27?distant:tree).clone()
     mesh.rotation.y=r(0,TAU);mesh.position.set(x,height(x,z),z)

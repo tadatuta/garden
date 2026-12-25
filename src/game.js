@@ -42,11 +42,15 @@ export async function game(canvas,zone,input){
   const camera=new T.PerspectiveCamera(66,1,.04,320)
   const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const cpu=debug&&/swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  let fullScale,fastScale
   function resize(){
     camera.aspect=innerWidth/innerHeight
     camera.fov=camera.aspect<1?79:64
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(cpu?.68:1.5,devicePixelRatio))
+    const pixels=innerWidth*innerHeight
+    fullScale=Math.min(devicePixelRatio,1.5,Math.sqrt((cpu?544000:2600000)/pixels))
+    fastScale=cpu?Math.min(fullScale,Math.sqrt(133000/pixels)):fullScale
+    renderer.setPixelRatio(fullScale)
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize();window.addEventListener('resize',resize)
@@ -75,18 +79,21 @@ export async function game(canvas,zone,input){
   function cacheReflection(world){
     // Avoid repeating the full reflection pass on software renderers.
     const reflect=world.water.onBeforeRender
-    let lastPose=null
+    const lastPoint=new T.Vector3(999,0,0),lastLook=new T.Quaternion()
+    let lastTime=-1
     world.water.onBeforeRender=function(...args){
-      if(!lastPose||!lastPose.equals(camera.matrixWorld)){
+      if(lastPoint.distanceToSquared(camera.position)>5||lastLook.angleTo(camera.quaternion)>.21||elapsed-lastTime>2.7){
         reflect.apply(this,args)
-        lastPose=camera.matrixWorld.clone()
+        lastLook.copy(camera.quaternion);lastPoint.copy(camera.position);lastTime=elapsed
       }
     }
   }
   enter(zone)
   let elapsed=0,last=0,fade=0,pending=0
+  const previousPoint=new T.Vector3(),previousLook=new T.Quaternion()
+  let resting=0
   function frame(now){
-    const dt=Math.max(0,Math.min(.125,(now-last)/1000))
+    const dt=Math.max(0,Math.min(cpu?.24:.125,last===0?.05:(now-last)/1000))
     elapsed+=dt;last=now
     if(pending){
       const spawn={x:-25*pending,z:9,yaw:camera.rotation.y,pitch:camera.rotation.x}
@@ -94,6 +101,13 @@ export async function game(canvas,zone,input){
       pending=0;fade=1
     }
     player.tick(dt)
+    if(cpu){
+      const moved=previousPoint.distanceToSquared(camera.position)>.001||previousLook.angleTo(camera.quaternion)>.002
+      resting=moved?0:resting+dt
+      const scale=elapsed<.76||resting>.34?fullScale:fastScale
+      if(renderer.getPixelRatio()!==scale)renderer.setPixelRatio(scale)
+      previousPoint.copy(camera.position);previousLook.copy(camera.quaternion)
+    }
     const x=camera.position.x,dir=Math.sign(x)
     const canCross=zone+dir>=0&&zone+dir<=2
     const fog=canCross?clamp((Math.abs(x)-22)/6.5):0

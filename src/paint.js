@@ -75,9 +75,10 @@ export function paints(dark,cpu,eden){
         gl_FragColor=vec4(finish(mix(day,smoke,night)),1.);
       }`
   }))
-  sky.renderOrder=-5;sky.frustumCulled=false
+  sky.renderOrder=8;sky.frustumCulled=false
   const paint=new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,vertexColors:true,
+    defines:cpu?{LIGHTWEIGHT:1}:{},
     vertexShader:`
       varying vec3 vColor,vN,vP;
       varying vec4 vShade;
@@ -101,11 +102,15 @@ export function paints(dark,cpu,eden){
         if(max(abs(coord.x-.5),abs(coord.y-.5))>.498)return 0.;
         float shade=0.;
         float bias=.00072+.00245*(1.-abs(dot(n,sun)));
+        #ifdef LIGHTWEIGHT
+        return smoothstep(.00125,.0029,coord.z-texture2D(depthMap,coord.xy).x);
+        #else
         for(int i=0;i<2;i++)for(int j=0;j<2;j++){
           float dep=texture2D(depthMap,coord.xy+(vec2(i,j)-.5)*.00072).x;
           shade+=.25*smoothstep(bias,bias+.0015,coord.z-dep);
         }
         return shade;
+        #endif
       }
       void main(){
         vec3 view=cameraPosition-vP;
@@ -120,10 +125,14 @@ export function paints(dark,cpu,eden){
         vec3 light=vec3(.52,.596,.716)+.16*n.y+vec3(.92,.69,.36)*pow(direct,.72);
         light*=mix(vec3(1.),vec3(.529,.61,.72),sh);
         vec2 p=vec2(vP.x+vP.z*.53,vP.y+vP.z*.37);
+        #ifdef LIGHTWEIGHT
+        vec3 c=vColor*light;
+        #else
         float patina=texture2D(grain,p*.103).g-.5;
         float stain=texture2D(grain,p*.46).b-.5;
         float stroke=texture2D(grain,p*.31).r-.5;
         vec3 c=vColor*light*(1.+patina*.21+stain*.125+stroke*.12);
+        #endif
         float edge=smoothstep(.04,.31,abs(dot(eye,n)));
         c*=.67+.33*edge;
         float facing=clamp(dot(-eye,sun),0.,1.);
@@ -178,7 +187,10 @@ export function paints(dark,cpu,eden){
     uniforms.depthMap.value=map.depthTexture
     scene.add(sky,water)
   }
-  return {paint,uniforms,bake,water,dispose(){
-    map.dispose();water.dispose();uniforms.grain.value.dispose()
+  const solid=paint.clone()
+  solid.side=T.FrontSide
+  solid.uniforms=uniforms
+  return {solid,paint,uniforms,bake,water,dispose(){
+    solid.dispose();paint.dispose();sky.material.dispose();map.dispose();water.dispose();uniforms.grain.value.dispose()
   }}
 }

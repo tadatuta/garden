@@ -199,7 +199,16 @@ export function light(w, panels) {
      vec3 tint0=coveColor(n,coord);
      #else
      vec3 tint0=tint;
-     if(uvInk.z>0.)tint0=mix(tint,texture2D(panel,uvInk.xy).rgb,uvInk.z);
+     if(uvInk.z>0.){
+       vec3 layer=texture2D(panel,uvInk.xy).rgb;
+       #ifdef CREATION
+         // Suppress greens from the meadow near painted contours.
+         float cover=1.-smoothstep(.24,.64,length(tint-layer));
+         tint0=mix(tint,layer,cover*uvInk.z);
+       #else
+         tint0=mix(tint,layer,uvInk.z);
+       #endif
+     }
      #endif
      float streak=texture2D(grain,coord*vec2(.28,.58)).g-.5;
      float facing=max(0.,dot(n,sun));
@@ -327,6 +336,8 @@ export function light(w, panels) {
   w.flesh = pigment(1)
   w.flesh.defines = { FIGURE: 1 }
   skin(w.flesh)
+  w.creationPaint = skin(pigment(0))
+  Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
   w.tableau = skin(pigment(0))
   w.flightPaint = pigment(1)
   w.flightPaint.defines = { FLIGHT: 1 }

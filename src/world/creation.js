@@ -1,9 +1,11 @@
+import { rings, sweep } from './sculpt.js'
+import * as T from 'three'
+import { palm, sitter } from './sitters.js'
 import { tableau } from './acting.js'
 import { attach, assign } from './rig.js'
 import { portrait } from './portrait.js'
-import { Study, Model, ink, cream, gold, brown, teal, transplant } from './art.js'
-import { base, X, Z } from './map.js'
-import { TAU } from '../paint.js'
+import { Study, Model, cream, gold } from './art.js'
+import { TAU, color } from '../paint.js'
 import { blade } from '../land.js'
 import { radial } from '../forms.js'
 const skin = 0xe3c996
@@ -14,208 +16,222 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
     side > 0 ? [-0.28, 0.927, 0.119] : side < 0 ? [0.204, -0.994, -0.084] : [0.046, 0.139, 0.011]
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,
-    skin,
+    skin: side < 0 ? 0xf0d7b5 : skin,
     wig: hair,
     length: len / h - 0.16,
     hero: true,
     beard: !side,
   })
 }
-function digits(f, x, y, z, dx, dy, tint = skin, scale = 1) {
-  f.egg(x, y, z, 4.1 * scale, 4.8 * scale, 2.51 * scale, tint, 0, 0.89, 14)
-  for (let i = -2; i <= 2; i++) {
-    const a = Math.atan2(dy, dx) + i * 0.12
-    const d = (9 - Math.abs(i) * 1.45) * scale
-    const bx = x - i * Math.sin(a) * 1.51 * scale,
-      by = y + i * Math.cos(a) * 1.51 * scale
-    f.line(
-      [
-        [bx, by, 0.89 * scale, z],
-        [bx + Math.cos(a) * d * 0.67, by + Math.sin(a) * d * 0.67, 0.74 * scale, z + 1.11],
-        [bx + Math.cos(a) * d, by + Math.sin(a) * d, 0.37 * scale, z + 0.69],
-      ],
-      tint,
-      0.83,
-      5
+function vestment(f) {
+  const silk = 0xe09b80,
+    rose = 0xbe5f4f,
+    flax = 0xf6c59b,
+    gilt = 0xe4ae53
+  const path = new T.CatmullRomCurve3(
+    [
+      [230, 669, 6],
+      [230, 679, 13],
+      [233, 688, 19.4],
+      [235, 702, 19],
+      [236, 719, 16.8],
+      [236, 732, 18],
+      [236, 759, 19.87],
+      [235, 792, 21.53],
+      [232, 823, 25.9],
+      [232, 831, 25],
+    ].map((v) => new T.Vector3(...v))
+  )
+  const pleat = (a, t) => {
+    const spread = Math.sin(a * 3 - t * 3.3) * 0.38
+    const ridge = a * 12 + Math.sin(t * 3 + a) * 1.72 + spread
+    return (
+      (Math.cos(ridge) + 0.34 * Math.sin(2 * ridge + 0.73) + 0.43 * Math.sin(19 * a + 5 * t + spread)) *
+      (0.54 + 1.33 * t)
     )
   }
+  const hem = (t, a) => {
+    const { x, y, z: r } = path.getPointAt(t),
+      k = pleat(a, t)
+    const pull = 6.3 * Math.sin(2 * a + 0.3) + 2.4 * Math.cos(5 * a)
+    return f.p(
+      x + Math.sin(a) * (r * 1.276 + k),
+      y + pull * t ** 3 + 1.26 * k * t * t,
+      (r + 1.38 * k) * Math.cos(a) + 0.87
+    )
+  }
+  const gown = rings(
+    f,
+    93,
+    132,
+    (j, a) => hem(j / 92, a),
+    (x, y, z, i) => {
+      const a = ((i % 132) / 132) * TAU,
+        t = Math.floor(i / 132) / 92
+      return color(silk)
+        .lerp(color(rose), 0.29 + 0.21 * Math.sin(a + 1.16))
+        .multiplyScalar(1 + 0.077 * pleat(a, t) + 0.018 * Math.sin(y * 3.61))
+    }
+  )
+  f.surface(gown, 0.62)
+  // The edge follows the actual pleat profile, including the return at the back.
+  for (const t of [0.978, 0.992]) {
+    const seam = Array.from({ length: 165 }, (_, i) => hem(t, (i / 164) * TAU))
+    f.curl(seam, [0.38, 0.37], t > 0.98 ? flax : gilt, 282, 7)
+  }
+  // Crossed mantle gathered at the hip. Each row is a strip of draped
+  // fabric between two seams, with the lower edge hanging in a catenary.
+  function sash(curves, dye) {
+    const [top, bottom] = curves.map((c) => new T.CatmullRomCurve3(c.map((v) => new T.Vector3(...v))))
+    const point = (t, u) => {
+      const p = top.getPoint(t).lerp(bottom.getPoint(t), u)
+      const fall = Math.sin(t * Math.PI)
+      p.y += fall * (3.8 * u + 1.72 * Math.sin(4 * u + t * 3))
+      p.z +=
+        fall *
+        (1.04 * Math.cos(11 * u + 3 * t) + 1.92 * Math.sin(u * 6 + t) + 0.43 * Math.sin(u * 27 - t * 8))
+      return f.p(p.x, p.y, p.z)
+    }
+    const g = new T.PlaneGeometry(1, 1, 62, 31)
+    const p = g.attributes.position
+    for (let j = 0; j <= 31; j++)
+      for (let i = 0; i <= 62; i++) p.setXYZ(j * 63 + i, ...point(i / 62, j / 31))
+    g.computeVertexNormals()
+    f.surface(
+      f.ink(g, (x, y, z, i) =>
+        color(dye).multiplyScalar(
+          0.936 + 0.093 * Math.cos((11 * Math.floor(i / 63)) / 31 + (3 * (i % 63)) / 62)
+        )
+      ),
+      0.55
+    )
+    for (const u of [0, 0.93, 1]) {
+      const edge = Array.from({ length: 51 }, (_, i) => point(i / 50, u))
+      f.curl(
+        edge,
+        [0.31, u === 0.93 ? 0.262 : 0.66, 0.31],
+        u === 0.93 ? gilt : u === 1 ? rose : flax,
+        84,
+        8
+      )
+    }
+  }
+  sash(
+    [
+      [
+        [206, 731, 8],
+        [217, 729, 18],
+        [236, 722, 23],
+        [248, 715, 19],
+        [252, 712, 8],
+      ],
+      [
+        [209, 749, 14],
+        [219, 752, 20],
+        [235, 746, 24],
+        [249, 729, 19],
+        [253, 718, 9],
+      ],
+    ],
+    0xe8af93
+  )
+  sash(
+    [
+      [
+        [227, 674, 9],
+        [240, 676, 13],
+        [255, 682, 10],
+        [262, 695, 7],
+        [267, 707, 4],
+      ],
+      [
+        [219, 682, 13],
+        [234, 687, 21],
+        [249, 701, 19],
+        [258, 709, 12],
+        [268, 714, 6],
+      ],
+    ],
+    0xb2594c
+  )
+  for (const d of [-1, 1]) {
+    const stations =
+      d < 0
+        ? [
+            [216, 686, 3, 10],
+            [210, 696, 6, 11.24],
+            [206, 707, 9, 10.41],
+            [205, 719, 13, 10.9],
+            [207, 727, 16, 12.54],
+            [211, 728, 20, 11.76],
+            [216, 721, 25, 9.77],
+            [219, 714, 28, 7.91],
+            [221, 708, 29, 7.24],
+          ]
+        : [
+            [249, 688, 3, 9.6],
+            [259, 697, 3, 10.1],
+            [265, 706, 5, 9.39],
+            [269, 715, 7, 8.93],
+            [271, 725, 10, 10.71],
+            [270, 729, 13, 9.77],
+            [269, 732, 17, 8.3],
+          ]
+    const sections = stations.map(([x, y, z, r]) => [...f.p(x, y, z), r])
+    const cloth = sweep(f, sections, d < 0 ? silk : rose, 36)
+    const p = cloth.attributes.position
+    for (let j = 0; j < p.count; j++) {
+      const [cx, cy, cz] = sections[Math.floor(j / 36)],
+        k = 1 + 0.074 * Math.cos((j * TAU * 7) / 36 + 0.3 * Math.floor(j / 36))
+      p.setXYZ(j, cx + (p.getX(j) - cx) * k, cy + (p.getY(j) - cy) * k, cz + (p.getZ(j) - cz) * k)
+    }
+    cloth.computeVertexNormals()
+    f.surface(cloth, 0.38)
+    const edge = Array.from({ length: 37 }, (_, i) =>
+      new T.Vector3().fromBufferAttribute(p, p.count - 36 + (i % 36)).toArray()
+    )
+    f.curl(edge, [0.54, 0.61, 0.54], gilt, 74, 8)
+    const wrist = d < 0 ? [222, 704, 30] : [266, 740, 19]
+    const arm =
+      d < 0
+        ? [
+            [219, 715, 28, 5.63],
+            [221, 708, 29, 4.61],
+            [222, 704, 30, 2.47],
+          ]
+        : [
+            [271, 727, 13, 5.71],
+            [269, 733, 17, 4.57],
+            [266, 740, 19, 2.94],
+          ]
+    sweep(
+      f,
+      arm.map(([x, y, z, r]) => [...f.p(x, y, z), r]),
+      skin,
+      18
+    )
+    palm(f, wrist, d < 0 ? -1.38 : 2.032, d, skin, d < 0 ? 'bless' : 'hold')
+  }
+  f.oval(f.p(230, 672, 5), [6.94, 11, 7.3], skin, [], 30)
+  f.oval(f.p(234, 687, 22), [3.48, 4.17, 1.64], gilt, [], 26)
+  f.oval(f.p(234, 687, 23.3), [2.31, 2.9, 1.07], 0x6d2521, [], 28)
+  f.oval(f.p(233.57, 686.08, 24.24), [0.73, 0.89, 0.17], 0xf5ac77, [], 16)
+  radial(14, (x, y) =>
+    f.oval(f.p(234 + 3 * x, 687 + 3.56 * y, 23.01), [0.371, 0.386, 0.393], flax, [], 9)
+  )
 }
 export function creation(w) {
-  const f = new Study(w, 230, 830, 'Сотворение Евы', 232, 835),
-    robe = 0xce8063
-  f.cut(
-    [
-      [667, 228, 235, 2],
-      [677, 211, 248, 16],
-      [691, 209, 257, 21],
-      [717, 214, 254, 17],
-      [748, 209, 266, 23],
-      [785, 212, 265, 19],
-      [824, 205, 262, 25],
-      [834, 218, 240, 9],
-      [838, 226, 232, 2],
-    ],
-    robe,
-    0.97,
-    1
-  )
-  f.cut(
-    [
-      [677, 228, 244, 8, 10],
-      [696, 209, 263, 19, 5],
-      [727, 203, 255, 15, 10],
-      [743, 208, 246, 9, 18],
-      [758, 210, 221, 5, 16],
-      [763, 214, 218, 2, 14],
-    ],
-    0xdd9675,
-    0.95,
-    1
-  )
-  f.egg(234, 687, 23, 3.04, 3.12, 1.79, gold)
-  for (let j = 0; j < 8; j++) {
-    f.line(
-      [
-        [214 + j * 5.2, 746, 1.67, 23],
-        [216 + 4.55 * j, 780, 1.49, 24],
-        [209 + j * 6.34, 824, 1.67, 23],
-        [206 + j * 6.8, 830, 0.42, 23],
-      ],
-      j % 2 ? 0xad5645 : 0xe9ae94,
-      0.81
-    )
-  }
-  f.line(
-    [
-      [216, 688, 9, 1],
-      [207, 709, 10, 5],
-      [209, 734, 9, 18],
-      [219, 716, 6, 27],
-      [220, 703, 4, 29],
-    ],
-    0xe4a78c
-  )
-  f.line(
-    [
-      [251, 691, 10],
-      [266, 707, 8, 2],
-      [271, 728, 7, 9],
-      [265, 738, 5, 14],
-    ],
-    robe
-  )
-  f.line(
-    [
-      [272, 733, 4.5, 13],
-      [265, 742, 3, 16],
-      [260, 745, 2, 17],
-    ],
-    skin
-  )
-  digits(f, 222, 703, 30, 0.15, -1, skin, 0.88)
-  digits(f, 264, 742, 17, -0.45, 0.81)
+  const f = new Study(w, 230, 830, 'Сотворение Евы', 232, 835)
+  vestment(f)
   head(f, 229, 660, 4, 11.4, 14.7, 0x715020, 29)
-  // Adam leans back on his extended arm. Both feet meet the hem.
-  f.cut(
-    [
-      [722, 129, 135, 3],
-      [734, 123, 146, 9],
-      [748, 125, 151, 9],
-      [769, 129, 152, 8],
-      [789, 134, 163, 13],
-      [802, 146, 158, 4],
-    ],
-    skin
-  )
+  sitter(f, false, skin)
   head(f, 133, 723, 2, 10.34, 12.1, 0x745426, 18, 1)
-  f.line(
-    [
-      [127, 739, 4.87, 5],
-      [121, 763, 3.84, 8],
-      [123, 791, 3.4, 9],
-      [122, 810, 2.31, 12],
-    ],
-    skin
-  )
-  digits(f, 121, 812, 12, -1, 0.64)
-  f.line(
-    [
-      [146, 743, 5, -5],
-      [153, 769, 4.31, -6],
-      [162, 780, 3.4, -5],
-      [173, 786, 2.53, -3],
-    ],
-    skin
-  )
-  digits(f, 173, 786, -3, 0.6, 0.8)
-  for (const j of [-1, 1]) {
-    const d = j * 6
-    f.line(
-      [
-        [145, 789, 9.76, d],
-        [162, 794, 9.16, d],
-        [182, 804 + j * 2.8, 6, d + 1],
-        [199, 817 + j * 2.1, 5.42, d + 3],
-        [216, 831 + j * 2, 3.46, d + 4],
-        [224, 833, 3.9, d + 4],
-        [232, 831, 1, d + 3],
-      ],
-      skin
-    )
-  }
-  const eve = 0xeddab4
-  f.cut(
-    [
-      [697, 310, 318, 5],
-      [708, 302, 324, 10],
-      [720, 299, 325, 11],
-      [739, 297, 319, 9],
-      [757, 294, 322, 14],
-      [772, 300, 323, 12],
-      [779, 309, 317, 3],
-    ],
-    eve
-  )
+  sitter(f, true, 0xf0d7b5)
   head(f, 315, 689, 3, 10.81, 13.38, 0xb2853d, 72, -1)
-  f.line(
-    [
-      [304, 714, 5.22, 0],
-      [289, 727, 4.02, 4],
-      [277, 732, 3.35, 8],
-      [264, 734, 2.1, 13],
-    ],
-    eve
-  )
-  digits(f, 264, 734, 13, -1, -0.35, eve)
-  f.line(
-    [
-      [324, 714, 5.33, 4],
-      [329, 735, 4.64, 6],
-      [329, 754, 3.1, 9],
-      [329, 767, 2.29, 9],
-    ],
-    eve
-  )
-  digits(f, 329, 768, 9, 0.16, 1, eve)
-  for (const j of [-1, 1]) {
-    const d = j * 7
-    f.line(
-      [
-        [310, 757, 10.1, d],
-        [307, 775, 8.31, d],
-        [312, 797 + j * 4, 6.08, d],
-        [326, 805 + j * 3, 5.88, d - 2],
-        [343, 819 + j * 3, 3.42, d - 4],
-        [344, 827 + j * 3, 3.56, d - 4],
-        [340, 835 + j * 2, 1.42, d - 5],
-      ],
-      eve
-    )
-  }
   const s = 0.044
   assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
-  o.material = w.tableau
+  o.material = w.creationPaint
   attach(w, o, tableau, { faces: f.faces })
   for (const x of [137, 166, 191, 230, 307, 328])
     w.block(o.position.x + (x - 232) * s, o.position.z, x === 230 ? 1.22 : 0.57)

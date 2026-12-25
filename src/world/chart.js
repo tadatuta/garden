@@ -129,10 +129,27 @@ function select(mode, save) {
 select(movement(), false)
 choices.addEventListener('change', (e) => select(e.target.value, true))
 
-// In-game map. Keep in-page anchors local. A new walk replaces the
-// top-level page so neither a second renderer nor two mixes stay active.
-if (window.self !== window.top) {
-  document.querySelectorAll('a:not([href^="#"])').forEach((link) => (link.target = '_top'))
+// An ordinary click inside the game reuses the loaded scene. Outside
+// that dialog these are plain deep links, also usable in a new tab.
+if (window.frameElement?.id === 'walk-chart') {
+  document.querySelectorAll('a:not([href^="#"])').forEach((link) => (link.target = '_parent'))
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a')
+    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey)
+      return
+    const params = new URL(link.href).searchParams
+    if (!params.has('start')) return
+    e.preventDefault()
+    window.parent.postMessage(
+      {
+        type: 'visit',
+        start: params.get('start'),
+        view: params.get('view'),
+        mode: choices.querySelector(':checked').value,
+      },
+      location.origin
+    )
+  })
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Tab' || e.code === 'Escape') {
       e.preventDefault()

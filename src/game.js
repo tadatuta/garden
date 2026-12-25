@@ -1,5 +1,5 @@
 import { movement } from './world/mode.js'
-import { entrance } from './world/map.js'
+import { views, entrance } from './world/map.js'
 import * as T from 'three'
 import { clamp, mix } from './paint.js'
 import { walker, ready } from './walker.js'
@@ -8,7 +8,7 @@ import { loadPanels } from './world/paint.js'
 import { loadLevels } from './world/reductions.js'
 
 export async function game(canvas, input, start, angle) {
-  const spawnPoint = entrance(start, angle)
+  let spawnPoint = entrance(start, angle)
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
@@ -85,6 +85,25 @@ export async function game(canvas, input, start, angle) {
     previousLook = new T.Quaternion()
   let resting = 0
   reset()
+  input.onVisit(({ start: key, view, mode }) => {
+    if (!Object.hasOwn(views, key)) return
+    const url = new URL(location.href)
+    url.searchParams.set('start', key)
+    if (view) url.searchParams.set('view', view)
+    else url.searchParams.delete('view')
+    if (mode !== world.motion) {
+      // Locomotion routes and the static shadow atlas depend on this mode.
+      url.searchParams.set('motion', mode)
+      location.assign(url)
+      return
+    }
+    history.replaceState(null, '', url)
+    start = key
+    spawnPoint = entrance(key, view)
+    reset()
+    camera.fov = focalAngle()
+    camera.updateProjectionMatrix()
+  })
   function frame(now) {
     if (input.paused && elapsed > 0) {
       last = now

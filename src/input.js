@@ -95,6 +95,7 @@ export function controls(canvas) {
   }
   return {
     sound,
+    onVisit: guide.onVisit,
     get paused() {
       return guide.open
     },

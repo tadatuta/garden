@@ -4,7 +4,7 @@ body {
   background: radial-gradient(ellipse at 42% 31%, #303429, #101613 78%);
 }
 main {
-  width: min(94vw, 1440px, max(940px, 145vh));
+  width: min(94vw, 1440px, max(940px, 134vh));
   margin: auto;
   padding: 23px 0 30px;
 }

@@ -5,7 +5,8 @@ export function wayfinding(canvas, player, clear, sound) {
   const frame = modal.querySelector('iframe')
   const menu = modal.querySelector('nav')
   const flight = modal.querySelector('[data-do="fly"]')
-  let lock = false
+  let lock = false,
+    visit
   function close() {
     if (modal.open) modal.close()
   }
@@ -21,7 +22,7 @@ export function wayfinding(canvas, player, clear, sound) {
       const params = new URLSearchParams(location.search)
       const url = new URL('./world.html', location.href)
       if (params.has('motion')) url.searchParams.set('motion', params.get('motion'))
-      frame.src = url.href
+      if (frame.contentWindow.location.href !== url.href) frame.contentWindow.location.replace(url.href)
     } else {
       flight.textContent = player()?.flying ? 'Приземлиться' : 'Взлететь'
       menu.querySelector('[data-do="sit"]').textContent = player()?.crouched ? 'Встать' : 'Присесть'
@@ -51,17 +52,24 @@ export function wayfinding(canvas, player, clear, sound) {
     if (cmd === 'mute') sound.toggle()
   })
   window.addEventListener('message', (e) => {
-    if (
-      modal.open &&
-      e.source === frame.contentWindow &&
-      e.origin === location.origin &&
-      e.data === 'close-chart'
-    )
+    if (!modal.open || e.source !== frame.contentWindow || e.origin !== location.origin) return
+    if (e.data === 'close-chart') close()
+    if (e.data?.type === 'visit') {
       close()
+      if (visit) visit(e.data)
+      else {
+        const params = new URLSearchParams({ start: e.data.start, motion: e.data.mode })
+        if (e.data.view) params.set('view', e.data.view)
+        location.search = params
+      }
+    }
   })
   return {
     show,
     close,
+    onVisit(callback) {
+      visit = callback
+    },
     get open() {
       return modal.open
     },

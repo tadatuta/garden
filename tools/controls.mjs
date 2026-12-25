@@ -57,8 +57,25 @@ try {
   await page.keyboard.press('Home')
   await page.evaluate(() => window.frame())
   await shot('home')
+  const visit = async (selector, expected) => {
+    await page.keyboard.press('Tab')
+    const link = page.frameLocator('iframe').locator(selector)
+    await link.click({ timeout: 45000 })
+    await dialog.waitFor({ state: 'hidden', timeout: 30000 })
+    assert.equal(await page.locator('canvas').getAttribute('data-start'), expected)
+    assert.equal(new URL(page.url()).searchParams.get('start'), expected)
+    await page.evaluate(() => window.frame())
+    await shot(expected)
+  }
+  await page.evaluate(() => {
+    window.sameScene = document.querySelector('canvas')
+  })
+  await visit('#scenes a[href*="start=music"]', 'music')
+  await visit('#close a[href*="view=owl"]', 'source')
+  assert.equal(new URL(page.url()).searchParams.get('view'), 'owl')
+  assert(await page.evaluate(() => window.sameScene === document.querySelector('canvas')))
   assert.deepEqual(error, [])
-  console.log('Egg, map and return, touch flight, climb and Home verified')
+  console.log('Egg, map and return, touch flight, climb Home and two in-place trips verified')
 } finally {
   await browser.close()
 }

@@ -41,6 +41,14 @@ try {
       }
     })
     assert.deepEqual(hidden, [])
+    // Include the footer in this check. A second entry there used to
+    // take the player into a separate level with a different camera.
+    const entries = await page
+      .locator('a[href*="start="]')
+      .evaluateAll((links) =>
+        [...new Set(links.map((a) => new URL(a.href).searchParams.get('start')))].sort()
+      )
+    assert.deepEqual(entries, Object.keys(views).sort())
     assert.ok(size <= width)
     for (const key of Object.keys(views))
       assert.equal(targets.filter((t) => t === key).length, key === 'world' ? 1 : 2, key)

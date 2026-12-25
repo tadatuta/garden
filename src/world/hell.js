@@ -199,8 +199,11 @@ function tavern(w) {
 function king(w) {
   const u = 1718,
     v = 835
-  prince(w, u, v)
-  person(w, 1681, 841, 1.24, -1.27, 'bend', 1, base(u, v) + 9.95, 1.57)
+  const bill = prince(w, u, v)
+  const captive = person(w, 1681, 841, 1.24, -1.27, 'bend', 1, 0, 1.57)
+  // The ankles follow the bill when the prince tilts his head.
+  bill.add(captive)
+  captive.position.set(-1.25, 0.038, 0.081)
   for (let i = 0; i < 12; i++)
     person(
       w,
@@ -290,7 +293,10 @@ function music(w) {
   drum.rod([4.15, 7.41, 0.18], [4.19, 7.44, 0.18], 0.871, 0.87, ink)
   for (let i = 0; i < 7; i++) drum.oval([i * 0.271, 1.81 + i * 0.36, 0.423], [0.064, 0.063, 0.056], ink)
   drum.place(1.14, 0.31, 1)
-  person(w, 1465, 733, 2.33, -0.35, 'lift', 1, base(1465, 733) + 2.94, 0, -0.35)
+  // Bind the player's feet to the slope of the harp's forepillar.
+  const musician = person(w, 1465, 733, 2.33, 0.13, 'lift', 1, base(1459, 729) + 3.41, 0, -0.198)
+  musician.position.x = X(1459) - 0.09
+  musician.position.z = Z(729) + 0.202
   person(w, 1542, 758, 1.64, 0, 'sit', 1, base(1540, 758) + 10.36)
   for (let i = 0; i < 29; i++) {
     const u = w.r(1390, 1620),

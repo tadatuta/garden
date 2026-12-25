@@ -97,6 +97,7 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
   // Point the palm into the painted plane and rotate about the wrist.
   mesh.geometry
     .scale(length, width, width)
+    .rotateX(side * (1.2 - 0.084 * open))
     .rotateZ(Math.atan2(y - ty, tx - x))
     .rotateX(perch.pitch)
   mesh.position.copy(point(x, y, d))

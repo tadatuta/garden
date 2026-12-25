@@ -92,7 +92,7 @@ export function harp(w) {
       y = arch(x),
       bottom = foot(x)
     const c = i % 7 === 2 ? 0xba6443 : i % 7 === 5 ? 0x698583 : cream
-    m.rod([x, bottom, 0], [x, y, 0], 0.017 - i * 0.00032, 0.012, c, 7)
+    m.rod([x, bottom, 0], [x, y, 0], 0.026 - i * 0.00028, 0.021, c, 9)
     m.rod([x, y, -0.313], [x, y, 0.295], 0.034, 0.041, patina, 8)
     for (const side of [-1, 1]) {
       m.oval([x, y, 0.295 * side], [0.057, 0.058, 0.049], edge, [], 11)

@@ -18,6 +18,15 @@ try {
   page.on('response', (r) => {
     if (r.url().endsWith('.mp3') && r.ok()) sound.add(r.url())
   })
+  // Keep software WebGL from queuing costly frames ahead of keyboard input.
+  await page.addInitScript(() => {
+    let tick
+    window.requestAnimationFrame = (fn) => {
+      tick = fn
+      return 1
+    }
+    window.advance = () => tick(performance.now() + 300)
+  })
   await page.goto(url)
   await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
     timeout: 180000,
@@ -32,8 +41,10 @@ try {
     null,
     { timeout: 90000, polling: 200 }
   )
+  await page.evaluate(() => window.advance())
   await page.keyboard.up('w')
   await page.keyboard.press('Home')
+  await page.evaluate(() => window.advance())
   await page.waitForFunction(() => document.querySelector('canvas').dataset.start === 'world', null, {
     polling: 200,
     timeout: 60000,

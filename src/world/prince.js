@@ -410,6 +410,7 @@ function head(w, u, v, y) {
     o.rotation.y = -0.067 + 0.138 * drift(t, 191, 12, 4.19)
     o.rotation.z = 0.039 * Math.sin(t * 0.673) + 0.016 * drift(t, 191, 16, 2.1)
   })
+  return o
 }
 export function prince(w, u, v) {
   const m = new Model(w, u, v, 'Птицеголовый князь на стуле')
@@ -422,5 +423,5 @@ export function prince(w, u, v) {
     [-6.56, 1.69, 0.77],
   ])
     w.block(X(u) + x, Z(v) + z, r)
-  head(w, u, v, base(u, v))
+  return head(w, u, v, base(u, v))
 }

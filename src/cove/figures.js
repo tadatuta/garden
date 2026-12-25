@@ -84,16 +84,18 @@ function articulate(w, s, parts, anchor, phase) {
 }
 export function pose(w, name, d, skin = ochre) {
   const s = new Studio(w, name)
-  const parts = []
-  const tint = (u, v, z) => [skin, 0.77 * clamp(0.83 + (d - z) * 4.6)]
+  const parts = [],
+    joints = []
+  const tint = (u, v, z) => [skin, 0.51 * clamp(0.83 + (d - z) * 4.6)]
   function path(points, tone = tint, n = 9) {
     limb(s, points, d, tone, n)
+    for (const end of [points[0], points.at(-1)]) joints.push(end)
   }
   function torso(rows) {
     s.loft(
       'v',
       rows.map(([y, x1, x2, r, z = 0]) => [y, x1, x2, d + z, r]),
-      (u, v, z) => [skin, clamp(0.44 + (d - z) * 3.7, 0, 0.91)],
+      (u, v, z) => [skin, clamp(0.34 + (d - z) * 3.7, 0, 0.64)],
       32
     )
     modelTorso(s.shapes.at(-1), 32)
@@ -115,7 +117,15 @@ export function pose(w, name, d, skin = ochre) {
     )
   }
   function hand(x, y, tx, ty, off = -0.158, scale = 1, open = 0) {
-    const object = palm(s, x, y, tx, ty, d + off, scale, open, skin)
+    // Many hands were traced separately from the wrist. The closest
+    // forearm station in the drawing is the pivot, also in depth.
+    const dist = ([u, v, , z = 0]) => Math.hypot(u - x, v - y, (z - off) * 57)
+    const wrist = joints.reduce((best, q) => (!best || dist(q) < dist(best) ? q : best), null)
+    const [u, v, r, z] = wrist && dist(wrist) < 29 ? wrist : [x, y, 6 * scale, off]
+    const depth = d + (z ?? 0)
+    const object = palm(s, u, v, tx, ty, depth, scale, open, skin)
+    const radius = Math.max(5 * scale, r * 0.97)
+    s.egg(u, v, depth, radius, radius, radius * 0.94, [skin, 0.26], 0, 14)
     parts.push({ x, object })
   }
   function finish(anchor, phase = 0) {

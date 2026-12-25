@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { assign, bind } from './rig.js'
-import { rings, placeParts, tone } from './sculpt.js'
+import { rings, placeParts, tone, sweep } from './sculpt.js'
 import { color, clamp, TAU } from '../paint.js'
 import { ivory, teal, gold } from './art.js'
 
@@ -69,7 +69,9 @@ function features(m, k, c, wig, hero, slot) {
     const jaw = clamp((-y - 0.468) * 1.2)
     return shade
       .clone()
-      .lerp(color(0xb84b2c), 0.308 * cheek)
+      .lerp(color(0xb84b2c), 0.356 * cheek)
+      .lerp(color(0xc4875c), front * 0.17 * bump((u - 0.443) / 0.103, (y + 0.372) / 0.108))
+      .lerp(color(0x69332a), front * 0.135 * bump((u - 0.26) / 0.184, (y - 0.127) / 0.041))
       .lerp(color(0xb86842), 0.261 * front * bump(u / 0.129, (y + 0.29) / 0.091))
       .lerp(color(0x914132), 0.206 * front * bump(u / 0.177, (y + 0.498) / 0.087))
       .lerp(color(0x834735), 0.182 * front * bump((u - 0.154) / 0.094, (y + 0.291) / 0.087))
@@ -78,7 +80,12 @@ function features(m, k, c, wig, hero, slot) {
       .multiplyScalar(
         1 -
           0.213 * shadeEye +
-          0.081 * highlight -
+          0.088 * highlight +
+          0.101 * front * bump((u - 0.369) / 0.146, (y + 0.132) / 0.046) +
+          0.076 * front * bump((x - 0.032) / 0.151, (y + 0.715) / 0.081) -
+          0.059 * front * bump((u - 0.422) / 0.126, (y + 0.471) / 0.164) -
+          0.079 * front * bump((u - 0.161 + 0.32 * (y + 0.308)) / 0.039, (y + 0.391) / 0.125) +
+          0.039 * front * bump((u - 0.044) / 0.014, (y + 0.407) / 0.055) -
           0.16 * jaw +
           0.132 * front * bump(x / 0.047, (y + 0.129) / 0.206) -
           0.173 * front * bump(x / 0.168, (y + 0.357) / 0.038) -
@@ -113,7 +120,7 @@ function features(m, k, c, wig, hero, slot) {
           0.063 * bump(x / 0.247, (y + 0.792) / 0.127) +
           (0.129 + bridge) * bump(x / 0.081, (y + 0.158) / 0.227) +
           0.105 * bump(x / 0.091, (y + 0.259) / 0.084) +
-          0.06 * bump((u - 0.084) / 0.043, (y + 0.28) / 0.057))
+          0.079 * bump((u - 0.081) / 0.057, (y + 0.28) / 0.056))
       z +=
         front *
         (0.009 * bump((u - 0.039) / 0.022, (y + 0.405) / 0.068) -
@@ -125,6 +132,12 @@ function features(m, k, c, wig, hero, slot) {
           0.023 * bump((u - 0.248) / 0.15, (y + 0.053) / 0.043) -
           0.014 * bump((u - 0.205) / 0.043, (y + 0.491) / 0.073) +
           0.034 * bump(x / 0.219, (y + 0.715) / 0.113))
+      z +=
+        front *
+        (0.012 * bump((u - 0.384) / 0.11, (y + 0.12) / 0.047) -
+          0.018 * bump((u - 0.428) / 0.151, (y + 0.426) / 0.14) -
+          0.011 * bump((u - 0.14 + 0.33 * (y + 0.302)) / 0.033, (y + 0.379) / 0.101) +
+          0.012 * bump((u - 0.142) / 0.062, (y - 0.167) / 0.066))
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
       return [x + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
     },
@@ -143,8 +156,7 @@ function features(m, k, c, wig, hero, slot) {
     )
   }
   for (const d of [-1, 1]) {
-    m.oval([d * 0.079, -0.292, 0.743], [0.051, 0.04, 0.051], tone(c, 0.94), [], 11)
-    m.oval([d * 0.078, -0.311, 0.786], [0.025, 0.01, 0.014], 0x603729, [0.52, d * 0.32, 0], 8)
+    m.oval([d * 0.075, -0.311, 0.781], [0.022, 0.008, 0.009], 0x603729, [0.52, d * 0.32, 0], 8)
     // A fold under each nostril, following the alar wing into the cheek.
     m.curl(
       [
@@ -161,17 +173,36 @@ function features(m, k, c, wig, hero, slot) {
     const white = m.shapes.length
     const x = d * 0.265,
       y = 0.038 + (k % 2 ? 0.001 : 0.016)
-    m.oval([x, y, 0.607], [0.148, 0.057, 0.047], 0xdabf9f, [0, d * 0.361, -0.026 * d], 15)
-    const pupil = x - 0.004 + 0.009 * Math.sin(k * 4.3)
     m.oval(
-      [pupil, y + 0.007, 0.651],
-      [0.048, 0.053, 0.017],
-      [0x556044, 0x764726, 0x52646a, 0x45271e, 0x69442a, 0x50352a][k],
-      [0, 0.36 * d, 0],
-      13
+      [x, y, 0.607],
+      [0.148, 0.057, 0.047],
+      (px, py) => color(0xf4e6ca).lerp(color(0xa56346), clamp(0.31 + 3 * (py - y) + 16 * (px - x) ** 2)),
+      [0, d * 0.361, -0.026 * d],
+      15
     )
+    const pupil = x - 0.004 + 0.009 * Math.sin(k * 4.3)
+    // Pigment radiates out from the pupil. The dark limbus, a narrow
+    // crescent of reflected sky, and the pinprick follow the eye joint.
+    const iris = color([0x758055, 0xa76231, 0x547c81, 0x7e4730, 0x88552f, 0x77583a][k])
+    const dome = rings(
+      m,
+      6,
+      26,
+      (i, a) => {
+        const r = i / 5
+        return [Math.sin(a) * 0.049 * r, Math.cos(a) * 0.052 * r, 0.017 * (1 - r * r)]
+      },
+      (x, v, z, i) => {
+        const r = Math.floor(i / 26) / 5,
+          f = Math.sin((i * 17 * TAU) / 26)
+        return iris
+          .clone()
+          .multiplyScalar((0.96 + f * 0.186 - v * 6.3) * (r === 1 ? 0.37 : r < 0.51 ? 0.53 : 1.11))
+      }
+    )
+    dome.rotateY(0.36 * d).translate(pupil, y + 0.007, 0.652)
     m.oval([pupil, y + 0.009, 0.664], [0.027, 0.034, 0.011], 0x221b17, [0, 0.36 * d, 0], 11)
-    m.oval([pupil - 0.013, y + 0.022, 0.674], [0.013, 0.014, 0.007], ivory, [], 7)
+    m.oval([pupil - 0.013, y + 0.022, 0.676], [0.011, 0.012, 0.006], ivory, [], 7)
     m.oval([pupil + 0.013, y - 0.014, 0.669], [0.007, 0.004, 0.002], 0xb58b51, [], 8)
     bind(m.shapes[white], slot + 1)
     assign(m, white + 1, slot + (d < 0 ? 2 : 3))
@@ -302,21 +333,35 @@ function features(m, k, c, wig, hero, slot) {
     )
   }
   const mouth = m.shapes.length
-  const lip = pale ? 0xa3513b : 0x8a4f3c
-  m.curl(
-    [
-      [-0.188, -0.49, 0.646],
-      [-0.071, -0.469, 0.723],
-      [0, -0.481, 0.731],
-      [0.07, -0.471, 0.724],
-      [0.185, -0.492, 0.645],
-    ],
-    [0.006, 0.023, 0.016, 0.024, 0.004],
-    lip,
-    16,
-    8
-  )
-  m.oval([0, -0.518, 0.698], [0.137, 0.034, 0.041], pale ? 0xd48165 : 0xab6350, [0.31], 14)
+  const lip = pale ? 0xab4935 : 0x984937
+  // Taper both lips into the cheek. Model the two peaks of the upper
+  // lip and the broader, lighter plane under the split separately.
+  for (const upper of [true, false]) {
+    const sections = Array.from({ length: 21 }, (_, i) => {
+      const t = i / 10 - 1,
+        x = 0.191 * t,
+        shape = 1 - t * t
+      const bow = bump((Math.abs(t) - 0.343) / 0.221, 0)
+      const y = -0.49 - 0.013 * shape + 0.009 * t * Math.sin(k * 8)
+      const thickness = shape * (upper ? 0.021 + 0.011 * bow : 0.029)
+      return [
+        x,
+        y + (upper ? 1 : -1) * thickness * 0.84,
+        0.638 + 0.076 * shape + 0.004 * bow,
+        0.001 + thickness,
+        0.003 + shape * (upper ? 0.019 : 0.024),
+      ]
+    })
+    sweep(
+      m,
+      sections,
+      (x, y, z) =>
+        color(upper ? lip : pale ? 0xd9785d : 0xc56550).multiplyScalar(
+          0.79 + 0.31 * bump(x / 0.126, 0) + 0.039 * Math.cos(175 * x)
+        ),
+      10
+    )
+  }
   m.curl(
     [
       [-0.189, -0.488, 0.642],
@@ -361,7 +406,7 @@ function hair(m, h, k, length, hero) {
     const a = t + 0.116 * Math.sin(f * 2.3) * part + 0.033 * Math.sin(f * 4 + t * 3)
     const y = 1.096 - fall * f ** 1.8
     const r =
-      Math.sqrt(Math.max(0.0001, 1 - Math.max(0, (y - 0.25) / 0.846) ** 2)) *
+      Math.sqrt(Math.max(0, 1 - Math.max(0, (y - 0.25) / 0.846) ** 2)) *
       (1 + 0.024 * Math.sin(t * 11 + f * 4))
     return [0.772 * r * Math.sin(a), y, -0.074 + 0.892 * r * Math.cos(a)]
   }
@@ -423,19 +468,70 @@ function hair(m, h, k, length, hero) {
         5
       )
     }
-    for (let j = 0; j < 9; j++) {
+    // Overlapping waves fan out from an off-centre part, flattening
+    // against the temple. Vary both the parting and the width by sitter.
+    for (let j = 0; j < 11; j++) {
+      const phase = j * 1.482 + k * 2.36 + 0.44 * side
+      const path = Array.from({ length: 21 }, (_, i) => {
+        const t = i / 20
+        const crest = Math.sin(t * Math.PI)
+        const f =
+          0.969 -
+          0.045 * j -
+          0.069 * crest +
+          0.033 * Math.sin(t * 8.9 + j * 0.42 + side) +
+          0.023 * Math.cos(phase)
+        const [x, y, z] = strand(f, side * (1.51 * t - 0.059) + 0.17 * Math.sin(k * 3.91 + 1) * (1 - t))
+        const r = 0.007 + 0.034 * crest + 0.008 * Math.cos(phase + t * 8) * crest
+        return [
+          1.024 * x,
+          y + 0.019 + 0.032 * Math.sin(t * 8.1 + j * 0.28 + side) * crest,
+          1.019 * z,
+          r,
+          r * 0.61,
+        ]
+      })
+      sweep(
+        m,
+        path,
+        (x, y, z, i) =>
+          tone(
+            h,
+            1.042 + 0.232 * Math.cos(phase) + 0.16 * Math.sin((TAU * (i % 8)) / 8) - 0.19 * (j % 2)
+          )(),
+        8
+      )
+      for (const edge of [-1, 1]) {
+        m.curl(
+          path.map(([x, y, z, r], i) => [
+            1.014 * x,
+            y + edge * 0.47 * r + 0.011 * Math.sin(i * 0.51 + j * 0.81),
+            1.031 * z,
+          ]),
+          [0.0004, 0.004, 0.006, 0.003, 0.0003],
+          tone(h, 1.49 + 0.23 * Math.sin(phase) + edge * 0.11),
+          25,
+          4
+        )
+      }
+    }
+    for (let j = 0; j < 8; j++) {
       const path = Array.from({ length: 14 }, (_, i) => {
-        const t = i / 13
-        const f = 0.989 - 0.042 * j - 0.036 * Math.sin(t * 3.7 + j * 0.44)
-        const [x, y, z] = strand(f, side * (1.17 * t - 0.007) + 0.057 * Math.cos(k + 0.08 * j))
-        return [x * 1.031, y + 0.031 + 0.024 * Math.cos(t * 8 + j), z * 1.036]
+        const t = i / 13,
+          phi = side * (0.62 + 0.079 * j + 0.53 * t + 0.086 * Math.sin(7 * t + j))
+        const [x, y, z] = strand(0.83 + 0.166 * t, phi)
+        return [
+          x * 1.017,
+          y - 0.341 * t ** 3 - 0.082 * t * Math.cos(j),
+          z * (1.02 - 0.11 * t) + 0.049 * Math.sin(t * 6.4 + j),
+        ]
       })
       m.curl(
         path,
-        [0.016, 0.036, 0.039, 0.042, 0.024, 0.001],
-        tone(h, 1.05 + 0.244 * Math.cos(j * 3.1 + side)),
-        28,
-        6
+        [0.003, 0.013, 0.009, 0.003, 0.0005],
+        tone(h, 1.26 + 0.287 * Math.cos(j * 3.71)),
+        22,
+        5
       )
     }
     for (let j = 0; j < 5; j++) {
@@ -501,6 +597,26 @@ function hair(m, h, k, length, hero) {
       ? [0.033, 0.074, 0.104, 0.103, 0.116, 0.121, 0.115, 0.096, 0.078, 0.049, 0.004]
       : [0.027, 0.077, 0.104, 0.121, 0.119, 0.081, 0.007]
     m.curl(path, r, tone(h, 0.86 + 0.22 * Math.sin(t * 5 + i * 2.45)), 19, 8)
+    if (!short) {
+      for (const sign of [-1, 1]) {
+        const threads = path.map(([x, y, z], j) => {
+          const a = sign * 0.57 + 0.299 * Math.cos(2 * j + i),
+            l = r[j] * 1.019
+          return [
+            x + l * Math.sin(t + a),
+            y - (sign === 1 ? 0.069 : 0.021) * (j / 6) ** 3,
+            z + l * Math.cos(t + a),
+          ]
+        })
+        m.curl(
+          threads,
+          [0.001, 0.009, 0.019, 0.011, 0.016, 0.009, 0.001],
+          tone(h, 1.133 + 0.26 * sign + 0.14 * Math.sin(i * 9)),
+          29,
+          4
+        )
+      }
+    }
     if (i % 2 === 0) {
       const curl = Array.from({ length: 18 }, (_, j) => {
         const f = j / 17,

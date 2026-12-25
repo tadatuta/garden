@@ -272,7 +272,7 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     [0.653, -0.352, 0.001, 0.001],
   ]
   const face = planes.flatMap((q, i) =>
-    [0, 0.5].map((t) =>
+    [0, 0.25, 0.5, 0.75].map((t) =>
       q.map(
         (v, j) =>
           v +
@@ -297,7 +297,7 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
           color(cream),
           clamp(1 - Math.abs(z) * 13) * clamp((x - 0.04) * 6) * clamp((y + 0.324) * 5) * 0.75
         ),
-    m.world.cpu ? 24 : 32,
+    m.world.cpu ? 39 : 54,
     [0, 1, 0]
   )
   const v = skull.attributes.position
@@ -306,6 +306,21 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       y = v.getY(i),
       z = v.getZ(i)
     const relief = (a, b, rx, ry) => Math.exp(-(((x - a) / rx) ** 2 + ((y - b) / ry) ** 2))
+    const mask = clamp(Math.abs(z) * 7)
+    const pale = relief(0.147, -0.063, 0.084, 0.043) + 0.65 * relief(0.096, 0.075, 0.079, 0.059)
+    const socket = relief(0.096, -0.009, 0.139, 0.089)
+    const grizzle = clamp((x - 0.328) * 3.46)
+    const line = relief(0.246, -0.092 - 0.51 * (x - 0.26), 0.112, 0.03)
+    const stripe = relief(0.232, 0.024, 0.236, 0.139) * clamp(1 - Math.abs(z) * 11)
+    const ink = skull.attributes.color
+    const dye = color(cream)
+    dye
+      .setRGB(ink.getX(i), ink.getY(i), ink.getZ(i))
+      .multiplyScalar(
+        1 - 0.29 * socket * mask - 0.124 * line * mask + 0.064 * Math.sin(51 * y + 7 * x) * grizzle
+      )
+      .lerp(color(ivory), clamp((stag ? 0.63 : 0.36) * pale * mask + 0.411 * stripe))
+    ink.setXYZ(i, dye.r, dye.g, dye.b)
     const orbit = relief(0.111, 0.004, 0.087, 0.059)
     const brow = relief(0.076, 0.078, 0.138, 0.044)
     const cheek = relief(0.022, -0.148, 0.157, 0.089)
@@ -510,6 +525,31 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
         14,
         7
       )
+    // Short tapered tufts break the boundary of the ruff where the
+    // cheek turns away. Follow the skull surface instead of a sphere.
+    if (stag || goat || cat) {
+      const stride = m.world.cpu ? 39 : 54
+      for (let j = 0; j < 46; j++) {
+        const row = 8 + ((j * 7) % 13),
+          turn = 1 + ((j * 3) % 9)
+        const i = row * stride + (d > 0 ? stride - turn : turn)
+        const x = v.getX(i),
+          y = v.getY(i),
+          z = v.getZ(i)
+        const t = 0.055 + 0.032 * Math.cos(j * 5)
+        m.curl(
+          [
+            [x + 0.012, y, z - 0.011 * d],
+            [x - 0.019, y - 0.016, z + 0.009 * d],
+            [x - t, y - 0.044, z + 0.014 * d],
+          ],
+          [0.002, 0.008, 0.0003],
+          tone(j % 4 ? c : cream, 0.91 + 0.248 * Math.cos(j * 14)),
+          6,
+          4
+        )
+      }
+    }
     const root = m.shapes.length
     ear(m, c, d, kind)
     assign(m, root, d < 0 ? 6 : 7)
@@ -553,32 +593,53 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
 }
 
 function ear(m, c, d, kind) {
-  const a = kind === 'ass' ? 0.575 : kind === 'cat' ? 0.301 : 0.274
-  const skew = kind === 'stag' || kind === 'goat' ? 0.237 : 0.057
+  const deer = kind === 'stag' || kind === 'goat'
+  const a = kind === 'ass' ? 0.566 : deer ? 0.231 : kind === 'cat' ? 0.236 : 0.268
+  const skew = deer ? 0.372 : kind === 'boar' ? 0.216 : 0.092
+  const width = deer ? 0.119 : kind === 'cat' ? 0.107 : 0.094
   const ear = (f, t) => {
-    const r = (0.28 + 0.72 * Math.sin(Math.PI * (f + 0.15 * f))) * (1 - f * 0.56)
+    const r = (0.33 + 0.78 * Math.sin(Math.PI * f ** 1.14)) * (1 - f ** 3) + 0.005
+    const spread = Math.sin(t),
+      front = Math.cos(t)
+    const bowl =
+      front > 0
+        ? 0.016 + 0.058 * Math.abs(spread) ** 1.8 - 0.037 * (1 - f) * Math.sin(Math.PI * f)
+        : front * 0.069
     return [
-      -0.099 + Math.cos(t) * 0.067 * r - 0.117 * f,
-      0.083 + a * f,
-      (0.129 + skew * f + Math.sin(t) * 0.101 * r) * d,
+      -0.096 - 0.11 * f - 0.044 * Math.sin(Math.PI * f) + r * bowl,
+      0.081 + a * f + width * r * spread * (deer ? -0.78 : -0.24),
+      (0.132 + skew * f + width * r * spread * (deer ? 0.56 : 1)) * d,
     ]
   }
-  // The darker inner shell is recessed between the raised edges.
   rings(
     m,
-    10,
-    12,
-    (i, t) => ear(i / 9, t),
-    (x, y, z, i) => color(c).lerp(color(0x66392f), clamp((Math.cos(((i % 12) / 12) * TAU) - 0.53) * 1.74))
+    17,
+    24,
+    (i, t) => ear(i / 16, t),
+    (x, y, z, i) => {
+      const angle = (TAU * (i % 24)) / 24
+      const f = Math.floor(i / 24) / 16,
+        warm = clamp(Math.cos(angle) * 1.51)
+      const throat = color(0x482621).lerp(
+        color(0xd5835a),
+        f * 0.87 + 0.16 * Math.abs(Math.sin(angle * 4))
+      )
+      return color(c)
+        .lerp(throat, warm * 0.87)
+        .lerp(color(cream), clamp(1 - Math.abs(Math.cos(angle)) * 2.24) * 0.67)
+    }
   )
-  for (const j of [-1, 1])
-    m.curl(
-      [0, 0.22, 0.57, 0.84, 1].map((f) => ear(f, j * 1.04)),
-      [0.007, 0.019, 0.018, 0.011, 0.001],
-      tone(c, 1.25),
-      10,
-      5
-    )
+  for (const j of [-1, 1]) {
+    const edge = Array.from({ length: 13 }, (_, i) => ear(i / 12, j * 1.137))
+    m.curl(edge, [0.008, 0.016, 0.013, 0.009, 0.001], tone(c, 1.41), 22, 6)
+    for (let k = 0; k < 10; k++) {
+      const f = 0.11 + 0.061 * k
+      const path = [ear(f, 1.29 * j), ear(f + 0.045, 0.924 * j), ear(f + 0.131, 0.49 * j)]
+      path[1][0] += 0.019
+      path[2][0] += 0.025 + 0.013 * Math.sin(21 * k)
+      m.curl(path, [0.001, 0.005, 0.0002], tone(cream, 0.69 + 0.319 * Math.sin(14 * k)), 6, 4)
+    }
+  }
 }
 function antler(m, d, goat) {
   if (goat) {

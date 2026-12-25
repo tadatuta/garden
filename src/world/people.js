@@ -384,6 +384,35 @@ function sculpt(m, pose, k) {
         0.115 * bell((h - 0.583) / 0.051) * bell(x / 0.113) +
         0.135 * bell((h - 0.02) / 0.088) * bell(x / 0.078) +
         0.058 * hollow * bell(x / 0.13)
+      // Anatomical landmarks on the subdivided skin. Undo the inclination
+      // of the sitter and shoulder line before tracing clavicle and neck.
+      const side = Math.abs(p.x - hips * (1 - clamp(h / 0.528) * 1.44))
+      const a = h - p.x * dip
+      const forward = front + p.x * Math.sin(yaw)
+      if (a > 0.28 && side < 0.226 && forward > 0.021) {
+        const f = clamp(18 * (forward - 0.021)) * clamp((0.226 - side) * 32)
+        const bone =
+          bell((a - 0.497 - 0.043 * Math.sin(side * 9.5)) / 0.014) * bell((side - 0.086) / 0.091)
+        const valley =
+          bell((a - 0.521 - 0.049 * Math.sin(side * 9.7)) / 0.021) * bell((side - 0.079) / 0.097)
+        const throat = bell((side - 0.021 - (a - 0.535) * 0.27) / 0.014) * bell((a - 0.579) / 0.067)
+        const notch = bell(side / 0.025) * bell((a - 0.514) / 0.021)
+        const hollow = bell((a - 0.445) / 0.077) * bell((side - 0.153 - 0.39 * (a - 0.451)) / 0.016)
+        const z =
+          f * (0.0061 * bone + 0.0056 * throat - 0.0043 * valley - 0.007 * notch - 0.0049 * hollow)
+        p.z += z * Math.cos(theta)
+        p.y -= z * Math.sin(theta)
+        col.multiplyScalar(
+          1 + f * (0.091 * bone + 0.043 * throat - 0.071 * valley - 0.071 * notch - 0.067 * hollow)
+        )
+      }
+      if (forward < -0.014 && a > 0.2 && a < 0.57) {
+        const plane = bell((side - 0.082) / 0.049) * bell((a - 0.43) / 0.105)
+        const edge = bell((side - 0.058 - (a - 0.422) * 0.21) / 0.019) * bell((a - 0.41) / 0.091)
+        const spine = bell(side / 0.014) * bell((a - 0.39) / 0.17)
+        p.z -= 0.009 * plane - 0.004 * spine
+        col.multiplyScalar(1 + 0.052 * edge - 0.096 * spine)
+      }
       const blush = bones.some(([j]) => j === 19 || j === 20 || j === 22 || j === 23)
         ? 0.114 * bell((p.y - 0.47) / 0.068)
         : 0

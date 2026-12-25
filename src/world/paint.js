@@ -75,6 +75,10 @@ export function light(w, panels) {
       varying vec3 wp,norm,tint,uvInk,lightCoord;
       void main(){
        vec4 p=modelMatrix*vec4(position,1.);
+       if(wind<-.999){
+         float a=time*3.8-wind, k=1.-smoothstep(.044,.81,position.y);
+         p.xyz+=mat3(modelMatrix)*vec3(.29*k*sin(a),k*.19*max(0.,cos(a)),0.);
+       }else
        p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        wp=p.xyz;norm=mat3(modelMatrix)*normal;tint=color;uvInk=art;
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;

@@ -1,3 +1,4 @@
+import { carousel } from './carousel.js'
 import { hell } from './hell.js'
 import { city } from './city.js'
 import { eden } from './eden.js'
@@ -34,6 +35,7 @@ export function triptych(renderer, cpu, panels) {
   eden(w)
   city(w)
   hell(w)
+  carousel(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
   w.bake(renderer)

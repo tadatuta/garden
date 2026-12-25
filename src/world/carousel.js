@@ -1,0 +1,287 @@
+import * as T from 'three'
+import { Model, brown, ivory, gold, cream, blue, teal, ink, coral, pink } from './art.js'
+import { animal, bird, eye, flock } from './fauna.js'
+import { person } from './people.js'
+import { X, Z, base, height } from './map.js'
+import { TAU } from '../paint.js'
+import { radial } from '../forms.js'
+export function carp(m, c = blue) {
+  m.oval([0, 0, 0], [1.23, 0.434, 0.295], c, [0, 0, -0.104], 21)
+  m.oval([0.694, -0.106, 0], [0.486, 0.349, 0.302], 0x869585, [0, 0, -0.124], 15)
+  for (const j of [-1, 1]) {
+    m.curl(
+      [
+        [-0.96, 0.053, 0],
+        [-1.23, 0.131, 0],
+        [-1.46, 0.108 + j * 0.22, 0],
+        [-1.63, 0.108 + j * 0.389, 0],
+      ],
+      [0.176, 0.121, 0.103, 0.005],
+      teal,
+      11
+    )
+    m.oval([0.134, -0.24, j * 0.217], [0.368, 0.107, 0.056], gold, [0, 0.3 * j, 0.39], 10)
+    eye(m, 0.881, 0.017, j * 0.266, 0.068)
+    for (let k = 0; k < 18; k++) {
+      const x = (k % 6) * 0.194 - 0.677,
+        y = Math.floor(k / 6) * 0.146 - 0.09,
+        z = Math.sqrt(1 - x * x * 0.65 - y * y * 5.29)
+      m.oval(
+        [x - 0.05 * (k % 2), y, z * 0.292 * j],
+        [0.094, 0.075, 0.02],
+        k % 3 === 0 ? 0x8da391 : 0x427781,
+        [0, x * 0.29 * j, -0.11],
+        7
+      )
+    }
+  }
+  m.oval([-0.12, 0.376, 0], [0.338, 0.154, 0.041], teal, [0, 0, -0.22])
+  m.oval([1.168, -0.146, 0], [0.084, 0.039, 0.101], brown)
+}
+
+// Mark the fore and hind legs for alternating flexion in the vertex shader.
+// Reserve negative wind values for the diagonal pairs of a walking animal.
+function markFeet(m, phase) {
+  for (const g of m.shapes) {
+    const { position: p, wind } = g.attributes
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        y = p.getY(j),
+        z = p.getZ(j)
+      if (y < 0.81 && Math.abs(x) < 1.19) wind.setX(j, -1 - phase - (x * z < 0 ? Math.PI : 0))
+    }
+  }
+}
+function race(w, lane, total) {
+  const { r } = w
+  const ellipse = []
+  radial(44, (x, z) =>
+    ellipse.push(new T.Vector3(X(913 + x * (226 + lane * 42)), 0, Z(450 + z * (66 + lane * 19))))
+  )
+  const course = new T.CatmullRomCurve3(ellipse, true)
+  // Sample the height field once along an arc-length parameterised circuit.
+  const track = course.getSpacedPoints(572)
+  for (const point of track) point.y = height(point.x, point.z) - 0.045
+  const n = track.length - 1
+  const coats = [0x463c32, 0x845437, 0xeee0bd, 0xb9aa91, 0xc79261, 0x43382d, 0xeee6d3, 0x6d5240]
+  for (let j = 0; j < total; j++) {
+    const group = new T.Group(),
+      i = j + lane * 3
+    const kind = [
+      'unicorn',
+      'horse',
+      'ass',
+      'stag',
+      'horse',
+      'boar',
+      'horse',
+      'goat',
+      'horse',
+      'horse',
+      'stag',
+    ][i % 11]
+    const tint = kind === 'unicorn' ? ivory : coats[i % 8]
+    const phase = r(0, TAU)
+    const m = new Model(w, 913, 450, 'Кавалькада · ' + kind)
+    animal(m, kind, tint)
+    markFeet(m, phase)
+    const s = r(0.73, 0.88),
+      seat = kind === 'boar' ? 1.45 : 1.77
+    const mount = m.place()
+    mount.position.set(0, 0, 0)
+    group.add(mount)
+    const rider = person(w, 913, 450, 1.31, 1.571, 'ride', i % 6 === 3 ? 3 : i % 3, 0, (i % 4) * 0.129)
+    rider.position.set(-0.11, seat, 0)
+    group.add(rider)
+    if (i % 5 === 0) {
+      const passenger = person(w, 913, 450, 1.07, 1.57, 'ride', i % 3, 0, -0.22)
+      passenger.position.set(-0.73, seat - 0.066, 0)
+      group.add(passenger)
+    }
+    if (i % 3 !== 0) {
+      const pr = new Model(w, 913, 450, 'Дары всадников')
+      if (i % 7 === 1) carp(pr)
+      else if (i % 4 === 2) bird(pr, i % 8 === 2 ? ivory : teal, ink, gold, 'jay')
+      else {
+        pr.oval([0, 0, 0], [0.356, 0.32, 0.34], i % 2 ? coral : 0x392331)
+        pr.curl(
+          [
+            [0, 0.26, 0],
+            [-0.077, 0.637, 0],
+            [0.147, 0.92, 0.06],
+          ],
+          [0.038, 0.023, 0.008],
+          brown
+        )
+        for (const d of [-1, 1])
+          pr.oval([d * 0.187, 0.74, 0.02], [0.214, 0.069, 0.034], 0x586125, [0.3, 0, d * 0.31], 8)
+      }
+      const o = pr.place(0.81)
+      o.position.set(0.14, seat + (i % 4 === 2 && i % 7 !== 1 ? 0.89 : 1.46), 0)
+      group.add(o)
+    }
+    group.scale.setScalar(s)
+    w.scene.add(group)
+    const start = (j + 0.53 + lane * 0.34 + r(-0.12, 0.12)) / total
+    w.animate.push((t) => {
+      const a = ((start + t * 0.0107) % 1) * n,
+        k = Math.floor(a),
+        p = track[k],
+        q = track[k + 1]
+      group.position.lerpVectors(p, q, a - k)
+      group.rotation.y = Math.atan2(p.z - q.z, q.x - p.x)
+      group.rotation.z =
+        0.036 * Math.sin(phase + t * 3.8) +
+        Math.atan2(track[(k + 4) % n].y - track[(k + n - 4) % n].y, 1.6) * 0.41
+      rider.position.y = seat + 0.043 * Math.cos(phase * 2 + t * 7.6)
+    })
+  }
+}
+function bathers(w) {
+  const { r } = w
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.399,
+      u = 912 + 109 * Math.cos(a) * r(0.56, 1),
+      v = 449 + 20 * Math.sin(a) * r(0.52, 1)
+    const y = r(-0.85, -0.39)
+    const b = person(
+      w,
+      u,
+      v,
+      0.894,
+      r(-1.8, 1.8),
+      ['swim', 'reach', 'open', 'stand'][i % 4],
+      i % 5 === 2 ? 3 : i % 3,
+      y
+    )
+    w.animate.push((t) => (b.position.y = y + 0.041 * Math.sin(t + i)))
+    if (i % 4 !== 2) continue
+    const m = new Model(w, u, v, 'Птицы на головах купальщиц')
+    if (i % 8 === 2) bird(m, i % 3 ? ink : ivory, teal, gold, 'heron')
+    else m.oval([0, 0.31, 0], [0.31, 0.34, 0.31], coral)
+    const o = m.place(0.59, r(-1, 1), 0, y + 1.61)
+    w.animate.push((t) => (o.position.y = b.position.y + 1.61))
+  }
+  for (let i = 0; i < 42; i++) {
+    const u = r(459, 1344),
+      v = r(296, 326),
+      y = base(u, v)
+    if (y > 0 || Math.abs(u - 900) < 41 || Math.abs(u - 600) < 55) continue
+    const p = person(w, u, v, 0.92, r(-2.3, 2.3), i % 2 ? 'swim' : 'open', i % 4, -0.89)
+    w.animate.push((t) => (p.position.y = -0.89 + 0.062 * Math.sin(1.63 * t + i)))
+  }
+}
+function litter(w) {
+  // The coiled pink carapace and its porters at the right of the pool.
+  const u = 1227,
+    v = 460,
+    y = base(u, v)
+  const m = new Model(w, u, v, 'Раковина на плечах')
+  const g = m.curl(
+    [
+      [-2.83, 2.18, 0],
+      [-1.81, 2.25, 0],
+      [0.45, 2.16, 0],
+      [1.95, 2.32, 0],
+      [2.68, 3.01, 0],
+      [2.55, 3.87, 0],
+      [1.84, 4.22, 0],
+      [0.72, 3.86, 0],
+    ],
+    [0.83, 1.02, 0.87, 0.52, 0.31, 0.2, 0.113, 0.014],
+    0xc97778,
+    47,
+    16
+  )
+  m.wash(g, [1178, 405, 93, 47], 0.81)
+  m.oval([-2.81, 2.21, 0], [0.27, 0.79, 0.78], brown, [0, 0.42, 0], 18)
+  m.ring([-2.9, 2.21, 0], 0.82, 0.07, cream, [0, 1.47, 0])
+  for (let i = 0; i < 12; i++)
+    m.ring([-2.65 + i * 0.358, 2.19, 0], 0.94 - 0.018 * i, 0.033, i % 3 ? pink : gold, [0, 1.571, 0], 19)
+  m.place(1, 0.23)
+  for (let i = 0; i < 4; i++)
+    for (let j of [-1, 1]) person(w, u - 21 + i * 12, v + 4.3 * j - i, 1.07, -1.1, 'bend', i % 3)
+  person(w, 1230, 460, 0.86, 0.71, 'sit', 1, y + 2.94)
+  const cat = new Model(w, 1211, 457, 'Зверёк на раковине')
+  animal(cat, 'cat', ink)
+  cat.place(0.48, 3.24, 0, y + 3.18)
+  const globe = new Model(w, 1277, 397, 'Надломленная кожура')
+  globe.wash(
+    globe.oval([0, 2.16, 0], [2.77, 2.42, 2.33], 0xb73f23, [0, 0, -0.36], 34),
+    [1244, 341, 55, 50],
+    0.91
+  )
+  globe.oval([-0.49, 1.83, 1.74], [1.98, 1.81, 0.68], 0x471615)
+  globe.curl(
+    [
+      [1.22, 3.77, 0],
+      [3.1, 3.85, 0],
+      [4, 2.93, 0],
+      [4.28, 1.06, 0],
+    ],
+    [0.251, 0.151, 0.093, 0.009],
+    brown
+  )
+  globe.place(1, 0, 1.67)
+  for (let j = 0; j < 8; j++)
+    person(
+      w,
+      1257 + (j % 4) * 8,
+      416 + 0.76 * j,
+      1.08,
+      0.2 * j - 0.91,
+      j < 4 ? 'stand' : 'sit',
+      j % 3,
+      base(1277, 397) + 0.22 + (j < 4 ? 0.84 : 0)
+    )
+  for (let j = 0; j < 9; j++)
+    person(w, 1298 + 8 * (j % 3), 452 + 6 * Math.floor(j / 3), 1.03, -0.58, 'bend', j % 4)
+}
+function skies(w) {
+  flock(w, 589, 237, 14, 29, 4.83, ink)
+  flock(w, 1123, 254, 12, 37, 7.21, ivory)
+  for (let i = 0; i < 7; i++) {
+    const u = [512, 635, 761, 849, 975, 1092, 1289][i],
+      v = i % 2 ? 226 : 296
+    const m = new Model(w, u, v, 'Летучая рыба')
+    carp(m, i % 2 ? blue : 0x8d9472)
+    for (const d of [-1, 1])
+      for (let j = 0; j < 12; j++) {
+        m.curl(
+          [
+            [0.31, 0, 0.16 * d],
+            [0.13, 0.567, 0.59 * d],
+            [-j * 0.061, 0.96 - j * 0.034, 1.42 * d],
+            [-j * 0.101, 0.69 - j * 0.052, (2.02 - j * 0.041) * d],
+          ],
+          [0.071, 0.119, 0.103, 0.005],
+          j % 3 ? ivory : gold,
+          8,
+          5,
+          (y) => y * 0.042
+        )
+      }
+    const o = m.place(1.26, 0, 0, 13)
+    const b = person(w, u, v, 0.86, 1.57, 'ride', i % 4, 13.31)
+    const a = i * 2.2
+    w.animate.push((t) => {
+      const q = a + t * 0.086
+      o.position.set(
+        X(u) + 7 * Math.sin(q),
+        13 + (i % 3) * 2 + 0.582 * Math.sin(t * 0.69 + a),
+        Z(v) + 6 * Math.cos(q)
+      )
+      o.rotation.y = q
+      b.position.copy(o.position)
+      b.position.y += 0.47
+      b.rotation.y = q + 1.57
+    })
+  }
+}
+export function carousel(w) {
+  race(w, 0, 24)
+  race(w, 1, 31)
+  bathers(w)
+  litter(w)
+  skies(w)
+}

@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { randomSeed } from '../src/paint.js'
+import { banks } from '../src/cove/banks.js'
+import { transplant } from '../src/world/art.js'
+import { terrainY } from '../src/world/grove.js'
+import { land } from '../src/world/land.js'
+import { slopes } from '../src/world/slopes.js'
+
+const cpu = !process.argv.includes('--full')
+detail(cpu)
+const w = {
+  scene: new T.Scene(),
+  r: randomSeed(7934),
+  cpu,
+  paint: new T.MeshBasicMaterial({ side: T.DoubleSide }),
+  block() {},
+  blocks: [],
+  after: [],
+}
+land(w)
+slopes(w)
+const cove = transplant(
+  w,
+  (local) => {
+    local.rookery = new T.Group()
+    local.scene.add(local.rookery)
+    banks(local)
+  },
+  573,
+  656,
+  1.33,
+  0,
+  -32
+)
+w.scene.updateMatrixWorld()
+const ground = w.ground
+const p = new T.Vector3()
+const matrix = new T.Matrix4()
+const gap = () => p.y - terrainY(ground, p.x, p.z)
+const shrubs = w.scene.getObjectByName('Растительность склонов')
+let rooted = 0
+for (const patch of shrubs.children) {
+  const pos = patch.geometry.attributes.position
+  let foot = 0
+  for (let i = 1; i < pos.count; i++) if (pos.getY(i) < pos.getY(foot)) foot = i
+  for (let i = 0; i < patch.count; i++) {
+    patch.getMatrixAt(i, matrix)
+    p.fromBufferAttribute(pos, foot).applyMatrix4(matrix)
+    assert(gap() < 0, patch.name + ' ' + p.toArray())
+    rooted++
+  }
+}
+assert(rooted > 1000)
+function blades(o) {
+  const g = o.geometry,
+    idx = g.index.array
+  // The five rows of three vertices in blade() begin at the buried root.
+  let count = 0
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i]
+    if (
+      idx[i + 1] !== a + 3 ||
+      idx[i + 2] !== a + 1 ||
+      idx[i + 3] !== a + 3 ||
+      idx[i + 4] !== a + 4 ||
+      idx[i + 5] !== a + 1 ||
+      idx[i + 46] !== a + 14
+    )
+      continue
+    p.fromBufferAttribute(g.attributes.position, a + 1).applyMatrix4(o.matrixWorld)
+    assert(gap() < 0, 'Detached blade at ' + p.toArray())
+    count++
+    i += 45
+  }
+  return count
+}
+const rushes = blades(cove.rookery.getObjectByName('Камыши, венчики и чаши с семенами'))
+const grass = w.scene.children.filter((o) => o.isMesh).reduce((sum, o) => sum + blades(o), 0)
+assert(rushes > 2000 && grass > 4500)
+console.log({ rushes, grass, rooted })
+// All three rings share edge vertices across the back of the panorama.
+// Only the inner and outer skirts may have edges with a single incident face.
+const ridges = w.scene.children.filter((o) => o.name === 'Дальний кряж')
+assert.equal(ridges.length, 3)
+function openEdges(g) {
+  const paired = new Map(),
+    idx = g.index.array
+  const edges = []
+  for (let j = 0; j < idx.length; j += 3) {
+    for (let i = 0; i < 3; i++) {
+      const a = idx[j + i],
+        b = idx[j + ((i + 1) % 3)]
+      const key = Math.min(a, b) * g.attributes.position.count + Math.max(a, b)
+      const n = paired.get(key) ?? 0
+      assert(n < 2)
+      paired.set(key, n + 1)
+    }
+  }
+  for (const [key, n] of paired) if (n === 1) edges.push(Math.floor(key / g.attributes.position.count))
+  return edges
+}
+for (const [i, range] of ridges.entries()) {
+  const geo = range.geometry
+  const skirt = openEdges(geo)
+  const row = skirt.length / 2
+  assert(row > 200)
+  assert(skirt.every((k) => k < row || k >= geo.attributes.position.count - row))
+  if (!i)
+    for (let j = 0; j < row; j++) {
+      p.fromBufferAttribute(geo.attributes.position, j)
+      assert(Math.abs(p.x) < 96 && p.z >= -86 && p.z <= 118)
+      assert(gap() <= -2.99)
+    }
+}
+const mountains = w.scene.children[w.scene.children.indexOf(ridges.at(-1)) + 1]
+assert.equal(openEdges(mountains.geometry).length, 0)
+console.log('Closed peaks and ridgelines, all inner skirts below the terrain')

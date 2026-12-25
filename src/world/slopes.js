@@ -39,6 +39,8 @@ function plant(type) {
           (spire ? 1 - 0.47 * t : 1)
         return [x + Math.cos(a) * width, h + t * h * 1.05, z + Math.sin(a) * width]
       }
+      // Tie even the downslope lobes to the common, buried root.
+      f.rod([0, -0.119, 0], [x, h, z], 0.046, 0.026, type === 5 ? 0x473923 : 0x655723, 5)
       rings(
         f,
         5,
@@ -67,7 +69,11 @@ function plant(type) {
       leaves.leaf(0, -0.059, 0, a, 0.751, 0.025, h, color(0x80902f), 0.267, 0.046)
       for (let k = 1; k <= 6; k++) {
         const t = k / 7,
-          y = -0.059 + t * h + 0.51 * Math.min(t, 1 - t)
+          // Interpolate the two segments of the actual midrib, including
+          // the wind weights of the centre vertex and the tip.
+          mid = Math.min(t / 0.48, (1 - t) / 0.52),
+          y = -0.059 + t * h + (0.267 + 0.025 * 0.44) * mid,
+          flex = 0.046 * (mid * 0.48 ** 2 + Math.max(0, (t - 0.48) / 0.52))
         for (const d of [-1, 1])
           leaves.leaf(
             0.751 * t * u,
@@ -79,7 +85,8 @@ function plant(type) {
             0.087,
             d < 0 ? color(0x607936) : color(0x86973a).multiplyScalar(0.61 + 0.48 * t),
             0.036,
-            0.038
+            0.038,
+            flex
           )
       }
     }
@@ -92,10 +99,18 @@ function plant(type) {
         z = 0.304 * Math.sin(a),
         h = r(0.713, 1.224)
       f.rod([0, -0.13, 0], [x, h, z], sparse ? 0.049 : 0.016, 0.007, stem, 5)
+      const stalkY = (t) => -0.13 + t * (h + 0.13)
       if (sparse) {
-        f.rod([x * 0.55, h * 0.55, z * 0.55], [x + 0.233, h * 0.89, z - 0.109], 0.024, 0.003, 0x633820, 5)
         f.rod(
-          [x * 0.261, h * 0.261, z * 0.261],
+          [x * 0.55, stalkY(0.55), z * 0.55],
+          [x + 0.233, h * 0.89, z - 0.109],
+          0.024,
+          0.003,
+          0x633820,
+          5
+        )
+        f.rod(
+          [x * 0.261, stalkY(0.261), z * 0.261],
           [x - 0.205, h * 0.762, z + 0.185],
           0.031,
           0.002,
@@ -107,7 +122,7 @@ function plant(type) {
           const t = 0.41 + j * 0.092
           leaves.leaf(
             t * x,
-            h * t,
+            stalkY(t),
             t * z,
             a + j * 2.4,
             dry ? 0.134 : 0.107,

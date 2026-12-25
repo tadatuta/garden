@@ -1,12 +1,18 @@
 import * as T from 'three'
 import { Forms, radial } from '../forms.js'
-import { height, blade } from '../land.js'
+import { blade } from '../land.js'
+import { terrainY } from '../world/grove.js'
 import { TAU, randomSeed, color } from '../paint.js'
 import { Studio } from './studio.js'
 
 // The view back to the rise has no counterpart on the panel. Carry the
 // hedge's moss and the seed pods of the foreground round the water's edge.
 export function banks(world) {
+  // The bank is sculpted in the cove frame. Interpolate the exact
+  // walking triangle after the cove has been scaled and translated.
+  const { position, scale } = world.scene
+  const bed = (x, z) =>
+    (terrainY(world.ground, position.x + x * scale.x, position.z + z * scale.z) - position.y) / scale.y
   const r = randomSeed(3071)
   const f = new Forms()
   const brush = new Studio(world, 'Мох и тёмные кроны у берега')
@@ -30,11 +36,12 @@ export function banks(world) {
     ])
   }
   function grove(x, z, s) {
-    const base = Math.max(0.01, height(x, z))
+    const root = bed(x, z),
+      base = Math.max(0.01, root)
     const top = base + s * 1.63
     f.curl(
       [
-        [x, base - 0.58, z],
+        [x, root - 0.22, z],
         [x - 0.09 * s, base + s * 0.57, z],
         [x, top, z],
       ],
@@ -86,10 +93,10 @@ export function banks(world) {
   // A fleshy chalice with blood-red seams, a crown of fine curved stamens
   // and heavy, contrasting seeds. The veins are raised on the outer surface.
   function chalice(x, z, s) {
-    const y = Math.max(-0.09, height(x, z)) - 0.07
+    const y = bed(x, z) - 0.044
     const stem = 0x424d36,
       ivory = 0xeace8b
-    const neck = y + s * 0.85
+    const neck = Math.max(y, -0.112) + s * 0.85
     f.curl(
       [
         [x, y - 0.18, z],
@@ -163,7 +170,7 @@ export function banks(world) {
     chalice(...a)
 
   function rushes(x, z, s) {
-    const y = Math.max(-0.21, height(x, z)) - 0.036
+    const y = bed(x, z) - 0.036
     for (let j = 0; j < 8; j++)
       blade(
         f,
@@ -204,7 +211,7 @@ export function banks(world) {
     const x = r(-7.64, 7.46)
     const z = -29.03 + 0.19 * Math.sin(x * 2.49) + 0.18 * Math.cos(x * 4.79) + r(-0.44, 0.35)
     const s = Math.abs(x) < 2.42 ? 0.37 : 1
-    moss(x, r(-0.12, -0.06), z, r(0.16, 0.41), r(0.14, 0.29), r(0.12, 0.37))
+    moss(x, bed(x, z) + r(-0.067, 0.028), z, r(0.16, 0.41), r(0.14, 0.29), r(0.12, 0.37))
     if (Math.abs(x + 3.35) > 0.41) rushes(x, z + 0.12, r(0.27, 0.71) * s)
   }
   for (let j = 0; j < 115; j++) {
@@ -213,7 +220,7 @@ export function banks(world) {
     if (Math.abs(x) < 0.86) continue
     rushes(x, z, r(0.14, 0.41))
     if (r() < 0.73) continue
-    const y = height(x, z) + 0.13
+    const y = bed(x, z) + 0.13
     f.rod([x, y - 0.27, z], [x, y, z], 0.006, 0.004, 0x616429, 5)
     radial(5, (dx, dz, a) =>
       f.oval(

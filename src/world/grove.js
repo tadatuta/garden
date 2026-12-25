@@ -2,6 +2,7 @@ import { fb, clamp, color, TAU, randomSeed } from '../paint.js'
 import * as T from 'three'
 import { rings } from './sculpt.js'
 import { Forms } from '../forms.js'
+import { X, Z, base } from './map.js'
 
 // Folded blades, sepals and leaves, each side with its own normal and
 // value. Batch the vertices of a whole hedgerow into one indexed mesh.
@@ -10,14 +11,14 @@ export class Leaves {
   index = []
   dye = []
   wind = []
-  leaf(x, y, z, a, len, wide, lift, tint, bend = 0, sway = 0.046) {
+  leaf(x, y, z, a, len, wide, lift, tint, bend = 0, sway = 0.046, attachment = 0) {
     const u = Math.cos(a),
       v = Math.sin(a),
       i = this.p.length / 3
     const point = (t, s, h, k) => {
       this.p.push(x + len * u * t - wide * v * s, y + lift * t + h, z + len * v * t + wide * u * s)
       this.dye.push(tint.r * k, tint.g * k, tint.b * k)
-      this.wind.push(sway * t * t)
+      this.wind.push(attachment + sway * t * t)
     }
     point(0, 0, 0, 0.63)
     point(0.54, -1, bend, 0.941)
@@ -44,7 +45,7 @@ export class Leaves {
 }
 // A row of trees shares one mesh, but every trunk has its own proportions,
 // twisting leader, bark furrows, pattern of forks and local palette.
-export function treeCrown(m, leaves, x, y, z, s, rises) {
+export function treeCrown(m, leaves, x, y, z, s, rises, ground) {
   const r = randomSeed(Math.floor(x * 428733 + z * 13713))
   const type = Math.floor(r(0, 5))
   const spear = type === 1,
@@ -90,8 +91,8 @@ export function treeCrown(m, leaves, x, y, z, s, rises) {
       [
         stem(0.45),
         [x + 0.102 * u, y + 0.106 * s, z + 0.102 * v],
-        [x + 0.31 * u, y + 0.024 * s, z + 0.31 * v],
-        [x + 0.61 * u, y - 0.143 * s, z + 0.61 * v],
+        [x + 0.31 * u, terrainY(ground, x + 0.31 * u, z + 0.31 * v) + 0.024 * s, z + 0.31 * v],
+        [x + 0.61 * u, terrainY(ground, x + 0.61 * u, z + 0.61 * v) - 0.143 * s, z + 0.61 * v],
       ],
       [s * 0.06, s * 0.1, s * 0.066, s * 0.006],
       () => bark,
@@ -219,10 +220,10 @@ export function terrainY(g, x, z) {
   const p = g.attributes.position,
     u = ((x - p.getX(0)) * n) / width,
     v = ((z - p.getZ(0)) * h) / height
-  const i = Math.floor(u),
-    j = Math.floor(v),
-    a = u - i,
-    b = v - j,
+  const i = clamp(Math.floor(u), 0, n - 1),
+    j = clamp(Math.floor(v), 0, h - 1),
+    a = clamp(u - i),
+    b = clamp(v - j),
     k = j * (n + 1) + i
   const side = p.getY(k + 1),
     below = p.getY(k + n + 1)
@@ -316,6 +317,7 @@ export function meadow(w) {
 export function fruitTree(m, r) {
   const q = randomSeed(m.u * 1831 + m.v),
     leaves = new Leaves()
+  const floor = (x, z) => terrainY(m.world.ground, X(m.u) + x, Z(m.v) + z) - base(m.u, m.v)
   const bark = (x, y, z) =>
     color(0x64482f).multiplyScalar(0.91 + 0.121 * Math.sin(39 * x + 23 * z + y * 0.48) + q(-0.058, 0.081))
   m.curl(
@@ -338,8 +340,8 @@ export function fruitTree(m, r) {
       [
         [-0.11, 0.77, 0.05],
         [x * 0.231, 0.225, z * 0.212],
-        [x * 0.586, 0.041, z * 0.557],
-        [x * 0.994, -0.195, z * 0.931],
+        [x * 0.586, floor(x * 0.586, z * 0.557) + 0.041, z * 0.557],
+        [x * 0.994, floor(x * 0.994, z * 0.931) - 0.195, z * 0.931],
       ],
       [0.096, 0.136, 0.091, 0.01],
       bark,

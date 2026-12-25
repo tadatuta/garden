@@ -4,8 +4,7 @@ import * as T from 'three'
 import { herb } from './botany.js'
 import { Forms } from '../forms.js'
 import { color, fb, clamp, TAU } from '../paint.js'
-import { X, Z, height, base } from './map.js'
-import { Model, teal, blue, ink } from './art.js'
+import { X, Z, height } from './map.js'
 import { blade } from '../land.js'
 export function land(w) {
   const r = w.r
@@ -22,7 +21,9 @@ export function land(w) {
   f.ink(g, (x, y, z) => {
     const soot = clamp((x - 34) / 6),
       stain = clamp(0.67 + 0.51 * fb(x * 0.124, z * 0.143))
-    const warm = color(x < -37 ? 0x9eaa43 : 0xbcb04c).lerp(color(0xad6432), soot)
+    const warm = color(0x9eaa43)
+      .lerp(color(0xbcb04c), T.MathUtils.smoothstep(x, -43, -30))
+      .lerp(color(0xad6432), soot)
     return color(0x525d25)
       .lerp(color(0x1b2022), soot)
       .lerp(warm, stain * (1 - 0.93 * soot * clamp((-z + 19) * 0.035)))
@@ -69,7 +70,7 @@ export function land(w) {
       if ((v === 601 && Math.abs(x - X(185)) < 6) || (v === 345 && Math.abs(x - X(625)) < 5)) continue
       if (y < 0.23 || Math.abs(x) < 1.52) continue
       const rises = Array.from({ length: 8 }, () => r(1.67, 2.91))
-      treeCrown(hedge, leaves, x, terrainY(w.ground, x, z), z, s, rises)
+      treeCrown(hedge, leaves, x, terrainY(w.ground, x, z), z, s, rises, w.ground)
       // Preserve the placement stream of neighbouring sculptures.
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       w.block(x, z, 0.13 * s)
@@ -83,7 +84,7 @@ export function land(w) {
     for (let i = 0; i < 154; i++) {
       const x = sign * r(0.8, 11),
         z = r(83, 106)
-      const y = height(x, z) - 0.08
+      const y = terrainY(w.ground, x, z) - 0.05
       const scale = r(0.21, 0.67) * clamp(Math.abs(x) * 0.46)
       // Keep the placement stream identical for the remaining motifs.
       for (let j = 0; j < 8; j++) r()
@@ -96,9 +97,12 @@ export function land(w) {
     for (let j = 0; j < 205; j++) {
       const x = r(-74, 37),
         z = r(-54, 62)
-      if ((x > -35 && x < -17 && z < 15 && z > 1) || height(x, z) < -0.2) continue
-      const y = height(x, z) - 0.041
-      const s = y < 0.19 ? r(0.32, 0.97) : r(0.07, 0.31)
+      const layout = height(x, z)
+      if ((x > -35 && x < -17 && z < 15 && z > 1) || layout < -0.2) continue
+      // Keep the existing placement and scale sequence, but measure the
+      // buried foot on the piecewise-linear ground seen by the player.
+      const y = terrainY(w.ground, x, z) - 0.027
+      const s = layout - 0.041 < 0.19 ? r(0.32, 0.97) : r(0.07, 0.31)
       for (let k = 0; k < 5; k++)
         blade(
           grass,
@@ -111,8 +115,14 @@ export function land(w) {
           s * r(0.23, 0.92),
           k % 2 ? 0x586124 : 0x858731
         )
-      if (j % 8 === 0)
+      if (j % 8 === 0) {
+        // Five blades splay outwards. The flower at their centre needs
+        // its own upright stem, with the same tip weight as the corolla.
+        const stem = grass.rod([x, y, z], [x, y + s, z], 0.012, 0.007, 0x68752d, 5)
+        const { position, wind } = stem.attributes
+        for (let n = 0; n < position.count; n++) wind.setX(n, 0.019 * clamp((position.getY(n) - y) / s))
         grass.oval([x, y + s, z], [0.073, 0.055, 0.071], j % 3 ? 0xf6e4ac : 0xa33721, [], 7, 0.019)
+      }
     }
     w.scene.add(grass.mesh(w.paint))
   }

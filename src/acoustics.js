@@ -31,16 +31,26 @@ const birds = [
   [/Удод/, ['owl', 14, 0.27, 11, 1.69, 'wings']],
   [/Хохлатая/, ['crow', 14, 0.21, 19, 0.85, 'wings']],
   [/Золотистая/, ['warble', 15, 0.24, 14, 0.78, 'wings']],
-  [/Палевая/, ['mallard', 12, 0.21, 15, 1.38, 'wings']],
+  [/Белая цапля/, ['crow', 12, 0.2, 18, 1.22, 'wings']],
+  [/Палевая/, ['warble', 12, 0.21, 15, 1.38, 'wings']],
   [/Сова|Неясыть/, ['owl', 23, 0.4, 12, 0.93, 'wings']],
   [/болотные|берега|Колпица/, ['mallard', 15, 0.2, 13, 1.26, 'wings']],
 ]
 const principals = [
+  [/Синее животное в прозрачном шаре/, ['creak', 13, 0.16, 18, 1.34, 'silk']],
+  [/Нож между ушами/, ['chain', 18, 0.157, 13, 1.61, 'creak']],
+  [/Конёк на замёрзшем озере/, ['brush', 14, 0.154, 9, 0.79, 'creak']],
+  [/Сорока у берега/, ['crow', 11, 0.16, 12, 1.49, 'wings']],
+  [/Синяя птица у берега/, ['warble', 14, 0.21, 13, 1.35, 'wings']],
+  [/Золотистая птица у берега/, ['warble', 12, 0.19, 14, 0.91, 'wings']],
+  [/Жираф у источника/, ['huff', 16, 0.22, 14, 0.74, 'brush']],
+  [/Змея на пальме/, ['brush', 13, 0.21, 11, 1.63, 'silk']],
+  [/Кружащая стая/, ['wings', 21, 0.18, 12, 1.17, 'warble']],
   [/Человек-дерево|Лицо человека-дерева/, ['groan', 31, 0.35, 18, 0.48, 'creak']],
   [/Птицеголовый князь · взгляд/, ['crow', 27, 0.39, 17, 0.57, 'chain']],
   [/Узник · тянущаяся рука/, ['sigh', 10, 0.15, 14, 0.79, 'silk']],
   [/Узник · у края/, ['brush', 10, 0.16, 12, 0.52, 'sigh']],
-  [/Заяц-охотник/, ['reed', 18, 0.18, 15, 1.35, 'silk']],
+  [/Заяц-охотник/, ['silk', 9, 0.13, 13, 0.91, 'huff']],
   [/Демон с выпуклым/, ['creak', 11, 0.22, 14, 1.18, 'purr']],
   [/Паломник/, ['creak', 11, 0.17, 12, 1.31, 'huff']],
   [/Свинья/, ['grunt', 13, 0.28, 11, 0.61, 'silk']],
@@ -53,6 +63,7 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  horn: ['reed', 21, 0.206, 1.326],
   drum: ['drum', 28, 0.41, 0.91],
   triangle: ['triangle', 21, 0.23, 1.02],
   herald: ['groan', 18, 0.18, 1.21],
@@ -82,6 +93,33 @@ export function bearing(camera, point, range) {
   }
 }
 const inverse = new T.Quaternion()
+// A diagonal pair lands every half cycle in wildlife.animalMotion.
+// Pick only the closest landing in the frame and use both contact points.
+const hoof = new T.Vector3()
+export function hoofbeats(groups, camera, prev, now, strike) {
+  if (!(now > prev) || now - prev > 0.26) return
+  let best = 14,
+    actor,
+    index
+  for (const group of groups) {
+    const a = group.children[0].actor
+    const d = group.position.distanceTo(camera.position)
+    if (d >= best) continue
+    const k = Math.floor((a.pace * now + a.phase) / Math.PI)
+    if (k === Math.floor((a.pace * prev + a.phase) / Math.PI)) continue
+    actor = a
+    index = k
+    best = d
+  }
+  if (!actor) return
+  actor.o.updateWorldMatrix(true, false)
+  for (const { x, z, hind, d } of actor.beast.feet) {
+    if ((hind === d > 0) !== Boolean(index % 2)) continue
+    hoof.set(x + actor.length * 0.5, 0, z).applyMatrix4(actor.o.matrixWorld)
+    const { gain, side } = bearing(camera, hoof, 14)
+    if (gain > 0.012) strike(gain, side, hind ? 0.038 : 0, actor.beast.kind)
+  }
+}
 export function voices(w) {
   const list = [],
     known = new Set()
@@ -107,9 +145,17 @@ export function voices(w) {
   for (const a of w.cast) {
     const o = a.o
     if (a.beast) {
-      const { reach, eye, kind } = a.beast
+      const { reach, eye, kind, voicePoint, voiceJoint } = a.beast
+      const quadruped = ['horse', 'unicorn', 'stag', 'ass', 'dog', 'cat', 'boar', 'goat'].includes(kind)
+      const origin = quadruped
+        ? [reach + (['dog', 'cat'].includes(kind) ? 0.37 : 0.485), eye - 0.25, 0]
+        : [reach ?? 0, eye ?? 0.84, 0]
       const profile = match(principals, o.name) || match(birds, o.name) || animals[kind] || animals.bird
-      add(profile, o, [reach ?? 0, eye ?? 0.84, 0], { actor: a, bone: a.b[3], crowd: !!a.pace })
+      add(profile, o, voicePoint ?? origin, {
+        actor: a,
+        bone: a.b[voiceJoint ?? (quadruped ? 4 : 3)],
+        crowd: !!a.pace,
+      })
       continue
     }
     const special = match(principals, o.name)
@@ -159,34 +205,42 @@ export function voices(w) {
   }
   w.scene.traverse((o) => {
     if (known.has(o) || o.userData.wing) return
-    if (o.userData.coveBird) {
-      add(match(birds, o.name) || animals.bird, o, [0, 0, 0])
+    if (o.userData.coveVoice) {
+      add(match(birds, o.name) || animals.bird, o, o.userData.coveVoice)
       return
     }
     const profile = match(principals, o.name)
     if (!profile) return
     const point = {
+      'Химера с добычей': [1.05, 0.95, 0],
+      'Рыжая птица на ветке': [0.2, 0.61, 0],
+      'Синее животное в прозрачном шаре': [-0.48, 0.51, -0.06],
       'Демон с выпуклым зеркалом': [-4.3, 1.3, 1.2],
       'Заяц-охотник': [0, 1.8, 0],
       'Паломник на лестнице': [0, 0.73, 0.15],
       'Голова совы': [0, 8, 19],
       'Колпица на коньках': [0.3, 1.4, 0],
     }[o.name]
-    add(profile, o, point || [0, 0, 0])
+    add(profile, o.voiceAnchor ?? o, point || [0, 0, 0], { owner: o })
   })
   // Localised resonances. Leave time between the strokes for a sympathetic
   // vibration from another direction to sound through.
   function fixed(profile, u, v, y, delay = 0) {
     add(profile, null, [X(u), y, Z(v)], { delay, stage: true })
   }
-  fixed(['harp', 31, 0.49, 6.4, 0.68], 1459, 729, 4, 0.11)
-  fixed(['lute', 28, 0.39, 7.1, 0.93], 1414, 757, 2.8, 1.76)
-  fixed(['wheel', 31, 0.23, 4.06, 0.466], 1540, 758, 3.27, 0.56)
-  fixed(['reed', 30, 0.217, 9.82, 0.644], 1651, 749, 9.44, 2.98)
+  // The sound follows the instrument itself, including any parent scale.
+  function instrument(id, profile, delay) {
+    const node = w.resonators?.[id]
+    if (node) add(profile, node, [0, 0, 0], { delay, stage: true })
+  }
+  instrument('harp', ['harp', 31, 0.49, 6.4, 0.68], 0.11)
+  instrument('lute', ['lute', 28, 0.39, 7.1, 0.93], 1.76)
+  instrument('wheel', ['wheel', 31, 0.23, 4.06, 0.466], 0.56)
+  instrument('reed', ['reed', 30, 0.217, 9.82, 0.644], 2.98)
+  instrument('bagpipe', ['reed', 33, 0.193, 12.47, 0.413, 'wheel'], 1.32)
   fixed(['dice', 24, 0.34, 10.16, 1.02], 1483, 947, 1.3, 1)
   fixed(['creak', 26, 0.21, 12.2, 0.69], 1563, 524, 5.1, 2.6)
   fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
-  fixed(['wings', 23, 0.31, 7.1, 0.77], 186, 239, 5, 0.3)
   return list
 }
 // Audio is scheduled against the sound device clock. Animation may skip
@@ -208,6 +262,28 @@ export function orchestra(w, context, output, buffer) {
   dull.frequency.value = 1610
   sustain.connect(delay).connect(dull).connect(output)
   dull.connect(echo).connect(delay)
+  const instruments = Object.values(w.resonators || {})
+  const envelopes = new Map()
+  // Measure the energy of each short window once. The strings, crank and
+  // bell respond to the recorded transients, even when playback is pitched.
+  function envelope(key) {
+    if (envelopes.has(key)) return envelopes.get(key)
+    const [offset, duration] = cuts[key],
+      samples = buffer.getChannelData(0)
+    const values = new Float32Array(Math.ceil(duration * 40))
+    let peak = 0
+    for (let i = 0; i < values.length; i++) {
+      const first = Math.floor((offset + i / 40) * buffer.sampleRate)
+      const end = Math.floor((offset + Math.min(duration, (i + 1) / 40)) * buffer.sampleRate)
+      let e = 0
+      for (let j = first; j < end; j += 3) e += samples[j] ** 2
+      values[i] = Math.sqrt(e)
+      peak = Math.max(peak, values[i])
+    }
+    for (let i = 0; i < values.length; i++) values[i] = Math.sqrt(values[i] / (peak || 1))
+    envelopes.set(key, values)
+    return values
+  }
   const cues = []
   w.cue = (name, object) => {
     if (events[name] && cues.length < 12) cues.push({ name, object })
@@ -261,6 +337,7 @@ export function orchestra(w, context, output, buffer) {
       const duration = key === 'drum' ? 1.063 : key === 'groan' && source.event ? 0.864 : length
       voice.end = now + duration / rate
       voice.curve = curve
+      if (source.object?.vibration != null) voice.resonance = envelope(key)
       const fade = context.createGain()
       fade.gain.setValueAtTime(0, now)
       fade.gain.linearRampToValueAtTime(1, now + 0.004)
@@ -274,6 +351,7 @@ export function orchestra(w, context, output, buffer) {
   }
   return (camera, enabled) => {
     const now = context.currentTime
+    for (const node of instruments) node.vibration = 0
     for (const v of playing) {
       const { actor, slot } = v.source
       if (now >= v.end) {
@@ -286,6 +364,13 @@ export function orchestra(w, context, output, buffer) {
         const x = (now - v.started) * 20 * v.rate,
           i = Math.floor(x)
         actor.b.vocal[slot] = 0.85 * T.MathUtils.lerp(v.curve[i] || 0, v.curve[i + 1] || 0, x - i)
+      }
+      if (v.resonance) {
+        const node = v.source.object
+        const cursor = (now - v.started) * 40 * v.rate
+        const i = Math.floor(cursor)
+        const amount = T.MathUtils.lerp(v.resonance[i] || 0, v.resonance[i + 1] || 0, cursor - i)
+        node.vibration = Math.max(node.vibration, amount * Math.min(1, (v.end - now) * 8))
       }
       pan(v, camera, now, false)
     }

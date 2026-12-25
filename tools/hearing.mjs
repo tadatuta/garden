@@ -15,7 +15,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 try {
   const page = await browser.newPage()
   await page.goto(server.resolvedUrls.local[0] + 'START.txt')
-  const { left, right, distance, music, quiet, events, peak, segments } = await page.evaluate(
+  const { left, right, distance, music, quiet, events, peak, segments, response } = await page.evaluate(
     async () => {
       const { orchestra } = await import('/src/acoustics.js')
       const { cuts } = await import('/src/foley.js')
@@ -45,6 +45,21 @@ try {
       const cam = new T.PerspectiveCamera()
       const w = { cast: [], scene: new T.Scene() },
         bell = new T.Group()
+      const response = {}
+      w.resonators = {}
+      for (const [name, point] of Object.entries({
+        harp: [44.72, 4, 16.68],
+        lute: [41, 2, 20],
+        wheel: [51, 3, 20],
+        reed: [60, 9, 19],
+        horn: [49, 4, 29],
+        bagpipe: [54, 12, 3],
+      })) {
+        const o = (w.resonators[name] = new T.Group())
+        o.position.set(...point)
+        o.updateMatrixWorld()
+        response[name] = o.vibration = 0
+      }
       bell.position.set(-2, 0, 0)
       bell.updateMatrixWorld()
       const ctx = new Playback(2, rate * 18, rate)
@@ -70,7 +85,10 @@ try {
         }
         if (i === 147) w.cue('drum', bell)
         if (i === 178) w.cue('herald', bell)
+        if (i === 225) w.cue('horn', w.resonators.horn)
         play(cam, i < 305)
+        for (const [name, node] of Object.entries(w.resonators))
+          response[name] = Math.max(response[name], node.vibration)
         await ctx.resume()
       }
       const result = await render
@@ -88,14 +106,16 @@ try {
         events,
         peak: channels.map((c) => c.reduce((n, x) => Math.max(n, Math.abs(x)), 0)),
         segments: Object.keys(cuts).length,
+        response,
       }
     }
   )
-  console.log({ left, right, distance, music, quiet, events, peak, segments })
+  console.log({ left, right, distance, music, quiet, events, peak, segments, response })
   assert(left[0] > 0.001 && left[0] > 4 * left[1])
   assert(right[1] > 0.001 && right[1] > 4 * right[0])
   assert(distance.every((x) => x < 0.0001))
   assert(music.every((x) => x > 0.001))
+  assert(Object.values(response).every((x) => x > 0.6 && x <= 1))
   assert(peak.every((x) => x < 1))
   for (const key of ['harp', 'wheel', 'lute', 'reed', 'groan', 'drum']) assert(events.includes(key), key)
 } finally {

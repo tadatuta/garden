@@ -1,4 +1,4 @@
-import { orchestra } from './acoustics.js'
+import { orchestra, hoofbeats } from './acoustics.js'
 // Environment loops have a short equal-power overlap at the wrap.
 function loopBuffer(ctx, buffer) {
   const size = Math.round(buffer.sampleRate * 1.15)
@@ -58,35 +58,28 @@ export function soundscape() {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     for (const name of ['garden', 'spring', 'fire', music, 'foley']) load(name).catch(console.warn)
   }
-  // Short, irregular impacts at two positions on the oval procession.
-  let nextBeat = 0
-  function hooves(x, z, angle, t) {
-    if (muted || t < nextBeat) return
-    const a = Math.atan2((z + 16.8) / 9.1, (x - 1.04) / 19.7)
-    const dx = 1.04 + 19.7 * Math.cos(a) - x,
-      dz = -16.8 + 9.1 * Math.sin(a) - z
-    const d = Math.hypot(dx, dz)
-    if (d >= 14) return
-    nextBeat = t + 0.24 + Math.random() * 0.21
-    for (const offset of [0, 0.08 + Math.random() * 0.088]) {
-      const hit = ctx.createBufferSource(),
-        filter = ctx.createBiquadFilter(),
-        gain = ctx.createGain(),
-        pan = ctx.createStereoPanner()
-      const start = t + offset
-      hit.buffer = noise
-      hit.playbackRate.value = 0.71 + Math.random() * 0.58
-      filter.type = 'lowpass'
-      filter.Q.value = 5
-      filter.frequency.setValueAtTime(690 + Math.random() * 320, start)
-      filter.frequency.exponentialRampToValueAtTime(112, start + 0.074)
-      gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.exponentialRampToValueAtTime(0.074 * (1 - d / 14), start + 0.006)
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.117)
-      pan.pan.value = (dx * Math.cos(angle) - dz * Math.sin(angle)) / Math.max(d, 2)
-      hit.connect(filter).connect(gain).connect(pan).connect(master)
-      hit.start(start)
-    }
+  let lastGait,
+    nextBeat = 0
+  function impact(level, side, offset, kind) {
+    const heavy = kind === 'horse' || kind === 'unicorn'
+    const hit = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner()
+    const start = ctx.currentTime + offset
+    hit.buffer = noise
+    hit.playbackRate.value = (heavy ? 0.76 : 1.03) + Math.random() * 0.18
+    filter.type = 'lowpass'
+    filter.Q.value = 5
+    filter.frequency.setValueAtTime(690 + Math.random() * 320, start)
+    filter.frequency.exponentialRampToValueAtTime(112, start + 0.074)
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(0.0001 + (heavy ? 0.078 : 0.055) * level, start + 0.006)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.117)
+    pan.pan.value = side
+    hit.connect(filter).connect(gain).connect(pan).connect(master)
+    hit.start(start)
+    nextBeat = ctx.currentTime + 0.093
   }
 
   function mix(camera, world) {
@@ -109,7 +102,10 @@ export function soundscape() {
     const birds = zone === 1 ? Math.max(0, 1 - shore / 18) : 0
     const bank = (-bx * Math.cos(angle) + bz * Math.sin(angle)) / Math.max(shore, 1)
     const east = Math.min(1, Math.max(0, (x - 32) / 10))
-    if (zone === 1) hooves(x, z, angle, t)
+    const time = world.uniforms.t.value
+    if (!muted && !paused && !document.hidden && t >= nextBeat)
+      hoofbeats(world.mounts, camera, lastGait, time, impact)
+    lastGait = time
     const levels = {
       garden: (1 - east) * (zone === 0 ? 25 : 16 + 5 * birds),
       spring: (1 - east) * Math.min(3.5, 41 / (dist + 2) + 1.92 * birds),

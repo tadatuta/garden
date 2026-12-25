@@ -1,5 +1,6 @@
 import { walker, ready } from '../src/walker.js'
 import { perch, point, project, waterline } from '../src/cove/studio.js'
+import { glimpses } from '../src/cove/register.js'
 import { createScene } from '../src/game.js'
 import * as T from 'three'
 import assert from 'node:assert/strict'
@@ -26,10 +27,31 @@ function checkCove(world) {
       assert.ok(attribute.array.every(Number.isFinite), o.name)
   })
   assert.ok(far - near > 10)
+  for (const [name, start] of Object.entries(glimpses)) {
+    const camera = new T.PerspectiveCamera()
+    const p = walker(world, camera, start)
+    p.tick(0.25)
+    const eye = camera.position
+    const free = () => Math.min(...world.blocks.map(([x, z, r]) => Math.hypot(eye.x - x, eye.z - z) - r))
+    assert.ok(free() > 0.34 && Math.hypot(eye.x - start.x, eye.z - start.z) < 0.01, name)
+    for (const key of ['KeyW', 'KeyS']) {
+      const origin = eye.clone()
+      p.keys.add(key)
+      for (let j = 0; j < 135; j++) {
+        p.tick(1 / 60)
+        assert.ok(free() > 0.299 && eye.y > 0.85 && eye.y < 3, name + ' ' + key)
+      }
+      p.clear()
+      const required = key === 'KeyW' ? (name === 'channel' ? 2.35 : 0.76) : 1.14
+      assert.ok(eye.distanceTo(origin) > required, name + ' blocked ' + key)
+    }
+    p.dispose()
+  }
   for (const [lateral, steps, x, z] of [
-    [0, 200, 0.93, -33.77],
-    [-65, 250, -2.91, -35.54],
-    [110, 200, 6.22, -34.83],
+    // A short sidestep skirts the berry. The straight line is now blocked.
+    [26, 348, 0.94, -33.79],
+    [-65, 411, -3.12, -34.37],
+    [110, 348, 6.21, -35.43],
   ]) {
     const camera = new T.PerspectiveCamera()
     const p = walker(world, camera, perch)
@@ -70,4 +92,6 @@ for (const cpu of [true, false])
     if (zone !== 2) assert.ok(go({ x: 0, z: 9 }, 1))
     world.dispose()
   }
-console.log('16 traversals and 6 walks among the birds completed at two detail settings.')
+console.log(
+  '16 crossings, 6 descents to the birds and 10 two-way walks from the cove entrances passed at two detail settings.'
+)

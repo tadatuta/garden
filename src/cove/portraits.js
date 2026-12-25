@@ -87,13 +87,11 @@ export function portrait(s, x, y, d, w, h, hair = 0x5e4127, angle = 0, skin = 0x
     s.apply(geo, (u, v, z) => [cap ? hair : skin, weight(u, v, z) * (cap ? 0.86 : 1)])
     const { brush, dye, normal } = geo.attributes
     // Reject paint stretched tangentially across the opposite cheek.
-    const incident = new T.Vector3(),
+    const origin = point(0, 0, 0),
+      incident = new T.Vector3(),
       dir = new T.Vector3()
     for (let i = 0; i < position.count; i++) {
-      incident
-        .fromBufferAttribute(position, i)
-        .sub(point(0, 0, 0))
-        .normalize()
+      incident.fromBufferAttribute(position, i).sub(origin).normalize()
       dir.fromBufferAttribute(normal, i)
       const facing = Math.abs(dir.dot(incident))
       dye.setW(i, dye.getW(i) * clamp((facing - 0.12) * 1.63))

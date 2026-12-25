@@ -53,7 +53,8 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
     camera.rotation.set(pitch, yaw, 0)
     const x = key('KeyD') - key('KeyA') + stick.x,
       z = key('KeyS') - key('KeyW') + stick.y
-    const speed = (key('ShiftLeft') || key('ShiftRight') ? 6.45 : 3.68) / Math.max(1, Math.hypot(x, z))
+    const quick = key('ShiftLeft') || key('ShiftRight')
+    const speed = (quick ? 6.45 : 3.68) / Math.max(1, Math.hypot(x, z))
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     balance += dt
@@ -65,7 +66,10 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
       vx += ((x * cos + z * sin) * speed - vx) * 0.22
       vz += ((z * cos - x * sin) * speed - vz) * 0.22
       vy = Math.max(vy - 15 * step, -8)
-      const k = step * (wet ? 0.69 : 1)
+      // Ease down to walking pace for viewing details at arm's length.
+      const close =
+        !quick && state.zone === 1 ? clamp((-p.z - 27) * 0.5) * clamp((9 - Math.abs(p.x)) * 0.5) : 0
+      const k = step * (wet ? 0.69 : 1) * (1 - 0.43 * close)
       motor.computeColliderMovement(hull, { x: vx * k, y: vy * step, z: vz * k })
       if (motor.computedGrounded()) vy = -0.7
       const d = motor.computedMovement()

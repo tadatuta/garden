@@ -160,7 +160,13 @@ export function light(w, panels) {
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
      #ifdef COAT
-       tooth=.19*mark.b+.077*mark.g+.052*streak+relief.z*.149;
+       // Short broken strokes along the lay of the hair. Use bind space
+       // so that the coat follows the moving animal and stays put at rest.
+       vec2 fur=vec2(objectPoint.x+.47*objectPoint.z,objectPoint.y-.38*objectPoint.z);
+       fur.y+=.081*sin(fur.x*5.+fur.y*3.)+.015*oil1.r;
+       vec2 fibre=texture2D(grain,fur*vec2(.189,1.67)).rg-.5;
+       tooth=.086*mark.b+.062*mark.g+.036*streak+relief.z*.091+fibre.x*.244+fibre.y*.131;
+       light+=vec3(.089,.061,.047)*pow(edge,2.)*(1.-shade);
        light+=vec3(.115,.081,.046)*(1.-lit)*skyLight;
      #endif
      #ifdef FIGURE

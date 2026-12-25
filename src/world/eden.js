@@ -1,6 +1,7 @@
 import { bind, assign, chain } from './rig.js'
 import { animateModel, elephantMotion } from './wildlife.js'
 import * as T from 'three'
+import { skinCage } from './anatomy.js'
 import { rings, sweep } from './sculpt.js'
 import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
 import { X, Z, base } from './map.js'
@@ -111,13 +112,20 @@ function trunk(m) {
   )
   const rows = spline.getSpacedPoints(119).map((p, i) => {
     const t = i / 119,
-      w = 0.114 + 0.473 * (1 - t) ** 1.81 + 0.012 * Math.cos(i * 2.37)
+      w =
+        0.114 +
+        0.473 * (1 - t) ** 1.81 +
+        (0.017 - 0.011 * t) * Math.cos(i * 2.16 + 0.84 * Math.sin(i * 0.27))
     return [...p.toArray(), w, w * 0.968]
   })
   const nose = sweep(
     m,
     rows,
-    (x, y, z, i) => color(0x908f70).multiplyScalar(0.889 + 0.135 * Math.cos(Math.floor(i / 21) * 2.37)),
+    (x, y, z, i) =>
+      color(0x908f70).multiplyScalar(
+        0.968 +
+          0.081 * Math.cos(Math.floor(i / 21) * 2.16 + 3 * z + 0.84 * Math.sin(Math.floor(i / 21) * 0.27))
+      ),
     21,
     [0, 0, 1]
   )
@@ -140,10 +148,48 @@ function trunk(m) {
 function elephant(w) {
   const m = new Model(w, 148, 333, 'Слон в роще')
   const stone = 0x999879
-  const g = m.oval([0, 2.54, 0], [2.11, 1.55, 1.22], stone, [], 32)
-  bind(g, 1)
-  m.wash(g, [128, 292, 42, 31], 0.76)
-  m.oval([1.69, 2.92, 0], [1.01, 1.16, 1.05], stone, [], 25)
+  const skin = (x, y, z) =>
+    color(stone)
+      .lerp(color(0x675142), 0.18 * clamp(2 - y))
+      .multiplyScalar(
+        0.944 + 0.046 * Math.cos(13 * y + x * 5 + Math.cos(z * 16)) + 0.095 * Math.sin(x * 3 + y * 0.56)
+      )
+  const hide = sweep(
+    m,
+    [
+      [-2.13, 2.42, 0, 0.031, 0.059],
+      [-2.02, 2.51, 0, 0.458, 0.73],
+      [-1.73, 2.57, 0, 0.81, 1.015],
+      [-1.42, 2.56, 0, 1.087, 1.303],
+      [-1.136, 2.47, 0, 1.163, 1.417],
+      [-0.763, 2.432, 0, 1.164, 1.456],
+      [-0.386, 2.49, 0, 1.189, 1.51],
+      [0.046, 2.47, 0, 1.211, 1.522],
+      [0.42, 2.491, 0, 1.193, 1.49],
+      [0.87, 2.46, 0, 1.171, 1.391],
+      [1.14, 2.487, 0, 1.17, 1.312],
+      [1.39, 2.49, 0, 1.061, 1.23],
+      [1.65, 2.53, 0, 0.934, 1.08],
+      [1.852, 2.62, 0, 0.633, 0.831],
+      [2.094, 2.72, 0, 0.026, 0.042],
+    ],
+    skin,
+    28,
+    [0, 1, 0]
+  )
+  bind(hide, 1)
+  const limbs = [],
+    ports = []
+  const skull = m.oval([1.69, 2.92, 0], [1.01, 1.16, 1.05], skin, [], 48)
+  const skullPoints = skull.attributes.position
+  for (let i = 0; i < skullPoints.count; i++) {
+    const x = skullPoints.getX(i),
+      y = skullPoints.getY(i),
+      z = skullPoints.getZ(i)
+    const ridge = Math.exp(-(((y - 3.54) / 0.43) ** 2 + ((Math.abs(z) - 0.421) / 0.34) ** 2))
+    skullPoints.setXYZ(i, x + 0.147 * ridge, y + 0.044 * ridge, z)
+  }
+  skull.computeVertexNormals()
   for (const j of [-1, 1]) {
     pinna(m, j)
     m.curl(
@@ -161,18 +207,29 @@ function elephant(w) {
     const foot = m.shapes.length
     for (const k of [-1, 1]) {
       const x = k * 1.27 + 0.13 * j
-      m.curl(
+      const leg = sweep(
+        m,
         [
-          [x, 2.67, j * 0.61],
-          [x + k * 0.11, 1.51, j * 0.638],
-          [x - 0.11 * k, 0.31, j * 0.72],
-          [x, 0.09, j * 0.729],
+          [x + k * 0.078, 2.12, j * 0.668, 0.618, 0.696],
+          [x + k * 0.106, 1.723, j * 0.654, 0.569, 0.584],
+          [x + k * 0.128, 1.391, j * 0.677, 0.489, 0.525],
+          [x + k * 0.089, 1.236, j * 0.685, 0.466, 0.487],
+          [x + k * 0.038, 1.118, j * 0.698, 0.471, 0.476],
+          [x, 0.983, j * 0.708, 0.443, 0.462],
+          [x - k * 0.061, 0.603, j * 0.725, 0.394, 0.412],
+          [x - k * 0.073, 0.396, j * 0.736, 0.378, 0.392],
+          [x - k * 0.066, 0.362, j * 0.736, 0.396, 0.415],
+          [x - k * 0.057, 0.329, j * 0.736, 0.381, 0.398],
+          [x - 0.013, 0.223, j * 0.735, 0.424, 0.489],
+          [x, 0.138, j * 0.729, 0.437, 0.502],
+          [x, 0.024, j * 0.729, 0.409, 0.488],
         ],
-        [0.67, 0.47, 0.372, 0.459],
-        stone,
-        15,
-        11
+        skin,
+        18,
+        [1, 0, 0]
       )
+      limbs.push({ g: leg, n: 18, cut: 1, port: ports.length })
+      ports.push([j > 0 ? 6 : 15, k < 0 ? 1 : 8, 7, 5])
       for (let toe = -2; toe <= 2; toe++) {
         const a = toe * 0.512 + 0.318 * j
         m.oval(
@@ -187,6 +244,12 @@ function elephant(w) {
     }
     for (const g of m.shapes.slice(foot)) bind(g, 0, 1, (x, y) => y / 2.51)
   }
+  const elephantSkin = skinCage(m, hide, 28, 0, 14, ports, limbs, (p, c) => {
+    const r = 0.012 * Math.sin(p.y * 53 + 1.96 * Math.sin(p.x * 5.34 + p.z * 3.1))
+    p.z += r * clamp(p.y * 0.93)
+    c.multiplyScalar(0.93 + 0.121 * clamp(p.y * 0.411) + r * 2.95)
+  })
+  m.wash(elephantSkin, [128, 292, 42, 31], 0.23)
   m.curl(
     [
       [-1.96, 2.71, 0],

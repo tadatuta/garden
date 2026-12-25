@@ -4,6 +4,7 @@ import { animal } from './animal.js'
 export { animal }
 import { Model, cream, ink, gold, brown, teal, blue, coral, ivory } from './art.js'
 import { base } from './map.js'
+import { rings, tone } from './sculpt.js'
 import { TAU } from '../paint.js'
 export function eye(m, x, y, z, r = 0.07) {
   m.oval([x, y, z], [r, r, r * 0.85], ink, [], 10)
@@ -44,20 +45,81 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
   bind(m.shapes[body], 1)
   bind(m.shapes[body + 1], 1, 2, (x, y) => (y - 0.622) / (b - 0.622))
   assign(m, body + 2, 3)
+  const gape = m.shapes.length
+  const tip = [a + (long ? 0.73 : 0.385), b - (neck ? 0.27 : 0.082), 0]
+  for (const sign of [-1, 1]) {
+    m.curl(
+      [
+        [a + 0.105, b - 0.024, sign * 0.089],
+        [a + 0.19, b - 0.043, sign * 0.071],
+        [a + (tip[0] - a) * 0.72, b + (tip[1] - b) * 0.756, sign * 0.028],
+        tip,
+      ],
+      [0.006, 0.009, 0.004, 0.001],
+      ink,
+      11,
+      6
+    )
+    m.oval([a + 0.19, b + 0.006, sign * 0.059], [0.031, 0.012, 0.009], brown, [0, 0, -0.27], 11)
+    for (let q = 0; q < 3; q++)
+      m.curl(
+        [
+          [a - 0.013, b + 0.119, sign * 0.079],
+          [a - 0.099, b + 0.15 + 0.009 * q, sign * 0.062],
+          [a - 0.293, b + 0.141, sign * 0.056],
+          [a - 0.424 + q * 0.049, b + 0.052, sign * 0.068],
+        ],
+        [0.031, 0.022, 0.013, 0.001],
+        q ? wing : c,
+        12,
+        5
+      )
+  }
+  assign(m, gape, 3)
   for (const j of [-1, 1]) {
     const start = m.shapes.length
     eye(m, a + 0.071, b + 0.039, j * 0.149, 0.034)
     assign(m, start, 6)
     m.oval([-0.103, 0.712, 0.208 * j], [0.519, 0.212, 0.114], wing, [0, 0, 0.155], 14)
-    for (let k = 0; k < 6; k++) {
-      m.oval(
-        [-0.362 + k * 0.071, 0.765 - k * 0.036, (0.244 + 0.011 * k) * j],
-        [0.299, 0.043, 0.039],
-        k % 3 === 0 ? c : wing,
-        [0, 0, 0.16 + 0.066 * k],
-        9
-      )
-    }
+    // Two overlapping rows of curved vanes with tapered tips and an
+    // off-centre rachis. The feathers inherit the wing, including the tip.
+    for (let row = 0; row < 2; row++)
+      for (let k = 0; k < 8; k++) {
+        const u = k / 7
+        const spine = (t) => [
+          0.224 - 0.11 * u - row * 0.257 - (0.48 - 0.196 * u) * t,
+          0.853 - 0.232 * u - (0.056 + u * 0.064) * t + 0.043 * Math.sin(t * 3.14),
+          j * (0.232 + 0.082 * Math.sin(u * 2.61 + 0.24) + 0.017 * t - 0.034 * row),
+        ]
+        const hue = kind === 'jay' && k > 4 ? teal : k % 4 ? wing : c
+        rings(
+          m,
+          9,
+          6,
+          (r, a) => {
+            const t = r / 8,
+              [x, y, z] = spine(t),
+              breadth = Math.sin(3.13 * t) ** 0.62
+            return [
+              x + 0.019 * Math.sin(a) * breadth,
+              y + 0.045 * Math.sin(a) * breadth,
+              z + 0.019 * Math.cos(a) * breadth,
+            ]
+          },
+          tone(hue, 0.79 + 0.213 * Math.cos(12 * u) + 0.099 * row)
+        )
+        m.curl(
+          [0.123, 0.46, 0.738, 0.959].map((t) => {
+            const p = spine(t)
+            p[2] += 0.019 * j
+            return p
+          }),
+          [0.0021, 0.004, 0.001],
+          tone(hue, 1.24),
+          8,
+          4
+        )
+      }
     assign(m, start + 2, j < 0 ? 4 : 5)
     m.curl(
       [

@@ -1,7 +1,8 @@
 import { animateModel, animalMotion } from './wildlife.js'
 import { assign, bind, chain } from './rig.js'
 import { brown, ink, ivory, cream, gold } from './art.js'
-import { sweep, tone, rings, placeParts, join } from './sculpt.js'
+import { skinCage } from './anatomy.js'
+import { sweep, tone, rings, placeParts } from './sculpt.js'
 import { clamp, color, TAU } from '../paint.js'
 
 // Profiles run from the rump to the withers. Keep a different ribcage,
@@ -29,7 +30,7 @@ export function animal(m, kind, c) {
       .lerp(umber, 0.21 * t * t)
       .multiplyScalar(0.987 + 0.065 * Math.cos(x * 8))
   }
-  const barrel = small ? 0.72 : pig ? 1.02 : stag ? 0.88 : 1
+  const barrel = cat ? 0.625 : small ? 0.69 : pig ? 1.02 : stag ? 0.849 : goat ? 0.928 : 1
   const flanks = [
     [-1.113, 0, 0.04, 0.053],
     [-1.068, 0.017, 0.203, 0.235],
@@ -58,24 +59,84 @@ export function animal(m, kind, c) {
       [reach - 0.054, eye + 0.104, 0, 0.089 * barrel, 0.09 * barrel],
     ],
     shade,
-    m.world.cpu ? 18 : 28,
+    24,
     [0, 1, 0]
   )
-  chain(body, m.world.cpu ? 18 : 28, [1, 2, 3], [0.469, 0.689, 0.943])
-  const feet = []
+  chain(body, 24, [1, 2, 3], [0.469, 0.689, 0.943])
+  const feet = [],
+    parts = [],
+    openings = []
   for (const side of [-1, 1]) {
     for (const hind of [false, true]) {
       const hip = m.shapes.length
       limb(m, c, side, hind, h, small, pig, stag || goat)
       const i = 12 + 3 * feet.length
       feet.push({ i, d: side, hind, x: hind ? -0.696 : 0.669, z: side * 0.262 })
-      chain(m.shapes[hip], m.world.cpu ? 12 : 16, [1, i, i + 1, i + 2], [0.025, 0.294, 0.553, 0.89])
+      chain(m.shapes[hip], 16, [1, i, i + 1, i + 2], [0.025, 0.294, 0.553, 0.89])
       assign(m, hip + 1, i + 2)
-      const centre = [hind ? -0.645 : 0.542, h + 0.018, 0.11 * side]
-      for (const g of [body, m.shapes[hip]]) join(g, centre, [0.582, 0.71 * barrel, 0.55 * barrel], 0.877)
+      parts.push({ g: m.shapes[hip], n: 16, cut: hind ? 4 : 5, port: openings.length })
+      openings.push(hind ? [side > 0 ? 5 : 13, 1, 6, 4] : [side > 0 ? 6 : 13, 7, 5, 4])
     }
   }
-
+  // Round the haunch, pick out the blade of the scapula and leave a
+  // depression behind the last rib. Preserve the narrow fetlocks.
+  const bell = (q) => Math.exp(-q * q)
+  skinCage(m, body, 24, 0, 17, openings, parts, (p, col) => {
+    const x = p.x,
+      y = (p.y - h) / barrel,
+      z = Math.abs(p.z)
+    const rib = bell((x - 0.054) / 0.483) * bell((y - 0.03) / 0.371)
+    const blade = bell((x - 0.507 + 0.39 * y) / 0.157) * bell((y + 0.033) / 0.372)
+    const flank = bell((x + 0.4 + 0.26 * y) / 0.159) * bell((y - 0.002) / 0.324)
+    const thigh = bell((x + 0.674 - 0.27 * y) / 0.239) * bell((y + 0.108) / 0.393)
+    const plane = bell((x + 0.094) / 0.949) * bell((y - 0.173) / 0.236)
+    const radius =
+      0.046 * blade +
+      0.037 * thigh +
+      0.013 * rib -
+      0.019 * flank +
+      0.006 * plane * Math.cos(31 * x - 11 * y)
+    p.z += Math.sign(p.z) * clamp(z * 5) * radius * barrel
+    p.y += 0.034 * bell((x - 0.367) / 0.314) * bell((y - 0.414) / 0.22)
+    col.multiplyScalar(1 + 0.093 * blade + 0.064 * thigh - 0.102 * flank + 0.041 * plane)
+    const under = clamp((-y - 0.128) * 4.6) * bell(x / 0.95)
+    if (small || stag || goat) col.lerp({ x: 0.973, y: 0.877, z: 0.735 }, under * (stag ? 0.54 : 0.29))
+    if (cat)
+      col.multiplyScalar(
+        1 - 0.2 * clamp(Math.sin(22 * x + 4 * y + 0.9 * Math.sin(13 * y))) * bell((y - 0.21) / 0.329)
+      )
+    if (stag || goat) {
+      const bib = bell((x - 1.087) / 0.164) * bell((y - 0.494) / 0.459)
+      col.lerp({ x: 0.929, y: 0.844, z: 0.698 }, 0.69 * bib)
+    }
+    if (stag) {
+      const spot = Math.sin(38 * x + 2 * Math.sin(16 * y)) * Math.cos(41 * y + x * 11)
+      col.lerp({ x: 0.935, y: 0.854, z: 0.68 }, clamp((spot - 0.408) * 2.08) * plane * 0.82)
+    }
+  })
+  // Short strokes below the jaw and the lighter guard hairs of the throat.
+  if (stag || goat || kind === 'ass') {
+    const bib = m.shapes.length
+    for (let j = 0; j < 23; j++) {
+      const t = j / 22,
+        side = 0.16 * Math.sin(j * 4.13),
+        x = 0.96 + t * 0.157
+      const y = eye - 0.16 - t * 0.489
+      m.curl(
+        [
+          [x - 0.096, y, side],
+          [x + 0.039, y - 0.08, side * 1.08],
+          [x + 0.079, y - 0.156, side * 1.13],
+          [x + 0.036 + 0.032 * Math.sin(14 * j), y - 0.235, side * 1.19],
+        ],
+        [0.018, 0.026, 0.019, 0.001],
+        tone(j % 4 === 0 ? c : cream, 0.84 + 0.14 * Math.sin(3 * j)),
+        15,
+        6
+      )
+    }
+    for (const g of m.shapes.slice(bib)) bind(g, 2, 3, (_, y) => clamp((y - h - 0.151) * 1.52))
+  }
   const begin = m.shapes.length
   muzzle(m, kind, c, small, pig, cat, stag, goat)
   const scale = cat ? 0.921 : small ? 0.893 : stag ? 0.826 : goat ? 0.88 : 1
@@ -150,7 +211,7 @@ function limb(m, c, d, hind, h, small, pig, slim) {
       r * v,
     ]),
     (x, y) => color(c).multiplyScalar(0.57 + 0.453 * clamp((y / h) * 1.97)),
-    m.world.cpu ? 12 : 16,
+    16,
     [1, 0, 0]
   )
   const X = x + step + 0.049,
@@ -161,6 +222,7 @@ function limb(m, c, d, hind, h, small, pig, slim) {
       m.oval([X + 0.084, 0.045, Z + j * 0.047], [0.072, 0.041, 0.032], tone(c, 1.15), [], 9)
   } else {
     const hoof = [
+      [0.001, 0.001, 0.001],
       [0, 0.103, 0.076],
       [0.016, 0.112, 0.083],
       [0.052, 0.101, 0.081],
@@ -170,18 +232,30 @@ function limb(m, c, d, hind, h, small, pig, slim) {
     rings(
       m,
       hoof.length,
-      11,
+      20,
       (i, t) => {
         const [y, w, r] = hoof[i]
         return [X + y * -0.34 + w * Math.sin(t) * width, y, Z + r * Math.cos(t) * width]
       },
       (x, y) => color(ink).lerp(color(brown), 0.135 + 2.6 * y)
     )
+    // Coronet hair lies over the lip of the hoof.
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12
+      const o = (r, y) => [X + Math.cos(a) * r * width - 0.039, y, Z + Math.sin(a) * r * width * 0.855]
+      m.curl(
+        [o(0.045, 0.168), o(0.073, 0.14), o(0.082, 0.111 + 0.018 * Math.cos(5 * i))],
+        [0.017, 0.018, 0.002],
+        tone(c, 0.62 + 0.23 * Math.sin(a * 5)),
+        6,
+        5
+      )
+    }
   }
 }
 function muzzle(m, kind, c, small, pig, cat, stag, goat) {
   const length = cat ? 0.501 : small ? 0.805 : pig ? 0.864 : stag ? 0.83 : goat ? 0.91 : 1
-  const face = [
+  const planes = [
     [-0.233, -0.015, 0.029, 0.044],
     [-0.202, -0.02, 0.123, 0.156],
     [-0.133, -0.049, 0.203, 0.222],
@@ -195,8 +269,19 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     [0.598, -0.33, 0.119, 0.114],
     [0.642, -0.349, 0.078, 0.071],
     [0.65, -0.351, 0.029, 0.029],
+    [0.653, -0.352, 0.001, 0.001],
   ]
-  sweep(
+  const face = planes.flatMap((q, i) =>
+    [0, 0.5].map((t) =>
+      q.map(
+        (v, j) =>
+          v +
+          0.5 * (1 - t) ** 2 * ((planes[i - 1] ?? q)[j] - v) +
+          0.5 * t * t * ((planes[i + 1] ?? q)[j] - v)
+      )
+    )
+  )
+  const skull = sweep(
     m,
     face.map(([x, y, w, r]) => [
       x * (cat && x < 0 ? 0.78 : length),
@@ -215,6 +300,26 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     m.world.cpu ? 24 : 32,
     [0, 1, 0]
   )
+  const v = skull.attributes.position
+  for (let i = 0; i < v.count; i++) {
+    const x = v.getX(i) / length,
+      y = v.getY(i),
+      z = v.getZ(i)
+    const relief = (a, b, rx, ry) => Math.exp(-(((x - a) / rx) ** 2 + ((y - b) / ry) ** 2))
+    const orbit = relief(0.111, 0.004, 0.087, 0.059)
+    const brow = relief(0.076, 0.078, 0.138, 0.044)
+    const cheek = relief(0.022, -0.148, 0.157, 0.089)
+    const ridge = relief(0.228, -0.117, 0.184, 0.044)
+    const snout = relief(0.494, -0.261, 0.115, 0.104)
+    v.setZ(
+      i,
+      z +
+        clamp(Math.abs(z) * 8) *
+          Math.sign(z) *
+          (0.045 * cheek - 0.022 * orbit + 0.029 * brow + 0.022 * ridge + 0.015 * snout)
+    )
+  }
+  skull.computeVertexNormals()
   const lower = m.shapes.length
   const jaw = cat ? 0.776 : 1
   m.oval(
@@ -297,9 +402,40 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       6
     )
     assign(m, startEye + 1, d < 0 ? 8 : 9)
+    const glint = m.shapes.length
+    m.curl(
+      [
+        [0.013, 0.071, d * 0.222],
+        [0.074, 0.096, d * 0.213],
+        [0.141, 0.079, d * 0.197],
+        [0.193, 0.042, d * 0.172],
+      ],
+      [0.004, 0.012, 0.014, 0.002],
+      tone(c, 1.21),
+      17,
+      6
+    )
+    m.curl(
+      [
+        [0.151, -0.023, d * 0.213],
+        [0.192, -0.052, d * 0.198],
+        [0.245, -0.109, d * 0.181],
+      ],
+      [0.003, 0.011, 0.001],
+      tone(c, 0.62),
+      13,
+      6
+    )
+    assign(m, glint, 4)
     // A separate fold at each nostril, and the corner of the mouth.
     if (!cat) {
-      m.oval([0.56 * length, -0.276, 0.125 * d], [0.063, 0.033, 0.013], ink, [0, 0.272 * d, -0.72], 12)
+      m.oval(
+        [0.562 * length, -0.272, 0.122 * d],
+        [0.057, 0.029, 0.009],
+        0x281814,
+        [0, -0.414 * d, -0.73],
+        22
+      )
       m.curl(
         [
           [0.489 * length, -0.262, 0.15 * d],
@@ -308,8 +444,8 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
           [0.58 * length, -0.327, 0.136 * d],
         ],
         [0.006, 0.019, 0.015, 0.007],
-        tone(c, 0.62),
-        12,
+        tone(c, 0.435),
+        21,
         6
       )
     }
@@ -326,17 +462,22 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       5
     )
     if (!small && !pig) {
-      for (let i = 0; i < 7; i++) {
-        const a = 0.022 * i
+      for (let i = 0; i < 9; i++) {
+        const q = i / 8,
+          bx = (0.445 + q * 0.131) * length,
+          by = -0.359 + 0.04 * Math.sin(i * 0.573),
+          len = 0.061 + 0.038 * Math.cos(i * 3.539)
+        const w = (0.116 - 0.013 * q) * d
         m.curl(
           [
-            [0.428 + a, -0.342 - 0.019 * Math.sin(i), d * (0.13 - 0.003 * i)],
-            [0.49 + a, -0.36 - 0.012 * i, d * 0.165],
-            [0.559 + a, -0.38 - 0.049 * Math.sin(i * 2), d * (0.208 + 0.049 * Math.sin(i * 4))],
+            [bx, by, w],
+            [bx + 0.011, by - 0.009, w + 0.024 * d],
+            [bx + 0.025, by - 0.023, w + len * 0.672 * d],
+            [bx + 0.049, by - 0.032 + 0.008 * Math.sin(i), w + len * d],
           ],
-          [0.0021, 0.0016, 0.0002],
-          tone(c, 0.615),
-          7,
+          [0.0023, 0.0016, 0.0011, 0.0001],
+          tone(c, 0.48),
+          12,
           4
         )
       }
@@ -456,13 +597,34 @@ function antler(m, d, goat) {
     )
     return
   }
+  for (let i = 0; i < 7; i++) {
+    m.curl(
+      Array.from({ length: 9 }, (_, k) => {
+        const a = (k * Math.PI) / 4 + 0.4 * i
+        const r = 0.071 + 0.006 * Math.sin(3 * a + 5 * i) - 0.001 * i
+        return [
+          -0.075 - 0.003 * i + r * Math.sin(a),
+          0.146 + 0.013 * i + 0.012 * Math.sin(a),
+          d * (0.129 + 0.003 * i + r * Math.cos(a)),
+        ]
+      }),
+      [0.007, 0.009, 0.005],
+      i % 2 ? 0x89562f : 0xc18e56,
+      16,
+      5
+    )
+  }
   const branch = (p, r) =>
     m.curl(
       p.map(([a, b, c]) => [a, b, c * d]),
       r,
-      0x8f6137,
-      19,
-      7
+      (x, y, z) =>
+        color(0x75472c).lerp(
+          color(0xe7c88b),
+          clamp((y - 0.22) * 0.783 + 0.105 * Math.sin(83 * x + 73 * z))
+        ),
+      24,
+      11
     )
   branch(
     [
@@ -527,7 +689,38 @@ function crest(m, kind, c, h, x, y, pig) {
         5
       )
     }
-  const n = m.world.cpu ? 16 : 26
+  const n = m.world.cpu ? 19 : 29
+  if (!pig) {
+    for (let i = 0; i < 23; i++) {
+      const a = i / 22,
+        d = i % 2 ? 1 : -1
+      const u = x - 0.1 - 0.67 * a,
+        v = y + 0.122 - (y - h - 0.32) * a
+      const r = 0.172 + 0.173 * a
+      const path = Array.from({ length: 10 }, (_, j) => {
+        const t = j / 9
+        return [
+          u - 0.297 * t + 0.039 * Math.sin(t * 9.41 + i * 3.6),
+          v + 0.076 * Math.sin(5 * t) - t * t * (0.426 + 0.12 * Math.cos(i * 5.5)),
+          d * (0.061 + r * Math.sin(t * 1.87) + 0.027 * Math.sin(t * 11 + i * 0.91)),
+        ]
+      })
+      m.curl(
+        path,
+        [0.011, 0.026, 0.029, 0.023, 0.012, 0.001],
+        tone(tint, 1.04 + 0.361 * Math.cos(i)),
+        25,
+        6
+      )
+      m.curl(
+        path.map(([x, y, z]) => [x, y + 0.008, z + 0.028 * d]),
+        [0.002, 0.006, 0.003, 0.001],
+        tone(tint, 1.32),
+        26,
+        4
+      )
+    }
+  }
   for (let i = 0; i < n; i++) {
     const a = i / (n - 1),
       u = x - 0.091 - 0.661 * a,
@@ -544,7 +737,7 @@ function crest(m, kind, c, h, x, y, pig) {
         ].slice(0, pig ? 3 : 5),
         pig ? [0.027, 0.061, 0.003] : [0.035, 0.051, 0.046, 0.027, 0.002],
         tone(tint, 0.81 + 0.3 * Math.cos(i * 12.11)),
-        pig ? 7 : 13,
+        pig ? 10 : 26,
         5,
         0.008
       )

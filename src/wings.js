@@ -2,7 +2,8 @@ import * as T from 'three'
 import { Forms, radial } from './forms.js'
 import { height, blade } from './land.js'
 import { airFish, finch, lilies } from './life.js'
-import { TAU } from './paint.js'
+import { sweep } from './world/sculpt.js'
+import { TAU, color } from './paint.js'
 
 const rose = 0xe8817b,
   blush = 0xffc9ad,
@@ -107,7 +108,26 @@ export function spring(world) {
 export function giraffe(world, x, z, s) {
   const f = new Forms(),
     coat = 0xeeca81
-  f.oval([0, 2.72, 0], [1.51, 0.9, 0.666], coat, [0, 0, 0.16], 24)
+  // Broken patches are painted on the hide and continue over the
+  // crest and belly. No separate discs above the turning neck.
+  const patch = (x, y, z) => {
+    const a = 4 * (x + 0.527 * z) + 0.23 * Math.cos(4 * y),
+      b = y * 3.4 + 0.84 * z + 0.22 * Math.sin(7 * x)
+    let near = 4,
+      next = 4
+    for (let i = Math.floor(a) - 1; i <= Math.floor(a) + 1; i++)
+      for (let j = Math.floor(b) - 1; j <= Math.floor(b) + 1; j++) {
+        const d =
+          (a - i - 0.3 * Math.sin(i * 89 + j * 23)) ** 2 +
+          (b - j - 0.351 * Math.cos(i * 43 - j * 27)) ** 2
+        if (d < near) {
+          next = near
+          near = d
+        } else if (d < next) next = d
+      }
+    return color(coat).lerp(color(0x924e27), T.MathUtils.smoothstep(next - near, 0.018, 0.29) * 0.77)
+  }
+  f.oval([0, 2.72, 0], [1.51, 0.9, 0.666], patch, [0, 0, 0.16], 108)
   f.curl(
     [
       [0.789, 2.8, 0],
@@ -116,30 +136,47 @@ export function giraffe(world, x, z, s) {
       [2.21, 6.32, 0],
     ],
     [0.581, 0.498, 0.339, 0.203],
-    coat,
-    23,
-    11
+    patch,
+    132,
+    71
   )
+  for (let n = 0; n < 31; n++) {
+    const t = n / 30,
+      u = 1.076 + 0.949 * t,
+      h = 3.38 + 2.734 * t
+    f.curl(
+      [
+        [u + 0.136, h, 0],
+        [u - 0.046, h + 0.084, 0],
+        [u - 0.133, h + 0.071, 0.039 * Math.sin(n)],
+      ],
+      [0.062, 0.053, 0.006],
+      n % 2 ? 0x67391f : 0x915328,
+      9,
+      6
+    )
+  }
   for (const i of [-1, 1]) {
     for (const j of [-1, 1]) {
       const p = (u, h) => [u * i, h, 0.402 * j]
-      f.curl(
-        [p(0.94, 2.83), p(1.038, 1.65), p(0.88, 1.35), p(1.04, 0.043)],
-        [0.33, 0.141, 0.116, 0.075],
-        coat,
-        12
+      sweep(
+        f,
+        [
+          [0.83, 3.119, 0.141],
+          [0.933, 2.731, 0.33],
+          [0.953, 2.244, 0.258],
+          [0.889, 1.797, 0.176],
+          [1.06, 1.47, 0.11],
+          [1.079, 1.389, 0.135],
+          [1.071, 1.288, 0.113],
+          [1.014, 0.49, 0.078],
+          [1.026, 0.236, 0.097],
+          [1.073, 0.11, 0.076],
+        ].map(([u, h, r]) => [...p(u, h), r, r * 0.88]),
+        (x, y, z) => (y > 1.58 ? patch(x, y, z) : color(coat)),
+        18
       )
-      f.oval(p(1.04, 0.038), [0.158, 0.126, 0.126], black)
-    }
-    for (let k = 0; k < 16; k++) {
-      const h = k * 0.177 + 3.22
-      f.oval(
-        [1.341 + k * 0.063 + (k % 2 ? 0.128 : -0.087), h, i * (0.49 - 0.017 * k)],
-        [0.12, 0.11, 0.041],
-        0xab6c36,
-        [0, 0, h],
-        7
-      )
+      f.oval(p(1.083, 0.068), [0.159, 0.108, 0.128], black, [], 17)
     }
   }
   f.curl(
@@ -160,6 +197,19 @@ export function giraffe(world, x, z, s) {
     skull.rod([0, 0.1, i * 0.15], [-0.04, 0.451, i * 0.17], 0.069, 0.046, coat)
     skull.oval([-0.04, 0.48, i * 0.17], [0.086, 0.091, 0.084], 0x4f3423)
     skull.oval([-0.19, 0.14, i * 0.252], [0.212, 0.147, 0.076], coat, [0, i * 0.641, -0.59])
+    skull.oval([0.893, -0.079, i * 0.224], [0.091, 0.044, 0.024], black, [0, i * 0.48, -0.4], 15)
+    skull.curl(
+      [
+        [0.519, -0.231, 0.209 * i],
+        [0.781, -0.227, 0.275 * i],
+        [1.028, -0.216, 0.106 * i],
+      ],
+      [0.006, 0.014, 0.006],
+      black,
+      17,
+      6
+    )
+    skull.oval([0.286, 0.066, i * 0.346], [0.02, 0.02, 0.013], ivory)
     skull.oval([0.273, 0.043, i * 0.308], [0.075, 0.089, 0.041], black)
   }
   const head = skull.mesh(world.paint)

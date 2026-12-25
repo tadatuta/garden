@@ -211,9 +211,9 @@ export function glass(w, u, v, y, r, cap = false) {
       side: T.DoubleSide,
       vertexShader: `varying vec3 n,p;void main(){
  vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*q;}`,
-      fragmentShader: `uniform sampler2D strokes; varying vec3 n,p;
+      fragmentShader: `uniform sampler2D strokes;uniform vec3 sun; varying vec3 n,p;
  void main(){vec3 v=normalize(cameraPosition-p);vec3 h=normalize(n);float a=1.-abs(dot(v,h));
- float refl=pow(max(0.,dot(reflect(-v,h),normalize(vec3(-.56,.68,.4)))),22.);
+ float refl=pow(max(0.,dot(reflect(-v,h),sun)),22.);
  float scratch=texture2D(strokes,vec2(p.x+p.z,p.y-p.z)*.293).r;
  vec3 c=mix(vec3(.68,.854,.867),vec3(1.,.916,.72),refl+.46*pow(a,3.));
  gl_FragColor=vec4(c,.061+.6*refl+.68*pow(a,4.)+.069*(scratch-.44));}`,

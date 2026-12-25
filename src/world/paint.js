@@ -1,3 +1,4 @@
+import { coveInk, coveVertex } from '../cove/ink.js'
 import { localSun } from './contact.js'
 import { skin, vertexRig } from './rig.js'
 import * as T from 'three'
@@ -7,10 +8,10 @@ let textures
 export function loadPanels() {
   const loader = new T.TextureLoader()
   return (textures ??= Promise.all(
-    ['world/panel0', 'world/panel1', 'world/panel2', 'brushwork', 'world/pigment'].map(
+    ['world/panel0', 'world/panel1', 'world/panel2', 'brushwork', 'world/pigment', 'plumage'].map(
       async (file, i) => {
         const a = await loader.loadAsync('./' + file + '.webp')
-        if (i >= 3) a.wrapS = a.wrapT = T.RepeatWrapping
+        if (i === 3 || i === 4) a.wrapS = a.wrapT = T.RepeatWrapping
         a.anisotropy = 2
         return a
       }
@@ -46,7 +47,7 @@ export function light(w, panels) {
     riderShadow: { value: null },
     footShadow: { value: null },
     oil: { value: panels?.[4] },
-    plumage: { value: null },
+    plumage: { value: panels?.[5] },
   })
   u.t = u.time
   const disposeSun = localSun(w)
@@ -109,9 +110,13 @@ export function light(w, panels) {
       uniforms: { ...u, panel: { value: panels?.[index] } },
       vertexShader:
         vertexRig +
+        coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
       void main(){
+       #ifdef COVE
+         pigment=dye;materialUV=brush;paintUV=uv;
+       #endif
        mat4 transform=modelMatrix;
        float gust=wind;
        #ifdef USE_INSTANCING
@@ -135,6 +140,7 @@ export function light(w, panels) {
         `
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;uniform vec3 sun;
     uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
+    ${coveInk}
     uniform vec4 bankCoord;
     uniform sampler2D nearShadow;
     uniform mat4 localMatrix;
@@ -168,8 +174,12 @@ export function light(w, panels) {
      n=normalize(n+slope*(uvInk.z<-.5?.25:.156));
 
      vec3 mark=texture2D(strokes,coord*vec2(.39,.31)).rgb-.5;
+     #ifdef COVE
+     vec3 tint0=coveColor(n,coord);
+     #else
      vec3 tint0=tint;
      if(uvInk.z>0.)tint0=mix(tint,texture2D(panel,uvInk.xy).rgb,uvInk.z);
+     #endif
      float streak=texture2D(grain,coord*vec2(.28,.58)).g-.5;
      float facing=max(0.,dot(n,sun));
      vec3 local=(localMatrix*vec4(wp,1.)).xyz*.5+.5;
@@ -201,6 +211,14 @@ export function light(w, panels) {
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
+     #ifdef COVE
+       // The scan carries fine brush marks and painted midtones. Keep the
+       // same incident light and shadow maps, with less surface grain.
+       float glaze=abs(pigment.a);
+       tooth*=mix(.56,.24,glaze);
+       light+=glaze*vec3(.054,.036,.019)*(1.-lit)*(.94-.62*shade);
+       light+=vec3(.076,.054,.027)*pow(edge,2.)*(1.-shade);
+     #endif
      #ifdef COAT
        // Short broken strokes along the lay of the hair. Use bind space
        // so that the coat follows the moving animal and stays put at rest.
@@ -279,6 +297,9 @@ export function light(w, panels) {
     return mat
   }
   w.paints = [0, 1, 2].map(pigment)
+  w.covePaint = pigment(1)
+  w.covePaint.defines = cpu ? { COVE: 1, LIGHTWEIGHT: 1 } : { COVE: 1 }
+  w.covePaint.defaultAttributeValues.wind = [0]
   w.coat = pigment(1)
   w.coat.defines = { COAT: 1 }
   skin(w.coat)

@@ -89,6 +89,17 @@ function checkCove(world) {
   console.log(sitters.length, 'articulated portraits in the cove')
 }
 checkCove(w)
+for (const bank of [w.cove, w.banks.glass, w.banks.fruit]) {
+  let surfaces = 0
+  bank.traverse((o) => {
+    if (!o.geometry?.hasAttribute('dye')) return
+    surfaces++
+    assert.equal(o.material, w.covePaint, o.name)
+    for (const key of ['nearShadow', 'shadowMapTex', 'sun', 'sm', 'localMatrix', 'time'])
+      assert.strictEqual(o.material.uniforms[key], w.uniforms[key])
+  })
+  assert.ok(surfaces > 0)
+}
 const masks = w.cast.filter((a) => a.o.name === 'Лицо человека-дерева')
 assert.equal(masks.length, 1)
 assert.equal(masks[0].faces.length, 1)

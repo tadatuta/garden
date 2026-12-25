@@ -97,7 +97,7 @@ export function hedge(w) {
     g.setAttribute(name, new T.Float32BufferAttribute(arr, n))
   g.setAttribute('brush', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4))
   g.setIndex(indices)
-  const m = new T.Mesh(g, w.varnish)
+  const m = new T.Mesh(g, w.covePaint)
   m.name = 'Лесная кромка'
   w.rookery.add(m)
 }

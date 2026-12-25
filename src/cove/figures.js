@@ -250,15 +250,16 @@ function glass(w, s, x, y, d, r, tip, h) {
 }
 export function glaze(m) {
   m.material = new T.ShaderMaterial({
+    uniforms: { sun: m.material.uniforms.sun },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 vn,dir;
       void main(){vec4 wp=modelMatrix*vec4(position,1.);vn=mat3(modelMatrix)*normal;
       dir=cameraPosition-wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
-    fragmentShader: `varying vec3 vn,dir;
+    fragmentShader: `varying vec3 vn,dir;uniform vec3 sun;
       void main(){vec3 n=normalize(vn),v=normalize(dir);
-      float fres=1.-abs(dot(n,v));float light=pow(max(0.,dot(reflect(-v,n),normalize(vec3(.5,.65,.2)))),65.);
+      float fres=1.-abs(dot(n,v));float light=pow(max(0.,dot(reflect(-v,n),sun)),65.);
       gl_FragColor=vec4(vec3(.78,.89,.82)+light,.022+.43*fres*fres+light*.76);}`,
   })
 }

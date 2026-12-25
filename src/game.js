@@ -3,22 +3,19 @@ import { entrance } from './world/map.js'
 import * as T from 'three'
 import { clamp, mix } from './paint.js'
 import { walker, ready } from './walker.js'
-import { loadPlumage } from './cove/studio.js'
 import { triptych } from './world/index.js'
 import { loadPanels } from './world/paint.js'
 import { loadLevels } from './world/reductions.js'
 
 export async function game(canvas, input, start, angle) {
   const spawnPoint = entrance(start, angle)
-  const painting = loadPlumage()
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const cpu = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  const [scan, panels, indices] = await Promise.all([painting, loadPanels(), loadLevels(cpu), ready])
-  if (cpu) scan.anisotropy = 1
+  const [panels, indices] = await Promise.all([loadPanels(), loadLevels(cpu), ready])
   let fullScale, fastScale
   let framing = start === 'world' ? 1 : 0
   function focalAngle() {

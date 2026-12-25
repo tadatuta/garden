@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Гигантские птицы · Сопоставление с картиной Босха</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="mark" href="./atlas.html" aria-label="Атлас триптиха">
+          <img src="./icon.svg" alt="" />
+        </a>
+        <div>
+          <a class="label" href="./atlas.html">Сад земных наслаждений</a>
+          <h1>Гигантские птицы</h1>
+        </div>
+        <a class="enter" href="./?start=birds"
+          >Войти в сад <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h21m-8-7 8 7-8 7" /></svg
+        ></a>
+      </header>
+      <section aria-label="Сравнение живописи и кадра из игры">
+        <div id="plate">
+          <img
+            class="render"
+            src="./rookery.webp"
+            alt="Стартовый кадр трёхмерной сцены с птицами"
+            draggable="false"
+          />
+          <div class="paint">
+            <img
+              src="./plumage.webp"
+              alt="Фрагмент центральной створки Иеронима Босха"
+              draggable="false"
+            />
+          </div>
+          <div class="divider">
+            <span
+              ><svg viewBox="0 0 32 24" aria-hidden="true"><path d="m10 6-6 6 6 6m12-12 6 6-6 6" /></svg
+            ></span>
+          </div>
+          <input
+            id="split"
+            type="range"
+            min="0"
+            max="100"
+            step=".1"
+            value="48"
+            aria-label="Видимая доля оригинала"
+          />
+        </div>
+        <footer>
+          <a class="label" href="./plumage.webp"
+            >Оригинал <svg aria-hidden="true" viewBox="0 0 14 14"><path d="M2 12 12 2M2 2h10v10" /></svg
+          ></a>
+          <span>Передвигайте разделитель</span>
+          <a class="label" href="./rookery.webp"
+            >Кадр из игры
+            <svg aria-hidden="true" viewBox="0 0 14 14"><path d="M2 12 12 2M2 2h10v10" /></svg
+          ></a>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./src/study.js"></script>
+  </body>
+</html>

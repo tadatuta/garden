@@ -21,7 +21,7 @@ export function portrait(s, x, y, d, w, h, hair = 0x5e4127, angle = 0) {
     20
   )
 }
-function pose(w, name, d, skin = ochre) {
+export function pose(w, name, d, skin = ochre) {
   const s = new Studio(w, name)
   const tint = (u, v, z) => [skin, 0.77 * clamp(0.83 + (d - z) * 4.6)]
   function path(points, tone = tint, n = 9) {
@@ -137,7 +137,10 @@ function glass(w, s, x, y, d, r, tip, h) {
     [y + r, x - 0.5, x + 0.5, d, 1],
   ]
   t.loft('v', rows, cream, 26)
-  const m = t.finish()
+  glaze(t.finish())
+  s.egg(x + tip, y - h, d, 6, 7, 5, cream)
+}
+export function glaze(m) {
   m.material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -150,7 +153,6 @@ function glass(w, s, x, y, d, r, tip, h) {
       float fres=1.-abs(dot(n,v));float light=pow(max(0.,dot(reflect(-v,n),normalize(vec3(.5,.65,.2)))),65.);
       gl_FragColor=vec4(vec3(.78,.89,.82)+light,.022+.43*fres*fres+light*.76);}`,
   })
-  s.egg(x + tip, y - h, d, 6, 7, 5, cream)
 }
 function riders(w) {
   const f = pose(w, 'Фигура под стеклянной каплей', 10.02, 0xd0ad7d)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { point } from './studio.js'
+import { point, sheet } from './studio.js'
 import { TAU, randomSeed, color, clamp } from '../paint.js'
 
 // Rounded, interlocking masses and individual glints of tempera. Sample
@@ -26,7 +26,7 @@ export function hedge(w) {
       const variation = leaf ? 1 : r(0.985, 1.015)
       positions.push(p.getX(i), p.getY(i) * variation, p.getZ(i))
       normals.push(a, b, c)
-      uv.push((u0 + a * 61) / 1910, 1 - (v0 + b * 41) / 1435)
+      uv.push((u0 + a * 61) / sheet[0], 1 - (v0 + b * 41) / sheet[1])
       if (leaf) dyes.push(sun * 0.53, sun * 0.528, sun * 0.154, 0.11)
       else dyes.push(0.072 + sun * 0.136, 0.075 + sun * 0.135, 0.015, 0.48)
     }

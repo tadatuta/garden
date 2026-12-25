@@ -1,3 +1,4 @@
+import { shallows } from './shallows.js'
 import { procession } from './procession.js'
 import { figures } from './figures.js'
 import * as T from 'three'
@@ -15,4 +16,5 @@ export function cove(world) {
   birds(world)
   figures(world)
   procession(world)
+  shallows(world)
 }

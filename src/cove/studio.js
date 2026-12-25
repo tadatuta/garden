@@ -2,9 +2,9 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color, mix } from '../paint.js'
 
-// Local drawing coordinates are pixels in a 1910-wide study, not world units.
+// Local drawing coordinates are pixels in a 2250-wide study, not world units.
 // The optical axis points slightly down from a rise north of the main lake.
-export const sheet = [1910, (1910 * 5170) / 6880],
+export const sheet = [2250, 1800],
   cx = 943,
   cy = 671,
   focal = 1660
@@ -12,7 +12,7 @@ export const perch = { x: 0, z: -25.5, y: 2.85, pitch: -0.111, yaw: 0 }
 const S = Math.sin(perch.pitch),
   C = Math.cos(perch.pitch)
 export const viewAngle = (aspect) =>
-  (2 * Math.atan(Math.max(1110, 1960 / Math.max(0.76, aspect)) / (2 * focal)) * 180) / Math.PI
+  (2 * Math.atan(Math.max(1280, 2000 / Math.max(0.88, aspect)) / (2 * focal)) * 180) / Math.PI
 export function point(u, v, d) {
   const h = ((cy - v) * d) / focal
   return new T.Vector3(((u - cx) * d) / focal, perch.y + d * S + h * C, perch.z - d * C + h * S)
@@ -62,7 +62,7 @@ export function varnish(world) {
         vec3 original=texture2D(scan,paintUV).rgb;
         vec2 p=vec2(wp.x+wp.z*.67,wp.y-wp.z*.68);
         vec3 patina=texture2D(grain,p*.67).rgb-.5;
-        vec2 fissure=vec2(.568,.43)+vec2(.019,.039)*(abs(fract(p*.93)*2.-1.)-.5);
+        vec2 fissure=vec2(.482,.546)+vec2(.016,.031)*(abs(fract(p*.93)*2.-1.)-.5);
         vec3 crack=texture2D(scan,fissure).rgb;
         float detail=clamp(dot(crack,vec3(.353,.46,.106))+.44,.95,1.05);
         vec3 c=mix(pigment.rgb*detail,original,pigment.a);
@@ -72,12 +72,12 @@ export function varnish(world) {
         float shadow=1.-smoothstep(-.04,.084,wp.y);
         float glint=pow(max(.0,dot(n,normalize(view+light))),42.);
         if(pigment.a>.479&&pigment.a<.481){
-          vec2 tile=vec2(.509,.697)+vec2(.045,.048)*(abs(fract(p*1.58)*2.-1.)-.5);
+          vec2 tile=vec2(.42,.765)+vec2(.041,.038)*(abs(fract(p*1.58)*2.-1.)-.5);
           float speck=texture2D(scan,tile).g;
           c *= .68+.83*speck;
           c += vec3(.16,.138,.025)*smoothstep(.37,.48,speck);
           c *= .7+.3*smoothstep(.1,.8,n.y+.48);
-          c += vec3(.115,.12,.025)*smoothstep(.37,.45,speck);
+          c += vec3(.075,.08,.025)*smoothstep(.37,.45,speck);
         }
         c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-pigment.a*.57));
         c*=mix(.79+.42*diffuse, .97+.14*diffuse,pigment.a);

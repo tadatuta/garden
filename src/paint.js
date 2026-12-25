@@ -137,7 +137,7 @@ export function paints(dark, cpu, eden) {
       }
       vec3 meadow(vec2 q,float shade){
         vec2 fold=abs(fract(q*vec2(.31,.39)+.13*clouds(q*.192))*2.-1.);
-        vec2 tile=(vec2(1543.,27.)+fold*vec2(161.,145.))/vec2(1910.,1435.);
+        vec2 tile=(vec2(1543.,27.)+fold*vec2(161.,145.))/vec2(2250.,1800.);
         vec3 grass=texture2D(plumage,vec2(tile.x,1.-tile.y)).rgb;
         float stain=clouds(q*.23)-.5;
         float occlusion=contact(q,vec2(4.81,-39.07),vec2(1.87,.55))+
@@ -210,6 +210,7 @@ export function paints(dark, cpu, eden) {
         ...Reflector.ReflectorShader.uniforms,
         t: { value: 0 },
         night: { value: +dark },
+        garden: { value: +(!dark && !eden) },
         grain: { value: null },
       },
       vertexShader: `
@@ -220,6 +221,12 @@ export function paints(dark, cpu, eden) {
         common +
         `
         uniform sampler2D tDiffuse;varying vec4 vUv;varying vec3 pos;
+        uniform float garden;
+        float wake(vec2 p,vec2 center,vec2 size,float phase){
+          float radius=length((p-center)/size);
+          float wave=.5+.5*cos(23.*radius-2.17*t+phase);
+          return wave*exp(-3.2*abs(radius-1.));
+        }
         void main(){
           vec2 p=pos.xz*vec2(.052,.32);
           float h=texture2D(grain,p+vec2(.006,.022)*t).b-.5;
@@ -229,9 +236,20 @@ export function paints(dark, cpu, eden) {
           vec3 c=mix(vec3(.129,.394,.425),vec3(.096,.124,.16),night);
           c=mix(c,reflection,.69)+h*.16;
           c+=smoothstep(.32,.431,h)*vec3(.92,.69,.39);
-          vec3 pond=mix(vec3(.126,.14,.136),vec3(.39,.421,.395),smoothstep(-4.,5.,pos.x));
-          pond+=h*.117+smoothstep(.285,.419,h)*.28;
-          c=mix(c,mix(pond,reflection,.26),smoothstep(25.,31.,-pos.z));
+          float cove=garden*smoothstep(25.,31.,-pos.z);
+          if(cove>0.){
+            vec2 q=pos.xz;
+            float streak=texture2D(grain,q*vec2(.067,2.2)+vec2(.007*t,h*.035)).b;
+            float ripples=wake(q,vec2(-1.76,-32.36),vec2(1.41,.49),.14)
+              +wake(q,vec2(.14,-34.48),vec2(1.14,.47),.7)
+              +wake(q,vec2(2.19,-33.59),vec2(.62,.33),1.9)
+              +wake(q,vec2(4.62,-35.3),vec2(.75,.41),2.6);
+            vec3 pond=mix(vec3(.091,.09,.084),vec3(.321,.349,.372),smoothstep(-4.,4.,pos.x));
+            pond+=h*.103+(streak-.5)*.096;
+            float foam=smoothstep(.742,.854,streak+.138*ripples);
+            vec3 glimmer=vec3(.79,.775,.63)*(.45*foam+.73*smoothstep(.71,1.03,ripples)*streak);
+            c=mix(c,mix(pond,reflection,.22)+glimmer,cove);
+          }
           gl_FragColor=vec4(finish(c),1.);
         }`,
     },

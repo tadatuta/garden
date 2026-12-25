@@ -1,3 +1,5 @@
+import { voices, locate, hoofbeats } from '../src/acoustics.js'
+import { cuts } from '../src/foley.js'
 import { terrainY } from '../src/world/grove.js'
 import { point, project, waterline } from '../src/cove/studio.js'
 import { gunzipSync } from 'node:zlib'
@@ -108,10 +110,41 @@ const close = countTriangles('rookery')
 assert.ok(close > distant * 1.15)
 assert.equal(countTriangles('world'), distant)
 console.log('Distance detail', distant, close)
+const sources = voices(w)
+const actors = new Set(sources.map((s) => s.actor))
+const pointOfSound = new T.Vector3()
+// Most voices use a bone palette. Some are directly attached to a moving
+// part of a larger sculpture (the giraffe's muzzle, the snake's tongue).
+const owners = new Set(sources.map((s) => s.owner).filter(Boolean))
+for (const a of w.cast) {
+  assert(
+    actors.has(a) || owners.has(a.o.parent) || a.o.children.some((child) => owners.has(child)),
+    a.o.name
+  )
+}
+console.log(w.cast.length, 'actors,', sources.length, 'spatial sources')
+for (const s of sources) {
+  assert(cuts[s.name] && (!s.second || cuts[s.second]), s.name)
+  assert(Number.isFinite(s.pitch) && s.pitch > 0)
+  assert(!s.object?.userData.wing)
+}
+for (const key of ['harp', 'wheel', 'reed', 'bagpipe', 'lute']) {
+  assert(w.resonators[key])
+  assert.equal(sources.filter((s) => s.object === w.resonators[key]).length, 1, key)
+}
 const checked = new Set()
 for (const t of [0, 1.8, 37.6, 320]) {
   for (const update of w.animate) update(t)
   w.scene.updateMatrixWorld()
+  for (const s of sources) assert(locate(s, pointOfSound).toArray().every(Number.isFinite), s.name)
+  const camera = new T.PerspectiveCamera()
+  camera.position.copy(w.mounts[0].position)
+  let strikes = 0
+  for (let n = 0; n < 10; n++)
+    hoofbeats(w.mounts, camera, t + n * 0.1, t + (n + 1) * 0.1, () => {
+      strikes++
+    })
+  assert(strikes >= 2)
   w.scene.traverse((o) => {
     assert(o.matrixWorld.elements.every(Number.isFinite), o.name)
     if (!o.geometry || checked.has(o.geometry)) return

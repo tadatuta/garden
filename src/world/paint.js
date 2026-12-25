@@ -53,7 +53,7 @@ export function light(w, panels) {
       uniforms: u,
       side: T.BackSide,
       depthWrite: false,
-      vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
+      vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
       fragmentShader:
         atmosphere +
         `

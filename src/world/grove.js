@@ -3,50 +3,6 @@ import * as T from 'three'
 import { rings } from './sculpt.js'
 import { Forms } from '../forms.js'
 
-// Build each spur from its own foot to its summit. Erode channels
-// longitudinally, exposing warm strata where the crown breaks away.
-export function spur(m, x, z, w, h, d, tilt = 0) {
-  const q = x * 0.89 - z * 0.62
-  const night = x > 37
-  const body = color(night ? 0x343039 : x < -38 ? 0x4a777b : 0x507d97),
-    cap = color(night ? 0x754139 : 0xabc2bb)
-  const ridge = clamp((-z - 72) * 0.021)
-  const base = z > 50 ? (z - 50) * 0.59 : 0
-  const n = 11
-  rings(
-    m,
-    n,
-    19,
-    (i, a) => {
-      const t = i / (n - 1),
-        f = Math.sin(a),
-        g = Math.cos(a),
-        u = a + t * 0.392 + q
-      const wave =
-        0.19 * Math.cos(u * 4 + t) +
-        0.064 * Math.sin(8 * a + q) +
-        0.18 * fb(x + f * 3 + t * 0.5, z + g * 3 - t)
-      const s = (0.002 + (1 - t) ** (0.76 + Math.sin(q) * 0.22)) * (1 + wave)
-      const y = base - 3 + t * (h + 2.8) * (1 + 0.29 * ridge) + t * (1 - t) * wave * h * 0.74
-      return [
-        x + w * (s * f + t * tilt + 0.041 * Math.sin(t * 6 + q)),
-        y,
-        z + d * (s * g + 0.22 * t * Math.sin(q)),
-      ]
-    },
-    (u, y, v) => {
-      const t = (y - base) / h,
-        grit = fb(u * 0.28, v * 0.21)
-      return body
-        .clone()
-        .lerp(cap, 0.69 * clamp((t - 0.61) * 2.7 + grit * 0.67))
-        .multiplyScalar(
-          0.877 + 0.126 * grit + 0.114 * Math.sin(1.13 * y + u * 0.41) + 0.089 * Math.sin(q)
-        )
-    }
-  )
-}
-
 // Folded blades, sepals and leaves, each side with its own normal and
 // value. Batch the vertices of a whole hedgerow into one indexed mesh.
 export class Leaves {

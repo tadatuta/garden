@@ -1,6 +1,8 @@
-import { Leaves, branch, spur } from './grove.js'
+import { Leaves, branch } from './grove.js'
+import { ranges, spur } from './ranges.js'
 import * as T from 'three'
-import { Forms, radial } from '../forms.js'
+import { herb } from './botany.js'
+import { Forms } from '../forms.js'
 import { color, fb, clamp, TAU } from '../paint.js'
 import { X, Z, height, base } from './map.js'
 import { Model, teal, blue, ink } from './art.js'
@@ -29,6 +31,7 @@ export function land(w) {
   w.ground = g
   w.scene.add(f.mesh(w.paint))
   // Blue mountains along the back of the panel, and receding lateral ranges.
+  ranges(w)
   const far = new Forms()
   for (let i = 0; i < 112; i++) {
     const x = r(-132, 132),
@@ -108,31 +111,9 @@ export function land(w) {
         z = r(83, 106)
       const y = height(x, z) - 0.08
       const scale = r(0.21, 0.67) * clamp(Math.abs(x) * 0.46)
-      for (let j = 0; j < 8; j++)
-        blade(
-          turf,
-          x,
-          y,
-          z,
-          (TAU * j) / 8,
-          r(0.47, 1.42) * scale,
-          scale * 0.107,
-          scale * 0.81,
-          j % 2 ? 0x50613a : 0x425128
-        )
-      if (i % 3 === 0) continue
-      const end = [x + 0.05, y + scale * 1.54, z]
-      turf.rod([x, y, z], end, 0.012, 0.007, 0x3e5123, 5)
-      radial(6, (dx, dz, a) =>
-        turf.oval(
-          [x + 0.05 + dx * 0.069, end[1], z + dz * 0.069],
-          [0.052, 0.022, 0.089],
-          i % 2 ? 0xe9deb4 : 0xc34022,
-          [-0.34, a, 0],
-          6
-        )
-      )
-      turf.oval(end, [0.043, 0.048, 0.043], 0xebad41, [], 6)
+      // Keep the placement stream identical for the remaining motifs.
+      for (let j = 0; j < 8; j++) r()
+      herb(turf, x, y, z, scale, i)
     }
     w.scene.add(turf.mesh(w.paint))
   }

@@ -12,31 +12,70 @@ const red = 0xa33121,
   leaf = 0x576527
 // Thick, hollow ovoid with a real aperture. Local +Z points through the opening.
 export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
-  const g = new T.SphereGeometry(1, 48, 28, 0, TAU, opening, Math.PI - opening)
-  const p = g.attributes.position,
-    rim = []
-  for (let i = 0; i < p.count; i++) {
-    const a = (TAU * (i % 49)) / 48,
-      k = Math.floor(i / 49)
-    const fracture = (ragged * Math.cos(7 * a) * Math.sin(11 * a)) / (1 + k * 0.84)
-    const theta = opening + (k / 28) * (Math.PI - opening) + fracture
-    p.setXYZ(i, -Math.sin(theta) * Math.cos(a), Math.cos(theta), Math.sin(theta) * Math.sin(a))
+  // Turn back the lip to show a lighter, ridged inner lining. Both
+  // surfaces follow the same torn edge, including the hollows between ribs.
+  const cols = 104,
+    rows = 40
+  const point = (a, t, inner) => {
+    const theta =
+      opening + t * (Math.PI - opening) + ragged * Math.cos(7 * a) * Math.sin(11 * a) * Math.exp(-12 * t)
+    const v = Math.sin(theta)
+    const rib = (0.5 + 0.5 * Math.cos(17 * a + 1.47 * t)) ** 6
+    const depth = 1 - (inner ? 0.046 : 0) + (0.012 + rib * (inner ? 0.031 : 0.016)) * v
+    const px = -Math.cos(a) * v * dims[0] * depth,
+      py = -Math.sin(a) * v * dims[1] * depth,
+      pz = Math.cos(theta) * dims[2] * depth
+    return [
+      pos[0] + px * Math.cos(tilt) + pz * Math.sin(tilt),
+      pos[1] + py,
+      pos[2] + pz * Math.cos(tilt) - px * Math.sin(tilt),
+    ]
   }
-  g.rotateX(Math.PI / 2)
-    .scale(...dims)
-    .rotateY(tilt)
-    .translate(...pos)
-  g.computeVertexNormals()
-  for (let i = 0; i < 49; i++) rim.push([p.getX(i), p.getY(i), p.getZ(i)])
-  m.ink(g, c)
-  if (box) m.wash(g, box, 0.79)
-  m.curl(
-    rim,
-    rim.map(() => 0.056),
-    c,
-    74,
-    6
-  )
+  for (const inner of [false, true]) {
+    const g = new T.SphereGeometry(1, cols, rows)
+    const p = g.attributes.position
+    const idx = []
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++) {
+        const k = j * (cols + 1) + i
+        p.setXYZ(k, ...point((TAU * i) / cols, j / rows, inner))
+        if (j && i) idx.push(k - cols - 2, k - 1, k - cols - 1, k - cols - 1, k - 1, k)
+      }
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    m.ink(g, (x, y, z, i) => {
+      const t = Math.floor(i / (cols + 1)) / rows,
+        phi = (TAU * (i % (cols + 1))) / cols
+      const streak = 0.5 + 0.5 * Math.cos(phi * 17 + 1.47 * t)
+      return color(c)
+        .lerp(
+          color(cream),
+          inner ? 0.16 + 0.24 * Math.exp(-t * 11) + 0.12 * streak ** 7 : 0.06 * streak ** 6
+        )
+        .multiplyScalar(inner ? 1.09 - 0.39 * t : 0.95 + 0.13 * streak)
+    })
+    if (!inner && box) m.wash(g, box, 0.74)
+    const rim = Array.from({ length: cols + 1 }, (_, i) => point((TAU * i) / cols, 0, inner))
+    m.curl(
+      rim,
+      rim.map(() => (inner ? 0.033 : 0.062)),
+      color(c).lerp(color(cream), inner ? 0.57 : 0.13),
+      220,
+      8
+    )
+  }
+  const lip = new T.PlaneGeometry(1, 1, cols, 1)
+  for (let i = 0; i <= cols; i++)
+    for (let j = 0; j < 2; j++)
+      lip.attributes.position.setXYZ(i + j * (cols + 1), ...point((TAU * i) / cols, 0, !!j))
+  lip.computeVertexNormals()
+  m.ink(lip, color(c).lerp(color(cream), 0.38))
+  for (let i = 0; i < 17; i++) {
+    const path = Array.from({ length: 14 }, (_, j) =>
+      point((TAU * i - (1.47 * j) / 29) / 17, j / 29, true)
+    )
+    m.curl(path, [0.013, 0.036, 0.028, 0.01, 0.002], color(c).lerp(color(cream), 0.39), 27, 7)
+  }
 }
 export function bramble(m, x, y, z, r, c = blue, n = 73) {
   m.oval([x, y, z], [0.81 * r, 0.92 * r, 0.82 * r], ink, [], 17)
@@ -57,22 +96,65 @@ export function bramble(m, x, y, z, r, c = blue, n = 73) {
   }
 }
 export function berry(m, x, y, z, r, n = 144) {
-  const dye = (a, b) => color(red).lerp(color(0xe8793b), 0.176 + 0.138 * ((b - y) / r))
-  const g = m.oval([x, y, z], [r, 1.09 * r, r], dye, [], 32)
-  m.wash(g, [998, 898, 51, 59], 0.39)
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.399,
-      b = Math.acos(1 - (2 * (i + 0.5)) / n)
-    const u = Math.cos(a) * Math.sin(b),
-      v = Math.cos(b),
-      d = Math.sin(a) * Math.sin(b)
-    m.oval(
-      [x + u * r, y + v * 1.09 * r, z + d * r],
-      [0.025 * r, 0.058 * r, 0.024 * r],
-      i % 5 ? 0xf0a04a : cream,
-      [1.571 - b, 1.571 - a, 0],
-      6
+  // Each achene sits inside a depression in the actual skin. Work in
+  // unit directions to avoid a seam in the pits at the back of the fruit.
+  const seeds = Array.from({ length: n }, (_, i) => {
+    const a = 2.399963 * i,
+      v = 1 - (2 * (i + 0.5)) / n,
+      side = Math.sqrt(1 - v * v)
+    return [Math.cos(a) * side, v, Math.sin(a) * side, a]
+  })
+  const body = (u, v, d) => 1 - 0.105 * v + 0.028 * Math.sin(u * 6 + d * 2) * Math.cos(v * 5)
+  const radius = n > 200 ? 1 : 1.18
+  const g = new T.SphereGeometry(1, m.world.cpu ? 184 : 260, m.world.cpu ? 106 : 152)
+  const p = g.attributes.position
+  const mask = []
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i),
+      v = p.getY(i),
+      d = p.getZ(i)
+    let near = 8
+    for (const [a, b, c] of seeds) {
+      if (Math.abs(v - b) > 0.19) continue
+      const q = (a - u) ** 2 + 0.59 * (b - v) ** 2 + (d - c) ** 2
+      if (q < near) near = q
+    }
+    const t = near / (0.00282 * radius * radius),
+      pit = Math.exp(-t),
+      lip = Math.exp(-((t - 2.04) ** 2) * 0.37)
+    const size = r * (body(u, v, d) - 0.033 * pit + 0.006 * lip)
+    p.setXYZ(i, x + u * size, y + 1.09 * v * size, z + size * d)
+    mask.push(1 - 0.41 * pit + 0.095 * lip + 0.048 * Math.sin(u * 31 + v * 16))
+  }
+  g.computeVertexNormals()
+  m.ink(g, (a, b, c, i) =>
+    color(0x9b1d12)
+      .lerp(color(0xf56128), 0.37 + (0.255 * (b - y)) / r)
+      .multiplyScalar(mask[i])
+  )
+  m.wash(g, [998, 898, 51, 59], 0.235)
+  for (const [i, [u, v, d, a]] of seeds.entries()) {
+    const size = r * (body(u, v, d) - 0.014)
+    const center = [x + u * size, y + 1.09 * v * size, z + d * size]
+    const tint = i % 4 ? 0xf3b053 : 0xeb8b32
+    const seed = m.oval(
+      [0, 0, 0],
+      [0.021 * r * radius, 0.044 * r * radius, 0.017 * r],
+      (x, y, z) => color(tint).multiplyScalar(0.84 + (0.21 * (y + z)) / (0.045 * r)),
+      [],
+      13
     )
+    const pos = seed.attributes.position
+    for (let j = 0; j < pos.count; j++) {
+      const k = pos.getY(j) / (0.044 * r * radius)
+      pos.setX(j, pos.getX(j) * (0.92 - 0.38 * k))
+    }
+    seed.computeVertexNormals()
+    seed
+      .rotateZ(0.23 * Math.sin(5 * a))
+      .rotateX(-Math.asin(v))
+      .rotateY(Math.PI / 2 - a)
+      .translate(...center)
   }
   radial(11, (dx, dz, a) => blade(m, x, y - 0.91 * r, z, a, r * 1.61, 0.147 * r, 0.083 * r, leaf))
   m.curl(

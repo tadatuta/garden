@@ -88,7 +88,7 @@ export default function (w) {
   watcher(m)
   // Paws straddle the wet inner wall. The tail falls outside the lip.
   const coat = (x, y) =>
-    color(0x171c1c).lerp(color(0x54564c), clamp(0.58 - y * 0.52 + 0.08 * Math.sin(42 * x)))
+    color(0x352b24).lerp(color(0xb5a180), clamp(0.1 + y * 0.62 + 0.08 * Math.sin(42 * x)))
   const back = sweep(
     m,
     [

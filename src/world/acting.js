@@ -260,7 +260,7 @@ export function act(a, t, eye) {
     swim = pose === 'swim',
     held = pose === 'lift' || pose === 'guard' || a.carrier,
     stride = a.stride
-  const steady = held ? 0.21 : ride ? 0.63 : 1
+  const steady = a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
   const look = sight(a, t, eye)
   const breath = Math.sin(
     t * (1.172 + 0.784 * random(id, 2)) + phase + 0.291 * Math.sin(0.381 * t + phase)
@@ -268,7 +268,8 @@ export function act(a, t, eye) {
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
   const gait = a.mount ? (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase : t * 3.8 + phase
-  const lift = (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
+  const lift =
+    (a.bearingShell ? -0.194 : 0) + (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
   const shift = steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
   pivot(
@@ -284,6 +285,7 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    (a.bearingShell ? 0.472 : 0) +
     steady *
       (stoop ? 0.173 * rest : ride ? 0.071 * Math.sin(gait) : swim ? 0.12 * breath : 0.067 * rest) +
     0.017 * breath +
@@ -295,7 +297,7 @@ export function act(a, t, eye) {
     b[3],
     b[2],
     [x, y - 0.108, z - 0.018],
-    look.pitch - face.angles[0] - bow * 0.61 + look.agree * 0.184,
+    look.pitch - face.angles[0] - bow * 0.61 - (a.bearingShell ? 0.62 : 0) + look.agree * 0.184,
     look.yaw - face.angles[1] - turn,
     tilt
   )
@@ -373,7 +375,14 @@ export function act(a, t, eye) {
       raise = 0.449 * rest - 0.362 * lead
       bend = -0.576 * lead
     }
-    if (a.room < 1 && !grip) {
+    if (a.bearingShell) {
+      // Brace at the hinge, elbows clear of the head. The weight is
+      // taken up at the knees, with the original feet still planted.
+      raise = -1.946
+      out = d * 0.24
+      bend = -0.964 + 0.012 * breath
+      turnHand = d * 0.16
+    } else if (a.room < 1 && !grip) {
       raise *= a.room
       bend *= a.room
       out *= a.room

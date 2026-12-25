@@ -149,8 +149,48 @@ function solve(a, neighbours) {
     avoid(a, last, wrist, tip.toArray(tipCoords), 0.036, last, finger, d, local)
   }
 }
-const cells = new Map(),
-  neighbours = []
+// A shoulder socket already inside a neighbour cannot be rescued
+// by bending the elbow. Split the available space at pelvis height,
+// and unbend the spine about the pelvis before solving either arm.
+// Keep the expression bones, both fingers, and the shoulders together.
+const up = v().set(0, 1, 0),
+  normal = v(),
+  base = v()
+function makeRoom(a, others) {
+  if (!others.length) return
+  const { b, body } = a
+  inverse.copy(a.o.matrixWorld).invert()
+  base.set(body.hips, body.pelvis, 0).applyMatrix4(b[1])
+  for (const other of others) {
+    normal.copy(other.shell[0].centre).applyMatrix4(inverse).sub(a.shell[0].local)
+    if (Math.abs(normal.y) > 0.61) continue
+    normal.y = 0
+    const distance = normal.length()
+    const limit = (distance * a.size) / (a.size + other.size)
+    if (limit > 0.96 || limit < 0.135) continue
+    normal.normalize()
+    axis.crossVectors(up, normal)
+    let angle = 0
+    // Project onto the vertical plane through the pair. Test the
+    // proposed rotation analytically instead of nudging a planted foot.
+    for (const { shoulder } of body.arms) {
+      root.fromArray(shoulder).applyMatrix4(b[2]).sub(base)
+      const along = root.dot(normal),
+        allowed = limit - 0.061
+      if (along < allowed) continue
+      const reach = Math.hypot(along, root.y)
+      angle = Math.max(angle, Math.atan2(along, root.y) - Math.asin(allowed / reach))
+    }
+    if (angle <= 0) continue
+    correction.makeRotationAxis(axis, -Math.min(0.78, angle))
+    correction.setPosition(offset.copy(base).applyMatrix4(correction).negate().add(base))
+    for (let j = 2; j <= 18; j++) b[j].premultiply(correction)
+    b[25].premultiply(correction)
+    b[26].premultiply(correction)
+    torso(a)
+  }
+}
+const cells = new Map()
 export function clearLimbs(cast, t) {
   cells.clear()
   for (const a of cast) {
@@ -163,7 +203,8 @@ export function clearLimbs(cast, t) {
   }
   for (const a of cast) {
     if (!a.shell || a.last !== t) continue
-    neighbours.length = 0
+    const close = (a.nearBodies ??= [])
+    close.length = 0
     for (let j = -1; j <= 1; j++)
       for (let i = -1; i <= 1; i++) {
         const group = cells.get(a.cell + 128 * j + i)
@@ -174,8 +215,13 @@ export function clearLimbs(cast, t) {
               a.shell[2].centre.distanceToSquared(b.shell[2].centre) <
                 (a.size * 1.17 + b.size * 0.64) ** 2
             )
-              neighbours.push(b)
+              close.push(b)
       }
+    makeRoom(a, close)
+  }
+  for (const a of cast) {
+    if (!a.shell || a.last !== t) continue
+    const neighbours = a.nearBodies
     // Fade excursions before contact on the next gesture. A final
     // segment test still protects the initial frame and rapid approaches.
     let room = 1

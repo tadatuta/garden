@@ -15,6 +15,11 @@ const eye = new T.Vector3(0, 1.6, 4),
   q = new T.Vector3(),
   u = new T.Vector3()
 const segment = new T.Line3(p, q)
+let foreign = 0,
+  deep = 0
+const order = {},
+  otherCentre = new T.Vector3(),
+  inverse = new T.Matrix4()
 let samples = 0,
   worst = 0,
   short = 0
@@ -33,6 +38,18 @@ for (let frame = 0; frame < 144; frame++) {
         const length = u.fromArray(start).distanceTo(new T.Vector3(...end))
         assert(Math.abs(length - p.distanceTo(q)) < 0.056 * length)
         if (i !== id) assert(p.distanceTo(u.fromArray(start).applyMatrix4(a.b[i - 1])) < 0.024)
+        const b = w.cast[(a.id - 1) ^ 1]
+        inverse.copy(a.o.matrixWorld).invert()
+        for (const ball of b.shell) {
+          otherCentre.copy(ball.centre).applyMatrix4(inverse)
+          segment.closestPointToPoint(otherCentre, true, u)
+          const depth = (ball.radius * b.size) / a.size + r - u.distanceTo(otherCentre)
+          if (depth > 0.001) {
+            foreign++
+            order[a.pose] = (order[a.pose] || 0) + 1
+            deep = Math.max(deep, depth)
+          }
+        }
         for (const { local, radius } of a.shell) {
           segment.closestPointToPoint(local, true, u)
           const depth = radius + r - u.distanceTo(local)
@@ -45,5 +62,6 @@ for (let frame = 0; frame < 144; frame++) {
     }
   }
 }
-console.log({ samples, worst, short })
+console.log({ samples, worst, short, foreign, deep, order })
+assert.equal(foreign, 0, 'arm inside another figure')
 assert.equal(short, 0, 'arm crossed torso outside its socket')

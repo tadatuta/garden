@@ -6,7 +6,7 @@ import { Model, brown, ivory, gold, cream, blue, teal, ink, coral, pink } from '
 import { animal, bird, eye, flock } from './fauna.js'
 import { person } from './people.js'
 import { X, Z, base, height } from './map.js'
-import { TAU } from '../paint.js'
+import { TAU, color } from '../paint.js'
 import { radial } from '../forms.js'
 export function carp(m, c = blue, tail = m) {
   m.oval([0, 0, 0], [1.23, 0.434, 0.295], c, [0, 0, -0.104], 21)
@@ -264,11 +264,17 @@ function litter(w) {
       [0.72, 3.86, 0],
     ],
     [0.83, 1.02, 0.87, 0.52, 0.31, 0.2, 0.113, 0.014],
-    0xc97778,
+    (x, y, z) =>
+      color(0x763b36).lerp(
+        color(0xe59e77),
+        0.48 + 0.22 * Math.sin(16.8 * x + 0.91 * y) + 0.16 * Math.cos(2.71 * z - 1.6 * y)
+      ),
     47,
     16
   )
-  m.wash(g, [1178, 405, 93, 47], 0.81)
+  // The figures at the mouth are already sculpted. Sample the bare
+  // nacre inside the rim, avoiding a second silhouette on the shell.
+  m.wash(g, [1205, 418, 27, 13], 0.29)
   m.oval([-2.81, 2.21, 0], [0.27, 0.79, 0.78], brown, [0, 0.42, 0], 18)
   m.ring([-2.9, 2.21, 0], 0.82, 0.07, cream, [0, 1.47, 0])
   for (let i = 0; i < 12; i++)

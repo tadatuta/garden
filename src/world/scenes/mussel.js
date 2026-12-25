@@ -51,10 +51,8 @@ function valve(m, d) {
   for (let i = arch * (n + 1); i < p.count; i++) g.attributes.art.setZ(i, 0)
 }
 
-export default function (w) {
-  const shell = w.scene.getObjectByName('Две створки мидии')
-  if (!shell) return
-  const m = new Model(w, 729, 746, 'Верхняя створка мидии')
+export function lowerValve(w) {
+  const m = new Model(w, 729, 746, 'Две створки мидии')
   valve(m, -1)
   // Read the three pale dots in the picture as pearls caught along the lip.
   for (const [x, r] of [
@@ -71,8 +69,12 @@ export default function (w) {
     m.oval([x - r * 0.33, y + r * 0.57, z + r * 0.73], [r * 0.18, r * 0.21, r * 0.13], 0xfff3d2, [], 8)
   }
   for (const detail of m.shapes.slice(1)) m.wash(detail, [750, 744, 3, 3], 0.13)
-  shell.geometry.dispose()
-  shell.geometry = m.mesh(shell.material).geometry
+  m.place(1, 0.02)
+}
+
+export default function (w) {
+  const shell = w.scene.getObjectByName('Две створки мидии')
+  const m = new Model(w, 729, 746, 'Верхняя створка мидии')
   valve(m, 1)
   const lid = m.mesh(shell.material)
   lid.name = m.name

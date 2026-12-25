@@ -1,6 +1,7 @@
+import { lowerValve } from './scenes/mussel.js'
 import { point } from '../cove/studio.js'
 import * as T from 'three'
-import { Model, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, coral, pink, ivory, gold, cream, brown } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
@@ -306,37 +307,28 @@ function shell(w) {
   }
   tit(w)
 }
-function mussel(w) {
-  const m = new Model(w, 729, 746, 'Две створки мидии')
-  for (const d of [-1, 1]) {
-    const g = m.oval(
-      [0, 2.94 + d * 0.64, 0],
-      [3.275, d > 0 ? 0.87 : 0.64, 1.63],
-      0x252729,
-      [0, 0, d * 0.154],
-      34
-    )
-    m.wash(g, d > 0 ? [679, 698, 100, 38] : [679, 731, 100, 28], 0.88)
-    m.oval([0, 2.94 + d * 0.37, 0.111], [3.24, 0.52, 1.65], d > 0 ? ink : 0x615548, [0, 0, d * 0.154], 32)
-    for (let k = 0; k < 24; k++) {
-      const a = k * 0.28
-      m.curl(
-        [
-          [-2.96, 2.95, d * 0.03],
-          [-1, 2.94 + d * (0.69 + 0.57 * Math.cos(a)), 1.45 * Math.sin(a)],
-          [1.11, 2.94 + d * (0.81 + 0.72 * Math.cos(a)), 1.51 * Math.sin(a)],
-          [3.13, 2.94 + d * 0.984, 0],
-        ],
-        [0.019, 0.023, 0.012, 0.003],
-        k % 3 ? teal : ink,
-        14,
-        5
-      )
-    }
-  }
-  m.place(1, 0.02)
-  person(w, 716, 746, 2.13, -1.571, 'bend', 1)
-  person(w, 767, 754, 1.78, 0, 'stand', 2, base(729, 746) + 3.09, -0.09, 1.49)
+export function mussel(w) {
+  lowerValve(w)
+  const bearer = person(w, 716, 746, 2.13, -1.571, 'bend', 1)
+  bearer.actor.bearingShell = true
+  // Lie on the back inside the hollow. The long axis of the body
+  // follows the valve, leaving the two feet just beyond the opening.
+  const passenger = person(
+    w,
+    767,
+    754,
+    1.78,
+    0,
+    'stand',
+    2,
+    base(729, 746) + 2.643,
+    -Math.PI / 2,
+    Math.PI / 2
+  )
+  passenger.rotateOnWorldAxis(new T.Vector3(0, 0, 1), 0.144)
+  passenger.position.x += 0.56
+  passenger.position.z -= 0.58
+  passenger.actor.carrier = true
   w.block(X(716), Z(746), 0.61)
 }
 function bubble(w) {

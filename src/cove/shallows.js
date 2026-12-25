@@ -373,6 +373,12 @@ function knot(w) {
   const p = new Studio(w, 'Розовый плод и белая цапля')
   const z = 5.65
   oval(p, 2067, 1082, z, 242, 248, 217, [0xc2706b, 0.94], 30)
+  if (w.banks) {
+    // The plume atlas ends just inside the contour of this fruit. Let
+    // its pigment take over before sampling beyond the scan's edge.
+    const { uv, dye } = p.shapes[0].attributes
+    for (let k = 0; k < uv.count; k++) dye.setW(k, dye.getW(k) * clamp((1 - uv.getX(k)) * 28))
+  }
   for (const x of [1938, 2003]) {
     portrait(p, x, 1097, 5.13, 38, 53, 0x804323, x === 1938 ? 0.271 : 0.11)
     oval(p, x + 11, 1187, 5.17, 54, 59, 51, [0xbc8667, 0.79])

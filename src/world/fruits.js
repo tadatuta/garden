@@ -1,12 +1,12 @@
 import { point } from '../cove/studio.js'
 import * as T from 'three'
-import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
 import { color, TAU } from '../paint.js'
 import { person } from './people.js'
-import { carp } from './carousel.js'
+
 import { bird } from './fauna.js'
 const red = 0xa33121,
   leaf = 0x576527

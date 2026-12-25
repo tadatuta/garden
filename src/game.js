@@ -83,7 +83,7 @@ export async function game(canvas, zone, input, study = false) {
     if (panoramic)
       return mix(
         camera.aspect < 1 ? 81 : 62,
-        Math.min(104, (2 * Math.atan(1.02 / camera.aspect) * 180) / Math.PI),
+        Math.min(104, (2 * Math.atan(1.072 / camera.aspect) * 180) / Math.PI),
         framing
       )
     return mix(camera.aspect < 1 ? 79 : 64, viewAngle(camera.aspect), framing)
@@ -184,7 +184,7 @@ export async function game(canvas, zone, input, study = false) {
     player.tick(dt)
     if (panoramic) {
       const p = camera.position
-      world.cove.visible = Math.hypot(p.x + 26, p.z - 8) < 89
+      world.cove.visible = Math.hypot(p.x + 26, p.z - 8) < 116
       if (start === 'world') {
         framing = 1 - clamp(Math.hypot(p.x - spawnPoint.x, p.z - spawnPoint.z) / 18)
         const fov = focalAngle()

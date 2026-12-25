@@ -7,7 +7,7 @@ import { blade } from '../land.js'
 export function land(w) {
   const r = w.r
   const f = new Forms()
-  const g = new T.PlaneGeometry(192, 180, 256, 240).rotateX(-Math.PI / 2).translate(0, 0, 4)
+  const g = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
   const p = g.attributes.position,
     art = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
   for (let i = 0; i < p.count; i++) {
@@ -104,7 +104,7 @@ export function land(w) {
     const turf = new Forms()
     for (let i = 0; i < 154; i++) {
       const x = sign * r(0.8, 11),
-        z = r(63, 81)
+        z = r(83, 106)
       const y = height(x, z) - 0.08
       const scale = r(0.21, 0.67) * clamp(Math.abs(x) * 0.46)
       for (let j = 0; j < 8; j++)

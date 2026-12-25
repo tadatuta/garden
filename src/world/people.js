@@ -180,5 +180,15 @@ export function person(
   o.position.set(X(u), y, Z(v))
   o.scale.setScalar(s)
   o.rotation.set(tilt, yaw, lean, 'YXZ')
+  if (
+    !tilt &&
+    !lean &&
+    pose !== 'ride' &&
+    pose !== 'swim' &&
+    v < 977 &&
+    Math.abs(y - base(u, v)) < 0.01
+  ) {
+    w.block(o.position.x, o.position.z, (pose === 'sit' ? 0.184 : 0.133) * s)
+  }
   return o
 }

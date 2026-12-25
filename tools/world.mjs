@@ -1,0 +1,60 @@
+import { triptych } from '../src/world/index.js'
+import { views } from '../src/world/map.js'
+import { ready, walker } from '../src/walker.js'
+import * as T from 'three'
+import assert from 'node:assert/strict'
+await ready
+const w = triptych({ render() {}, setRenderTarget() {} }, process.argv[2] !== '--full')
+const checked = new Set()
+for (const t of [0, 1.8, 37.6, 320]) {
+  for (const update of w.animate) update(t)
+  w.scene.updateMatrixWorld()
+  w.scene.traverse((o) => {
+    assert(o.matrixWorld.elements.every(Number.isFinite), o.name)
+    if (!o.geometry || checked.has(o.geometry)) return
+    checked.add(o.geometry)
+    for (const a of Object.values(o.geometry.attributes))
+      assert.ok(a.array.every(Number.isFinite), o.name)
+  })
+}
+assert.ok(w.blocks.every((row) => row.every(Number.isFinite)))
+assert.equal(w.banks.glass.children.filter((o) => o.name === 'Хрустальная сфера').length, 1)
+for (const [name, start] of Object.entries(views)) {
+  const cam = new T.PerspectiveCamera()
+  const motor = walker(w, cam, start)
+  motor.tick(0.25)
+  const eye = cam.position
+  const gap = () => Math.min(...w.blocks.map(([x, z, r]) => Math.hypot(x - eye.x, z - eye.z) - r))
+  const run = (key, n) => {
+    motor.keys.add(key)
+    for (let i = 0; i < n; i++) {
+      motor.tick(1 / 60)
+      assert.ok(eye.y > 0.75 && eye.y < 46 && gap() > 0.293, name + ' / ' + key)
+    }
+    motor.clear()
+  }
+  assert.ok(gap() > 0.34 && Math.hypot(eye.x - start.x, eye.z - start.z) < 0.03, name)
+  const origin = eye.clone()
+  if (name === 'world') {
+    assert.ok(eye.y > 33)
+    run('KeyW', 892)
+    assert.ok(eye.z < 50 && eye.y < 3)
+    run('KeyA', 1260)
+    assert.ok(eye.x < -60, 'west bank')
+    run('KeyD', 2440)
+    assert.ok(eye.x > 60, 'east bank')
+  } else {
+    run('KeyW', 65)
+    assert.ok(eye.distanceTo(origin) > 0.55, name + ' blocked')
+  }
+  console.log(
+    name,
+    eye
+      .toArray()
+      .map((n) => n.toFixed(1))
+      .join(' ')
+  )
+  motor.dispose()
+}
+w.dispose()
+console.log(Object.keys(views).length, 'entrances and both crossings ok')

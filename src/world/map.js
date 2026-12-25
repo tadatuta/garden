@@ -29,7 +29,7 @@ export function height(x, z) {
     if (Math.abs(v - b) > d + 52 || Math.abs(u - a) > w + 67) continue
     bank = Math.min(bank, (Math.hypot((u - a) / w, (v - b) / d) - 1) * Math.min(w * 0.08, d * 0.12))
   }
-  const hill = clamp((z - 50) / 33)
+  const hill = clamp((z - 50) / 57)
   const edge = clamp((Math.abs(x) - 70) / 15)
   const rise = clamp((-z - 43) / 21)
   const h =
@@ -41,24 +41,26 @@ export function height(x, z) {
   const dais = clamp((4.5 - Math.abs(z - 28.8)) * 0.39)
   const seat =
     1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
-  return (
+  const floor =
     seat * dais +
     2.92 * ridge +
     1.04 * bankShelf -
     0.48 +
     (0.48 + h) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
-    hill * 24.6 +
+    hill * 41.3 +
     edge * 6
-  )
+  // Flat lip at the foot of the descent, above the southern pond.
+  const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)
+  return floor + (1.24 - floor) * lip
 }
 export const base = (u, v) => height(X(u), Z(v))
-export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 81 }
+export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 106 }
 export const local = (u, v) => [X(u), base(u, v), Z(v)]
 export const views = {}
 export function view(key, name, u, v, to, at, pitch = 0.09) {
   views[key] = { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
 }
-view('world', 'Три створки', 900, 1250, 900, 460, -0.294)
+view('world', 'Три створки', 900, 1455, 900, 460, -0.37)
 view('rivers', 'Четыре реки', 951, 417, 907, 313, 0.462)
 view('crystal', 'Розовая башня', 741, 438, 599, 311, 0.345)
 view('source', 'Источник жизни', 147, 704, 218, 539, 0.389)
@@ -77,3 +79,8 @@ view('egg', 'Расколотое яйцо', 858, 773, 896, 685, 0.141)
 view('dew', 'Стеклянная сфера', 594, 858, 553, 768, 0.208)
 view('rookery', 'Бухта в общем мире', 573, 728, 573, 651, -0.059)
 view('fruit', 'Плод в воде', 761, 711, 758, 643, 0.026)
+view('amber', 'Янтарный дом', 1099, 856, 1074, 742, 0.297)
+view('nightbird', 'Сова на ветвях', 1255, 814, 1261, 746, 0.28)
+view('strawberry', 'Земляника', 985, 998, 1026, 928, 0.021)
+view('cave', 'Зелёный грот', 1345, 1016, 1304, 941, 0.064)
+view('blue', 'Синий плод', 830, 944, 853, 871, 0.151)

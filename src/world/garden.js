@@ -1,0 +1,535 @@
+import * as T from 'three'
+import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { base, X, Z } from './map.js'
+import { radial } from '../forms.js'
+import { blade } from '../land.js'
+
+import { person } from './people.js'
+import { carp } from './carousel.js'
+import { bird } from './fauna.js'
+import { husk, bramble, berry, thorn, glass } from './fruits.js'
+const red = 0xa33121,
+  leaf = 0x576527
+function cherries(m, x, y, z, s) {
+  for (const d of [-1, 1]) {
+    m.curl(
+      [
+        [x + d * s * 0.84, y, z],
+        [x + d * s * 0.57, y + s * 1.65, z],
+        [x, y + s * 2.91, z],
+      ],
+      [0.024, 0.016, 0.009],
+      leaf
+    )
+    m.oval([x + d * s * 0.84, y, z], [s, s * 1.185, s], red)
+    m.oval(
+      [x + d * s * 0.84 - 0.46 * s, y + 0.58 * s, z + s * 0.76],
+      [0.158 * s, 0.214 * s, 0.079 * s],
+      pink,
+      [],
+      8
+    )
+  }
+}
+function tent(w) {
+  const m = new Model(w, 997, 661, 'Красный шатёр')
+  for (const d of [-1, 1]) {
+    m.curl(
+      [
+        [2.13 * d, -0.18, 0],
+        [1.47 * d, 2.31, 0],
+        [0.62 * d, 4.69, 0],
+        [-0.13 * d, 6.73, 0],
+        [-0.94 * d, 7.67, 0],
+      ],
+      [0.748, 0.612, 0.43, 0.32, 0.006],
+      0xaa3820
+    )
+    for (let j = 0; j < 5; j++) {
+      const y = 2.11 + j * 0.956,
+        x = d * (2.08 - y * 0.31)
+      m.curl(
+        [
+          [x, y, -0.16],
+          [x + 0.84 * d, y + 0.28, -0.16],
+          [x + 1.36 * d, y + 0.917, -0.21],
+        ],
+        [0.361, 0.19, 0.009],
+        red
+      )
+    }
+  }
+  m.place(1, 0)
+  const b = new Model(w, 974, 655, 'Птица с красной ягодой')
+  bird(b, 0xc29455, blue, brown, 'jay')
+  b.oval([0.958, 0.899, 0], [0.069, 0.087, 0.069], red)
+  b.place(2.08, 3.26, 0, base(997, 661) + 5.61)
+  for (let i = 0; i < 11; i++)
+    person(
+      w,
+      976 + (i % 5) * 11,
+      659 - Math.floor(i / 5) * 9,
+      1.94,
+      w.r(-0.86, 0.86),
+      i % 3 ? 'lift' : 'open',
+      i % 3
+    )
+}
+function citrine(w) {
+  const m = new Model(w, 1077, 745, 'Янтарный дом')
+  m.lathe(
+    [0, 0, 0],
+    [
+      [2.74, -0.48],
+      [3.1, 0.41],
+      [2.87, 1.33],
+      [3.11, 4.69],
+      [2.88, 6.31],
+      [1.38, 7.31],
+      [0.03, 8.17],
+    ],
+    0xc1813d,
+    41
+  )
+  m.oval([-0.88, 3.19, 2.29], [1.53, 2.17, 0.82], 0x402411, [0, 0, 0.11], 28)
+  m.oval([-0.92, 2.99, 2.39], [1.32, 2.13, 0.77], ink)
+  const d = m.oval([0, 7.96, 0], [2.56, 2.47, 2.43], 0xc47337, [0, 0, 0.178], 36)
+  m.wash(d, [1038, 587, 89, 72], 0.793)
+  m.oval([0, 7.32, 1.68], [1.89, 1.19, 0.869], brown)
+  for (let i = 0; i < 3; i++) {
+    const r = 2.81 - i * 0.43
+    m.ring([0, 8.36 + i * 0.664, 0], r, 0.078, i === 1 ? gold : brown, [1.46, 0, -0.099])
+    radial(22, (x, z, a, j) => {
+      m.oval(
+        [x * r, 8.67 + i * 0.669, z * r],
+        [0.087, 0.13, 0.117],
+        j % 3 ? teal : ivory,
+        [0.37, a, 0.21],
+        8
+      )
+    })
+  }
+  for (let j = 0; j < 200; j++) {
+    const a = j * 2.397,
+      h = 0.67 + (5.91 * j) / 200
+    m.oval([Math.sin(a) * 3.06, h, Math.cos(a) * 3.06], [0.049, 0.057, 0.046], cream, [], 7)
+  }
+  for (const d of [-1, 1]) {
+    m.curl(
+      [
+        [0.41 * d, 1.03, 3.04],
+        [1.68 * d, 4.421, 2.72],
+        [2.07 * d, 6.31, 2.39],
+        [1.11 * d, 8.38, 2.66],
+        [-0.61 * d, 9.87, 1.42],
+        [-1.21 * d, 11.33, 0.57],
+        [-0.42 * d, 12.79, 0.29],
+      ],
+      [0.033, 0.082, 0.117, 0.123, 0.21, 0.148, 0.013],
+      ink,
+      37
+    )
+  }
+  thorn(m, 0, 10.12, 0, 1.54)
+  m.place(1, 0, 2.67)
+  for (let j = 0; j < 3; j++)
+    person(w, 1065 + j * 11, 764, 1.21, j - 0.89, 'sit', j, base(1077, 745) + 6.32)
+  for (let j = 0; j < 7; j++)
+    person(w, 1057 + (j % 3) * 11, 772 + (j % 4) * 4, 1.67, 0.61 * j, 'reach', j % 3)
+  const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')
+  jar.lathe(
+    [0, 0, 0],
+    [
+      [0.08, 0],
+      [1.91, 0.25],
+      [1.93, 0.52],
+      [1.75, 0.83],
+      [0.39, 0.72],
+    ],
+    teal,
+    29
+  )
+  jar.ring([0, 0.83, 0], 1.72, 0.046, cream)
+  jar.wash(
+    jar.oval([0, 2.83, 0], [1.439, 2.37, 1.34], 0xd48661, [0, 0, -0.19], 34),
+    [1163, 712, 50, 65],
+    0.76
+  )
+  jar.oval([0.59, 5.26, 0], [1.02, 0.39, 0.87], pink, [], 21)
+  thorn(jar, 0.61, 5.41, -0.11, 1.34)
+  jar.place(1, -0.12, 1.37)
+}
+
+function owl(w) {
+  const m = new Study(w, 1268, 745, 'Сова над садом', 1276, 771)
+  m.egg(1278, 656, 0, 25, 35, 23, 0x645039, 0, 0.974, 38)
+  m.egg(1276, 640, 0, 24, 18, 19, 0x51412b, 0.18, 0.97, 34)
+  for (let i of [-1, 1]) {
+    m.egg(1276 + i * 18, 661, -1, 9, 28, 17, 0x4f3c23, i * 0.142)
+    m.egg(1276 + i * 9, 636, 16, 6.6, 6.5, 4, 0xc7aa61)
+    m.egg(1276 + i * 9, 636, 19, 4.5, 4.5, 2.5, ink, 0, 0.24)
+    m.egg(1275 + i * 9, 635, 21, 1.1, 0.94, 0.71, ivory, 0, 0)
+    for (let j = -1; j < 2; j++)
+      m.line(
+        [
+          [1277 + i * 9, 681, 2, 1],
+          [1278 + i * 9 + j * 2, 688, 1.46, 6],
+          [1278 + i * 8 + j * 3, 691, 0.51, 9],
+        ],
+        gold
+      )
+  }
+  m.line(
+    [
+      [1276, 637, 3.1, 18],
+      [1276, 645, 2.3, 21],
+      [1276, 648, 0.21, 20],
+    ],
+    gold
+  )
+  m.egg(1276, 704, 0, 22, 23, 19, 0xc87967)
+  m.place(0.05)
+  const b = new Model(w, 1268, 745, 'Ветви и плоды совы')
+  for (let j = 0; j < 7; j++) {
+    const a = j * 2.399,
+      dx = 3.13 * Math.cos(a),
+      dz = 2.37 * Math.sin(a)
+    const h = 2.5 + j * 0.48
+    b.curl(
+      [
+        [0, 3.13, 0],
+        [dx * 0.5, 3.89, dz * 0.74],
+        [dx, h, dz],
+      ],
+      [0.097, 0.061, 0.011],
+      leaf,
+      11
+    )
+    cherries(b, dx, h, dz, 0.196)
+    for (let k = 0; k < 8; k++)
+      b.oval(
+        [dx * 0.51 + k * 0.116, 3.95 + k * 0.059, dz * 0.68],
+        [0.119, 0.21, 0.082],
+        k % 3 ? leaf : 0x92914c,
+        [0.155, a, k % 2 ? 0.62 : -0.62],
+        8
+      )
+  }
+  b.place(1, 0, 0.73)
+  for (let j of [-1, 1]) {
+    person(w, 1268 + 6 * j, 747, 2.01, -j * 0.46, 'lift', j > 0 ? 2 : 1)
+    person(w, 1268 + 9 * j, 742, 1.89, j * 1.38, 'open', 0, base(1268, 745) + 1.92, 0.057 * j)
+  }
+}
+function orchard(w) {
+  const { r } = w
+  const u = 1139,
+    v = 612
+  for (let j of [-1, 1]) person(w, u + j * 8, v, 1.84, -j * 1.42, 'open', j > 0 ? 1 : 0)
+  glass(w, u, v, base(u, v) + 1.43, 2.41, true)
+  for (const [x, z] of [
+    [1170, 586],
+    [1231, 600],
+    [1340, 633],
+    [1318, 596],
+    [446, 823],
+    [467, 791],
+    [1356, 871],
+  ]) {
+    const m = new Model(w, x, z, 'Плодовое дерево')
+    m.curl(
+      [
+        [0, -0.36, 0],
+        [-0.19, 1.97, 0],
+        [0.24, 3.36, 0],
+        [0.08, 6.34, 0],
+      ],
+      [0.29, 0.164, 0.133, 0.037],
+      brown
+    )
+    radial(8, (dx, dz, a, i) => {
+      const y = r(3.91, 7.29),
+        x = dx * r(1.12, 2.64),
+        z = dz * 2.17
+      m.curl(
+        [
+          [0, 2.36, 0],
+          [x * 0.5, 3.76, z * 0.5],
+          [x, y, z],
+        ],
+        [0.189, 0.087, 0.022],
+        brown,
+        9
+      )
+      m.oval([x, y, z], [1.32, 1.63, 1.34], i % 2 ? 0x444b18 : leaf, [], 16)
+      for (let k = 0; k < 23; k++) {
+        const q = k * 2.399,
+          h = r(-1.33, 1.12),
+          u = Math.sqrt(1.04 - (h * h) / 2.67) * 1.34
+        m.oval(
+          [x + u * Math.cos(q), y + h, z + u * Math.sin(q)],
+          [0.083, 0.19, 0.047],
+          k % 3 ? 0x888d31 : leaf,
+          [0.39, -q, 0.81],
+          6,
+          0.027
+        )
+        if (k % 6 === 2)
+          m.oval(
+            [x + u * Math.cos(q), y - 1.21, z + u * Math.sin(q)],
+            [0.165, 0.21, 0.168],
+            red,
+            [],
+            11,
+            0.046
+          )
+      }
+    })
+    m.place(1, 0, 0.27)
+  }
+  for (let i = 0; i < 17; i++)
+    person(
+      w,
+      r(1201, 1323),
+      r(598, 645),
+      r(1.53, 1.86),
+      r(-2, 2),
+      ['lift', 'sit', 'reach', 'kneel', 'open'][i % 5],
+      i % 4
+    )
+}
+function pods(w) {
+  for (const [u, v, d, c, box] of [
+    [621, 929, 3.23, 0xcc9078, [567, 875, 111, 99]],
+    [855, 877, 3.02, blue, [812, 825, 85, 108]],
+    [949, 848, 1.58, pink, [926, 817, 45, 32]],
+    [527, 891, 1.51, gold, [493, 848, 39, 64]],
+  ]) {
+    const m = new Model(w, u, v, 'Раскрывшийся плод')
+    husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
+    m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], u === 855 ? 0x183445 : 0x712b21)
+    for (let i = 0; i < 119; i++) {
+      const a = i * 2.399,
+        b = 1.12 + 1.711 * (i / 119),
+        x = Math.sin(b) * Math.sin(a),
+        y = Math.sin(b) * Math.cos(a),
+        z = Math.cos(b)
+      const p = [d * x, d * (y * 1.12 + 0.839), d * 0.88 * z]
+      if (i % 8 === 2)
+        m.rod(
+          p,
+          p.map((a, j) => a + (j === 1 ? y : j === 0 ? x : z) * 0.82),
+          0.086,
+          0.005,
+          cream,
+          6
+        )
+      else m.oval(p, [0.132, 0.169, 0.11], i % 4 === 1 ? gold : c, [0, a, b], 8)
+    }
+    thorn(m, 0.18, d * 1.72, 0, 0.58 * d)
+    m.place(1, 0, 0.579 * d)
+    for (let i = 0; i < (d > 2 ? 4 : 2); i++)
+      person(
+        w,
+        u - 14 + i * 10,
+        v + 9 + 4 * (i % 2),
+        1.81,
+        -1.14 + 0.63 * i,
+        i % 2 ? 'sit' : 'kneel',
+        i % 3
+      )
+  }
+  const s = new Model(w, 909, 846, 'Серебряная рыба')
+  carp(s, 0x737b78)
+  s.place(2.47, 0.229, 0, base(909, 846) + 3.89)
+  for (let i = 0; i < 4; i++) person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
+  const f = new Model(w, 841, 971, 'Рыба на траве')
+  carp(f, cream)
+  f.place(2.73, 3.106, 0.61, base(841, 971) + 0.829)
+  const b = new Model(w, 1026, 930, 'Земляника')
+  berry(b, 0, 1.81, 0, 1.967, 269)
+  b.place(1, 0.16, 1.63)
+  person(w, 1020, 950, 2.01, -0.41, 'sit', 1)
+  person(w, 995, 930, 1.94, 0.71, 'bend', 0)
+  person(w, 1058, 933, 1.92, -1.29, 'bend', 2)
+  const p = new Model(w, 1071, 963, 'Плод с длинными тычинками')
+  p.oval([0, 1.09, 0], [1.51, 1.51, 1.48], pink)
+  radial(13, (dx, dz, a, i) => {
+    p.oval(
+      [dx * 1.21, 1.27, dz * 1.21],
+      [0.55, 1.41, 0.29],
+      i % 3 ? coral : 0x893947,
+      [0.46, a, 0.19],
+      13
+    )
+    p.curl(
+      [
+        [0, 1.1, 0],
+        [1 + dx * 0.517, 0.67, dz * 1.67],
+        [2.1 + dx * 0.913, 0.23, dz * 1.789],
+      ],
+      [0.044, 0.027, 0.017],
+      cream,
+      10
+    )
+    p.oval([2.1 + dx * 0.913, 0.237, dz * 1.789], [0.109, 0.136, 0.109], blue, [], 8)
+  })
+  p.place(1, -0.12, 1.31)
+}
+
+function cave(w) {
+  const u = 1305,
+    v = 939
+  const m = new Model(w, u, v, 'Зелёный грот')
+  radial(14, (x, z, a, i) => {
+    const h = 2.67 + Math.sin(i * 2.41)
+    if (z > 0.36) return
+    m.oval(
+      [x * 3.61, h - 0.92, z * 3.3],
+      [1.94, h, 1.74],
+      i % 2 ? 0x485523 : 0x323c18,
+      [0.31, a, 0.34],
+      13
+    )
+  })
+  m.oval([0, 4.16, 0], [4.42, 1.67, 4.21], 0x4e5420, [], 26)
+  for (let j = 0; j < 55; j++) {
+    const t = j * 2.4,
+      x = Math.sin(t) * 4,
+      z = Math.cos(t) * 3.89
+    m.oval(
+      [x, 4.63 + 0.43 * Math.sin(t * 5), z],
+      [0.73, 0.822, 0.513],
+      j % 3 ? 0x485125 : leaf,
+      [0.44, t, 0.71],
+      10
+    )
+    if (z > 0)
+      m.curl(
+        [
+          [x, 4.64, z],
+          [x + 0.14, 4.11, z],
+          [x - 0.19, 3.14 + 0.72 * Math.cos(t * 3), z],
+        ],
+        [0.054, 0.027, 0.006],
+        leaf
+      )
+  }
+
+  const tube = new T.Mesh(new T.CylinderGeometry(0.51, 0.651, 3.82, 28, 1, true), w.film)
+  tube.position.set(X(u) - 2.22, base(u, v) + 1.91, Z(v) + 3.6)
+  tube.rotation.z = -0.052
+  w.after.push(() => w.scene.add(tube))
+  for (let k = 0; k < 290; k++) {
+    const a = k * 2.4,
+      x = Math.sin(a),
+      z = Math.cos(a),
+      h = 1.94 + 1.48 * Math.cos(3.67 * k),
+      d = 4.62 + 0.37 * Math.sin(k * 0.57)
+    const side = z < 0.45
+    m.oval(
+      [x * d, side ? h : 3.68 + h * 0.39, z * d],
+      [0.144, 0.32, 0.069],
+      k % 4 ? leaf : 0x888633,
+      [0.46, a, Math.sin(k)],
+      9,
+      0.024
+    )
+    if (k % 8 === 1)
+      m.oval(
+        [x * d, side ? h - 0.13 : 3.53 + h * 0.39, z * d],
+        [0.077, 0.089, 0.079],
+        k % 3 ? red : gold,
+        [],
+        8,
+        0.026
+      )
+  }
+  for (let k = 0; k < 11; k++) {
+    const x = k * 0.41 - 2
+    m.oval(
+      [x, 0.14, 2.21 + 0.49 * Math.cos(k * 5.11)],
+      [0.45, 0.25, 0.39],
+      k % 2 ? 0x797245 : 0xac9466,
+      [0.19, k, 0.19],
+      11
+    )
+  }
+  for (const y of [0.13, 0.26, 3.67, 3.76])
+    m.ring([-2.32 + 0.052 * y, y, 3.6], 0.671 - y * 0.039, 0.098, y > 3 ? gold : ink)
+  m.place(1, 0)
+  for (const j of [-1, 1]) w.block(X(u) + j * 3.16, Z(v), 1.91)
+  w.block(X(u) - 2.2, Z(v) + 3.6, 0.71)
+  person(w, u + 10, v + 12, 1.84, -0.9, 'sit', 1)
+  person(w, u - 11, v + 17, 1.55, 0.41, 'kneel', 0)
+}
+function groups(w) {
+  const { r } = w
+  // Grouping, orientation and central objects follow each knot of the front tier.
+  for (const [u, v, n, s, a, b] of [
+    [488, 911, 8, 2.51, 28, 46],
+    [656, 869, 6, 1.91, 24, 21],
+    [735, 896, 8, 2.12, 19, 34],
+    [785, 803, 17, 2.32, 47, 19],
+    [837, 823, 8, 2.04, 22, 17],
+    [913, 801, 9, 1.99, 41, 24],
+    [966, 916, 6, 2.24, 19, 19],
+    [1057, 816, 9, 2.18, 53, 31],
+    [1131, 824, 7, 2.13, 31, 19],
+    [1182, 899, 12, 2.61, 36, 43],
+    [1297, 843, 7, 2.06, 36, 19],
+    [1036, 705, 7, 1.69, 19, 17],
+  ]) {
+    for (let i = 0; i < n; i++) {
+      const t = i * 2.399 + u * 0.69,
+        d = Math.sqrt((i + 1) / n),
+        x = u + a * d * Math.sin(t) + (u === 1057 ? -26 : u === 1131 ? 21 : 0),
+        z = v + b * d * Math.cos(t)
+      const c = i === 1 && u % 2 ? 3 : i % 3
+      const yaw = t + Math.PI + r(-0.59, 0.59)
+      const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
+      const scale = s * r(0.876, 1.027)
+      person(w, x, z, scale, yaw, pose, c)
+      if (pose === 'lift' || (pose === 'stand' && i % 3 === 1)) {
+        const m = new Model(w, x, z, 'Вишни и ягоды')
+        const h = 1.86 * scale
+        if (i % 2 === 0) cherries(m, 0, h + 0.116, 0, 0.179 * scale)
+        else bramble(m, 0.06, h + 0.53, 0.04, 0.631, i % 4 === 1 ? blue : 0x9b2c1a, 37)
+        m.place(1, yaw)
+      }
+    }
+  }
+  const f = new Model(w, 1003, 766, 'Рыба над плечом')
+  carp(f, 0xb4a66a)
+  f.place(1.66, 3.05, 0, base(1003, 766) + 3.66)
+  person(w, 1003, 766, 1.849, -0.82, 'lift', 2)
+  // Larger exotic birds among the fish and fruit.
+  for (const [u, v, s, yaw, c] of [
+    [690, 887, 1.17, -1.61, teal],
+    [949, 946, 2.22, 2.87, pink],
+    [969, 961, 1.74, -1.46, cream],
+    [474, 795, 1.67, 1.161, blue],
+    [1299, 786, 1.37, 3.66, blue],
+    [1168, 870, 0.91, 0.22, teal],
+  ]) {
+    const b = new Model(w, u, v, 'Садовые птицы')
+    bird(b, c, ink, gold, s > 1.5 ? 'heron' : 'jay')
+    b.place(s, yaw, 0.46)
+  }
+  const b = new Model(w, 660, 841, 'Земляника над головой')
+  berry(b, 0, 0, 0, 1.41, 135)
+  b.place(1, 0.89, 0, base(660, 841) + 4.79)
+  person(w, 651, 842, 2.1, 0.84, 'lift', 0)
+  const fern = new Model(w, 1176, 940, 'Венчик на лугу')
+  radial(16, (x, z, a, i) => blade(fern, 0, 0, 0, a, 1.43, 0.26, 0.82, i % 2 ? teal : blue))
+  fern.place()
+}
+export function garden(w) {
+  tent(w)
+  citrine(w)
+  owl(w)
+  orchard(w)
+  pods(w)
+  cave(w)
+  groups(w)
+}

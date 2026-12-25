@@ -36,6 +36,7 @@ export function walker(state,camera){
       balance-=step
       const p=body.translation()
       const wet=p.y<1
+      if(!x&&!z&&Math.hypot(vx,vz)<.006&&motor.computedGrounded())continue
       vx+=((x*cos+z*sin)*speed-vx)*.22
       vz+=((z*cos-x*sin)*speed-vz)*.22
       vy=Math.max(vy-15*step,-8)

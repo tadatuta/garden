@@ -22,9 +22,11 @@ function createScene(renderer,zone){
 }
 export async function game(canvas,zone){
   await ready
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  const gl=canvas.getContext('webgl2',{powerPreference:'high-performance'})
+  if(!gl)throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
+  const renderer=new T.WebGLRenderer({canvas,context:gl})
   const camera=new T.PerspectiveCamera(66,1,.04,320)
-  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const debug=gl.getExtension('WEBGL_debug_renderer_info')
   const cpu=debug&&/swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   function resize(){
     camera.aspect=innerWidth/innerHeight
@@ -35,11 +37,22 @@ export async function game(canvas,zone){
   }
   resize();window.addEventListener('resize',resize)
   const world=createScene(renderer,zone)
+  if(cpu){
+    // Avoid repeating the full reflection pass on software renderers.
+    const reflect=world.water.onBeforeRender
+    let lastPose=null
+    world.water.onBeforeRender=function(...args){
+      if(!lastPose||!lastPose.equals(camera.matrixWorld)){
+        reflect.apply(this,args)
+        lastPose=camera.matrixWorld.clone()
+      }
+    }
+  }
   const player=walker(world,camera)
   let elapsed=0,last=0,playing=true
   function frame(now){
     if(!playing)return
-    const dt=Math.min(.1,(now-last)/1000)
+    const dt=Math.max(0,Math.min(.125,(now-last)/1000))
     elapsed+=dt;last=now
     player.tick(dt)
     world.uniforms.t.value=elapsed

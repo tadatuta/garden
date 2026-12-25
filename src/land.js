@@ -18,7 +18,7 @@ function ground(world){
   const n=world.cpu?94:158
   const g=new T.PlaneGeometry(136,136,n,n).rotateX(-Math.PI/2)
   const p=g.attributes.position,colors=new Float32Array(p.count*3)
-  const grass=color(dark?0x473d35:0x76832d),warm=color(dark?0x9b6244:0xc1bf54)
+  const grass=color(dark?0x473d35:world.zone===0?0x326c38:0x76832d),warm=color(dark?0x9b6244:world.zone===0?0x9cb960:0xc1bf54)
   const path=color(dark?0xbd8862:0xdbc17b)
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i)
@@ -127,7 +127,7 @@ export function landscape(world){
   }
   for(let i=0;i<(world.cpu?37:60);i++){
     const a=i*TAU/(world.cpu?37:60),d=r(29,44)
-    if(Math.abs(Math.sin(a)*d-9)>2.4)plant(Math.cos(a)*d,Math.sin(a)*d,r(.54,1.27))
+    if(Math.abs(Math.sin(a)*d-9)>2.4 && Math.abs(Math.sin(a)*d-21)>1.7)plant(Math.cos(a)*d,Math.sin(a)*d,r(.54,1.27))
   }
   for(const [x,z,s] of [[-8,16,1.38],[10,15,1.18],[9,16,1.1],[12,14,.92],[-13,13,.8],[-15,14,.9],[6,25,.74],[-6,23,1.15],[15,21,.74],[26,7,1.1],[-25,-2,1.34],[-25,-4,.84]])plant(x,z,s)
 }

@@ -2,13 +2,13 @@ import R from '@dimforge/rapier3d-compat'
 import {height} from './land.js'
 import {clamp} from './paint.js'
 export const ready=R.init()
-export function walker(state,camera){
+export function walker(state,camera,spawn={x:0,z:21}){
   const sim=new R.World({x:0,y:-12,z:0})
   const floor=state.ground
   sim.createCollider(R.ColliderDesc.trimesh(floor.attributes.position.array,new Uint32Array(floor.index.array),R.TriMeshFlags.FIX_INTERNAL_EDGES))
   for(const [x,z,r] of state.blocks)
     sim.createCollider(R.ColliderDesc.cylinder(6,r).setTranslation(x,3,z))
-  const body=sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,height(0,21)+.95,21))
+  const body=sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x,height(spawn.x,spawn.z)+1.24,spawn.z))
   const hull=sim.createCollider(R.ColliderDesc.capsule(.54,.31),body)
   const motor=sim.createCharacterController(.02)
   motor.enableSnapToGround(.27)
@@ -16,14 +16,14 @@ export function walker(state,camera){
   motor.setMinSlopeSlideAngle(.92)
   sim.step()
   const step=1/60
-  let yaw=0,pitch=.086,vx=0,vz=0,vy=0,balance=0,mileage=0
+  let yaw=spawn.yaw??0,pitch=spawn.pitch??.086,vx=0,vz=0,vy=0,balance=0,mileage=0
   const keys=new Set()
   const stick={x:0,y:0}
   function turn(dx,dy){
     yaw-=dx;pitch=clamp(pitch-dy,-1.48,1.48)
   }
   camera.rotation.order='YXZ'
-  camera.position.set(0,height(0,21)+1.6,21)
+  camera.position.set(spawn.x,height(spawn.x,spawn.z)+1.66,spawn.z)
   function tick(dt){
     const key=k=>Number(keys.has(k))
     turn((key('ArrowRight')-key('ArrowLeft'))*dt*1.94,(key('ArrowDown')-key('ArrowUp'))*dt*1.23)

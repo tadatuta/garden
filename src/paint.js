@@ -48,7 +48,7 @@ const common=`
 export function paints(dark,cpu,eden){
   const uniforms={
     sun:{value:new T.Vector3(...(eden?[-.36,.44,-1]:[.376,.33,-1])).normalize()},
-    grain:{value:paper()},t:{value:0},night:{value:+dark},
+    grain:{value:paper()},t:{value:0},night:{value:+dark},eden:{value:+eden},
     mist:{value:color(dark?0x79412e:eden?0xd6e6dc:0xe3b986)},
     sunMatrix:{value:new T.Matrix4()},depthMap:{value:null},
   }
@@ -58,7 +58,7 @@ export function paints(dark,cpu,eden){
       varying vec3 dir;
       void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
     fragmentShader:common+`
-      varying vec3 dir;
+      varying vec3 dir;uniform float eden;
       void main(){
         vec3 q=normalize(dir);
         float h=smoothstep(-.07,.67,q.y);
@@ -68,6 +68,7 @@ export function paints(dark,cpu,eden){
         vec3 day=mix(vec3(1.,.81,.55),vec3(.102,.316,.444),pow(h,.53));
         day=mix(day,vec3(.99,.78,.56),.73*cloud);
         day+=vec3(1.,.715,.38)*(.65*pow(glow,4.)+.39*pow(glow,65.)+.55*pow(glow,430.));
+        day=mix(day,day*vec3(.74,.95,1.12)+vec3(.012,.068,.16),eden);
         day+=smoothstep(.9991,.9993,glow)*vec3(1.);
         vec3 smoke=mix(vec3(.88,.395,.15),vec3(.053,.081,.097),pow(h,.26));
         smoke+=cloud*vec3(.095,.075,.037);

@@ -1,17 +1,14 @@
 import * as T from 'three'
-import {paints,randomSeed} from './paint.js'
+import {paints,randomSeed,clamp} from './paint.js'
 import {landscape} from './land.js'
 import {berry,fountain,roseHouse} from './towers.js'
 import {detail} from './forms.js'
 import {airFish,flock,finch,lilies,pollen} from './life.js'
 import {walker,ready} from './walker.js'
 
-function createScene(renderer,zone,cpu){
-  detail(cpu)
-  const scene=new T.Scene(),paint=paints(zone===2,cpu,zone===0),blocks=[]
-  const world={scene,...paint,blocks,cpu,dark:zone===2,r:randomSeed(15735),animate:[],zone,
-    block:(x,z,r)=>blocks.push([x,z,r])}
-  landscape(world)
+import {paradise,inferno} from './wings.js'
+
+function garden(world){
   fountain(world)
   roseHouse(world,-19,-12,1.13)
   roseHouse(world,19,-16,1.25)
@@ -21,9 +18,19 @@ function createScene(renderer,zone,cpu){
   finch(world,5.48,11.95,.97)
   lilies(world)
   airFish(world,-.865,.87)
-  flock(world)
   berry(world,-10,-26,1.65)
+}
+export function createScene(renderer,zone,cpu){
+  detail(cpu)
+  const scene=new T.Scene(),paint=paints(zone===2,cpu,zone===0),blocks=[]
+  const world={scene,...paint,blocks,cpu,dark:zone===2,r:randomSeed(15735),animate:[],after:[],zone,
+    block:(x,z,r)=>blocks.push([x,z,r])}
+  landscape(world)
+  const build=[paradise,garden,inferno][zone]
+  build(world)
+  flock(world)
   paint.bake(scene,renderer)
+  for(const add of world.after)add()
   pollen(world)
   return world
 }
@@ -43,8 +50,29 @@ export async function game(canvas,zone,input){
     renderer.setSize(innerWidth,innerHeight,false)
   }
   resize();window.addEventListener('resize',resize)
-  const world=createScene(renderer,zone,cpu)
-  if(cpu){
+  const mist=document.getElementById('mist')
+  const cache=new Map()
+  let player,world
+  function enter(next,spawn){
+    const previous=player
+    zone=next
+    if(!cache.has(zone)){
+      const area=createScene(renderer,zone,cpu)
+      area.step=input.sound.step
+      cache.set(zone,area)
+      if(cpu)cacheReflection(area)
+    }
+    world=cache.get(zone)
+    player=walker(world,camera,spawn)
+    if(previous){
+      Object.assign(player.stick,previous.stick)
+      for(const key of previous.keys)player.keys.add(key)
+      previous.dispose()
+    }
+    input.bind(player)
+    canvas.dataset.zone=['eden','garden','hell'][zone]
+  }
+  function cacheReflection(world){
     // Avoid repeating the full reflection pass on software renderers.
     const reflect=world.water.onBeforeRender
     let lastPose=null
@@ -55,20 +83,31 @@ export async function game(canvas,zone,input){
       }
     }
   }
-  const player=walker(world,camera)
-  input.bind(player);world.step=input.sound.step
-  let elapsed=0,last=0,playing=true
+  enter(zone)
+  let elapsed=0,last=0,fade=0,pending=0
   function frame(now){
-    if(!playing)return
     const dt=Math.max(0,Math.min(.125,(now-last)/1000))
     elapsed+=dt;last=now
+    if(pending){
+      const spawn={x:-25*pending,z:9,yaw:camera.rotation.y,pitch:camera.rotation.x}
+      enter(zone+pending,spawn)
+      pending=0;fade=1
+    }
     player.tick(dt)
+    const x=camera.position.x,dir=Math.sign(x)
+    const canCross=zone+dir>=0&&zone+dir<=2
+    const fog=canCross?clamp((Math.abs(x)-22)/6.5):0
+    if(!fade){
+      mist.style.background=(zone===0||zone===1&&dir<0)?'#e1d7b9':'#351e1c'
+    }
+    mist.style.opacity=Math.max(fade,fog*fog*(3-2*fog))
+    fade=Math.max(0,fade-dt*.72)
+    if(fog===1&&!fade)pending=dir
     input.sound.mix(camera,zone)
     world.uniforms.t.value=elapsed
     for(const fn of world.animate)fn(elapsed)
     renderer.render(world.scene,camera)
   }
-  if(!location.search.includes("still"))renderer.setAnimationLoop(frame)
+  renderer.setAnimationLoop(frame)
   frame(performance.now());canvas.dataset.loaded="true"
-  return {player,camera,world,renderer,set playing(value){playing=value;player.clear()}}
 }

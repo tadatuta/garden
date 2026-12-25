@@ -1,5 +1,5 @@
 import { brown, ink, ivory, cream, gold } from './art.js'
-import { sweep, tone, rings, placeParts } from './sculpt.js'
+import { sweep, tone, rings, placeParts, join } from './sculpt.js'
 import { clamp, color, TAU } from '../paint.js'
 
 // Profiles run from the rump to the withers. Keep a different ribcage,
@@ -42,7 +42,7 @@ export function animal(m, kind, c) {
   ].map(([x, y, r, w]) => [x, h + y, 0, r * barrel, w * barrel])
   // Carry the withers into the neck with no seam on the brisket.
   const long = !small && !pig
-  sweep(
+  const body = sweep(
     m,
     [
       ...flanks,
@@ -61,7 +61,12 @@ export function animal(m, kind, c) {
   )
   const firstFoot = m.shapes.length
   for (const side of [-1, 1]) {
-    for (const hind of [false, true]) limb(m, c, side, hind, h, small, pig, stag || goat)
+    for (const hind of [false, true]) {
+      const hip = m.shapes.length
+      limb(m, c, side, hind, h, small, pig, stag || goat)
+      const centre = [hind ? -0.645 : 0.542, h + 0.018, 0.11 * side]
+      for (const g of [body, m.shapes[hip]]) join(g, centre, [0.582, 0.71 * barrel, 0.55 * barrel], 0.877)
+    }
   }
   m.feet = m.shapes.slice(firstFoot)
   const begin = m.shapes.length
@@ -130,7 +135,7 @@ function limb(m, c, d, hind, h, small, pig, slim) {
       r * v,
     ]),
     (x, y) => color(c).multiplyScalar(0.57 + 0.453 * clamp((y / h) * 1.97)),
-    m.world.cpu ? 9 : 13,
+    m.world.cpu ? 12 : 16,
     [1, 0, 0]
   )
   const X = x + step + 0.049,
@@ -192,7 +197,7 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
           color(cream),
           clamp(1 - Math.abs(z) * 13) * clamp((x - 0.04) * 6) * clamp((y + 0.324) * 5) * 0.75
         ),
-    m.world.cpu ? 18 : 25,
+    m.world.cpu ? 24 : 32,
     [0, 1, 0]
   )
   const jaw = cat ? 0.776 : 1
@@ -247,6 +252,32 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       10,
       5
     )
+    for (let j = 0; j < 5; j++) {
+      const v = 0.019 * j
+      m.curl(
+        [
+          [0.024 + v, 0.037, 0.235 * d],
+          [0.034 + v, 0.049, 0.259 * d],
+          [0.025 + v, 0.057 + 0.009 * Math.sin(j), 0.274 * d],
+        ],
+        [0.004, 0.003, 0.0004],
+        ink,
+        7,
+        4
+      )
+    }
+    m.curl(
+      [
+        [0.056, -0.028, 0.229 * d],
+        [0.099, -0.043, 0.235 * d],
+        [0.148, -0.029, 0.219 * d],
+        [0.178, -0.011, 0.212 * d],
+      ],
+      [0.003, 0.009, 0.006, 0.001],
+      tone(c, 1.142),
+      14,
+      6
+    )
     // A separate fold at each nostril, and the corner of the mouth.
     if (!cat) {
       m.oval([0.56 * length, -0.276, 0.125 * d], [0.063, 0.033, 0.013], ink, [0, 0.272 * d, -0.72], 12)
@@ -275,6 +306,22 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       12,
       5
     )
+    if (!small && !pig) {
+      for (let i = 0; i < 7; i++) {
+        const a = 0.022 * i
+        m.curl(
+          [
+            [0.428 + a, -0.342 - 0.019 * Math.sin(i), d * (0.13 - 0.003 * i)],
+            [0.49 + a, -0.36 - 0.012 * i, d * 0.165],
+            [0.559 + a, -0.38 - 0.049 * Math.sin(i * 2), d * (0.208 + 0.049 * Math.sin(i * 4))],
+          ],
+          [0.0021, 0.0016, 0.0002],
+          tone(c, 0.615),
+          7,
+          4
+        )
+      }
+    }
     if (cat) {
       m.oval([0.217, -0.24, 0.121 * d], [0.108, 0.078, 0.092], tone(c, 1.43), [], 13)
       for (let i = -2; i <= 2; i++)

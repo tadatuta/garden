@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Model, ivory, gold, brown } from './art.js'
 import { X, Z, base } from './map.js'
 import { portrait, skins } from './portrait.js'
-import { rings, sweep, blend } from './sculpt.js'
+import { rings, sweep, blend, join } from './sculpt.js'
 import { clamp } from '../paint.js'
 
 // The hand follows the plane of the wrist, including the arc of the
@@ -44,11 +44,12 @@ function hand(m, elbow, wrist, sign, skin, bent) {
         v(0.129, a * 1.14, bend * 0.36),
         v(0.092 + h, a * 1.26, bend),
       ],
-      [0.011, 0.009, 0.008, 0.005],
+      [0.011, 0.009, 0.0091, 0.0075, 0.0078, 0.0036],
       skin,
-      7,
-      5
+      11,
+      6
     )
+    m.oval(v(0.125, a * 1.117, bend * 0.35), [0.009, 0.009, 0.009], skin, [], 8)
   }
   m.curl(
     [v(0.029, -0.021, 0.002), v(0.055, -0.04, 0.007), v(0.084, -0.051, 0.021), v(0.107, -0.054, 0.037)],
@@ -124,10 +125,12 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
   sweep(
     m,
     [
-      t(-0.17, 0.012),
-      t(-0.128, 0.054),
-      t(-0.036, 0.07),
-      t(0.14, 0.071, 0.074),
+      t(-0.202, 0.016),
+      t(-0.178, 0.038),
+      t(-0.119, 0.057),
+      t(-0.055, 0.067),
+      t(0.055, 0.071),
+      t(0.178, 0.067, 0.072),
       t(0.31, 0.055, 0.062),
       t(0.55, 0.049, 0.058),
       t(0.845, 0.041, 0.043),
@@ -140,7 +143,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
       f(1.03, 0.017),
     ],
     hide,
-    m.world.cpu ? 9 : 13,
+    m.world.cpu ? 13 : 17,
     [0.15, 0, 1]
   )
   hand(m, elbow, wrist, d, c, bent)
@@ -187,18 +190,21 @@ function sculpt(m, pose, k) {
     [0.341, slim ? 0.157 : 0.178, 0.119],
     [0.398, slim ? 0.161 : 0.184, 0.125],
     [0.449, 0.184, 0.117],
-    [0.493, 0.196, 0.095],
+    [0.481, 0.191, 0.101],
+    [0.501, 0.19, 0.096],
+    [0.519, 0.189, 0.09],
     [0.532, 0.186, 0.082],
-    [0.555, 0.145, 0.071],
+    [0.546, 0.169, 0.076],
+    [0.557, 0.131, 0.072],
     [0.571, 0.094, 0.07],
-    [0.594, 0.064, 0.064],
-    [0.661, 0.06, 0.064],
-    [0.717, 0.048, 0.046],
+    [0.595, 0.059, 0.06],
+    [0.659, 0.054, 0.061],
+    [0.717, 0.045, 0.048],
   ]
-  rings(
+  const trunk = rings(
     m,
     course.length,
-    m.world.cpu ? 20 : 30,
+    m.world.cpu ? 28 : 42,
     (i, a) => {
       const [h, r, w] = course[i],
         v = Math.sin(a),
@@ -259,7 +265,10 @@ function sculpt(m, pose, k) {
         : kneel
           ? [a * 1.64, 0.09, -0.309]
           : [a * 1.26, 0.081, d * 0.149 * turn]
+    const legRoot = m.shapes.length
     leg(m, suit, hip, knee, ankle, kneel, d)
+    for (const g of [trunk, m.shapes[legRoot]])
+      join(g, [hips + d * 0.066, pelvis + 0.031, 0], [0.208, 0.285, 0.219], 0.803)
     const shoulder = point(d * 0.166, 0.491, 0),
       [x, y, z] = shoulder
     let elbow = [x + d * 0.064, y - 0.303, z - 0.039 - d * turn * 0.054],
@@ -286,7 +295,10 @@ function sculpt(m, pose, k) {
       elbow = [x + d * 0.067, y - 0.305, z + 0.134]
       wrist = [x - d * 0.036, y - 0.566, z + 0.212]
     }
+    const root = m.shapes.length
     arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride)
+    const centre = point(d * 0.122, 0.439, 0)
+    for (const g of [trunk, m.shapes[root]]) join(g, centre, [0.193, 0.214, 0.148], 0.941)
   }
   if (guard) {
     m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
@@ -323,7 +335,8 @@ export function person(
     cache.set(key, o)
   }
   o.position.set(X(u), y, Z(v))
-  o.scale.setScalar(s)
+  const build = pose === 'ride' ? 0 : Math.sin(u * 7.15 + v * 1.337)
+  o.scale.set(s * (1 + build * 0.067), s, s * (1 + 0.053 * build))
   o.rotation.set(tilt, yaw, lean, 'YXZ')
   if (
     !tilt &&

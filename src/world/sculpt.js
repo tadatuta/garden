@@ -65,3 +65,23 @@ export function sweep(m, stations, dye, sides = 10, axis = [0, 0, 1]) {
 export function blend(a, b, t) {
   return a.map((v, i) => v + (b[i] - v) * t)
 }
+
+// Blend surfaces across overlapping volumes near the deltoid and haunch.
+// The two meshes share a rounded normal field only within the joint.
+export function join(g, [cx, cy, cz], [w, h, d], gain = 0.86) {
+  const { position: p, normal: n } = g.attributes
+  const direction = new T.Vector3(),
+    v = new T.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    const x = (p.getX(i) - cx) / w,
+      y = (p.getY(i) - cy) / h,
+      z = (p.getZ(i) - cz) / d
+    const r = x * x + y * y + z * z
+    if (r > 1 || r < 0.0001) continue
+    direction.set(x / w, y / h, z / d).normalize()
+    v.fromBufferAttribute(n, i)
+      .lerp(direction, gain * (1 - T.MathUtils.smoothstep(r, 0.27, 1)))
+      .normalize()
+    n.setXYZ(i, v.x, v.y, v.z)
+  }
+}

@@ -1,0 +1,221 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { clamp, color, mix } from '../paint.js'
+
+// Local drawing coordinates are pixels in a 1910-wide study, not world units.
+// The optical axis points slightly down from a rise north of the main lake.
+export const sheet = [1910, (1910 * 5170) / 6880],
+  cx = 943,
+  cy = 671,
+  focal = 1660
+export const perch = { x: 0, z: -25.5, y: 2.85, pitch: -0.111, yaw: 0 }
+const S = Math.sin(perch.pitch),
+  C = Math.cos(perch.pitch)
+export const viewAngle = (aspect) =>
+  (2 * Math.atan(Math.max(1110, 1960 / Math.max(0.76, aspect)) / (2 * focal)) * 180) / Math.PI
+export function point(u, v, d) {
+  const h = ((cy - v) * d) / focal
+  return new T.Vector3(((u - cx) * d) / focal, perch.y + d * S + h * C, perch.z - d * C + h * S)
+}
+export function project(p) {
+  const h = p.y - perch.y,
+    z = perch.z - p.z,
+    d = h * S + z * C
+  return [cx + (focal * p.x) / d, cy - (focal * (h * C - z * S)) / d, d]
+}
+export const waterline = (v) => perch.y / (((v - cy) * C) / focal - S)
+let panel
+export async function loadPlumage() {
+  if (!panel) {
+    panel = await new T.TextureLoader().loadAsync('./plumage.webp')
+    panel.anisotropy = 4
+  }
+  return panel
+}
+export function varnish(world) {
+  return new T.ShaderMaterial({
+    uniforms: { scan: { value: panel }, grain: world.uniforms.grain, t: world.uniforms.t },
+    side: T.DoubleSide,
+    vertexShader: `
+      attribute vec4 dye;
+      varying vec4 pigment;
+      varying vec2 paintUV;
+      varying vec3 wn,wp;
+      void main(){
+        pigment=dye;
+        paintUV=uv;
+        vec4 p=modelMatrix*vec4(position,1.);
+        wp=p.xyz;
+        wn=normalize(mat3(modelMatrix)*normal);
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader: `
+      varying vec4 pigment;
+      varying vec2 paintUV;
+      varying vec3 wp,wn;
+      uniform sampler2D scan,grain;
+      uniform float t;
+      void main(){
+        vec3 n=normalize(wn);
+        vec3 view=normalize(cameraPosition-wp);
+        if(dot(view,n)<0.)n=-n;
+        vec3 original=texture2D(scan,paintUV).rgb;
+        vec2 p=vec2(wp.x+wp.z*.67,wp.y-wp.z*.68);
+        vec3 patina=texture2D(grain,p*.67).rgb-.5;
+        vec2 fissure=vec2(.543,.588)+.016*sin(19.*p);
+        vec3 crack=texture2D(scan,fissure).rgb;
+        float detail=clamp(dot(crack,vec3(.353,.46,.106))+.56,.89,1.10);
+        vec3 c=mix(pigment.rgb*detail,original,pigment.a);
+        vec3 light=normalize(vec3(.54,.73,.52));
+        float diffuse=dot(n,light);
+        float edge=abs(dot(n,view));
+        float shadow=1.-smoothstep(-.04,.084,wp.y);
+        float glint=pow(max(.0,dot(n,normalize(view+light))),42.);
+        if(pigment.a>.479&&pigment.a<.481){
+          vec2 tile=vec2(.446,.163)+.043*sin(7.*p);
+          float speck=texture2D(scan,tile).g;
+          c *= .79+.62*speck;
+          c += vec3(.16,.138,.025)*smoothstep(.40,.61,speck);
+        }
+        c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-pigment.a*.57));
+        c*=mix(.79+.42*diffuse, .97+.14*diffuse,pigment.a);
+        c*=.73+.27*smoothstep(0.,.32,edge);
+        c+=vec3(.98,.77,.46)*(.064*glint+.14*pow(1.-edge,3.)*max(0.,diffuse));
+        c*=1.-.23*shadow;
+        c+=.034*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
+        float far=smoothstep(16.,51.,length(cameraPosition-wp));
+        gl_FragColor=vec4(mix(c,vec3(.86,.7,.47),far*.72),1.);
+      }`,
+  })
+}
+
+// Shape-preserving Hermite interpolation keeps neighbouring contours from
+// overshooting one another at feathers, thin bills, and joints.
+function sample(rows, u) {
+  let i = 0
+  while (i < rows.length - 2 && u > rows[i + 1][0]) i++
+  const a = rows[i],
+    b = rows[i + 1],
+    before = rows[i - 1],
+    after = rows[i + 2]
+  const dx = b[0] - a[0],
+    t = clamp((u - a[0]) / dx)
+  return a.map((start, k) => {
+    const end = b[k],
+      s = (end - start) / dx
+    const slope = (l) => (l * s > 0 ? (2 * l * s) / (l + s) : 0)
+    const m = before ? slope((start - before[k]) / (a[0] - before[0])) : s
+    const n = after ? slope((after[k] - end) / (after[0] - b[0])) : s
+    return mix(start, end, t * t * (3 - 2 * t)) + dx * t * (1 - t) * ((1 - t) * m - t * n)
+  })
+}
+const pale = color(0xd5c19a)
+function tint(c) {
+  if (c == null) return [...pale.toArray(), 1]
+  if (Array.isArray(c)) return [...color(c[0]).toArray(), c[1]]
+  return [...color(c).toArray(), 0]
+}
+export class Studio {
+  constructor(world, name) {
+    this.world = world
+    this.name = name
+    this.shapes = []
+  }
+  apply(g, c, uv) {
+    const p = g.attributes.position
+    const dye = new Float32Array(p.count * 4),
+      tc = new Float32Array(p.count * 2)
+    const constant = typeof c !== 'function' && tint(c)
+    const pt = new T.Vector3()
+    for (let i = 0; i < p.count; i++) {
+      pt.fromBufferAttribute(p, i)
+      const [u, v, d] = project(pt)
+      const [a, b] = uv ? uv(i, u, v, d) : [u, v]
+      tc[i * 2] = a / sheet[0]
+      tc[i * 2 + 1] = 1 - b / sheet[1]
+      dye.set(constant || tint(c(u, v, d, i)), i * 4)
+    }
+    g.setAttribute('uv', new T.BufferAttribute(tc, 2))
+    g.setAttribute('dye', new T.BufferAttribute(dye, 4))
+    this.shapes.push(g)
+    return g
+  }
+  // Each station describes an elliptical volume. The last two optional values
+  // move the texture seam around a region hidden by another figure in the scan.
+  // [axis, near edge, far edge, centre depth in m, half thickness in px, uv0, uv1]
+  loft(axis, stations, c = null, segments = 20) {
+    const alongX = axis === 'x'
+    const rows = stations.map(([a, b, h, d, r, l = b, j = h]) => [a, b, h, d, r, l, j])
+    const rings = []
+    for (let i = 0; i < rows.length - 1; i++) {
+      const s = rows[i][0],
+        e = rows[i + 1][0],
+        n = Math.max(2, Math.ceil((e - s) / 22))
+      for (let k = 0; k < n; k++) rings.push(sample(rows, mix(s, e, k / n)))
+    }
+    rings.push(rows.at(-1))
+    const g = new T.PlaneGeometry(1, 1, segments, rings.length - 1)
+    const pos = g.attributes.position,
+      uv = []
+    rings.forEach(([a, b, h, d, r, l, j], k) => {
+      for (let m = 0; m <= segments; m++) {
+        const angle = (m * Math.PI * 2) / segments,
+          f = 0.5 - 0.5 * Math.cos(angle),
+          v = mix(b, h, f)
+        const depth = d * (1 - (Math.sin(angle) * r) / focal)
+        const [x, y] = alongX ? [a, v] : [v, a]
+        const i = k * (segments + 1) + m
+        pos.setXYZ(i, ...point(x, y, depth))
+        const tex = mix(l, j, 0.012 + 0.976 * f)
+        uv.push(alongX ? [a, tex] : [tex, a])
+      }
+    })
+    g.computeVertexNormals()
+    this.apply(g, c, (i) => uv[i])
+    return (u, v, side = 1) => {
+      const [_, a, b, d, r] = sample(rows, alongX ? u : v)
+      const k = (2 * ((alongX ? v : u) - a)) / Math.max(b - a, 0.01) - 1
+      return d * (1 - ((side * r) / focal) * Math.sqrt(Math.max(0, 1 - k * k)))
+    }
+  }
+  egg(x, y, d, w, h, r, c, rot = 0, n = 16) {
+    const s = d / focal
+    const g = new T.SphereGeometry(1, n, Math.max(5, Math.round(n * 0.7)))
+    g.scale(w * s, h * s, r * s)
+      .rotateZ(rot)
+      .rotateX(perch.pitch)
+      .translate(...point(x, y, d))
+    return this.apply(g, c)
+  }
+  hose(nodes, radii, c, n = 7) {
+    const curve = new T.CatmullRomCurve3(nodes.map((p) => point(...p)))
+    const count = Math.max(5, 3 * nodes.length)
+    const geo = new T.TubeGeometry(curve, count, 1, n),
+      p = geo.attributes.position
+    const stops = curve.points.map((pt, i) => [i, (radii[i] * nodes[i][2]) / focal])
+    const v = new T.Vector3()
+    for (let k = 0; k <= count; k++) {
+      const t = k / count,
+        centre = curve.getPointAt(t)
+      const r = sample(stops, curve.getUtoTmapping(t) * (nodes.length - 1))[1]
+      for (let j = 0; j <= n; j++) {
+        const i = k * (n + 1) + j
+        v.fromBufferAttribute(p, i).lerp(centre, 1 - r)
+        p.setXYZ(i, ...v)
+      }
+    }
+    return this.apply(geo, c)
+  }
+  finish(anchor, animate) {
+    const m = new T.Mesh(mergeGeometries(this.shapes), this.world.varnish)
+    m.name = this.name
+    if (anchor) {
+      m.position.copy(point(...anchor))
+      m.geometry.translate(...m.position.clone().negate())
+    }
+    this.world.rookery.add(m)
+    if (animate) this.world.animate.push((t) => animate(m, t))
+    this.shapes = []
+    return m
+  }
+}

@@ -12,7 +12,17 @@ function trail(x, z) {
     Math.abs(shore(x, z) - 3)
   )
 }
-export function height(x, z) {
+export function height(x, z, zone = 1) {
+  const base = originalHeight(x, z)
+  if (zone !== 1 || z >= -21.9 || Math.abs(x) > 18) return base
+  const valley = clamp((18 - Math.abs(x)) / 8) * clamp((-z - 21.9) / 2.69)
+  const h =
+    z > -30
+      ? 1.24 - 1.72 * clamp((-z - 26.6) / 3.4)
+      : -0.48 + clamp((-z - 36.35) / 18) * 14 + 0.18 * fb(x * 0.56, z * 0.36)
+  return base + (h - base) * valley
+}
+function originalHeight(x, z) {
   const d = shore(x, z),
     h = clamp((d + 2) / 6)
   const hills = clamp((Math.hypot(x, z) - 18) / 26)
@@ -32,13 +42,17 @@ function ground(world) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i)
-    p.setY(i, height(x, z))
+    p.setY(i, height(x, z, world.zone))
     const hue = 0.6 + 0.53 * fb(x * 0.18, z * 0.18)
     const edge = clamp((1.44 - trail(x, z) + fb(x, z) * 0.28) * 1.4)
     grass
       .clone()
       .lerp(warm, hue)
       .lerp(path, edge * 0.84)
+      .lerp(
+        color(0xcac044),
+        world.zone === 1 ? clamp((-z - 33) * 0.21) * clamp((18 - Math.abs(x)) * 0.125) : 0
+      )
       .multiplyScalar(1 + 0.116 * fb(x * 1.75, z * 1.75))
       .toArray(colors, i * 3)
   }
@@ -85,7 +99,7 @@ function meadow(world) {
   for (let i = 0; i < (world.cpu ? 4100 : 25000); i++) {
     const x = r(-36, 36),
       z = r(-34, 36),
-      y = height(x, z)
+      y = height(x, z, world.zone)
     if (y < 0.05 || trail(x, z) < r(0.67, 1.25)) continue
     const shade = color(r() < 0.42 ? 0xd4c85c : 0x93a636).multiplyScalar(r(0.73, 1.04))
     for (let j = -1; j < 2; j++) {
@@ -112,7 +126,7 @@ function meadow(world) {
     for (let i = 0; i < (world.cpu ? 40 : 92); i++) {
       const x = r(-26, 26),
         z = r(-28, 31),
-        y = height(x, z) - 0.04
+        y = height(x, z, world.zone) - 0.04
       if (y < -0.15 || trail(x, z) < 1) continue
       const h = r(0.18, 0.73) * (y < 0.18 ? 1.9 : 1)
       radial(7, (dx, dz, a) =>
@@ -255,9 +269,10 @@ export function landscape(world) {
   const tree = treeTemplate(r, world.solid, dark, false, world.cpu),
     distant = treeTemplate(r, world.solid, dark, true, world.cpu)
   function plant(x, z, s) {
+    if (world.zone === 1 && z < -22 && Math.abs(x) < 14) return
     const mesh = (Math.hypot(x, z) > 27 ? distant : tree).clone()
     mesh.rotation.y = r(0, TAU)
-    mesh.position.set(x, height(x, z), z)
+    mesh.position.set(x, height(x, z, world.zone), z)
     mesh.scale.setScalar(s)
     scene.add(mesh)
     block(x, z, 0.31 * s)

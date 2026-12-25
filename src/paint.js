@@ -175,10 +175,11 @@ export function paints(dark, cpu, eden) {
         c=mix(c,mist,haze*.85);
         c+=vec3(.84,.42,.14)*pow(facing,98.)*min(1.,d/32.)*(1.-night);
         c+=night*vec3(.58,.134,.025)*max(0.,1.-length(vP.xz-vec2(0.,-9.))/14.)*(.89+.11*cos(6.*t));
+        c=mix(c,vColor*(.85+.08*lit),smoothstep(34.,43.,-vP.z)*(1.-night)*.81);
         gl_FragColor=vec4(finish(c),1.);
       }`,
   })
-  const water = new Reflector(new T.PlaneGeometry(66, 57), {
+  const water = new Reflector(new T.PlaneGeometry(66, 72), {
     textureWidth: cpu ? 256 : 640,
     textureHeight: cpu ? 160 : 384,
     multisample: 0,
@@ -207,12 +208,15 @@ export function paints(dark, cpu, eden) {
           vec3 c=mix(vec3(.129,.394,.425),vec3(.096,.124,.16),night);
           c=mix(c,reflection,.69)+h*.16;
           c+=smoothstep(.32,.431,h)*vec3(.92,.69,.39);
+          vec3 pond=mix(vec3(.126,.14,.136),vec3(.39,.421,.395),smoothstep(-4.,5.,pos.x));
+          pond+=h*.117+smoothstep(.285,.419,h)*.28;
+          c=mix(c,mix(pond,reflection,.26),smoothstep(25.,31.,-pos.z));
           gl_FragColor=vec4(finish(c),1.);
         }`,
     },
   })
   water.rotation.x = -Math.PI / 2
-  water.position.z = -7
+  water.position.z = -11
   water.material.uniforms.grain = uniforms.grain
   water.material.uniforms.t = uniforms.t
   const size = cpu ? 1024 : 2048

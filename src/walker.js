@@ -17,7 +17,7 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
   const body = sim.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
-      height(spawn.x, spawn.z) + 1.24,
+      height(spawn.x, spawn.z, state.zone) + (spawn.y ? 0.88 : 1.24),
       spawn.z
     )
   )
@@ -42,7 +42,7 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
     pitch = clamp(pitch - dy, -1.48, 1.48)
   }
   camera.rotation.order = 'YXZ'
-  camera.position.set(spawn.x, height(spawn.x, spawn.z) + 1.66, spawn.z)
+  camera.position.set(spawn.x, spawn.y ?? height(spawn.x, spawn.z, state.zone) + 1.66, spawn.z)
   function tick(dt) {
     const key = (k) => Number(keys.has(k))
     turn(
@@ -68,10 +68,12 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
       motor.computeColliderMovement(hull, { x: vx * k, y: vy * step, z: vz * k })
       if (motor.computedGrounded()) vy = -0.7
       const d = motor.computedMovement()
-      const dist = Math.hypot(p.x + d.x, p.z + d.z)
+      const zz = p.z + d.z
+      const tip = state.zone === 1 ? Math.min(0, zz + 15) * 0.55 : 0
+      const dist = Math.hypot(p.x + d.x, zz - tip)
       if (dist > 36) {
         d.x -= ((dist - 36) * p.x) / dist
-        d.z -= ((dist - 36) * p.z) / dist
+        d.z -= ((dist - 36) * (p.z - tip)) / dist
       }
       mileage += Math.hypot(d.x, d.z)
       if (mileage > 1.62) {

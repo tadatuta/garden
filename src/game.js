@@ -9,7 +9,10 @@ import { walker, ready } from './walker.js'
 import { paradise, inferno } from './wings.js'
 import { swans, orchard } from './waterlife.js'
 
+import { cove } from './cove/index.js'
+import { loadPlumage, perch, viewAngle } from './cove/studio.js'
 function garden(world) {
+  cove(world)
   fountain(world)
   roseHouse(world, -19, -12, 1.13)
   roseHouse(world, 19, -16, 1.25)
@@ -48,8 +51,8 @@ export function createScene(renderer, zone, cpu) {
   pollen(world)
   return world
 }
-export async function game(canvas, zone, input) {
-  await ready
+export async function game(canvas, zone, input, study = false) {
+  await Promise.all([ready, loadPlumage()])
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
@@ -59,10 +62,14 @@ export async function game(canvas, zone, input) {
   let fullScale, fastScale
   function resize() {
     camera.aspect = innerWidth / innerHeight
-    camera.fov = camera.aspect < 1 ? 79 : 64
+    camera.fov = study ? viewAngle(camera.aspect) : camera.aspect < 1 ? 79 : 64
     camera.updateProjectionMatrix()
     const pixels = innerWidth * innerHeight
-    fullScale = Math.min(devicePixelRatio, 1.5, Math.sqrt((cpu ? 544000 : 2600000) / pixels))
+    fullScale = Math.min(
+      devicePixelRatio,
+      1.5,
+      Math.sqrt((cpu ? (study ? 1440000 : 544000) : 2600000) / pixels)
+    )
     fastScale = cpu ? Math.min(fullScale, Math.sqrt(133000 / pixels)) : fullScale
     renderer.setPixelRatio(fullScale)
     renderer.setSize(innerWidth, innerHeight, false)
@@ -110,7 +117,7 @@ export async function game(canvas, zone, input) {
       }
     }
   }
-  enter(zone)
+  enter(zone, study ? perch : undefined)
   let elapsed = 0,
     last = 0,
     fade = 0,
@@ -129,6 +136,7 @@ export async function game(canvas, zone, input) {
       fade = 1
     }
     player.tick(dt)
+    if (world.rookery) world.rookery.visible = camera.position.z < -4
     if (cpu) {
       const moved =
         previousPoint.distanceToSquared(camera.position) > 0.001 ||

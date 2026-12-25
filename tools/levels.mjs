@@ -1,12 +1,28 @@
 import { triptych } from '../src/world/index.js'
 import { readLevels } from '../src/world/reductions.js'
 import { gzipSync, gunzipSync } from 'node:zlib'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 const cpu = process.argv[2] === 'lite'
+const file = 'public/world/' + (cpu ? 'lite' : 'full') + '.idx'
+// Optional incremental build. Only keep keys that were used this run,
+// in traversal order, so obsolete sculptures disappear from both files.
+const previous = process.argv.includes('--reuse')
+  ? readLevels(gunzipSync(await readFile(file)))
+  : new Map()
 const levels = new Map()
-const world = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, levels)
+const cache = {
+  get(key) {
+    const value = levels.get(key) ?? previous.get(key)
+    if (value) levels.set(key, value)
+    return value
+  },
+  set(key, value) {
+    levels.set(key, value)
+  },
+}
+const world = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 const arrays = []
 function pack(value) {
   while (value >= 128) {
@@ -39,7 +55,6 @@ for (const [key, list] of levels) {
     key
   )
 }
-const file = 'public/world/' + (cpu ? 'lite' : 'full') + '.idx'
 await writeFile(file, packed)
 console.log(file, levels.size, packed.length)
 world.dispose()

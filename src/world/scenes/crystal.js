@@ -1,0 +1,113 @@
+import * as T from 'three'
+import { Model } from '../art.js'
+import { clamp, color, randomSeed } from '../../paint.js'
+
+// The stippled fans above the thorn cup. Spread the five painted crowns
+// in depth, giving each spray a woody spine and folded, two-sided leaves.
+export default function (w) {
+  const r = randomSeed(610322)
+  const tree = new Model(w, 610, 322, 'Деревце в чаше розовой башни')
+  const bark = (x, y, z) => color(0x453021).lerp(color(0xaf9853), clamp(0.11 * y + 0.12 * z))
+  const leaf = new T.BufferGeometry()
+  leaf.setAttribute(
+    'position',
+    new T.Float32BufferAttribute(
+      [0, 0, 0, -0.46, 0.51, 0, 0, 0.65, 0.24, 0.46, 0.51, 0, 0, 1, 0.08, 0, 0.55, -0.15],
+      3
+    )
+  )
+  leaf.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 3, 4, 0, 1, 5, 0, 5, 3, 1, 4, 5, 5, 4, 3])
+  leaf.computeVertexNormals()
+  for (const [x, y, z, width] of [
+    [-0.66, 4.25, -0.51, 0.63],
+    [-0.82, 5.34, 0.42, 0.94],
+    [0.58, 5.53, -0.27, 0.86],
+    [1.41, 4.17, 0.32, 0.8],
+    [1.28, 2.71, -0.32, 0.67],
+  ]) {
+    const foot = [x * 0.11, 0, z * 0.2],
+      fork = [x, y, z]
+    tree.curl(
+      [foot, [x * 0.18, y * 0.46, z * 0.53], [x * 0.4, y * 0.78, z * 0.81], fork],
+      [0.079, 0.058, 0.039, 0.024],
+      bark,
+      17,
+      7
+    )
+    for (let j = 0; j < 20; j++) {
+      const a = j * 2.4,
+        reach = width * Math.sqrt((j + 0.5) / 20)
+      const dx = Math.sin(a) * reach,
+        dz = Math.cos(a) * reach,
+        dy = width * Math.sqrt(1 - j / 20)
+      const end = [x + dx, y + dy, z + dz]
+      tree.rod(fork, end, 0.019, 0.006, bark, 5)
+      for (let k = 0; k < 10; k++) {
+        const u = 0.36 + 0.07 * k
+        const angle = a + k * 2.4
+        const g = leaf
+          .clone()
+          .scale(0.109, r(0.135, 0.238), 0.14)
+          .rotateZ(r(0.45, 1.56))
+          .rotateY(angle)
+          .translate(x + dx * u, y + dy * u, z + dz * u)
+        const shade = color(0x50502a).lerp(color(0xd7c86e), r(0.05, 0.68) + 0.26 * dy)
+        tree.ink(g, (_x, _y, _z, i) =>
+          shade.clone().multiplyScalar([0.67, 0.91, 1.15, 0.95, 1.27, 0.76][i])
+        )
+      }
+    }
+  }
+  const crown = tree.place(1, 0, 0, 16.1)
+  crown.position.x += 0.33
+  crown.userData.foley = { profile: ['brush', 32, 0.14, 31, 0.87, 'silk'], point: [0, 3.6, 0] }
+
+  // The thorn stem already present in towers.js supports the thread.
+  const stem = new T.CatmullRomCurve3(
+    [
+      [0, 14, 0],
+      [-0.08, 19.95, 0.03],
+      [-3.21, 21, 0],
+      [-5, 18.54, 0],
+      [-3.57, 17.44, 0],
+    ].map((p) => new T.Vector3(...p))
+  )
+  const briar = new Model(w, 610, 322, 'Шипы над галереей')
+  for (let i = 0; i < 24; i++) {
+    const u = 0.24 + i * 0.0315
+    const p = stem.getPoint(u),
+      d = stem.getTangent(u)
+    const size = (1 - u) * 0.42
+    briar.rod(
+      p.toArray(),
+      [p.x + size * d.y, p.y - size * d.x, p.z + size * Math.sin(i * 2.4)],
+      size * 0.26,
+      0.003,
+      i % 3 ? 0x952f31 : 0x71262c,
+      6
+    )
+  }
+  briar.place(1, 0, 0, 0)
+  const fruit = new Model(w, 610, 322, 'Красный плод на нити')
+  const anchor = stem.getPoint(0.34)
+  fruit.rod([0, 0, 0], [0, -1.97, 0], 0.018, 0.012, 0x614329, 6)
+  const berry = fruit.oval(
+    [0, -2.1, 0],
+    [0.215, 0.205, 0.213],
+    (x, y) => color(0x641f1d).lerp(color(0xd27135), clamp(0.47 + 1.9 * (y + 2.1) - x)),
+    [],
+    16
+  )
+  fruit.wash(berry, [595, 118, 5, 5], 0.49)
+  fruit.oval([-0.077, -2, 0.165], [0.044, 0.042, 0.03], 0xffdbac, [], 7)
+  const bob = fruit.place(1, 0, 0, anchor.y)
+  bob.position.x += anchor.x
+  bob.position.z += anchor.z
+  w.animate.push((t) => {
+    const gust = Math.sin(0.81 * t) + 0.43 * Math.sin(1.53 * t)
+    crown.rotation.z = 0.021 * gust
+    crown.rotation.x = 0.009 * Math.sin(1.07 * t + 0.61)
+    bob.rotation.z = 0.075 * Math.sin(2.16 * t) + 0.016 * gust
+    bob.rotation.x = 0.032 * Math.cos(2.16 * t)
+  })
+}

@@ -137,7 +137,7 @@ export function voices(w) {
       range,
       gain,
       rest,
-      pitch: pitch * (0.934 + random(id, 114) * 0.129),
+      pitch: props.event ? pitch : pitch * (0.934 + random(id, 114) * 0.129),
       second,
       next: 0,
       take: 0,

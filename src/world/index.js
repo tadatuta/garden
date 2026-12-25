@@ -1,3 +1,4 @@
+import { scenes } from './scenes/index.js'
 import { slopes } from './slopes.js'
 import { routes, travel } from './walk.js'
 import { conversations } from './acting.js'
@@ -70,6 +71,8 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   yield 11
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
+  w.scene.updateMatrixWorld()
+  for (const build of Object.values(scenes)) build(w)
   w.scene.updateMatrixWorld()
   yield 12
   conversations(w)

@@ -1,3 +1,4 @@
+import { scenes } from '../src/world/scenes/index.js'
 import { voices, locate, hoofbeats } from '../src/acoustics.js'
 import { cuts } from '../src/foley.js'
 import { terrainY } from '../src/world/grove.js'
@@ -111,6 +112,13 @@ assert.ok(close > distant * 1.15)
 assert.equal(countTriangles('world'), distant)
 console.log('Distance detail', distant, close)
 const sources = voices(w)
+const details = sources.filter((s) => s.detail)
+assert.equal(details.length, Object.keys(scenes).length)
+for (const s of details) {
+  const centre = locate(s, new T.Vector3())
+  assert(centre.toArray().every(Number.isFinite), s.object.name)
+  console.log(s.object.name, s.name, ...centre.toArray().map((x) => x.toFixed(1)), s.range)
+}
 const actors = new Set(sources.map((s) => s.actor))
 const pointOfSound = new T.Vector3()
 // Most voices use a bone palette. Some are directly attached to a moving

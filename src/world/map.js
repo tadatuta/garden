@@ -64,6 +64,10 @@ export function view(key, ...args) {
   views[key] = vantage(...args)
 }
 export const closeUps = {
+  throne: {
+    shell: vantage('Под троном', 1718, 886, 1718, 835, 0.233),
+    pit: vantage('У края ямы', 1719, 863, 1718, 835, -0.303),
+  },
   crystal: { facade: vantage('Галерея дворца', 555, 413, 610, 322, 0.495) },
   rivers: { facade: vantage('Синяя сфера', 970, 372, 907, 313, 0.517) },
   source: {

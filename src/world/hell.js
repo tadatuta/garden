@@ -196,19 +196,15 @@ function tavern(w) {
     })
   }
 }
-function king(w) {
+export function king(w) {
   const u = 1718,
     v = 835
-  const bill = prince(w, u, v)
-  const captive = person(w, 1681, 841, 1.24, -1.27, 'bend', 1, 0, 1.57)
-  // The ankles follow the bill when the prince tilts his head.
-  bill.add(captive)
-  captive.position.set(-1.25, 0.038, 0.081)
+  prince(w, u, v)
   for (let i = 0; i < 12; i++)
     person(
       w,
-      i % 2 ? 1766 + w.r(-6, 8) : 1650 + w.r(-16, 13),
-      815 + i * 4,
+      i % 2 ? 1792 + w.r(-6, 8) : 1624 + w.r(-16, 13),
+      748 + i * 5,
       1.43,
       w.r(-2, 2),
       ['sit', 'kneel', 'guard'][i % 3],

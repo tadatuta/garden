@@ -36,6 +36,7 @@ export function light(w, panels) {
   const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
+    sink: { value: new T.Vector3() },
     grain: { value: paper() },
     sun: { value: sun },
     shadowMapTex: { value: map.depthTexture },
@@ -163,6 +164,7 @@ export function light(w, panels) {
     uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
+    uniform vec3 sink;
     uniform sampler2D nearShadow;
     uniform mat4 localMatrix;
     // Filtered depth comparison. The blocker distance broadens the penumbra
@@ -182,6 +184,7 @@ export function light(w, panels) {
     }
     void main(){
      float night=hell(wp.x),morning=day(wp.x);
+     if(uvInk.z<-.5&&uvInk.z> -1.5&&distance(wp.xz,sink.xy)<sink.z)discard;
      vec3 view=cameraPosition-wp;
      float d=length(view);view/=d;vec3 n=normalize(norm);if(dot(n,view)<0.)n=-n;
      vec2 coord=uvInk.z<-.5?wp.xz:vec2(objectPoint.x+objectPoint.z*.67,objectPoint.y-objectPoint.z*.71);
@@ -303,6 +306,20 @@ export function light(w, panels) {
        c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
       }
      }
+     if(night>.0){
+       vec3 delta=wp-vec3(sink.x,4.97,sink.y);
+       float alcove=1.-smoothstep(1.45,6.71,length(delta.xz));
+       float cool=pow(max(0.,dot(n,normalize(-delta))),1.43);
+       c*=1.-.319*alcove*smoothstep(2.0,4.76,delta.z+4.)*(1.-smoothstep(-2.,1.5,delta.y));
+       c+=vec3(.106,.147,.198)*cool*alcove;
+       c+=vec3(.31,.141,.043)*max(0.,dot(n,normalize(vec3(-.75,.541,.725))))*alcove;
+     }
+     #ifdef SOUL
+       float inside=smoothstep(3.18,3.29,objectPoint.y);
+       float tone=dot(tint0,vec3(.27,.56,.17))*(.397+.87*max(0.,dot(n,normalize(vec3(-.65,.49,.55)))));
+       vec3 lapis=mix(vec3(.017,.032,.061),vec3(.47,.678,.793),tone*tone);
+       c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);
+     #endif
      float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
      float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
      far+=mist*smoothstep(6.,65.,d)*(1.-far);
@@ -338,6 +355,8 @@ export function light(w, panels) {
   skin(w.flesh)
   w.creationPaint = skin(pigment(0))
   Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
+  w.soul = skin(pigment(2))
+  w.soul.defines.SOUL = 1
   w.tableau = skin(pigment(0))
   w.hillPaint = pigment(1)
   w.hillPaint.defines = { HILLS: 1 }

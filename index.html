@@ -34,6 +34,7 @@
         background: #2e321f url(/garden.webp) 70% center / cover no-repeat;
       }
       canvas {
+        outline: none;
         opacity: 0;
         transition: opacity 1.4s ease-out;
       }
@@ -217,6 +218,7 @@
   <body>
     <main>
       <canvas
+        tabindex="-1"
         aria-label="Сад земных наслаждений. Движение WASD, взгляд мышью или стрелками. На сенсорном экране проведите слева для движения, справа для обзора. Shift для бега, C присесть, пробел прыгнуть, G полёт, Tab карта. Удержание справа открывает действия. M переключает звук, F разворачивает игру. Home возвращает к точке входа."
       ></canvas>
       <div id="arrival" role="status">

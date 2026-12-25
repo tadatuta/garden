@@ -73,7 +73,7 @@ export function controls(canvas) {
       else player.keys.delete('ShiftTouch')
     }
     if (drag?.id === e.pointerId) {
-      if (Math.hypot(e.clientX - drag.firstX, e.clientY - drag.firstY) > 5) clearTimeout(hold)
+      if (Math.hypot(e.clientX - drag.firstX, e.clientY - drag.firstY) > 2) clearTimeout(hold)
       player.turn((e.clientX - drag.x) * 0.004, (e.clientY - drag.y) * 0.004)
       drag.x = e.clientX
       drag.y = e.clientY

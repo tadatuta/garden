@@ -8,7 +8,10 @@ export function wayfinding(canvas, player, clear, sound) {
   let lock = false,
     visit
   function close() {
-    if (modal.open) modal.close()
+    if (!modal.open) return
+    modal.close()
+    // Chromium may otherwise leave focus inside the now-hidden map.
+    canvas.focus({ preventScroll: true })
   }
   function show(map) {
     if (!modal.open) {
@@ -32,6 +35,8 @@ export function wayfinding(canvas, player, clear, sound) {
     menu.hidden = map
     frame.hidden = !map
     modal.classList.toggle('map', map)
+    // When the menu changes to the map, its active button becomes hidden.
+    if (map) modal.querySelector('[data-do="close"]').focus({ preventScroll: true })
   }
   // Native dialogs focus the return button. Arrow keys can enter the
   // list of destinations, while Tab/Escape still close the overlay.
@@ -55,6 +60,9 @@ export function wayfinding(canvas, player, clear, sound) {
   modal.addEventListener('keydown', navigate)
   frame.addEventListener('load', () => frame.contentWindow.addEventListener('keydown', navigate))
   modal.addEventListener('close', () => {
+    if (modal.open) return
+    // Includes native Escape and the browser back action on mobile.
+    canvas.focus({ preventScroll: true })
     sound.pause(false)
     if (lock) canvas.requestPointerLock?.()?.catch(() => {})
     lock = false

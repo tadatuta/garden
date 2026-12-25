@@ -3,7 +3,8 @@ import { Model, transplant, ink, cream, ivory, gold, coral, pink, blue, teal, br
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
 import { TAU } from '../paint.js'
-import { spring, treeMan, harp } from '../wings.js'
+import { harp } from './instruments.js'
+import { spring, treeMan } from '../wings.js'
 import { fountain } from '../towers.js'
 const woad = 0x427a96,
   peach = 0xd78076
@@ -198,7 +199,7 @@ export function towers(w) {
   transplant(w, spring, 216, 546, 1.07, 0, -10)
   transplant(w, fountain, 907, 313, 1.06, 0, -9)
   transplant(w, treeMan, 1551, 524, 0.95, 0, -9)
-  transplant(w, (a) => harp(a, 0, 0, 1.1), 1459, 729, 1, 0, 0, base(1459, 729))
+  harp(w)
   vault(w)
   citadel(w, 783, 215, 0)
   citadel(w, 1024, 213, 1)

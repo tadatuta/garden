@@ -1,3 +1,5 @@
+import { prince } from './prince.js'
+import { stringsAndKeys, rose } from './instruments.js'
 import { portrait } from './portrait.js'
 import { attach, blink, drift, pivot } from './rig.js'
 import { expression } from './acting.js'
@@ -159,9 +161,17 @@ function tavern(w) {
     size: 1.73,
     skin: 0xe2d4b4,
     wig: 0x594637,
-    length: 1.47,
+    length: 0.94,
   })
-  const head = face.place(1, 0, 0, 9.45)
+  // On the right panel the mouth and lids take the ivory of the shell.
+  for (const g of face.shapes) {
+    const c = g.attributes.color
+    for (let i = 0; i < c.count; i++) {
+      const y = 0.3 * c.getX(i) + 0.57 * c.getY(i) + 0.13 * c.getZ(i)
+      c.setXYZ(i, 0.34 * c.getX(i) + 0.71 * y, 0.34 * c.getY(i) + 0.67 * y, 0.34 * c.getZ(i) + 0.586 * y)
+    }
+  }
+  const head = face.place(1, 0, 0, 9.64)
   head.material = w.flesh
   attach(
     w,
@@ -187,98 +197,9 @@ function tavern(w) {
   }
 }
 function king(w) {
-  // Legs of the high chair enclose the suspended blue vessel.
   const u = 1718,
     v = 835
-  const f = new Study(w, u, v, 'Птицеголовый князь на стуле', 1716, 844)
-  for (const j of [-1, 1])
-    for (const k of [-1, 1]) {
-      const x = 1719 + j * 28
-      f.line(
-        [
-          [x, 687, 3, k * 27],
-          [x, 746, 2, k * 27],
-          [x + j * 3, 845, 2.5, k * 29],
-        ],
-        gold
-      )
-    }
-  f.egg(1718, 751, 0, 24, 31, 24, blue)
-  f.cut(
-    [
-      [675, 1678, 1757, 38],
-      [685, 1682, 1757, 38],
-      [721, 1687, 1752, 32],
-      [727, 1691, 1749, 29],
-    ],
-    gold
-  )
-  for (const y of [678, 683, 721]) f.ring(f.p(1719, y), y === 721 ? 33 : 38, 1.34, 0xe9be63)
-  f.egg(1711, 685, 3, 22, 32, 17, blue, 0.36)
-  f.line(
-    [
-      [1709, 697, 11],
-      [1675, 700, 9, 12],
-      [1669, 705, 8, 16],
-      [1680, 747, 4, 19],
-      [1686, 761, 4, 15],
-    ],
-    blue
-  )
-  f.line(
-    [
-      [1706, 694, 8, 17],
-      [1671, 712, 9, 19],
-      [1644, 759, 12, 19],
-      [1606, 783, 17, 22],
-      [1605, 816, 14, 24],
-      [1586, 840, 19, 26],
-    ],
-    0xdeada0
-  )
-  f.line(
-    [
-      [1716, 664, 6, 8],
-      [1737, 692, 5, 29],
-      [1737, 704, 4, 32],
-      [1703, 691, 3.5, 36],
-    ],
-    blue
-  )
-  f.line(
-    [
-      [1693, 661, 6],
-      [1696, 679, 4, 21],
-      [1708, 691, 3, 32],
-    ],
-    blue
-  )
-  f.egg(1697, 655, 5, 18, 14, 14, ash)
-  f.line(
-    [
-      [1690, 657, 8, 11],
-      [1672, 654, 6, 13],
-      [1663, 658, 2, 15],
-      [1657, 664, 0.3, 17],
-    ],
-    gold
-  )
-  f.egg(1710, 639, -3, 18, 17, 19, 0x322c1e, 0.72)
-  f.line(
-    [
-      [1692, 638, 2, 13],
-      [1708, 650, 2.3, 17],
-      [1724, 656, 2, 9],
-    ],
-    ink
-  )
-  f.egg(1719, 622, 0, 3, 6, 3, gold)
-  for (const j of [-1, 1]) {
-    f.egg(1699, 652, 6 + 13 * j, 4.13, 4, 2.2, ink, 0, 0.54)
-    f.egg(1700, 651, 6 + 15 * j, 0.9, 0.84, 0.81, ivory, 0, 0)
-  }
-  f.place(0.055, 0)
-  for (const j of [-1, 1]) for (const k of [-1, 1]) w.block(X(u) + j * 1.59, Z(v) + k * 1.52, 0.19)
+  prince(w, u, v)
   person(w, 1681, 841, 1.24, -1.27, 'bend', 1, base(u, v) + 9.95, 1.57)
   for (let i = 0; i < 12; i++)
     person(
@@ -333,6 +254,7 @@ function music(w) {
       gold
     )
   }
+  stringsAndKeys(m)
   m.place(0.055, -0.147, 30)
   const b = new Model(w, 1414, 757, 'Лютня с раскрытой книгой')
   b.oval([0, 2.17, 0], [1.79, 2.78, 1.26], 0xb58240, [0, 0, -0.24], 32)
@@ -352,6 +274,7 @@ function music(w) {
   }
   b.box([-0.21, 0.1, 2.42], [3.24, 0.172, 2.2], brown)
   b.wash(b.box([-0.21, 0.205, 2.45], [3.06, 0.064, 2.15], ivory, [0.3, 0, 0]), [1396, 747, 41, 22])
+  rose(b)
   b.place(1, 0.1, 1.44)
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
   drum.rod([0, 1, 1], [0, 1, -1.63], 1, 1, teal, 23)

@@ -1,3 +1,4 @@
+import { slopes } from './slopes.js'
 import { routes, travel } from './walk.js'
 import { conversations } from './acting.js'
 import { perform } from './rig.js'
@@ -53,6 +54,7 @@ export function triptych(renderer, cpu, panels, cache, mode = 'near') {
   conversations(w)
   routes(w, mode)
   distanceDetail(w, cache)
+  slopes(w)
   shore(w)
   for (const group of w.mounts) group.visible = false
   for (const a of w.walkers) a.o.visible = false

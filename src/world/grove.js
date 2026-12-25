@@ -42,65 +42,172 @@ export class Leaves {
     return g
   }
 }
-export function branch(m, leaves, x, y, z, s, j, rise) {
-  const a = j * 2.41 + 0.27 * x,
-    tint = color(j % 2 ? 0x617122 : 0x828536)
-  const dx = Math.sin(a) * s * 0.638,
-    dz = Math.cos(a) * s * 0.673
-  const length = s * (0.97 - 0.189 * Math.cos(a * 2))
-  const cx = x + dx,
-    cy = y + rise * s,
-    cz = z + dz
-  m.curl(
-    [
-      [x, y + s * 0.49, z],
-      [x + dx * 0.22, y + s * 1.24, z + dz * 0.19],
-      [x + dx * 0.828, y + s * 1.48, z + dz * 0.828],
-      [cx, cy, cz],
-    ],
-    [s * 0.065, s * 0.052, s * 0.028, 0.012],
-    0x493b21,
-    7,
-    5
-  )
-  const r = randomSeed(Math.floor((3 * cx + cz) * 208191))
-  const shape = (f, b) => {
-    const c = Math.cos(b),
-      u = Math.sin(b)
-    const w =
-      length *
-      Math.sqrt(Math.max(0.00001, 1 - f * f)) *
-      (0.539 + 0.079 * Math.sin(4 * b + 5 * f) + 0.071 * Math.sin(9 * b - 4 * f))
-    return [cx + w * c, cy + length * 0.673 * f, cz + w * u]
-  }
+// A row of trees shares one mesh, but every trunk has its own proportions,
+// twisting leader, bark furrows, pattern of forks and local palette.
+export function treeCrown(m, leaves, x, y, z, s, rises) {
+  const r = randomSeed(Math.floor(x * 428733 + z * 13713))
+  const type = Math.floor(r(0, 5))
+  const spear = type === 1,
+    willow = type === 2,
+    fruit = type === 3,
+    pine = type === 4
+  const [deep, lit] = [
+    [0x3a512f, 0x909437],
+    [0x214435, 0x67783e],
+    [0x405d3b, 0x9d9e4f],
+    [0x46502b, 0xa49b34],
+    [0x2a503f, 0x5d803b],
+  ][type]
+  const bark = color(willow ? 0x745d47 : fruit ? 0x665029 : 0x57422f)
+  const tilt = r(-0.16, 0.16),
+    turn = r(0, TAU),
+    tall = s * (spear ? 1.32 : pine ? 1.23 : r(0.86, 1.07))
+  const stem = (t) => [
+    x + s * (tilt * t + 0.061 * Math.sin(3.78 * t)),
+    y + t * tall,
+    z + s * 0.114 * (Math.sin(turn + 1.65 * t) - Math.sin(turn)),
+  ]
+  const heights = [-0.214, 0.04, 0.21, 0.51, 0.8, 1.27, 1.76, 2.18, 2.62, 3.01]
+  const radii = [0.243, 0.193, 0.14, 0.115, 0.102, 0.086, 0.061, 0.038, 0.026, 0.004]
   rings(
     m,
-    8,
-    10,
-    (i, t) => shape(i / 3.5 - 1, t),
-    (x, h, z) => tint.clone().multiplyScalar(0.646 + (0.332 * (h - cy)) / s + r(-0.076, 0.077))
+    heights.length,
+    14,
+    (j, a) => {
+      const t = heights[j],
+        [cx, cy, cz] = stem(t)
+      const d = s * radii[j] * (1 + 0.121 * Math.cos(6 * a + t) + 0.083 * Math.sin(3 * a - 2 * t))
+      return [cx + d * Math.cos(a), cy, cz + d * Math.sin(a)]
+    },
+    (x, y, z, i) =>
+      bark.clone().multiplyScalar(0.95 + 0.232 * Math.cos(3.28 * (i % 14)) + r(-0.131, 0.12))
   )
-  const n = s < 0.71 ? 12 : 22
-  for (let i = 0; i < n; i++) {
-    const f = r(-0.87, 0.967),
-      b = TAU * 0.618 * i
-    const [px, py, pz] = shape(f, b)
-    const shade = tint.clone().multiplyScalar(0.861 + r(-0.22, 0.17) + f * 0.28)
-    for (let k = 0; k < 3; k++) {
-      const a = b + k * 0.86 - 0.86
-      const v = r(0.109, 0.262) * s
-      leaves.leaf(
-        px,
-        py,
-        pz,
-        a,
-        v,
-        v * r(0.193, 0.43),
-        v * (f + 0.21 - k * 0.167),
-        shade,
-        0.061 * s,
-        0.034
-      )
+  for (let j = 0; j < 4; j++) {
+    const a = turn + j * 1.57,
+      u = Math.cos(a) * s,
+      v = Math.sin(a) * s
+    m.curl(
+      [
+        stem(0.45),
+        [x + 0.102 * u, y + 0.106 * s, z + 0.102 * v],
+        [x + 0.31 * u, y + 0.024 * s, z + 0.31 * v],
+        [x + 0.61 * u, y - 0.143 * s, z + 0.61 * v],
+      ],
+      [s * 0.06, s * 0.1, s * 0.066, s * 0.006],
+      () => bark,
+      5,
+      5
+    )
+  }
+  for (let j = 0; j < 8; j++) {
+    const a = j * 2.399 + turn,
+      progress = j / 7
+    const b =
+      (spear ? 1.16 : pine ? 1.39 : 1.51) +
+      progress * (spear ? 2.19 : pine ? 1.72 : 1.23) +
+      0.31 * (rises[j] - 2.29)
+    const [sx, sy, sz] = stem(b)
+    const d =
+      s *
+      r(0.78, 1.04) *
+      (spear ? 0.37 : willow ? 1.124 : pine ? 1.16 : 0.94) *
+      (1 - Math.pow(progress, spear ? 1.61 : 2.78))
+    const u = Math.cos(a),
+      v = Math.sin(a),
+      cx = sx + d * u,
+      cy = sy,
+      cz = sz + d * v
+    const joint = [cx - 0.31 * d * u + 0.12 * v * s, cy - s * 0.34, cz - 0.31 * d * v - 0.12 * s * u]
+    const tuft = [cx, cy, cz]
+    m.curl(
+      [stem(0.52 + 0.97 * progress), stem(b * 0.65), joint, tuft],
+      [s * 0.072, s * 0.052, s * 0.035, s * 0.009],
+      () => bark,
+      9,
+      6
+    )
+    const width =
+      (spear ? 0.342 : willow ? 0.617 : pine ? 0.741 : 0.54) *
+      s *
+      r(0.79, 1.11) *
+      (1 - (spear ? 0.48 : 0.17) * progress)
+    const height = (spear ? 0.78 : willow ? 0.452 : pine ? 0.312 : 0.626) * s * r(0.81, 1.23)
+    const tint = color(deep).lerp(color(lit), r(0.3, 0.66) + 0.239 * progress)
+    const shape = (h, t) => {
+      const p =
+        1 +
+        0.183 * Math.sin(t * 4 + 3 * h + a) +
+        0.134 * Math.cos(t * 7 - 5 * h) +
+        0.091 * Math.cos(11 * t + h)
+      const w = width * Math.sqrt(Math.max(0.0001, 1 - h * h)) * p * (spear ? 1 - h * 0.36 : 1)
+      return [
+        cx + w * Math.cos(t) + 0.075 * h * u * s,
+        cy + height * h + 0.29 * (p - 1) * s,
+        cz + w * Math.sin(t) + 0.075 * h * v * s,
+      ]
+    }
+    rings(
+      m,
+      7,
+      11,
+      (i, t) => shape(i / 3 - 1, t),
+      (_, h) => tint.clone().multiplyScalar(0.691 + (0.29 * (h - cy)) / height + r(-0.101, 0.114))
+    )
+    const n = s < 0.7 ? 12 : 20
+    for (let i = 0; i < n; i++) {
+      const h = r(-0.93, 0.974),
+        b = i * 2.399 + turn
+      const [px, py, pz] = shape(h, b)
+      const shade = tint
+        .clone()
+        .lerp(color(lit), r(0.19, 0.58))
+        .multiplyScalar(0.97 + r(-0.122, 0.176) + h * 0.203)
+      if (i < 2) m.rod(joint, [px, py, pz], 0.021 * s, 0.006 * s, () => bark, 5)
+      if (fruit && i < 3 && h < 0.12) {
+        m.oval(
+          [px, py - 0.049 * s, pz],
+          [0.061 * s, 0.073 * s, 0.061 * s],
+          i === 0 ? 0xdd992e : 0xaf4430,
+          [],
+          8
+        )
+      }
+      if (willow && h < 0.32 && i % 2 === 0) {
+        const len = r(0.46, 1.119) * s,
+          ex = px + 0.172 * Math.cos(b) * s,
+          ez = pz + 0.172 * Math.sin(b) * s
+        m.rod([px, py, pz], [ex, py - len, ez], 0.012 * s, 0.004 * s, 0x656738, 4)
+        for (let k = 0; k < 8; k++) {
+          const t = k / 8
+          leaves.leaf(
+            px + (ex - px) * t,
+            py - len * t,
+            pz + (ez - pz) * t,
+            b + (k % 2 ? 1 : -1),
+            0.114 * s,
+            0.037 * s,
+            -0.318 * s,
+            shade,
+            0.051 * s,
+            0.066
+          )
+        }
+      }
+      for (let k = -1; k <= 1; k++) {
+        const len = r(0.124, 0.254) * s
+        leaves.leaf(
+          px,
+          py,
+          pz,
+          b + k * 0.827,
+          len * (spear ? 0.63 : 1),
+          len * (pine ? 0.22 : r(0.24, 0.416)),
+          len * (h + 0.16 + (spear ? 0.92 : 0) + k * 0.23),
+          shade,
+          0.052 * s,
+          0.041
+        )
+      }
     }
   }
 }
@@ -198,14 +305,9 @@ export function meadow(w) {
       rows.push([group, (i + 0.5) * span, (j + 0.5) * span])
       w.scene.add(group)
     }
-  const detail = w.detailAt,
-    dispose = w.dispose
+  const detail = w.detailAt
   w.detailAt = (eye, time) => {
     detail?.(eye, time)
     for (const [group, x, z] of rows) group.visible = (eye.x - x) ** 2 + (eye.z - z) ** 2 < 29 * 29
-  }
-  w.dispose = () => {
-    for (const [group] of rows) for (const mesh of group.children) mesh.dispose()
-    dispose()
   }
 }

@@ -4,7 +4,8 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { person } from '../src/world/people.js'
-import { Model } from '../src/world/art.js'
+import { sitter } from '../src/world/sitters.js'
+import { Study, Model } from '../src/world/art.js'
 import { animal } from '../src/world/animal.js'
 import { detail } from '../src/forms.js'
 function surface(mesh, open) {
@@ -67,4 +68,11 @@ for (const kind of ['horse', 'unicorn', 'ass', 'boar', 'dog', 'cat', 'stag', 'go
   animal(m, kind, 0x905333)
   surface(m.place(), 2 * 24 + 4 * 16)
 }
-console.log('Connected skins, winding, seams and joint indices OK across 10 poses and 8 animal types')
+for (const eve of [true, false]) {
+  const study = new Study(w, 230, 830, eve ? 'Ева' : 'Адам', 232, 835)
+  sitter(study, eve, 0xe3c996)
+  surface({ name: study.name, geometry: study.shapes[0] }, 24 + 4 * 18)
+}
+console.log(
+  'Connected skins, winding, seams and joint indices OK across 10 poses, two Creation figures and 8 animal types'
+)

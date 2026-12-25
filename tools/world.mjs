@@ -19,6 +19,22 @@ const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 console.timeEnd('Assemble world')
 assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function checkGarden(w) {
+  const plants = w.scene.getObjectByName('Растительность склонов')
+  assert.equal(plants.children.length, 7)
+  let total = 0
+  const transform = new T.Matrix4()
+  for (const layer of plants.children) {
+    assert(layer.isInstancedMesh && layer.count > 0)
+    for (let i = 0; i < layer.count; i++) {
+      layer.getMatrixAt(i, transform)
+      const root = new T.Vector3().setFromMatrixPosition(transform)
+      const gap = terrainY(w.ground, root.x, root.z) - root.y
+      assert(gap > -0.001 && gap < 0.15, layer.name)
+      if (root.z > 52) assert(Math.abs(root.x) > 3.35)
+    }
+    total += layer.count
+  }
+  console.log('Hillside plants', total)
   const elephant = w.scene.getObjectByName('Слон в роще')
   w.scene.updateMatrixWorld()
   w.detailAt(elephant.position, 0)

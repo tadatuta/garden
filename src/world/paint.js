@@ -339,6 +339,8 @@ export function light(w, panels) {
   w.creationPaint = skin(pigment(0))
   Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
   w.tableau = skin(pigment(0))
+  w.hillPaint = pigment(1)
+  w.hillPaint.defines = { HILLS: 1 }
   w.flightPaint = pigment(1)
   w.flightPaint.defines = { FLIGHT: 1 }
   w.paint = w.paints[1]
@@ -424,6 +426,7 @@ export function light(w, panels) {
     water.dispose()
     u.grain.value.dispose()
     scene.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose()
       o.geometry?.dispose()
       o.material?.dispose()
     })

@@ -9,6 +9,8 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
   const ax = Math.cos(angle),
     ay = Math.sin(angle)
   const point = (u, v, h) => f.p(x + ax * u - ay * d * v, y + ay * u + ax * d * v, z + h)
+  // Roll the carpus into the heel of the hand, including bent wrists.
+  f.oval(point(0.14, 0, 0.04), [2.31, 2.48, 2.19], tint, [], 24)
   const warm = color(tint).lerp(color(0xc17252), 0.19)
   const knuckle = () => warm
   sweep(
@@ -228,9 +230,9 @@ export function sitter(f, eve, tint) {
             [290, 726, -1, 3.66],
             [288, 728, 1, 3.97],
             [285, 729, 4, 3.87],
-            [279, 731, 8, 3.59],
-            [271, 732, 12, 2.46],
-            [266, 733, 15, 2.31],
+            [280, 731, 12, 3.59],
+            [276, 734, 18, 2.62],
+            [272, 736, 22, 2.27],
           ]
         : [
             [324, 712, 9, 5.34],
@@ -285,7 +287,7 @@ export function sitter(f, eve, tint) {
     palm(
       f,
       arm.at(-1),
-      eve ? (d < 0 ? 3.32 : 1.43) : d < 0 ? 2.54 : 0.86,
+      eve ? (d < 0 ? 3.17 : 1.43) : d < 0 ? 2.54 : 0.86,
       d,
       tint,
       eve ? 'relax' : 'rest'
@@ -298,8 +300,8 @@ export function sitter(f, eve, tint) {
     0,
     rows.length - 1,
     [
-      [15, 7, 6, 6],
-      [3, 7, 6, 6],
+      [15, 6, 6, 7],
+      [3, 6, 6, 7],
     ],
     limbs,
     (p, c) => {

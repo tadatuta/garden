@@ -3,7 +3,7 @@ import { TAU, color, randomSeed } from '../paint.js'
 
 // A fluted lamina, from the socket to a rolled edge. Bending and twisting
 // are independent. The central vein has its own strip of lighter pigment.
-function lamina(m, x, y, z, a, radius, rise, width, lift, curl, tint, petal, wind) {
+export function lamina(m, x, y, z, a, radius, rise, width, lift, curl, tint, petal, wind) {
   const rows = petal ? 6 : 8
   const cols = 5,
     pos = [],

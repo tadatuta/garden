@@ -1,4 +1,4 @@
-import { Leaves, branch } from './grove.js'
+import { Leaves, treeCrown, terrainY } from './grove.js'
 import { ranges, spur } from './ranges.js'
 import * as T from 'three'
 import { herb } from './botany.js'
@@ -68,36 +68,10 @@ export function land(w) {
         s = k * r(0.43, 1.51)
       if ((v === 601 && Math.abs(x - X(185)) < 6) || (v === 345 && Math.abs(x - X(625)) < 5)) continue
       if (y < 0.23 || Math.abs(x) < 1.52) continue
-      hedge.curl(
-        [
-          [x, y - 0.16, z],
-          [x, y + 0.52 * s, z - 0.06 * s],
-          [x + 0.104 * s, y + 1.44 * s, z],
-          [x - 0.05 * s, y + 2.26 * s, z + 0.041 * s],
-        ],
-        [s * 0.164, s * 0.103, s * 0.079, 0.023],
-        0x493623,
-        10,
-        8
-      )
-      for (let j = 0; j < 8; j++) branch(hedge, leaves, x, y, z, s, j, r(1.67, 2.91))
-      for (let j = 0; j < (w.cpu ? 10 : 28); j++) {
-        const a = r(0, TAU),
-          b = r(0.22, 2.17)
-        const dx = Math.sin(a) * Math.sin(b),
-          dz = Math.cos(a) * Math.sin(b)
-        leaves.leaf(
-          x + dx * s * 0.826,
-          y + s * (2.2 + 1.07 * Math.cos(b)),
-          z + dz * s * 0.826,
-          Math.PI * 0.5 - a + r(-1, 1),
-          0.234 * s,
-          0.064 * s,
-          r(-1, 1) * 0.152 * s,
-          color(j % 3 ? 0xa9ad47 : 0x94993e),
-          0.046
-        )
-      }
+      const rises = Array.from({ length: 8 }, () => r(1.67, 2.91))
+      treeCrown(hedge, leaves, x, terrainY(w.ground, x, z), z, s, rises)
+      // Preserve the placement stream of neighbouring sculptures.
+      for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       w.block(x, z, 0.13 * s)
     }
     leaves.mesh(hedge)

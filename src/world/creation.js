@@ -5,8 +5,8 @@ import { tableau } from './acting.js'
 import { attach, assign } from './rig.js'
 import { portrait } from './portrait.js'
 import { Study, Model, cream, gold } from './art.js'
-import { TAU, color } from '../paint.js'
-import { blade } from '../land.js'
+import { TAU, color, randomSeed } from '../paint.js'
+import { lamina } from './botany.js'
 import { radial } from '../forms.js'
 const skin = 0xe3c996
 function head(f, x, y, z, r, h, hair, len, side = 0) {
@@ -119,16 +119,16 @@ function vestment(f) {
   sash(
     [
       [
-        [206, 731, 8],
+        [209, 731, 5],
         [217, 729, 18],
         [236, 722, 23],
         [248, 715, 19],
         [252, 712, 8],
       ],
       [
-        [209, 749, 14],
-        [219, 752, 20],
-        [235, 746, 24],
+        [211, 749, 7],
+        [219, 752, 22],
+        [235, 746, 27],
         [249, 729, 19],
         [253, 718, 9],
       ],
@@ -201,8 +201,8 @@ function vestment(f) {
           ]
         : [
             [271, 727, 13, 5.71],
-            [269, 733, 17, 4.57],
-            [266, 740, 19, 2.94],
+            [269, 733, 17, 3.81],
+            [266, 740, 19, 2.23],
           ]
     sweep(
       f,
@@ -240,19 +240,52 @@ export function creation(w) {
 }
 function tree(w) {
   const m = new Model(w, 78, 814, 'Драконово дерево'),
-    bark = 0x968057
-  m.curl(
-    [
-      [0, -0.46, 0],
-      [0.34, 3, 0],
-      [0, 8, 0],
-      [0.18, 10, 0],
-    ],
-    [0.8, 0.55, 0.47, 0.15],
-    bark,
-    25,
-    15
+    r = randomSeed(529),
+    bark = (x, y, z) =>
+      color(0x846746).lerp(
+        color(0xc1ad78),
+        0.35 +
+          0.146 * Math.cos(y * 7.65 + Math.sin(x * 9 + z * 7)) +
+          0.129 * Math.sin(39 * x + 17 * z + y * 1.17) +
+          r(-0.065, 0.065)
+      )
+  const axis = (t) => [0.235 * Math.sin(t * 0.692), t, 0.148 * Math.sin(t * 1.328)]
+  rings(
+    m,
+    95,
+    42,
+    (j, a) => {
+      const t = j * 0.114 - 0.4,
+        [x, y, z] = axis(t)
+      const f =
+        0.57 -
+        0.014 * t +
+        0.29 * Math.exp(-t * 1.75) +
+        0.071 * Math.cos(a * 6 + t) +
+        0.038 * Math.sin(a * 11 - t * 1.7)
+      const d = f * (0.995 + 0.033 * Math.sin(t * 8 + 1.2 * Math.sin(a * 4 + t * 0.78)))
+      return [x + Math.cos(a) * d, y, z + Math.sin(a) * d]
+    },
+    bark
   )
+  radial(11, (u, v, a, i) => {
+    const d = r(0.86, 1.39)
+    m.curl(
+      [axis(2), [0.17 + u * 0.369, 0.89, v * 0.371], [u * 0.68, 0.19, v * 0.693], [d * u, -0.18, d * v]],
+      [0.161, 0.248, 0.174, 0.015],
+      bark,
+      22,
+      9
+    )
+    const h = r(1.8, 5.7)
+    m.oval(
+      [u * 0.518, h, v * 0.518],
+      [0.112, 0.189, 0.109],
+      i % 2 ? 0x4a432a : 0x655431,
+      [0.21, a, 0.16],
+      11
+    )
+  })
   radial(12, (dx, dz, a, i) => {
     const h = w.r(7.06, 13.56),
       d = w.r(1.26, 4.15),
@@ -265,25 +298,58 @@ function tree(w) {
         [x * 0.94, h - 2, z * 0.94],
         [x, h, z],
       ],
-      [0.45, 0.44, 0.32, 0.23],
+      [0.476, 0.421, 0.316, 0.276],
       bark,
-      17,
-      11
+      29,
+      20
     )
-    radial(13, (u, v, b) =>
-      blade(
+    radial(13, (u, v, b, j) => {
+      const l = w.r(0.6, 2.16),
+        lift = w.r(0.6, 1.78),
+        oil = w.r() > 0.5 ? 0x94a039 : 0x728125
+      lamina(m, x, h, z, b, l, lift, 0.196, 0.136, r(-0.42, 0.42), oil, false, 0.074)
+      lamina(
+        m,
+        x,
+        h - 0.111,
+        z,
+        b + 0.186,
+        l * 1.07,
+        lift * 0.31,
+        0.172,
+        0.348,
+        r(-0.53, 0.53),
+        j % 2 ? 0x536321 : 0x737c2a,
+        false,
+        0.093
+      )
+      lamina(
         m,
         x,
         h,
         z,
-        b,
-        w.r(0.6, 2.16),
-        0.229,
-        w.r(0.6, 1.78),
-        w.r() > 0.5 ? 0x82862f : 0x657522,
-        0.024
+        b - 0.28,
+        l * 0.43,
+        lift * 1.33,
+        0.117,
+        0.42,
+        r(-0.3, 0.3),
+        j % 2 ? 0x9aa432 : 0x687d2a,
+        false,
+        0.078
       )
-    )
+    })
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6
+      m.ring(
+        [x - 0.058 * x * t, h - 0.055 - 0.86 * t, z - 0.058 * z * t],
+        0.248 + t * 0.021,
+        0.035,
+        k % 2 ? 0x9d854f : 0x826842,
+        [Math.PI / 2 - 0.117 * dz, 0.01, 0.106 * dx],
+        23
+      )
+    }
     m.curl(
       [
         [x, h, z],
@@ -304,9 +370,9 @@ function tree(w) {
   })
   for (let j = 0; j < 3; j++) {
     const nodes = Array.from({ length: 38 }, (_, k) => [
-      0.72 * Math.cos(k * 0.38 + j * 2),
+      axis(k * 0.213)[0] + 0.636 * Math.cos(k * 0.38 + j * 2),
       k * 0.213,
-      0.72 * Math.sin(k * 0.38 + j * 2),
+      axis(k * 0.213)[2] + 0.636 * Math.sin(k * 0.38 + j * 2),
     ])
     m.curl(
       nodes,
@@ -316,6 +382,7 @@ function tree(w) {
       5
     )
     nodes.forEach(([x, y, z], i) => {
+      m.rod([x, y, z], [x * 1.42, y, z * 1.42], 0.021, 0.012, 0x485726, 6)
       m.oval(
         [x * 1.4, y, z * 1.4],
         [0.171, 0.205, 0.066],

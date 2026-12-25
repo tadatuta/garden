@@ -62,7 +62,12 @@ try {
     const found = await page
       .locator('header .enter,#painting a,#scenes a,#close a')
       .evaluateAll((links) => links.map((l) => new URL(l.href).searchParams.get('motion') || 'near'))
-    assert.equal(found.length, 53)
+    assert.equal(
+      found.length,
+      1 +
+        2 * (Object.keys(views).length - 1) +
+        Object.values(closeUps).reduce((n, list) => n + Object.keys(list).length, 0)
+    )
     assert.ok(found.every((m) => m === mode))
   }
   assert.deepEqual(errors, [])

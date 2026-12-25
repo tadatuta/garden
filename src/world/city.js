@@ -1,3 +1,4 @@
+import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
 import { Model, ink, ivory, brown, gold } from './art.js'
 import { X, Z, base } from './map.js'
@@ -86,6 +87,7 @@ function house(w, u, v, tall, castle) {
     d = r(0.96, 1.86),
     b = castle ? r(1.23, 1.7) : r(0.81, 1.84)
   const stone = r() > 0.36 ? coal : 0x2f201e
+  masonry(m, b, d, h, castle)
   if (castle) {
     m.lathe(
       [0, 0, 0],
@@ -118,6 +120,16 @@ function house(w, u, v, tall, castle) {
       const loc = castle
         ? [b * x, k, b * z]
         : [((j % 3) - 1) * b * 0.601, k, (j > 2 ? 1 : -1) * (d + 0.012)]
+      const yaw = castle ? a : 0
+      m.box([loc[0], k - 0.377, loc[2]], [0.398, 0.086, 0.196], 0x543323, [0, yaw, 0])
+      for (const j of [-1, 1]) {
+        m.box(
+          [loc[0] + 0.151 * j * Math.cos(yaw), k, loc[2] - 0.151 * j * Math.sin(yaw)],
+          [0.054, 0.722, 0.121],
+          0x311f22,
+          [0, yaw, 0]
+        )
+      }
       m.luminous(m.box(loc, [0.21, 0.671, 0.078], c, [0, castle ? a : 0, 0]))
       m.luminous(m.oval([loc[0], k + 0.302, loc[2]], [0.104, 0.236, 0.081], c, [0, castle ? a : 0], 8))
     })
@@ -129,6 +141,7 @@ function bridge(w) {
     const x = j * 3.6
     m.box([x, 1.4, 0], [3.63, 0.33, 1.81], coal)
     for (const p of [-1, 1]) {
+      ashlar(m, x, p)
       m.box([x + p * 1.67, 0.36, 0], [0.44, 2.76, 1.95], coal)
       m.curl(
         [

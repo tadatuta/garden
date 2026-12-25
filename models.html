@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Сад земных наслаждений · Люди, звери и башни</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body class="models">
+    <main>
+      <header>
+        <a class="mark" href="./world.html" aria-label="Карта прогулки">
+          <img src="./icon.svg" alt="" />
+        </a>
+        <div>
+          <a class="label" href="./world.html">Карта прогулки</a>
+          <h1>Люди, звери и башни</h1>
+        </div>
+        <a class="enter" href="./?start=strawberry&amp;view=portrait"
+          >Войти в сцену
+          <svg viewBox="0 0 24 18" aria-hidden="true"><path d="M1 9h21m-8-7 8 7-8 7" /></svg
+        ></a>
+      </header>
+      <section aria-label="Кадры из двух версий прогулки">
+        <div id="plate">
+          <img
+            class="render"
+            src="./models/strawberry-portrait-new.webp"
+            alt="Лицо у земляники после изменений"
+            draggable="false"
+          />
+          <div class="paint">
+            <img
+              src="./models/strawberry-portrait-old.webp"
+              alt="Лицо у земляники до изменений"
+              draggable="false"
+            />
+          </div>
+          <div class="divider">
+            <span
+              ><svg viewBox="0 0 32 24" aria-hidden="true"><path d="m10 6-6 6 6 6m12-12 6 6-6 6" /></svg
+            ></span>
+          </div>
+          <input
+            id="split"
+            type="range"
+            min="0"
+            max="100"
+            step=".1"
+            value="48"
+            aria-label="Видимая доля прежнего кадра"
+          />
+        </div>
+        <footer>
+          <span>До · v42</span><span>Переместите разделитель</span><span id="result">После · v43</span>
+        </footer>
+        <nav aria-label="Мотив">
+          <button type="button" data-place="strawberry-portrait" data-step="43" aria-pressed="true">
+            <img
+              src="./models/strawberry-portrait-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Портрет
+          </button>
+          <button type="button" data-place="blue" data-step="43" aria-pressed="false">
+            <img src="./models/blue-new.webp" alt="" width="112" height="63" draggable="false" />У плода
+          </button>
+          <button type="button" data-place="animals-unicorn" data-step="44" aria-pressed="false">
+            <img
+              src="./models/animals-unicorn-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Единорог
+          </button>
+          <button type="button" data-place="animals-stag" data-step="44" aria-pressed="false">
+            <img
+              src="./models/animals-stag-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Олень
+          </button>
+          <button type="button" data-place="crystal-facade" data-step="45" aria-pressed="false">
+            <img
+              src="./models/crystal-facade-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Дворец
+          </button>
+          <button type="button" data-place="rivers-facade" data-step="45" aria-pressed="false">
+            <img
+              src="./models/rivers-facade-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Сфера
+          </button>
+          <button type="button" data-place="source-facade" data-step="45" aria-pressed="false">
+            <img
+              src="./models/source-facade-new.webp"
+              alt=""
+              width="112"
+              height="63"
+              draggable="false"
+            />Источник
+          </button>
+        </nav>
+      </section>
+    </main>
+    <script type="module" src="./src/light.js"></script>
+  </body>
+</html>

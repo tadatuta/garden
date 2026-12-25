@@ -1,3 +1,4 @@
+import { globe, crown } from './world/carving.js'
 import * as T from 'three'
 import { Forms, radial } from './forms.js'
 import { blade, height } from './land.js'
@@ -16,14 +17,16 @@ export function fountain(world) {
   const f = new Forms()
   f.oval(
     [0, 1.86, 0],
-    [3.77, 3.74, 3.77],
+    [1.83, 1.81, 1.83],
     (x, y, z) => color(blue).multiplyScalar(0.74 + y * 0.069 + r(-0.052, 0.052)),
     [],
     52
   )
+  globe(f, false)
+  crown(f, false)
   f.ring([0, 1.55, 0], 3.79, 0.074, gold)
   f.ring([0, 1.44, 0], 3.79, 0.032, slate)
-  f.oval([0, 0.41, 3.35], [1.03, 1.07, 0.257], ebony, [0.39, 0, 0], 28)
+
   for (let j = 0; j < 16; j++) {
     const a = r(0, TAU),
       points = []
@@ -36,7 +39,7 @@ export function fountain(world) {
         3.775 * Math.cos(theta) * Math.cos(v),
       ])
     }
-    f.curl(points, [0.009, 0.026, 0.006], slate, 30, 4)
+    f.curl(points, [0.004, 0.011, 0.003], slate, 30, 4)
   }
   f.lathe(
     origin,

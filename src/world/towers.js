@@ -1,3 +1,4 @@
+import { roseVault, pavilion } from './carving.js'
 import { Model, transplant, ink, cream, ivory, gold, coral, pink, blue, teal, brown } from './art.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
@@ -17,22 +18,16 @@ function vault(w) {
           [1.51, 0.09],
           [0.89, 2.17],
           [0.71, 5.09],
-          [1.19, 6.31],
-          [0.77, 7.67],
-          [0, 8.55],
+          [1.013, 5.366],
+          [0, 5.396],
         ],
         x > 0 ? pink : peach,
         24
       )
-      m.ring([x, 6.27, z], 1.19, 0.077, cream)
       m.rod([x, 7.19, z], [x + 0.32, 10.2, z], 0.26, 0.02, coral)
-      m.oval([x, 6.24, z + 1.17], [0.21, 0.38, 0.1], ink)
     }
   }
-  const body = m.box([0, 6.06, 0], [8.49, 1.67, 5.86], 0xc77d69, [0, 0, -0.13])
-  m.wash(body, [574, 230, 84, 24], 0.65)
-  m.rod([-3.09, 2.41, 1.76], [3.1, 2.41, 1.76], 0.097, 0.097, ivory)
-  m.rod([-4.47, 5.14, 2.04], [4.51, 5.12, 2.04], 0.143, 0.13, cream)
+  roseVault(m)
   for (const s of [-1, 1]) {
     m.curl(
       [
@@ -71,8 +66,6 @@ function vault(w) {
     w.block(X(610) + s * 3, Z(322) + 1.84, 1.04)
     w.block(X(610) + s * 3, Z(322) - 1.84, 1.04)
   }
-  for (let j = 0; j < 3; j++)
-    m.rod([0, 6.81 + j * 2, 0], [0, 7.2 + j * 2, 0], 3.16 - 0.63 * j, 2.19 - 0.51 * j, pink, 26)
   m.oval([0, 15, 0], [1.59, 1.88, 1.59], 0x9c3f3a, [], 24)
   radial(19, (x, z, a, i) => {
     m.curl(
@@ -181,7 +174,7 @@ function citadel(w, u, v, type) {
     ],
     type === 0 ? pink : type === 1 ? 0xedbca4 : 0x88a39c
   )
-  m.oval([0, h + 2.7, 1.83], [0.88, 1.39, 0.28], 0x4b2724)
+  pavilion(m, type, h)
   m.ring([0, h + 5.33, 0], 1.02, 0.081, gold)
   radial(8, (x, z, a, i) => {
     m.curl(

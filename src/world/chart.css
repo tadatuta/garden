@@ -232,7 +232,7 @@ footer {
 }
 #close nav {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 18px clamp(9px, 1.12vw, 20px);
 }
 #close a {
@@ -262,6 +262,13 @@ footer {
 @media (max-width: 540px) {
   #close nav {
     grid-template-columns: repeat(2, 1fr);
+  }
+  #close nav a:last-child {
+    grid-column: 1/-1;
+  }
+  #close nav a:last-child img {
+    aspect-ratio: 2.54;
+    object-fit: cover;
   }
   #close h2 {
     font-size: 26px;

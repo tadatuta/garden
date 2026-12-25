@@ -1,3 +1,4 @@
+import { globe, crown } from './world/carving.js'
 import * as T from 'three'
 import { Forms, radial } from './forms.js'
 import { height, blade } from './land.js'
@@ -45,10 +46,9 @@ export function spring(world) {
       7
     )
   }
-  f.oval([0, 3.79, 0], [2.57, 2.6, 2.57], rose, [], 36)
-  f.oval([0, 3.91, 2.429], [0.916, 0.92, 0.093], black, [], 24)
-  f.ring([0, 3.91, 2.473], 0.905, 0.063, red, [0, 0, 0])
-  owl(f, 0, 3.65, 2.569, 0.64)
+  globe(f, true)
+  crown(f, true)
+  owl(f, 0, 3.65, 2.012, 0.64)
   f.lathe(
     zero,
     [

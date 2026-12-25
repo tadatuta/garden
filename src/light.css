@@ -43,3 +43,61 @@ footer span:last-child {
     white-space: nowrap;
   }
 }
+.models header,
+.models section {
+  width: min(94vw, max(53vw, (100dvh - 256px) * 1.53754), 1370px);
+}
+.models nav {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(9px, 1.12vw, 21px);
+}
+.models button[data-place] {
+  display: grid;
+  gap: 8px;
+  place-items: center;
+  font-size: clamp(17px, 1.6vw, 23px);
+}
+.models button img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  opacity: 0.71;
+  outline: 1px solid #ddba7a44;
+  outline-offset: -1px;
+}
+.models button:is([aria-pressed='true'], :focus-visible, :hover) img {
+  opacity: 1;
+  outline-color: var(--gold);
+}
+@media (max-width: 830px) {
+  .models header,
+  .models section {
+    width: 94vw;
+  }
+  .models nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px 12px;
+  }
+  .models h1 {
+    font-size: clamp(21px, 4.8vw, 33px);
+  }
+}
+@media (max-width: 440px) {
+  .models button[data-place] {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .models nav {
+    gap: 4px 6px;
+  }
+  .models .enter {
+    font-size: 11px;
+    padding: 8px 6px;
+  }
+  .models .enter svg {
+    display: none;
+  }
+}

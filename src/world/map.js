@@ -64,6 +64,9 @@ export function view(key, ...args) {
   views[key] = vantage(...args)
 }
 export const closeUps = {
+  crystal: { facade: vantage('Галерея дворца', 555, 413, 610, 322, 0.495) },
+  rivers: { facade: vantage('Синяя сфера', 970, 372, 907, 313, 0.517) },
+  source: { facade: vantage('У источника', 220, 620, 216, 546, 0.583) },
   animals: {
     unicorn: vantage('Белый единорог', 57, 397, 75, 379, 0.143),
     stag: vantage('Олень у воды', 130, 424, 115, 416, 0.017),

@@ -13,18 +13,36 @@ function move() {
 }
 slider.addEventListener('input', move)
 move()
+const models = document.body.classList.contains('models')
 const options = document.querySelectorAll('button[data-place]')
-for (const item of options)
-  item.addEventListener('click', () => {
-    for (const o of options) o.setAttribute('aria-pressed', o === item)
-    const key = item.dataset.place
-    for (const [selector, suffix, label] of [
-      ['.render', 'new', 'после'],
-      ['.paint img', 'old', 'до'],
-    ]) {
-      const img = box.querySelector(selector)
-      img.src = './details/' + key + '-' + suffix + '.webp'
-      img.alt = item.textContent + ' ' + label + ' изменений'
-    }
-    document.querySelector('.enter').href = './?start=' + key
+function choose(item) {
+  for (const o of options) o.setAttribute('aria-pressed', o === item)
+  const key = item.dataset.place
+  const [start, view] = key.split('-')
+  const folder = models ? 'models' : 'details'
+  for (const [selector, suffix, label] of [
+    ['.render', 'new', 'после'],
+    ['.paint img', 'old', 'до'],
+  ]) {
+    const img = box.querySelector(selector)
+    img.src = './' + folder + '/' + key + '-' + suffix + '.webp'
+    img.alt = item.textContent.trim() + ' ' + label + ' изменений'
+  }
+  const place = new URLSearchParams({ start })
+  if (view) place.set('view', view)
+  document.querySelector('.enter').href = './?' + place
+  if (models) document.querySelector('#result').textContent = 'После · v' + item.dataset.step
+}
+for (const option of options)
+  option.addEventListener('click', () => {
+    choose(option)
+    if (models) history.replaceState(null, '', '#' + option.dataset.place)
   })
+if (models) {
+  const fromHash = () =>
+    choose(
+      Array.from(options).find((item) => item.dataset.place === location.hash.slice(1)) ?? options[0]
+    )
+  fromHash()
+  window.addEventListener('hashchange', fromHash)
+}

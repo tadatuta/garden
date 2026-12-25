@@ -7,6 +7,7 @@ const now=Date.now()
 try{
  await page.goto(process.argv[2]||'http://localhost:3000/v2/')
  console.log('ready',Date.now()-now)
+ await page.addStyleTag({content:'canvas{transition:none!important}'})
  await page.waitForSelector('[data-loaded]',{timeout:30000})
  await page.screenshot({path:'research/shot.png',timeout:60000})
  console.log('frame',Date.now()-now)

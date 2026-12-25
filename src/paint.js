@@ -19,7 +19,9 @@ function paper(){
     const i=y*size+x
     data[i*4]=r(0,255)
     data[i*4+1]=128+112*noise.noise(x/4,y/28,3)
-    data[i*4+2]=128+120*noise.noise(x/64,y/64,0)
+    const u=x/size,v=y/size
+    const layer=(a,b)=>noise.noise(a/64,b/64,0)
+    data[i*4+2]=128+120*mix(mix(layer(x,y),layer(x-size,y),u),mix(layer(x,y-size),layer(x-size,y-size),u),v)
     data[i*4+3]=255
   }
   const tex=new T.DataTexture(data,size,size,T.RGBAFormat)
@@ -33,6 +35,7 @@ const common=`
   uniform sampler2D grain;
   uniform float t;
   uniform float night;
+  uniform vec3 sun;
   uniform vec3 mist;
   float clouds(vec2 p){
     return .58*texture2D(grain,p).b+.27*texture2D(grain,p*2.6).b+.15*texture2D(grain,p*7.7).b;
@@ -42,10 +45,11 @@ const common=`
     vec2 g=texture2D(grain,u).rg-.5;
     return c+g.r*.052+g.g*.028;
   }`
-export function paints(dark){
+export function paints(dark,cpu,eden){
   const uniforms={
+    sun:{value:new T.Vector3(...(eden?[-.36,.44,-1]:[.376,.33,-1])).normalize()},
     grain:{value:paper()},t:{value:0},night:{value:+dark},
-    mist:{value:color(dark?0xb36547:0xc4d6c3)},
+    mist:{value:color(dark?0x79412e:eden?0xd6e6dc:0xe3b986)},
     sunMatrix:{value:new T.Matrix4()},depthMap:{value:null},
   }
   const sky=new T.Mesh(new T.SphereGeometry(210,36,24),new T.ShaderMaterial({
@@ -60,9 +64,11 @@ export function paints(dark){
         float h=smoothstep(-.07,.67,q.y);
         vec2 p=q.xz/(max(.02,q.y)+.25)*vec2(.11,.24)+.739+t*.00068;
         float cloud=smoothstep(.47,.68,clouds(p));
-        float glow=max(dot(q,normalize(vec3(-.62,.38,-1.))),0.);
-        vec3 day=mix(vec3(.985,.909,.708),vec3(.239,.557,.708),pow(h,.56));
-        day=mix(day,vec3(1.,.96,.83),.55*cloud+pow(glow,14.)*.26);
+        float glow=max(dot(q,sun),0.);
+        vec3 day=mix(vec3(1.,.81,.55),vec3(.102,.316,.444),pow(h,.53));
+        day=mix(day,vec3(.99,.78,.56),.73*cloud);
+        day+=vec3(1.,.715,.38)*(.65*pow(glow,4.)+.39*pow(glow,65.)+.55*pow(glow,430.));
+        day+=smoothstep(.9991,.9993,glow)*vec3(1.);
         vec3 smoke=mix(vec3(.88,.395,.15),vec3(.053,.081,.097),pow(h,.26));
         smoke+=cloud*vec3(.095,.075,.037);
         gl_FragColor=vec4(finish(mix(day,smoke,night)),1.);
@@ -93,9 +99,10 @@ export function paints(dark){
         vec3 coord=.5+.5*vShade.xyz;
         if(max(abs(coord.x-.5),abs(coord.y-.5))>.498)return 0.;
         float shade=0.;
+        float bias=.00072+.00245*(1.-abs(dot(n,sun)));
         for(int i=0;i<2;i++)for(int j=0;j<2;j++){
           float dep=texture2D(depthMap,coord.xy+(vec2(i,j)-.5)*.00072).x;
-          shade+=.25*smoothstep(.00045,.0015,coord.z-dep);
+          shade+=.25*smoothstep(bias,bias+.0015,coord.z-dep);
         }
         return shade;
       }
@@ -105,28 +112,34 @@ export function paints(dark){
         vec3 eye=view/d;
         vec3 n=normalize(vN);
         if(!gl_FrontFacing)n=-n;
-        vec3 sun=normalize(vec3(-.65,.92,.43));
+        
         float lit=dot(n,sun);
         float direct=max(.0,lit);
         float sh=shadow(n);
-        vec3 light=vec3(.73,.758,.78)+.08*n.y+vec3(.32,.30,.216)*direct;
-        light*=mix(vec3(1.),vec3(.69,.72,.81),sh);
+        vec3 light=vec3(.52,.596,.716)+.16*n.y+vec3(.92,.69,.36)*pow(direct,.72);
+        light*=mix(vec3(1.),vec3(.529,.61,.72),sh);
         vec2 p=vec2(vP.x+vP.z*.53,vP.y+vP.z*.37);
         float patina=texture2D(grain,p*.103).g-.5;
         float stain=texture2D(grain,p*.46).b-.5;
         float stroke=texture2D(grain,p*.31).r-.5;
         vec3 c=vColor*light*(1.+patina*.21+stain*.125+stroke*.12);
         float edge=smoothstep(.04,.31,abs(dot(eye,n)));
-        c*=.73+.27*edge;
+        c*=.67+.33*edge;
+        float facing=clamp(dot(-eye,sun),0.,1.);
+        float rim=pow(1.-abs(dot(eye,n)),3.);
+        c+=vec3(1.,.675,.318)*rim*(.14+.85*facing)*(1.-sh);
+        c+=vec3(1.,.583,.19)*pow(facing,9.)*(1.-exp(-.014*d))*(1.-night);
         c+=vec3(.115,.086,.05)*pow(max(.0,dot(normalize(eye+sun),n)),28.)*(1.-sh);
-        c=mix(c,c*vec3(.68,.59,.61)+vec3(.22,.074,.019)*max(.0,-n.y),night);
-        float haze=1.-exp(-pow(max(0.,d-5.)*.014,1.53));
-        c=mix(c,mist,haze*.89);
+        c=mix(c,c*vec3(.79,.69,.89)+vec3(.45,.124,.037)*max(.0,-n.y),night);
+        float haze=1.-exp(-pow(max(0.,d-5.)*.012,1.81));
+        c=mix(c,mist,haze*.85);
+        c+=vec3(.84,.42,.14)*pow(facing,98.)*min(1.,d/32.)*(1.-night);
+        c+=night*vec3(.58,.134,.025)*max(0.,1.-length(vP.xz-vec2(0.,-9.))/14.)*(.89+.11*cos(6.*t));
         gl_FragColor=vec4(finish(c),1.);
       }`
   })
   const water=new Reflector(new T.PlaneGeometry(66,57),{
-    textureWidth:512,textureHeight:320,multisample:0,clipBias:.002,
+    textureWidth:cpu?256:640,textureHeight:cpu?160:384,multisample:0,clipBias:.002,
     shader:{
       uniforms:{...Reflector.ReflectorShader.uniforms,t:{value:0},night:{value:+dark},grain:{value:null}},
       vertexShader:`
@@ -141,9 +154,9 @@ export function paints(dark){
           h+=.6*texture2D(grain,p*1.72-vec2(.019,.011)*t).b-.3;
           vec2 uv=vUv.xy/vUv.w+vec2(.009,.047)*h;
           vec3 reflection=texture2D(tDiffuse,uv).rgb;
-          vec3 c=mix(vec3(.303,.606,.66),vec3(.096,.124,.16),night);
-          c=mix(c,reflection,.5)+h*.16;
-          c+=smoothstep(.32,.431,h)*vec3(.56,.51,.38);
+          vec3 c=mix(vec3(.129,.394,.425),vec3(.096,.124,.16),night);
+          c=mix(c,reflection,.69)+h*.16;
+          c+=smoothstep(.32,.431,h)*vec3(.92,.69,.39);
           gl_FragColor=vec4(finish(c),1.);
         }`
     }
@@ -152,11 +165,11 @@ export function paints(dark){
   water.position.z=-7
   water.material.uniforms.grain=uniforms.grain
   water.material.uniforms.t=uniforms.t
-  const size=2048
+  const size=cpu?1024:2048
   const map=new T.WebGLRenderTarget(size,size,{depthTexture:new T.DepthTexture(size,size)})
   function bake(scene,renderer){
     const light=new T.OrthographicCamera(-47,47,47,-47,.1,180)
-    light.position.set(-52,73.6,34.4);light.lookAt(0,0,0);light.updateMatrixWorld()
+    light.position.copy(uniforms.sun.value).multiplyScalar(90);light.lookAt(0,0,0);light.updateMatrixWorld()
     uniforms.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
     scene.overrideMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
     renderer.setRenderTarget(map);renderer.render(scene,light);renderer.setRenderTarget(null)

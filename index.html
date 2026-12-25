@@ -4,13 +4,21 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Сад земных наслаждений • Иероним Босх</title>
 <link rel="icon" href="./icon.svg">
+<style>
+html,body,main,canvas,#mist,main::after{position:fixed;margin:0;inset:0;width:100%;height:100%;touch-action:none;overscroll-behavior:none;user-select:none}
+html{background:#15160f;color:#fff4cd;font:20px/1.5 Georgia,serif}
+body{background:#2e321f url(./garden.webp) 70% center / cover no-repeat}
+canvas{opacity:0;transition:opacity 1.4s ease-out}
+canvas[data-loaded]{opacity:1}
+main::after{content:'';pointer-events:none;background:radial-gradient(ellipse at 50% 43%,transparent 43%,#090b1929 78%,#10081270)}
+#mist{opacity:0;pointer-events:none}
+#failure{position:relative;text-align:center;max-width:480px;padding:2em;background:#182619eb;margin:25vh auto}
+</style>
 </head>
 <body>
-<canvas id="view"></canvas><span id="help">W A S D · Движение　 Мышь · Осмотр　 M · Триптих</span><section id="atlas" hidden>
-  <header><img src="./icon.svg" alt=""><h2>Сад земных наслаждений</h2><a class="label" href="https://commons.wikimedia.org/wiki/File:The_Garden_of_earthly_delights.jpg" target="_blank" rel="noopener">Оригинал ↗</a></header>
-  <div id="tiles"></div>
-  <footer><nav><button data-panel="0">Рай</button><button data-panel="1">Сад</button><button data-panel="2">Ад</button></nav>
-  <div class="zoombar"><button data-zoom="-1" aria-label="Отдалить">−</button><button id="fit" aria-label="Показать целиком">100%</button><button data-zoom="1" aria-label="Приблизить">+</button></div></footer>
-</section>
+<main>
+<canvas aria-label="Сад земных наслаждений. Движение WASD, взгляд мышью или стрелками. На сенсорном экране проведите слева для движения, справа для обзора. M переключает звук, F разворачивает игру."></canvas>
+<div id="mist"></div><div id="failure" hidden></div>
+</main>
 <script type="module" src="./src/main.js"></script>
 </body></html>

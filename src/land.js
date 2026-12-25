@@ -6,7 +6,7 @@ function shore(x,z){
   return Math.hypot(x*.775,z+8)+.6*fb(x*.16,z*.16)-14
 }
 function trail(x,z){
-  return Math.min(Math.abs(x+Math.sin(z*.48)*.75)*(z<8?1000:1),Math.abs(shore(x,z)-3))
+  return Math.min(Math.abs(z-9-1.1*Math.sin(x*.36)),Math.abs(x+Math.sin(z*.48)*.75)*(z<8?1000:1),Math.abs(shore(x,z)-3))
 }
 export function height(x,z){
   const d=shore(x,z),h=clamp((d+2)/6)
@@ -15,7 +15,8 @@ export function height(x,z){
 }
 function ground(world){
   const {paint,scene,dark}=world
-  const g=new T.PlaneGeometry(136,136,158,158).rotateX(-Math.PI/2)
+  const n=world.cpu?94:158
+  const g=new T.PlaneGeometry(136,136,n,n).rotateX(-Math.PI/2)
   const p=g.attributes.position,colors=new Float32Array(p.count*3)
   const grass=color(dark?0x473d35:0x76832d),warm=color(dark?0x9b6244:0xc1bf54)
   const path=color(dark?0xbd8862:0xdbc17b)
@@ -52,7 +53,7 @@ function meadow(world){
   const {r,scene,paint}=world
   // Short grass in patches, bent in the vertex shader.
   const verts=[],cols=[],winds=[],indices=[]
-  for(let i=0;i<18000;i++){
+  for(let i=0;i<(world.cpu?6200:25000);i++){
     const x=r(-36,36),z=r(-34,36),y=height(x,z)
     if(y<.05||trail(x,z)<r(.67,1.25))continue
     const shade=color(r()<.42?0xd4c85c:0x93a636).multiplyScalar(r(.73,1.04))
@@ -70,9 +71,9 @@ function meadow(world){
   grass.setAttribute('wind',new T.Float32BufferAttribute(winds,1))
   grass.setIndex(indices);grass.computeVertexNormals()
   scene.add(new T.Mesh(grass,paint))
-  for(let j=0;j<3;j++){
+  for(let j=0;j<(world.cpu?2:5);j++){
     const f=new Forms()
-    for(let i=0;i<80;i++){
+    for(let i=0;i<(world.cpu?40:92);i++){
       const x=r(-26,26),z=r(-28,31),y=height(x,z)-.04
       if(y<-.15||trail(x,z)<1)continue
       const h=r(.18,.73)*(y<.18?1.9:1)
@@ -88,7 +89,7 @@ function meadow(world){
   }
 }
 
-function treeTemplate(r,paint,dark,far=false){
+function treeTemplate(r,paint,dark,far=false,cpu=false){
   const f=new Forms(),oak=0x5e422a
   f.curl([[0,-.5,0],[.1,1.8,0],[-.24,3.4,.1],[.04,5.8,.31]],[.39,.215,.17,.035],oak,12)
   radial(far?5:8,(x,z,a,i)=>{
@@ -99,7 +100,7 @@ function treeTemplate(r,paint,dark,far=false){
     const p=[x*d,y+1.7,z*d],c=color(i%2?0x5b7126:0x788431)
     f.oval(p,[1.44,1.77,1.36],(px,py,pz)=>c.clone().multiplyScalar(r(.79,1.11)+.185*(py-p[1])),[0,a,.18],12,.04)
     if(far) return
-    for(let j=0;j<24;j++){
+    for(let j=0;j<(cpu?7:49);j++){
       const u=r(0,TAU),v=r(-1.32,1.42),s=r(.065,.235)
       const center=[p[0]+Math.sin(u)*Math.cos(v)*1.41,p[1]+Math.sin(v)*1.75,p[2]+Math.cos(u)*Math.cos(v)*1.41]
       f.oval(center,[s*.8,s*.57,s],v<-.44?0x657128:(j%4?0x899434:0xb1aa45),[r(-.6,.8),u,0],5,.054)
@@ -118,15 +119,15 @@ export function landscape(world){
     if(i%3===0)f.curl([[dx*dist,0,dz*dist],[dx*dist+1,h*.86,dz*dist],[dx*dist+4,h*1.46,dz*dist+1]], [s*.6,4,.02],dark?0x2d272a:0x2c5a75,9,9)
   })
   scene.add(f.mesh(paint))
-  const tree=treeTemplate(r,paint,dark),distant=treeTemplate(r,paint,dark,true)
+  const tree=treeTemplate(r,paint,dark,false,world.cpu),distant=treeTemplate(r,paint,dark,true)
   function plant(x,z,s){
     const mesh=(Math.hypot(x,z)>27?distant:tree).clone()
     mesh.rotation.y=r(0,TAU);mesh.position.set(x,height(x,z),z)
     mesh.scale.setScalar(s);scene.add(mesh);block(x,z,.31*s)
   }
-  for(let i=0;i<60;i++){
-    const a=i*TAU/60,d=r(29,44)
-    plant(Math.cos(a)*d,Math.sin(a)*d,r(.54,1.27))
+  for(let i=0;i<(world.cpu?37:60);i++){
+    const a=i*TAU/(world.cpu?37:60),d=r(29,44)
+    if(Math.abs(Math.sin(a)*d-9)>2.4)plant(Math.cos(a)*d,Math.sin(a)*d,r(.54,1.27))
   }
-  for(const [x,z,s] of [[-8,16,1.38],[10,15,1.18],[9,16,1.1],[12,14,.92],[-13,9,.8],[-15,9,.9],[6,25,.74],[-6,23,1.15],[15,21,.74],[26,7,1.1],[-25,-2,1.34],[-25,-4,.84]])plant(x,z,s)
+  for(const [x,z,s] of [[-8,16,1.38],[10,15,1.18],[9,16,1.1],[12,14,.92],[-13,13,.8],[-15,14,.9],[6,25,.74],[-6,23,1.15],[15,21,.74],[26,7,1.1],[-25,-2,1.34],[-25,-4,.84]])plant(x,z,s)
 }

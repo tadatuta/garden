@@ -2,6 +2,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {color,TAU} from './paint.js'
 
+let lite=false
+export function detail(cpu){lite=cpu}
+const sides=n=>lite?Math.max(4,Math.round(n*.52)):n
 const v=(p)=>new T.Vector3(...p)
 const UP=new T.Vector3(0,1,0)
 export class Forms{
@@ -22,23 +25,25 @@ export class Forms{
     return geo
   }
   oval(o,s,c,rot=[0,0,0],n=16,w=0){
+    n=sides(n)
     return this.ink(new T.SphereGeometry(1,n,Math.max(4,n*.69|0))
       .scale(...s).rotateX(rot[0]||0).rotateZ(rot[2]||0).rotateY(rot[1]||0).translate(...o),c,w)
   }
   lathe(o,profile,c,n=32){
-    return this.ink(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n).translate(...o),c)
+    return this.ink(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),sides(n)).translate(...o),c)
   }
   ring(o,r,s,c,rot=[Math.PI/2,0,0],n=40){
-    return this.ink(new T.TorusGeometry(r,s,6,n).rotateX(rot[0]).rotateY(rot[1])
+    return this.ink(new T.TorusGeometry(r,s,lite?4:6,sides(n)).rotateX(rot[0]).rotateY(rot[1])
       .rotateZ(rot[2]).translate(...o),c)
   }
   rod(a,b,r1,r2,c,n=9){
     const dir=v(b).sub(v(a)),q=new T.Quaternion().setFromUnitVectors(UP,dir.clone().normalize())
-    return this.ink(new T.CylinderGeometry(r2,r1,dir.length(),n).applyQuaternion(q)
+    return this.ink(new T.CylinderGeometry(r2,r1,dir.length(),sides(n)).applyQuaternion(q)
       .translate(...v(a).lerp(v(b),.5)),c)
   }
   // Tapered tubes use a parallel-transport frame along the spine.
   curl(points,radii,c,segments=18,n=7,w=0){
+    segments=sides(segments);n=sides(n)
     const path=new T.CatmullRomCurve3(points.map(v))
     const geo=new T.TubeGeometry(path,segments,1,n)
     const p=geo.attributes.position

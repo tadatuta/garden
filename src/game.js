@@ -234,7 +234,7 @@ export async function game(canvas, zone, input, study = false) {
     if (fog === 1 && !fade) pending = dir
     input.sound.mix(camera, zone)
     world.uniforms.t.value = elapsed
-    for (const fn of world.animate) fn(elapsed)
+    for (const fn of world.animate) fn(elapsed, camera.position)
     world.detailAt?.(camera.position, elapsed)
     world.perform?.(elapsed, camera.position)
     if (world.draw) world.draw(renderer, camera)

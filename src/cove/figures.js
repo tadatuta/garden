@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Studio, point } from './studio.js'
 import { clamp } from '../paint.js'
+import { drift, pulse, random } from '../world/rig.js'
 
 const ochre = 0xbc8e64,
   cream = 0xe1cba2,
@@ -8,8 +9,82 @@ const ochre = 0xbc8e64,
   grey = 0x95978a
 import { portrait } from './portraits.js'
 export { portrait }
+// These sitters were sculpted directly in the perspective of the plate.
+// Keep their footholds and the painted contact between two hands intact.
+const partners = [
+  [475, 557],
+  [727, 802],
+  [1380, 1459],
+  [1181, 1303],
+  [322, 396],
+  [589, 635],
+]
+function articulate(w, s, parts, anchor, phase) {
+  const still = new Set(parts.flatMap((p) => p.shapes))
+  s.shapes = s.shapes.filter((g) => !still.has(g))
+  const trunk = s.finish(anchor)
+  const head = parts.find((p) => p.head)
+  const id = head?.x ?? anchor[0]
+  const pair = partners.find((p) => p.includes(id))
+  const leader = pair?.[0] ?? id
+  const delay = id === leader ? 0 : 0.64
+  const turn = pair ? Math.sign((pair[0] + pair[1]) / 2 - id) : 0
+  const period = 8.21 + random(leader, 11) * 4.29
+  for (const part of parts) {
+    s.shapes = part.shapes
+    const child = s.finish(part.pivot)
+    child.name += part.head ? ' · голова' : ' · кисть'
+    child.position.sub(trunk.position)
+    trunk.add(child)
+    part.object = child
+    delete part.shapes
+  }
+  const target = new T.Vector3()
+  let noticed = -50
+  w.animate.push((t, eye) => {
+    const k = (t + random(leader, 27) * period - delay + period) % period
+    const engaged = pulse(k, 0.13, 0.88, 2.76, 3.57)
+    const nod = pulse(k, 0.87, 1.27, 1.42, 1.97)
+    trunk.scale.y = 1 + 0.006 * Math.sin((1.31 + 0.38 * random(id, 1)) * t + phase)
+    trunk.rotation.y = 0.033 * drift(t, id, 8, 4.17) + 0.034 * turn * engaged
+    trunk.rotation.z = 0.012 * drift(t, id, 4, 5.38)
+    for (const part of parts) {
+      const o = part.object
+      if (!part.head) {
+        const motion = drift(t, part.x, 9, 3.15)
+        o.rotation.set(
+          0.11 * motion - 0.12 * nod,
+          0.159 * drift(t, part.x, 7, 2.92),
+          0.126 * motion + 0.14 * engaged
+        )
+        continue
+      }
+      let yaw = 0.245 * drift(t, id, 26, 3.16, 0.23) + turn * 0.174 * engaged
+      let pitch = 0.121 * drift(t, id, 23, 2.62) + 0.151 * nod
+      if (eye && (t - noticed < 2.6 || (t - noticed > 16 && t > (w.nextCoveLook ?? 0.86)))) {
+        trunk.worldToLocal(target.copy(eye)).sub(o.position)
+        const angle = Math.atan2(target.x, target.z) - part.yaw
+        if (
+          t - noticed > 16 &&
+          Math.abs(angle) < 0.94 &&
+          target.length() < 2.84 &&
+          target.length() > 0.29
+        ) {
+          noticed = t
+          w.nextCoveLook = t + 5.43 + random(id, 2) * 2.74
+        }
+        const look = pulse(t - noticed, 0.082, 0.53, 1.573, 2.56)
+        yaw += (clamp(angle, -0.53, 0.53) - yaw) * look
+        pitch +=
+          (clamp(-Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.31, 0.34) - pitch) * look
+      }
+      o.rotation.set(pitch, yaw, 0.088 * drift(t, id, 55, 3.21) + turn * 0.059 * engaged, 'YXZ')
+    }
+  })
+}
 export function pose(w, name, d, skin = ochre) {
   const s = new Studio(w, name)
+  const parts = []
   const tint = (u, v, z) => [skin, 0.77 * clamp(0.83 + (d - z) * 4.6)]
   function path(points, tone = tint, n = 9) {
     const nodes = points.map(([x, y, , dz = 0]) => [x, y, d + dz])
@@ -29,7 +104,15 @@ export function pose(w, name, d, skin = ochre) {
     )
   }
   function face(x, y, w, h, hair, angle = 0, off = 0) {
-    portrait(s, x, y, d + off, w, h, hair, angle, skin)
+    const first = s.shapes.length
+    const yaw = portrait(s, x, y, d + off, w, h, hair, angle, skin)
+    parts.push({
+      head: true,
+      x,
+      yaw,
+      pivot: [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off],
+      shapes: s.shapes.slice(first),
+    })
     const drop = h * 0.9
     s.hose(
       [
@@ -43,6 +126,7 @@ export function pose(w, name, d, skin = ochre) {
     )
   }
   function hand(x, y, tx, ty, off = -0.158, scale = 1, open = 0) {
+    const first = s.shapes.length
     const a = Math.atan2(ty - y, tx - x),
       bx = x + (tx - x) * 0.5,
       by = y + (ty - y) * 0.5
@@ -62,6 +146,7 @@ export function pose(w, name, d, skin = ochre) {
         4
       )
     }
+    parts.push({ x, pivot: [x, y, d + off], shapes: s.shapes.slice(first) })
   }
   function finish(anchor, phase = 0) {
     for (const g of s.shapes) {
@@ -77,10 +162,7 @@ export function pose(w, name, d, skin = ochre) {
         brush.setXYZW(i, (x + 0.58 * z) * 2.9, (y - 0.67 * z) * 2.9, 5, 1)
       }
     }
-    s.finish([anchor[0], anchor[1], d], (m, t) => {
-      m.scale.y = 1 + 0.0058 * Math.sin(1.38 * t + phase)
-      m.rotation.y = 0.009 * Math.sin(1.03 * t + phase)
-    })
+    articulate(w, s, parts, [anchor[0], anchor[1], d], phase)
   }
   return { s, path, face, hand, torso, finish }
 }

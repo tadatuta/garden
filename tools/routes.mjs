@@ -17,16 +17,29 @@ for (const [u, v, d] of [
 function checkCove(world) {
   let near = Infinity,
     far = -Infinity
+  const sitters = []
+  world.rookery.updateWorldMatrix(true, true)
   world.rookery.traverse((o) => {
+    if (o.name.endsWith(' · голова') && o.parent.isMesh) sitters.push(o)
     if (!o.geometry) return
     o.geometry.computeBoundingBox()
-    const box = o.geometry.boundingBox
-    near = Math.min(near, box.min.z + o.position.z)
-    far = Math.max(far, box.max.z + o.position.z)
+    const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
+    near = Math.min(near, box.min.z)
+    far = Math.max(far, box.max.z)
     for (const attribute of Object.values(o.geometry.attributes))
       assert.ok(attribute.array.every(Number.isFinite), o.name)
   })
   assert.ok(far - near > 10)
+  assert.ok(sitters.length >= 16)
+  const witness = sitters.find((o) => o.name.startsWith('Слушатель на крыле'))
+  const eye = witness.getWorldPosition(new T.Vector3()).add(new T.Vector3(-0.43, 0.02, 0.92))
+  for (const time of [0, 1, 1.5, 2.3, 4.4, 8.1]) {
+    for (const fn of world.animate) fn(time, eye)
+    world.rookery.updateMatrixWorld()
+    for (const head of sitters) assert.ok(head.matrixWorld.elements.every(Number.isFinite))
+  }
+  assert.ok(world.nextCoveLook > 1)
+  console.log(sitters.length, 'articulated portraits in the cove')
   for (const [name, start] of Object.entries(glimpses)) {
     const camera = new T.PerspectiveCamera()
     const p = walker(world, camera, start)

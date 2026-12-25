@@ -101,7 +101,7 @@ export function portrait(s, x, y, d, w, h, hair = 0x5e4127, angle = 0, skin = 0x
   }
   shell(false)
   shell(true)
-  if (d > 12) return
+  if (d > 12) return yaw
   for (const sign of [-1, 1]) {
     const p = place(sign * 0.889, 0.127, 0.052)
     s.egg(...p, 0.135 * w, 0.21 * h, 0.133 * w, [skin, 0.48], angle, 11)
@@ -131,4 +131,5 @@ export function portrait(s, x, y, d, w, h, hair = 0x5e4127, angle = 0, skin = 0x
     for (let j = 0; j < brush.count; j++)
       brush.setXYZW(j, i * 0.13 + (j % 6) * 0.016, Math.floor(j / 6) * 0.048, 4, 1)
   }
+  return yaw
 }

@@ -1,4 +1,5 @@
 import { coveInk, coveVertex } from '../cove/ink.js'
+import { individualVertex } from './individuality.js'
 import { localSun } from './contact.js'
 import { skin, vertexRig } from './rig.js'
 import * as T from 'three'
@@ -116,6 +117,7 @@ export function light(w, panels) {
       uniforms: { ...u, panel: { value: panels?.[index] } },
       vertexShader:
         vertexRig +
+        individualVertex +
         coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
@@ -153,13 +155,17 @@ export function light(w, panels) {
          transform[0]*=shrink;transform[1]*=shrink;transform[2]*=shrink;
          #endif
        #endif
+       vec3 form=position;
+       tint=color;
        #ifdef ARTICULATED
          transform*=deformation();
+         form=individualShape(position);
+         tint=individualDye(color);
        #endif
-       vec4 p=transform*vec4(position,1.);
+       vec4 p=transform*vec4(form,1.);
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
-       wp=p.xyz;norm=mat3(transform)*normal;tint=color;uvInk=art;
+       wp=p.xyz;norm=mat3(transform)*normal;uvInk=art;
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
       }`,
       fragmentShader:

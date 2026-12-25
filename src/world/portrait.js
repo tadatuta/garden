@@ -76,6 +76,8 @@ function features(m, k, c, wig, hero, slot) {
       .lerp(color(0x914132), 0.206 * front * bump(u / 0.177, (y + 0.498) / 0.087))
       .lerp(color(0x834735), 0.182 * front * bump((u - 0.154) / 0.094, (y + 0.291) / 0.087))
       .lerp(color(0xb15942), 0.28 * front * bump((u - 0.286) / 0.215, (y + 0.054) / 0.061))
+      .lerp(color(0x783120), 0.285 * front * bump((u - 0.071) / 0.056, (y + 0.313) / 0.026))
+      .lerp(color(0x744133), 0.162 * front * bump((u - 0.265) / 0.249, (y + 0.092 - 0.17 * u) / 0.038))
       .lerp(color(0x5e3829), 0.146 * front * bump((u - 0.532) / 0.14, (y - 0.18) / 0.347))
       .multiplyScalar(
         1 -
@@ -114,12 +116,12 @@ function features(m, k, c, wig, hero, slot) {
       z +=
         front *
         (0.048 * bump(a, (y - 0.182) / 0.075) -
-          0.065 * bump(a, (y - 0.041) / 0.084) +
+          0.078 * bump(a, (y - 0.041) / 0.084) +
           0.054 * bump((u - 0.378) / 0.183, (y + 0.146) / 0.15) +
           0.061 * bump(x / 0.26, (y + 0.465) / 0.152) +
           0.063 * bump(x / 0.247, (y + 0.792) / 0.127) +
           (0.129 + bridge) * bump(x / 0.081, (y + 0.158) / 0.227) +
-          0.105 * bump(x / 0.091, (y + 0.259) / 0.084) +
+          0.088 * bump(x / 0.091, (y + 0.259) / 0.084) +
           0.079 * bump((u - 0.081) / 0.057, (y + 0.28) / 0.056))
       z +=
         front *
@@ -191,7 +193,7 @@ function features(m, k, c, wig, hero, slot) {
       26,
       (i, a) => {
         const r = i / 5
-        return [Math.sin(a) * 0.049 * r, Math.cos(a) * 0.052 * r, 0.017 * (1 - r * r)]
+        return [Math.sin(a) * 0.056 * r, Math.cos(a) * 0.056 * r, 0.017 * (1 - r * r)]
       },
       (x, v, z, i) => {
         const r = Math.floor(i / 26) / 5,

@@ -1,4 +1,5 @@
 import { attach, chain, bind, assign } from './rig.js'
+import { individuality } from './individuality.js'
 import { act } from './acting.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown } from './art.js'
@@ -185,7 +186,7 @@ function sculpt(m, pose, k) {
       h * Math.sin(theta) + b * Math.cos(theta),
     ]
   }
-  m.body = { pose, hips, pelvis, arms: [], legs: [] }
+  m.body = { pose, hips, pelvis, theta, yaw, dip, arms: [], legs: [] }
   const limbs = []
   const slim = k === 0 || k === 2
   const course = [
@@ -458,6 +459,7 @@ export function person(
     cache.set(key, o)
   }
   const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k })
+  individuality(actor)
   o.actor = actor
   o.position.set(X(u), y, Z(v))
   const build = pose === 'ride' ? 0 : Math.sin(u * 7.15 + v * 1.337)

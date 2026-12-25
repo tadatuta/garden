@@ -28,21 +28,6 @@ export const coveInk = `
         if(materialUV.z>4.5){
           vec3 pat=texture2D(strokes,materialUV.xy).rgb-.5;
           c+=(.18+c)*(.54*pat.b+.17*pat.g+.069*pat.r)*(1.-.62*coverage);
-          // Facial marks follow the cranial surface on the occluded side.
-          // Keep the portrait in the original paint where the scan is readable.
-          if(materialUV.z>5.5){
-            vec2 angle=(materialUV.xy-.5)*vec2(6.2831853,3.13531);
-            float x=abs(sin(angle.x)*cos(angle.y)), y=sin(angle.y);
-            float brow=length(vec2((x-.369)*4.05,(y+.185-.53*(x-.36)*(x-.36))*23.));
-            float lid=length(vec2((x-.37)*5.56,(y+.038-.86*(x-.37)*(x-.37))*23.));
-            float nose=length(vec2((x-.103)*15.,(y-.237)*36.));
-            float lip=length(vec2(x*4.1,(y-.443+.46*x*x+.021*cos(x*23.))*32.));
-            float under=length(vec2((x-.362)*5.,(y-.069)*12.));
-            float ink=.56*exp(-lid*lid)+.33*exp(-brow*brow)+.37*exp(-nose*nose)+.15*exp(-under*under);
-            float bare=(1.-smoothstep(.05,.84,coverage))*smoothstep(.09,.39,cos(angle.x));
-            c*=1.-bare*ink;
-            c*=1.-vec3(.19,.48,.42)*exp(-lip*lip)*bare;
-          }
         }else if(materialUV.z>3.5){
           vec2 st=materialUV.xy;
           float part=st.x+.012*sin(11.*st.y+23.*st.x);

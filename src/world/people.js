@@ -10,7 +10,7 @@ import { clamp } from '../paint.js'
 
 // The hand follows the plane of the wrist, including the arc of the
 // knuckles. The digits taper separately and curl towards the palm.
-function hand(m, elbow, wrist, sign, skin, bent) {
+export function hand(m, elbow, wrist, sign, skin, bent, spread = 1) {
   const p = new T.Vector3(...wrist),
     dir = p
       .clone()
@@ -44,8 +44,8 @@ function hand(m, elbow, wrist, sign, skin, bent) {
       [
         v(0.079, a, 0),
         v(0.104, a * 1.03, 0.006),
-        v(0.129, a * 1.14, bend * 0.36),
-        v(0.092 + h, a * 1.26, bend),
+        v(0.129, a * (1.03 + 0.11 * spread), bend * 0.36),
+        v(0.092 + h, a * (1.03 + 0.23 * spread), bend),
       ],
       [0.011, 0.009, 0.0091, 0.0075, 0.0078, 0.0036],
       skin,
@@ -54,10 +54,10 @@ function hand(m, elbow, wrist, sign, skin, bent) {
     )
     // A translucent ochre nail plane and a ridge across the second phalanx.
     const nail = [0.066 + h, 0.079 + h, 0.087 + h].map((at, i) =>
-      v(at, a * (1.19 + i * 0.026), bend * (0.703 + 0.119 * i) - 0.0068)
+      v(at, a * (1.03 + (0.16 + i * 0.026) * spread), bend * (0.703 + 0.119 * i) - 0.0068)
     )
     m.curl(nail, [0.0013, 0.0042, 0.001], tone(skin, 1.072), 6, 5)
-    m.oval(v(0.125, a * 1.117, bend * 0.35), [0.0097, 0.01, 0.009], skin, [], 8)
+    m.oval(v(0.125, a * (1.03 + 0.087 * spread), bend * 0.35), [0.0097, 0.01, 0.009], skin, [], 8)
   }
   m.curl(
     [v(0.029, -0.021, 0.002), v(0.055, -0.04, 0.007), v(0.084, -0.051, 0.021), v(0.107, -0.054, 0.037)],

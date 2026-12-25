@@ -153,6 +153,12 @@ export class Studio {
       m.position.copy(point(...anchor))
       m.geometry.translate(...m.position.clone().negate())
     }
+    // Background sitters on floating fruit follow its translation and roll.
+    for (const head of this.portraits ?? []) {
+      head.position.sub(m.position)
+      m.add(head)
+    }
+    this.portraits = []
     this.world.rookery.add(m)
     if (animate) this.world.animate.push((t) => animate(m, t))
     this.shapes = []

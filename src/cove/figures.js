@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Studio, point } from './studio.js'
 import { clamp } from '../paint.js'
+import { palm, limb, modelTorso } from './anatomy.js'
 import { drift, pulse, random } from '../world/rig.js'
 
 const ochre = 0xbc8e64,
@@ -20,8 +21,6 @@ const partners = [
   [589, 635],
 ]
 function articulate(w, s, parts, anchor, phase) {
-  const still = new Set(parts.flatMap((p) => p.shapes))
-  s.shapes = s.shapes.filter((g) => !still.has(g))
   const trunk = s.finish(anchor)
   const head = parts.find((p) => p.head)
   const id = head?.x ?? anchor[0]
@@ -31,13 +30,8 @@ function articulate(w, s, parts, anchor, phase) {
   const turn = pair ? Math.sign((pair[0] + pair[1]) / 2 - id) : 0
   const period = 8.21 + random(leader, 11) * 4.29
   for (const part of parts) {
-    s.shapes = part.shapes
-    const child = s.finish(part.pivot)
-    child.name += part.head ? ' · голова' : ' · кисть'
-    child.position.sub(trunk.position)
-    trunk.add(child)
-    part.object = child
-    delete part.shapes
+    part.object.position.sub(trunk.position)
+    trunk.add(part.object)
   }
   const target = new T.Vector3()
   let noticed = -50
@@ -61,6 +55,9 @@ function articulate(w, s, parts, anchor, phase) {
       }
       let yaw = 0.245 * drift(t, id, 26, 3.16, 0.23) + turn * 0.174 * engaged
       let pitch = 0.121 * drift(t, id, 23, 2.62) + 0.151 * nod
+      const actor = part.actor
+      actor.reaction = actor.lookX = actor.lookY = 0
+      actor.engaged = engaged
       if (eye && (t - noticed < 2.6 || (t - noticed > 16 && t > (w.nextCoveLook ?? 0.86)))) {
         trunk.worldToLocal(target.copy(eye)).sub(o.position)
         const angle = Math.atan2(target.x, target.z) - part.yaw
@@ -74,6 +71,9 @@ function articulate(w, s, parts, anchor, phase) {
           w.nextCoveLook = t + 5.43 + random(id, 2) * 2.74
         }
         const look = pulse(t - noticed, 0.082, 0.53, 1.573, 2.56)
+        actor.reaction = look
+        actor.lookX = look * clamp((angle - yaw) * 2.2, -0.93, 0.93)
+        actor.lookY = look * clamp(Math.atan2(target.y, Math.hypot(target.x, target.z)) * 2, -0.94, 0.94)
         yaw += (clamp(angle, -0.53, 0.53) - yaw) * look
         pitch +=
           (clamp(-Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.31, 0.34) - pitch) * look
@@ -87,32 +87,21 @@ export function pose(w, name, d, skin = ochre) {
   const parts = []
   const tint = (u, v, z) => [skin, 0.77 * clamp(0.83 + (d - z) * 4.6)]
   function path(points, tone = tint, n = 9) {
-    const nodes = points.map(([x, y, , dz = 0]) => [x, y, d + dz])
-    s.hose(
-      nodes,
-      points.map((p) => p[2]),
-      tone,
-      n
-    )
+    limb(s, points, d, tone, n)
   }
   function torso(rows) {
     s.loft(
       'v',
       rows.map(([y, x1, x2, r, z = 0]) => [y, x1, x2, d + z, r]),
       (u, v, z) => [skin, clamp(0.44 + (d - z) * 3.7, 0, 0.91)],
-      16
+      32
     )
+    modelTorso(s.shapes.at(-1), 32)
   }
   function face(x, y, w, h, hair, angle = 0, off = 0) {
-    const first = s.shapes.length
-    const yaw = portrait(s, x, y, d + off, w, h, hair, angle, skin)
-    parts.push({
-      head: true,
-      x,
-      yaw,
-      pivot: [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off],
-      shapes: s.shapes.slice(first),
-    })
+    const anchor = [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off]
+    const { mesh, yaw, actor } = portrait(s, x, y, d + off, w, h, hair, angle, skin, anchor)
+    parts.push({ head: true, x, yaw, actor, object: mesh })
     const drop = h * 0.9
     s.hose(
       [
@@ -126,27 +115,8 @@ export function pose(w, name, d, skin = ochre) {
     )
   }
   function hand(x, y, tx, ty, off = -0.158, scale = 1, open = 0) {
-    const first = s.shapes.length
-    const a = Math.atan2(ty - y, tx - x),
-      bx = x + (tx - x) * 0.5,
-      by = y + (ty - y) * 0.5
-    s.egg(bx, by, d + off, Math.hypot(tx - x, ty - y) * 0.64, scale * 9, scale * 5, [skin, 0.81], -a, 10)
-    for (let i = -2; i <= 2; i++) {
-      const k = i * 0.16 * open,
-        dx = -Math.sin(a) * i * 3.7 * scale,
-        dy = Math.cos(a) * i * 3.7 * scale
-      const len = (14 - Math.abs(i) * 2) * scale
-      path(
-        [
-          [bx + dx * 0.6, by + dy * 0.6, 2.4 * scale, off],
-          [tx + dx, ty + dy, 2.1 * scale, off],
-          [tx + dx + Math.cos(a + k) * len, ty + dy + Math.sin(a + k) * len, scale * 0.71, off],
-        ],
-        [skin, 0.65],
-        4
-      )
-    }
-    parts.push({ x, pivot: [x, y, d + off], shapes: s.shapes.slice(first) })
+    const object = palm(s, x, y, tx, ty, d + off, scale, open, skin)
+    parts.push({ x, object })
   }
   function finish(anchor, phase = 0) {
     for (const g of s.shapes) {

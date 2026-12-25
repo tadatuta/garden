@@ -67,7 +67,7 @@ function checkCove(world) {
   const sitters = []
   world.cove.updateWorldMatrix(true, true)
   world.cove.traverse((o) => {
-    if (o.name.endsWith(' · голова') && o.parent.isMesh) sitters.push(o)
+    if (o.name.endsWith(' · голова') && o.parent.isMesh && o.material === world.flesh) sitters.push(o)
     if (!o.geometry) return
     o.geometry.computeBoundingBox()
     const box = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
@@ -77,7 +77,15 @@ function checkCove(world) {
       assert.ok(attribute.array.every(Number.isFinite), o.name)
   })
   assert.ok(far - near > 10)
-  assert.ok(sitters.length >= 16)
+  assert.ok(sitters.length >= 24)
+  const people = world.cast.filter((a) => a.covePortrait)
+  assert.ok(people.length >= 36)
+  for (const a of people) {
+    assert.ok(a.o.geometry.hasAttribute('joints'))
+    assert.equal(a.o.material, world.flesh)
+    a.update(a, 1)
+    assert.ok(a.b.every((m) => m.elements.every(Number.isFinite)))
+  }
   const witness = sitters.find((o) => o.name.startsWith('Слушатель на крыле'))
   const eye = witness.getWorldPosition(new T.Vector3()).add(new T.Vector3(-0.43, 0.02, 0.92))
   for (const time of [0, 1, 1.5, 2.3, 4.4, 8.1]) {

@@ -27,7 +27,11 @@ export function height(x, z) {
   let bank = 8
   for (const [a, b, w, d] of pond) {
     if (Math.abs(v - b) > d + 52 || Math.abs(u - a) > w + 67) continue
-    bank = Math.min(bank, (Math.hypot((u - a) / w, (v - b) / d) - 1) * Math.min(w * 0.08, d * 0.12))
+    // Wide, shallow basins must not end in an abrupt rectangular step.
+    const margin = Math.min((w + 67 - Math.abs(u - a)) / 42, (d + 52 - Math.abs(v - b)) / 30)
+    const weight = clamp(margin)
+    const shore = (Math.hypot((u - a) / w, (v - b) / d) - 1) * Math.min(w * 0.08, d * 0.12)
+    bank = Math.min(bank, shore + 3.55 * (1 - weight) ** 2 * (1 + 2 * weight))
   }
   const hill = clamp((z - 50) / 57)
   const edge = clamp((Math.abs(x) - 70) / 15)

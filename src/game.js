@@ -96,6 +96,9 @@ export async function game(canvas, zone, input, study = false) {
     }
     world = cache.get(zone)
     player = walker(world, camera, spawn)
+    previousPoint.copy(camera.position)
+    previousLook.setFromEuler(new T.Euler(spawn?.pitch ?? 0.086, spawn?.yaw ?? 0, 0, 'YXZ'))
+    resting = 1
     if (previous) {
       Object.assign(player.stick, previous.stick)
       for (const key of previous.keys) player.keys.add(key)
@@ -176,7 +179,7 @@ export async function game(canvas, zone, input, study = false) {
         previousPoint.distanceToSquared(camera.position) > 0.001 ||
         previousLook.angleTo(camera.quaternion) > 0.002
       resting = moved ? 0 : resting + dt
-      const scale = elapsed < 0.76 || resting > 0.34 ? fullScale : fastScale
+      const scale = elapsed <= 0.05 || resting > 0.34 ? fullScale : fastScale
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale)
       previousPoint.copy(camera.position)
       previousLook.copy(camera.quaternion)

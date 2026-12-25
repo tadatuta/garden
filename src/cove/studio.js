@@ -41,6 +41,7 @@ export function varnish(world) {
       t: world.uniforms.t,
     },
     side: T.DoubleSide,
+    defines: world.cpu ? { LIGHTWEIGHT: 1 } : {},
     vertexShader: `
       attribute vec4 dye;
       varying vec4 pigment;
@@ -61,23 +62,30 @@ export function varnish(world) {
       uniform sampler2D scan,grain;
       uniform float approach;
       void main(){
+        #ifndef LIGHTWEIGHT
         if(approach<1.&&fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>approach)discard;
+        #endif
         vec3 n=normalize(wn);
         vec3 view=normalize(cameraPosition-wp);
         if(dot(view,n)<0.)n=-n;
         vec3 original=texture2D(scan,paintUV).rgb;
         vec2 p=vec2(wp.x+wp.z*.67,wp.y-wp.z*.68);
         vec3 patina=texture2D(grain,p*.67).rgb-.5;
+        #ifdef LIGHTWEIGHT
+        float detail=1.+.14*patina.g;
+        #else
         vec2 fissure=vec2(.482,.546)+vec2(.016,.031)*(abs(fract(p*.93)*2.-1.)-.5);
         vec3 crack=texture2D(scan,fissure).rgb;
         float detail=clamp(dot(crack,vec3(.353,.46,.106))+.44,.95,1.05);
-        vec3 c=mix(pigment.rgb*detail,original,pigment.a);
+        #endif
+        float coverage=abs(pigment.a);
+        vec3 c=mix(pigment.rgb*detail,original,coverage);
         vec3 light=normalize(vec3(.54,.73,.52));
         float diffuse=dot(n,light);
         float edge=abs(dot(n,view));
         float shadow=1.-smoothstep(-.04,.084,wp.y);
         float glint=pow(max(.0,dot(n,normalize(view+light))),42.);
-        if(pigment.a>.479&&pigment.a<.481){
+        if(pigment.a<0.){
           vec2 tile=vec2(.42,.765)+vec2(.041,.038)*(abs(fract(p*1.58)*2.-1.)-.5);
           float speck=texture2D(scan,tile).g;
           c *= .68+.83*speck;
@@ -85,13 +93,16 @@ export function varnish(world) {
           c *= .7+.3*smoothstep(.1,.8,n.y+.48);
           c += vec3(.075,.08,.025)*smoothstep(.37,.45,speck);
         }
-        c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-pigment.a*.57));
-        c*=mix(.79+.42*diffuse, .97+.14*diffuse,pigment.a);
+        c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-coverage*.57));
+        c*=mix(.79+.42*diffuse, .97+.14*diffuse,coverage);
         c*=.73+.27*smoothstep(0.,.32,edge);
         c+=vec3(.98,.77,.46)*(.064*glint+.14*pow(1.-edge,3.)*max(0.,diffuse));
         c*=1.-.23*shadow;
         c+=.034*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
         float far=smoothstep(16.,46.,length(cameraPosition-wp));
+        #ifdef LIGHTWEIGHT
+        far=max(far,1.-approach);
+        #endif
         gl_FragColor=vec4(mix(c,vec3(.86,.7,.47),far*.72),1.);
       }`,
   })
@@ -151,7 +162,7 @@ export class Studio {
   // Each station describes an elliptical volume. The last two optional values
   // move the texture seam around a region hidden by another figure in the scan.
   // [axis, near edge, far edge, centre depth in m, half thickness in px, uv0, uv1]
-  loft(axis, stations, c = null, segments = 20) {
+  loft(axis, stations, c = null, segments = 20, remap = null) {
     const alongX = axis === 'x'
     const rows = stations.map(([a, b, h, d, r, l = b, j = h]) => [a, b, h, d, r, l, j])
     const rings = []
@@ -179,7 +190,18 @@ export class Studio {
       }
     })
     g.computeVertexNormals()
-    this.apply(g, c, (i) => uv[i])
+    // Average the normals along the duplicate edge where the loft closes.
+    const normal = g.attributes.normal,
+      a = new T.Vector3(),
+      b = new T.Vector3()
+    for (let i = 0; i < pos.count; i += segments + 1) {
+      a.fromBufferAttribute(normal, i)
+        .add(b.fromBufferAttribute(normal, i + segments))
+        .normalize()
+      normal.setXYZ(i, a.x, a.y, a.z)
+      normal.setXYZ(i + segments, a.x, a.y, a.z)
+    }
+    this.apply(g, c, (i, x, y) => (remap ? remap(x, y) : uv[i]))
     return (u, v, side = 1) => {
       const [_, a, b, d, r] = sample(rows, alongX ? u : v)
       const k = (2 * ((alongX ? v : u) - a)) / Math.max(b - a, 0.01) - 1

@@ -261,22 +261,62 @@ function kingfisher(w) {
   bill(head, 339, 676, 6.99, 0.066)
 }
 
+// Project the contour first. Then wrap each unseen flight feather around
+// the breast, sampling clean pigment along the grain of a painted wing.
+function flights(s, skin, side, root, tip, colors, patch) {
+  const [rx, ry, dr] = root,
+    [tx, ty, dt] = tip
+  for (let i = 0; i < 10; i++) {
+    const q = i / 9
+    const x1 = rx + Math.sin(q * Math.PI) * dr * 0.26
+    const y1 = ry + q * dr
+    const x0 = tx + q * dt * 0.87 + Math.sin(i * 2.58) * 8,
+      y0 = ty + dt * q
+    const plume = []
+    for (const t of [0, 0.13, 0.34, 0.63, 0.86, 0.97, 1]) {
+      const u = x0 + (x1 - x0) * t,
+        v = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * (17 - 12 * q)
+      const width = (0.018 + Math.sin(Math.PI * t) ** 0.58) * dr * 0.146
+      const z = skin(u, v, side) - side * (0.008 + 0.061 * Math.sin(t * Math.PI) - 0.235 * t ** 5)
+      plume.push([u, v - width, v + width, z, width * 0.47])
+    }
+    s.loft('x', plume, [colors[i % colors.length], 0.45], 8, (u, v) => {
+      const t = (u - x0) / (x1 - x0)
+      const edge = v - y0 - (y1 - y0) * t
+      return [patch[0] + t * patch[2], patch[1] + t * patch[3] + edge * 0.69 + i * 1.2]
+    })
+  }
+}
+
 function peckers(w) {
   const yellow = new Studio(w, 'Золотистая птица · спина')
-  yellow.loft(
+  const yellowSkin = yellow.loft(
     'v',
     [
       [342, 710, 763, 11.25, 20],
       [395, 637, 777, 11.24, 76],
       [451, 579, 735, 11.26, 91],
-      [523, 449, 721, 11.26, 106],
+      [482, 485, 734, 11.06, 107],
+      [523, 425, 721, 11.05, 118],
       [589, 367, 684, 11.25, 131],
       [676, 262, 575, 11.21, 140, 444, 466],
       [813, 191, 488, 11.17, 140, 450, 461],
+      [892, 220, 439, 11.15, 113, 444, 461],
       [956, 271, 368, 11.15, 42, 451, 468],
+      [993, 296, 299, 11.15, 2, 451, 452],
     ],
     (x, y) => cover(y > 614 ? 0x8d7237 : 0xc4ad49, Math.max((431 - y) / 28, (x - 686) / 15))
   )
+  for (const side of [1, -1])
+    flights(
+      yellow,
+      yellowSkin,
+      side,
+      [578, 481, 167],
+      [199, 779, 105],
+      [0x8b752b, 0xaa893c, 0xaa9146],
+      [963, 830, 94, -64]
+    )
   body(yellow, 523, 812, 11.28)
   const crown = new Studio(w, 'Золотистая птица · красная шапочка')
   const skin = crown.loft('v', [
@@ -298,20 +338,33 @@ function peckers(w) {
   eye(crown, skin, 763, 347, 10, 0x967854)
   bill(crown, 698, 418, 11.23)
   const robin = new Studio(w, 'Палевая птица · грудь')
-  robin.loft(
+  const buffSkin = robin.loft(
     'v',
     [
       [555, 768, 826, 10.37, 22],
       [595, 715, 861, 10.38, 73],
-      [662, 653, 825, 10.39, 86],
-      [732, 535, 816, 10.38, 125],
-      [817, 420, 789, 10.37, 144],
-      [880, 323, 736, 10.38, 181],
+      [652, 611, 830, 10.39, 106],
+      [694, 535, 825, 10.36, 143],
+      [738, 474, 816, 10.38, 151],
+      [817, 370, 789, 10.37, 176],
+      [872, 332, 746, 10.38, 181],
       [939, 382, 613, 10.4, 93, 653, 702],
-      [980, 409, 474, 10.43, 25, 662, 704],
+      [969, 397, 562, 10.41, 70, 673, 706],
+      [996, 440, 519, 10.43, 35, 662, 704],
+      [1007, 479, 481, 10.42, 1, 675, 679],
     ],
     (x, y) => cover(y > 770 ? 0xa19074 : 0xb1885a, Math.min((x - 706) / 28, (848 - y) / 45))
   )
+  for (const side of [1, -1])
+    flights(
+      robin,
+      buffSkin,
+      side,
+      [635, 676, 143],
+      [341, 866, 70],
+      [0x6c5843, 0x6e5b4b, 0x493f34],
+      [955, 837, 102, -73]
+    )
   body(robin, 694, 897, 10.38)
   const head = new Studio(w, 'Палевая птица · голова')
   const skin2 = head.loft('v', [
@@ -335,7 +388,7 @@ function peckers(w) {
 
 function hoopoe(w) {
   const chest = new Studio(w, 'Удод · грудь')
-  chest.loft(
+  const hoopoeSkin = chest.loft(
     'v',
     [
       [411, 246, 338, 9.45, 46],
@@ -349,6 +402,16 @@ function hoopoe(w) {
     ],
     (u, v) => cover(0x201e1a, (688 - v) / 24)
   )
+  for (const side of [1, -1])
+    flights(
+      chest,
+      hoopoeSkin,
+      side,
+      [246, 546, 146],
+      [42, 763, 119],
+      [0x0e0d09, 0x100e08, 0xa3a18c, 0x100f0a, 0x131511],
+      [1009, 901, 74, -87]
+    )
   body(chest, 246, 749, 9.46)
   const head = new Studio(w, 'Удод · раскрытый веер')
   const skin = head.loft('v', [
@@ -451,6 +514,16 @@ function edges(w) {
     [214, 364, 375, 10.82, 9],
   ])
   eye(hen, mask, 47, 306, 8, 0x40311e)
+  for (const side of [1, -1])
+    flights(
+      hen,
+      mask,
+      side,
+      [42, 481, 115],
+      [-102, 621, 101],
+      [0x522b14, 0x624322, 0x362915],
+      [457, 1042, 98, -41]
+    )
   body(hen, 63, 491, 10.8)
 }
 export function birds(world) {

@@ -28,7 +28,7 @@ export function hedge(w) {
       normals.push(a, b, c)
       uv.push((u0 + a * 61) / sheet[0], 1 - (v0 + b * 41) / sheet[1])
       if (leaf) dyes.push(sun * 0.53, sun * 0.528, sun * 0.154, 0.11)
-      else dyes.push(0.072 + sun * 0.136, 0.075 + sun * 0.135, 0.015, 0.48)
+      else dyes.push(0.072 + sun * 0.136, 0.075 + sun * 0.135, 0.015, -0.48)
     }
     for (const i of geo.index.array) indices.push(base + i)
   }

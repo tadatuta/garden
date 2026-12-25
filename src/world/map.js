@@ -1,0 +1,61 @@
+import { clamp, fb } from '../paint.js'
+// Positions are registered on the 1800 × 1024 atlas. Ground distances are
+// stretched along the direction of travel to unfold the painted perspective.
+export const X = (u) => (u - 900) * 0.08,
+  Z = (v) => (v - 590) * 0.12
+export const U = (x) => x / 0.08 + 900,
+  V = (z) => z / 0.12 + 590
+export const pond = [
+  [208, 535, 157, 81],
+  [54, 425, 57, 78],
+  [303, 957, 140, 52],
+  [886, 313, 472, 34],
+  [909, 278, 92, 53],
+  [831, 233, 18, 58],
+  [1011, 235, 23, 69],
+  [913, 449, 134, 27],
+  [601, 659, 190, 71],
+  [711, 635, 188, 39],
+  [540, 750, 114, 53],
+  [1603, 552, 248, 74],
+  [1547, 224, 176, 21],
+]
+export function height(x, z) {
+  const u = U(x),
+    v = V(z)
+  const rough = fb(x * 0.104, z * 0.104)
+  let bank = 8
+  for (const [a, b, w, d] of pond) {
+    if (Math.abs(v - b) > d + 52 || Math.abs(u - a) > w + 67) continue
+    bank = Math.min(bank, (Math.hypot((u - a) / w, (v - b) / d) - 1) * Math.min(w * 0.08, d * 0.12))
+  }
+  const hill = clamp((z - 50) / 33)
+  const edge = clamp((Math.abs(x) - 70) / 15)
+  const rise = clamp((-z - 43) / 21)
+  const h =
+    0.87 + 0.81 * rough + 0.22 * fb(x * 0.32, z * 0.32) + rise * (4.1 + fb(x * 0.067, z * 0.052) * 3)
+  const ridge = clamp((12 - Math.abs(x + 23)) * 0.26) * clamp((4 - z) * 0.21) * clamp((z + 9) * 0.21)
+  const bankShelf =
+    clamp((10 - Math.abs(x + 26)) * 0.4) * clamp((z - 10.8) * 0.25) * clamp((21 - z) * 0.26)
+  return (
+    2.92 * ridge +
+    1.04 * bankShelf -
+    0.48 +
+    (0.48 + h) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
+    hill * 24.6 +
+    edge * 6
+  )
+}
+export const base = (u, v) => height(X(u), Z(v))
+export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 81 }
+export const local = (u, v) => [X(u), base(u, v), Z(v)]
+export const views = {}
+export function view(key, name, u, v, to, at, pitch = 0.09) {
+  views[key] = { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
+}
+view('world', 'Три створки', 900, 1250, 900, 460, -0.294)
+view('rivers', 'Четыре реки', 849, 456, 907, 312, 0.301)
+view('crystal', 'Розовая башня', 694, 442, 599, 311, 0.374)
+view('source', 'Источник жизни', 147, 704, 218, 539, 0.389)
+view('horizon', 'Синие скалы', 236, 313, 293, 164, 0.17)
+view('fire', 'Горящий город', 1581, 269, 1544, 153, 0.23)

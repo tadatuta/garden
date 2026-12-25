@@ -34,6 +34,7 @@ export function varnish(world) {
   return new T.ShaderMaterial({
     uniforms: {
       approach: { value: 1 },
+      hazeRange: { value: world.bounds ? 2.98 : 1 },
       scan: { value: panel },
       strokes: { value: strokeMap },
       grain: world.uniforms.grain,
@@ -59,7 +60,7 @@ export function varnish(world) {
       varying vec2 paintUV;
       varying vec3 wp,wn;
       uniform sampler2D scan,grain,strokes;
-      uniform float approach;
+      uniform float approach,hazeRange;
       void main(){
         #ifndef LIGHTWEIGHT
         if(approach<1.&&fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>approach)discard;
@@ -144,7 +145,7 @@ export function varnish(world) {
         c+=vec3(.98,.77,.46)*(.064*glint+.14*pow(1.-edge,3.)*max(0.,diffuse));
         c*=1.-.23*shadow;
         c+=.034*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
-        float far=smoothstep(16.,46.,length(cameraPosition-wp));
+        float far=smoothstep(16.,46.,length(cameraPosition-wp)/hazeRange);
         #ifdef LIGHTWEIGHT
         far=max(far,1.-approach);
         #endif

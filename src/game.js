@@ -1,3 +1,4 @@
+import { views } from './world/map.js'
 import * as T from 'three'
 import { paints, randomSeed, clamp, mix } from './paint.js'
 import { landscape } from './land.js'
@@ -53,8 +54,19 @@ export function createScene(renderer, zone, cpu) {
   return world
 }
 export async function game(canvas, zone, input, study = false) {
+  const panoramic = zone === 3
+  const start = new URLSearchParams(location.search).get('start')
+  const full = panoramic
+    ? Promise.all([import('./world/index.js'), import('./world/paint.js').then((m) => m.loadPanels())])
+    : null
   const angle = new URLSearchParams(location.search).get('view')
-  const spawnPoint = study ? (Object.hasOwn(glimpses, angle) ? glimpses[angle] : perch) : undefined
+  const spawnPoint = panoramic
+    ? views[start]
+    : study
+      ? Object.hasOwn(glimpses, angle)
+        ? glimpses[angle]
+        : perch
+      : undefined
   const framed = spawnPoint === perch
   const painting = loadPlumage()
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
@@ -63,11 +75,17 @@ export async function game(canvas, zone, input, study = false) {
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const cpu = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  const [scan] = await Promise.all([painting, ready])
+  const [scan, region] = await Promise.all([painting, full, ready])
   if (cpu) scan.anisotropy = 1
   let fullScale, fastScale
-  let framing = framed ? 1 : 0
+  let framing = framed || start === 'world' ? 1 : 0
   function focalAngle() {
+    if (panoramic)
+      return mix(
+        camera.aspect < 1 ? 81 : 62,
+        Math.min(104, (2 * Math.atan(1.02 / camera.aspect) * 180) / Math.PI),
+        framing
+      )
     return mix(camera.aspect < 1 ? 79 : 64, viewAngle(camera.aspect), framing)
   }
   function resize() {
@@ -93,7 +111,9 @@ export async function game(canvas, zone, input, study = false) {
     const previous = player
     zone = next
     if (!cache.has(zone)) {
-      const area = createScene(renderer, zone, cpu)
+      const area = panoramic
+        ? region[0].triptych(renderer, cpu, region[1])
+        : createScene(renderer, zone, cpu)
       area.step = input.sound.step
       cache.set(zone, area)
       if (cpu) cacheReflection(area)
@@ -109,7 +129,7 @@ export async function game(canvas, zone, input, study = false) {
       previous.dispose()
     }
     input.bind(player)
-    canvas.dataset.zone = ['eden', 'garden', 'hell'][zone]
+    canvas.dataset.zone = ['eden', 'garden', 'hell', 'world'][zone]
   }
   function cacheReflection(world) {
     // Avoid repeating the full reflection pass on software renderers.
@@ -133,7 +153,7 @@ export async function game(canvas, zone, input, study = false) {
   const startZone = zone
   const reset = () => {
     player?.clear()
-    framing = framed ? 1 : 0
+    framing = framed || start === 'world' ? 1 : 0
     fade = pending = 0
     enter(startZone, spawnPoint)
   }
@@ -162,6 +182,18 @@ export async function game(canvas, zone, input, study = false) {
       fade = 1
     }
     player.tick(dt)
+    if (panoramic) {
+      const p = camera.position
+      world.cove.visible = Math.hypot(p.x + 26, p.z - 8) < 89
+      if (start === 'world') {
+        framing = 1 - clamp(Math.hypot(p.x - spawnPoint.x, p.z - spawnPoint.z) / 18)
+        const fov = focalAngle()
+        if (fov !== camera.fov) {
+          camera.fov = fov
+          camera.updateProjectionMatrix()
+        }
+      }
+    }
     if (framed) {
       const distance = Math.hypot(camera.position.x - perch.x, camera.position.z - perch.z)
       const target = zone === 1 ? 1 - clamp(distance * 0.41) : 0
@@ -190,7 +222,7 @@ export async function game(canvas, zone, input, study = false) {
     }
     const x = camera.position.x,
       dir = Math.sign(x)
-    const canCross = zone + dir >= 0 && zone + dir <= 2
+    const canCross = !panoramic && zone + dir >= 0 && zone + dir <= 2
     const fog = canCross ? clamp((Math.abs(x) - 22) / 6.5) : 0
     if (!fade) {
       mist.style.background = zone === 0 || (zone === 1 && dir < 0) ? '#e1d7b9' : '#351e1c'

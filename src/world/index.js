@@ -1,0 +1,33 @@
+import * as T from 'three'
+import { detail } from '../forms.js'
+import { randomSeed } from '../paint.js'
+import { land } from './land.js'
+import { towers } from './towers.js'
+import { light } from './paint.js'
+import { height, bounds, X, Z } from './map.js'
+import { cove } from '../cove/index.js'
+import { transplant } from './art.js'
+export function triptych(renderer, cpu, panels) {
+  detail(cpu)
+  const blocks = [],
+    scene = new T.Scene()
+  const w = {
+    scene,
+    cpu,
+    zone: 3,
+    blocks,
+    animate: [],
+    after: [],
+    r: randomSeed(7934),
+    height,
+    bounds,
+    block: (x, z, r) => blocks.push([x, z, r]),
+  }
+  light(w, panels)
+  land(w)
+  towers(w)
+  const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
+  w.cove = local.rookery
+  w.bake(renderer)
+  return w
+}

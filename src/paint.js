@@ -15,7 +15,7 @@ export function randomSeed(seed) {
 }
 
 // A repeating field of fine grain, long brush strokes and smoothly varying clouds.
-function paper() {
+export function paper() {
   const size = 512,
     data = new Uint8Array(size * size * 4),
     r = randomSeed(91)

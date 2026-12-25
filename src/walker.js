@@ -4,6 +4,7 @@ import { clamp } from './paint.js'
 export const ready = R.init()
 export function walker(state, camera, spawn = { x: 0, z: 21 }) {
   const sim = new R.World({ x: 0, y: -12, z: 0 })
+  const ground = state.height ?? height
   const floor = state.ground
   sim.createCollider(
     R.ColliderDesc.trimesh(
@@ -17,8 +18,8 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
   const body = sim.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
-      height(spawn.x, spawn.z, state.zone) +
-        (spawn.y || (state.zone === 1 && spawn.z < -26) ? 0.88 : 1.24),
+      ground(spawn.x, spawn.z, state.zone) +
+        (state.bounds || spawn.y || (state.zone === 1 && spawn.z < -26) ? 0.88 : 1.24),
       spawn.z
     )
   )
@@ -43,7 +44,7 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
     pitch = clamp(pitch - dy, -1.48, 1.48)
   }
   camera.rotation.order = 'YXZ'
-  camera.position.set(spawn.x, spawn.y ?? height(spawn.x, spawn.z, state.zone) + 1.61, spawn.z)
+  camera.position.set(spawn.x, spawn.y ?? ground(spawn.x, spawn.z, state.zone) + 1.61, spawn.z)
   function tick(dt) {
     const key = (k) => Number(keys.has(k))
     turn(
@@ -68,7 +69,11 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
       vy = Math.max(vy - 15 * step, -8)
       // Ease down to walking pace for viewing details at arm's length.
       const close =
-        !quick && state.zone === 1 ? clamp((-p.z - 27) * 0.5) * clamp((9 - Math.abs(p.x)) * 0.5) : 0
+        state.bounds && !quick && Math.hypot(p.x + 26, p.z - 8) < 9
+          ? 1
+          : !quick && state.zone === 1
+            ? clamp((-p.z - 27) * 0.5) * clamp((9 - Math.abs(p.x)) * 0.5)
+            : 0
       const k = step * (wet ? 0.69 : 1) * (1 - 0.43 * close)
       motor.computeColliderMovement(hull, { x: vx * k, y: vy * step, z: vz * k })
       if (motor.computedGrounded()) vy = -0.7
@@ -76,7 +81,11 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
       const zz = p.z + d.z
       const tip = state.zone === 1 ? Math.min(0, zz + 15) * 0.55 : 0
       const dist = Math.hypot(p.x + d.x, zz - tip)
-      if (dist > 36) {
+      if (state.bounds) {
+        const { xmin, xmax, zmin, zmax } = state.bounds
+        d.x = clamp(p.x + d.x, xmin, xmax) - p.x
+        d.z = clamp(zz, zmin, zmax) - p.z
+      } else if (dist > 36) {
         d.x -= ((dist - 36) * p.x) / dist
         d.z -= ((dist - 36) * (p.z - tip)) / dist
       }

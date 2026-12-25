@@ -11,7 +11,7 @@ const rose = 0xe8817b,
   black = 0x17141a,
   gold = 0xdd9c39
 const zero = [0, 0, 0]
-function owl(f, x, y, z, s) {
+export function owl(f, x, y, z, s) {
   const p = (a, b, c) => [x + a * s, y + b * s, z + c * s]
   const oval = (a, b, c, w, h, d, t, angle = 0) =>
     f.oval(p(a, b, c), [w * s, h * s, d * s], t, [0, 0, angle])
@@ -29,7 +29,7 @@ function owl(f, x, y, z, s) {
   }
   f.rod(p(0, 0.659, 0.58), p(0, 0.29, 0.68), s * 0.116, 0.001, 0xda853a)
 }
-function spring(world) {
+export function spring(world) {
   const { scene, paint, r, block } = world
   const f = new Forms()
   for (let i = 0; i < 98; i++) {
@@ -104,7 +104,7 @@ function spring(world) {
   scene.add(mesh)
   block(0, -10, 3.2)
 }
-function giraffe(world, x, z, s) {
+export function giraffe(world, x, z, s) {
   const f = new Forms(),
     coat = 0xeeca81
   f.oval([0, 2.72, 0], [1.51, 0.9, 0.666], coat, [0, 0, 0.16], 24)
@@ -222,7 +222,7 @@ export function paradise(world) {
   world.scene.add(f.mesh(world.paint))
 }
 
-function treeMan(world) {
+export function treeMan(world) {
   const f = new Forms(),
     ash = 0xc4ae8f
   for (const i of [-1, 1]) {
@@ -281,7 +281,7 @@ function treeMan(world) {
   world.scene.add(body)
   for (const i of [-1, 1]) world.block(4 * i, -9, 1.46)
 }
-function harp(world, x, z, s) {
+export function harp(world, x, z, s) {
   const f = new Forms()
   f.curl(
     [

@@ -165,7 +165,11 @@ export function light(w, panels) {
        vec4 p=transform*vec4(form,1.);
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
-       wp=p.xyz;norm=mat3(transform)*normal;uvInk=art;
+       // The coat, torso and architectural volumes use non-uniform
+       // scale. Transform normals by the inverse transpose of each axis.
+       mat3 axes=mat3(transform);
+       vec3 len2=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+       wp=p.xyz;norm=axes*(normal/max(len2,vec3(.00000001)));uvInk=art;
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
       }`,
       fragmentShader:
@@ -306,6 +310,13 @@ export function light(w, panels) {
        light*=mix(vec3(.982,.995,1.007),vec3(1.),night);
      #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
+     // Broad cool reflection of the vault, interrupted by the warm
+     // shadow side of a fold. Keep the warm point highlight separate.
+     float turn=1.-abs(dot(n,view));
+     float vault=smoothstep(-.23,.68,reflect(-view,n).y);
+     float sheen=vault*(.17+.83*turn*turn)*(1.-.7*shade);
+     vec3 skyTint=mix(vec3(.091,.141,.165),vec3(.047,.084,.124),night);
+     c+=skyTint*sheen*(1.-c)*(.48+.52*skyLight);
      float wax=pow(max(0.,dot(normalize(view+sun),n)),36.);
      float glint=(.072+.104*foliage)*wax*(1.-shade);
      #ifdef FIGURE

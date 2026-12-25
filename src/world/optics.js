@@ -80,7 +80,7 @@ const ambient =
    vec3 dx=smallDelta(p,vec2(pixel.x,0.)),dy=smallDelta(p,vec2(0.,pixel.y));
    vec3 n=normalize(cross(dx,dy)+vec3(0.,0.,1e-10));
    float z=-p.z,r=clamp(.24+.022*z,.24,2.5);
-   float w=min(49.,r/(2.*pixel.y*frustum.y*z));
+   float w=min(64.,r/(2.*pixel.y*frustum.y*z));
    float phase=6.283*jitter(floor(gl_FragCoord.xy));
    vec2 dir=vec2(cos(phase),sin(phase));
    float ao=0.;
@@ -130,7 +130,11 @@ const final =
    vec2 dir=pixel*slope/(strength+.001);
    vec3 along=.5*(texture2D(colours,q+dir*.78).rgb+texture2D(colours,q-dir*.78).rgb);
    vec3 neighbours=(b+c+d+e)*.25;
-   vec3 sharpen=a+.33*(a-neighbours);
+   // Limit the unsharp mask to the local range. This keeps the dark
+   // ink contour without a white ring on hair against the sky.
+   vec3 low=min(a,min(min(b,c),min(d,e)));
+   vec3 high=max(a,max(max(b,c),max(d,e)));
+   vec3 sharpen=clamp(a+.29*(a-neighbours),low-.009,high+.009);
    return mix(sharpen,mix(along,neighbours,.26),smoothstep(.094,.54,strength)*.72);
  }
  void main(){
@@ -138,7 +142,9 @@ const final =
    vec3 base=texture2D(colours,q).rgb;
    vec3 c=antialias(base);
    float shade=p.z< -175.?1.:shadowAt(p);
-   c*=mix(vec3(.97,.972,1.),vec3(1.),shade)*shade;
+   // Preserve the warmer bounced light in occluded folds and faces.
+   vec3 bounce=mix(vec3(.21,.105,.047),vec3(.132,.061,.036),night);
+   c*=mix(bounce,vec3(1.),shade*shade*.29+.71*shade);
    vec4 glow=texture2D(soft,q);
    vec3 veil=mix(vec3(.887,.919,.856),vec3(.47,.20,.102),night)*glow.a;
    c+=veil*(1.-clamp(c,0.,1.))*.73;
@@ -202,7 +208,7 @@ export function optics(w) {
       height = Math.max(1, Math.ceil(y / 4))
     w.updateSun(renderer, camera.position)
     screen.setSize(x, y)
-    ao.setSize(x, y)
+    ao.setSize(cpu ? Math.ceil(x * 0.66) : x, cpu ? Math.ceil(y * 0.66) : y)
     a.setSize(width, height)
     b.setSize(width, height)
     renderer.setRenderTarget(screen)

@@ -1,3 +1,4 @@
+import { displayProfile } from './world/resolution.js'
 import { movement } from './world/mode.js'
 import { views, entrance } from './world/map.js'
 import * as T from 'three'
@@ -14,7 +15,15 @@ export async function game(canvas, input, start, angle) {
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
-  const cpu = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  const software = !!debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  const handheld =
+    navigator.userAgentData?.mobile ||
+    /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 &&
+      matchMedia('(pointer: coarse)').matches &&
+      Math.min(screen.width, screen.height) <= 1024)
+  const profile = displayProfile(software, handheld)
+  const cpu = profile.lite
   const [panels, indices] = await Promise.all([loadPanels(), loadLevels(cpu), ready])
   let fullScale, fastScale
   let framing = start === 'world' ? 1 : 0
@@ -30,8 +39,8 @@ export async function game(canvas, input, start, angle) {
     camera.fov = focalAngle()
     camera.updateProjectionMatrix()
     const pixels = innerWidth * innerHeight
-    fullScale = Math.min(devicePixelRatio, 1.5, Math.sqrt((cpu ? 814000 : 2600000) / pixels))
-    fastScale = cpu ? Math.min(fullScale, Math.sqrt(133000 / pixels)) : fullScale
+    fullScale = profile.resize(innerWidth, innerHeight, devicePixelRatio)
+    fastScale = software ? Math.min(fullScale, Math.sqrt(133000 / pixels)) : fullScale
     renderer.setPixelRatio(fullScale)
     renderer.setSize(innerWidth, innerHeight, false)
   }
@@ -51,23 +60,30 @@ export async function game(canvas, input, start, angle) {
   world.step = input.sound.step
   world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
   world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)
-  if (cpu) cacheReflection(world)
+  cacheReflection(world)
   let player
   function cacheReflection(world) {
-    // Avoid repeating the full reflection pass on software renderers.
+    // The reflector also retains its projection matrix. Invalidate on
+    // orientation, parallax and projection changes as well as water time.
+    let lastFov = 0,
+      lastAspect = 0
     const reflect = world.water.onBeforeRender
     const lastPoint = new T.Vector3(999, 0, 0),
       lastLook = new T.Quaternion()
     let lastTime = -1
     world.water.onBeforeRender = function (...args) {
       if (
-        lastPoint.distanceToSquared(camera.position) > 5 ||
-        lastLook.angleTo(camera.quaternion) > 0.21 ||
-        elapsed - lastTime > 2.7
+        lastFov !== camera.fov ||
+        lastAspect !== camera.aspect ||
+        lastPoint.distanceToSquared(camera.position) > (software ? 5 : cpu ? 0.04 : 0.0064) ||
+        lastLook.angleTo(camera.quaternion) > (software ? 0.21 : cpu ? 0.044 : 0.012) ||
+        elapsed - lastTime > (software ? 2.7 : cpu ? 0.098 : 0.047)
       ) {
         reflect.apply(this, args)
         lastLook.copy(camera.quaternion)
         lastPoint.copy(camera.position)
+        lastFov = camera.fov
+        lastAspect = camera.aspect
         lastTime = elapsed
       }
     }
@@ -119,7 +135,11 @@ export async function game(canvas, input, start, angle) {
       last = now
       return
     }
-    const dt = Math.max(0, Math.min(cpu ? 0.24 : 0.125, last === 0 ? 0.05 : (now - last) / 1000))
+    if (!software && last > 0) {
+      const ratio = profile.adapt((now - last) / 1000)
+      if (ratio) renderer.setPixelRatio(ratio)
+    }
+    const dt = Math.max(0, Math.min(software ? 0.24 : 0.125, last === 0 ? 0.05 : (now - last) / 1000))
     elapsed += dt
     last = now
     player.tick(dt)
@@ -133,7 +153,7 @@ export async function game(canvas, input, start, angle) {
         camera.updateProjectionMatrix()
       }
     }
-    if (cpu) {
+    if (software) {
       const moved =
         previousPoint.distanceToSquared(camera.position) > 0.001 ||
         previousLook.angleTo(camera.quaternion) > 0.002

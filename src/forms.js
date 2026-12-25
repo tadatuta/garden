@@ -9,6 +9,18 @@ export function detail(cpu) {
 const sides = (n) => (lite ? Math.max(4, Math.round(n * 0.52)) : n)
 const v = (p) => new T.Vector3(...p)
 const UP = new T.Vector3(0, 1, 0)
+// One unit mesh for each tessellation. Each sculpture gets independent
+// arrays for modelling, while the trigonometry and topology are reused.
+const spheres = new Map()
+function sphere(n) {
+  let template = spheres.get(n)
+  if (!template) {
+    template = new T.SphereGeometry(1, n, Math.max(4, (n * 0.69) | 0))
+    template.deleteAttribute('uv')
+    spheres.set(n, template)
+  }
+  return new T.BufferGeometry().copy(template)
+}
 export class Forms {
   shapes = []
   ink(geo, c, w = 0) {
@@ -29,16 +41,11 @@ export class Forms {
   }
   oval(o, s, c, rot = [0, 0, 0], n = 16, w = 0) {
     n = sides(n)
-    return this.ink(
-      new T.SphereGeometry(1, n, Math.max(4, (n * 0.69) | 0))
-        .scale(...s)
-        .rotateX(rot[0] || 0)
-        .rotateZ(rot[2] || 0)
-        .rotateY(rot[1] || 0)
-        .translate(...o),
-      c,
-      w
-    )
+    const shape = sphere(n).scale(...s)
+    if (rot[0]) shape.rotateX(rot[0])
+    if (rot[2]) shape.rotateZ(rot[2])
+    if (rot[1]) shape.rotateY(rot[1])
+    return this.ink(shape.translate(...o), c, w)
   }
   lathe(o, profile, c, n = 32) {
     return this.ink(

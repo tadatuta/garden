@@ -1,0 +1,52 @@
+import * as T from 'three'
+import {paints,randomSeed} from './paint.js'
+import {landscape} from './land.js'
+import {berry,fountain,roseHouse} from './towers.js'
+import {walker,ready} from './walker.js'
+
+function createScene(renderer,zone){
+  const scene=new T.Scene(),paint=paints(zone===2),blocks=[]
+  const world={scene,...paint,blocks,dark:zone===2,r:randomSeed(15735),animate:[],zone,
+    block:(x,z,r)=>blocks.push([x,z,r])}
+  landscape(world)
+  fountain(world)
+  roseHouse(world,-19,-12,1.13)
+  roseHouse(world,19,-16,1.25)
+  roseHouse(world,-12,-30,1.52,true)
+  roseHouse(world,19,27,1.2,true)
+  berry(world,-4.4,14.6,1.55)
+  berry(world,8.8,10,.89)
+  berry(world,-10,-26,1.65)
+  paint.bake(scene,renderer)
+  return world
+}
+export async function game(canvas,zone){
+  await ready
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  const camera=new T.PerspectiveCamera(66,1,.04,320)
+  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const cpu=debug&&/swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  function resize(){
+    camera.aspect=innerWidth/innerHeight
+    camera.fov=camera.aspect<1?79:64
+    camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(cpu?.58:1.5,devicePixelRatio))
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  resize();window.addEventListener('resize',resize)
+  const world=createScene(renderer,zone)
+  const player=walker(world,camera)
+  let elapsed=0,last=0,playing=true
+  function frame(now){
+    if(!playing)return
+    const dt=Math.min(.1,(now-last)/1000)
+    elapsed+=dt;last=now
+    player.tick(dt)
+    world.uniforms.t.value=elapsed
+    for(const fn of world.animate)fn(elapsed)
+    renderer.render(world.scene,camera)
+  }
+  if(!location.search.includes("still"))renderer.setAnimationLoop(frame)
+  frame(performance.now());canvas.dataset.loaded="true"
+  return {player,camera,world,renderer,set playing(value){playing=value;player.clear()}}
+}

@@ -10,6 +10,7 @@
     "test": "node tools/test.mjs"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource/cormorant-garamond": "^6.0.0",
     "@fontsource/manrope": "^6.0.0",
     "three": "^0.188.0"

@@ -2,13 +2,15 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color } from '../paint.js'
 import { placeParts } from './sculpt.js'
+import { huntsman, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
+import { cantor, drumShell, drummer, shawm, triangle } from './chorus.js'
 import { prince } from './prince.js'
 import { stringsAndKeys, rose } from './instruments.js'
 import { portrait } from './portrait.js'
 import { attach, blink, drift, pivot } from './rig.js'
 import { expression } from './acting.js'
-import { Study, Model, brown, ivory, gold, cream, blue, teal, ink, coral } from './art.js'
+import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
 import { person } from './people.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
@@ -123,28 +125,22 @@ function tavern(w) {
     m.rod([x - 0.37, y, z], [x + 0.37, y, z], 0.041, 0.041, brown)
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
-  for (let k = 0; k < 29; k++) {
-    const a = (k * 6.283) / 29
-    const x = 3.11 * Math.cos(a) - 0.71,
-      y = 7.98 + 2.13 * Math.sin(a)
-    m.rod(
-      [x, y, 3.03],
-      [x + 0.44 * Math.sin(k * 9.2), y + 0.72 * Math.cos(k * 5), 3.56],
-      0.24,
-      0.003,
-      ivory
-    )
-  }
+  shell(m)
+  pilgrim(w)
   for (let i = 0; i < 6; i++) {
     const x = -2.12 + i * 0.62
-    m.luminous(m.oval([x, 7.29, 3.7], [0.063, 0.126, 0.059], 0xffbe37))
+    m.rod([x, 7.019, 4.001], [x, 7.261, 4.001], 0.052, 0.041, cream)
+    m.luminous(m.oval([x, 7.328, 4.001], [0.063, 0.126, 0.059], 0xffbe37))
   }
-  m.box([-0.65, 7, 3.41], [4, 0.12, 0.61], brown)
+  m.box([-0.65, 7, 4.079], [4, 0.12, 0.672], brown)
+  m.box([-0.632, 6.375, 3.802], [3.597, 0.18, 0.621], brown)
+  for (const d of [-1, 1])
+    m.rod([-0.65 + d * 1.591, 6.311, 3.856], [-0.65 + d * 1.591, 6.954, 4.041], 0.099, 0.083, brown)
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
   m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
   m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
   m.place(0.95, 0, 0, 0)
-  for (let i = 0; i < 4; i++) person(w, 1525 + i * 9, 549, 0.77, 0.4 - i * 0.22, 'sit', i, 6.31)
+  for (let i = 0; i < 4; i++) person(w, 1528 + i * 9, 554, 1.114, 0.4 - i * 0.22, 'sit', i, 6.121)
   for (let i = 0; i < 10; i++) {
     const a = (i * 2 * Math.PI) / 10
     person(
@@ -281,19 +277,22 @@ function music(w) {
   b.place(1, 0.1, 1.44)
   for (const x of [-0.998, 0.998]) w.block(X(1414) + x, Z(757) + 2.445, 1.019)
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
-  drum.rod([0, 1, 1], [0, 1, -1.63], 1, 1, teal, 23)
+  drumShell(drum)
   for (const z of [1.01, -1.64]) {
     drum.rod([0, 1, z], [0, 1, z + 0.031], 0.96, 0.96, ivory, 23)
     drum.ring([0, 1, z], 0.99, 0.063, gold, [0, 0, 0])
   }
-  radial(13, (dx, dz, a) =>
+  radial(13, (dx, dz, a, i) => {
+    if (i === 12) return // leave the drummer's hatch accessible
     drum.rod([dx, 1 + dz, 1], [Math.sin(a + 0.28), 1 + Math.cos(a + 0.28), -1.66], 0.023, 0.023, brown)
-  )
+  })
   drum.rod([-1.31, 0, 0.31], [3.15, 6, 0.23], 0.084, 0.278, gold)
-  drum.rod([3.15, 6, 0.23], [4.15, 7.41, 0.18], 0.281, 0.92, gold)
-  drum.rod([4.15, 7.41, 0.18], [4.19, 7.44, 0.18], 0.871, 0.87, ink)
+  shawm(drum)
   for (let i = 0; i < 7; i++) drum.oval([i * 0.271, 1.81 + i * 0.36, 0.423], [0.064, 0.063, 0.056], ink)
   drum.place(1.14, 0.31, 1)
+  cantor(w)
+  triangle(w)
+  drummer(w)
   // Bind the player's feet to the slope of the harp's forepillar.
   const musician = person(w, 1465, 733, 2.33, 0.13, 'lift', 1, base(1459, 729) + 3.41, 0, -0.198)
   musician.position.x = X(1459) - 0.09
@@ -537,6 +536,7 @@ function folio(b) {
 }
 function gaming(w) {
   diceTable(w)
+  huntsman(w)
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],
     [1574, 941, 0, 1.12],

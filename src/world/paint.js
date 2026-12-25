@@ -51,7 +51,7 @@ export function light(w, panels) {
         `
    varying vec3 dir;void main(){
     vec3 d=normalize(dir);float x=cameraPosition.x+44.*d.x;
-    float night=mix(hell(x),hell(cameraPosition.x),.49);
+    float night=mix(smoothstep(14.,58.,x),hell(cameraPosition.x),.7);
     vec2 q=d.xz/(.29+max(0.,d.y))*vec2(.155,.27)+time*.00084;
     float h=smoothstep(-.06,.62,d.y), c=cloud(q);
     vec3 base=mix(vec3(.977,.87,.625),vec3(.127,.4,.55),pow(h,.49));

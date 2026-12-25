@@ -1,3 +1,5 @@
+import { hell } from './hell.js'
+import { city } from './city.js'
 import { eden } from './eden.js'
 import { creation } from './creation.js'
 import * as T from 'three'
@@ -30,8 +32,11 @@ export function triptych(renderer, cpu, panels) {
   towers(w)
   creation(w)
   eden(w)
+  city(w)
+  hell(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
   w.bake(renderer)
+  for (const f of w.after) f()
   return w
 }

@@ -1,3 +1,4 @@
+import { macaque, rabbits, porcupine, reader, flyingFish } from './bestiary.js'
 import { terrainY } from './grove.js'
 import { bind, assign, chain } from './rig.js'
 import { animateModel, elephantMotion } from './wildlife.js'
@@ -265,6 +266,7 @@ function elephant(w) {
     beast: { kind: 'elephant', eye: 3.11, reach: 2.16, trunk: trunk(m) },
   })
   const o = m.place(1.27, 0.17, 1.78)
+  macaque(w, o)
   // Resolve the slope under the entire pad, then taper the adjustment into the knees.
   // The four pads, their nails and the continuous skin must follow the same triangles.
   o.updateMatrix()
@@ -377,6 +379,7 @@ function pondCreatures(w) {
     bird(m, c, kind === 'jay' ? ink : brown, gold, kind)
     if (u === 196)
       for (const j of [-1, 1]) {
+        const wing = m.shapes.length
         m.curl(
           [
             [0.18, 0.74, 0],
@@ -395,35 +398,12 @@ function pondCreatures(w) {
             [j * 0.47, 0, 0],
             9
           )
+        assign(m, wing, j < 0 ? 9 : 10)
       }
     m.place(s, a, 0, Math.max(-0.22, base(u, v)))
   }
-  const m = new Model(w, 326, 956, 'Читатель в чёрной воде')
-  m.oval([0, 0, 0], [1.1, 0.47, 0.48], ink)
-  m.curl(
-    [
-      [-0.42, 0.12, 0],
-      [-0.74, 0.49, 0],
-      [-0.89, 1.15, 0],
-    ],
-    [0.42, 0.25, 0.189],
-    ink
-  )
-  m.oval([-0.9, 1.18, 0], [0.36, 0.32, 0.33], ink)
-  eye(m, -1.11, 1.24, 0.25, 0.05)
-  for (const j of [-1, 1]) {
-    m.curl(
-      [
-        [-0.6, 0.69, j * 0.2],
-        [-1.05, 0.42, j * 0.45],
-        [-1.41, 0.61, j * 0.41],
-      ],
-      [0.103, 0.071, 0.049],
-      ink
-    )
-    m.box([-1.55, 0.76, j * 0.27], [0.74, 0.045, 0.52], cream, [j * 0.26, 0, -0.62])
-  }
-  m.place(1.32, 0.11, 1.03, 0)
+  reader(w)
+  flyingFish(w)
   for (let i = 0; i < 22; i++) {
     const u = r(24, 105),
       v = r(420, 482)
@@ -448,11 +428,11 @@ export function eden(w) {
     [78, 345, 0.6, 0.3, 'dog', 0x62563c],
     [59, 865, 0.83, 2.91, 'cat', 0x9c672e],
     [178, 935, 1.19, 0.15, 'dog', 0x443e36],
-    [360, 801, 0.31, 0.18, 'ass', 0x4e4230],
-    [381, 797, 0.38, 2.8, 'ass', 0x73552f],
     [382, 550, 0.51, 0.19, 'boar', ivory],
   ])
     placeAnimal(w, u, v, s, a, k, c)
+  rabbits(w)
+  porcupine(w)
   pondCreatures(w)
   const m = new Model(w, 391, 472, 'Дерево со змеёй')
   const stem = (h) => [0.217 * Math.sin(h * 0.75), h, 0.136 * Math.sin(h * 0.917)]
@@ -502,6 +482,30 @@ export function eden(w) {
         0x604534,
         14
       )
+  })
+  // The fruit hangs in compact red-gold clusters on arching stems.
+  radial(7, (_dx, _dz, a, i) => {
+    const reach = 2.213 + 0.61 * Math.cos(i * 4)
+    const fruit = at(6.58 + 0.508 * Math.sin(i * 3.9), a, reach)
+    m.curl(
+      [stem(7.63), at(7.842, a, reach * 0.57), at(fruit[1] + 0.47, a, reach - 0.039), fruit],
+      [0.061, 0.049, 0.033, 0.021],
+      0x896330,
+      14
+    )
+    const [x, y, z] = fruit
+    for (let k = 0; k < 26; k++) {
+      const t = k / 25,
+        b = a + k * 2.39996,
+        r = 0.227 * Math.sin(0.354 + t * 2.707)
+      m.oval(
+        [x + r * Math.cos(b), y - 0.68 * t, z + r * Math.sin(b)],
+        [0.092, 0.133, 0.089],
+        [0x8d4231, 0xc37546, 0xb55b35, 0xd69957][(k + i) % 4],
+        [0.14 * Math.cos(b), 0, 0.26 * Math.sin(b)],
+        7
+      )
+    }
   })
   const coil = Array.from({ length: 65 }, (_, i) => at(0.037 + i * 0.099, i * 0.307, 0.384 + 0.00083 * i))
   m.curl(

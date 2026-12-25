@@ -99,13 +99,6 @@ export function light(w, panels) {
          transform*=deformation();
        #endif
        vec4 p=transform*vec4(position,1.);
-       if(wind<-.999){
-         float a=time*3.8-wind-1., k=1.-smoothstep(.07,1.15,position.y);
-         float up=pow(max(0.,cos(a)),1.6);
-         float joint=sin(k*3.14159)*up;
-         float front=sign(position.x);
-         p.xyz+=mat3(modelMatrix)*vec3(.413*k*sin(a)+front*.124*joint,k*.264*up,.021*sign(position.z)*joint);
-       }else
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
        wp=p.xyz;norm=mat3(transform)*normal;tint=color;uvInk=art;
@@ -213,6 +206,7 @@ export function light(w, panels) {
   w.paints = [0, 1, 2].map(pigment)
   w.coat = pigment(1)
   w.coat.defines = { COAT: 1 }
+  skin(w.coat)
   w.flesh = pigment(1)
   w.flesh.defines = { FIGURE: 1 }
   skin(w.flesh)

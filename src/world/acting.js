@@ -246,7 +246,8 @@ export function act(a, t, eye) {
   )
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
-  const lift = (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(7.6 * t + phase) : 0)
+  const gait = a.mount ? t * a.mount.pace + a.mount.phase : t * 3.8 + phase
+  const lift = (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
   const shift = steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
   pivot(
@@ -263,13 +264,7 @@ export function act(a, t, eye) {
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
     steady *
-      (stoop
-        ? 0.173 * rest
-        : ride
-          ? 0.071 * Math.sin(t * 3.8 + phase)
-          : swim
-            ? 0.12 * breath
-            : 0.067 * rest) +
+      (stoop ? 0.173 * rest : ride ? 0.071 * Math.sin(gait) : swim ? 0.12 * breath : 0.067 * rest) +
     0.017 * breath +
     0.077 * look.agree
   pivot(b[2], b[1], pelvisCentre, bow, turn, steady * 0.073 * sway, 0, 0.008 * breath, 0.005 * breath)
@@ -308,7 +303,7 @@ export function act(a, t, eye) {
     else b[thigh + 2].identity()
     if (ride || kneel || sit || swim) {
       b[thigh].copy(b[1])
-      pivot(b[thigh + 1], b[1], knee, ride ? 0.086 * Math.sin(t * 3.8 + phase + d) : 0, 0, 0)
+      pivot(b[thigh + 1], b[1], knee, ride ? 0.086 * Math.sin(gait + d) : 0, 0, 0)
       b[thigh + 2].copy(b[thigh + 1])
     } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
   }

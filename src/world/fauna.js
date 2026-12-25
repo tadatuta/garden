@@ -1,3 +1,5 @@
+import { animateModel, birdMotion } from './wildlife.js'
+import { bind, assign } from './rig.js'
 import { animal } from './animal.js'
 export { animal }
 import { Model, cream, ink, gold, brown, teal, blue, coral, ivory } from './art.js'
@@ -18,6 +20,7 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     long = kind === 'heron' || kind === 'crane'
   const a = long ? 0.68 : 0.53,
     b = neck ? 1.42 : 1
+  const body = m.shapes.length
   m.oval([0, 0.668, 0], [0.61, 0.313, 0.277], c, [0, 0, 0.07], 17)
   m.curl(
     [
@@ -38,8 +41,13 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     0.002,
     bill
   )
+  bind(m.shapes[body], 1)
+  bind(m.shapes[body + 1], 1, 2, (x, y) => (y - 0.622) / (b - 0.622))
+  assign(m, body + 2, 3)
   for (const j of [-1, 1]) {
+    const start = m.shapes.length
     eye(m, a + 0.071, b + 0.039, j * 0.149, 0.034)
+    assign(m, start, 6)
     m.oval([-0.103, 0.712, 0.208 * j], [0.519, 0.212, 0.114], wing, [0, 0, 0.155], 14)
     for (let k = 0; k < 6; k++) {
       m.oval(
@@ -50,6 +58,7 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
         9
       )
     }
+    assign(m, start + 2, j < 0 ? 4 : 5)
     m.curl(
       [
         [0, 0.51, j * 0.106],
@@ -64,14 +73,23 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     for (let k = -1; k <= 1; k++)
       m.rod([-0.025, 0.043, j * 0.133], [0.133, 0.018, j * 0.133 + k * 0.06], 0.018, 0.006, bill, 5)
     m.oval([-0.627, 0.66, 0.068 * j], [0.334, 0.041, 0.082], wing, [0, 0, -0.04], 9)
+    bind(m.shapes.at(-1), 1)
   }
+  animateModel(m, birdMotion, { beast: { reach: a, eye: b, kind: 'bird' } })
 }
 export function placeAnimal(w, u, v, s, yaw, kind, c) {
   const m = new Model(w, u, v, kind)
   animal(m, kind, c)
   const o = m.place(s, yaw, 0.66)
   o.material = w.coat
-  w.animate.push((t) => (o.scale.y = s * (1 + 0.008 * Math.sin(1.67 * t + u))))
+  o.actor.u = u
+  o.actor.v = v
+  o.actor.collider = w.blocks.length - 1
+  if (u === 81 || u === 101 || u === 360 || u === 381) {
+    o.actor.companion = true
+    o.actor.delay = u === 81 || u === 360 ? 0 : -0.731
+    o.actor.response = u === 81 || u === 360 ? -0.433 : 0.435
+  }
   return o
 }
 export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {

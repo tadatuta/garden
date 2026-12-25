@@ -1,3 +1,5 @@
+import { animalMotion } from './wildlife.js'
+import { attach } from './rig.js'
 import * as T from 'three'
 import { Model, brown, ivory, gold, cream, blue, teal, ink, coral, pink } from './art.js'
 import { animal, bird, eye, flock } from './fauna.js'
@@ -39,19 +41,6 @@ export function carp(m, c = blue) {
   m.oval([1.168, -0.146, 0], [0.084, 0.039, 0.101], brown)
 }
 
-// Mark the fore and hind legs for alternating flexion in the vertex shader.
-// Reserve negative wind values for the diagonal pairs of a walking animal.
-function markFeet(m, phase) {
-  for (const g of m.feet) {
-    const { position: p, wind } = g.attributes
-    for (let j = 0; j < p.count; j++) {
-      const x = p.getX(j),
-        y = p.getY(j),
-        z = p.getZ(j)
-      if (y < 1.18) wind.setX(j, -1 - phase - (x * z < 0 ? Math.PI : 0))
-    }
-  }
-}
 function race(w, lane, total) {
   const { r } = w
   const ellipse = []
@@ -81,33 +70,37 @@ function race(w, lane, total) {
       'stag',
     ][i % 11]
     const tint = kind === 'unicorn' ? ivory : coats[i % 8]
-    // Equal coats share all three meshes and one of several gait phases.
+    // Reuse geometry while keeping an independent gait and response per mount.
     const key = kind + tint
     const stable = (w.stable ??= new Map())
-    const seed = r(0, TAU)
-    let mount, phase
+    const phase = r(0, TAU)
+    let mount
     if (stable.has(key)) {
       const copy = stable.get(key)
       mount = copy.mesh.clone()
-      phase = copy.phase
+      mount.actor = attach(w, mount, animalMotion, { beast: copy.mesh.actor.beast })
     } else {
-      phase = seed
       const m = new Model(w, 913, 450, 'Кавалькада · ' + kind)
       animal(m, kind, tint)
-      markFeet(m, phase)
+
       mount = m.place()
       mount.material = w.coat
       stable.set(key, { mesh: mount, phase })
     }
     const s = r(0.73, 0.88),
       seat = kind === 'boar' ? 1.45 : 1.77
+    mount.actor.phase = phase
+    mount.actor.pace = 3.78 + 0.466 * Math.cos(phase * 3.718)
+    mount.actor.length = (course.getLength() * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
     mount.position.set(0, 0, 0)
     group.add(mount)
     const rider = person(w, 913, 450, 1.31, 1.571, 'ride', i % 6 === 3 ? 3 : i % 3, 0, (i % 4) * 0.129)
+    rider.actor.mount = mount.actor
     rider.position.set(-0.11, seat, 0)
     group.add(rider)
     if (i % 5 === 0) {
       const passenger = person(w, 913, 450, 1.07, 1.57, 'ride', i % 3, 0, -0.22)
+      passenger.actor.mount = mount.actor
       passenger.position.set(-0.73, seat - 0.066, 0)
       group.add(passenger)
     }
@@ -145,9 +138,9 @@ function race(w, lane, total) {
       group.position.lerpVectors(p, q, a - k)
       group.rotation.y = Math.atan2(p.z - q.z, q.x - p.x)
       group.rotation.z =
-        0.036 * Math.sin(phase + t * 3.8) +
+        0.022 * Math.sin(phase + t * mount.actor.pace) +
         Math.atan2(track[(k + 4) % n].y - track[(k + n - 4) % n].y, 1.6) * 0.41
-      rider.position.y = seat + 0.043 * Math.cos(phase * 2 + t * 7.6)
+      rider.position.y = seat + 0.044 * Math.cos(phase * 2 + t * mount.actor.pace * 2 - 0.281)
     })
   }
 }

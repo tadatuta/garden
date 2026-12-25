@@ -1,3 +1,5 @@
+import { bind, assign, chain } from './rig.js'
+import { animateModel, elephantMotion } from './wildlife.js'
 import * as T from 'three'
 import { rings, sweep } from './sculpt.js'
 import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
@@ -8,6 +10,7 @@ import { giraffe } from '../wings.js'
 import { height, blade } from '../land.js'
 import { radial } from '../forms.js'
 function pinna(m, j) {
+  const first = m.shapes.length
   const edge = [
     [1.94, 3.42],
     [1.74, 3.711],
@@ -66,6 +69,7 @@ function pinna(m, j) {
     const path = [0.13, 0.41, 0.678, 0.875].map((r) => ear(i / 17, r, 0.048))
     m.curl(path, [0.014, 0.027, 0.021, 0.002], 0x908266, 13, 6)
   }
+  assign(m, first, j < 0 ? 3 : 4)
   const lid = [
     [1.915, 3.162, 0.931 * j],
     [2.096, 3.243, 0.939 * j],
@@ -74,7 +78,9 @@ function pinna(m, j) {
   ]
   m.curl(lid, [0.016, 0.079, 0.068, 0.012], 0xa79b7c, 22, 8)
   m.oval([2.16, 3.118, 0.897 * j], [0.139, 0.082, 0.059], 0x473326, [0, 0.53 * j, 0.04], 18)
+  const iris = m.shapes.length - 1
   eye(m, 2.193, 3.119, 0.92 * j, 0.072)
+  assign(m, iris, 5)
   for (let i = 0; i < 3; i++)
     m.curl(
       [
@@ -108,22 +114,34 @@ function trunk(m) {
       w = 0.114 + 0.473 * (1 - t) ** 1.81 + 0.012 * Math.cos(i * 2.37)
     return [...p.toArray(), w, w * 0.968]
   })
-  sweep(
+  const nose = sweep(
     m,
     rows,
     (x, y, z, i) => color(0x908f70).multiplyScalar(0.889 + 0.135 * Math.cos(Math.floor(i / 21) * 2.37)),
     21,
     [0, 0, 1]
   )
+  const links = Array.from({ length: 14 }, (_, i) => i / 13)
+  const joints = links.map((t) => spline.getPointAt(t).toArray())
+  chain(
+    nose,
+    21,
+    links.map((_, i) => 6 + i),
+    links
+  )
+  const tip = m.shapes.length
   m.oval([3.747, 1.253, 0.042], [0.106, 0.028, 0.119], 0x514334, [0, 0, 0.263], 19)
   for (const d of [-1, 1])
     m.oval([3.744, 1.274, 0.043 + 0.047 * d], [0.046, 0.017, 0.038], ink, [0, 0, 0.252], 13)
+  assign(m, tip, 19)
+  return joints
 }
 
 function elephant(w) {
   const m = new Model(w, 148, 333, 'Слон в роще')
   const stone = 0x999879
   const g = m.oval([0, 2.54, 0], [2.11, 1.55, 1.22], stone, [], 32)
+  bind(g, 1)
   m.wash(g, [128, 292, 42, 31], 0.76)
   m.oval([1.69, 2.92, 0], [1.01, 1.16, 1.05], stone, [], 25)
   for (const j of [-1, 1]) {
@@ -139,6 +157,8 @@ function elephant(w) {
       ivory
     )
 
+    assign(m, 1, 2)
+    const foot = m.shapes.length
     for (const k of [-1, 1]) {
       const x = k * 1.27 + 0.13 * j
       m.curl(
@@ -165,6 +185,7 @@ function elephant(w) {
       }
       m.oval([x, 0.109, j * 0.729], [0.496, 0.147, 0.429], 0x736a56)
     }
+    for (const g of m.shapes.slice(foot)) bind(g, 0, 1, (x, y) => y / 2.51)
   }
   m.curl(
     [
@@ -175,9 +196,11 @@ function elephant(w) {
     [0.072, 0.053, 0.031],
     stone
   )
-  trunk(m)
-  const o = m.place(1.27, 0.17, 1.78)
-  w.animate.push((t) => (o.scale.y = 1.27 + 0.009 * Math.sin(t * 1.03)))
+  bind(m.shapes.at(-1), 23)
+  animateModel(m, elephantMotion, {
+    beast: { kind: 'elephant', eye: 3.11, reach: 2.16, trunk: trunk(m) },
+  })
+  m.place(1.27, 0.17, 1.78)
 }
 function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')

@@ -50,6 +50,7 @@ export class Model extends Forms {
     g.setAttribute('art', a)
   }
   place(s = 1, yaw = 0, r = 0, altitude = base(this.u, this.v)) {
+    this.beforeMerge?.()
     for (const g of this.shapes)
       if (!g.hasAttribute('art'))
         g.setAttribute('art', new T.BufferAttribute(new Float32Array(3 * g.attributes.position.count), 3))
@@ -60,6 +61,7 @@ export class Model extends Forms {
     o.rotation.y = yaw
     o.scale.setScalar(s)
     w.scene.add(o)
+    this.onPlace?.(o)
     if (r) w.block(o.position.x, o.position.z, r * s)
     return o
   }

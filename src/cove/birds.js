@@ -1,3 +1,4 @@
+import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
 import { randomSeed, TAU } from '../paint.js'
@@ -23,6 +24,12 @@ function eye(s, skin, x, y, r, rim) {
       0,
       19
     )
+    const cover = new Studio(s.world, 'Мигающее веко')
+    const depth = d - side * unit * 0.734
+    cover.egg(x, y, depth, r * 1.139, r * 1.081, r * 0.212, rim, 0, 16)
+    const sheet = cover.finish([x, y, depth])
+    const lids = (s.lids ??= [])
+    lids.push({ sheet, unit })
     const lid = Array.from({ length: 9 }, (_, j) => {
       const a = Math.PI * (0.03 + (0.94 * j) / 8)
       return [x + Math.cos(a) * r * 1.11, y - Math.sin(a) * r, d - side * 0.14 * unit]
@@ -78,16 +85,35 @@ function beak(s, dye, axis, rows) {
     }
   }
 }
+function moveLids(head, s, t, id) {
+  for (const e of s.lids || []) {
+    const { sheet, unit } = e
+    if (!e.rest) {
+      sheet.position.sub(head.position)
+      head.add(sheet)
+      e.rest = sheet.position.clone()
+    }
+    const close = blink(t * 1.238, id)
+    sheet.visible = close > 0.038
+    sheet.scale.y = close
+    sheet.position.y = e.rest.y - unit * (1 - close)
+  }
+}
 function body(s, x, y, d, k = 0.012) {
   s.finish([x, y, d], (m, t) => {
-    m.scale.y = 1 + Math.sin(t * 1.85 + d) * k
-    m.rotation.y = 0.009 * Math.sin(t * 0.81 + d)
+    m.scale.y = 1 + Math.sin(t * (1.21 + 0.44 * Math.sin(d)) + d) * k
+    m.rotation.y = 0.017 * drift(t, x, 7, 3.71)
+    moveLids(m, s, t, x)
   })
 }
 function bill(s, x, y, d, a = 0.045) {
   s.finish([x, y, d], (m, t) => {
-    m.rotation.y = a * (Math.sin(t * 0.98 + d) + 0.44 * Math.cos(1.75 * t + d))
-    m.rotation.z = 0.025 * Math.sin(t * 1.46 + d) + 0.04 * Math.pow(Math.cos(t * 0.74 + d), 15)
+    const shift = drift(t, x, 24, 1.917, 0.129)
+    const dip = pulse((t + d) % 8.88, 1, 1.279, 1.54, 2.151)
+    m.rotation.y = a * (1.891 * shift + 0.42 * Math.cos(1.75 * t + d))
+    m.rotation.x = 0.054 * drift(t, x, 14, 2.6)
+    m.rotation.z = 0.076 * drift(t, x, 35, 2.71, 0.211) - 0.129 * dip
+    moveLids(m, s, t, x)
   })
 }
 function goldfinch(w) {

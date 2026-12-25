@@ -6,33 +6,88 @@ const ease = T.MathUtils.smootherstep
 const unwrap = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a))
 const flat = (x, z) => new T.Vector3(x, 0, z)
 const forward = (a) => (a.beast ? Math.PI / 2 : 0)
-const radius = 0.654
-// Build a clearance field around the existing Rapier shapes. Local
-// excursions and visits to other groups use the same walkable corridors.
-function paths(w) {
-  const step = 0.59,
-    n = 249,
-    m = 177
-  const point = (i) => flat(((i % n) - 124) * step, (Math.floor(i / n) - 88) * step)
-  const cell = (p) => (Math.round(p.z / step) + 88) * n + Math.round(p.x / step) + 124
-  const solid = new Int32Array(n * m)
-  let self = 0
-  const blocked = (i) => solid[i] !== 0 && solid[i] !== self
-  for (const [idx, [x, z, r]] of w.blocks.entries()) {
-    const extent = r + radius
-    const i0 = Math.max(0, Math.floor((x - extent) / step) + 124)
-    const j0 = Math.max(0, Math.floor((z - extent) / step) + 88)
-    for (let j = j0; j < m && j <= Math.ceil((z + extent) / step) + 88; j++)
-      for (let i = i0; i < n && i <= Math.ceil((x + extent) / step) + 124; i++)
-        if (((i - 124) * step - x) ** 2 + ((j - 88) * step - z) ** 2 < extent ** 2)
-          solid[i + j * n] = solid[i + j * n] === 0 ? idx + 1 : -1
+// Walking envelopes include shoulders and the sweep of a turning head or
+// haunch. Static camera blockers alone are too small for this purpose.
+function walkingRadius(a) {
+  return a.o.scale.y * (a.beast ? 1.8 : 0.3)
+}
+function obstacles(w) {
+  const shapes = w.blocks.map(([x, z, r], owner) => ({ x, z, r, owner }))
+  for (const a of w.cast) {
+    if (a.collider == null) {
+      if (a.body && a.u && a.pose !== 'ride') {
+        const { x, y, z } = a.o.position
+        if (y < w.height(x, z) + 2.9 && y + 1.7 * a.o.scale.y > w.height(x, z))
+          shapes.push({ x, z, r: 0.33 * a.o.scale.y })
+      }
+      continue
+    }
+    const shape = shapes[a.collider]
+    if (!shape) continue
+    shape.r = Math.max(
+      shape.r,
+      a.beast || a.pose === 'stand' || a.pose === 'open'
+        ? walkingRadius(a) + 0.019
+        : a.o.scale.y * (a.pose === 'sit' ? 0.31 : 0.25)
+    )
   }
+  // Keep both riding lanes clear even when a walker stops to look around.
+  for (const track of w.tracks ?? [])
+    for (let i = 0; i < track.length; i += 3) {
+      const { x, z } = track[i]
+      shapes.push({ x, z, r: 0.88 })
+    }
+  return shapes
+}
+
+// Project onto each segment, including the parts between samples and the
+// first step from the exact painted position, which is rarely a grid node.
+function gap2(p, q, x, z) {
+  const u = q.x - p.x,
+    v = q.z - p.z
+  const t = clamp(((x - p.x) * u + (z - p.z) * v) / (u * u + v * v || 1))
+  return (p.x + u * t - x) ** 2 + (p.z + v * t - z) ** 2
+}
+function paths(w, shapes) {
+  const step = 0.295,
+    n = 497,
+    m = 353
+  const point = (i) => flat(((i % n) - 248) * step, (Math.floor(i / n) - 176) * step)
+  const cell = (p) => (Math.round(p.z / step) + 176) * n + Math.round(p.x / step) + 248
   const ground = new Float32Array(n * m)
-  for (let i = 0; i < solid.length; i++) {
+  const terrain = new Uint8Array(n * m)
+  for (let i = 0; i < terrain.length; i++) {
     const { x, z } = point(i)
     ground[i] = w.height(x, z)
-    if (ground[i] < 0.092 || Math.abs(x) > 71 || z > 48 || z < -49) solid[i] = -1
+    if (ground[i] < 0.092 || Math.abs(x) > 71 || z > 48 || z < -49) terrain[i] = 1
   }
+  const solid = terrain.slice()
+
+  const blocked = (i) => solid[i] !== 0
+  let nearby, active
+  function field(a) {
+    if (active === a) return true
+    solid.set(terrain)
+    nearby = []
+    for (const { x, z, r, owner } of shapes) {
+      if (owner === a.collider) continue
+      const room = r + a.radius
+      const dist = Math.hypot(a.home.x - x, a.home.z - z)
+      if (dist < room) return false
+      if (dist > room + (w.motion === 'roam' ? 24 : 6)) continue
+      nearby.push({ x, z, room2: room * room })
+      const extent = room + 0.046
+      const i0 = Math.max(0, Math.floor((x - extent) / step) + 248)
+      const j0 = Math.max(0, Math.floor((z - extent) / step) + 176)
+      for (let j = j0; j < m && j <= Math.ceil((z + extent) / step) + 176; j++)
+        for (let i = i0; i < n && i <= Math.ceil((x + extent) / step) + 248; i++)
+          if (((i - 248) * step - x) ** 2 + ((j - 176) * step - z) ** 2 < extent ** 2)
+            solid[i + j * n] = 1
+    }
+    active = a
+    return true
+  }
+  const fits = (a, b) => nearby.every((o) => gap2(a, b, o.x, o.z) >= o.room2)
   const dirs = [1, -1, n, -n, n + 1, n - 1, 1 - n, -1 - n]
   const queue = new Int32Array(n * m),
     parent = new Int32Array(n * m)
@@ -44,7 +99,7 @@ function paths(w) {
       if (blocked(k) || Math.abs(ground[k] - prev) > 0.32) return false
       prev = ground[k]
     }
-    return true
+    return fits(a, b)
   }
   // Seats for guests in the host's forward field of view. Prefer open
   // ground a couple of steps away from someone already in the tableau.
@@ -66,10 +121,11 @@ function paths(w) {
       }
     }
   return (a, far, variant = 0, previous = []) => {
-    self = a.collider + 1
+    if (!field(a)) return
     const start = a.home,
       x0 = cell(start)
-    if (blocked(x0) || start.z > 47.9) return
+    if (terrain[x0] || start.z > 47.9) return
+    solid[x0] = 0
     const length = far
       ? 9.8 + 11.3 * random(a.id, 35 + 4 * variant)
       : (a.beast ? 1.72 : 1.029 * a.o.scale.y) * (0.846 + 0.52 * random(a.id, 66 + 4 * variant))
@@ -136,7 +192,15 @@ function paths(w) {
     const span = curve.getLength()
     if (!far && span > length * 1.57) return
     const points = curve.getSpacedPoints(Math.ceil(span * 9))
-    if (points.some((p) => blocked(cell(p)))) return
+    if (
+      points.some(
+        (p, i) =>
+          terrain[cell(p)] ||
+          p.distanceToSquared(start) > (length + 1) ** 2 ||
+          (i && !fits(points[i - 1], p))
+      )
+    )
+      return
     const host = far && a.body ? seats.get(end) : undefined
     const turnTo = host
       ? Math.atan2(host.o.position.x - points.at(-1).x, host.o.position.z - points.at(-1).z)
@@ -149,7 +213,8 @@ export function routes(w, mode) {
   w.motion = mode
   w.walkers = []
   if (mode === 'posed') return
-  const route = paths(w),
+  const shapes = obstacles(w)
+  const route = paths(w, shapes),
     moving = new Set()
   for (const a of w.cast) {
     const animal = a.beast && a.u && a.v && a.beast.kind !== 'bird'
@@ -157,11 +222,15 @@ export function routes(w, mode) {
     if (a.collider == null || Math.abs(a.o.rotation.x) + Math.abs(a.o.rotation.z) > 0.02) continue
     if (a.v > 974 || (a.u > 1376 && a.pose !== 'stand')) continue
     a.home = flat(a.o.position.x, a.o.position.z)
+    a.radius = walkingRadius(a)
     a.restAngle = a.o.rotation.y
     const far = mode === 'roam'
     const path = route(a, far) ?? (far ? route(a, false) : undefined)
     if (!path) continue
     const s = a.o.scale.y
+    a.neighbours = shapes.filter(
+      (b) => b.owner !== a.collider && Math.hypot(a.home.x - b.x, a.home.z - b.z) < b.r + (far ? 25 : 8)
+    )
     const alternatives = [path]
     for (let v = 1; v < 3; v++) {
       const next = route(a, far, v, alternatives)
@@ -248,35 +317,26 @@ function poseFeet(w, a, amount, t) {
     chest: -0.195 * swing * amount,
   }
 }
-// Check an entire crossing before the first step. A later walker waits
-// on the bank, where both feet can stay planted, instead of being pushed
-// sideways on the path. Outbound and return trips are booked separately.
-const walkerA = new T.Vector3(),
-  walkerB = new T.Vector3()
-function forecast(a, seconds, out) {
-  if (!a.clock && seconds === 0) return out.copy(a.o.position)
-  const path = a.route
-  const f = clamp((a.clock + seconds - a.turnTime) / path.duration)
-  return sample(path, path.n % 2 ? 1 - f : f, out)
+// Reserve only intersecting paths. The reservation lasts through the
+// visit and the return, so a pause near the camera cannot invalidate
+// a time prediction, and nobody has to back out of a narrow passage.
+function overlap(a, b, room) {
+  const path = a.route.points,
+    other = b.route.points
+  if (a.home.distanceToSquared(b.home) > (a.route.span + b.route.span + room) ** 2) return false
+  for (const p of path)
+    for (let j = 1; j < other.length; j++)
+      if (gap2(other[j - 1], other[j], p.x, p.z) < room * room) return true
+  return false
 }
 function crossing(w, a) {
-  const path = a.route
-  const horizon = a.turnTime + path.duration
+  if (a.route.n % 2) return false
   for (const b of w.walkers) {
-    if (b === a) continue
-    const moving = b.clock > 0
-    if (!moving && b.route.n % 2 === 0) continue
-    const room =
-      Math.min(1.24, Math.max(0.66, (a.o.scale.y + b.o.scale.y) * 0.266)) +
-      (a.beast || b.beast ? 0.22 : 0)
-    const reach = path.span + (moving ? b.route.span : 0) + room
-    if (a.o.position.distanceToSquared(b.o.position) > reach * reach) continue
-    const until = moving ? Math.max(horizon, b.turnTime + b.route.duration - b.clock) : horizon
-    for (let t = 0; t <= until + 0.14; t += 0.14) {
-      const p = forecast(a, t, walkerA)
-      const q = moving ? forecast(b, t, walkerB) : b.o.position
-      if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < room * room) return true
-    }
+    if (a === b) continue
+    const room = a.radius + b.radius + 0.018
+    // All potential routes already clear every home position.
+    if (!b.clock && !(b.route.n % 2)) continue
+    if (overlap(a, b, room)) return true
   }
   return false
 }
@@ -291,17 +351,27 @@ function walk(w, a, dt, eye) {
   const start = back ? 1 : 0
   const initial = unwrap(a.restAngle, bearing(a, start))
   const align = 0.39 + 0.374 * Math.abs(initial - a.restAngle)
+  // Bound a single step by the remaining clearance, including frames
+  // that end the initial turn. Ignore the visitor high above the ground.
+  const distance = Math.hypot(a.o.position.x - eye.x, a.o.position.z - eye.z)
+  const gap = distance - a.radius - 0.36
   const speed =
-    1 - ease(clamp(1.34 - Math.hypot(a.o.position.x - eye.x, a.o.position.z - eye.z)), 0.14, 0.913)
+    eye.y > a.o.position.y + 2.1 * a.o.scale.y + 1.6
+      ? 1
+      : Math.min(ease(gap, -0.08, 0.78), (Math.max(0, gap) * path.duration) / (path.span * 0.26))
   if (speed < 0.01 && a.clock < align) return
   if (a.clock === 0) {
-    a.turnTime = align
     if (crossing(w, a)) {
+      // Try another destination on the next beat rather than repeatedly
+      // attempting the same blocked path.
+      const idx = path.alternatives.findIndex((leg) => leg.points === path.points)
+      Object.assign(path, path.alternatives[(idx + 1) % path.alternatives.length])
       a.wait = 0.44 + 0.31 * random(a.id, path.n + 7)
       return
     }
   }
-  a.clock += dt * (a.clock >= align && a.clock < align + path.duration ? speed : 1)
+  const turning = Math.min(dt, Math.max(0, align - a.clock))
+  a.clock += turning + (dt - turning) * (a.clock < align + path.duration ? speed : 1)
   const elapsed = a.clock - align
   if (elapsed < 0) {
     a.o.rotation.y = a.restAngle + (initial - a.restAngle) * ease(a.clock, 0, align)
@@ -347,4 +417,20 @@ export function travel(w, t, eye) {
   const dt = Math.min(0.25, Math.max(0, t - (w.lastWalk ?? 0)))
   w.lastWalk = t
   for (const a of w.walkers) walk(w, a, dt, eye)
+  for (const a of w.walkers) {
+    if (!a.body) continue
+    const { x, z } = a.o.position
+    const scale = a.o.scale.y
+    let gap = Math.hypot(eye.x - x, eye.z - z) - 0.31
+    for (const b of a.neighbours) {
+      const d2 = (x - b.x) ** 2 + (z - b.z) ** 2
+      if (d2 < (scale + b.r) ** 2) gap = Math.min(gap, Math.sqrt(d2) - b.r)
+    }
+    for (const b of w.walkers) {
+      if (b === a) continue
+      const p = b.o.position
+      gap = Math.min(gap, Math.hypot(x - p.x, z - p.z) - b.radius)
+    }
+    a.tuck = 1 - ease(gap / scale, 0.41, a.pose === 'open' ? 0.88 : 0.62)
+  }
 }

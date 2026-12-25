@@ -52,6 +52,9 @@ function race(w, lane, total) {
   // Sample the height field once along an arc-length parameterised circuit.
   const track = course.getSpacedPoints(572)
   for (const point of track) point.y = height(point.x, point.z) - 0.045
+  const tracks = (w.tracks ??= [])
+  tracks.push(track)
+  const riders = []
   const n = track.length - 1
   const coats = [0x463c32, 0x845437, 0xeee0bd, 0xb9aa91, 0xc79261, 0x43382d, 0xeee6d3, 0x6d5240]
   for (let j = 0; j < total; j++) {
@@ -146,8 +149,8 @@ function race(w, lane, total) {
     group.scale.setScalar(s)
     w.scene.add(group)
     w.mounts.push(group)
-    const start = (j + 0.53 + lane * 0.34 + r(-0.12, 0.12)) / total
-    w.animate.push((t) => {
+    const start = (j + 0.53 + lane * 0.34 + r(-0.026, 0.026)) / total
+    const place = (t) => {
       const a = ((start + t * 0.0107) % 1) * n,
         k = Math.floor(a),
         p = track[k],
@@ -160,8 +163,54 @@ function race(w, lane, total) {
       const beat = phase * 2 + t * mount.actor.pace * 2
       rider.position.y = seat + 0.044 * Math.cos(beat - 0.281)
       if (passenger) passenger.position.y = seat - 0.066 + 0.038 * Math.cos(beat - 0.49)
-    })
+    }
+    place(0)
+    riders.push({ start, place, group, actor: mount.actor, time: 0 })
   }
+  // Keep an unwrapped clock per rider. A horse can wait for the visitor
+  // while the others use the remaining space behind it, including at the seam.
+  let previous = 0
+  const speed = 0.0107
+  const metres = course.getLength()
+  w.animate.push((time, eye) => {
+    const dt = time - previous
+    previous = time
+    if (!eye || dt <= 0 || dt > 0.26) {
+      for (const rider of riders) {
+        rider.time = time
+        rider.actor.rideTime = undefined
+        rider.actor.gaitWeight = 1
+        rider.place(time)
+      }
+      return
+    }
+    for (const rider of riders) {
+      const { position: p, rotation, scale } = rider.group
+      const dx = eye.x - p.x,
+        dz = eye.z - p.z
+      const c = Math.cos(rotation.y),
+        s = Math.sin(rotation.y)
+      const front = dx * c - dz * s
+      const side = Math.abs(dx * s + dz * c)
+      const blocked = front > 0 && side < 0.87 && eye.y < p.y + 3.9
+      const room = front - 1.79 * scale.x - 0.38
+      rider.next = rider.time + dt * (blocked ? T.MathUtils.smoothstep(room, 0, 0.81) : 1)
+    }
+    // A second pass propagates a queue that straddles the end of the lap.
+    for (let j = 2 * total - 1; j >= 0; j--) {
+      const me = riders[j % total],
+        lead = riders[(j + 1) % total]
+      const gap = lead.start - me.start + (j % total === total - 1 ? 1 : 0)
+      const clearance = 1.84 * me.group.scale.x + 1.62 * lead.group.scale.x + 0.08
+      me.next = Math.max(me.time, Math.min(me.next, lead.next + (gap - clearance / metres) / speed))
+    }
+    for (const r of riders) {
+      const amount = (r.next - r.time) / dt
+      r.actor.gaitWeight = T.MathUtils.lerp(r.actor.gaitWeight ?? 1, amount, 1 - Math.exp(-9 * dt))
+      r.actor.rideTime = r.time = r.next
+      r.place(r.time)
+    }
+  })
 }
 function bathers(w) {
   const { r } = w

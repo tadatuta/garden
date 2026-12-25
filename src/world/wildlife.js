@@ -38,8 +38,8 @@ export function animalMotion(a, t, eye) {
   const response = a.companion ? pulse((t + a.delay) % 15, 7, 7.726, 9.29, 10.3) : 0
   const look = glance + 0.332 * drift(t, id, 12, 3.13, 0.295) + response * (a.response ?? 0)
   const nod = 0.157 * sniff - eat * (small ? 0.718 : kind === 'boar' ? 0.49 : 1.046)
-  const step = a.stride?.angle ?? (pace ? t * pace + phase : 0)
-  const gait = a.stride?.weight ?? (pace ? 1 : 0)
+  const step = a.stride?.angle ?? (pace ? (a.rideTime ?? t) * pace + phase : 0)
+  const gait = a.stride?.weight ?? a.gaitWeight ?? (pace ? 1 : 0)
   const breath = Math.sin(t * (1.51 + 0.683 * random(id, 97)) + phase)
   const toss = 0.035 * Math.sin(step * 2 + 0.81) * gait
   const spring = 0.034 * gait * Math.cos(step * 2) + 0.013 * breath

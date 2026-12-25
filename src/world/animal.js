@@ -109,6 +109,17 @@ export function animal(m, kind, c) {
       const bib = bell((x - 1.087) / 0.164) * bell((y - 0.494) / 0.459)
       col.lerp({ x: 0.929, y: 0.844, z: 0.698 }, 0.69 * bib)
     }
+    if (equine || pig) {
+      // Folds behind the elbow, a ridge along the spine and a softer
+      // transition from the short coat to the underside of the belly.
+      const girth = bell((x - 0.364 + 0.19 * y) / 0.058) * bell((y + 0.146) / 0.216)
+      const spine = bell(z / 0.115) * bell((y - 0.422) / 0.148)
+      const mottle = Math.sin(17 * x + 3 * Math.sin(y * 8) + z * 4) * Math.cos(24 * y + Math.sin(16 * x))
+      p.z -= Math.sign(p.z) * 0.013 * girth * clamp(z * 6)
+      p.y += 0.016 * spine
+      col.multiplyScalar(1 - 0.13 * girth - 0.092 * spine + 0.055 * mottle * plane)
+      col.lerp({ x: 0.92, y: 0.819, z: 0.658 }, 0.19 * under)
+    }
     if (stag) {
       const spot = Math.sin(38 * x + 2 * Math.sin(16 * y)) * Math.cos(41 * y + x * 11)
       col.lerp({ x: 0.935, y: 0.854, z: 0.68 }, clamp((spot - 0.408) * 2.08) * plane * 0.82)
@@ -257,6 +268,7 @@ function limb(m, c, d, hind, h, small, pig, slim) {
   }
 }
 function muzzle(m, kind, c, small, pig, cat, stag, goat) {
+  const equine = ['unicorn', 'horse', 'ass'].includes(kind)
   const length = cat ? 0.501 : small ? 0.805 : pig ? 0.864 : stag ? 0.83 : goat ? 0.91 : 1
   const planes = [
     [-0.233, -0.015, 0.029, 0.044],
@@ -315,6 +327,15 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     const grizzle = clamp((x - 0.328) * 3.46)
     const line = relief(0.246, -0.092 - 0.51 * (x - 0.26), 0.112, 0.03)
     const stripe = relief(0.232, 0.024, 0.236, 0.139) * clamp(1 - Math.abs(z) * 11)
+    // Cut the nostril into the muzzle and roll the cartilage back
+    // around it. The depression and its shadow share the same contour.
+    const dx = x - 0.543,
+      dy = y + 0.27
+    const u = (dx * 0.65 - dy * 0.76) / 0.058
+    const vN = (dx * 0.76 + dy * 0.65) / 0.034
+    const r2 = u * u + vN * vN
+    const cavity = equine ? mask * Math.exp(-r2) : 0
+    const fold = equine ? mask * Math.exp(-((r2 - 2) ** 2) * 0.52) : 0
     const ink = skull.attributes.color
     const dye = color(cream)
     dye
@@ -323,6 +344,7 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
         1 - 0.29 * socket * mask - 0.124 * line * mask + 0.064 * Math.sin(51 * y + 7 * x) * grizzle
       )
       .lerp(color(ivory), clamp((stag ? 0.63 : 0.36) * pale * mask + 0.411 * stripe))
+    dye.multiplyScalar(1 + 0.166 * fold - 0.68 * cavity)
     ink.setXYZ(i, dye.r, dye.g, dye.b)
     const orbit = relief(0.111, 0.004, 0.087, 0.059)
     const brow = relief(0.076, 0.078, 0.138, 0.044)
@@ -334,7 +356,13 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
       z +
         clamp(Math.abs(z) * 8) *
           Math.sign(z) *
-          (0.045 * cheek - 0.022 * orbit + 0.029 * brow + 0.022 * ridge + 0.015 * snout)
+          (0.045 * cheek -
+            0.022 * orbit +
+            0.029 * brow +
+            0.022 * ridge +
+            0.015 * snout +
+            0.016 * fold -
+            0.029 * cavity)
     )
   }
   skull.computeVertexNormals()
@@ -373,12 +401,18 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     m.oval(
       [x + 0.016, y + 0.003, z * 1.123],
       [0.032, 0.033, 0.014],
-      cat ? 0xa59436 : 0x85552a,
+      cat ? 0xa59436 : stag ? 0x633d25 : 0x694420,
       [0, 0.204 * d, 0],
       14
     )
-    m.oval([x + 0.023, y + 0.004, z * 1.16], [cat ? 0.009 : 0.026, 0.023, 0.012], 0x171416, [], 11)
-    m.oval([x + 0.031, y + 0.018, z * 1.202], [0.009, 0.01, 0.009], ivory, [], 7)
+    m.oval(
+      [x + 0.023, y + 0.004, z * 1.16],
+      [cat ? 0.009 : 0.027, cat ? 0.023 : 0.017, 0.012],
+      0x171416,
+      [],
+      11
+    )
+    m.oval([x + 0.031, y + 0.018, z * 1.202], [0.006, 0.006, 0.006], ivory, [], 7)
     const lid = [
       [-0.006, 0.011, 0.217 * d],
       [0.061, 0.046, 0.243 * d],
@@ -446,7 +480,38 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     )
     assign(m, glint, 4)
     // A separate fold at each nostril, and the corner of the mouth.
-    if (!cat) {
+    if (equine) {
+      const skin = surfaceSampler(skull, -0.37, -0.16)
+      const rim = [
+        [0.474, -0.263],
+        [0.509, -0.226],
+        [0.543, -0.204],
+        [0.583, -0.216],
+        [0.577, -0.267],
+        [0.548, -0.318],
+      ]
+      m.curl(
+        rim.map(([x, y]) => [x, y, d * skin(x, y, 0.12)]),
+        [0.001, 0.008, 0.012, 0.01, 0.006, 0.001],
+        tone(c, 0.63),
+        18,
+        7
+      )
+      const opening = [
+        [0.51, -0.254],
+        [0.538, -0.252],
+        [0.559, -0.267],
+        [0.561, -0.293],
+        [0.551, -0.311],
+      ]
+      m.curl(
+        opening.map(([x, y]) => [x, y, d * skin(x, y, 0.117)]),
+        [0.001, 0.009, 0.014, 0.009, 0.001],
+        0x35241d,
+        16,
+        7
+      )
+    } else if (!cat) {
       m.oval(
         [0.562 * length, -0.272, 0.122 * d],
         [0.057, 0.029, 0.009],
@@ -469,12 +534,12 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     }
     m.curl(
       [
-        [0.291 * length, -0.286 * jaw, 0.11 * d],
-        [0.417 * length, -0.357 * jaw, 0.124 * d],
+        [0.336 * length, -0.334 * jaw, 0.101 * d],
+        [0.417 * length, -0.366 * jaw, 0.12 * d],
         [0.53 * length, -0.401 * jaw, 0.104 * d],
         [0.621 * length, -0.408 * jaw, 0.028 * d],
       ],
-      [0.003, 0.009, 0.009, 0.004],
+      [0.001, 0.005, 0.007, 0.003],
       0x37241d,
       12,
       5
@@ -813,17 +878,34 @@ function tail(m, c, h, small, pig, equine) {
       const t = j / 6,
         x = t * 0.12,
         b = 0.127 * Math.sin(j * 4.09)
+      const strand = [
+        [-0.885, h + 0.269, x],
+        [-1.131, h + 0.302, x],
+        [-1.304, h + 0.052, x * 1.23],
+        [-1.298 + b * 0.44, h - 0.34, x * 1.32],
+        [-1.43 + b * 0.44, h - 0.659, x * 1.3 + 0.114],
+        [-1.55 + b, h - 0.844 + b, 0.19 + x * 0.89],
+      ]
+      const hair = c === ivory ? 0xc5a368 : 0x47291e
+      // Fine broken lights follow the swish of the large locks.
+      for (const side of [-1, 1]) {
+        const path = strand.map(([x, y, z], i) => [
+          x + side * (0.046 + 0.023 * Math.sin(i * 2 + j)) - (0.017 * i) / 5,
+          y + 0.047 * Math.cos(i + j * 1.7),
+          z + 0.043 * Math.sin(2 * i + j),
+        ])
+        m.curl(
+          path,
+          [0.006, 0.012, 0.008, 0.006, 0.003, 0.0002],
+          tone(hair, 1.16 + 0.26 * Math.sin(j * 7 + side)),
+          23,
+          5
+        )
+      }
       m.curl(
-        [
-          [-0.885, h + 0.269, x],
-          [-1.131, h + 0.302, x],
-          [-1.304, h + 0.052, x * 1.23],
-          [-1.298 + b * 0.44, h - 0.34, x * 1.32],
-          [-1.43 + b * 0.44, h - 0.659, x * 1.3 + 0.114],
-          [-1.55 + b, h - 0.844 + b, 0.19 + x * 0.89],
-        ],
+        strand,
         [0.028, 0.069, 0.064, 0.048, 0.026, 0.002],
-        tone(c === ivory ? 0xc5a368 : 0x47291e, 0.88 + 0.24 * Math.sin(j * 4.1)),
+        tone(hair, 0.88 + 0.24 * Math.sin(j * 4.1)),
         20,
         6,
         (y) => clamp(1 - y / h) * 0.163

@@ -59,8 +59,8 @@ for (const mode of ['near', 'roam']) {
       for (let k = 0; k < j; k++) {
         const b = w.walkers[k]
         if (!a.stride && !b.stride) continue
-        const distance = a.o.position.distanceTo(b.o.position)
-        assert(distance > 0.31, mode + ' ' + a.id + '/' + b.id + ' at ' + t + ' s')
+        const distance = Math.hypot(a.o.position.x - b.o.position.x, a.o.position.z - b.o.position.z)
+        assert(distance >= a.radius + b.radius, mode + ' ' + a.id + '/' + b.id + ' at ' + t + ' s')
         closest = Math.min(closest, distance)
       }
     for (const a of w.walkers) {
@@ -87,7 +87,7 @@ for (const mode of ['near', 'roam']) {
       const { x, z, y } = a.o.position
       assert.ok(Math.abs(y - w.height(x, z)) < 0.05 && y > -0.01)
       assert.ok(
-        w.blocks.every(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 > r * r),
+        w.blocks.every(([cx, cz, r]) => (cx - x) ** 2 + (cz - z) ** 2 > (r + a.radius) ** 2),
         'obstacle ' + a.id
       )
     }
@@ -106,9 +106,62 @@ for (const mode of ['near', 'roam']) {
   assert.equal(moved.size, w.walkers.length)
   assert.ok(w.walkers.every((a) => a.route.n > 0))
   console.log(mode, moved.size, 'walkers', longest.toFixed(1), 'm longest route')
+  // Move the spectator across several routes. Stops invalidate a
+  // constant-speed forecast, particularly with a low frame rate.
+  const visitor = new T.Vector3()
+  for (let i = 0; i < 500; i++) {
+    const t = i * 0.24
+    visitor.set(16 * Math.sin(t * 0.17), 2.4, 24 + 18 * Math.sin(t * 0.25))
+    travel(w, 120 + t, visitor)
+    for (const [j, a] of w.walkers.entries()) {
+      const { x, z } = a.o.position
+      for (let k = 0; k < j; k++) {
+        const b = w.walkers[k],
+          p = b.o.position
+        assert.ok(
+          Math.hypot(p.x - x, p.z - z) >= a.radius + b.radius,
+          mode + ' pause ' + a.id + '/' + b.id
+        )
+      }
+      assert.ok(
+        a.neighbours.every((b) => (b.x - x) ** 2 + (b.z - z) ** 2 >= (b.r + a.radius) ** 2),
+        'swept silhouette ' + a.id
+      )
+    }
+  }
   for (const a of w.walkers) {
     a.o.position.copy(a.route.origin)
     a.o.rotation.y = a.route.homeYaw
   }
 }
+// Stand in front of a horse across the lap seam, then let it leave.
+const first = w.mounts[0]
+const groupTime = first.children[0].actor
+for (const fn of w.animate) fn(0)
+const stop = new T.Vector3(2.12, 0, 0)
+  .applyAxisAngle(new T.Vector3(0, 1, 0), first.rotation.y)
+  .add(first.position)
+stop.y += 1.6
+for (let i = 1; i <= 160; i++) {
+  for (const fn of w.animate) fn(i * 0.2, stop)
+  assert.ok(
+    Math.hypot(stop.x - first.position.x, stop.z - first.position.z) > 1.79 * first.scale.x + 0.33
+  )
+  for (const [j, a] of w.mounts.entries()) {
+    for (let k = 0; k < j; k++) {
+      const b = w.mounts[k]
+      const gap = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)
+      assert.ok(gap > 1.95, 'rider overlap ' + j + '/' + k)
+    }
+    assert.ok(
+      blocks.every(([x, z, r]) => (x - a.position.x) ** 2 + (z - a.position.z) ** 2 > (r + 0.65) ** 2),
+      'riding lane ' + j
+    )
+  }
+}
+assert.ok(groupTime.gaitWeight < 0.01)
+const stopped = groupTime.rideTime
+for (let i = 161; i <= 180; i++) for (const fn of w.animate) fn(i * 0.2, eye)
+assert.ok(groupTime.rideTime > stopped + 3.5)
+console.log('Both riding lanes, queue at visitor and restart OK')
 w.dispose()

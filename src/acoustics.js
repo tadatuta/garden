@@ -104,9 +104,12 @@ export function hoofbeats(groups, camera, prev, now, strike) {
   for (const group of groups) {
     const a = group.children[0].actor
     const d = group.position.distanceTo(camera.position)
+    const beatTime = a.rideTime ?? now
+    const lastBeat = a.lastBeatTime ?? prev
+    if (a.rideTime != null) a.lastBeatTime = beatTime
     if (d >= best) continue
-    const k = Math.floor((a.pace * now + a.phase) / Math.PI)
-    if (k === Math.floor((a.pace * prev + a.phase) / Math.PI)) continue
+    const k = Math.floor((a.pace * beatTime + a.phase) / Math.PI)
+    if (k === Math.floor((a.pace * lastBeat + a.phase) / Math.PI)) continue
     actor = a
     index = k
     best = d

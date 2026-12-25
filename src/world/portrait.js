@@ -22,8 +22,8 @@ const bump = (x, y) => Math.exp(-x * x - y * y)
 const stations = [
   [-0.96, 0.037, 0.06, 0.36],
   [-0.917, 0.21, 0.25, 0.251],
-  [-0.831, 0.34, 0.44, 0.126],
-  [-0.685, 0.45, 0.574, 0.049],
+  [-0.831, 0.315, 0.44, 0.126],
+  [-0.685, 0.429, 0.574, 0.049],
   [-0.56, 0.507, 0.634, 0.012],
   [-0.49, 0.535, 0.66, 0.003],
   [-0.422, 0.558, 0.678, -0.009],
@@ -69,7 +69,7 @@ function features(m, k, c, wig, hero, slot) {
     const jaw = clamp((-y - 0.468) * 1.2)
     return shade
       .clone()
-      .lerp(color(0xb84b2c), 0.356 * cheek)
+      .lerp(color(0xb84b2c), 0.287 * cheek)
       .lerp(color(0xc4875c), front * 0.17 * bump((u - 0.443) / 0.103, (y + 0.372) / 0.108))
       .lerp(color(0x69332a), front * 0.135 * bump((u - 0.26) / 0.184, (y - 0.127) / 0.041))
       .lerp(color(0xb86842), 0.261 * front * bump(u / 0.129, (y + 0.29) / 0.091))
@@ -81,7 +81,7 @@ function features(m, k, c, wig, hero, slot) {
       .lerp(color(0x5e3829), 0.146 * front * bump((u - 0.532) / 0.14, (y - 0.18) / 0.347))
       .multiplyScalar(
         1 -
-          0.213 * shadeEye +
+          0.163 * shadeEye +
           0.088 * highlight +
           0.101 * front * bump((u - 0.369) / 0.146, (y + 0.132) / 0.046) +
           0.076 * front * bump((x - 0.032) / 0.151, (y + 0.715) / 0.081) -
@@ -140,6 +140,18 @@ function features(m, k, c, wig, hero, slot) {
           0.018 * bump((u - 0.428) / 0.151, (y + 0.426) / 0.14) -
           0.011 * bump((u - 0.14 + 0.33 * (y + 0.302)) / 0.033, (y + 0.379) / 0.101) +
           0.012 * bump((u - 0.142) / 0.062, (y - 0.167) / 0.066))
+      // Broad malar plane, tear trough and the wings of the nose. Anchor
+      // these in the same surface as the lips so the profile survives a turn.
+      const tear = bump((u - 0.224) / 0.135, (y + 0.058 + 0.15 * (u - 0.24)) / 0.035)
+      const wing = bump((u - 0.094) / 0.048, (y + 0.283) / 0.041)
+      z +=
+        front *
+        (0.019 * wing -
+          0.012 * tear +
+          0.023 * bump(x / 0.069, (y + 0.274) / 0.05) -
+          0.017 * bump((u - 0.069) / 0.033, (y + 0.317) / 0.021) +
+          0.013 * bump((u - 0.33) / 0.155, (y + 0.186) / 0.137) -
+          0.021 * bump((u - 0.408) / 0.127, (y + 0.47) / 0.161))
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
       return [x + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
     },
@@ -158,20 +170,23 @@ function features(m, k, c, wig, hero, slot) {
     )
   }
   const forehead = surfaceSampler(face, 0.084, 0.257)
+  const nose = surfaceSampler(face, -0.36, -0.22)
   for (const d of [-1, 1]) {
-    m.oval([d * 0.075, -0.311, 0.781], [0.022, 0.008, 0.009], 0x603729, [0.52, d * 0.32, 0], 8)
-    // A fold under each nostril, following the alar wing into the cheek.
+    const rim = [
+      [0.027, -0.326],
+      [0.059, -0.313],
+      [0.087, -0.308],
+      [0.111, -0.314],
+      [0.137, -0.287],
+      [0.141, -0.257],
+    ].map(([u, y]) => [u * d, y, nose(u * d, y, 0.757)])
+    m.curl(rim, [0.001, 0.008, 0.007, 0.004, 0.003, 0.0006], tone(c, 0.49), 16, 6)
     m.curl(
-      [
-        [0.048 * d, -0.314, 0.797],
-        [0.094 * d, -0.321, 0.782],
-        [0.122 * d, -0.289, 0.753],
-        [0.137 * d, -0.273, 0.736],
-      ],
-      [0.001, 0.006, 0.004, 0.0008],
-      tone(c, 0.69),
-      9,
-      6
+      rim.slice(0, 4).map(([x, y, z]) => [x, y + 0.003, z + 0.003]),
+      [0.001, 0.008, 0.006, 0.001],
+      0x633224,
+      10,
+      5
     )
     const white = m.shapes.length
     const x = d * 0.265,
@@ -217,10 +232,10 @@ function features(m, k, c, wig, hero, slot) {
       [0.35 * d, y + 0.034, 0.615],
       [0.422 * d, y + 0.017, 0.556],
     ]
-    m.curl(lid, [0.008, 0.016, 0.017, 0.014, 0.003], 0x49301e, 12, 6)
+    m.curl(lid, [0.004, 0.011, 0.012, 0.009, 0.002], 0x49301e, 12, 6)
     m.curl(
       lid.map(([x, y, z]) => [x, y + 0.027, z - 0.011]),
-      [0.006, 0.027, 0.033, 0.026, 0.005],
+      [0.004, 0.021, 0.026, 0.02, 0.003],
       tone(c, 0.96),
       12,
       6
@@ -242,13 +257,17 @@ function features(m, k, c, wig, hero, slot) {
       const path = Array.from({ length: 12 }, (_, i) => {
         const t = i / 11,
           x = d * (0.099 + 0.402 * t)
-        const h = 0.157 + 0.043 * Math.sin(t * 3.3) - 0.032 * t * t + 0.009 * d * Math.sin(k + 2)
+        const h =
+          0.157 +
+          (0.028 + 0.012 * Math.sin(k * 7.3)) * Math.sin(t * 3.3) -
+          0.032 * t * t +
+          0.009 * d * Math.sin(k + 2)
         const y = h + (j ? (0.006 * j - 0.012) * Math.sin(t * 2.55) : 0)
         return [x, y, forehead(x, y, 0.73 - 0.23 * t * t) + (j ? 0.013 : 0.004)]
       })
       m.curl(
         path,
-        j ? [0.0007, 0.004, 0.004, 0.002, 0.0003] : [0.003, 0.014, 0.016, 0.012, 0.005, 0.0005],
+        j ? [0.0007, 0.004, 0.004, 0.002, 0.0003] : [0.002, 0.011, 0.012, 0.008, 0.003, 0.0005],
         tone(wig, j ? 0.71 + 0.103 * j : 0.63),
         24,
         7
@@ -332,7 +351,7 @@ function features(m, k, c, wig, hero, slot) {
   for (const upper of [true, false]) {
     const sections = Array.from({ length: 21 }, (_, i) => {
       const t = i / 10 - 1,
-        x = 0.191 * t,
+        x = 0.182 * t,
         shape = 1 - t * t
       const bow = bump((Math.abs(t) - 0.343) / 0.221, 0)
       const y = -0.49 - 0.013 * shape + 0.009 * t * Math.sin(k * 8)
@@ -364,7 +383,7 @@ function features(m, k, c, wig, hero, slot) {
       [0.189, -0.491, 0.646],
     ],
     [0.002, 0.008, 0.009, 0.007, 0.001],
-    0x512116,
+    0x6b3326,
     13,
     5
   )

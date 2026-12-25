@@ -15,6 +15,33 @@ export function walker(state, camera, spawn) {
   )
   for (const [x, z, r] of state.blocks)
     sim.createCollider(R.ColliderDesc.cylinder(6, r).setTranslation(x, 3, z))
+  // Follow the moving figures as well as the original static sculpture.
+  // Offset the horse's head and hindquarters along its own forward axis.
+  const crowd = []
+  function protect(o, radius, height, offset = 0) {
+    const collider = sim.createCollider(R.ColliderDesc.cylinder(height / 2, radius))
+    crowd.push({ o, collider, offset, radius, lift: height / 2 })
+  }
+  for (const a of state.walkers ?? []) protect(a.o, a.radius, 1.82 * a.o.scale.y)
+  for (const o of state.mounts ?? []) {
+    const s = o.scale.x
+    for (const x of [-0.78, 0, 0.77, 1.34]) protect(o, (x > 1 ? 0.37 : 0.5) * s, 3.9 * s, x * s)
+  }
+  function syncCrowd() {
+    let moved = false
+    for (const c of crowd) {
+      const { o, offset, lift, collider } = c
+      const x = o.position.x + offset * Math.cos(o.rotation.y)
+      const z = o.position.z - offset * Math.sin(o.rotation.y)
+      if (x === c.x && z === c.z) continue
+      c.x = x
+      c.z = z
+      collider.setTranslation({ x, y: o.position.y + lift, z })
+      moved = true
+    }
+    return moved
+  }
+  syncCrowd()
   const body = sim.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
@@ -46,7 +73,11 @@ export function walker(state, camera, spawn) {
     jumpHeld = false,
     grounded = false
   let crouchLock = false
-  const safe = (x, z) => !state.blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.4) ** 2)
+  const occupied = (x, z, pad) =>
+    crowd.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < (c.radius + pad) ** 2)
+  const safe = (x, z) =>
+    !occupied(x, z, 0.4) &&
+    !state.blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.4) ** 2)
   // Flight can pass over solid sculpture. Aim the landing for the closest
   // free patch, then ease to it before re-enabling the capsule.
   let landing
@@ -121,8 +152,19 @@ export function walker(state, camera, spawn) {
     pitch = clamp(pitch - dy, -1.48, 1.48)
   }
   camera.rotation.order = 'YXZ'
-  camera.position.set(spawn.x, spawn.y ?? ground(spawn.x, spawn.z) + 1.61, spawn.z)
+  // A map jump can arrive after a traveller has entered the viewpoint.
+  const arrival = occupied(spawn.x, spawn.z, 0.32) ? (findLanding(spawn.x, spawn.z) ?? spawn) : spawn
+  if (arrival !== spawn) {
+    body.setTranslation({ x: arrival.x, y: ground(arrival.x, arrival.z) + 0.88, z: arrival.z }, true)
+    sim.step()
+  }
+  camera.position.set(arrival.x, spawn.y ?? ground(arrival.x, arrival.z) + 1.61, arrival.z)
   function tick(dt) {
+    // Refresh Rapier’s query index before the first motor substep.
+    if (syncCrowd()) {
+      sim.step()
+      if (landing && !safe(landing.x, landing.z)) landing = findLanding(landing.x, landing.z)
+    }
     const key = (k) => Number(keys.has(k))
     turn(
       (key('ArrowRight') - key('ArrowLeft')) * dt * 1.94,

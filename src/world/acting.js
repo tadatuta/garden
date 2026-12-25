@@ -267,7 +267,7 @@ export function act(a, t, eye) {
   )
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
-  const gait = a.mount ? t * a.mount.pace + a.mount.phase : t * 3.8 + phase
+  const gait = a.mount ? (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase : t * 3.8 + phase
   const lift = (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
   const shift = steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
@@ -372,13 +372,16 @@ export function act(a, t, eye) {
       raise = 0.449 * rest - 0.362 * lead
       bend = -0.576 * lead
     }
-    if (stride) {
-      const f = stride.weight
+    if (stride || a.tuck) {
+      const f = Math.max(stride?.weight ?? 0, a.tuck || 0)
       // Fold open arms before walking. Gradually blend them into the
       // counter-swing of the opposite foot, including at the last step.
       const open = pose === 'open'
-      raise = raise * (1 - f) + d * stride.swing + (open ? 0.721 * f : 0)
-      out = out * (1 - f) + d * (open ? -0.722 : 0.087) * f
+      raise =
+        raise * (1 - f) +
+        d * (stride?.swing ?? 0) * (1 - 0.68 * (a.tuck || 0)) +
+        (open ? 0.78 * f : 0.14 * f)
+      out = out * (1 - f) + d * (open ? -1.36 : -0.014) * f
       bend = bend * (1 - f) - (0.222 + 0.098 * gesture) * f
     }
     if ((sit && d > 0) || grip) {

@@ -350,10 +350,10 @@ function sculpt(m, pose, k) {
     for (let i = 100; i < 120; i++) {
       const outer = clamp(0.47 + 6 * d * (surface.getX(i) - x))
       const direction = elbow[1] > y ? -1 : 1
-      const fall = 0.099 * outer - 0.042
+      const fall = 0.083 * outer - 0.042
       surface.setXYZ(
         i,
-        surface.getX(i) + 0.008 * d,
+        surface.getX(i) + 0.014 * d,
         surface.getY(i) + direction * fall,
         surface.getZ(i) - 0.37 * fall
       )
@@ -390,6 +390,27 @@ function sculpt(m, pose, k) {
       const side = Math.abs(p.x - hips * (1 - clamp(h / 0.528) * 1.44))
       const a = h - p.x * dip
       const forward = front + p.x * Math.sin(yaw)
+      // Blend the shoulder cap into the upper arm and pick out the
+      // tendon below it. Follow the actual arm axis in the raised poses.
+      for (const { shoulder, elbow, d } of m.body.arms) {
+        if (p.x * d < 0.085) continue
+        const dx = p.x - shoulder[0],
+          dy = p.y - shoulder[1],
+          dz = p.z - shoulder[2]
+        const along =
+          (dx * (elbow[0] - shoulder[0]) +
+            dy * (elbow[1] - shoulder[1]) +
+            dz * (elbow[2] - shoulder[2])) /
+          0.32
+        const cap = bell((along - 0.026) / 0.084) * bell(dz / 0.097) * clamp(0.26 + d * dx * 10)
+        const groove = bell((along - 0.135) / 0.041) * bell((dz - 0.016) / 0.032) * clamp(d * dx * 17)
+        p.x += d * (0.011 * cap - 0.004 * groove)
+        p.z += dz * cap * 0.105
+        col.multiplyScalar(1 + 0.046 * cap - 0.066 * groove)
+      }
+      const neck = bell(side / 0.076) * bell((a - 0.635) / 0.071)
+      col.multiplyScalar(1 - 0.144 * neck)
+      col.z *= 1 - 0.056 * neck
       if (a > 0.28 && side < 0.226 && forward > 0.021) {
         const f = clamp(18 * (forward - 0.021)) * clamp((0.226 - side) * 32)
         const bone =
@@ -400,11 +421,11 @@ function sculpt(m, pose, k) {
         const notch = bell(side / 0.025) * bell((a - 0.514) / 0.021)
         const hollow = bell((a - 0.445) / 0.077) * bell((side - 0.153 - 0.39 * (a - 0.451)) / 0.016)
         const z =
-          f * (0.0061 * bone + 0.0056 * throat - 0.0043 * valley - 0.007 * notch - 0.0049 * hollow)
+          f * (0.0091 * bone + 0.0086 * throat - 0.0043 * valley - 0.007 * notch - 0.0049 * hollow)
         p.z += z * Math.cos(theta)
         p.y -= z * Math.sin(theta)
         col.multiplyScalar(
-          1 + f * (0.091 * bone + 0.043 * throat - 0.071 * valley - 0.071 * notch - 0.067 * hollow)
+          1 + f * (0.129 * bone + 0.073 * throat - 0.071 * valley - 0.071 * notch - 0.067 * hollow)
         )
       }
       if (forward < -0.014 && a > 0.2 && a < 0.57) {

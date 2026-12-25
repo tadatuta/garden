@@ -5,6 +5,9 @@ import sharp from 'sharp'
 import { views, closeUps } from '../src/world/map.js'
 
 await mkdir('research', { recursive: true })
+const capture = process.env.CAPTURE_STAGE
+if (capture) assert.match(capture, /^\d+$/)
+const prefix = capture ? 'a' + capture : 'walk'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -40,7 +43,7 @@ try {
     const frame = await page.screenshot({
       type: 'jpeg',
       quality: 95,
-      path: 'research/walk-' + name + '.jpg',
+      path: 'research/' + prefix + '-' + name + '.jpg',
       timeout: 90000,
     })
     assert.equal(await page.locator('canvas').getAttribute('data-zone'), 'world')

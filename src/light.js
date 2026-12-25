@@ -19,7 +19,7 @@ function choose(item) {
   for (const o of options) o.setAttribute('aria-pressed', o === item)
   const key = item.dataset.place
   const [start, view] = key.split('-')
-  const folder = models ? 'models' : 'details'
+  const folder = document.body.dataset.gallery ?? (models ? 'models' : 'details')
   for (const [selector, suffix, label] of [
     ['.render', 'new', 'после'],
     ['.paint img', 'old', 'до'],

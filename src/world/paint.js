@@ -66,9 +66,20 @@ export function light(w, panels) {
     // Above the burning town smoke spreads into the shared sky. Its
     // direction stays tied to the east bank as the observer descends.
     vec3 city=vec3(52.,4.,-42.)-cameraPosition;
-    float plume=smoothstep(.926,.989,dot(normalize(city.xz),normalize(d.xz+vec2(.0001))));
     float lift=smoothstep(5.,36.,cameraPosition.y);
-    night=max(night,plume*lift*.79*(1.-smoothstep(.03,.501,d.y)));
+    vec2 bearing=normalize(city.xz+vec2(.0001));
+    float toward=smoothstep(.52,.83,dot(d.xz,bearing));
+    float downwind=dot(d.xz,vec2(-bearing.y,bearing.x));
+    float rise=smoothstep(-.13,.35,d.y);
+    vec2 path=vec2(downwind-.21*rise,d.y-time*.0021);
+    float rolls=cloud(path*.53+vec2(.231,.706));
+    float drift=cloud(path*1.68+vec2(.22*rolls,.227));
+    float tuft=cloud(path*4.53+vec2(.08*drift,-time*.0016));
+    float billows=(rolls-.5)*.91+(drift-.5)*.51+(tuft-.5)*.26;
+    float plume=(downwind-.314*rise-.055+.66*billows)/(.134+.281*rise);
+    float density=exp(-plume*plume)*toward*lift;
+    float ashCover=smoothstep(.196,.756,.44+billows+.15*density);
+    night=max(night,density*(.318+.599*ashCover)*(1.-smoothstep(.016,.389,d.y)*.72));
     vec2 q=d.xz/(.29+max(0.,d.y))*vec2(.155,.27)+time*.00084;
     float h=smoothstep(-.117,.635,d.y), c=cloud(q);
     // Thin green-blue washes of the sky, with an unpainted, light ground

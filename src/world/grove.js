@@ -107,7 +107,7 @@ export function branch(m, leaves, x, y, z, s, j, rise) {
 
 // Triangular interpolation on the actual walking mesh, including the
 // diagonal edge inside each cell. This keeps the roots on the ground.
-function sample(g, x, z) {
+export function terrainY(g, x, z) {
   const { width, height, widthSegments: n, heightSegments: h } = g.parameters
   const p = g.attributes.position,
     u = ((x - p.getX(0)) * n) / width,
@@ -171,7 +171,7 @@ export function meadow(w) {
       for (let k = 0; k < (w.cpu ? 416 : 825); k++) {
         const x = (i + r()) * span,
           z = (j + r()) * span,
-          y = sample(w.ground, x, z)
+          y = terrainY(w.ground, x, z)
         if (y < -0.069) continue
         const wet = clamp(1 - y * 4)
         const field = fb(x * 0.18, z * 0.16) + 0.31 * fb(x * 0.948, z * 1.06)

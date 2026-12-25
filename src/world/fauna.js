@@ -1,3 +1,6 @@
+import * as T from 'three'
+import { Forms } from '../forms.js'
+import { X, Z } from './map.js'
 import { animateModel, birdMotion } from './wildlife.js'
 import { bind, assign } from './rig.js'
 import { animal } from './animal.js'
@@ -154,36 +157,91 @@ export function placeAnimal(w, u, v, s, yaw, kind, c) {
   }
   return o
 }
-export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
-  const r = w.r,
-    m = new Model(w, u, v, 'Кружащая стая')
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU * 1.33,
-      dist = radius * r(0.74, 1.12)
-    const x = Math.cos(a) * dist,
-      y = r(-0.52, 0.51) + 0.068 * i,
-      z = Math.sin(a) * dist
-    m.oval([x, y, z], [0.054, 0.05, 0.17], c, [0, -a, 0], 6)
-    for (const sign of [-1, 1]) {
-      const b = sign * Math.cos(a),
-        d = sign * Math.sin(a)
-      m.curl(
-        [
-          [x, y, z],
-          [x + 0.16 * b, y + 0.144, z + 0.16 * d],
-          [x + 0.36 * b, y + 0.18, z + 0.36 * d],
-          [x + 0.48 * b, y + 0.063, z + 0.48 * d],
-        ],
-        [0.04, 0.049, 0.031, 0.001],
-        c,
-        6,
-        4
-      )
+// A shared silhouette per flight. The chord narrows at the wrist and breaks
+// into separate primaries, all in the same local frame as the breast.
+function swift(c) {
+  const f = new Forms(),
+    tip = c === ivory ? 0x635745 : 0x171a22
+  f.oval([0, 0, 0], [0.037, 0.046, 0.149], c, [], 8)
+  f.oval([0, 0.016, 0.119], [0.032, 0.036, 0.047], c, [], 7)
+  f.oval([0, 0.013, 0.164], [0.012, 0.011, 0.03], tip, [], 5)
+  for (const d of [-1, 1]) {
+    f.oval([d * 0.017, -0.009, -0.154], [0.014, 0.008, 0.093], tip, [0, -d * 0.19], 6)
+    const p = [],
+      index = []
+    for (const [x, y, front, back] of [
+      [0.038, 0, 0.083, -0.09],
+      [0.136, 0.014, 0.112, -0.072],
+      [0.235, 0.019, 0.116, -0.057],
+      [0.32, 0.016, 0.075, -0.059],
+      [0.395, 0, 0.006, -0.076],
+      [0.49, -0.041, -0.105, -0.113],
+    ]) {
+      const j = p.length / 3
+      p.push(d * x, y, front, d * x, y + 0.018, front * 0.6 + back * 0.4, d * x, y - 0.006, back)
+      if (j) for (const i of [j, j + 1]) index.push(i - 3, i, i + 1, i - 3, i + 1, i - 2)
     }
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+    g.setIndex(d === 1 ? index : index.reverse())
+    g.computeVertexNormals()
+    f.ink(g, c)
+    for (let i = 0; i < 4; i++)
+      f.oval(
+        [d * (0.331 + 0.031 * i), -0.005 - i * 0.006, -0.065 - 0.009 * i],
+        [0.019, 0.006, 0.066],
+        tip,
+        [-0.15, -d * 0.7],
+        5
+      )
   }
-  const o = m.place(1, 0, 0, start)
-  w.animate.push((t) => {
-    o.rotation.y = -0.13 * t
-    o.position.y = start + Math.sin(t * 0.42) * 0.53
-  })
+  return f.mesh().geometry
+}
+export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
+  const g = swift(c),
+    birds = new T.InstancedMesh(g, w.flightPaint, n)
+  const stroke = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('stroke', stroke)
+  birds.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  birds.name = 'Кружащая стая'
+  birds.position.set(X(u), start, Z(v))
+  const path = Array.from({ length: n }, (_, i) => ({
+    a: (i / n) * TAU * 1.33,
+    r: radius * w.r(0.74, 1.12),
+    y: w.r(-0.52, 0.51) + 0.068 * i,
+    phase: i * 2.399 + u,
+    speed: 0.254 + 0.037 * Math.sin(i * 12.7 + v),
+    rate: TAU * (3.13 + 0.64 * Math.cos(i * 1.7 + u)),
+  }))
+  birds.boundingSphere = new T.Sphere(
+    new T.Vector3(0, n * 0.034, 0),
+    Math.hypot(1.13 * radius, n * 0.034) + 2
+  )
+  const pose = new T.Object3D()
+  function fly(t) {
+    for (let i = 0; i < n; i++) {
+      const { a, r, y, phase, speed, rate } = path[i],
+        turn = a + t * speed
+      const bank = phase + 1.23 * t,
+        beat = phase + t * rate + 0.34 * Math.sin(bank)
+      const power = 0.07 + 0.93 * T.MathUtils.smoothstep(Math.sin(0.69 * bank + 0.47 * i), -0.81, -0.17)
+      stroke.setXY(
+        i,
+        0.158 + power * (0.788 * Math.sin(beat) + 0.059 * Math.sin(2 * beat)),
+        -0.215 - 0.526 * power * Math.cos(beat)
+      )
+      pose.position.set(
+        Math.cos(turn) * r,
+        y + 0.31 * Math.sin(bank) + 0.17 * Math.sin(turn * 2) - 0.026 * power * Math.sin(beat),
+        Math.sin(turn) * r
+      )
+      pose.rotation.set(-0.101 * Math.cos(bank), -turn, 0.184 + 0.104 * Math.sin(turn + phase), 'YXZ')
+      pose.updateMatrix()
+      birds.setMatrixAt(i, pose.matrix)
+    }
+    birds.instanceMatrix.needsUpdate = stroke.needsUpdate = true
+  }
+  fly(0)
+  w.after.push(() => w.scene.add(birds))
+  w.animate.push(fly)
 }

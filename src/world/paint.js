@@ -113,6 +113,13 @@ export function light(w, panels) {
         coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
+      #ifdef FLIGHT
+        attribute vec2 stroke;
+        mat2 bend(float angle){
+          float c=cos(angle), s=sin(angle);
+          return mat2(c,s,-s,c);
+        }
+      #endif
       void main(){
        #ifdef COVE
          pigment=dye;materialUV=brush;paintUV=uv;
@@ -123,8 +130,22 @@ export function light(w, panels) {
          transform=modelMatrix*instanceMatrix;
          float h=length(transform[1].xyz);
          gust*=h;
+         #ifdef FLIGHT
+           // Fold the hand first, then rotate the whole span at the shoulder.
+           float side=sign(position.x);
+           mat2 wrist=bend(side*stroke.y*step(.235,abs(position.x)));
+           mat2 elbow=bend(side*stroke.x*step(.038,abs(position.x)));
+           vec2 pivot=vec2(side*.235,.019);
+           vec2 shift=elbow*(pivot-wrist*pivot);
+           shift.x+=side*.038;
+           shift-=elbow*vec2(side*.038,0.);
+           transform[3]+=transform*vec4(shift,0.,0.);
+           mat2 rot=elbow*wrist;
+           transform*=mat4(vec4(rot[0],0.,0.),vec4(rot[1],0.,0.),vec4(0.,0.,1.,0.),vec4(0.,0.,0.,1.));
+         #elif !defined(HILLS)
          float shrink=1.-smoothstep(13.,20.,distance(transform[3].xyz,cameraPosition));
          transform[0]*=shrink;transform[1]*=shrink;transform[2]*=shrink;
+         #endif
        #endif
        #ifdef ARTICULATED
          transform*=deformation();
@@ -307,6 +328,8 @@ export function light(w, panels) {
   w.flesh.defines = { FIGURE: 1 }
   skin(w.flesh)
   w.tableau = skin(pigment(0))
+  w.flightPaint = pigment(1)
+  w.flightPaint.defines = { FLIGHT: 1 }
   w.paint = w.paints[1]
   w.solid = w.paint
   const water = new Reflector(new T.PlaneGeometry(164, 145), {

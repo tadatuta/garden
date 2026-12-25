@@ -1,3 +1,4 @@
+import { terrainY } from './grove.js'
 import { bind, assign, chain } from './rig.js'
 import { animateModel, elephantMotion } from './wildlife.js'
 import * as T from 'three'
@@ -263,7 +264,20 @@ function elephant(w) {
   animateModel(m, elephantMotion, {
     beast: { kind: 'elephant', eye: 3.11, reach: 2.16, trunk: trunk(m) },
   })
-  m.place(1.27, 0.17, 1.78)
+  const o = m.place(1.27, 0.17, 1.78)
+  // Resolve the slope under the entire pad, then taper the adjustment into the knees.
+  // The four pads, their nails and the continuous skin must follow the same triangles.
+  o.updateMatrix()
+  const point = new T.Vector3(),
+    p = o.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i)
+    if (y >= 1.66 || Math.abs(p.getX(i)) > 2) continue
+    point.fromBufferAttribute(p, i).applyMatrix4(o.matrix)
+    const dy = (terrainY(w.ground, point.x, point.z) - o.position.y) / o.scale.y
+    p.setY(i, y + dy * (1 - T.MathUtils.smoothstep(y, 0.18, 1.66)))
+  }
+  o.geometry.computeVertexNormals()
 }
 function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')

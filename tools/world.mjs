@@ -1,3 +1,4 @@
+import { terrainY } from '../src/world/grove.js'
 import { point, project, waterline } from '../src/cove/studio.js'
 import { gunzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
@@ -17,6 +18,39 @@ console.time('Assemble world')
 const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 console.timeEnd('Assemble world')
 assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
+function checkGarden(w) {
+  const elephant = w.scene.getObjectByName('Слон в роще')
+  w.scene.updateMatrixWorld()
+  w.detailAt(elephant.position, 0)
+  const gaps = []
+  for (const fore of [-1, 1])
+    for (const side of [-1, 1]) {
+      const centre = elephant.localToWorld(new T.Vector3(fore * 1.27 + 0.13 * side, 0, 0.729 * side))
+      const y = terrainY(w.ground, centre.x, centre.z)
+      const up = new T.Raycaster(new T.Vector3(centre.x, y - 1, centre.z), new T.Vector3(0, 1, 0))
+      const sole = up.intersectObject(elephant, false)[0].point.y
+      gaps.push([centre.y - 0.038 * elephant.scale.y - y, sole - y].map((x) => Math.round(1000 * x)))
+      assert(Math.abs(sole - y) < 0.075 && sole < y)
+    }
+  console.log('Feet, mm [level stance, fitted]', gaps)
+  const flights = w.scene.children.filter((o) => o.material === w.flightPaint)
+  assert.equal(
+    flights.reduce((n, o) => n + o.count, 0),
+    293
+  )
+  for (const f of w.animate) f(0)
+  const strokes = flights.map((o) => o.geometry.attributes.stroke.array.slice())
+  for (const f of w.animate) f(0.13)
+  for (const [i, o] of flights.entries()) {
+    const wing = o.geometry.attributes.stroke.array
+    assert(wing.every(Number.isFinite))
+    for (const j of [0, 1]) {
+      const changes = wing.filter((x, k) => k % 2 === j && Math.abs(x - strokes[i][k]) > 0.1)
+      assert(changes.length > o.count * 0.34)
+    }
+  }
+}
+checkGarden(w)
 function countTriangles(name) {
   const { x, z } = views[name]
   w.detailAt(new T.Vector3(x, w.height(x, z) + 1.61, z), 0)

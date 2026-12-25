@@ -1,3 +1,8 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { color } from '../paint.js'
+import { placeParts } from './sculpt.js'
+import { frozenLake } from './ice.js'
 import { prince } from './prince.js'
 import { stringsAndKeys, rose } from './instruments.js'
 import { portrait } from './portrait.js'
@@ -271,8 +276,7 @@ function music(w) {
       ink
     )
   }
-  b.box([-0.21, 0.1, 2.42], [3.24, 0.172, 2.2], brown)
-  b.wash(b.box([-0.21, 0.205, 2.45], [3.06, 0.064, 2.15], ivory, [0.3, 0, 0]), [1396, 747, 41, 22])
+  folio(b)
   rose(b)
   b.place(1, 0.1, 1.44)
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
@@ -309,26 +313,196 @@ function music(w) {
     )
   }
 }
-function gaming(w) {
+function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')
-  m.box([0, 1.56, 0], [8.15, 3.96, 0.31], brown, [0.34, 0, 0.27])
-  for (const i of [-1, 1])
-    for (const j of [-1, 1])
-      m.rod([3.21 * i, 1.81 + j * 1.33, -0.46], [3.29 * i, 2.5 + j * 1.33, -3.48], 0.16, 0.117, brown)
+  const wood = (x, y, z) =>
+    color(0x9b542b).multiplyScalar(
+      0.81 + 0.12 * Math.cos(33 * y + 0.37 * x) + 0.093 * Math.cos(59 * y + 1.22 * x + z * 12)
+    )
+  const plank = (p, size, shade, r = 0.024) =>
+    m.ink(mergeVertices(new RoundedBoxGeometry(...size, 2, r)).translate(...p), shade)
+  for (let j = -3; j <= 3; j++) plank([0, j * 0.523, 0], [7.935, 0.519, 0.295], wood)
+  for (let d of [-1, 1]) {
+    plank([0, d * 1.88, 0.012], [8.148, 0.22, 0.396], brown)
+    plank([3.993 * d, 0, 0], [0.167, 3.593, 0.393], brown)
+    for (const j of [-1, 1]) {
+      plank([0, d * (1.734 + j * 0.019), 0.149], [7.911, 0.016, 0.019], j < 0 ? cream : gold, 0.005)
+      plank([d * (3.841 + j * 0.019), 0, 0.149], [0.016, 3.591, 0.019], j < 0 ? cream : gold, 0.005)
+      for (let k = 0; k < 5; k++)
+        m.oval([d * (3.944 - k * 0.103), 1.831 * j, 0.207], [0.034, 0.034, 0.021], gold, [], 9)
+      // Turned legs and rails on the reverse of the table.
+      const i = m.shapes.length
+      m.lathe(
+        [0, 0, 0],
+        [
+          [0.21, 0],
+          [0.217, 0.23],
+          [0.163, 0.31],
+          [0.193, 0.41],
+          [0.132, 0.561],
+          [0.104, 1.24],
+          [0.181, 1.366],
+          [0.122, 1.538],
+          [0.157, 2.241],
+          [0.199, 2.54],
+          [0.135, 2.814],
+          [0.103, 3.1],
+          [0.141, 3.183],
+          [0, 3.24],
+        ],
+        wood,
+        22
+      )
+      for (const part of m.shapes.slice(i)) part.rotateX(-1.571).translate(d * 3.47, j * 1.36, -0.121)
+    }
+    plank([3.49 * d, 0, -0.383], [0.105, 2.77, 0.4], wood)
+    plank([0, 1.35 * d, -0.383], [6.937, 0.137, 0.397], wood)
+  }
+  // Inscribed merels board and a few surviving round-headed nails.
+  for (let i = 0; i < 3; i++) {
+    const r = 0.466 + i * 0.413
+    for (const s of [-1, 1]) {
+      m.rod([-r, r * s, 0.151], [r, r * s, 0.151], 0.011, 0.011, ink, 6)
+      m.rod([r * s, -r, 0.151], [r * s, r, 0.151], 0.011, 0.011, ink, 6)
+      for (const a of [0, r, -r]) m.oval([a, r * s, 0.158], [0.027, 0.027, 0.012], gold, [], 10)
+      m.oval([r * s, 0, 0.158], [0.027, 0.027, 0.012], gold, [], 10)
+    }
+  }
+  for (const d of [-1, 1]) {
+    m.rod([0.469 * d, 0, 0.154], [1.282 * d, 0, 0.154], 0.009, 0.009, ink)
+    m.rod([0, 0.469 * d, 0.154], [0, 1.282 * d, 0.154], 0.009, 0.009, ink)
+    for (let i = -3; i <= 3; i++)
+      m.oval([3.665 * d, 0.523 * i, 0.15], [0.046, 0.048, 0.018], gold, [], 12)
+  }
+  placeParts(m, 0, [0, 1.56, 0], [0.34, 0, 0.27])
   m.place(1, 0.11, 1.5)
+  for (const d of [-1, 1]) w.block(X(1483) + 2.745 * d, Z(936) - 0.4 * d, 1.251)
+}
+const faces = [
+  [[0, 0]],
+  [
+    [-1, 1],
+    [1, -1],
+  ],
+  [
+    [-1, 1],
+    [0, 0],
+    [1, -1],
+  ],
+  [
+    [-1, 1],
+    [1, 1],
+    [-1, -1],
+    [1, -1],
+  ],
+]
+faces.push([...faces[3], [0, 0]], [...faces[3], [0, -1], [0, 1]])
+function carvedDie(d) {
+  const bone = (x, y, z) =>
+    color(0xefd9aa).multiplyScalar(0.953 + 0.053 * Math.sin(x * 6.7 + 19 * z + y * 4.15))
+  d.ink(mergeVertices(new RoundedBoxGeometry(1, 1, 1, 4, 0.083)).translate(0, 0.5, 0), bone)
+  for (const [id, angles] of [
+    [6, [0, 0, 0]],
+    [1, [0, Math.PI, 0]],
+    [4, [0, 1.571, 0]],
+    [3, [0, -1.571, 0]],
+    [2, [-1.571, 0, 0]],
+    [5, [1.571, 0, 0]],
+  ]) {
+    const first = d.shapes.length
+    for (const [x, y] of faces[id - 1]) {
+      const p = [x * 0.272, y * 0.259, 0.501]
+      d.oval(p, [0.069, 0.069, 0.006], id === 1 ? coral : ink, [], 15)
+      d.ring(p, 0.071, 0.006, 0x9f7744, [0, 0, 0], 12)
+    }
+    placeParts(d, first, [0, 0.5, 0], angles)
+  }
+}
+function playingCard(card, j) {
+  card.ink(mergeVertices(new RoundedBoxGeometry(0.862, 0.026, 1.289, 2, 0.011)), ivory)
+  for (const d of [-1, 1]) {
+    card.box([0.391 * d, 0.014, 0], [0.009, 0.004, 1.204], 0xb68247)
+    card.box([0, 0.015, 0.602 * d], [0.795, 0.004, 0.009], 0xb68247)
+  }
+  const tone = j % 2 ? 0x262422 : 0xbb4623
+  const marks =
+    j < 6
+      ? faces[j]
+      : [
+          ...faces[5],
+          ...(j === 6
+            ? [[0, 0]]
+            : [
+                [-1, 0],
+                [1, 0],
+              ]),
+        ]
+  for (const [a, b] of marks) {
+    const x = a * 0.255,
+      z = b * 0.339
+    if (j % 3 === 0) {
+      for (let d of [-1, 1])
+        card.oval([x + d * 0.033, 0.018, z - 0.028], [0.052, 0.005, 0.056], tone, [], 12)
+      card.box([x, 0.017, z + 0.01], [0.117, 0.004, 0.117], tone, [0, 0.785, 0])
+    } else {
+      card.oval([x, 0.017, z], [0.079, 0.005, 0.088], tone, [], 16)
+      card.ring([x, 0.018, z], 0.059, 0.005, gold, undefined, 14)
+    }
+  }
+}
+// A bound folio propped at the foot of the lute. Thread, ruling and ink
+// flecks are geometry, so the book retains relief from a grazing angle.
+function folio(b) {
+  b.box([-0.21, 0.174, 2.412], [3.24, 0.165, 2.21], brown)
+  for (let d of [-1, 1]) {
+    const x = -0.21 + 0.776 * d
+    for (let i = 0; i < 7; i++)
+      b.box([x, 0.253 + i * 0.014, 2.424 + i * 0.004], [1.507, 0.018, 2.095], i % 2 ? cream : ivory, [
+        0.0,
+        0,
+        0.097 * d,
+      ])
+    for (let j = 0; j < 6; j++) {
+      const z = 1.694 + 0.288 * j
+      for (let k = 0; k < 3; k++)
+        b.rod(
+          [x - 0.657 * d, 0.312, z + 0.047 * k],
+          [x + 0.644 * d, 0.439, z + 0.047 * k],
+          0.006,
+          0.006,
+          0x904c35,
+          5
+        )
+      // Calligraphic flourishes, no musical transcription.
+      for (let i = 0; i < 7; i++) {
+        const a = 0.19 * i - 0.575
+        b.curl(
+          [
+            [x + d * a, 0.328 + a * 0.097 + 0.049, z + 0.061],
+            [x + d * (a + 0.045), 0.385 + a * 0.097, z + 0.141],
+            [x + d * (a + 0.087), 0.386 + a * 0.097, z - 0.016],
+          ],
+          [0.019, 0.016, 0.004],
+          ink,
+          6,
+          5
+        )
+      }
+    }
+    for (let i = 0; i < 4; i++)
+      b.oval([x + 0.747 * d, 0.393, 1.497 + 0.608 * i], [0.04, 0.018, 0.038], gold, [], 10)
+  }
+}
+
+function gaming(w) {
+  diceTable(w)
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],
     [1574, 941, 0, 1.12],
     [1435, 963, 0, 0.62],
   ]) {
     const d = new Model(w, u, v, 'Игральная кость')
-    d.box([0, 0.5, 0], [1, 1, 1], ivory)
-    for (let j = 0; j < 3; j++)
-      for (let i = 0; i < 2; i++) {
-        d.oval([-0.24 + j * 0.24, 0.28 + 0.44 * i, 0.501], [0.073, 0.071, 0.011], ink, [], 9)
-        if (j !== 1) d.oval([0.501, 0.27 + j * 0.24, 0.21 - i * 0.42], [0.014, 0.069, 0.069], ink, [], 9)
-        if (!i) d.oval([-0.26 + 0.26 * j, 1.007, -0.26 + 0.26 * j], [0.072, 0.012, 0.068], ink, [], 9)
-      }
+    carvedDie(d)
     const die = d.place(s, 0.4, h ? 0 : 0.6, base(u, v) + h)
     if (h)
       w.animate.push((t) => {
@@ -354,10 +528,7 @@ function gaming(w) {
     const u = w.r(1402, 1500),
       v = w.r(966, 997)
     const card = new Model(w, u, v, 'Карты')
-    card.box([0, 0, 0], [0.81, 0.037, 1.13], ivory)
-    radial(j + 1, (x, z) =>
-      card.box([x * 0.207, 0.025, z * 0.247], [0.092, 0.024, 0.109], j % 2 ? ink : coral, [0, 0.785, 0])
-    )
+    playingCard(card, j)
     card.place(1, j, 0, base(u, v) + 0.071)
   }
 }
@@ -367,4 +538,5 @@ export function hell(w) {
   music(w)
   king(w)
   gaming(w)
+  frozenLake(w)
 }

@@ -46,7 +46,9 @@ function blaze(w, u, v, s) {
       float smoke=texture2D(grain,q*vec2(.26,.086)).b*.67+texture2D(grain,q*.58).b*.33;
       float rim=abs(dot(normalize(n),normalize(cameraPosition-wp)));
       float heat=smoothstep(.19,.71,smoke+.18-.26*rise);
-      vec3 c=mix(vec3(.22,.12,.081),col,heat);
+      vec3 c=mix(vec3(.185,.12,.072),col,heat);
+      c=mix(c,vec3(.876,.714,.338),smoothstep(.73,.976,heat)*.41);
+      c=mix(c,vec3(.136,.128,.091),smoothstep(.143,.694,rise)*.74);
       gl_FragColor=vec4(c,(.078+.67*heat)*pow(rim,.52)*(1.-.84*rise));
     }`,
   })
@@ -216,5 +218,59 @@ export function city(w) {
     person(w, u, v, r(0.69, 1.22), r(-2, 2), ['guard', 'guard', 'bend', 'kneel'][i % 4], i % 3 ? 5 : 1)
   }
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
-  w.after.push(() => sparks(w))
+  w.after.push(() => {
+    sparks(w)
+    soot(w)
+  })
+}
+// Nested soot columns, graduated from an ochre underpainting to cool
+// slate. The mesh closes on itself so it can be seen from the bridge too.
+function soot(w) {
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: w.uniforms,
+    vertexShader: `uniform float time; varying float level; varying vec3 wp,N;
+   void main(){
+    level=position.y;
+    vec4 p=modelMatrix*vec4(position,1.);
+    p.x+=level*(.94*sin(3.42*level+time*.352+p.z*.218)+level*7.3);
+    p.z+=level*1.6*cos(level*5.46+time*.34+p.x*.13);
+    wp=p.xyz; N=normalMatrix*normal;
+    gl_Position=projectionMatrix*viewMatrix*p;
+   }`,
+    fragmentShader: `uniform float time; uniform sampler2D grain,oil;
+   varying float level; varying vec3 wp,N;
+   void main(){
+    vec2 p=vec2(wp.x+.37*wp.z,wp.y-time*1.146);
+    vec2 erosion=texture2D(grain,p*.036).gb-.5;
+    float band=texture2D(grain,p*.127+erosion*.46-time*.0017).b;
+    float brush=texture2D(oil,p*.039).g-.5;
+    float coal=band+erosion.y*.761+brush*.365;
+    float broken=smoothstep(.156,.682,coal);
+    float rim=clamp(abs(normalize(N).z),.0,1.);
+    float fade=smoothstep(.0,.173,level)*(1.-smoothstep(.328,1.,level));
+    vec3 haze=mix(vec3(.027,.029,.028),vec3(.195,.233,.201),.43*band+.38*level+brush*.21);
+    haze+=vec3(.436,.253,.064)*(1.-smoothstep(.046,.45,level))*(1.-broken*.68);
+    gl_FragColor=vec4(haze,fade*rim*(.135+.78*broken));
+   }`,
+  })
+  const g = new T.SphereGeometry(1, 26, 22).scale(1, 0.5, 1).translate(0, 0.5, 0)
+  for (const [i, [u, v, s]] of [
+    [1405, 142, 0.91],
+    [1450, 112, 0.792],
+    [1518, 97, 1.31],
+    [1564, 191, 0.76],
+    [1624, 98, 1.03],
+    [1667, 177, 1.02],
+    [1747, 151, 0.741],
+    [1776, 102, 1.31],
+  ].entries()) {
+    const cloud = new T.Mesh(g, material)
+    cloud.name = 'Дым над горящим городом'
+    cloud.scale.set(4.7 * s, (i % 3 === 0 ? 26 : 22) * s, 5.8 * s)
+    cloud.position.set(X(u), base(u, v) + 1.33, Z(v))
+    cloud.frustumCulled = false
+    w.scene.add(cloud)
+  }
 }

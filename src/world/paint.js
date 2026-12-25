@@ -94,10 +94,15 @@ export function light(w, panels) {
     base=mix(base,vec3(.97,.955,.852),clouds*(.25+.285*h));
     float a=max(0.,dot(d,sun));
     base+=vec3(.98,.937,.854)*(.155*pow(a,6.)+.125*pow(a,32.));
-    vec3 smoke=mix(vec3(.61,.202,.081),vec3(.033,.046,.065),pow(h,.33))+(.5-c)*vec3(.39,.358,.287);
-    float ash=cloud(q*2.23-time*.004+vec2(c*.27,0.));
-    smoke+=smoothstep(.434,.652,ash)*vec3(.155,.154,.11)*(.52+h);
-
+    // Reflected light in the plume sits above the actual town, so the
+    // glow stays on the right bank when seen from the other wings.
+    float fireline=exp(-pow(abs(d.y-.078-.15*billows)*6.2,2.));
+    float pall=smoothstep(.26,.88,.501+billows+.41*(c-.44));
+    vec3 smoke=mix(vec3(.214,.118,.087),vec3(.021,.034,.044),pow(h,.393));
+    smoke+=vec3(.137,.169,.169)*(.86*pall+.34*clouds+.62*fibre);
+    smoke+=vec3(.374,.141,.041)*fireline*(.31+.69*toward)*(.87-.76*pall);
+    smoke+=vec3(.201,.256,.215)*exp(-2.66*abs(plume))*(.63+.63*ashCover)*toward;
+    smoke=mix(smoke,vec3(.027,.033,.035),smoothstep(.38,.67,cloud(q*2.31+vec2(.1*drift,time*.0017)))*.48);
     gl_FragColor=vec4(grainy(mix(base,smoke,night)),1.);
    }`,
     })
@@ -307,8 +312,23 @@ export function light(w, panels) {
       }
      }
      if(night>.0){
+       float cold=1.-smoothstep(4.,23.,wp.z);
+       float court=1.-smoothstep(5.,19.,length((wp.xz-sink.xy)*vec2(.73,.99)));
+       if(uvInk.z<-.5 && uvInk.z> -1.5){
+         vec2 bed=wp.xz*.071;
+         float hill=cloud(bed+relief.xy*.121);
+         float beam=exp(-pow(abs(wp.x-51.+3.2*sin(.347*wp.z))*0.077,2.));
+         vec3 ochre=mix(vec3(.169,.089,.053),vec3(.813,.535,.269),hill);
+         vec3 earth=mix(ochre,vec3(.053,.061,.051)+hill*.053,cold);
+         earth*=.72+.386*beam+.245*lit;
+         c=mix(c,earth*(.91+tooth*1.36-.493*shade),night*.568);
+         c+=vec3(.206,.119,.027)*smoothstep(35.,49.,wp.z)*beam*night;
+       }
+       c*=mix(vec3(1.),vec3(.72,.831,.903),night*cold);
+       c*=1.-night*(.22*shade+.19*(1.-court));
+       c+=night*vec3(.086,.092,.093)*pow(edge,2.)*cold;
        vec3 delta=wp-vec3(sink.x,4.97,sink.y);
-       float alcove=1.-smoothstep(1.45,6.71,length(delta.xz));
+       float alcove=(1.-smoothstep(1.45,6.71,length(delta.xz)))*smoothstep(-4.96,-4.26,delta.y);
        float cool=pow(max(0.,dot(n,normalize(-delta))),1.43);
        c*=1.-.319*alcove*smoothstep(2.0,4.76,delta.z+4.)*(1.-smoothstep(-2.,1.5,delta.y));
        c+=vec3(.106,.147,.198)*cool*alcove;
@@ -324,7 +344,7 @@ export function light(w, panels) {
      float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
      far+=mist*smoothstep(6.,65.,d)*(1.-far);
      vec3 haze=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(goldLight,3.4));
-     haze=mix(haze,vec3(.411,.232,.178),night);
+     haze=mix(haze,mix(vec3(.37,.191,.12),vec3(.103,.114,.104),1.-smoothstep(-11.,31.,wp.z)),night);
      far*=mix(.95,.72,night);
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
      float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
@@ -415,6 +435,23 @@ export function light(w, panels) {
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
  float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
  c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ // Ice takes a fixed imprint of the oil texture, with only the world
+ // behind it moving. The distant city moat remains open water.
+ float ice=night*smoothstep(-24.,-19.,wp.z)*(1.-smoothstep(5.,11.,wp.z));
+ if(ice>.0){
+   vec3 frost=texture2D(oil,wp.xz*vec2(.148,.337)).rgb-.5;
+   vec2 scar=wp.xz+frost.xy*.041;
+   float seam=abs(sin(scar.x*.995+scar.y*.614+.07*sin(scar.x*4.01)));
+   float seam2=abs(sin(scar.y*1.1-scar.x*.416+.119*sin(scar.x*4.15)));
+   float edgeIce=1.-smoothstep(.002,.023,min(seam,seam2));
+   float chalk=texture2D(grain,scar*vec2(.056,.073)).b;
+   vec3 reflected=texture2D(tDiffuse,clamp(tex.xy/tex.w+.008*frost.xy,.002,.998)).rgb;
+   vec3 slate=mix(vec3(.053,.084,.103),vec3(.206,.249,.261),chalk)+frost.z*.164;
+   slate=mix(slate,reflected,.169+.38*pow(1.-facing,3.04));
+   slate+=vec3(.45,.548,.59)*edgeIce*smoothstep(.46,.664,chalk);
+   slate+=vec3(.196,.219,.206)*smoothstep(.364,.521,frost.y+chalk*.195);
+   c=mix(c,slate,ice);
+ }
  gl_FragColor=vec4(c,1.);
  }`,
     },

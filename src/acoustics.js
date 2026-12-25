@@ -143,7 +143,7 @@ export function voices(w) {
       take: 0,
       ...props,
     })
-    if (object) known.add(object)
+    if (object && !props.detail) known.add(object)
   }
   for (const a of w.cast) {
     const o = a.o
@@ -193,8 +193,8 @@ export function voices(w) {
         : [
             greeting,
             dark ? 8.5 : 7.6,
-            dark ? 0.102 : 0.153,
-            10 + random(id, 5) * 11,
+            dark ? 0.121 : 0.116,
+            (dark ? 8 : 13) + random(id, 5) * 11,
             dark ? 0.53 + random(id, 8) * 0.42 : 0.93 + random(id, 6) * 0.16,
             swim ? 'silk' : 'brush',
           ]
@@ -207,6 +207,8 @@ export function voices(w) {
     }
   }
   w.scene.traverse((o) => {
+    const f = o.userData.foley
+    if (f) add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event })
     if (known.has(o) || o.userData.wing) return
     if (o.userData.coveVoice) {
       add(match(birds, o.name) || animals.bird, o, o.userData.coveVoice)
@@ -287,9 +289,11 @@ export function orchestra(w, context, output, buffer) {
     envelopes.set(key, values)
     return values
   }
+  const details = new Map(players.filter((s) => s.event && s.detail).map((s) => [s.object, s]))
   const cues = []
   w.cue = (name, object) => {
-    if (events[name] && cues.length < 12) cues.push({ name, object })
+    if ((events[name] || (name === 'detail' && details.has(object))) && cues.length < 12)
+      cues.push({ name, object })
   }
   function ring(bus, t) {
     // Inharmonic partials of a steel triangle struck at one corner.
@@ -346,7 +350,21 @@ export function orchestra(w, context, output, buffer) {
       fade.gain.linearRampToValueAtTime(1, now + 0.004)
       fade.gain.setValueAtTime(1, voice.end - Math.min(0.18, (duration * 0.19) / rate))
       fade.gain.linearRampToValueAtTime(0, voice.end)
-      sample.connect(fade).connect(filter)
+      // A fixed resonance belongs to a particular throat, independent
+      // of the slight change in tempo between its successive calls.
+      sample.connect(fade)
+      if (source.actor && curve.length) {
+        const colour = context.createBiquadFilter()
+        const seed = source.actor.id * 37 + (source.slot ?? 0)
+        colour.type = 'peaking'
+        colour.frequency.value = Math.min(
+          context.sampleRate * 0.4,
+          (source.actor.beast ? 1380 : 820) * source.pitch * (0.76 + 0.65 * random(seed, 73))
+        )
+        colour.Q.value = 0.67 + 0.54 * random(seed, 81)
+        colour.gain.value = 1.45 + 2.1 * random(seed, 72)
+        fade.connect(colour).connect(filter)
+      } else fade.connect(filter)
       sample.start(now, offset, duration)
       sample.stop(voice.end + 0.01)
     }
@@ -382,6 +400,19 @@ export function orchestra(w, context, output, buffer) {
       return
     }
     for (const { name, object } of cues) {
+      if (name === 'detail') {
+        const source = details.get(object)
+        if (
+          now >= source.next &&
+          playing.size < 14 &&
+          locate(source, point).distanceTo(camera.position) < source.range
+        ) {
+          const key = source.second && source.take++ % 3 === 1 ? source.second : source.name
+          play(source, camera, now, key, source.pitch)
+          source.next = now + source.rest
+        }
+        continue
+      }
       const [key, range, gain, pitch] = events[name]
       point.setFromMatrixPosition(object.matrixWorld)
       if (point.distanceTo(camera.position) < range && playing.size < 14) {
@@ -399,7 +430,7 @@ export function orchestra(w, context, output, buffer) {
     nextScan = now + 0.082
     const near = []
     for (const source of players) {
-      if (now < source.next) continue
+      if (source.event || now < source.next) continue
       const d = locate(source, point).distanceTo(camera.position)
       if (d >= source.range * 0.96) {
         source.inRange = false

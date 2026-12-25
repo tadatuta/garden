@@ -1,3 +1,4 @@
+import { clearLimbs } from './clearance.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
 
@@ -132,4 +133,5 @@ export function perform(w, t, eye) {
     a.last = t
     a.update(a, t, eye, d)
   }
+  clearLimbs(w.cast ?? [], t)
 }

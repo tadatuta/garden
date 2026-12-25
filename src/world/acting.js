@@ -372,6 +372,12 @@ export function act(a, t, eye) {
       raise = 0.449 * rest - 0.362 * lead
       bend = -0.576 * lead
     }
+    if (a.room < 1 && !grip) {
+      raise *= a.room
+      bend *= a.room
+      out *= a.room
+      turnHand *= a.room
+    }
     if (stride || a.tuck) {
       const f = Math.max(stride?.weight ?? 0, a.tuck || 0)
       // Fold open arms before walking. Gradually blend them into the

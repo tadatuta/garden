@@ -16,6 +16,11 @@ import egg from './egg.js'
 import dew from './dew.js'
 import rookery from './rookery.js'
 import fruit from './fruit.js'
+import amber from './amber.js'
+import nightbird from './nightbird.js'
+import strawberry from './strawberry.js'
+import cave from './cave.js'
+import blue from './blue.js'
 
 export const scenes = {
   creation,
@@ -36,4 +41,9 @@ export const scenes = {
   dew,
   rookery,
   fruit,
+  amber,
+  nightbird,
+  strawberry,
+  cave,
+  blue,
 }

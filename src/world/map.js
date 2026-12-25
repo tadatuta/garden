@@ -66,15 +66,26 @@ export function view(key, ...args) {
 export const closeUps = {
   crystal: { facade: vantage('Галерея дворца', 555, 413, 610, 322, 0.495) },
   rivers: { facade: vantage('Синяя сфера', 970, 372, 907, 313, 0.517) },
-  source: { facade: vantage('У источника', 220, 620, 216, 546, 0.583) },
+  source: {
+    owl: vantage('У неясыти', 216, 586, 216, 546, 0.768),
+    facade: vantage('У источника', 198, 618, 216, 546, 0.574),
+  },
   animals: {
     unicorn: vantage('Белый единорог', 57, 397, 75, 379, 0.143),
     stag: vantage('Олень у воды', 130, 424, 115, 416, 0.017),
+    feet: vantage('С тропы за слоном', 84, 356, 148, 333, 0.081),
     elephant: vantage('В роще слона', 236, 359, 173, 331, 0.174),
   },
   strawberry: { portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055) },
   cave: { portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21) },
-  creation: { portrait: vantage('У подножия', 250, 871, 231, 827, 0.59) },
+  horizon: {
+    flock: vantage('У птичьего вихря', 186, 264, 102, 205, 0.63),
+    hills: vantage('На склоне', 98, 848, -11, 737, 0.118),
+  },
+  creation: {
+    tree: vantage('Под драконовым деревом', 134, 901, 78, 814, 0.423),
+    portrait: vantage('У подножия', 250, 871, 231, 827, 0.59),
+  },
 }
 export function entrance(start, angle) {
   const variants = closeUps[start]

@@ -38,6 +38,10 @@ function checkGarden(w) {
   const elephant = w.scene.getObjectByName('Слон в роще')
   w.scene.updateMatrixWorld()
   w.detailAt(elephant.position, 0)
+  const far = w.scene.getObjectByName('Дальние склоны')
+  const sum = (group) => group.children.reduce((count, o) => count + o.count, 0)
+  assert.equal(sum(far) + sum(plants), total)
+  assert(sum(far) > sum(plants) && sum(plants) > 0)
   const gaps = []
   for (const fore of [-1, 1])
     for (const side of [-1, 1]) {

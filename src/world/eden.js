@@ -9,7 +9,7 @@ import { X, Z, base } from './map.js'
 import { animal, bird, placeAnimal, flock, eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
-import { blade } from '../land.js'
+import { lamina } from './botany.js'
 import { radial } from '../forms.js'
 function pinna(m, j) {
   const first = m.shapes.length
@@ -455,31 +455,67 @@ export function eden(w) {
     placeAnimal(w, u, v, s, a, k, c)
   pondCreatures(w)
   const m = new Model(w, 391, 472, 'Дерево со змеёй')
+  const stem = (h) => [0.217 * Math.sin(h * 0.75), h, 0.136 * Math.sin(h * 0.917)]
+  const at = (h, a, r) => {
+    const [x, y, z] = stem(h)
+    return [x + r * Math.cos(a), y, z + r * Math.sin(a)]
+  }
+  rings(
+    m,
+    123,
+    28,
+    (j, a) => {
+      const h = j * 0.069 - 0.22
+      return at(
+        h,
+        a,
+        0.348 + 0.14 * Math.exp(-h * 2) + 0.031 * Math.sin(a * 7 + h) + 0.018 * Math.sin(h * 29 + a * 3)
+      )
+    },
+    (x, y, z) =>
+      color(0x725233).multiplyScalar(
+        0.901 + 0.166 * Math.sin(y * 27 + 3 * z) + 0.122 * Math.sin(39 * x + 16 * z)
+      )
+  )
+  radial(32, (dx, dz, a, i) => {
+    const len = w.r(0.86, 3.63),
+      rise = w.r(1.17, 3.36),
+      tint = w.r() > 0.5 ? 0x58742d : 0x84902b
+    lamina(m, ...stem(7.8), a, len, rise, 0.234, 0.63, dx * 0.62, tint, false, 0.117)
+    lamina(
+      m,
+      ...stem(7.67),
+      a + 0.131,
+      len * 0.893,
+      -rise * 0.39,
+      0.183,
+      0.93,
+      dz * 0.76,
+      i % 2 ? 0x51742b : 0x65732b,
+      false,
+      0.161
+    )
+    if (i % 4 === 1)
+      m.curl(
+        [stem(0.81), at(0.286, a, 0.261), at(0.044, a, 0.513), at(-0.23, a, 0.983)],
+        [0.076, 0.143, 0.082, 0.016],
+        0x604534,
+        14
+      )
+  })
+  const coil = Array.from({ length: 65 }, (_, i) => at(0.037 + i * 0.099, i * 0.307, 0.384 + 0.00083 * i))
   m.curl(
-    [
-      [0, -0.2, 0],
-      [0.16, 2, 0],
-      [-0.32, 6, 0],
-      [0.07, 8, 0],
-    ],
-    [0.44, 0.34, 0.35, 0.22],
-    0x615035,
-    18
+    coil,
+    coil.map((_, i) => 0.017 + i * 0.00143),
+    (x, y, z) => color(0x24241d).lerp(color(0x868241), 0.21 + 0.167 * Math.sin(y * 46 + 9 * z)),
+    178,
+    13
   )
-  radial(32, (dx, dz, a) =>
-    blade(m, 0, 7.8, 0, a, w.r(-0.41, 3.51), 0.27, w.r(1.17, 3.36), w.r() > 0.5 ? 0x516326 : 0x84902b)
-  )
-  m.curl(
-    Array.from({ length: 45 }, (_, j) => [
-      0.52 * Math.cos(j * 0.45),
-      j * 0.144,
-      0.52 * Math.sin(j * 0.45),
-    ]),
-    Array.from({ length: 45 }, (_, i) => i * 0.002 + 0.019),
-    0x222421,
-    85,
-    6
-  )
-  m.oval([0.34, 6.34, 0.39], [0.26, 0.129, 0.182], 0x433f21)
+  const [x, y, z] = coil.at(-1)
+  m.oval([x, y, z], [0.236, 0.144, 0.212], 0x575028, [], 26)
+  for (const d of [-1, 1]) {
+    m.oval([x + d * 0.149, y + 0.032, z + 0.137], [0.041, 0.042, 0.031], 0xc39844, [], 12)
+    m.oval([x + d * 0.157, y + 0.032, z + 0.161], [0.012, 0.029, 0.011], ink, [], 10)
+  }
   m.place(1, 0, 0.49)
 }

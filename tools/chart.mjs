@@ -16,6 +16,12 @@ try {
       await document.fonts.ready
       await Promise.all([...document.images].map((i) => i.decode()))
     })
+    assert.ok(
+      await page
+        .locator('#close img')
+        .evaluateAll((images) => images.every((img) => img.naturalWidth > 0)),
+      'Missing view thumbnail'
+    )
     const actual = await page
       .locator('#close a')
       .evaluateAll((links) => links.map((link) => new URL(link.href).search))

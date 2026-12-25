@@ -1,3 +1,4 @@
+import { fruitTree } from './grove.js'
 import * as T from 'three'
 import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
 import { base, X, Z } from './map.js'
@@ -237,54 +238,7 @@ function orchard(w) {
     [1356, 871],
   ]) {
     const m = new Model(w, x, z, 'Плодовое дерево')
-    m.curl(
-      [
-        [0, -0.36, 0],
-        [-0.19, 1.97, 0],
-        [0.24, 3.36, 0],
-        [0.08, 6.34, 0],
-      ],
-      [0.29, 0.164, 0.133, 0.037],
-      brown
-    )
-    radial(8, (dx, dz, a, i) => {
-      const y = r(3.91, 7.29),
-        x = dx * r(1.12, 2.64),
-        z = dz * 2.17
-      m.curl(
-        [
-          [0, 2.36, 0],
-          [x * 0.5, 3.76, z * 0.5],
-          [x, y, z],
-        ],
-        [0.189, 0.087, 0.022],
-        brown,
-        9
-      )
-      m.oval([x, y, z], [1.32, 1.63, 1.34], i % 2 ? 0x444b18 : leaf, [], 16)
-      for (let k = 0; k < 23; k++) {
-        const q = k * 2.399,
-          h = r(-1.33, 1.12),
-          u = Math.sqrt(1.04 - (h * h) / 2.67) * 1.34
-        m.oval(
-          [x + u * Math.cos(q), y + h, z + u * Math.sin(q)],
-          [0.083, 0.19, 0.047],
-          k % 3 ? 0x888d31 : leaf,
-          [0.39, -q, 0.81],
-          6,
-          0.027
-        )
-        if (k % 6 === 2)
-          m.oval(
-            [x + u * Math.cos(q), y - 1.21, z + u * Math.sin(q)],
-            [0.165, 0.21, 0.168],
-            red,
-            [],
-            11,
-            0.046
-          )
-      }
-    })
+    fruitTree(m, r)
     m.place(1, 0, 0.27)
   }
   for (let i = 0; i < 17; i++)

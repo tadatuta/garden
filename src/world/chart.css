@@ -254,19 +254,25 @@ footer {
   border-color: var(--gold);
   filter: brightness(1.1);
 }
-@media (max-width: 960px) {
+@media (min-width: 541px) {
   #close nav {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #close nav a {
+    grid-column: span 2;
+  }
+  #close nav a:nth-last-child(2):nth-child(3n + 1) {
+    grid-column: 2 / span 2;
   }
 }
 @media (max-width: 540px) {
   #close nav {
     grid-template-columns: repeat(2, 1fr);
   }
-  #close nav a:last-child {
+  #close nav a:last-child:nth-child(odd) {
     grid-column: 1/-1;
   }
-  #close nav a:last-child img {
+  #close nav a:last-child:nth-child(odd) img {
     aspect-ratio: 2.54;
     object-fit: cover;
   }

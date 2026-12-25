@@ -311,3 +311,100 @@ export function meadow(w) {
     for (const [group, x, z] of rows) group.visible = (eye.x - x) ** 2 + (eye.z - z) ** 2 < 29 * 29
   }
 }
+// Keep the fruit clusters on the original eight boughs. Small leaves and
+// shading use a private seed, independent of the neighbouring figure poses.
+export function fruitTree(m, r) {
+  const q = randomSeed(m.u * 1831 + m.v),
+    leaves = new Leaves()
+  const bark = (x, y, z) =>
+    color(0x64482f).multiplyScalar(0.91 + 0.121 * Math.sin(39 * x + 23 * z + y * 0.48) + q(-0.058, 0.081))
+  m.curl(
+    [
+      [0, -0.38, 0],
+      [-0.156, 1.29, 0.084],
+      [-0.19, 1.97, 0],
+      [0.24, 3.36, 0],
+      [0.08, 6.34, 0],
+    ],
+    [0.38, 0.205, 0.176, 0.137, 0.026],
+    bark,
+    34,
+    17
+  )
+  for (let i = 0; i < 6; i++) {
+    const x = Math.cos(i * 2.4),
+      z = Math.sin(i * 2.4)
+    m.curl(
+      [
+        [-0.11, 0.77, 0.05],
+        [x * 0.231, 0.225, z * 0.212],
+        [x * 0.586, 0.041, z * 0.557],
+        [x * 0.994, -0.195, z * 0.931],
+      ],
+      [0.096, 0.136, 0.091, 0.01],
+      bark,
+      12,
+      8
+    )
+  }
+  for (let j = 0; j < 8; j++) {
+    const a = (j * TAU) / 8,
+      y = r(3.91, 7.29),
+      x = Math.sin(a) * r(1.12, 2.64),
+      z = Math.cos(a) * 2.17
+    const fork = [x * 0.64, y * 0.786, z * 0.58]
+    m.curl(
+      [[0, 2.31, 0], [x * 0.29, 2.84, z * 0.31], fork, [x, y, z]],
+      [0.178, 0.124, 0.091, 0.026],
+      bark,
+      17,
+      10
+    )
+    const tint = color(j % 2 ? 0x52632c : 0x687831)
+    const leafPoint = (t, b) => {
+      const ripple =
+        0.149 * Math.cos(b * 5 + 2 * t) + 0.095 * Math.sin(9 * b - 3 * t) + 0.095 * Math.cos(13 * b + t)
+      const d = (1.29 + ripple) * Math.sqrt(Math.max(0, 1 - t * t))
+      return [x + d * Math.cos(b), y + 1.34 * t + 0.38 * ripple, z + d * Math.sin(b)]
+    }
+    rings(
+      m,
+      13,
+      23,
+      (i, b) => leafPoint(i / 6 - 1, b),
+      (x, h) => tint.clone().multiplyScalar(0.689 + 0.225 * (h - y) + q(-0.12, 0.126))
+    )
+    for (let k = 0; k < 72; k++) {
+      const b = k * 2.4,
+        t = k < 23 ? r(-0.929, 0.896) : q(-0.971, 0.964)
+      const p = leafPoint(t, b)
+      const [u, h, v] = p
+      if (k % 9 === 0)
+        m.curl([fork, [u * 0.84, h - 0.314, v * 0.83], p], [0.061, 0.039, 0.008], bark, 8, 6)
+      const shade = tint.clone().multiplyScalar(q(0.79, 1.39) + t * 0.174)
+      for (let i = -2; i <= 2; i++)
+        leaves.leaf(
+          ...p,
+          b + i * 0.693,
+          q(0.217, 0.456),
+          q(0.071, 0.141),
+          0.21 * t + q(-0.14, 0.193),
+          shade,
+          0.105,
+          0.06
+        )
+      if (k % 9 === 3 && t < 0.273) {
+        m.rod(p, [u, h - 0.241, v], 0.021, 0.014, 0x4f3821, 7)
+        m.oval(
+          [u, h - 0.329, v],
+          [0.161, 0.188, 0.149],
+          (x, y) => color(0x92291b).lerp(color(0xe98931), clamp(2.46 * (y - h + 0.374))),
+          [],
+          15
+        )
+        leaves.leaf(u, h - 0.151, v, b, 0.219, 0.083, 0.052, color(0x768634), 0.063)
+      }
+    }
+  }
+  leaves.mesh(m)
+}

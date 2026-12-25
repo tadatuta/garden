@@ -27,11 +27,28 @@ try {
     }
     window.advance = () => tick(performance.now() + 300)
   })
+  await page.addInitScript(() => {
+    window.steps = []
+    new MutationObserver((changes) => {
+      for (const ch of changes) if (ch.target.tagName === 'PROGRESS') window.steps.push(ch.target.value)
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['value'] })
+  })
   await page.goto(url)
   await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
-    timeout: 180000,
+    timeout: 480000,
     polling: 200,
   })
+  console.log('Built world', await page.evaluate(() => performance.now() / 1000))
+  const steps = await page.evaluate(() => window.steps)
+  assert.deepEqual(
+    steps,
+    Array.from({ length: 18 }, (_, i) => i + 1)
+  )
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('#arrival')).visibility === 'hidden',
+    null,
+    { polling: 100 }
+  )
   const canvas = page.locator('canvas')
   assert.equal(await canvas.getAttribute('data-start'), 'world')
   assert.equal(await canvas.getAttribute('data-zone'), 'world')

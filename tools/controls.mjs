@@ -6,6 +6,7 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 680, height: 452 }, hasTouch: true })
+  page.setDefaultTimeout(90000)
   const error = []
   page.on('pageerror', (err) => error.push(err.message))
   page.on('console', (m) => {
@@ -62,10 +63,14 @@ try {
     const link = page.frameLocator('iframe').locator(selector)
     await link.click({ timeout: 45000 })
     await dialog.waitFor({ state: 'hidden', timeout: 30000 })
+    await page.waitForFunction(() => document.activeElement === document.querySelector('canvas'), null, {
+      polling: 200,
+    })
     assert.equal(await page.locator('canvas').getAttribute('data-start'), expected)
     assert.equal(new URL(page.url()).searchParams.get('start'), expected)
     await page.evaluate(() => window.frame())
     await shot(expected)
+    console.log('Arrived at', expected)
   }
   await page.evaluate(() => {
     window.sameScene = document.querySelector('canvas')

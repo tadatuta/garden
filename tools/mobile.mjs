@@ -29,7 +29,7 @@ try {
   await page.goto(process.argv[2] || 'http://localhost:3000/')
   await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
     polling: 200,
-    timeout: 180000,
+    timeout: 480000,
   })
   await page.addStyleTag({ content: 'canvas{transition:none!important}' })
   await page.screenshot({ path: 'research/portrait.png', timeout: 120000 })

@@ -4,7 +4,7 @@ import '@fontsource/manrope/cyrillic-500.css'
 import '@fontsource/manrope/latin-500.css'
 import '../style.css'
 import './chart.css'
-import { views } from './map.js'
+import { views, closeUps } from './map.js'
 // Marks refer to the subject in the painting. Player positions are on
 // nearby walkable ground, facing the subject from a useful distance.
 const panels = [
@@ -81,5 +81,24 @@ for (const [label, entries] of panels) {
     }
     list.append(link)
     frame.append(button)
+  }
+}
+
+// Entrances are separate from the numbered motifs so several views of
+// one subject stay accessible without stacking pins on narrow screens.
+const close = document.querySelector('#close nav')
+for (const [start, variants] of Object.entries(closeUps)) {
+  for (const [angle, view] of Object.entries(variants)) {
+    const link = document.createElement('a')
+    const label = document.createElement('span')
+    const shot = document.createElement('img')
+    link.href = './?' + new URLSearchParams({ start, view: angle })
+    label.textContent = view.name
+    shot.src = './details/' + start + '-' + angle + '.webp'
+    shot.alt = ''
+    shot.width = 480
+    shot.height = 330
+    link.append(shot, label)
+    close.append(link)
   }
 }

@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { views } from '../src/world/map.js'
+import { views, closeUps } from '../src/world/map.js'
 await mkdir('research', { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/chromium' })
 try {
@@ -16,12 +16,21 @@ try {
       await document.fonts.ready
       await Promise.all([...document.images].map((i) => i.decode()))
     })
+    const actual = await page
+      .locator('#close a')
+      .evaluateAll((links) => links.map((link) => new URL(link.href).search))
+    assert.deepEqual(
+      actual,
+      Object.entries(closeUps).flatMap(([start, variants]) =>
+        Object.keys(variants).map((view) => '?start=' + start + '&view=' + view)
+      )
+    )
     const { size, targets, hidden } = await page.evaluate(() => {
       const links = [...document.querySelectorAll('#painting a')]
       return {
         size: document.body.scrollWidth,
-        targets: [...document.querySelectorAll('main a[href*="?start="]')].map((a) =>
-          new URL(a.href).searchParams.get('start')
+        targets: [...document.querySelectorAll('main a[href*="?start="]:not([href*="&view="])')].map(
+          (a) => new URL(a.href).searchParams.get('start')
         ),
         hidden: links
           .filter((a) => {

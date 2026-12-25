@@ -1,3 +1,4 @@
+import { Leaves, branch, spur } from './grove.js'
 import * as T from 'three'
 import { Forms, radial } from '../forms.js'
 import { color, fb, clamp, TAU } from '../paint.js'
@@ -33,17 +34,11 @@ export function land(w) {
     const x = r(-132, 132),
       z = r(-134, -80),
       k = r(5, 21)
-    far.oval(
-      [x, 0, z],
-      [k * 1.39, r(6, 19), k],
-      x > 37 ? 0x242229 : i % 3 ? 0x538297 : 0x467777,
-      [0, 0, r(-0.35, 0.35)],
-      14
-    )
+    spur(far, x, z, k * 1.39, r(6, 19), k, r(-0.35, 0.35))
   }
   for (let i = 0; i < 72; i++) {
     const x = (i % 2 ? 1 : -1) * r(89, 115)
-    far.oval([x, 1, r(-70, 94)], [r(7, 16), r(7, 17), r(7, 21)], x < 0 ? 0x43716b : 0x242025, [], 12)
+    spur(far, x, r(-70, 94), r(7, 16), r(7, 17), r(7, 21), -0.172 * Math.sign(x))
   }
   w.scene.add(far.mesh(w.paint))
   // Scalloped hedges frame the three basins without closing their shores.
@@ -59,44 +54,50 @@ export function land(w) {
     [432, 478, 67, 213, 23, 0.88],
     [1374, 244, -6, 608, 44, 1.18],
   ]) {
-    const hedge = new Forms()
+    const hedge = new Forms(),
+      leaves = new Leaves()
     for (let i = 0; i < n; i++) {
       const x = X(u + (du * i) / n) + r(-0.7, 0.7),
-        z = Z(v + (dv * i) / n) + r(-1.1, 1.1)
+        // Let the grove curve behind the elephant and its tusks.
+        clearance = v === 300 ? 46 * Math.exp(-(((x - X(164)) / 5.9) ** 4)) : 0,
+        z = Z(v + (dv * i) / n - clearance) + r(-1.1, 1.1)
       const y = height(x, z),
         s = k * r(0.43, 1.51)
       if ((v === 601 && Math.abs(x - X(185)) < 6) || (v === 345 && Math.abs(x - X(625)) < 5)) continue
       if (y < 0.23 || Math.abs(x) < 1.52) continue
-      hedge.rod([x, y - 0.3, z], [x, y + s * 1.8, z], s * 0.136, s * 0.092, 0x4a341b, 7)
-      hedge.oval([x, y + s * 2.13, z], [s, s * 1.55, s], 0x485224, [], 17)
-      for (let j = 0; j < 8; j++) {
-        const a = j * 2.4
-        hedge.oval(
-          [x + Math.sin(a) * s * 0.77, y + s * r(1.67, 2.91), z + Math.cos(a) * s * 0.73],
-          [s * 0.56, s * 0.69, s * 0.55],
-          j % 3 ? 0x5d6823 : 0x66782d,
-          [],
-          8
-        )
-      }
+      hedge.curl(
+        [
+          [x, y - 0.16, z],
+          [x, y + 0.52 * s, z - 0.06 * s],
+          [x + 0.104 * s, y + 1.44 * s, z],
+          [x - 0.05 * s, y + 2.26 * s, z + 0.041 * s],
+        ],
+        [s * 0.164, s * 0.103, s * 0.079, 0.023],
+        0x493623,
+        10,
+        8
+      )
+      for (let j = 0; j < 8; j++) branch(hedge, leaves, x, y, z, s, j, r(1.67, 2.91))
       for (let j = 0; j < (w.cpu ? 10 : 28); j++) {
         const a = r(0, TAU),
           b = r(0.22, 2.17)
-        hedge.oval(
-          [
-            x + Math.sin(a) * Math.sin(b) * s * 1.18,
-            y + s * (2.2 + 1.47 * Math.cos(b)),
-            z + Math.cos(a) * Math.sin(b) * s * 1.18,
-          ],
-          [0.049, 0.114, 0.034],
-          j % 3 ? 0xb3ad42 : 0x989537,
-          [r(-1, 1), a, r(-1, 1)],
-          5,
-          0.036
+        const dx = Math.sin(a) * Math.sin(b),
+          dz = Math.cos(a) * Math.sin(b)
+        leaves.leaf(
+          x + dx * s * 0.826,
+          y + s * (2.2 + 1.07 * Math.cos(b)),
+          z + dz * s * 0.826,
+          Math.PI * 0.5 - a + r(-1, 1),
+          0.234 * s,
+          0.064 * s,
+          r(-1, 1) * 0.152 * s,
+          color(j % 3 ? 0xa9ad47 : 0x94993e),
+          0.046
         )
       }
       w.block(x, z, 0.13 * s)
     }
+    leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))
   }
   // Blooming ridge on either side of the descent.

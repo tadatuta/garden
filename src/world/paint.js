@@ -83,7 +83,16 @@ export function light(w, panels) {
       vertexShader: `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
       void main(){
-       vec4 p=modelMatrix*vec4(position,1.);
+       mat4 transform=modelMatrix;
+       float gust=wind;
+       #ifdef USE_INSTANCING
+         transform=modelMatrix*instanceMatrix;
+         float h=length(transform[1].xyz);
+         gust*=h;
+         float shrink=1.-smoothstep(13.,20.,distance(transform[3].xyz,cameraPosition));
+         transform[0]*=shrink;transform[1]*=shrink;transform[2]*=shrink;
+       #endif
+       vec4 p=transform*vec4(position,1.);
        #ifdef FIGURE
          float breath=sin(time*1.74+modelMatrix[3].x*.725+modelMatrix[3].z);
          p.xyz+=mat3(modelMatrix)*vec3(0.,.005,.006)*smoothstep(.56,1.45,position.y)*breath;
@@ -95,9 +104,9 @@ export function light(w, panels) {
          float front=sign(position.x);
          p.xyz+=mat3(modelMatrix)*vec3(.413*k*sin(a)+front*.124*joint,k*.264*up,.021*sign(position.z)*joint);
        }else
-       p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
+       p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
-       wp=p.xyz;norm=mat3(modelMatrix)*normal;tint=color;uvInk=art;
+       wp=p.xyz;norm=mat3(transform)*normal;tint=color;uvInk=art;
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
       }`,
       fragmentShader:
@@ -176,7 +185,10 @@ export function light(w, panels) {
        vec2 bank=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).rg;
        float moving=texture2D(riderShadow,(wp.xz+vec2(24.1,29.6))/vec2(51.2,25.6)).x;
        c*=1.-.438*max(moving,bank.g);
-       c*=.619+.527*stain+.17*mark.r;
+       float flecks=texture2D(oil,wp.xz*vec2(.41,.871)+relief.rg*.073).b-.5;
+       float field=cloud(wp.xz*vec2(.064,.12));
+       c*=.599+.454*stain+.177*field+.094*mark.r+.26*flecks;
+       c+=vec3(.031,.027,.002)*smoothstep(.12,.397,streak+flecks);
        c*=.43+.57*smoothstep(-.18,.53,wp.y);
        c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
       }

@@ -65,9 +65,9 @@ export function view(key, ...args) {
 }
 export const closeUps = {
   animals: {
-    unicorn: vantage('Белый единорог', 51, 392, 75, 379, 0.154),
-    stag: vantage('Олень у воды', 127, 422, 116, 416, -0.081),
-    elephant: vantage('В роще слона', 224, 349, 175, 331, 0.245),
+    unicorn: vantage('Белый единорог', 57, 397, 75, 379, 0.143),
+    stag: vantage('Олень у воды', 130, 424, 115, 416, 0.017),
+    elephant: vantage('В роще слона', 236, 359, 173, 331, 0.174),
   },
   strawberry: { portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055) },
   cave: { portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21) },

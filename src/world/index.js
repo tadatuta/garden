@@ -1,3 +1,4 @@
+import { meadow } from './grove.js'
 import { shore } from './shore.js'
 import { optics } from './optics.js'
 import { distanceDetail } from './distance.js'
@@ -51,6 +52,7 @@ export function triptych(renderer, cpu, panels) {
   for (const group of w.mounts) group.visible = false
   w.bake(renderer)
   for (const group of w.mounts) group.visible = true
+  meadow(w)
   optics(w)
   for (const f of w.after) f()
   return w

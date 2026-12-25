@@ -20,7 +20,8 @@ export function height(x, z, zone = 1) {
     z > -30
       ? 1.24 - 1.72 * clamp((-z - 26.6) / 3.4)
       : -0.48 + clamp((-z - 36.35) / 18) * 14 + 0.18 * fb(x * 0.56, z * 0.36)
-  return base + (h - base) * valley
+  const reeds = clamp(1 - Math.abs(z + 29) / 1.72)
+  return base + (h - base + reeds * 0.19 * Math.sin(2.49 * x)) * valley
 }
 function originalHeight(x, z) {
   const d = shore(x, z),
@@ -49,6 +50,12 @@ function ground(world) {
       .clone()
       .lerp(warm, hue)
       .lerp(path, edge * 0.84)
+      .lerp(
+        color(0x434b1e),
+        world.zone === 1
+          ? clamp((-z - 24) * 0.175) * clamp((16 - Math.abs(x)) * 0.2) * clamp((z + 34) * 0.35)
+          : 0
+      )
       .lerp(
         color(0xcac044),
         world.zone === 1 ? clamp((-z - 33) * 0.21) * clamp((23 - Math.abs(x)) * 0.125) : 0

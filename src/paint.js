@@ -197,6 +197,15 @@ export function paints(dark, cpu, eden) {
         c=mix(c,vColor*(.85+.08*lit),smoothstep(34.,43.,-vP.z)*(1.-night)*.81);
         float hill=smoothstep(36.,38.3,-vP.z)*(1.-smoothstep(12.,17.,abs(vP.x)))*(1.-night)*(1.-eden);
         if(hill>.0)c=mix(c,meadow(vP.xz,sh),.91*hill);
+        float bank=smoothstep(21.,25.,-vP.z)*(1.-smoothstep(34.,36.,-vP.z))*
+          (1.-smoothstep(8.,12.,abs(vP.x)))*(1.-night)*(1.-eden);
+        if(bank>.0){
+          vec2 fold=abs(fract(p*vec2(.46,.82))*2.-1.);
+          vec2 uv=vec2(1543.,27.)+fold*vec2(161.,145.);
+          vec3 grass=texture2D(plumage,vec2(uv.x/2250.,1.-uv.y/1800.)).rgb;
+          c*=1.+bank*((grass.g-.619)*.54+(texture2D(grain,p*.269).g-.5)*.23);
+          c*=1.-bank*.37*(1.-smoothstep(.0,.4,vP.y));
+        }
         gl_FragColor=vec4(finish(c),1.);
       }`,
   })
@@ -244,11 +253,19 @@ export function paints(dark, cpu, eden) {
               +wake(q,vec2(.14,-34.48),vec2(1.14,.47),.7)
               +wake(q,vec2(2.19,-33.59),vec2(.62,.33),1.9)
               +wake(q,vec2(4.62,-35.3),vec2(.75,.41),2.6);
-            vec3 pond=mix(vec3(.091,.09,.084),vec3(.321,.349,.372),smoothstep(-4.,4.,pos.x));
+            ripples+=wake(q,vec2(-2.44,-30.21),vec2(.58,.422),.29)
+              +wake(q,vec2(-.684,-29.67),vec2(.84,.81),1.07)
+              +wake(q,vec2(2.09,-30.56),vec2(.89,.58),.88)
+              +wake(q,vec2(-4.15,-35.06),vec2(1.16,.683),3.5);
+            vec3 pond=mix(vec3(.106,.127,.118),vec3(.321,.349,.372),smoothstep(-4.,4.,pos.x));
             pond+=h*.103+(streak-.5)*.096;
             float foam=smoothstep(.742,.854,streak+.138*ripples);
             vec3 glimmer=vec3(.79,.775,.63)*(.45*foam+.73*smoothstep(.71,1.03,ripples)*streak);
-            c=mix(c,mix(pond,reflection,.22)+glimmer,cove);
+            float gaze=1.-normalize(cameraPosition-pos).y;
+            float silver=.241+.366*gaze*gaze;
+            vec3 wash=mix(pond,reflection,silver);
+            wash+=vec3(.046,.038,.019)*ripples;
+            c=mix(c,wash+glimmer,cove);
           }
           gl_FragColor=vec4(finish(c),1.);
         }`,

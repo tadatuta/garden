@@ -1,3 +1,4 @@
+import { banks } from './banks.js'
 import { shallows } from './shallows.js'
 import { procession } from './procession.js'
 import { figures } from './figures.js'
@@ -17,4 +18,5 @@ export function cove(world) {
   figures(world)
   procession(world)
   shallows(world)
+  banks(world)
 }

@@ -47,7 +47,11 @@ for (const mode of ['near', 'roam']) {
   const moved = new Set(),
     longest = Math.max(...w.walkers.map((a) => a.route.span))
   assert.ok(mode === 'roam' ? longest > 12 : longest < 5)
-  for (let i = 0; i < 750; i++) {
+  const greeted = new Set()
+  const varied = w.walkers.filter((a) => a.route.alternatives.length > 1)
+  assert.ok(varied.length > 25)
+  const changed = new Set()
+  for (let i = 0; i < 1160; i++) {
     const t = i * 0.1
     travel(w, t, eye)
     for (const a of w.walkers) {
@@ -60,6 +64,15 @@ for (const mode of ['near', 'roam']) {
           a.id
         )
       }
+      if (a.route.points !== a.route.alternatives[0].points) changed.add(a)
+      const visit = a.greeting
+      if (visit && visit.lead && t - visit.start > 1.25 && t - visit.start < 3.5 && i % 4 === 0) {
+        const other = visit.partner
+        other.update(other, t, eye)
+        assert.equal(other.greeting.partner, a)
+        assert.equal(a.stride, null)
+        if (a.social > 0.67 && other.social > 0.67) greeted.add(a)
+      }
       if (!a.stride) continue
       moved.add(a)
       const { x, z, y } = a.o.position
@@ -70,6 +83,9 @@ for (const mode of ['near', 'roam']) {
       )
     }
   }
+  assert.ok(mode === 'roam' ? greeted.size >= 16 : greeted.size === 0)
+  assert.ok(changed.size > 22)
+  console.log(mode, greeted.size, 'visitors', changed.size, 'changed routes')
   assert.equal(moved.size, w.walkers.length)
   assert.ok(w.walkers.every((a) => a.route.n > 0))
   console.log(mode, moved.size, 'walkers', longest.toFixed(1), 'm longest route')

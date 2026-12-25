@@ -183,6 +183,20 @@ function sight(a, t, eye) {
     agree = pulse(u - (first ? 2.42 : 0), 1.16, 1.527, 1.63, 2.09) * weight
     swing = pulse(u - (first ? 0 : 2.31), 0.11, 0.899, 1.313, 2.572) * weight
   }
+  // Visitors lead with a gesture, the host turns, nods and answers.
+  // Fade both ways so the gaze rejoins the ongoing local conversation.
+  const visit = a.greeting
+  if (visit && t >= visit.start && t < visit.until) {
+    const k = t - visit.start
+    const amount = pulse(k - (visit.lead ? 0 : 0.39), 0, 0.57, 4.57, 5.38)
+    const other = eyes(visit.partner, v1).applyMatrix4(inverse)
+    focus.lerp(other, weight ? amount : 1)
+    weight += (1 - weight) * amount
+    const beat = k - (visit.lead ? 0 : 2.08)
+    swing += (pulse(beat, 0.18, 0.78, 1.22, 2.09) - swing) * amount
+    talk += (pulse(beat, 0.56, 0.91, 1.46, 2.11) - talk) * amount
+    agree += (pulse(k - (visit.lead ? 2.22 : 0), 0.85, 1.24, 1.42, 1.97) - agree) * amount
+  }
   if (a.noticedAt !== undefined) {
     attention = pulse(t - a.noticedAt, 0.038, 0.379, 1.458, 2.128)
     if (attention > 0) {

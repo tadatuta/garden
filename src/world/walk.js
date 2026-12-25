@@ -46,16 +46,37 @@ function paths(w) {
     }
     return true
   }
-  return (a, far) => {
+  // Seats for guests in the host's forward field of view. Prefer open
+  // ground a couple of steps away from someone already in the tableau.
+  const seats = new Map()
+  if (w.motion === 'roam')
+    for (const host of w.cast) {
+      if (!host.body || host.collider == null || ['open', 'stand', 'ride'].includes(host.pose)) continue
+      const centre = host.o.position
+      for (const side of [-0.72, 0.22, 0.78, -0.24]) {
+        const angle = host.o.rotation.y + side
+        for (const r of [1.65, 2.19, 2.53]) {
+          const key = cell(flat(centre.x + r * Math.sin(angle), centre.z + r * Math.cos(angle)))
+          if (blocked(key) || Math.abs(ground[key] - centre.y) > 0.52) continue
+          const p = point(key)
+          if (p.distanceTo(flat(centre.x, centre.z)) < 1.4) continue
+          seats.set(key, host)
+          break
+        }
+      }
+    }
+  return (a, far, variant = 0, previous = []) => {
     self = a.collider + 1
     const start = a.home,
       x0 = cell(start)
     if (blocked(x0) || start.z > 47.9) return
     const length = far
-      ? 9.8 + 11.3 * random(a.id, 35)
-      : (a.beast ? 1.72 : 1.029 * a.o.scale.y) * (0.846 + 0.52 * random(a.id, 66))
+      ? 9.8 + 11.3 * random(a.id, 35 + 4 * variant)
+      : (a.beast ? 1.72 : 1.029 * a.o.scale.y) * (0.846 + 0.52 * random(a.id, 66 + 4 * variant))
     const facing = a.restAngle + forward(a)
-    const goal = far ? Math.PI * 2 * random(a.id, 14) : facing + (random(a.id, 26) - 0.5) * 1.973
+    const goal = far
+      ? Math.PI * 2 * random(a.id, 14 + 4 * variant)
+      : facing + (random(a.id, 26 + 4 * variant) - 0.5) * 1.973
     let end = x0,
       score = -1,
       read = 0,
@@ -69,7 +90,14 @@ function paths(w) {
         dist = p.distanceTo(start)
       if (dist > length + 0.37) continue
       const yaw = Math.atan2(p.x - start.x, p.z - start.z)
+      const host = far && a.body && seats.get(k)
+      const repeated = previous.some(
+        (other) =>
+          (host && other.host === host) || p.distanceToSquared(other.points.at(-1)) < (far ? 10 : 0.5)
+      )
       const fit =
+        (host && host !== a.peer ? 1.64 : 0) -
+        (repeated ? 5 : 0) +
         dist / length +
         0.294 * Math.cos(yaw - goal) +
         0.158 * Math.cos(yaw - facing) -
@@ -109,7 +137,11 @@ function paths(w) {
     if (!far && span > length * 1.57) return
     const points = curve.getSpacedPoints(Math.ceil(span * 9))
     if (points.some((p) => blocked(cell(p)))) return
-    return { points, span }
+    const host = far && a.body ? seats.get(end) : undefined
+    const turnTo = host
+      ? Math.atan2(host.o.position.x - points.at(-1).x, host.o.position.z - points.at(-1).z)
+      : undefined
+    return { points, span, host, turnTo }
   }
 }
 
@@ -130,13 +162,20 @@ export function routes(w, mode) {
     const path = route(a, far) ?? (far ? route(a, false) : undefined)
     if (!path) continue
     const s = a.o.scale.y
-    const count = Math.max(2, Math.round(path.span / (animal ? 1.182 * s : 0.429 * s)))
+    const alternatives = [path]
+    for (let v = 1; v < 3; v++) {
+      const next = route(a, far, v, alternatives)
+      if (next) alternatives.push(next)
+    }
+    for (const leg of alternatives) {
+      leg.count = Math.max(2, Math.round(leg.span / (animal ? 1.182 * s : 0.429 * s)))
+      leg.duration = leg.count * (animal ? 1.018 : 0.611)
+    }
     a.route = {
       ...path,
-      count,
+      alternatives,
       n: 0,
       homeYaw: a.restAngle,
-      duration: count * (animal ? 1.018 : 0.611),
       origin: a.o.position.clone(),
     }
     a.clock = 0
@@ -243,7 +282,7 @@ function walk(w, a, dt, eye) {
   const p = sample(path, dest, here)
   a.o.position.set(p.x, w.height(p.x, p.z), p.z)
   a.stride = null
-  const target = back ? path.homeYaw : bearing(a, 1) + 0.471
+  const target = back ? path.homeYaw : (path.turnTo ?? bearing(a, 1) + 0.471)
   const rest = unwrap(angle, target)
   const settle = 0.413 + 0.361 * Math.abs(rest - angle)
   a.o.rotation.y = angle + (rest - angle) * ease(elapsed - path.duration, 0, settle)
@@ -253,6 +292,15 @@ function walk(w, a, dt, eye) {
     path.n++
     a.wait = (w.motion === 'roam' ? 2.38 : 4.21) + random(a.id, path.n + 100) * 6.732
     a.restAngle = back ? path.homeYaw : a.o.rotation.y
+    if (back) {
+      Object.assign(path, path.alternatives[(path.n / 2) % path.alternatives.length])
+    } else if (path.host && (path.host.greeting?.until ?? -1) <= w.lastWalk) {
+      const start = w.lastWalk
+      const until = start + 5.8
+      a.wait = Math.max(a.wait, 6.1)
+      a.greeting = { start, until, partner: path.host, lead: true }
+      path.host.greeting = { start, until, partner: a, lead: false }
+    }
   }
 }
 export function travel(w, t, eye) {

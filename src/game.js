@@ -7,6 +7,7 @@ import {airFish,flock,finch,lilies,pollen} from './life.js'
 import {walker,ready} from './walker.js'
 
 import {paradise,inferno} from './wings.js'
+import {swans,orchard} from './waterlife.js'
 
 function garden(world){
   fountain(world)
@@ -18,7 +19,7 @@ function garden(world){
   finch(world,5.48,11.95,.97)
   lilies(world)
   airFish(world,-.865,.87)
-  berry(world,-10,-26,1.65)
+  orchard(world)
 }
 export function createScene(renderer,zone,cpu){
   detail(cpu)
@@ -28,6 +29,7 @@ export function createScene(renderer,zone,cpu){
   landscape(world)
   const build=[paradise,garden,inferno][zone]
   build(world)
+  if(!world.dark)swans(world)
   flock(world)
   paint.bake(scene,renderer)
   for(const add of world.after)add()

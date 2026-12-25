@@ -10,6 +10,12 @@ import music from './music.js'
 import throne from './throne.js'
 import dice from './dice.js'
 import circle from './circle.js'
+import spiral from './spiral.js'
+import mussel from './mussel.js'
+import egg from './egg.js'
+import dew from './dew.js'
+import rookery from './rookery.js'
+import fruit from './fruit.js'
 
 export const scenes = {
   creation,
@@ -24,4 +30,10 @@ export const scenes = {
   throne,
   dice,
   circle,
+  spiral,
+  mussel,
+  egg,
+  dew,
+  rookery,
+  fruit,
 }

@@ -42,12 +42,12 @@ export default function (w) {
     m.ink(cloth, (x, y, z, j) => {
       const u = (j % (columns + 1)) / columns
       const t = Math.floor(j / (columns + 1)) / rows
-      const rosy = color(lining ? 0x84392c : 0xb45444)
+      const rosy = color(lining ? 0x933c42 : 0xc25258)
       return rosy
-        .lerp(color(lining ? 0xd88565 : 0xffdab1), 0.9 - 0.74 * u ** 2)
-        .multiplyScalar(0.97 + 0.092 * fold(u, t) - 0.13 * Math.exp(-t * 7))
+        .lerp(color(lining ? 0xdf8c87 : 0xffc3aa), 0.76 - 0.56 * u ** 2)
+        .multiplyScalar(0.97 + 0.066 * fold(u, t) - 0.09 * Math.exp(-t * 7))
     })
-    if (!lining) m.wash(cloth, [221, 734, 42, 67], 0.32)
+    if (!lining) m.wash(cloth, [221, 734, 42, 67], 0.15)
   }
   for (const t of [0.956, 0.984]) {
     const seam = Array.from({ length: columns + 1 }, (_, i) => point(i / columns, t))

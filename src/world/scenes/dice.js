@@ -75,6 +75,9 @@ export default function (w) {
   for (const g of m.shapes) g.rotateX(Math.PI / 2)
   m.wash(body, [1520, 964, 12, 13], 0.24)
   const jug = m.place(1, -0.54, 0, base(1526, 974) + 0.495)
+  // The neck points towards the visitor, leaving clearance at the entrance.
+  w.block(jug.position.x, jug.position.z, 0.41)
+  w.block(jug.position.x - 0.34, jug.position.z + 0.57, 0.22)
   jug.rotation.order = 'YXZ'
   jug.rotation.x = 0.146
 

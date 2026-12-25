@@ -1,0 +1,325 @@
+import { point } from '../cove/studio.js'
+import * as T from 'three'
+import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { base, X, Z } from './map.js'
+import { radial } from '../forms.js'
+import { blade } from '../land.js'
+import { color, TAU } from '../paint.js'
+import { person } from './people.js'
+import { carp } from './carousel.js'
+import { bird } from './fauna.js'
+const red = 0xa33121,
+  leaf = 0x576527
+// Thick, hollow ovoid with a real aperture. Local +Z points through the opening.
+export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
+  const g = new T.SphereGeometry(1, 48, 28, 0, TAU, opening, Math.PI - opening)
+  const p = g.attributes.position,
+    rim = []
+  for (let i = 0; i < p.count; i++) {
+    const a = (TAU * (i % 49)) / 48,
+      k = Math.floor(i / 49)
+    const fracture = (ragged * Math.cos(7 * a) * Math.sin(11 * a)) / (1 + k * 0.84)
+    const theta = opening + (k / 28) * (Math.PI - opening) + fracture
+    p.setXYZ(i, -Math.sin(theta) * Math.cos(a), Math.cos(theta), Math.sin(theta) * Math.sin(a))
+  }
+  g.rotateX(Math.PI / 2)
+    .scale(...dims)
+    .rotateY(tilt)
+    .translate(...pos)
+  g.computeVertexNormals()
+  for (let i = 0; i < 49; i++) rim.push([p.getX(i), p.getY(i), p.getZ(i)])
+  m.ink(g, c)
+  if (box) m.wash(g, box, 0.79)
+  m.curl(
+    rim,
+    rim.map(() => 0.056),
+    c,
+    74,
+    6
+  )
+}
+export function bramble(m, x, y, z, r, c = blue, n = 73) {
+  m.oval([x, y, z], [0.81 * r, 0.92 * r, 0.82 * r], ink, [], 17)
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.399,
+      b = Math.acos(1 - (2 * (i + 0.5)) / n),
+      k = (r * 2.08) / Math.sqrt(n)
+    const u = Math.cos(a) * Math.sin(b),
+      v = Math.cos(b),
+      d = Math.sin(a) * Math.sin(b)
+    m.oval(
+      [x + u * 0.83 * r, y + v * 0.97 * r, z + d * 0.83 * r],
+      [k, k * 1.12, k],
+      color(c).multiplyScalar(0.61 + 0.26 * (v + 1) + 0.13 * Math.sin(a)),
+      [],
+      10
+    )
+  }
+}
+export function berry(m, x, y, z, r, n = 144) {
+  const dye = (a, b) => color(red).lerp(color(0xe8793b), 0.176 + 0.138 * ((b - y) / r))
+  const g = m.oval([x, y, z], [r, 1.09 * r, r], dye, [], 32)
+  m.wash(g, [998, 898, 51, 59], 0.39)
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.399,
+      b = Math.acos(1 - (2 * (i + 0.5)) / n)
+    const u = Math.cos(a) * Math.sin(b),
+      v = Math.cos(b),
+      d = Math.sin(a) * Math.sin(b)
+    m.oval(
+      [x + u * r, y + v * 1.09 * r, z + d * r],
+      [0.025 * r, 0.058 * r, 0.024 * r],
+      i % 5 ? 0xf0a04a : cream,
+      [1.571 - b, 1.571 - a, 0],
+      6
+    )
+  }
+  radial(11, (dx, dz, a) => blade(m, x, y - 0.91 * r, z, a, r * 1.61, 0.147 * r, 0.083 * r, leaf))
+  m.curl(
+    [
+      [x, y - r, z],
+      [x - 0.681 * r, y - 0.98 * r, z + 0.75 * r],
+      [x - 1.49 * r, y - 0.84 * r, z + 1.48 * r],
+    ],
+    [0.119 * r, 0.062 * r, 0.023 * r],
+    leaf
+  )
+}
+export function thorn(m, x, y, z, s) {
+  for (let j = 0; j < 8; j++) {
+    const a = j * 2.399,
+      u = Math.sin(a) * s,
+      z0 = Math.cos(a) * s
+    const h = s * (0.62 + 0.46 * Math.sin(a * 1.51))
+    m.curl(
+      [
+        [x, y, z],
+        [x + 0.18 * u, y + h * 0.71, z + 0.19 * z0],
+        [x + 0.47 * u, y + h, z + 0.46 * z0],
+        [x + u, y + 0.76 * h, z + z0],
+      ],
+      [0.037 * s, 0.028 * s, 0.016 * s, 0.002],
+      leaf,
+      13,
+      6,
+      0.024
+    )
+    for (let i = 0; i < 9; i++) {
+      const t = i / 15
+      m.oval(
+        [x + u * (0.41 + t), y + h * (1 - t * 0.34), z + z0 * (0.45 + t)],
+        [0.041 * s, 0.105 * s, 0.03 * s],
+        i % 3 ? leaf : 0x9b9c4e,
+        [0.2, a, (-1) ** i * 0.82],
+        7,
+        0.036
+      )
+    }
+    if (j % 2 === 1) m.oval([x + u, y + 0.74 * h, z + z0], [0.093 * s, 0.11 * s, 0.084 * s], red, [], 11)
+  }
+}
+export function glass(w, u, v, y, r, cap = false) {
+  // A thin Fresnel film lets the figures and the water show through the globe.
+  const o = new T.Mesh(
+    new T.SphereGeometry(r, 48, 32, 0, TAU, 0, cap ? 1.62 : Math.PI),
+    (w.film ??= new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: w.uniforms,
+      side: T.DoubleSide,
+      vertexShader: `varying vec3 n,p;void main(){
+ vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*q;}`,
+      fragmentShader: `uniform sampler2D strokes; varying vec3 n,p;
+ void main(){vec3 v=normalize(cameraPosition-p);vec3 h=normalize(n);float a=1.-abs(dot(v,h));
+ float refl=pow(max(0.,dot(reflect(-v,h),normalize(vec3(-.56,.68,.4)))),22.);
+ float scratch=texture2D(strokes,vec2(p.x+p.z,p.y-p.z)*.293).r;
+ vec3 c=mix(vec3(.68,.854,.867),vec3(1.,.916,.72),refl+.46*pow(a,3.));
+ gl_FragColor=vec4(c,.061+.6*refl+.68*pow(a,4.)+.069*(scratch-.44));}`,
+    }))
+  )
+  o.position.set(X(u), y, Z(v))
+  w.after.push(() => w.scene.add(o))
+  const m = new Model(w, u, v, 'Блик на стекле')
+  for (const [a, b, c] of [
+    [0.51, 0.81, 0.584],
+    [0.19, 0.43, 1.79],
+    [0.67, 1.01, -0.82],
+  ]) {
+    const path = Array.from({ length: 11 }, (_, i) => {
+      const t = a + (b - a) * i * 0.1
+      return [Math.sin(t) * Math.sin(c) * r, Math.cos(t) * r, Math.sin(t) * Math.cos(c) * r]
+    })
+    m.curl(
+      path,
+      path.map((_, i) => 0.005 + 0.008 * r * Math.sin(i * 0.314)),
+      ivory
+    )
+  }
+  if (cap) m.ring([0, -0.048 * r, 0], r, 0.018, cream)
+  m.place(1, 0, 0, y)
+}
+function cherryPool(w) {
+  // Register the same sculptures in the reference camera and at landscape scale.
+  function bank(u, v, h, scale, x, y, d) {
+    const group = new T.Group()
+    group.scale.setScalar(scale)
+    group.position.set(X(u), h, Z(v)).addScaledVector(point(x, y, d), -scale)
+    w.scene.add(group)
+    return group
+  }
+  w.banks = {
+    glass: bank(563, 773, base(563, 773) + 4.93, 3.61, 696, 1482, 4.45),
+    fruit: bank(705, 665, 0.53, 4.15, 1591, 1267, 5.24),
+  }
+  w.block(X(705), Z(665), 1.49)
+  w.block(X(797), Z(649), 3.03)
+  const m = new Model(w, 797, 649, 'Ветви над плодом')
+  thorn(m, -0.91, 5.24, 1, 1.79)
+  bramble(m, 0.764, 4.91, 2.26, 0.46)
+  m.oval([3.15, 2.13, 1.063], [0.604, 1.083, 1.181], 0x965745, [0, 0.42, 0], 24)
+  m.ring([3.256, 2.13, 1.233], 0.955, 0.053, pink, [0, 1.079, 0])
+  m.curl(
+    [
+      [3.32, 2.04, 1.21],
+      [4.04, 1.72, 1.67],
+      [4.84, 1.541, 1.91],
+      [5.331, 1.956, 2],
+    ],
+    [0.313, 0.241, 0.133, 0.033],
+    cream
+  )
+  m.place(1, 0, 0, 0)
+  for (let j = 0; j < 7; j++)
+    person(w, 688 + 11 * j, 624 - 6 * Math.sin(j), 1.31, j * 0.74, j % 2 ? 'lift' : 'swim', j % 3, -0.669)
+}
+function shell(w) {
+  const u = 898,
+    v = 689
+  const m = new Model(w, u, v, 'Треснувшее яйцо')
+  husk(m, [0, 2.27, 0], [3.34, 3.2, 3.12], 0xe2cca3, 1.05, -0.34, [854, 639, 100, 107], 0.18)
+  m.oval([0.12, 2.02, -0.74], [2.62, 2.311, 1.87], 0x6e4d35)
+  for (let i = 0; i < 13; i++) {
+    const a = i * 0.483
+    const p = Array.from({ length: 9 }, (_, j) => {
+      const t = 1.08 + j * 0.129,
+        b = a + 0.071 * Math.sin(i + j * 3.89)
+      return [
+        3.36 * Math.sin(t) * Math.sin(b - 0.34),
+        2.27 + 3.21 * Math.cos(b) * Math.sin(t),
+        3.16 * Math.cos(t),
+      ]
+    })
+    m.curl(
+      p,
+      p.map((_, i) => 0.026 - i * 0.0029),
+      brown,
+      12,
+      5
+    )
+  }
+  for (const sign of [-1, 1]) {
+    m.curl(
+      [
+        [sign * 1.91, 3.49, 0],
+        [sign * 2.12, 5.57, 0.11],
+        [sign * 1.34, 7.22, 0.18],
+        [sign * 0.47, 7.79, 0.21],
+      ],
+      [0.271, 0.14, 0.056, 0.011],
+      cream
+    )
+    for (let k = 0; k < 78; k++) {
+      const a = k * 2.399,
+        t = Math.acos(1 - (2 * (k + 0.5)) / 78),
+        x = Math.cos(a) * Math.sin(t),
+        z = Math.sin(a) * Math.sin(t)
+      m.rod(
+        [sign * 0.47 + x * 0.51, 7.79 + Math.cos(t) * 0.52, 0.21 + z * 0.51],
+        [sign * 0.47 + x * 0.94, 7.79 + Math.cos(t) * 0.97, 0.21 + z * 0.94],
+        0.103,
+        0.003,
+        sign > 0 ? cream : blue,
+        6
+      )
+    }
+  }
+  m.place(1, 0)
+  w.block(X(u), Z(v) - 1, 1.98)
+  for (const [dx, dz, pose, a] of [
+    [-14, 13, 'lift', 0.66],
+    [11, 14, 'bend', -1.07],
+    [-1, 19, 'sit', -0.48],
+    [-17, 26, 'sit', 1.46],
+    [1, 27, 'open', 1.29],
+  ]) {
+    person(w, u + dx, v + dz, 1.84, a, pose, dx < 0 ? 0 : 2)
+  }
+  const b = new Model(w, 831, 707, 'Синица у скорлупы')
+  bird(b, 0xe8c34a, teal, ink, 'jay')
+  b.oval([0.563, 1, 0.048], [0.18, 0.186, 0.16], ink)
+  b.oval([0.581, 0.97, 0.18], [0.12, 0.117, 0.042], ivory)
+  b.place(2.33, 0.06, 1.04)
+}
+function mussel(w) {
+  const m = new Model(w, 729, 746, 'Две створки мидии')
+  for (const d of [-1, 1]) {
+    const g = m.oval(
+      [0, 2.94 + d * 0.64, 0],
+      [3.275, d > 0 ? 0.87 : 0.64, 1.63],
+      0x252729,
+      [0, 0, d * 0.154],
+      34
+    )
+    m.wash(g, d > 0 ? [679, 698, 100, 38] : [679, 731, 100, 28], 0.88)
+    m.oval([0, 2.94 + d * 0.37, 0.111], [3.24, 0.52, 1.65], d > 0 ? ink : 0x615548, [0, 0, d * 0.154], 32)
+    for (let k = 0; k < 24; k++) {
+      const a = k * 0.28
+      m.curl(
+        [
+          [-2.96, 2.95, d * 0.03],
+          [-1, 2.94 + d * (0.69 + 0.57 * Math.cos(a)), 1.45 * Math.sin(a)],
+          [1.11, 2.94 + d * (0.81 + 0.72 * Math.cos(a)), 1.51 * Math.sin(a)],
+          [3.13, 2.94 + d * 0.984, 0],
+        ],
+        [0.019, 0.023, 0.012, 0.003],
+        k % 3 ? teal : ink,
+        14,
+        5
+      )
+    }
+  }
+  m.place(1, 0.02)
+  person(w, 716, 746, 2.13, -1.571, 'bend', 1)
+  person(w, 767, 754, 1.78, 0, 'stand', 2, base(729, 746) + 3.09, -0.09, 1.49)
+  w.block(X(716), Z(746), 0.61)
+}
+function bubble(w) {
+  const u = 563,
+    v = 773,
+    y = base(u, v)
+  const m = new Model(w, u, v, 'Стеклянный шар на плоде')
+  m.wash(m.oval([0, 1.02, 0], [2.81, 1.87, 2.23], 0xb65b48, [], 32), [521, 721, 77, 73], 0.76)
+  m.rod([1.21, 1.16, 0], [5.51, 1.18, 0], 0.83, 0.792, 0x877a61)
+  m.rod([5.54, 1.18, 0], [5.55, 1.18, 0], 0.74, 0.72, ink)
+  m.ring([5.571, 1.18, 0], 0.813, 0.033, ivory, [0, 1.57, 0])
+  for (let k = 0; k < 33; k++) {
+    const a = k * 2.399,
+      t = k * 0.114
+    m.oval(
+      [-1.89 - t * 0.427 + Math.cos(a) * 0.769, 0.61 + t * 0.641, Math.sin(a) * 0.8],
+      [0.216, 0.731, 0.112],
+      k % 3 ? 0xb65b48 : pink,
+      [0.261, a, 1.031],
+      11,
+      0.054
+    )
+  }
+  m.ring([0, 2.421, 0], 1.851, 0.08, cream)
+  m.place(1, 0, 2.11)
+}
+export function fruits(w) {
+  cherryPool(w)
+  shell(w)
+  mussel(w)
+  bubble(w)
+}

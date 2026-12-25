@@ -16,7 +16,7 @@ export function cove(world) {
   hedge(world)
   birds(world)
   figures(world)
-  procession(world)
+  if (!world.bounds) procession(world)
   shallows(world)
   banks(world)
   for (const [x, z, r] of clearances) world.block(x, z, r)

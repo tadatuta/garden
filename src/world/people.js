@@ -35,12 +35,25 @@ function sculpt(m, pose, k) {
   )
   m.oval([0, shoulder - 0.05, forward], [0.223, 0.115, 0.109], suit, [], 13)
   m.rod([0, shoulder + 0.02, forward], [0, head, forward + 0.048], 0.086, 0.059, c)
-  m.oval([0, head, forward + 0.041], [0.11, 0.149, 0.119], c, [0.132], 16)
+  const portrait = m.oval([0, head, forward + 0.041], [0.11, 0.149, 0.119], c, [0.132], 23)
+  // Three faces by the cherries in the central panel, with painted side planes.
+  if (k < 3) {
+    m.wing = 1
+    m.wash(
+      portrait,
+      [
+        [770, 774, 15, 23],
+        [785, 767, 14, 22],
+        [800, 766, 14, 22],
+      ][k],
+      0.87
+    )
+  }
   m.oval([0, head + 0.043, forward + 0.006], [0.119, 0.126, 0.122], h, [], 14)
   for (const d of [-1, 1]) {
     m.oval(
       [d * 0.047, head + 0.004, forward + 0.149],
-      [0.021, 0.008, 0.005],
+      [0.014, 0.005, 0.003],
       ink,
       [0, 0.29 * d, -0.074 * d],
       7

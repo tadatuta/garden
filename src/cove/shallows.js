@@ -720,8 +720,14 @@ function flyingBowl(w) {
 const ashColor = 0x342827
 export function shallows(w) {
   owl(w)
-  orb(w)
-  knot(w)
+  // The full triptych places both groups on their own banks.
+  if (w.banks) {
+    orb({ ...w, rookery: w.banks.glass })
+    knot({ ...w, rookery: w.banks.fruit })
+  } else {
+    orb(w)
+    knot(w)
+  }
   smallBirds(w)
   flyingBowl(w)
   for (const [x, y, d, r] of [
@@ -731,6 +737,7 @@ export function shallows(w) {
     [2059, 1160, 5.61, 0.66],
     [2020, 519, 13.42, 0.71],
   ]) {
+    if (w.banks && [688, 1588, 2059].includes(x)) continue
     const p = point(x, y, d)
     w.block(p.x, p.z, r)
   }

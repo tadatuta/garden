@@ -1,3 +1,4 @@
+import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
 import { portrait, pose, glaze } from './figures.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
@@ -5,8 +6,9 @@ import { clamp, TAU, randomSeed } from '../paint.js'
 const brass = 0xc4ae64,
   black = 0x0d0d0d,
   pearl = 0xeadbb1
-function oval(s, x, y, d, rx, ry, rz, c, segments = 20) {
-  return s.loft(
+function oval(s, x, y, d, rx, ry, rz, c, segments = 20, plumage = null) {
+  const form = plumage ? (...args) => plume(s, plumage, ...args) : s.loft.bind(s)
+  return form(
     'v',
     Array.from({ length: 15 }, (_, i) => {
       const a = (Math.PI * i) / 14,
@@ -35,7 +37,7 @@ function float(s, x, y, d, k = 0.013) {
 function owl(w) {
   const s = new Studio(w, 'Сова · золотистое оперение')
   const d = 5.02
-  oval(s, 111, 1430, d, 145, 199, 142, (u, v) => [0x625021, clamp((229 - u) * 0.08)])
+  oval(s, 111, 1430, d, 145, 199, 142, (u, v) => [0x625021, clamp((229 - u) * 0.08)], 32, 'ruff')
   const skin = oval(
     s,
     119,
@@ -45,7 +47,8 @@ function owl(w) {
     126,
     118,
     (u, v, z) => [0x4b3617, clamp(0.51 + (d - z) * 3.4)],
-    32
+    36,
+    'owl'
   )
   for (const [x, y, r] of [
     [99, 1203, 25],

@@ -7,3 +7,15 @@ export const sheet = [2250, 1800],
 export const perch = { x: 0, z: -25.5, y: 2.85, pitch: -0.111, yaw: 0 }
 export const viewAngle = (aspect) =>
   (2 * Math.atan(Math.max(1280, 2000 / Math.max(0.88, aspect)) / (2 * focal)) * 180) / Math.PI
+
+// Each view is a position on the playable floor. Looking around and walking
+// never depend on a rail or path. Home returns to the selected starting point.
+function bank(x, z, pitch, tx, tz) {
+  return { x, z, pitch, yaw: Math.atan2(x - tx, tz === z ? 0 : z - tz) }
+}
+export const glimpses = {
+  finch: bank(1.59, -32.58, 0.18, 0.21, -34.65),
+  kingfisher: bank(-4.43, -33.58, 0.25, -2.22, -32.38),
+  hoopoe: bank(-5.16, -32.66, 0.51, -3.53, -35.16),
+  owl: bank(-3.35, -28.88, -0.33, -2.19, -30.48),
+}

@@ -17,7 +17,8 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
   const body = sim.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
-      height(spawn.x, spawn.z, state.zone) + (spawn.y ? 0.88 : 1.24),
+      height(spawn.x, spawn.z, state.zone) +
+        (spawn.y || (state.zone === 1 && spawn.z < -26) ? 0.88 : 1.24),
       spawn.z
     )
   )
@@ -42,7 +43,7 @@ export function walker(state, camera, spawn = { x: 0, z: 21 }) {
     pitch = clamp(pitch - dy, -1.48, 1.48)
   }
   camera.rotation.order = 'YXZ'
-  camera.position.set(spawn.x, spawn.y ?? height(spawn.x, spawn.z, state.zone) + 1.66, spawn.z)
+  camera.position.set(spawn.x, spawn.y ?? height(spawn.x, spawn.z, state.zone) + 1.61, spawn.z)
   function tick(dt) {
     const key = (k) => Number(keys.has(k))
     turn(

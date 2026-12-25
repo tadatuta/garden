@@ -95,6 +95,7 @@ export function hedge(w) {
     ['dye', dyes, 4],
   ])
     g.setAttribute(name, new T.Float32BufferAttribute(arr, n))
+  g.setAttribute('brush', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4))
   g.setIndex(indices)
   const m = new T.Mesh(g, w.varnish)
   m.name = 'Лесная кромка'

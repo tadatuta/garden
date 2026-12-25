@@ -1,3 +1,4 @@
+import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
 import { randomSeed, TAU } from '../paint.js'
 
@@ -7,31 +8,74 @@ function cover(fallback, alpha) {
 }
 function eye(s, skin, x, y, r, rim) {
   for (const side of [1, -1]) {
-    const d = skin(x, y, side)
-    s.egg(x, y, d, r * 1.17, r * 1.12, r * 0.53, rim)
-    s.egg(x, y, d - side * r * d * 0.00027, r, r, r * 0.49, ink)
+    const d = skin(x, y, side),
+      unit = (r * d) / 1660
+    s.egg(x, y, d + side * 0.29 * unit, r * 1.42, r * 1.28, r * 0.53, rim, 0, 24)
+    s.egg(x, y, d + side * 0.17 * unit, r * 1.12, r * 1.07, r * 0.55, ink, 0, 24)
+    s.egg(
+      x + r * 0.05,
+      y - r * 0.05,
+      d - side * 0.24 * unit,
+      r * 0.74,
+      r * 0.74,
+      r * 0.22,
+      0x080606,
+      0,
+      19
+    )
+    const lid = Array.from({ length: 9 }, (_, j) => {
+      const a = Math.PI * (0.03 + (0.94 * j) / 8)
+      return [x + Math.cos(a) * r * 1.11, y - Math.sin(a) * r, d - side * 0.14 * unit]
+    })
+    s.hose(lid, [0.3, 0.69, 0.9, 1.08, 1.07, 1.01, 0.88, 0.68, 0.3], [0x724e2a, 0.38], 5)
     s.egg(
       x + r * 0.24,
-      y - r * 0.46,
-      d - side * r * d * 0.000555,
-      r * 0.173,
-      r * 0.155,
-      r * 0.06,
-      0xfff1c9,
+      y - r * 0.39,
+      d - side * unit * 0.44,
+      r * 0.162,
+      r * 0.128,
+      r * 0.05,
+      0xffedc5,
       0,
       9
     )
     s.egg(
-      x - r * 0.46,
-      y + r * 0.39,
-      d - side * r * d * 0.000515,
-      r * 0.087,
-      r * 0.073,
-      r * 0.04,
-      0x958774,
+      x - r * 0.34,
+      y + r * 0.36,
+      d - side * unit * 0.414,
+      r * 0.071,
+      r * 0.062,
+      r * 0.049,
+      0xa08459,
       0,
-      8
+      7
     )
+  }
+}
+// Two keratin edges, the line of the gape and the naris follow the actual
+// bill section on each side, even while the bird turns its head.
+function beak(s, dye, axis, rows) {
+  const skin = plume(s, dye, axis, rows, null, 24)
+  for (const side of [-1, 1]) {
+    const lip = rows.map(([x, a, b]) => {
+      const y = a + (b - a) * 0.68
+      return [x, y, skin(x, y, side) - side * 0.002]
+    })
+    const n = lip.length
+    s.hose(
+      lip,
+      lip.map((_, j) => (j === n - 1 ? 0.28 : 1.28 - j * 0.09)),
+      0x24160f,
+      6
+    )
+    const [x, a, b] = rows[1],
+      h = b - a,
+      y = a + h * 0.31
+    if (h > 23) {
+      const z = skin(x, y, side)
+      s.egg(x, y, z, h * 0.124, h * 0.052, h * 0.031, 0x908565, 0.08, 10)
+      s.egg(x, y, z - side * 0.009, h * 0.09, h * 0.035, h * 0.025, 0x302118, 0.08, 10)
+    }
   }
 }
 function body(s, x, y, d, k = 0.012) {
@@ -48,7 +92,9 @@ function bill(s, x, y, d, a = 0.045) {
 }
 function goldfinch(w) {
   const back = new Studio(w, 'Щегол · грудка и хвост')
-  back.loft(
+  plume(
+    back,
+    'finch',
     'x',
     [
       [534, 997, 998, 9.06, 1, 992, 993],
@@ -64,7 +110,9 @@ function goldfinch(w) {
     (u, v) => cover(0x827252, Math.max((u - 940) / 35, (v - 958) / 14))
   )
   for (const side of [1, -1]) {
-    back.loft(
+    plume(
+      back,
+      'mantle',
       'x',
       [
         [618, 969, 970, 9.12 - side * 0.23, 1, 979, 980],
@@ -81,7 +129,7 @@ function goldfinch(w) {
   }
   body(back, 1007, 990, 9.25, 0.008)
   const head = new Studio(w, 'Щегол · алая маска')
-  const skin = head.loft('v', [
+  const skin = plume(head, 'mask', 'v', [
     [590, 1102, 1111, 9.23, 3],
     [599, 1067, 1150, 9.23, 43],
     [622, 1044, 1182, 9.23, 69],
@@ -92,8 +140,8 @@ function goldfinch(w) {
     [767, 1102, 1155, 9.25, 25],
     [780, 1139, 1141, 9.25, 1],
   ])
-  head.loft('x', [
-    [1167, 677, 714, 9.22, 29],
+  beak(head, 0x8b8569, 'x', [
+    [1166, 666, 711, 9.22, 27],
     [1196, 651, 722, 9.22, 32],
     [1237, 675, 717, 9.22, 21],
     [1297, 712, 714, 9.22, 1],
@@ -149,7 +197,7 @@ function goldfinch(w) {
 
 function mallard(w) {
   const duck = new Studio(w, 'Селезень · плавучее крыло')
-  duck.loft('x', [
+  plume(duck, 'mallard', 'x', [
     [42, 1073, 1074, 7.13, 2, 1069, 1074],
     [182, 998, 1091, 7.16, 44, 1047, 1084],
     [291, 977, 1130, 7.18, 72, 1012, 1126],
@@ -161,7 +209,7 @@ function mallard(w) {
     [902, 1082, 1083, 7.07, 1],
   ])
   for (const side of [-1, 1]) {
-    duck.loft('x', [
+    plume(duck, 'drake', 'x', [
       [95, 1067, 1069, 7.14 - side * 0.12, 1],
       [320, 989, 1110, 7.13 - side * 0.27, 22, 1008, 1108],
       [473, 939, 1121, 7.14 - side * 0.4, 25, 947, 1118],
@@ -172,7 +220,7 @@ function mallard(w) {
   }
   body(duck, 396, 1115, 7.17, 0.023)
   const face = new Studio(w, 'Селезень · оперение бутылочного цвета')
-  const skin = face.loft('x', [
+  const skin = plume(face, 'emerald', 'x', [
     [735, 1042, 1095, 7.09, 26],
     [790, 1046, 1116, 7.06, 39],
     [911, 1023, 1128, 7.04, 57],
@@ -180,7 +228,7 @@ function mallard(w) {
     [997, 1052, 1106, 7.03, 30],
     [1008, 1080, 1082, 7.03, 1],
   ])
-  face.loft('x', [
+  beak(face, 0x997326, 'x', [
     [967, 1091, 1110, 7.03, 12],
     [1005, 1072, 1115, 7.03, 19],
     [1042, 1091, 1125, 7.03, 19],
@@ -218,7 +266,7 @@ function kingfisher(w) {
         5
       )
   }
-  bodyMesh.loft('v', [
+  plume(bodyMesh, 'king', 'v', [
     [582, 321, 366, 6.93, 22],
     [621, 286, 429, 6.96, 64],
     [686, 254, 410, 6.99, 78],
@@ -229,7 +277,7 @@ function kingfisher(w) {
     [1036, 162, 176, 7.09, 5],
   ])
   for (const side of [1, -1]) {
-    bodyMesh.loft('v', [
+    plume(bodyMesh, 'cobalt', 'v', [
       [686, 247, 302, 6.97 - side * 0.246, 11],
       [710, 216, 349, 6.98 - side * 0.31, 27],
       [741, 187, 362, 6.98 - side * 0.35, 38],
@@ -241,7 +289,7 @@ function kingfisher(w) {
   }
   body(bodyMesh, 256, 930, 7.04)
   const head = new Studio(w, 'Зимородок · длинный клюв')
-  const skin = head.loft('v', [
+  const skin = plume(head, 'cap', 'v', [
     [562, 366, 387, 6.99, 8],
     [572, 327, 428, 6.99, 48],
     [592, 299, 451, 6.99, 75],
@@ -251,7 +299,7 @@ function kingfisher(w) {
     [714, 286, 366, 7.02, 31],
     [718, 338, 341, 7.02, 2],
   ])
-  head.loft('x', [
+  beak(head, 0x29342c, 'x', [
     [385, 615, 631, 6.94, 12],
     [448, 584, 622, 6.95, 21],
     [576, 557, 577, 7.01, 10],
@@ -272,15 +320,15 @@ function flights(s, skin, side, root, tip, colors, patch) {
     const y1 = ry + q * dr
     const x0 = tx + q * dt * 0.87 + Math.sin(i * 2.58) * 8,
       y0 = ty + dt * q
-    const plume = []
+    const stations = []
     for (const t of [0, 0.13, 0.34, 0.63, 0.86, 0.97, 1]) {
       const u = x0 + (x1 - x0) * t,
         v = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * (17 - 12 * q)
       const width = (0.018 + Math.sin(Math.PI * t) ** 0.58) * dr * 0.146
       const z = skin(u, v, side) - side * (0.008 + 0.061 * Math.sin(t * Math.PI) - 0.235 * t ** 5)
-      plume.push([u, v - width, v + width, z, width * 0.47])
+      stations.push([u, v - width, v + width, z, width * 0.47])
     }
-    s.loft('x', plume, [colors[i % colors.length], 0.45], 8, (u, v) => {
+    plume(s, 'quill', 'x', stations, [colors[i % colors.length], 0.45], 8, (u, v) => {
       const t = (u - x0) / (x1 - x0)
       const edge = v - y0 - (y1 - y0) * t
       return [patch[0] + t * patch[2], patch[1] + t * patch[3] + edge * 0.69 + i * 1.2]
@@ -290,7 +338,9 @@ function flights(s, skin, side, root, tip, colors, patch) {
 
 function peckers(w) {
   const yellow = new Studio(w, 'Золотистая птица · спина')
-  const yellowSkin = yellow.loft(
+  const yellowSkin = plume(
+    yellow,
+    'honey',
     'v',
     [
       [342, 710, 763, 11.25, 20],
@@ -319,7 +369,7 @@ function peckers(w) {
     )
   body(yellow, 523, 812, 11.28)
   const crown = new Studio(w, 'Золотистая птица · красная шапочка')
-  const skin = crown.loft('v', [
+  const skin = plume(crown, 'cinnamon', 'v', [
     [308, 730, 744, 11.2, 5],
     [316, 698, 771, 11.2, 42],
     [330, 678, 797, 11.2, 61],
@@ -329,7 +379,7 @@ function peckers(w) {
     [458, 588, 720, 11.25, 69],
     [476, 662, 691, 11.26, 12],
   ])
-  crown.loft('x', [
+  beak(crown, 0x684930, 'x', [
     [731, 383, 391, 11.19, 9],
     [795, 326, 362, 11.19, 24],
     [890, 318, 332, 11.13, 8],
@@ -338,7 +388,9 @@ function peckers(w) {
   eye(crown, skin, 763, 347, 10, 0x967854)
   bill(crown, 698, 418, 11.23)
   const robin = new Studio(w, 'Палевая птица · грудь')
-  const buffSkin = robin.loft(
+  const buffSkin = plume(
+    robin,
+    'tawny',
     'v',
     [
       [555, 768, 826, 10.37, 22],
@@ -367,7 +419,7 @@ function peckers(w) {
     )
   body(robin, 694, 897, 10.38)
   const head = new Studio(w, 'Палевая птица · голова')
-  const skin2 = head.loft('v', [
+  const skin2 = plume(head, 'buff', 'v', [
     [492, 801, 829, 10.4, 10],
     [503, 776, 887, 10.4, 50],
     [530, 742, 904, 10.41, 78],
@@ -376,7 +428,7 @@ function peckers(w) {
     [659, 712, 814, 10.38, 46],
     [673, 738, 772, 10.38, 12],
   ])
-  head.loft('x', [
+  beak(head, 0x97805d, 'x', [
     [847, 531, 558, 10.36, 20],
     [882, 504, 544, 10.36, 21],
     [947, 492, 508, 10.38, 10],
@@ -388,7 +440,9 @@ function peckers(w) {
 
 function hoopoe(w) {
   const chest = new Studio(w, 'Удод · грудь')
-  const hoopoeSkin = chest.loft(
+  const hoopoeSkin = plume(
+    chest,
+    'hoopoe',
     'v',
     [
       [411, 246, 338, 9.45, 46],
@@ -414,7 +468,7 @@ function hoopoe(w) {
     )
   body(chest, 246, 749, 9.46)
   const head = new Studio(w, 'Удод · раскрытый веер')
-  const skin = head.loft('v', [
+  const skin = plume(head, 'crest', 'v', [
     [344, 286, 288, 9.4, 1],
     [370, 227, 342, 9.4, 62],
     [417, 215, 379, 9.4, 91],
@@ -423,7 +477,7 @@ function hoopoe(w) {
     [506, 230, 337, 9.4, 56],
     [517, 277, 281, 9.4, 2],
   ])
-  head.loft('x', [
+  beak(head, 0x484531, 'x', [
     [326, 464, 479, 9.4, 10],
     [376, 447, 470, 9.4, 15],
     [420, 443, 466, 9.4, 14],
@@ -467,7 +521,9 @@ function hoopoe(w) {
 }
 function edges(w) {
   const rear = new Studio(w, 'Хохлатая птица в тени')
-  const skin = rear.loft(
+  const skin = plume(
+    rear,
+    'shadow',
     'v',
     [
       [-142, 11, 16, 11.91, 2],
@@ -483,7 +539,7 @@ function edges(w) {
     ],
     (x, y) => cover(0x392e16, Math.min((265 - y) / 19, (x - 12) / 30))
   )
-  rear.loft('x', [
+  beak(rear, 0x524c39, 'x', [
     [117, 184, 208, 11.87, 16],
     [148, 159, 215, 11.87, 29],
     [252, 188, 199, 11.87, 7],
@@ -492,7 +548,9 @@ function edges(w) {
   eye(rear, skin, 106, 182, 12, 0x8c8854)
   bill(rear, 55, 402, 11.91, 0.042)
   const hen = new Studio(w, 'Утка на заднем плане')
-  const mask = hen.loft(
+  const mask = plume(
+    hen,
+    'teal',
     'v',
     [
       [256, -1, 11, 10.81, 12],
@@ -507,7 +565,7 @@ function edges(w) {
     ],
     (x, y) => cover(0x46351c, Math.min((x - 14) / 22, (654 - y) / 29))
   )
-  hen.loft('x', [
+  beak(hen, 0xab842f, 'x', [
     [78, 326, 359, 10.78, 18],
     [121, 307, 364, 10.78, 28],
     [187, 349, 381, 10.81, 21],

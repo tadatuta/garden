@@ -9,6 +9,7 @@ import { walker, ready } from './walker.js'
 import { paradise, inferno } from './wings.js'
 import { swans, orchard } from './waterlife.js'
 
+import { glimpses } from './cove/register.js'
 import { cove } from './cove/index.js'
 import { loadPlumage, perch, viewAngle } from './cove/studio.js'
 function garden(world) {
@@ -52,6 +53,9 @@ export function createScene(renderer, zone, cpu) {
   return world
 }
 export async function game(canvas, zone, input, study = false) {
+  const angle = new URLSearchParams(location.search).get('view')
+  const spawnPoint = study ? (Object.hasOwn(glimpses, angle) ? glimpses[angle] : perch) : undefined
+  const framed = spawnPoint === perch
   const painting = loadPlumage()
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
@@ -62,7 +66,7 @@ export async function game(canvas, zone, input, study = false) {
   const [scan] = await Promise.all([painting, ready])
   if (cpu) scan.anisotropy = 1
   let fullScale, fastScale
-  let framing = study ? 1 : 0
+  let framing = framed ? 1 : 0
   function focalAngle() {
     return mix(camera.aspect < 1 ? 79 : 64, viewAngle(camera.aspect), framing)
   }
@@ -129,9 +133,9 @@ export async function game(canvas, zone, input, study = false) {
   const startZone = zone
   const reset = () => {
     player?.clear()
-    framing = study ? 1 : 0
+    framing = framed ? 1 : 0
     fade = pending = 0
-    enter(startZone, study ? perch : undefined)
+    enter(startZone, spawnPoint)
   }
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Home' && !e.repeat) {
@@ -158,7 +162,7 @@ export async function game(canvas, zone, input, study = false) {
       fade = 1
     }
     player.tick(dt)
-    if (study) {
+    if (framed) {
       const distance = Math.hypot(camera.position.x - perch.x, camera.position.z - perch.z)
       const target = zone === 1 ? 1 - clamp(distance * 0.41) : 0
       framing += (target - framing) * (1 - Math.exp(-dt * 5))

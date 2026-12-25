@@ -17,10 +17,15 @@ export function project(p) {
   return [cx + (focal * p.x) / d, cy - (focal * (h * C - z * S)) / d, d]
 }
 export const waterline = (v) => perch.y / (((v - cy) * C) / focal - S)
-let panel
+let panel, strokeMap
 export async function loadPlumage() {
   if (!panel) {
-    panel = await new T.TextureLoader().loadAsync('./plumage.webp')
+    const loader = new T.TextureLoader()
+    ;[panel, strokeMap] = await Promise.all(
+      ['plumage', 'brushwork'].map((file) => loader.loadAsync('./' + file + '.webp'))
+    )
+    strokeMap.wrapS = strokeMap.wrapT = T.RepeatWrapping
+    strokeMap.anisotropy = 2
     panel.anisotropy = 4
   }
   return panel
@@ -30,18 +35,19 @@ export function varnish(world) {
     uniforms: {
       approach: { value: 1 },
       scan: { value: panel },
+      strokes: { value: strokeMap },
       grain: world.uniforms.grain,
       t: world.uniforms.t,
     },
     side: T.DoubleSide,
     defines: world.cpu ? { LIGHTWEIGHT: 1 } : {},
     vertexShader: `
-      attribute vec4 dye;
-      varying vec4 pigment;
+      attribute vec4 dye,brush;
+      varying vec4 pigment,materialUV;
       varying vec2 paintUV;
       varying vec3 wn,wp;
       void main(){
-        pigment=dye;
+        pigment=dye;materialUV=brush;
         paintUV=uv;
         vec4 p=modelMatrix*vec4(position,1.);
         wp=p.xyz;
@@ -49,10 +55,10 @@ export function varnish(world) {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader: `
-      varying vec4 pigment;
+      varying vec4 pigment,materialUV;
       varying vec2 paintUV;
       varying vec3 wp,wn;
-      uniform sampler2D scan,grain;
+      uniform sampler2D scan,grain,strokes;
       uniform float approach;
       void main(){
         #ifndef LIGHTWEIGHT
@@ -73,6 +79,16 @@ export function varnish(world) {
         #endif
         float coverage=abs(pigment.a);
         vec3 c=mix(pigment.rgb*detail,original,coverage);
+        if(materialUV.z>.5){
+          vec2 st=materialUV.xy;
+          vec3 pigmentDetail=texture2D(strokes,st).rgb-.5;
+          float wear=texture2D(strokes,st*2.43).b-.5;
+          float feather=materialUV.z<1.5 ? pigmentDetail.r : .22*pigmentDetail.r;
+          float hair=materialUV.z<1.5 ? pigmentDetail.g : texture2D(strokes,st*vec2(.33,1.)).g-.5;
+          float relief=materialUV.w*(feather*.93+hair*.96+.82*wear+.59*pigmentDetail.b);
+          c+= (c+.13)*relief*(1.-coverage*.60);
+          c+=vec3(.04,.033,.02)*smoothstep(.16,.28,hair+feather*.45);
+        }
         vec3 light=normalize(vec3(.54,.73,.52));
         float diffuse=dot(n,light);
         float edge=abs(dot(n,view));
@@ -147,6 +163,7 @@ export class Studio {
       tc[i * 2 + 1] = 1 - b / sheet[1]
       dye.set(constant || tint(c(u, v, d, i)), i * 4)
     }
+    g.setAttribute('brush', new T.BufferAttribute(new Float32Array(p.count * 4), 4))
     g.setAttribute('uv', new T.BufferAttribute(tc, 2))
     g.setAttribute('dye', new T.BufferAttribute(dye, 4))
     this.shapes.push(g)

@@ -234,11 +234,16 @@ export function redPassenger(m, o, tail) {
     }
     wings.push(hinge(wing, o, [-0.796, 1.923, 0.091 * d]))
   }
-  hinge(bird, o, [-0.841, 1.456, 0])
+  const perch = hinge(bird, o, [-0.841, 1.456, 0])
+  for (const wing of wings) {
+    wing.position.sub(perch.position)
+    perch.add(wing)
+  }
   m.world.animate.push((t) => {
     follower.rotation.y = 0.271 * Math.sin(t * 1.898)
     follower.rotation.z = 0.104 * Math.sin(t * 1.039)
     const flutter = pulse(t % 5.1, 1.62, 1.81, 2.402, 2.816)
+    perch.rotation.z = 0.037 * Math.sin(t * 2.6) - 0.171 * flutter
     for (const wing of wings)
       wing.rotation.x =
         -Math.sign(wing.position.z) *

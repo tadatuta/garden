@@ -63,6 +63,8 @@ function eye(s, skin, x, y, r, rim) {
 // Two keratin edges, the line of the gape and the naris follow the actual
 // bill section on each side, even while the bird turns its head.
 function beak(s, dye, axis, rows) {
+  const [root, top, bottom, depth] = rows[1]
+  s.bill = [root, (top + bottom) / 2, depth]
   const skin = plume(s, dye, axis, rows, null, 24)
   for (const side of [-1, 1]) {
     const lip = rows.map(([x, a, b]) => {
@@ -124,6 +126,7 @@ function bill(parent, s, x, y, d, a = 0.045) {
     mesh.position.sub(parent.position)
     parent.add(mesh)
   } else articulate(s, mesh, x)
+  return mesh
 }
 function goldfinch(w) {
   const back = new Studio(w, 'Щегол · грудка и хвост')
@@ -184,7 +187,7 @@ function goldfinch(w) {
     [1297, 712, 714, 9.22, 1],
   ])
   eye(head, skin, 1141, 674, 12, 0x502019)
-  bill(backBody, head, 1100, 724, 9.23, 0.066)
+  const mask = bill(backBody, head, 1100, 724, 9.23, 0.066)
   const berry = new Studio(w, 'Ягода на тонком стебле'),
     r = randomSeed(4404)
   berry.hose(
@@ -226,10 +229,14 @@ function goldfinch(w) {
   }
   for (let j = 0; j < 7; j++)
     berry.egg(1236 + Math.cos(j) * 10, 736 + Math.sin(j) * 4, 9.13, 10, 2, 3, 0xada574, j * 0.49, 10)
-  berry.finish([1244, 713, 9.18], (m, t) => {
-    m.rotation.z = 0.07 * Math.sin(t * 2.51)
+  // The stem stays pinched between the mandibles. Counter a little of
+  // the head's pitch so the fruit hangs down even during the dip.
+  const fruit = berry.finish([1255, 704, 9.19], (m, t) => {
+    m.rotation.z = 0.07 * Math.sin(t * 2.51) - 0.61 * mask.rotation.z
     m.rotation.x = 0.08 * Math.sin(t * 1.09)
   })
+  fruit.position.sub(mask.position).sub(backBody.position)
+  mask.add(fruit)
 }
 
 function mallard(w) {

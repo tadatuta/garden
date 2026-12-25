@@ -153,6 +153,12 @@ export class Studio {
       m.position.copy(point(...anchor))
       m.geometry.translate(...m.position.clone().negate())
     }
+    // Register the bill in the head's own frame, before attaching it to
+    // a moving neck or to one of the independently scaled fruit groups.
+    if (this.bill)
+      m.userData.coveVoice = point(...this.bill)
+        .sub(m.position)
+        .toArray()
     // Background sitters on floating fruit follow its translation and roll.
     for (const head of this.portraits ?? []) {
       head.position.sub(m.position)

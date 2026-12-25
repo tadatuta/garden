@@ -8,11 +8,11 @@ import { person } from './people.js'
 import { X, Z, base, height } from './map.js'
 import { TAU } from '../paint.js'
 import { radial } from '../forms.js'
-export function carp(m, c = blue) {
+export function carp(m, c = blue, tail = m) {
   m.oval([0, 0, 0], [1.23, 0.434, 0.295], c, [0, 0, -0.104], 21)
   m.oval([0.694, -0.106, 0], [0.486, 0.349, 0.302], 0x869585, [0, 0, -0.124], 15)
   for (const j of [-1, 1]) {
-    m.curl(
+    tail.curl(
       [
         [-0.96, 0.053, 0],
         [-1.23, 0.131, 0],
@@ -99,8 +99,9 @@ function race(w, lane, total) {
     rider.actor.mount = mount.actor
     rider.position.set(-0.11, seat, 0)
     group.add(rider)
+    let passenger
     if (i % 5 === 0) {
-      const passenger = person(w, 913, 450, 1.07, 1.57, 'ride', i % 3, 0, -0.22)
+      passenger = person(w, 913, 450, 1.07, 1.57, 'ride', i % 3, 0, -0.22)
       passenger.actor.mount = mount.actor
       passenger.position.set(-0.73, seat - 0.066, 0)
       group.add(passenger)
@@ -124,7 +125,22 @@ function race(w, lane, total) {
           pr.oval([d * 0.187, 0.74, 0.02], [0.214, 0.069, 0.034], 0x586125, [0.3, 0, d * 0.31], 8)
       }
       const o = pr.place(0.81)
-      o.position.set(0.14, seat + (i % 4 === 2 && i % 7 !== 1 ? 0.89 : 1.46), 0)
+      // Fish, fruit and perched birds rest on the rider's crown. Use the
+      // current head pose in the shared mount frame, even on a banked turn.
+      const lift = 0.81 * (i % 7 === 1 ? 0.434 : i % 4 === 2 ? -0.013 : 0.32)
+      const { face } = rider.actor.body
+      const crown = new T.Vector3(0, face.h * 0.96, 0).applyMatrix4(face.frame)
+      const balance = (a) => {
+        o.position.copy(crown).applyMatrix4(a.b[face.slot]).applyMatrix4(rider.matrix)
+        o.position.y += lift
+      }
+      const act = rider.actor.update
+      rider.actor.update = (a, ...args) => {
+        act(a, ...args)
+        balance(a)
+      }
+      rider.updateMatrix()
+      balance(rider.actor)
       group.add(o)
     }
     group.scale.setScalar(s)
@@ -141,7 +157,9 @@ function race(w, lane, total) {
       group.rotation.z =
         0.022 * Math.sin(phase + t * mount.actor.pace) +
         Math.atan2(track[(k + 4) % n].y - track[(k + n - 4) % n].y, 1.6) * 0.41
-      rider.position.y = seat + 0.044 * Math.cos(phase * 2 + t * mount.actor.pace * 2 - 0.281)
+      const beat = phase * 2 + t * mount.actor.pace * 2
+      rider.position.y = seat + 0.044 * Math.cos(beat - 0.281)
+      if (passenger) passenger.position.y = seat - 0.066 + 0.038 * Math.cos(beat - 0.49)
     })
   }
 }
@@ -258,9 +276,16 @@ function skies(w) {
       i === 0 ? 'Химера с добычей' : i === 1 ? 'Рыба с рыболовом' : 'Летучая рыба'
     )
     const tail = i === 0 ? gryphon(m) : null
-    if (i !== 0) carp(m, i === 1 ? 0xb4c5b9 : i % 2 ? blue : 0x8d9472)
+    const fin = i ? new Model(w, u, v, 'Хвост летучей рыбы') : null
+    if (fin) carp(m, i === 1 ? 0xb4c5b9 : i % 2 ? blue : 0x8d9472, fin)
     const line = i === 1 ? angler(m) : null
     const o = m.place(1.26, 0, 0, 13)
+    const rudder = fin?.place()
+    if (rudder) {
+      rudder.position.set(-0.96, 0.053, 0)
+      rudder.geometry.translate(...rudder.position.clone().negate())
+      o.add(rudder)
+    }
     if (tail) redPassenger(m, o, tail)
     if (line) swingLine(m, o, line)
     const fins = []
@@ -301,6 +326,10 @@ function skies(w) {
       const glide = 0.5 + 0.5 * Math.cos(t * 0.593 + a)
       const stroke = t * (2.44 + 0.193 * i) + a
       const lift = (0.091 + 0.364 * glide) * Math.sin(stroke)
+      if (rudder) {
+        rudder.rotation.y = (0.086 + 0.305 * glide) * Math.sin(stroke - 0.57)
+        rudder.rotation.z = 0.079 * Math.sin(0.69 * t + a - 0.32)
+      }
       for (const wing of fins) {
         const side = Math.sign(wing.position.z)
         wing.rotation.x = side * (0.125 - lift)

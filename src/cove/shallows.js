@@ -1,6 +1,8 @@
 import { articulate, wing } from './wings.js'
+import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
+import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
 
@@ -58,8 +60,11 @@ function owl(w) {
     }
     wing(s, start, side, [111 + side * 101, 1336, d], 0.72, true)
   }
+  const face = new Studio(w, 'Сова · лицевой диск')
+  face.bill = [141, 1217, 4.67]
+  const lids = []
   const skin = oval(
-    s,
+    face,
     119,
     1205,
     d,
@@ -77,8 +82,8 @@ function owl(w) {
     const z = skin(x, y)
     // A forward-looking owl has two facial discs. The rim and the eyelids
     // are anchored in these discs even when the eyes are seen in profile.
-    s.egg(x, y, z + 0.067, r * 1.94, r * 2.12, 37, [0x775629, 0.76], 0, 24)
-    s.egg(x, y, z + 0.019, r * 1.38, r * 1.34, 19, [0x372613, 0.69], 0, 23)
+    face.egg(x, y, z + 0.067, r * 1.94, r * 2.12, 37, [0x775629, 0.76], 0, 24)
+    face.egg(x, y, z + 0.019, r * 1.38, r * 1.34, 19, [0x372613, 0.69], 0, 23)
     const tuft = randomSeed(x * 41)
     for (let i = 0; i < 41; i++) {
       const a = ((i + tuft(-0.29, 0.29)) * TAU) / 41
@@ -89,19 +94,24 @@ function owl(w) {
       }
       const end = radiate(tuft(1.69, 2.12), 0.075, 0.083)
       if ((end[0] < 139 && x > 160) || (end[0] > 145 && x < 130)) continue
-      s.hose(
+      face.hose(
         [radiate(1.04, 0, -0.012), radiate(1.34, 0.019, -0.016), radiate(1.61, 0.047, 0.012), end],
         [1.05, 2.36, 2.26, 0.29],
         [i % 3 ? 0xc59759 : 0x674821, 0.61],
         4
       )
     }
-    s.egg(x, y, z - 0.013, r + 3, r + 2, 10, [0xa69864, 0.44], 0, 24)
-    s.egg(x, y, z - 0.025, r, r, 13, [0x070603, 0.49], 0, 22)
-    s.egg(x - 5, y - 11, z - 0.059, 2.81, 2, 2.11, 0xffedc7)
-    s.egg(x + 4, y + 12, z - 0.057, 1.68, 1.2, 1.23, 0xb49978)
+    face.egg(x, y, z - 0.013, r + 3, r + 2, 10, [0xa69864, 0.44], 0, 24)
+    face.egg(x, y, z - 0.025, r, r, 13, [0x070603, 0.49], 0, 22)
+    face.egg(x - 5, y - 11, z - 0.059, 2.81, 2, 2.11, 0xffedc7)
+    face.egg(x + 4, y + 12, z - 0.057, 1.68, 1.2, 1.23, 0xb49978)
+    const lid = new Studio(w, 'Веко совы')
+    lid.egg(x, y, z - 0.069, r + 3.6, r + 3, 6, 0x715429, 0, 20)
+    const cover = lid.finish([x, y, z - 0.069])
+    cover.userData.travel = ((r + 3) * (z - 0.069)) / focal
+    lids.push(cover)
   }
-  s.loft(
+  face.loft(
     'v',
     [
       [1196, 139, 144, 4.73, 3],
@@ -113,9 +123,28 @@ function owl(w) {
     [0x807450, 0.88]
   )
   const owl = s.finish([127, 1308, d], (m, t) => {
-    m.rotation.y = 0.116 * Math.sin(t * 0.73) + 0.11 * Math.pow(Math.sin(t * 0.54), 13)
+    m.scale.y = 1 + 0.009 * Math.sin(t * 1.64)
   })
   articulate(s, owl, 111)
+  const head = face.finish([127, 1308, d], (m, t) => {
+    m.rotation.y = 0.38 * drift(t, 111, 1, 2.78, 0.18)
+    m.rotation.z = 0.105 * drift(t, 111, 2, 4.32)
+    m.rotation.x = 0.072 * drift(t, 111, 3, 2.26)
+    const closed = blink(t, 111)
+    for (const lid of lids) {
+      lid.visible = closed > 0.025
+      lid.scale.y = closed
+      lid.position.y = lid.userData.openY + lid.userData.travel * closed
+    }
+  })
+  for (const lid of lids) {
+    lid.position.sub(head.position)
+    lid.userData.openY = lid.position.y - lid.userData.travel
+    lid.visible = false
+    head.add(lid)
+  }
+  head.position.sub(owl.position)
+  owl.add(head)
   const f = pose(w, 'Руки вокруг совы', 5.09, 0x897659)
   f.face(298, 1165, 47, 54, 0x443521, 0.47)
   f.torso([
@@ -440,8 +469,10 @@ function knot(w) {
     ],
     0x3a2113
   )
+  const heron = new Studio(w, 'Белая цапля у розового плода')
+  heron.bill = [1893, 972, 5.11]
   line(
-    p,
+    heron,
     5.11,
     [
       [1791, 1002, 0.3],
@@ -454,7 +485,17 @@ function knot(w) {
     ],
     [pearl, 0.91]
   )
-  p.egg(1905, 972, 5.07, 3, 3, 3, black)
+  for (const side of [-1, 1]) {
+    heron.egg(1905, 972, 5.11 + side * 0.026, 3, 3, 3, black)
+  }
+  // Hinge at the base of the neck. The entire pose rides on the fruit,
+  // including the eye and the long tip of the bill.
+  const neck = heron.finish([2082, 1023, 5.11], (m, t) => {
+    const dip = pulse(t % 8.7, 2.13, 2.81, 3.19, 4.55)
+    m.rotation.y = 0.134 * drift(t, 1905, 1, 3.42)
+    m.rotation.z = 0.04 * Math.sin(t * 1.75) + 0.19 * dip
+  })
+  p.portraits.push(neck)
   for (let i = 0; i < 11; i++) {
     const a = (i - 5) * 0.265,
       dx = Math.sin(a),
@@ -671,6 +712,7 @@ function smallBirds(w) {
       }
       wing(bird, start, side, [x, y, z - 0.015 * side], 1.82)
     }
+    bird.bill = [ex, ey, z]
     const torso = bird.finish([x, y, z], (o, t) => {
       o.rotation.z = 0.053 * Math.sin(3.51 * t + y) + 0.043 * Math.sin(5.131 * t + x)
     })

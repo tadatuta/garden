@@ -1,3 +1,4 @@
+import { gryphon, redPassenger, angler, swingLine } from './skyRiders.js'
 import { animalMotion } from './wildlife.js'
 import { attach } from './rig.js'
 import * as T from 'three'
@@ -250,12 +251,21 @@ function skies(w) {
   for (let i = 0; i < 7; i++) {
     const u = [512, 635, 761, 849, 975, 1092, 1289][i],
       v = i % 2 ? 226 : 296
-    const m = new Model(w, u, v, 'Летучая рыба')
-    carp(m, i % 2 ? blue : 0x8d9472)
+    const m = new Model(
+      w,
+      u,
+      v,
+      i === 0 ? 'Химера с добычей' : i === 1 ? 'Рыба с рыболовом' : 'Летучая рыба'
+    )
+    const tail = i === 0 ? gryphon(m) : null
+    if (i !== 0) carp(m, i === 1 ? 0xb4c5b9 : i % 2 ? blue : 0x8d9472)
+    const line = i === 1 ? angler(m) : null
     const o = m.place(1.26, 0, 0, 13)
+    if (tail) redPassenger(m, o, tail)
+    if (line) swingLine(m, o, line)
     const fins = []
     for (const d of [-1, 1]) {
-      const fin = new Model(w, u, v, 'Крыло летучей рыбы')
+      const fin = new Model(w, u, v, i === 0 ? 'Крыло химеры' : 'Крыло летучей рыбы')
       for (let j = 0; j < 12; j++) {
         fin.curl(
           [
@@ -265,25 +275,26 @@ function skies(w) {
             [-j * 0.101, 0.69 - j * 0.052, (2.02 - j * 0.041) * d],
           ],
           [0.071, 0.119, 0.103, 0.005],
-          j % 3 ? ivory : gold,
+          i === 0 ? (j % 3 ? 0x537e84 : 0x83a2a1) : j % 3 ? ivory : gold,
           8,
           5,
           (y) => y * 0.042
         )
       }
       const wing = fin.place()
+      if (i === 0) wing.geometry.scale(1, 0.636, 1)
       wing.position.set(0.31, 0, 0.16 * d)
       wing.geometry.translate(...wing.position.clone().negate())
       o.add(wing)
       fins.push(wing)
     }
-    const b = person(w, u, v, 0.86, 1.57, 'ride', i % 4, 13.31)
+    const b = person(w, u, v, i < 2 ? 1.067 : 0.86, 1.57, 'ride', i % 4, 13.31)
     const a = i * 2.2
     w.animate.push((t) => {
       const q = a + t * 0.086
       o.position.set(
         X(u) + 7 * Math.sin(q),
-        13 + (i % 3) * 2 + 0.582 * Math.sin(t * 0.69 + a),
+        (i < 2 ? 18 : 13) + (i % 3) * 2 + 0.582 * Math.sin(t * 0.69 + a),
         Z(v) + 6 * Math.cos(q)
       )
       o.rotation.y = q
@@ -296,7 +307,7 @@ function skies(w) {
         wing.rotation.y = side * 0.084 * Math.sin(stroke - 0.831)
       }
       b.position.copy(o.position)
-      b.position.y += 0.47
+      b.position.y += i === 0 ? 0.52 : 0.47
       b.rotation.y = q + 1.57
     })
   }

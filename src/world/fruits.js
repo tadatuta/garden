@@ -7,6 +7,7 @@ import { blade } from '../land.js'
 import { color, TAU } from '../paint.js'
 import { person } from './people.js'
 
+import { splitShell } from './eggshell.js'
 import { tit } from './tit.js'
 const red = 0xa33121,
   leaf = 0x576527
@@ -31,8 +32,10 @@ export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
       pos[2] + pz * Math.cos(tilt) - px * Math.sin(tilt),
     ]
   }
+  let surface
   for (const inner of [false, true]) {
     const g = new T.SphereGeometry(1, cols, rows)
+    if (!inner) surface = g
     const p = g.attributes.position
     const idx = []
     for (let j = 0; j <= rows; j++)
@@ -76,6 +79,7 @@ export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
     )
     m.curl(path, [0.013, 0.036, 0.028, 0.01, 0.002], color(c).lerp(color(cream), 0.39), 27, 7)
   }
+  return surface
 }
 export function bramble(m, x, y, z, r, c = blue, n = 73) {
   m.oval([x, y, z], [0.81 * r, 0.92 * r, 0.82 * r], ink, [], 17)
@@ -278,53 +282,17 @@ function shell(w) {
   const u = 898,
     v = 689
   const m = new Model(w, u, v, 'Треснувшее яйцо')
-  husk(m, [0, 2.27, 0], [3.34, 3.2, 3.12], 0xe2cca3, 1.05, -0.34, [854, 639, 100, 107], 0.18)
-  m.oval([0.12, 2.02, -0.74], [2.62, 2.311, 1.87], 0x6e4d35)
-  for (let i = 0; i < 13; i++) {
-    const a = i * 0.483
-    const p = Array.from({ length: 9 }, (_, j) => {
-      const t = 1.08 + j * 0.129,
-        b = a + 0.071 * Math.sin(i + j * 3.89)
-      return [
-        3.36 * Math.sin(t) * Math.sin(b - 0.34),
-        2.27 + 3.21 * Math.cos(b) * Math.sin(t),
-        3.16 * Math.cos(t),
-      ]
-    })
-    m.curl(
-      p,
-      p.map((_, i) => 0.026 - i * 0.0029),
-      brown,
-      12,
-      5
-    )
-  }
-  for (const sign of [-1, 1]) {
-    m.curl(
-      [
-        [sign * 1.91, 3.49, 0],
-        [sign * 2.12, 5.57, 0.11],
-        [sign * 1.34, 7.22, 0.18],
-        [sign * 0.47, 7.79, 0.21],
-      ],
-      [0.271, 0.14, 0.056, 0.011],
-      cream
-    )
-    for (let k = 0; k < 78; k++) {
-      const a = k * 2.399,
-        t = Math.acos(1 - (2 * (k + 0.5)) / 78),
-        x = Math.cos(a) * Math.sin(t),
-        z = Math.sin(a) * Math.sin(t)
-      m.rod(
-        [sign * 0.47 + x * 0.51, 7.79 + Math.cos(t) * 0.52, 0.21 + z * 0.51],
-        [sign * 0.47 + x * 0.94, 7.79 + Math.cos(t) * 0.97, 0.21 + z * 0.94],
-        0.103,
-        0.003,
-        sign > 0 ? cream : blue,
-        6
-      )
-    }
-  }
+  const surface = husk(
+    m,
+    [0, 2.27, 0],
+    [3.34, 3.2, 3.12],
+    0xeee2c3,
+    0.831,
+    -0.34,
+    [854, 639, 100, 107],
+    0.18
+  )
+  splitShell(m, surface)
   m.place(1, 0)
   w.block(X(u), Z(v) - 1, 1.98)
   for (const [dx, dz, pose, a] of [

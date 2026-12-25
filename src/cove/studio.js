@@ -34,7 +34,12 @@ export async function loadPlumage() {
 }
 export function varnish(world) {
   return new T.ShaderMaterial({
-    uniforms: { scan: { value: panel }, grain: world.uniforms.grain, t: world.uniforms.t },
+    uniforms: {
+      approach: { value: 1 },
+      scan: { value: panel },
+      grain: world.uniforms.grain,
+      t: world.uniforms.t,
+    },
     side: T.DoubleSide,
     vertexShader: `
       attribute vec4 dye;
@@ -54,8 +59,9 @@ export function varnish(world) {
       varying vec2 paintUV;
       varying vec3 wp,wn;
       uniform sampler2D scan,grain;
-      uniform float t;
+      uniform float approach;
       void main(){
+        if(approach<1.&&fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>approach)discard;
         vec3 n=normalize(wn);
         vec3 view=normalize(cameraPosition-wp);
         if(dot(view,n)<0.)n=-n;
@@ -85,7 +91,7 @@ export function varnish(world) {
         c+=vec3(.98,.77,.46)*(.064*glint+.14*pow(1.-edge,3.)*max(0.,diffuse));
         c*=1.-.23*shadow;
         c+=.034*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
-        float far=smoothstep(16.,51.,length(cameraPosition-wp));
+        float far=smoothstep(16.,46.,length(cameraPosition-wp));
         gl_FragColor=vec4(mix(c,vec3(.86,.7,.47),far*.72),1.);
       }`,
   })

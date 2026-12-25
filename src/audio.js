@@ -58,16 +58,20 @@ export function soundscape() {
     const dist = Math.hypot(x, z + 9),
       t = ctx.currentTime
     const side = (-x * Math.cos(angle) + (z + 9) * Math.sin(angle)) / Math.max(dist, 1)
+    const shore = Math.hypot(x + 0.52, z + 33.74)
+    const birds = zone === 1 ? Math.max(0, 1 - shore / 18) : 0
+    const bank = (-(x + 0.52) * Math.cos(angle) + (z + 33.74) * Math.sin(angle)) / Math.max(shore, 1)
     const east = zone === 2 ? 1 : zone === 1 ? Math.min(1, Math.max(0, (x - 19) / 14)) : 0
     const levels = {
-      garden: (1 - east) * (zone === 0 ? 25 : 16),
-      spring: (1 - east) * Math.min(3.5, 41 / (dist + 2)),
+      garden: (1 - east) * (zone === 0 ? 25 : 16 + 5 * birds),
+      spring: (1 - east) * Math.min(3.5, 41 / (dist + 2) + 1.92 * birds),
       fire: east * 0.72,
       score: (1 - east) * Math.max(0.15, 0.57 - dist / 92),
     }
     for (const [name, s] of Object.entries(sounds)) {
       s.gain.setTargetAtTime(levels[name], t, 0.46)
-      if (name === 'spring') s.pan.setTargetAtTime(side * 0.92, t, 0.12)
+      if (name === 'spring') s.pan.setTargetAtTime((side * (1 - birds) + bank * birds) * 0.92, t, 0.12)
+      if (name === 'garden') s.pan.setTargetAtTime(bank * birds * 0.49, t, 0.24)
       if (name === 'score') s.src.playbackRate.setTargetAtTime(zone === 0 ? 0.89 : 1, t, 0.85)
       if (name === 'garden') s.src.playbackRate.setTargetAtTime(zone === 0 ? 1.12 : 1, t, 0.61)
     }

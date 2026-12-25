@@ -1,11 +1,60 @@
 import { walker, ready } from '../src/walker.js'
+import { perch, point, project, waterline } from '../src/cove/studio.js'
 import { createScene } from '../src/game.js'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 await ready
+for (const [u, v, d] of [
+  [349, 447, 9.4],
+  [1141, 674, 9.23],
+  [99, 1203, 5.02],
+]) {
+  const p = project(point(u, v, d))
+  assert.ok(Math.hypot(u - p[0], v - p[1], d - p[2]) < 1e-7)
+  assert.ok(Math.abs(point(u, v + 500, waterline(v + 500)).y) < 1e-6)
+}
+function checkCove(world) {
+  let near = Infinity,
+    far = -Infinity
+  world.rookery.traverse((o) => {
+    if (!o.geometry) return
+    o.geometry.computeBoundingBox()
+    const box = o.geometry.boundingBox
+    near = Math.min(near, box.min.z + o.position.z)
+    far = Math.max(far, box.max.z + o.position.z)
+    for (const attribute of Object.values(o.geometry.attributes))
+      assert.ok(attribute.array.every(Number.isFinite), o.name)
+  })
+  assert.ok(far - near > 10)
+  for (const [lateral, steps, x, z] of [
+    [0, 200, 0.93, -33.77],
+    [-65, 250, -2.91, -35.54],
+    [110, 200, 6.22, -34.83],
+  ]) {
+    const camera = new T.PerspectiveCamera()
+    const p = walker(world, camera, perch)
+    p.tick(0.25)
+    assert.ok(Math.abs(camera.position.y - perch.y) < 0.02)
+    for (const [key, n] of [
+      [lateral < 0 ? 'KeyA' : 'KeyD', Math.abs(lateral)],
+      ['KeyW', steps],
+    ]) {
+      p.keys.add(key)
+      for (let i = 0; i < n; i++) p.tick(1 / 60)
+      p.clear()
+    }
+    assert.ok(
+      Math.hypot(camera.position.x - x, camera.position.z - z) < 0.8,
+      JSON.stringify(camera.position)
+    )
+    assert.ok(camera.position.y > 0.85 && camera.position.y < 1.5)
+    p.dispose()
+  }
+}
 for (const cpu of [true, false])
   for (const zone of [1, 0, 2]) {
     const world = createScene({ render() {}, setRenderTarget() {} }, zone, cpu)
+    if (zone === 1) checkCove(world)
     const go = (start, dir) => {
       const camera = new T.PerspectiveCamera()
       const p = walker(world, camera, start)
@@ -21,4 +70,4 @@ for (const cpu of [true, false])
     if (zone !== 2) assert.ok(go({ x: 0, z: 9 }, 1))
     world.dispose()
   }
-console.log('16 traversals completed at two detail settings.')
+console.log('16 traversals and 6 walks among the birds completed at two detail settings.')

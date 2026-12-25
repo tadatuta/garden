@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { paints, randomSeed, clamp } from './paint.js'
+import { paints, randomSeed, clamp, mix } from './paint.js'
 import { landscape } from './land.js'
 import { berry, fountain, roseHouse } from './towers.js'
 import { detail } from './forms.js'
@@ -52,17 +52,23 @@ export function createScene(renderer, zone, cpu) {
   return world
 }
 export async function game(canvas, zone, input, study = false) {
-  await Promise.all([ready, loadPlumage()])
+  const painting = loadPlumage()
   const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const cpu = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+  const [scan] = await Promise.all([painting, ready])
+  if (cpu) scan.anisotropy = 1
   let fullScale, fastScale
+  let framing = study ? 1 : 0
+  function focalAngle() {
+    return mix(camera.aspect < 1 ? 79 : 64, viewAngle(camera.aspect), framing)
+  }
   function resize() {
     camera.aspect = innerWidth / innerHeight
-    camera.fov = study ? viewAngle(camera.aspect) : camera.aspect < 1 ? 79 : 64
+    camera.fov = focalAngle()
     camera.updateProjectionMatrix()
     const pixels = innerWidth * innerHeight
     fullScale = Math.min(
@@ -117,7 +123,19 @@ export async function game(canvas, zone, input, study = false) {
       }
     }
   }
-  enter(zone, study ? perch : undefined)
+  const startZone = zone
+  const reset = () => {
+    player?.clear()
+    framing = study ? 1 : 0
+    fade = pending = 0
+    enter(startZone, study ? perch : undefined)
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Home' && !e.repeat) {
+      e.preventDefault()
+      reset()
+    }
+  })
   let elapsed = 0,
     last = 0,
     fade = 0,
@@ -125,6 +143,7 @@ export async function game(canvas, zone, input, study = false) {
   const previousPoint = new T.Vector3(),
     previousLook = new T.Quaternion()
   let resting = 0
+  reset()
   function frame(now) {
     const dt = Math.max(0, Math.min(cpu ? 0.24 : 0.125, last === 0 ? 0.05 : (now - last) / 1000))
     elapsed += dt
@@ -136,7 +155,22 @@ export async function game(canvas, zone, input, study = false) {
       fade = 1
     }
     player.tick(dt)
-    if (world.rookery) world.rookery.visible = camera.position.z < -4
+    if (study) {
+      const distance = Math.hypot(camera.position.x - perch.x, camera.position.z - perch.z)
+      const target = zone === 1 ? 1 - clamp(distance * 0.41) : 0
+      framing += (target - framing) * (1 - Math.exp(-dt * 5))
+      if (Math.abs(framing - target) < 0.001) framing = target
+      const fov = focalAngle()
+      if (camera.fov !== fov) {
+        camera.fov = fov
+        camera.updateProjectionMatrix()
+      }
+    }
+    if (world.rookery) {
+      const visibility = clamp((1 - camera.position.z) / 11)
+      world.rookery.visible = visibility > 0
+      world.varnish.uniforms.approach.value = visibility
+    }
     if (cpu) {
       const moved =
         previousPoint.distanceToSquared(camera.position) > 0.001 ||

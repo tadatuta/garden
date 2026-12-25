@@ -1,3 +1,6 @@
+import { portrait } from './portrait.js'
+import { attach, blink, drift, pivot } from './rig.js'
+import { expression } from './acting.js'
 import { Study, Model, brown, ivory, gold, cream, blue, teal, ink, coral } from './art.js'
 import { person } from './people.js'
 import { X, Z, base } from './map.js'
@@ -148,33 +151,29 @@ function tavern(w) {
       11.12
     )
   }
-  const face = new Study(w, 1600, 554, 'Лицо человека-дерева', 1625, 392)
-  face.egg(1624, 392, 0, 19.2, 24, 18, 0xd2c5a4, -0.16, 0.99, 40)
-  face.line(
-    [
-      [1613, 385, 1, 15],
-      [1619, 384, 0.94, 17],
-      [1621, 385, 0.71, 17],
-    ],
-    brown
+  // One volume from the nape to the eyelids. Keep the crown tucked
+  // beneath the disk and let the eyes follow the procession at its foot.
+  const face = new Model(w, 1596, 549, 'Лицо человека-дерева')
+  portrait(face, [0, 0, 0], 1, [0.19, -0.11, -0.058], {
+    hero: true,
+    size: 1.73,
+    skin: 0xe2d4b4,
+    wig: 0x594637,
+    length: 1.47,
+  })
+  const head = face.place(1, 0, 0, 9.45)
+  head.material = w.flesh
+  attach(
+    w,
+    head,
+    (actor, t) => {
+      const f = actor.faces[0],
+        look = drift(t, 674, 0, 5.73)
+      pivot(actor.b[f.slot], actor.b[0], [0, 0.76, 0], 0.018 * Math.sin(0.63 * t), 0.044 * look, 0)
+      expression(actor.b, f, blink(t * 0.72, 674), 0.52 * look, -0.42, 0.16 * look, -0.16, 0.014)
+    },
+    { faces: face.faces }
   )
-  face.line(
-    [
-      [1624, 387, 1.24, 16],
-      [1623, 392, 1.63, 18],
-      [1622, 395, 1.96, 19],
-    ],
-    ash
-  )
-  face.line(
-    [
-      [1618, 398, 0.54, 17],
-      [1622, 397, 0.55, 17],
-      [1627, 398, 0.45, 17],
-    ],
-    brown
-  )
-  face.place(0.075, -0.09, 0, 9.24)
   for (let i = 0; i < 20; i++) {
     const u = w.r(1390, 1790),
       v = w.r(489, 614)

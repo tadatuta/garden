@@ -89,6 +89,10 @@ function checkCove(world) {
   console.log(sitters.length, 'articulated portraits in the cove')
 }
 checkCove(w)
+const masks = w.cast.filter((a) => a.o.name === 'Лицо человека-дерева')
+assert.equal(masks.length, 1)
+assert.equal(masks[0].faces.length, 1)
+assert.equal(masks[0].o.material, w.flesh)
 const routes = { ...views }
 for (const [name, variants] of Object.entries(closeUps)) {
   assert.equal(entrance(name, 'unknown'), views[name])

@@ -6,7 +6,7 @@ import { blink, pivot, random, pulse, drift } from './rig.js'
 // Work in the face's bind frame so lid travel is always perpendicular to
 // the eye line, even for a reclining or turned figure.
 const basis = new T.Matrix4()
-function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part) {
+export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part) {
   const { slot: s, frame, inverse, h, eyeline } = face
   basis.multiplyMatrices(b[s], frame)
   const move = (i, x, y, z, scale = 1, centre = 0) => {

@@ -6,21 +6,8 @@ const ochre = 0xbc8e64,
   cream = 0xe1cba2,
   slate = 0x3f403a,
   grey = 0x95978a
-// Only the painted face of a figure uses portrait detail. Hair and the reverse
-// of the body are shaded independently, so no second face appears on the back.
-export function portrait(s, x, y, d, w, h, hair = 0x5e4127, angle = 0) {
-  s.egg(
-    x,
-    y,
-    d,
-    w,
-    h,
-    w * 0.91,
-    (u, v, z) => [hair, clamp(0.26 + (((d - z) * 1660) / d / w) * 1.98)],
-    angle,
-    20
-  )
-}
+import { portrait } from './portraits.js'
+export { portrait }
 export function pose(w, name, d, skin = ochre) {
   const s = new Studio(w, name)
   const tint = (u, v, z) => [skin, 0.77 * clamp(0.83 + (d - z) * 4.6)]
@@ -41,8 +28,19 @@ export function pose(w, name, d, skin = ochre) {
       16
     )
   }
-  function face(x, y, w, h, hair, angle, off = 0) {
-    portrait(s, x, y, d + off, w, h, hair, angle)
+  function face(x, y, w, h, hair, angle = 0, off = 0) {
+    portrait(s, x, y, d + off, w, h, hair, angle, skin)
+    const drop = h * 0.9
+    s.hose(
+      [
+        [x, y + h * 0.53, d + off],
+        [x + drop * Math.sin(angle) * 0.48, y + drop * 0.97, d + off * 0.75],
+        [x + drop * Math.sin(angle) * 0.67, y + drop * 1.28, d + off * 0.52],
+      ],
+      [w * 0.42, w * 0.49, w * 0.54],
+      tint,
+      10
+    )
   }
   function hand(x, y, tx, ty, off = -0.158, scale = 1, open = 0) {
     const a = Math.atan2(ty - y, tx - x),
@@ -66,6 +64,19 @@ export function pose(w, name, d, skin = ochre) {
     }
   }
   function finish(anchor, phase = 0) {
+    for (const g of s.shapes) {
+      const { position, normal, dye, brush } = g.attributes
+      if (brush.getZ(0) > 0) continue
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i),
+          y = position.getY(i) - 2.85,
+          z = position.getZ(i) + 25.5
+        const facing =
+          Math.abs(x * normal.getX(i) + y * normal.getY(i) + z * normal.getZ(i)) / Math.hypot(x, y, z)
+        dye.setW(i, dye.getW(i) * clamp(0.11 + facing * 1.97))
+        brush.setXYZW(i, (x + 0.58 * z) * 2.9, (y - 0.67 * z) * 2.9, 5, 1)
+      }
+    }
     s.finish([anchor[0], anchor[1], d], (m, t) => {
       m.scale.y = 1 + 0.0058 * Math.sin(1.38 * t + phase)
       m.rotation.y = 0.009 * Math.sin(1.03 * t + phase)
@@ -105,7 +116,9 @@ function inTheCrown(w) {
     [149, 307, 380, 30],
     [183, 309, 391, 36],
     [256, 327, 379, 28],
-    [311, 366, 374, 4],
+    [284, 333, 387, 24, 0.14],
+    [308, 342, 376, 14, 0.32],
+    [322, 354, 359, 2, 0.36],
   ])
   f.path([
     [320, 158, 18],
@@ -190,6 +203,18 @@ function riders(w) {
     [534, 708, 3, -0.225],
   ])
   glass(w, f.s, 595, 329, 10, 52, 85, 119)
+  f.path(
+    [
+      [480, 468, 29, 0.12],
+      [514, 538, 25, 0.35],
+      [550, 609, 19, 0.52],
+      [581, 631, 16, 0.63],
+      [572, 687, 9, 0.8],
+      [598, 715, 6, 0.84],
+      [610, 717, 2, 0.86],
+    ],
+    0xad8454
+  )
   f.finish([496, 573], 3.12)
   const p = pose(w, 'Всадник в багряном лепестке', 9.66)
   p.torso([
@@ -217,6 +242,8 @@ function riders(w) {
     [754, 852, 11, -0.31],
     [781, 854, 3, -0.311],
   ])
+  // The petal folds over the head. Join its tip back to the hidden face.
+  p.face(635, 526, 31, 39, 0x3f3022, -0.39, -0.15)
   p.s.loft(
     'v',
     [
@@ -259,7 +286,7 @@ function riders(w) {
   p.finish([601, 689], 1.3)
 }
 function onDuck(w) {
-  const dark = pose(w, 'На спине селезня · дальняя фигура', 6.83, 0x25282a)
+  const dark = pose(w, 'На спине селезня · дальняя фигура', 6.83, 0x343334)
   dark.torso([
     [716, 549, 569, 6],
     [759, 501, 599, 37],
@@ -268,7 +295,7 @@ function onDuck(w) {
     [895, 525, 633, 36],
     [911, 579, 604, 8],
   ])
-  dark.face(557, 705, 40, 45, 0x111418, -0.13, -0.097)
+  dark.face(557, 705, 40, 45, 0x201e1d, -0.13, -0.097)
   dark.path([
     [590, 765, 17, -0.1],
     [626, 812, 16, -0.15],
@@ -299,6 +326,8 @@ function onDuck(w) {
     [568, 866, 5, 0.006],
   ])
   dark.s.egg(563, 910, 6.94, 57, 32, 56, [0x242725, 0.89])
+  dark.hand(667, 901, 684, 916, -0.159, 0.91, 0.66)
+  dark.hand(552, 864, 582, 870, 0.013, 1.02, 0.46)
   dark.finish([572, 901], 1)
   const pale = pose(w, 'На спине селезня · ближняя фигура', 6.53, 0xd0b58b)
   pale.torso([
@@ -394,6 +423,16 @@ function hushed(w) {
   f.hand(925, 654, 927, 635, -0.326, 0.91, 0.84)
   f.hand(866, 671, 861, 652, -0.306, 0.84, 0.52)
   f.s.egg(927, 762, 8.57, 37, 38, 37, [0x9a7150, 0.65])
+  f.s.hose(
+    [
+      [944, 689, 8.45],
+      [962, 721, 8.52],
+      [948, 766, 8.53],
+    ],
+    [33, 38, 25],
+    [0xb8875c, 0.31],
+    13
+  )
   f.finish([917, 758], 3)
 }
 function berryGroup(w) {
@@ -412,6 +451,24 @@ function berryGroup(w) {
       [893, x - 43, x + 42, 29],
       [1009, x - 47, x + 57, 38],
     ])
+    f.path(
+      [
+        [x - 24, 859, 12],
+        [x - 43, 909, 11],
+        [x - 36, 960, 7],
+        [x - 28, 998, 3],
+      ],
+      [slate, 0.46]
+    )
+    f.path(
+      [
+        [x + 28, 860, 14],
+        [x + 48, 890, 11],
+        [x + 46, 931, 9],
+        [x + 27, 991, 4],
+      ],
+      [slate, 0.43]
+    )
     f.finish([x, 938], dir * 0.9)
   }
   const b = pose(w, 'Под ягодой · спина купальщика', 8.94, grey)
@@ -575,31 +632,58 @@ function watchers(w) {
     [81, 661, 9.24, 22],
     [39, 654, 9.3, 25],
 
-    [347, 928, 7.31, 33],
+    [347, 928, 7.58, 33],
   ]) {
     portrait(group, x, y, d, r, r * 1.13, 0x1a1711, 0.31)
-    const end = Math.max(y + 5.3 * r, 487 + 4910 / d)
-    group.hose(
-      [
-        [x, y + r * 0.83, d],
-        [x - 6, y + 1.84 * r, d],
-        [x - 10, y + 3.53 * r, d],
-        [x - 13, end, d],
-      ],
-      [r * 0.55, r * 1.19, r * 0.94, r * 1.12],
-      (u, v) => [0x272720, 0.69 * clamp((y + r * 3.1 - v) / r)]
+    const tint = (u, v, depth) => [
+      0x443c30,
+      0.72 * clamp(0.49 + (d - depth) * 4) * clamp((y + r * 3.1 - v) / r),
+    ]
+    const rows = [
+      [0.54, 0, 0.37, 0.39],
+      [1.04, -0.09, 0.49, 0.5],
+      [1.36, -0.19, 1, 0.71],
+      [1.8, -0.27, 1.15, 0.85],
+      [2.26, -0.29, 1.09, 0.88],
+      [3.52, -0.39, 0.87, 0.74],
+      [4.42, -0.5, 1.15, 0.91],
+      [5.22, -0.44, 1, 0.73],
+    ]
+    group.loft(
+      'v',
+      rows.map(([t, dx, rw, rh]) => [y + t * r, x + (dx - rw) * r, x + (dx + rw) * r, d, rh * r]),
+      tint,
+      14
     )
-    for (const j of [-1, 1])
+    for (const j of [-1, 1]) {
+      const leaning = x === 347 || x === 112
+      const at = (v, u, depth) => [x + (u * j - 0.32) * r, y + v * r, d - (depth * r * d) / 1660]
+      const elbow = leaning ? at(2.57, 1.53, 0.48) : at(2.93, 1.28, 0.13)
+      const wrist = leaning ? at(1.49, 1.52, 1.38) : at(4.14, 0.85, 0.75)
+      const palm = leaning ? at(1.29, 1.37, 1.65) : at(4.48, 0.68, 0.78)
       group.hose(
-        [
-          [x - 6 + j * r * 0.81, y + 1.58 * r, d],
-          [x - 10 + j * r * 1.22, y + 2.94 * r, d - 0.023],
-          [x - 14 + j * r * 0.9, y + 4.15 * r, d - 0.052],
-          [x - 14 + j * r * 0.85, y + 4.48 * r, d - 0.057],
-        ],
-        [r * 0.46, r * 0.35, r * 0.19, r * 0.074],
-        [0x272720, 0.32]
+        [at(1.57, 0.93, 0), at(1.88, 1.13, 0.06), elbow, wrist, palm],
+        [0.41, 0.46, 0.31, 0.18, 0.105].map((k) => k * r),
+        tint,
+        8
       )
+      group.egg(...palm, 0.19 * r, 0.28 * r, 0.13 * r, tint, -j * 0.34, 8)
+      if (y + 5 * r < 487 + 4910 / d) {
+        group.hose(
+          [
+            at(4.57, 0.53, 0),
+            at(5.57, 0.53, 0.09),
+            at(7.03, 0.49, 0.35),
+            at(7.66, 0.52, 0.24),
+            at(9.23, 0.65, -0.12),
+            at(10.21, 0.59, 0),
+          ],
+          [0.56, 0.59, 0.38, 0.43, 0.22, 0.16].map((k) => k * r),
+          tint,
+          8
+        )
+      }
+    }
   }
   group.finish()
 }

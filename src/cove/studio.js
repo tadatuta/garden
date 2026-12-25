@@ -79,7 +79,33 @@ export function varnish(world) {
         #endif
         float coverage=abs(pigment.a);
         vec3 c=mix(pigment.rgb*detail,original,coverage);
-        if(materialUV.z>2.5){
+        if(materialUV.z>4.5){
+          vec3 pat=texture2D(strokes,materialUV.xy).rgb-.5;
+          c+=(.18+c)*(.54*pat.b+.17*pat.g+.069*pat.r)*(1.-.62*coverage);
+          // Facial marks follow the cranial surface on the occluded side.
+          // Keep the portrait in the original paint where the scan is readable.
+          if(materialUV.z>5.5){
+            vec2 angle=(materialUV.xy-.5)*vec2(6.2831853,3.13531);
+            float x=abs(sin(angle.x)*cos(angle.y)), y=sin(angle.y);
+            float brow=length(vec2((x-.369)*4.05,(y+.185-.53*(x-.36)*(x-.36))*23.));
+            float lid=length(vec2((x-.37)*5.56,(y+.038-.86*(x-.37)*(x-.37))*23.));
+            float nose=length(vec2((x-.103)*15.,(y-.237)*36.));
+            float lip=length(vec2(x*4.1,(y-.443+.46*x*x+.021*cos(x*23.))*32.));
+            float under=length(vec2((x-.362)*5.,(y-.069)*12.));
+            float ink=.56*exp(-lid*lid)+.33*exp(-brow*brow)+.37*exp(-nose*nose)+.15*exp(-under*under);
+            float bare=(1.-smoothstep(.05,.84,coverage))*smoothstep(.09,.39,cos(angle.x));
+            c*=1.-bare*ink;
+            c*=1.-vec3(.19,.48,.42)*exp(-lip*lip)*bare;
+          }
+        }else if(materialUV.z>3.5){
+          vec2 st=materialUV.xy;
+          float part=st.x+.012*sin(11.*st.y+23.*st.x);
+          vec3 fibre=texture2D(strokes,vec2(part*.67,st.y*.71)).rgb-.5;
+          float locks=sin(part*183.+fibre.g*.67);
+          float glint=pow(max(.0,locks),6.);
+          c+=(.23+c)*(.77*fibre.g+.12*locks+.138*fibre.b)*(1.-.62*coverage);
+          c+=vec3(.099,.067,.034)*glint*smoothstep(.14,.76,st.y);
+        }else if(materialUV.z>2.5){
           float q=materialUV.x,phase=materialUV.y+.135*abs(q)+.045*q*q;
           float root=materialUV.w;
           vec3 stroke=texture2D(strokes,vec2(phase*.43+root,q*.141+root)).rgb-.5;

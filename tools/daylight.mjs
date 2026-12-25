@@ -59,6 +59,14 @@ for (const cpu of [true, false]) {
   update(0.4)
   assert.equal(renders, 3)
   assert.ok(!first.equals(w.uniforms.localMatrix.value))
+  // A new walking pose, with a stationary camera and a 60 Hz frame.
+  actor.last = 0.4167
+  actor.b[1].makeTranslation(0.054, 0, 0)
+  performer.position.copy(eye)
+  update(actor.last)
+  assert.equal(renders, 4)
+  update(actor.last)
+  assert.equal(renders, 4)
   dispose()
   performer.geometry.dispose()
   geometry.dispose()

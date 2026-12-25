@@ -194,7 +194,12 @@ export function light(w, panels) {
       return shade/12.;
     }
     void main(){
-     float night=hell(wp.x),morning=day(wp.x);
+     // Long ridges cross all three wings. Use the same continuous wash
+     // across each crest and let the low boundary mist stay in the valleys.
+     float ridge=smoothstep(54.,78.,max(abs(wp.x),abs(wp.z-17.)));
+     float bankX=wp.x+2.9*sin(.067*wp.z)+1.6*sin(.192*wp.z+.12*wp.x);
+     float night=mix(hell(wp.x),smoothstep(20.,54.,bankX),ridge);
+     float morning=mix(day(wp.x),1.-smoothstep(-54.,-21.,bankX),ridge);
      if(uvInk.z<-.5&&uvInk.z> -1.5&&distance(wp.xz,sink.xy)<sink.z)discard;
      vec3 view=cameraPosition-wp;
      float d=length(view);view/=d;vec3 n=normalize(norm);if(dot(n,view)<0.)n=-n;
@@ -232,9 +237,22 @@ export function light(w, panels) {
      float grazing=1.-facing;
      float globalShade=0.,nearShade=0.;
      if(blend<1.)globalShade=penumbra(shadowMapTex,lightCoord,.00016+.00039*grazing,.79,354.);
-     if(blend>0.)nearShade=penumbra(nearShadow,local,.00012+.00029*grazing,1.52,72.);
+     #ifdef FIGURE
+       // Bias by one anatomical surface texel to avoid alternating between
+       // front and back of a moving eyelid or hand. Keep the brush texture.
+       float texel=22./float(textureSize(nearShadow,0).x);
+       vec3 delta=(localMatrix*vec4(n*texel*(.72+.43*grazing),0.)).xyz*.5;
+       if(blend>0.)nearShade=penumbra(nearShadow,local+delta,.00020+.00039*grazing,1.24,72.);
+     #else
+       if(blend>0.)nearShade=penumbra(nearShadow,local,.00012+.00029*grazing,1.52,72.);
+     #endif
      float shade=mix(globalShade,nearShade,blend);
-     float edge=1.-abs(dot(n,view));
+     #ifdef ARTICULATED
+       // The far atlas is a static exposure. Keep only broad occlusion
+       // from it as a figure walks out of the live shadow frustum.
+       shade=mix(globalShade*.52,nearShade,blend);
+     #endif
+     float edge=clamp(1.-abs(dot(n,view)),0.,1.);
      float skyLight=.5+.5*n.y;
      float goldLight=max(0.,dot(-view,sun));
      float foliage=smoothstep(.07,.27,tint0.g-tint0.b)*smoothstep(-.035,.08,tint0.g-tint0.r);
@@ -358,7 +376,7 @@ export function light(w, panels) {
      far*=mix(.95,.72,night);
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
      float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
-     far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74);
+     far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74*(1.-ridge)*(1.-smoothstep(1.,11.,wp.y)));
      float hills=smoothstep(69.,94.,max(abs(wp.x),-wp.z));
      float recede=smoothstep(69.,174.,max(abs(wp.x),-wp.z));
      vec3 skyline=mix(vec3(.348,.601,.686),vec3(.825,.877,.797),recede*.98);

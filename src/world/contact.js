@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { individualVertex } from './individuality.js'
 import { skin, vertexRig } from './rig.js'
 
 // A second, texel-aligned shadow frustum around the viewer. It tracks the
@@ -24,12 +25,14 @@ export function localSun(w) {
       colorWrite: false,
       vertexShader:
         vertexRig +
+        individualVertex +
         `
       attribute float wind;
       uniform float time;
       void main(){
         vec4 p=vec4(position,1.);
         #ifdef ARTICULATED
+          p.xyz=individualShape(p.xyz);
           p=deformation()*p;
         #endif
         p=modelMatrix*p;
@@ -70,7 +73,21 @@ export function localSun(w) {
   }
   w.updateSun = (renderer, eye) => {
     const t = u.time.value
-    if (t - frameTime < (cpu ? 0.23 : 0.045) && eye.distanceToSquared(previous) < 0.17) return
+    // A moving skeleton cannot share an earlier pose's shadow. At walking
+    // speed the old 230ms interval left an entire shoulder in stale shade.
+    if (t === frameTime && previous.equals(eye)) return
+    const nearActor = w.cast?.some((a) => {
+      if (a.last !== t) return false
+      const p = a.o.matrixWorld.elements
+      return (p[12] - eye.x) ** 2 + (p[14] - eye.z) ** 2 + (p[13] - eye.y) ** 2 < 18 ** 2
+    })
+    if (
+      !nearActor &&
+      t - frameTime >= 0 &&
+      t - frameTime < (cpu ? 0.12 : 0.034) &&
+      eye.distanceToSquared(previous) < 0.09
+    )
+      return
     if (!proxies.length) cache()
     frameTime = t
     previous.copy(eye)

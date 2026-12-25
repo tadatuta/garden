@@ -580,6 +580,33 @@ function hoopoe(w) {
       5
     )
   }
+  // A short forward row cups the crouching figure where the crest parts.
+  for (let i = -6; i <= 6; i++) {
+    const u = 346 + i * 11
+    const v = 238 + Math.abs(i) * 1.6 + 11 * Math.sin(i * 7.68)
+    const c = (x, y) => (y < v + 12 ? 0x47311c : [i % 2 ? 0xd2b881 : 0xc3a072, 0.41])
+    head.hose(
+      [
+        [296 + 6 * i, 399, 9.37],
+        [u - 14, 329, 9.17],
+        [u, v + 24, 9.06],
+        [u + 3, v, 9.059],
+      ],
+      [5, 10, 11, 1],
+      c,
+      8
+    )
+    head.hose(
+      [
+        [u - 14, 329, 9.11],
+        [u, v + 24, 8.998],
+        [u + 2, v + 6, 9.028],
+      ],
+      [0.69, 1.28, 0.38],
+      0xe7d198,
+      4
+    )
+  }
   bill(head, 299, 472, 9.4, 0.036)
 }
 function edges(w) {

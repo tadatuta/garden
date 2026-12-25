@@ -137,6 +137,19 @@ function inTheCrown(w) {
   f.hand(288, 145, 285, 121, -0.18, 0.85, 0.37)
   f.hand(469, 202, 484, 222, -0.14, 1.04, 1.62)
   f.face(322, 130, 34, 42, 0x46321f, 0.32, -0.109)
+  for (const j of [-1, 1]) {
+    f.path(
+      [
+        [350 + j * 16, 259, 21, 0.057],
+        [356 + j * 27, 285, 23, 0.21],
+        [351 + j * 42, 263, 17, 0.369],
+        [351 + j * 34, 323, 14, 0.51],
+        [331 + j * 26, 356, 7, 0.57],
+        [345 + j * 15, 374, 3, 0.55],
+      ],
+      [0x986639, 0.38]
+    )
+  }
   f.finish([352, 289], 2.3)
 }
 
@@ -259,10 +272,10 @@ function riders(w) {
   )
   p.path(
     [
-      [617, 459, 7, -0.235],
-      [604, 448, 4, -0.23],
-      [595, 456, 3, -0.23],
-      [599, 468, 1, -0.23],
+      [617, 459, 7, -0.37],
+      [604, 448, 4, -0.355],
+      [595, 456, 3, -0.34],
+      [599, 468, 1, -0.31],
     ],
     0x6c201b
   )
@@ -283,6 +296,14 @@ function riders(w) {
     [713, 845, 4, 0.56],
   ])
   p.s.egg(580, 686, 9.72, 44, 28, 38, [0xb98f61, 0.68])
+  for (const g of p.s.shapes) {
+    const { dye, uv } = g.attributes
+    for (let i = 0; i < dye.count; i++) {
+      const x = uv.getX(i) * 2250,
+        y = (1 - uv.getY(i)) * 1800
+      if (y > 646 && y < 730 && x < 614) dye.setW(i, dye.getW(i) * 0.18)
+    }
+  }
   p.finish([601, 689], 1.3)
 }
 function onDuck(w) {
@@ -621,6 +642,12 @@ function watchers(w) {
     [377, 818, 9],
     [391, 850, 3],
   ])
+  // The narrow sliver on the panel is bordered by yellow wing and green
+  // leaves. Behind the wing it is the earth pigment of the figure that shows.
+  for (const g of listener.s.shapes) {
+    const dye = g.attributes.dye
+    for (let i = 0; i < dye.count; i++) dye.setW(i, dye.getW(i) * 0.17)
+  }
   listener.finish([334, 641])
   const group = new Studio(w, 'Лица в тени птиц')
   for (const [x, y, d, r] of [

@@ -23,7 +23,12 @@ try {
       if (m.type() === 'error') errors.push(m.text())
     })
     await page.addInitScript(() => {
-      window.requestAnimationFrame = () => 1
+      let advance
+      window.requestAnimationFrame = (cb) => {
+        advance = cb
+        return 1
+      }
+      window.nextFrame = () => advance(performance.now() + 300)
     })
     await page.goto(url.href)
     await page.waitForFunction(() => document.querySelector('canvas')?.dataset.loaded, null, {
@@ -44,6 +49,24 @@ try {
     for (const prev of samples) {
       const delta = data.reduce((s, v, i) => s + Math.abs(v - prev[i]), 0) / data.length
       assert.ok(delta > 14, 'Duplicate camera ' + name)
+    }
+    if (name === 'world') {
+      const render = async () => {
+        await page.evaluate(() => window.nextFrame())
+        const screen = await page.screenshot({ type: 'jpeg', quality: 95, timeout: 90000 })
+        const gray = await sharp(screen).resize(64, 42).greyscale().raw().toBuffer()
+        return gray.reduce((sum, c, i) => sum + Math.abs(c - data[i]), 0) / gray.length
+      }
+      await page.keyboard.down('w')
+      await page.keyboard.down('ArrowRight')
+      const moved = await render()
+      await page.keyboard.up('ArrowRight')
+      await page.keyboard.up('w')
+      await page.keyboard.press('Home')
+      const returned = await render()
+      assert.ok(moved > 10 && returned < moved * 0.67, 'Walk, turn and reset: ' + moved + ' ' + returned)
+      assert.deepEqual(errors, [])
+      console.log('walk and Home ok')
     }
     samples.push(data)
     console.log(name, 'ok')

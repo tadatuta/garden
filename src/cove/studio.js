@@ -34,7 +34,7 @@ export function varnish(world) {
   return new T.ShaderMaterial({
     uniforms: {
       approach: { value: 1 },
-      hazeRange: { value: world.bounds ? 2.98 : 1 },
+      hazeRange: { value: world.bounds ? 4.27 : 1 },
       scan: { value: panel },
       strokes: { value: strokeMap },
       grain: world.uniforms.grain,

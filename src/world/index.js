@@ -1,3 +1,4 @@
+import { distanceDetail } from './distance.js'
 import { garden } from './garden.js'
 import { fruits } from './fruits.js'
 import { carousel } from './carousel.js'
@@ -42,6 +43,7 @@ export function triptych(renderer, cpu, panels) {
   garden(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
+  distanceDetail(w)
   w.bake(renderer)
   for (const f of w.after) f()
   return w

@@ -5,6 +5,27 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 await ready
 const w = triptych({ render() {}, setRenderTarget() {} }, process.argv[2] !== '--full')
+function countTriangles(name) {
+  const { x, z } = views[name]
+  w.detailAt(new T.Vector3(x, w.height(x, z) + 1.61, z), 0)
+  let total = 0
+  w.scene.traverse((o) => {
+    const g = o.geometry
+    if (!g?.index) return
+    const n = g.attributes.position.count
+    assert.ok(
+      g.index.array.every((i) => i < n),
+      o.name
+    )
+    total += g.index.count / 3
+  })
+  return total
+}
+const distant = countTriangles('world')
+const close = countTriangles('rookery')
+assert.ok(close > distant * 1.15)
+assert.equal(countTriangles('world'), distant)
+console.log('Distance detail', distant, close)
 const checked = new Set()
 for (const t of [0, 1.8, 37.6, 320]) {
   for (const update of w.animate) update(t)

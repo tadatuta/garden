@@ -1,81 +1,107 @@
 // Environment loops have a short equal-power overlap at the wrap.
-function loopBuffer(ctx,buffer){
-  const size=Math.round(buffer.sampleRate*1.15)
-  const n=buffer.length-size
-  const out=ctx.createBuffer(buffer.numberOfChannels,n,buffer.sampleRate)
-  for(let ch=0;ch<buffer.numberOfChannels;ch++){
-    const src=buffer.getChannelData(ch),dst=out.getChannelData(ch)
+function loopBuffer(ctx, buffer) {
+  const size = Math.round(buffer.sampleRate * 1.15)
+  const n = buffer.length - size
+  const out = ctx.createBuffer(buffer.numberOfChannels, n, buffer.sampleRate)
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const src = buffer.getChannelData(ch),
+      dst = out.getChannelData(ch)
     dst.set(src.subarray(size))
-    for(let i=0;i<size;i++){
-      const a=Math.PI*.5*i/size
-      dst[n-size+i]=dst[n-size+i]*Math.cos(a)+src[i]*Math.sin(a)
+    for (let i = 0; i < size; i++) {
+      const a = (Math.PI * 0.5 * i) / size
+      dst[n - size + i] = dst[n - size + i] * Math.cos(a) + src[i] * Math.sin(a)
     }
   }
   return out
 }
-export function soundscape(){
-  let ctx,master,noise,muted=false,parity=1
-  const sounds={}
-  const music='score'
-  async function load(name){
-    const response=await fetch('./sound/'+name+'.mp3')
-    if(!response.ok)throw Error(name)
-    const clip=await ctx.decodeAudioData(await response.arrayBuffer())
-    const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
-    gain.gain.value=0
-    src.buffer=name===music?clip:loopBuffer(ctx,clip)
-    src.loop=true
+export function soundscape() {
+  let ctx,
+    master,
+    noise,
+    muted = false,
+    parity = 1
+  const sounds = {}
+  const music = 'score'
+  async function load(name) {
+    const response = await fetch('./sound/' + name + '.mp3')
+    if (!response.ok) throw Error(name)
+    const clip = await ctx.decodeAudioData(await response.arrayBuffer())
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner()
+    gain.gain.value = 0
+    src.buffer = name === music ? clip : loopBuffer(ctx, clip)
+    src.loop = true
     src.connect(gain).connect(pan).connect(master)
-    sounds[name]={src,gain:gain.gain,pan:pan.pan}
+    sounds[name] = { src, gain: gain.gain, pan: pan.pan }
     src.start()
   }
-  function start(){
-    if(ctx){if(ctx.state==='suspended')ctx.resume();return}
-    if(!window.AudioContext)return
-    ctx=new AudioContext()
-    master=ctx.createGain()
-    master.gain.value=muted?0:.84
+  function start() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume()
+      return
+    }
+    if (!window.AudioContext) return
+    ctx = new AudioContext()
+    master = ctx.createGain()
+    master.gain.value = muted ? 0 : 0.84
     master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination)
-    noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.3),ctx.sampleRate)
-    const samples=noise.getChannelData(0)
-    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-    for(const name of ['garden','spring','fire',music])load(name).catch(console.warn)
+    noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate)
+    const samples = noise.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    for (const name of ['garden', 'spring', 'fire', music]) load(name).catch(console.warn)
   }
-  function mix(camera,zone){
-    if(!ctx)return
-    const {x,z}=camera.position,angle=camera.rotation.y
-    const dist=Math.hypot(x,z+9),t=ctx.currentTime
-    const side=(-x*Math.cos(angle)+(z+9)*Math.sin(angle))/Math.max(dist,1)
-    const east=zone===2?1:zone===1?Math.min(1,Math.max(0,(x-19)/14)):0
-    const levels={
-      garden:(1-east)*(zone===0?25:16),
-      spring:(1-east)*Math.min(3.5,41/(dist+2)),
-      fire:east*.72,score:(1-east)*Math.max(.15,.57-dist/92)
+  function mix(camera, zone) {
+    if (!ctx) return
+    const { x, z } = camera.position,
+      angle = camera.rotation.y
+    const dist = Math.hypot(x, z + 9),
+      t = ctx.currentTime
+    const side = (-x * Math.cos(angle) + (z + 9) * Math.sin(angle)) / Math.max(dist, 1)
+    const east = zone === 2 ? 1 : zone === 1 ? Math.min(1, Math.max(0, (x - 19) / 14)) : 0
+    const levels = {
+      garden: (1 - east) * (zone === 0 ? 25 : 16),
+      spring: (1 - east) * Math.min(3.5, 41 / (dist + 2)),
+      fire: east * 0.72,
+      score: (1 - east) * Math.max(0.15, 0.57 - dist / 92),
     }
-    for(const [name,s] of Object.entries(sounds)){
-      s.gain.setTargetAtTime(levels[name],t,.46)
-      if(name==='spring')s.pan.setTargetAtTime(side*.92,t,.12)
-      if(name==='score')s.src.playbackRate.setTargetAtTime(zone===0?.89:1,t,.85)
-      if(name==='garden')s.src.playbackRate.setTargetAtTime(zone===0?1.12:1,t,.61)
+    for (const [name, s] of Object.entries(sounds)) {
+      s.gain.setTargetAtTime(levels[name], t, 0.46)
+      if (name === 'spring') s.pan.setTargetAtTime(side * 0.92, t, 0.12)
+      if (name === 'score') s.src.playbackRate.setTargetAtTime(zone === 0 ? 0.89 : 1, t, 0.85)
+      if (name === 'garden') s.src.playbackRate.setTargetAtTime(zone === 0 ? 1.12 : 1, t, 0.61)
     }
   }
-  function step(wet){
-    if(!ctx||muted)return
-    const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner()
-    src.buffer=noise
-    const t=ctx.currentTime
-    src.playbackRate.value=.89+Math.random()*.17
-    filter.type='lowpass'
-    filter.frequency.setValueAtTime(wet?2600:580,t)
-    filter.frequency.exponentialRampToValueAtTime(wet?380:110,t+.18)
-    gain.gain.setValueAtTime(.00001,t)
-    gain.gain.exponentialRampToValueAtTime(wet?.055:.11,t+.025)
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.226)
-    pan.pan.value=(parity*=-1)*.18
+  function step(wet) {
+    if (!ctx || muted) return
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      filter = ctx.createBiquadFilter(),
+      pan = ctx.createStereoPanner()
+    src.buffer = noise
+    const t = ctx.currentTime
+    src.playbackRate.value = 0.89 + Math.random() * 0.17
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(wet ? 2600 : 580, t)
+    filter.frequency.exponentialRampToValueAtTime(wet ? 380 : 110, t + 0.18)
+    gain.gain.setValueAtTime(0.00001, t)
+    gain.gain.exponentialRampToValueAtTime(wet ? 0.055 : 0.11, t + 0.025)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.226)
+    pan.pan.value = (parity *= -1) * 0.18
     src.connect(filter).connect(gain).connect(pan).connect(master)
     src.start()
   }
-  function volume(){if(ctx)master.gain.setTargetAtTime(muted||document.hidden?0:.84,ctx.currentTime,.1)}
-  document.addEventListener('visibilitychange',volume)
-  return {start,mix,step,toggle(){muted=!muted;volume()}}
+  function volume() {
+    if (ctx) master.gain.setTargetAtTime(muted || document.hidden ? 0 : 0.84, ctx.currentTime, 0.1)
+  }
+  document.addEventListener('visibilitychange', volume)
+  return {
+    start,
+    mix,
+    step,
+    toggle() {
+      muted = !muted
+      volume()
+    },
+  }
 }

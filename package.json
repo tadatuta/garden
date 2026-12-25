@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "serve": "node tools/serve.mjs",
-    "test": "node tools/test.mjs"
+    "test": "node tools/routes.mjs",
+    "test:browser": "node tools/test.mjs && node tools/interactive.mjs && node tools/mobile.mjs",
+    "format": "prettier --write src/ tools/*.mjs *.html vite.config.js"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "vite": "^8.4.6"
   }

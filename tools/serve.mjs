@@ -1,18 +1,33 @@
-import {createServer} from 'node:http'
-import {statSync,createReadStream} from 'node:fs'
-import {extname,resolve,sep} from 'node:path'
+import { createServer } from 'node:http'
+import { statSync, createReadStream } from 'node:fs'
+import { extname, resolve, sep } from 'node:path'
 
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
-  '.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.svg':'image/svg+xml','.wasm':'application/wasm'}
-createServer((req,res)=>{
-  try{
-    const path=decodeURIComponent(new URL(req.url,'http://preview').pathname)
-    const prefix=path.match(/^\/(v\d+)(?:\/|$)/)?.[1]
-    const root=resolve('builds',prefix||'latest')
-    const file=resolve(root,'.'+(prefix?path.slice(prefix.length+1):path) + (path.endsWith('/')?'index.html':''))
-    if(!file.startsWith(root+sep)||!statSync(file).isFile())throw Error()
-    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream',
-      'Cache-Control':file.endsWith('.html')?'no-cache':'public,max-age=3600'})
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+}
+createServer((req, res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url, 'http://preview').pathname)
+    const prefix = path.match(/^\/(v\d+)(?:\/|$)/)?.[1]
+    const root = resolve('builds', prefix || 'latest')
+    const file = resolve(
+      root,
+      '.' + (prefix ? path.slice(prefix.length + 1) : path) + (path.endsWith('/') ? 'index.html' : '')
+    )
+    if (!file.startsWith(root + sep) || !statSync(file).isFile()) throw Error()
+    res.writeHead(200, {
+      'Content-Type': types[extname(file)] || 'application/octet-stream',
+      'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public,max-age=3600',
+    })
     createReadStream(file).pipe(res)
-  }catch{res.writeHead(404).end()}
-}).listen(3000,'0.0.0.0')
+  } catch {
+    res.writeHead(404).end()
+  }
+}).listen(3000, '0.0.0.0')

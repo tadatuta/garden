@@ -1,37 +1,51 @@
 import * as T from 'three'
-import {Reflector} from 'three/addons/objects/Reflector.js'
-import {ImprovedNoise} from 'three/addons/math/ImprovedNoise.js'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'
 
-const noise=new ImprovedNoise()
-export const TAU=Math.PI*2
-export const mix=(a,b,t)=>a+(b-a)*t
-export const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
-export const color=(hex)=>new T.Color(hex).convertLinearToSRGB()
-export const fb=(x,z)=>noise.noise(x,z,3)+.5*noise.noise(x*2,z*2,11)+.25*noise.noise(x*4,z*4,7)
-export function randomSeed(seed){
-  return (a=0,b=1)=>mix(a,b,((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296)
+const noise = new ImprovedNoise()
+export const TAU = Math.PI * 2
+export const mix = (a, b, t) => a + (b - a) * t
+export const clamp = (x, l = 0, h = 1) => Math.min(h, Math.max(l, x))
+export const color = (hex) => new T.Color(hex).convertLinearToSRGB()
+export const fb = (x, z) =>
+  noise.noise(x, z, 3) + 0.5 * noise.noise(x * 2, z * 2, 11) + 0.25 * noise.noise(x * 4, z * 4, 7)
+export function randomSeed(seed) {
+  return (a = 0, b = 1) =>
+    mix(a, b, ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296)
 }
 
 // A repeating field of fine grain, long brush strokes and smoothly varying clouds.
-function paper(){
-  const size=512,data=new Uint8Array(size*size*4),r=randomSeed(91)
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const i=y*size+x
-    data[i*4]=r(0,255)
-    data[i*4+1]=128+112*noise.noise(x/4,y/28,3)
-    const u=x/size,v=y/size
-    const layer=(a,b)=>noise.noise(a/64,b/64,0)
-    data[i*4+2]=128+120*mix(mix(layer(x,y),layer(x-size,y),u),mix(layer(x,y-size),layer(x-size,y-size),u),v)
-    data[i*4+3]=255
-  }
-  const tex=new T.DataTexture(data,size,size,T.RGBAFormat)
-  tex.wrapS=tex.wrapT=T.RepeatWrapping
-  tex.magFilter=T.LinearFilter
-  tex.minFilter=T.LinearMipMapLinearFilter
-  tex.generateMipmaps=true;tex.needsUpdate=true
+function paper() {
+  const size = 512,
+    data = new Uint8Array(size * size * 4),
+    r = randomSeed(91)
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x
+      data[i * 4] = r(0, 255)
+      data[i * 4 + 1] = 128 + 112 * noise.noise(x / 4, y / 28, 3)
+      const u = x / size,
+        v = y / size
+      const layer = (a, b) => noise.noise(a / 64, b / 64, 0)
+      data[i * 4 + 2] =
+        128 +
+        120 *
+          mix(
+            mix(layer(x, y), layer(x - size, y), u),
+            mix(layer(x, y - size), layer(x - size, y - size), u),
+            v
+          )
+      data[i * 4 + 3] = 255
+    }
+  const tex = new T.DataTexture(data, size, size, T.RGBAFormat)
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.magFilter = T.LinearFilter
+  tex.minFilter = T.LinearMipMapLinearFilter
+  tex.generateMipmaps = true
+  tex.needsUpdate = true
   return tex
 }
-const common=`
+const common = `
   uniform sampler2D grain;
   uniform float t;
   uniform float night;
@@ -45,19 +59,29 @@ const common=`
     vec2 g=texture2D(grain,u).rg-.5;
     return c+g.r*.052+g.g*.028;
   }`
-export function paints(dark,cpu,eden){
-  const uniforms={
-    sun:{value:new T.Vector3(...(eden?[-.36,.44,-1]:[.376,.33,-1])).normalize()},
-    grain:{value:paper()},t:{value:0},night:{value:+dark},eden:{value:+eden},
-    mist:{value:color(dark?0x79412e:eden?0xd6e6dc:0xe3b986)},
-    sunMatrix:{value:new T.Matrix4()},depthMap:{value:null},
+export function paints(dark, cpu, eden) {
+  const uniforms = {
+    sun: { value: new T.Vector3(...(eden ? [-0.36, 0.44, -1] : [0.376, 0.33, -1])).normalize() },
+    grain: { value: paper() },
+    t: { value: 0 },
+    night: { value: +dark },
+    eden: { value: +eden },
+    mist: { value: color(dark ? 0x79412e : eden ? 0xd6e6dc : 0xe3b986) },
+    sunMatrix: { value: new T.Matrix4() },
+    depthMap: { value: null },
   }
-  const sky=new T.Mesh(new T.SphereGeometry(210,36,24),new T.ShaderMaterial({
-    uniforms,side:T.BackSide,depthWrite:false,
-    vertexShader:`
+  const sky = new T.Mesh(
+    new T.SphereGeometry(210, 36, 24),
+    new T.ShaderMaterial({
+      uniforms,
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `
       varying vec3 dir;
       void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
-    fragmentShader:common+`
+      fragmentShader:
+        common +
+        `
       varying vec3 dir;uniform float eden;
       void main(){
         vec3 q=normalize(dir);
@@ -73,13 +97,17 @@ export function paints(dark,cpu,eden){
         vec3 smoke=mix(vec3(.88,.395,.15),vec3(.053,.081,.097),pow(h,.26));
         smoke+=cloud*vec3(.095,.075,.037);
         gl_FragColor=vec4(finish(mix(day,smoke,night)),1.);
-      }`
-  }))
-  sky.renderOrder=8;sky.frustumCulled=false
-  const paint=new T.ShaderMaterial({
-    uniforms,side:T.DoubleSide,vertexColors:true,
-    defines:cpu?{LIGHTWEIGHT:1}:{},
-    vertexShader:`
+      }`,
+    })
+  )
+  sky.renderOrder = 8
+  sky.frustumCulled = false
+  const paint = new T.ShaderMaterial({
+    uniforms,
+    side: T.DoubleSide,
+    vertexColors: true,
+    defines: cpu ? { LIGHTWEIGHT: 1 } : {},
+    vertexShader: `
       varying vec3 vColor,vN,vP;
       varying vec4 vShade;
       uniform mat4 sunMatrix;
@@ -93,7 +121,9 @@ export function paints(dark,cpu,eden){
         vShade=sunMatrix*p;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
-    fragmentShader:common+`
+    fragmentShader:
+      common +
+      `
       varying vec3 vColor,vN,vP;
       varying vec4 vShade;
       uniform sampler2D depthMap;
@@ -146,17 +176,27 @@ export function paints(dark,cpu,eden){
         c+=vec3(.84,.42,.14)*pow(facing,98.)*min(1.,d/32.)*(1.-night);
         c+=night*vec3(.58,.134,.025)*max(0.,1.-length(vP.xz-vec2(0.,-9.))/14.)*(.89+.11*cos(6.*t));
         gl_FragColor=vec4(finish(c),1.);
-      }`
+      }`,
   })
-  const water=new Reflector(new T.PlaneGeometry(66,57),{
-    textureWidth:cpu?256:640,textureHeight:cpu?160:384,multisample:0,clipBias:.002,
-    shader:{
-      uniforms:{...Reflector.ReflectorShader.uniforms,t:{value:0},night:{value:+dark},grain:{value:null}},
-      vertexShader:`
+  const water = new Reflector(new T.PlaneGeometry(66, 57), {
+    textureWidth: cpu ? 256 : 640,
+    textureHeight: cpu ? 160 : 384,
+    multisample: 0,
+    clipBias: 0.002,
+    shader: {
+      uniforms: {
+        ...Reflector.ReflectorShader.uniforms,
+        t: { value: 0 },
+        night: { value: +dark },
+        grain: { value: null },
+      },
+      vertexShader: `
         uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 pos;
         void main(){vUv=textureMatrix*vec4(position,1.);pos=(modelMatrix*vec4(position,1.)).xyz;
           gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
-      fragmentShader:common+`
+      fragmentShader:
+        common +
+        `
         uniform sampler2D tDiffuse;varying vec4 vUv;varying vec3 pos;
         void main(){
           vec2 p=pos.xz*vec2(.052,.32);
@@ -168,29 +208,46 @@ export function paints(dark,cpu,eden){
           c=mix(c,reflection,.69)+h*.16;
           c+=smoothstep(.32,.431,h)*vec3(.92,.69,.39);
           gl_FragColor=vec4(finish(c),1.);
-        }`
-    }
+        }`,
+    },
   })
-  water.rotation.x=-Math.PI/2
-  water.position.z=-7
-  water.material.uniforms.grain=uniforms.grain
-  water.material.uniforms.t=uniforms.t
-  const size=cpu?1024:2048
-  const map=new T.WebGLRenderTarget(size,size,{depthTexture:new T.DepthTexture(size,size)})
-  function bake(scene,renderer){
-    const light=new T.OrthographicCamera(-47,47,47,-47,.1,180)
-    light.position.copy(uniforms.sun.value).multiplyScalar(90);light.lookAt(0,0,0);light.updateMatrixWorld()
-    uniforms.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
-    scene.overrideMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
-    renderer.setRenderTarget(map);renderer.render(scene,light);renderer.setRenderTarget(null)
-    scene.overrideMaterial.dispose();scene.overrideMaterial=null
-    uniforms.depthMap.value=map.depthTexture
-    scene.add(sky,water)
+  water.rotation.x = -Math.PI / 2
+  water.position.z = -7
+  water.material.uniforms.grain = uniforms.grain
+  water.material.uniforms.t = uniforms.t
+  const size = cpu ? 1024 : 2048
+  const map = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
+  function bake(scene, renderer) {
+    const light = new T.OrthographicCamera(-47, 47, 47, -47, 0.1, 180)
+    light.position.copy(uniforms.sun.value).multiplyScalar(90)
+    light.lookAt(0, 0, 0)
+    light.updateMatrixWorld()
+    uniforms.sunMatrix.value.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse)
+    scene.overrideMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide })
+    renderer.setRenderTarget(map)
+    renderer.render(scene, light)
+    renderer.setRenderTarget(null)
+    scene.overrideMaterial.dispose()
+    scene.overrideMaterial = null
+    uniforms.depthMap.value = map.depthTexture
+    scene.add(sky, water)
   }
-  const solid=paint.clone()
-  solid.side=T.FrontSide
-  solid.uniforms=uniforms
-  return {solid,paint,uniforms,bake,water,dispose(){
-    solid.dispose();paint.dispose();sky.material.dispose();map.dispose();water.dispose();uniforms.grain.value.dispose()
-  }}
+  const solid = paint.clone()
+  solid.side = T.FrontSide
+  solid.uniforms = uniforms
+  return {
+    solid,
+    paint,
+    uniforms,
+    bake,
+    water,
+    dispose() {
+      solid.dispose()
+      paint.dispose()
+      sky.material.dispose()
+      map.dispose()
+      water.dispose()
+      uniforms.grain.value.dispose()
+    },
+  }
 }

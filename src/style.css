@@ -1,29 +1,133 @@
-*{box-sizing:border-box}
-:root{--gold:#e4c991;--ink:#101613;--paper:#fff4dc;--serif:'Cormorant Garamond',serif;--sans:Manrope,sans-serif}
-body{background:var(--ink);font:500 16px var(--sans);color:var(--paper);margin:0;user-select:none;overflow:hidden;touch-action:none}
-button,a{color:inherit;background:transparent;border:none;cursor:pointer;font:inherit;touch-action:manipulation;transition:.2s color,.2s background,.2s border-color;-webkit-tap-highlight-color:transparent;text-decoration:none}
-button:hover,a:hover{color:var(--gold)}
-button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-[hidden]{display:none!important}
-.label{font:500 11px var(--sans);text-transform:uppercase;letter-spacing:.19em}
-#atlas{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(#34342b,#0f1311 82%);z-index:10}
-#atlas header,#atlas footer,#atlas nav,.zoombar{display:flex;align-items:center}
-#atlas header,#atlas footer{height:10%;min-height:54px;max-height:90px;padding:0 3%;gap:1em}
-#atlas header img{width:32px}
-h2{font:500 clamp(21px,3vw,32px)/1 var(--serif);margin:0}
-#atlas header a,.zoombar{margin-left:auto}
-#atlas button{padding:.4em .9em}
-#atlas nav{font:500 24px var(--serif)}
-#atlas button:hover{background:#e4c99114}
-.zoombar{font-size:22px}
-#fit{font:500 14px var(--sans);width:85px}
-#tiles{position:relative;overflow:hidden;cursor:grab;touch-action:none;flex:1}
-#tiles:active{cursor:grabbing}
-#tiles img{position:absolute;pointer-events:none}
-@media(max-width:650px){
-#atlas nav{font-size:19px}
-#atlas button{padding:9px}
-#fit{width:64px}
-#atlas header a{font-size:9px;letter-spacing:.05em}
-#atlas header img{display:none}
+* {
+  box-sizing: border-box;
+}
+:root {
+  --gold: #e4c991;
+  --ink: #101613;
+  --paper: #fff4dc;
+  --serif: 'Cormorant Garamond', serif;
+  --sans: Manrope, sans-serif;
+}
+body {
+  background: var(--ink);
+  font: 500 16px var(--sans);
+  color: var(--paper);
+  margin: 0;
+  user-select: none;
+  overflow: hidden;
+  touch-action: none;
+}
+button,
+a {
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+  transition:
+    0.2s color,
+    0.2s background,
+    0.2s border-color;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+}
+button:hover,
+a:hover {
+  color: var(--gold);
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+.label {
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+}
+#atlas {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(#34342b, #0f1311 82%);
+  z-index: 10;
+}
+#atlas header,
+#atlas footer,
+#atlas nav,
+.zoombar {
+  display: flex;
+  align-items: center;
+}
+#atlas header,
+#atlas footer {
+  height: 10%;
+  min-height: 54px;
+  max-height: 90px;
+  padding: 0 3%;
+  gap: 1em;
+}
+#atlas header img {
+  width: 32px;
+}
+h2 {
+  font: 500 clamp(21px, 3vw, 32px)/1 var(--serif);
+  margin: 0;
+}
+#atlas header a,
+.zoombar {
+  margin-left: auto;
+}
+#atlas button {
+  padding: 0.4em 0.9em;
+}
+#atlas nav {
+  font: 500 24px var(--serif);
+}
+#atlas button:hover {
+  background: #e4c99114;
+}
+.zoombar {
+  font-size: 22px;
+}
+#fit {
+  font: 500 14px var(--sans);
+  width: 85px;
+}
+#tiles {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  flex: 1;
+}
+#tiles:active {
+  cursor: grabbing;
+}
+#tiles img {
+  position: absolute;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  #atlas nav {
+    font-size: 19px;
+  }
+  #atlas button {
+    padding: 9px;
+  }
+  #fit {
+    width: 64px;
+  }
+  #atlas header a {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+  #atlas header img {
+    display: none;
+  }
 }

@@ -182,3 +182,50 @@ footer a svg {
   margin-left: 3px;
   vertical-align: -1px;
 }
+
+#views {
+  margin: 34px 0 26px;
+  border-top: 1px solid #e4c99150;
+  padding-top: 21px;
+}
+#views h2 {
+  margin: 0 0 18px;
+  font: 500 clamp(27px, 2.5vw, 36px)/1 var(--serif);
+}
+#views nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.18vw, 20px);
+}
+#views a {
+  display: block;
+  font: 500 clamp(12px, 1vw, 15px)/1.45 var(--sans);
+  text-wrap: balance;
+}
+#views img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 548 / 356;
+  object-fit: cover;
+  margin-bottom: 10px;
+  outline: 1px solid #e4c99142;
+  outline-offset: -1px;
+}
+#views a:hover img {
+  outline-color: var(--gold);
+}
+@media (max-width: 720px), (max-height: 490px) {
+  #views nav {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 12px;
+  }
+  #views a:last-child {
+    grid-column: 1 / -1;
+  }
+  #views a:last-child img {
+    aspect-ratio: 2.72;
+  }
+  #views img {
+    margin-bottom: 7px;
+  }
+}

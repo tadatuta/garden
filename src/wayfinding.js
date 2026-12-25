@@ -33,6 +33,27 @@ export function wayfinding(canvas, player, clear, sound) {
     frame.hidden = !map
     modal.classList.toggle('map', map)
   }
+  // Native dialogs focus the return button. Arrow keys can enter the
+  // list of destinations, while Tab/Escape still close the overlay.
+  function navigate(e) {
+    if (!modal.open || frame.hidden || !e.code.startsWith('Arrow') || e.target.matches?.('input')) return
+    const doc = frame.contentDocument
+    const stops = [...doc.querySelectorAll('header .enter,#scenes a,#close a')]
+    if (!stops.length) return
+    e.preventDefault()
+    const index = stops.indexOf(doc.activeElement)
+    const forward = e.code === 'ArrowDown' || e.code === 'ArrowRight'
+    const next =
+      index === -1
+        ? forward
+          ? 0
+          : stops.length - 1
+        : (index + (forward ? 1 : -1) + stops.length) % stops.length
+    stops[next].focus({ preventScroll: true })
+    stops[next].scrollIntoView({ block: 'center', inline: 'nearest' })
+  }
+  modal.addEventListener('keydown', navigate)
+  frame.addEventListener('load', () => frame.contentWindow.addEventListener('keydown', navigate))
   modal.addEventListener('close', () => {
     sound.pause(false)
     if (lock) canvas.requestPointerLock?.()?.catch(() => {})

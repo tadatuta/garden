@@ -3,7 +3,7 @@ import { views, entrance } from './world/map.js'
 import * as T from 'three'
 import { clamp, mix } from './paint.js'
 import { walker, ready } from './walker.js'
-import { triptych } from './world/index.js'
+import { assemble } from './world/index.js'
 import { loadPanels } from './world/paint.js'
 import { loadLevels } from './world/reductions.js'
 
@@ -37,7 +37,17 @@ export async function game(canvas, input, start, angle) {
   }
   resize()
   window.addEventListener('resize', resize)
-  const world = triptych(renderer, cpu, panels, indices, movement())
+  const progress = document.querySelector('#arrival progress')
+  const stages = assemble(renderer, cpu, panels, indices, movement())
+  let state = stages.next()
+  while (!state.done) {
+    progress.value = state.value
+    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+    else await new Promise((resolve) => setTimeout(resolve, 8))
+    state = stages.next()
+  }
+  const world = state.value
+  progress.value = 18
   world.step = input.sound.step
   world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
   world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)

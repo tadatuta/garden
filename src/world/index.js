@@ -22,7 +22,16 @@ import { light } from './paint.js'
 import { height, bounds, X, Z } from './map.js'
 import { cove } from '../cove/index.js'
 import { transplant } from './art.js'
-export function triptych(renderer, cpu, panels, cache, mode = 'near') {
+// The browser yields between workshops, keeping the map and loading
+// painting responsive. Node tools exhaust exactly the same sequence.
+export function triptych(...args) {
+  const stages = assemble(...args)
+  let state
+  do state = stages.next()
+  while (!state.done)
+  return state.value
+}
+export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   detail(cpu)
   const blocks = [],
     scene = new T.Scene()
@@ -38,35 +47,52 @@ export function triptych(renderer, cpu, panels, cache, mode = 'near') {
     bounds,
     block: (x, z, r) => blocks.push([x, z, r]),
   }
+  yield 1
   light(w, panels)
+  yield 2
   land(w)
+  yield 3
   towers(w)
+  yield 4
   creation(w)
+  yield 5
   eden(w)
+  yield 6
   city(w)
+  yield 7
   hell(w)
+  yield 8
   carousel(w)
+  yield 9
   fruits(w)
+  yield 10
   garden(w)
+  yield 11
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
   w.scene.updateMatrixWorld()
+  yield 12
   conversations(w)
   routes(w, mode)
+  yield 13
   distanceDetail(w, cache)
+  yield 14
   slopes(w)
   shore(w)
   for (const group of w.mounts) group.visible = false
   for (const a of w.walkers) a.o.visible = false
+  yield 15
   w.bake(renderer)
   for (const a of w.walkers) a.o.visible = true
   for (const group of w.mounts) group.visible = true
+  yield 16
   meadow(w)
   w.perform = (t, eye) => {
     travel(w, t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
   }
+  yield 17
   optics(w)
   for (const f of w.after) f()
   return w

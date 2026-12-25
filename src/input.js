@@ -49,7 +49,7 @@ export function controls(canvas) {
   canvas.onpointerdown = (e) => {
     sound.start()
     canvas.setPointerCapture(e.pointerId)
-    const h = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    const h = { id: e.pointerId, x: e.clientX, y: e.clientY, firstX: e.clientX, firstY: e.clientY }
     if (e.pointerType === 'touch' && h.x < innerWidth * 0.42) pad = h
     else {
       drag = h
@@ -73,7 +73,7 @@ export function controls(canvas) {
       else player.keys.delete('ShiftTouch')
     }
     if (drag?.id === e.pointerId) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 1.5) clearTimeout(hold)
+      if (Math.hypot(e.clientX - drag.firstX, e.clientY - drag.firstY) > 5) clearTimeout(hold)
       player.turn((e.clientX - drag.x) * 0.004, (e.clientY - drag.y) * 0.004)
       drag.x = e.clientX
       drag.y = e.clientY

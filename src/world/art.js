@@ -77,3 +77,61 @@ export function transplant(w, build, u, v, s, cx, cz, y = 0) {
   w.scene.add(scene)
   return local
 }
+
+// A drawing is expressed directly in atlas pixels. Each horizontal station
+// of a sculpted form gives the left, right, half-depth and spine offset.
+export class Study extends Model {
+  constructor(w, u, v, name, ox = u, oy = v) {
+    super(w, u, v, name)
+    this.ox = ox
+    this.oy = oy
+  }
+  p(x, y, z = 0) {
+    return [x - this.ox, this.oy - y, z]
+  }
+  surface(g, amt) {
+    const { min, max } = new T.Box3().setFromBufferAttribute(g.attributes.position)
+    return this.wash(g, [this.ox + min.x, this.oy - max.y, max.x - min.x, max.y - min.y], amt)
+  }
+  egg(x, y, z, a, b, c, d, tilt = 0, amt = 0.89, n = 20) {
+    return this.surface(this.oval(this.p(x, y, z), [a, b, c], d, [0, 0, tilt], n), amt)
+  }
+  line(nodes, d, amt = 0.83, n = 9) {
+    const g = this.curl(
+      nodes.map(([x, y, r, z]) => this.p(x, y, z)),
+      nodes.map((p) => p[2]),
+      d,
+      Math.max(9, 4 * nodes.length),
+      n
+    )
+    return this.surface(g, amt)
+  }
+  cut(rows, d, amt = 0.94, pleats = 0) {
+    const n = pleats ? 60 : 28
+    const path = new T.CatmullRomCurve3(rows.map(([y, a, b]) => new T.Vector3(y, a, b)))
+    const depth = new T.CatmullRomCurve3(rows.map(([y, , , r, z = 0]) => new T.Vector3(y, r, z)))
+    const h = (rows.length - 1) * 4
+    const g = new T.PlaneGeometry(1, 1, n, h),
+      pos = g.attributes.position
+    for (let j = 0; j <= h; j++) {
+      const { x: y, y: a, z: b } = path.getPoint(j / h)
+      const { y: r, z } = depth.getPoint(j / h)
+      for (let i = 0; i <= n; i++) {
+        const t = (2 * Math.PI * i) / n
+        const fold =
+          1 + pleats * (0.068 * Math.sin(12 * t + (3 * j) / h) + 0.045 * Math.sin(21 * t - j / h))
+        pos.setXYZ(
+          j * (n + 1) + i,
+          ...this.p((a + b) * 0.5 + (b - a) * 0.5 * Math.cos(t) * fold, y, z + r * fold * Math.sin(t))
+        )
+      }
+    }
+    g.computeVertexNormals()
+    // The front of the clockwise section faces the observer.
+    if (g.attributes.normal.getZ((h >> 1) * (n + 1) + Math.floor(n / 4)) < 0) {
+      const p = g.attributes.normal
+      for (let j = 0; j < p.count; j++) p.setXYZ(j, -p.getX(j), -p.getY(j), -p.getZ(j))
+    }
+    return this.surface(this.ink(g, d), amt)
+  }
+}

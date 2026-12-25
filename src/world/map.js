@@ -37,7 +37,12 @@ export function height(x, z) {
   const ridge = clamp((12 - Math.abs(x + 23)) * 0.26) * clamp((4 - z) * 0.21) * clamp((z + 9) * 0.21)
   const bankShelf =
     clamp((10 - Math.abs(x + 26)) * 0.4) * clamp((z - 10.8) * 0.25) * clamp((21 - z) * 0.26)
+  // Two raised banks support the seated and kneeling figures.
+  const dais = clamp((4.5 - Math.abs(z - 28.8)) * 0.39)
+  const seat =
+    1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
   return (
+    seat * dais +
     2.92 * ridge +
     1.04 * bankShelf -
     0.48 +
@@ -59,3 +64,5 @@ view('crystal', 'Розовая башня', 694, 442, 599, 311, 0.374)
 view('source', 'Источник жизни', 147, 704, 218, 539, 0.389)
 view('horizon', 'Синие скалы', 236, 313, 293, 164, 0.17)
 view('fire', 'Горящий город', 1581, 269, 1544, 153, 0.23)
+view('creation', 'Сотворение Евы', 267, 923, 222, 830, 0.214)
+view('animals', 'Единорог и слон', 122, 462, 157, 325, 0.135)

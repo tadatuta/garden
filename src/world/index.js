@@ -1,3 +1,5 @@
+import { eden } from './eden.js'
+import { creation } from './creation.js'
 import * as T from 'three'
 import { detail } from '../forms.js'
 import { randomSeed } from '../paint.js'
@@ -26,6 +28,8 @@ export function triptych(renderer, cpu, panels) {
   light(w, panels)
   land(w)
   towers(w)
+  creation(w)
+  eden(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
   w.bake(renderer)

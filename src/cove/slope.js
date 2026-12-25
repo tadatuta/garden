@@ -12,7 +12,7 @@ export function hedge(w) {
     dyes = [],
     indices = []
   function add(x, y, d, rx, ry, rz, sun, leaf = false) {
-    const geo = new T.SphereGeometry(1, leaf ? 4 : 14, leaf ? 3 : 11)
+    const geo = new T.SphereGeometry(1, leaf ? 4 : rx < 50 ? 6 : 14, leaf ? 3 : rx < 50 ? 5 : 11)
     geo.scale((rx * d) / 1660, (ry * d) / 1660, (rz * d) / 1660).translate(...point(x, y, d))
     const p = geo.attributes.position,
       n = geo.attributes.normal
@@ -49,7 +49,21 @@ export function hedge(w) {
   for (const [x, y, d, wid, h, radius] of clusters) {
     const sun = clamp((x + 540) / 2150, 0.52, 1.15)
     add(x, y, d, wid, h, radius, sun)
-    for (let i = 0; i < (w.cpu ? 28 : 69); i++) {
+    for (let i = 0; i < (w.cpu ? 6 : 11); i++) {
+      const a = r(0, TAU),
+        v = Math.sin(a)
+      const size = r(9, 31)
+      add(
+        x + Math.cos(a) * (wid - size * 0.52),
+        y + v * (h - size * 0.46),
+        d - 0.065,
+        size * 1.07,
+        size,
+        size * 0.92,
+        sun * r(0.81, 1.04)
+      )
+    }
+    for (let i = 0; i < (w.cpu ? 37 : 85); i++) {
       const a = r(0, TAU),
         dist = r(0.38, 0.99),
         v = Math.sin(a) * dist

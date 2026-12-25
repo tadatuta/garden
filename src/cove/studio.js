@@ -76,6 +76,8 @@ export function varnish(world) {
           float speck=texture2D(scan,tile).g;
           c *= .68+.83*speck;
           c += vec3(.16,.138,.025)*smoothstep(.37,.48,speck);
+          c *= .7+.3*smoothstep(.1,.8,n.y+.48);
+          c += vec3(.115,.12,.025)*smoothstep(.37,.45,speck);
         }
         c*= (1.+dot(patina,vec3(.12,.147,.09))*(1.-pigment.a*.57));
         c*=mix(.79+.42*diffuse, .97+.14*diffuse,pigment.a);

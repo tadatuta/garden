@@ -69,6 +69,7 @@ export function paints(dark, cpu, eden) {
     mist: { value: color(dark ? 0x79412e : eden ? 0xd6e6dc : 0xe3b986) },
     sunMatrix: { value: new T.Matrix4() },
     depthMap: { value: null },
+    plumage: { value: null },
   }
   const sky = new T.Mesh(
     new T.SphereGeometry(210, 36, 24),
@@ -126,7 +127,25 @@ export function paints(dark, cpu, eden) {
       `
       varying vec3 vColor,vN,vP;
       varying vec4 vShade;
-      uniform sampler2D depthMap;
+      uniform sampler2D depthMap,plumage;
+      uniform float eden;
+      // Unoccupied meadow in the painting, reused across the hillside.
+      // World-space contact shadows keep the animals rooted.
+      float contact(vec2 q,vec2 center,vec2 size){
+        vec2 d=(q-center)/size;
+        return exp(-dot(d,d));
+      }
+      vec3 meadow(vec2 q,float shade){
+        vec2 fold=abs(fract(q*vec2(.31,.39)+.13*clouds(q*.192))*2.-1.);
+        vec2 tile=(vec2(1543.,27.)+fold*vec2(161.,145.))/vec2(1910.,1435.);
+        vec3 grass=texture2D(plumage,vec2(tile.x,1.-tile.y)).rgb;
+        float stain=clouds(q*.23)-.5;
+        float occlusion=contact(q,vec2(4.81,-39.07),vec2(1.87,.55))+
+          contact(q,vec2(2.25,-40.53),vec2(1.31,.54))+
+          contact(q,vec2(3.01,-41.26),vec2(1.59,.55))+
+          contact(q,vec2(7.38,-39.68),vec2(1.51,.65));
+        return grass*(1.+stain*.35-.44*min(1.,occlusion)-shade*.07);
+      }
       float shadow(vec3 n){
         vec3 coord=.5+.5*vShade.xyz;
         if(max(abs(coord.x-.5),abs(coord.y-.5))>.498)return 0.;
@@ -176,6 +195,8 @@ export function paints(dark, cpu, eden) {
         c+=vec3(.84,.42,.14)*pow(facing,98.)*min(1.,d/32.)*(1.-night);
         c+=night*vec3(.58,.134,.025)*max(0.,1.-length(vP.xz-vec2(0.,-9.))/14.)*(.89+.11*cos(6.*t));
         c=mix(c,vColor*(.85+.08*lit),smoothstep(34.,43.,-vP.z)*(1.-night)*.81);
+        float hill=smoothstep(36.,38.3,-vP.z)*(1.-smoothstep(12.,17.,abs(vP.x)))*(1.-night)*(1.-eden);
+        if(hill>.0)c=mix(c,meadow(vP.xz,sh),.91*hill);
         gl_FragColor=vec4(finish(c),1.);
       }`,
   })

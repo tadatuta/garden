@@ -1,6 +1,7 @@
 // Undersides and backs have no source pixels. Colours are sampled by feather
 // tract, so a crest, mask or stripe continues around a head in three dimensions.
 import { clamp, mix } from '../paint.js'
+import { coverts } from './coverts.js'
 import { sheet, perch } from './register.js'
 
 const bands = {
@@ -105,5 +106,13 @@ export function plume(s, name, axis, rows, c, segments = 32, remap = null) {
     const along = length * (fine ? 2.32 : bill ? 1.2 : 1.16) * (axis === 'x' ? -1 : 1)
     brush.setXYZW(i, width, along, bill || quill ? 2 : 1, fine ? 0.88 : 1)
   }
+  coverts(
+    s,
+    g,
+    name,
+    segments,
+    ['drake', 'cobalt', 'mantle'].includes(name) &&
+      rows[0][3] > { drake: 7.14, cobalt: 6.97, mantle: 9.12 }[name]
+  )
   return skin
 }

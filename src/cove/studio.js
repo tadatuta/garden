@@ -79,7 +79,17 @@ export function varnish(world) {
         #endif
         float coverage=abs(pigment.a);
         vec3 c=mix(pigment.rgb*detail,original,coverage);
-        if(materialUV.z>.5){
+        if(materialUV.z>2.5){
+          float q=materialUV.x,phase=materialUV.y+.135*abs(q)+.045*q*q;
+          float root=materialUV.w;
+          vec3 stroke=texture2D(strokes,vec2(phase*.43+root,q*.141+root)).rgb-.5;
+          float barb=stroke.g*1.36+stroke.b*.55;
+          float rib=1.-smoothstep(.013,.056,abs(q));
+          float edge=smoothstep(.79,1.,abs(q));
+          c*=root*(1.01-.24*edge-.12*materialUV.y+.17*barb);
+          c+=vec3(.94,.83,.64)*(.101*rib+.043*barb+.017*q);
+          c+=.068*vec3(.12,.49,.56)*smoothstep(.04,.29,c.b-c.r)*max(0.,n.y+.47);
+        }else if(materialUV.z>.5){
           vec2 st=materialUV.xy;
           vec3 pigmentDetail=texture2D(strokes,st).rgb-.5;
           float wear=texture2D(strokes,st*2.43).b-.5;

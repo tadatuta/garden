@@ -253,18 +253,33 @@ function kingfisher(w) {
       [11, 8, 4],
       0x9e4617
     )
-    for (let j = 0; j < 4; j++)
+    for (let j = 0; j < 8; j++) {
+      const t = j / 8
+      bodyMesh.egg(232 + x + 26 * t, 941 + 41 * t, d, 8.8 - 3.5 * t, 3.8, 7.7 - 3 * t, 0x743113, 0.49, 9)
+    }
+    for (let j = 0; j < 4; j++) {
+      const z = d + (j - 1.5) * 0.032
       bodyMesh.hose(
         [
           [259 + x, 983, d],
           [278 + x, 978 + 6 * j, d],
-          [310 + x, 973 + j * 10, d],
-          [331 + x, 977 + j * 13, d],
+          [310 + x, 973 + j * 10, z],
+          [331 + x, 977 + j * 13, z],
         ],
         [3.8, 2.9, 2.2, 0.49],
         0xb85723,
         5
       )
+      bodyMesh.hose(
+        [
+          [320 + x, 973 + j * 12, z],
+          [332 + x, 979 + j * 13, z],
+          [337 + x, 986 + j * 13, z],
+        ],
+        [2, 1.21, 0.16],
+        0x613318
+      )
+    }
   }
   plume(bodyMesh, 'king', 'v', [
     [582, 321, 366, 6.93, 22],
@@ -273,8 +288,9 @@ function kingfisher(w) {
     [738, 206, 407, 7.02, 110],
     [790, 195, 398, 7.06, 106],
     [858, 177, 353, 7.09, 91],
-    [937, 191, 285, 7.09, 49],
-    [1036, 162, 176, 7.09, 5],
+    [937, 179, 285, 7.09, 65],
+    [986, 157, 219, 7.09, 47],
+    [1041, 158, 170, 7.09, 13],
   ])
   for (const side of [1, -1]) {
     plume(bodyMesh, 'cobalt', 'v', [
@@ -283,9 +299,28 @@ function kingfisher(w) {
       [741, 187, 362, 6.98 - side * 0.35, 38],
       [828, 166, 330, 6.98 - side * 0.35, 43],
       [899, 169, 275, 7 - side * 0.32, 28],
-      [955, 174, 225, 7 - side * 0.29, 21],
-      [1037, 160, 169, 7 - side * 0.18, 4],
+      [955, 174, 225, 7.03 - side * 0.21, 31],
+      [1035, 160, 169, 7.085 - side * 0.045, 4],
     ])
+  }
+  for (let i = -4; i <= 4; i++) {
+    const side = i / 4,
+      base = 7.06 + side * 0.24
+    const y = 1049 - Math.abs(i) * 5
+    plume(
+      bodyMesh,
+      'quill',
+      'v',
+      [
+        [816, 199, 228, base, 12],
+        [917, 166, 214, base + 0.036, 22],
+        [990, 157, 189, base + 0.021, 16],
+        [y, 156 + i, 164 + i, base + 0.018, 5],
+      ],
+      [i % 2 ? 0x11435e : 0x0f3246, 0.57],
+      8,
+      (u, v) => [216 + (u - 196) * 0.47, 790 + (v - 811) * 0.37]
+    )
   }
   body(bodyMesh, 256, 930, 7.04)
   const head = new Studio(w, 'Зимородок · длинный клюв')
@@ -510,11 +545,39 @@ function hoopoe(w) {
       by + dy * t,
       9.43 - 0.029 * Math.sin(t * 4 + i),
     ])
-    head.hose(
+    const vane = head.hose(
       pts,
       [13, w * 0.86, w * 1.21, w * 1.16, w * 0.83, 2],
       (u, v) => (v < 300 && u > 268 && u < 395 ? 0xcaae72 : null),
       9
+    )
+    const { brush, position, dye, uv } = vane.attributes
+    for (let j = 0; j < position.count; j++) {
+      const l = Math.floor(j / 10) / 18,
+        q = (j % 10) / 9
+      brush.setXYZW(j, q * 0.71, 1 - l, 2, 0.97)
+      const back = position.getZ(j) < point(uv.getX(j) * 2250, (1 - uv.getY(j)) * 1800, 9.47).z
+      if (back) {
+        const shade = l > 0.78 ? 0.135 : l > 0.63 ? 0.92 : 0.762
+        dye.setXYZW(j, shade, shade * 0.84, shade * 0.59, 0.14)
+      }
+    }
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = (i - 8.5) / 10
+    const tipX = 350 + Math.sin(a) * 205,
+      tipY = 397 - Math.cos(a) * 235
+    const d = 9.49 + Math.sin(i * 3) * 0.04
+    head.hose(
+      [
+        [284 + a * 43, 407, d],
+        [306 + a * 127, 277 + a * a * 54, d + 0.033],
+        [tipX, tipY, d + 0.061],
+        [tipX + a * 9, tipY - 21, d + 0.084],
+      ],
+      [2.1, 2.3, 1.63, 0.22],
+      i % 3 === 0 ? 0x241b0e : 0x4b3822,
+      5
     )
   }
   bill(head, 299, 472, 9.4, 0.036)

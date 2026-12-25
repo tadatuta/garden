@@ -1,3 +1,4 @@
+import { orchestra } from './acoustics.js'
 // Environment loops have a short equal-power overlap at the wrap.
 function loopBuffer(ctx, buffer) {
   const size = Math.round(buffer.sampleRate * 1.15)
@@ -21,12 +22,17 @@ export function soundscape() {
     paused = false,
     muted = false,
     parity = 1
+  let foley, local
   const sounds = {}
   const music = 'score'
   async function load(name) {
     const response = await fetch('./sound/' + name + '.mp3')
     if (!response.ok) throw Error(name)
     const clip = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (name === 'foley') {
+      foley = clip
+      return
+    }
     const src = ctx.createBufferSource(),
       gain = ctx.createGain(),
       pan = ctx.createStereoPanner()
@@ -50,7 +56,7 @@ export function soundscape() {
     noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate)
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-    for (const name of ['garden', 'spring', 'fire', music]) load(name).catch(console.warn)
+    for (const name of ['garden', 'spring', 'fire', music, 'foley']) load(name).catch(console.warn)
   }
   // Short, irregular impacts at two positions on the oval procession.
   let nextBeat = 0
@@ -83,7 +89,11 @@ export function soundscape() {
     }
   }
 
-  function mix(camera) {
+  function mix(camera, world) {
+    if (foley && world) {
+      local ??= orchestra(world, ctx, master, foley)
+      local(camera, !muted && !document.hidden && !paused)
+    }
     if (!ctx) return
     const { x, z } = camera.position,
       angle = camera.rotation.y
@@ -103,7 +113,7 @@ export function soundscape() {
     const levels = {
       garden: (1 - east) * (zone === 0 ? 25 : 16 + 5 * birds),
       spring: (1 - east) * Math.min(3.5, 41 / (dist + 2) + 1.92 * birds),
-      fire: east * 0.72,
+      fire: east * (0.26 + 0.56 * Math.min(1, Math.max(0, (-z - 8) / 31))),
       score: (1 - east) * Math.max(0.15, 0.57 - dist / 92),
     }
     for (const [name, s] of Object.entries(sounds)) {

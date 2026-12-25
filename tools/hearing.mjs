@@ -1,0 +1,104 @@
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import assert from 'node:assert/strict'
+
+// Render the actual game graph at audio rate, advancing the listener at 20 Hz.
+// No physical output device or microphone permission is required.
+const server = await createServer({
+  configFile: false,
+  server: { host: '127.0.0.1', port: 0, hmr: false },
+  logLevel: 'error',
+  optimizeDeps: { entries: ['src/acoustics.js'] },
+})
+await server.listen()
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/chromium' })
+try {
+  const page = await browser.newPage()
+  await page.goto(server.resolvedUrls.local[0] + 'START.txt')
+  const { left, right, distance, music, quiet, events, peak, segments } = await page.evaluate(
+    async () => {
+      const { orchestra } = await import('/src/acoustics.js')
+      const { cuts } = await import('/src/foley.js')
+      const T = await import('/node_modules/three/build/three.module.js')
+      const data = await (await fetch('/sound/foley.mp3')).arrayBuffer()
+      const rate = 24000
+      class Playback extends OfflineAudioContext {
+        // Suspending only emulates the interval between successive video frames.
+        get state() {
+          return 'running'
+        }
+      }
+      const buffer = await new Playback(2, rate, rate).decodeAudioData(data)
+      let end = 0
+      for (const [key, [start, length]] of Object.entries(cuts)) {
+        if (
+          start < end ||
+          start + length > buffer.duration ||
+          !buffer
+            .getChannelData(0)
+            .subarray(start * rate, (start + length) * rate)
+            .some((x) => Math.abs(x) > 0.035)
+        )
+          throw Error(key)
+        end = start + length
+      }
+      const cam = new T.PerspectiveCamera()
+      const w = { cast: [], scene: new T.Scene() },
+        bell = new T.Group()
+      bell.position.set(-2, 0, 0)
+      bell.updateMatrixWorld()
+      const ctx = new Playback(2, rate * 18, rate)
+      const play = orchestra(w, ctx, ctx.destination, buffer)
+      const events = []
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        events.push(Object.keys(cuts).find((k) => cuts[k][0] === args[1]))
+        start.apply(this, args)
+      }
+      const tasks = Array.from({ length: 359 }, (_, i) => ctx.suspend((i + 1) / 20))
+      const render = ctx.startRendering()
+      for (const [i, wait] of tasks.entries()) {
+        await wait
+        if (i === 32) cam.rotation.y = Math.PI
+        if (i === 66) cam.position.y = 64
+        if ([0, 33, 67].includes(i)) w.cue('triangle', bell)
+        if (i === 96) {
+          cam.position.set(48, 2.3, 26)
+          cam.rotation.y = 0
+          bell.position.set(55, 2.2, 23)
+          bell.updateMatrixWorld()
+        }
+        if (i === 147) w.cue('drum', bell)
+        if (i === 178) w.cue('herald', bell)
+        play(cam, i < 305)
+        await ctx.resume()
+      }
+      const result = await render
+      const channels = [result.getChannelData(0), result.getChannelData(1)]
+      const rms = (a, b) =>
+        channels.map((c) =>
+          Math.sqrt(c.subarray(a * rate, b * rate).reduce((n, x) => n + x * x, 0) / ((b - a) * rate))
+        )
+      return {
+        left: rms(0, 1),
+        right: rms(1.7, 2.72),
+        distance: rms(3.68, 4.76),
+        music: rms(5.14, 15),
+        quiet: rms(4, 4.6),
+        events,
+        peak: channels.map((c) => c.reduce((n, x) => Math.max(n, Math.abs(x)), 0)),
+        segments: Object.keys(cuts).length,
+      }
+    }
+  )
+  console.log({ left, right, distance, music, quiet, events, peak, segments })
+  assert(left[0] > 0.001 && left[0] > 4 * left[1])
+  assert(right[1] > 0.001 && right[1] > 4 * right[0])
+  assert(distance.every((x) => x < 0.0001))
+  assert(music.every((x) => x > 0.001))
+  assert(peak.every((x) => x < 1))
+  for (const key of ['harp', 'wheel', 'lute', 'reed', 'groan', 'drum']) assert(events.includes(key), key)
+} finally {
+  await browser.close()
+  await server.close()
+}

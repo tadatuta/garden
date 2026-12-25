@@ -114,10 +114,10 @@ export async function game(canvas, input, start, angle) {
       previousPoint.copy(camera.position)
       previousLook.copy(camera.quaternion)
     }
-    input.sound.mix(camera)
     world.uniforms.t.value = elapsed
     for (const fn of world.animate) fn(elapsed, camera.position)
     world.detailAt?.(camera.position, elapsed)
+    input.sound.mix(camera, world)
     world.perform(elapsed, camera.position)
     world.draw(renderer, camera)
   }

@@ -37,7 +37,7 @@ try {
   assert.equal(await canvas.getAttribute('data-zone'), 'world')
   await page.keyboard.down('w')
   await page.waitForFunction(
-    () => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.mp3')).length === 4,
+    () => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('.mp3')).length === 5,
     null,
     { timeout: 90000, polling: 200 }
   )
@@ -49,9 +49,9 @@ try {
     polling: 200,
     timeout: 60000,
   })
-  assert.equal(sound.size, 4)
+  assert.equal(sound.size, 5)
   assert.deepEqual(errors, [])
-  console.log('High bank and four sound requests verified.')
+  console.log('High bank and five sound requests verified.')
 } finally {
   await browser.close()
 }

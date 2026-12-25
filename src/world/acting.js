@@ -8,6 +8,7 @@ import { blink, pivot, random, pulse, drift } from './rig.js'
 const basis = new T.Matrix4()
 export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part) {
   const { slot: s, frame, inverse, h, eyeline } = face
+  part = Math.max(part, b.vocal?.[s] ?? 0)
   basis.multiplyMatrices(b[s], frame)
   const move = (i, x, y, z, scale = 1, centre = 0) => {
     b[s + i]

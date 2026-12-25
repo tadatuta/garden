@@ -1,13 +1,14 @@
 // Musicians in the right panel. A moving part has a local pivot, so a
 // beater follows its own hand and the tongue stays attached to the mouth.
-import { CylinderGeometry } from 'three'
+import { CylinderGeometry, Object3D } from 'three'
 import { color } from '../paint.js'
 import { Model, brown, cream, gold, ink, ivory } from './art.js'
 import { base } from './map.js'
 import { portrait } from './portrait.js'
 import { hand } from './people.js'
 import { rings, sweep, placeParts } from './sculpt.js'
-import { pulse } from './rig.js'
+import { assign, attach, blink, drift, pulse } from './rig.js'
+import { expression } from './acting.js'
 
 const iron = 0x574942,
   pewter = 0xc2b79b,
@@ -24,9 +25,20 @@ export function mount(m, parent, p) {
   return o
 }
 
+// Keep the acoustic centre with the woodwork, including all parent transforms.
+export function resonator(w, name, parent, point) {
+  const source = new Object3D()
+  source.position.set(...point)
+  source.vibration = 0
+  parent.add(source)
+  w.resonators ??= {}
+  w.resonators[name] = source
+  return source
+}
+
 // Detect crossings instead of testing a narrow frame window. Do not replay
 // missed accents when a tab resumes or the visitor rewinds the clock.
-function accents(w, name, part, period, marks) {
+export function accents(w, name, part, period, marks) {
   let last
   return (t) => {
     if (
@@ -245,8 +257,7 @@ export function cantor(w) {
   })
 }
 
-// The tiny faces in the two resonators are part of the woodwork. Apply
-// the full facial sculpture once, then move the mechanical socket itself.
+// Keep the socket fixed and let the player's eyes watch the beater.
 function peephole(m, x, y, z, size, cap) {
   portrait(m, [x, y, z], 1, cap ? [0.149, -0.18, -0.19] : [-0.384, -0.42, -0.174], {
     size,
@@ -254,7 +265,6 @@ function peephole(m, x, y, z, size, cap) {
     wig: 0x462719,
     length: 0.214,
   })
-  for (const part of m.shapes) part.deleteAttribute('joints')
   if (cap) {
     m.rod([x + 0.113, y, 0.71], [x, y, z - 0.075], 0.168, 0.212, 0xa89069, 18)
     m.oval([x, y + 0.135, z - 0.078], [0.271, 0.246, 0.317], ivory, [0.163, 0, -0.215], 22)
@@ -272,6 +282,24 @@ function peephole(m, x, y, z, size, cap) {
       8
     )
   }
+}
+
+function player(m, scale, yaw, side) {
+  assign(m, 0, 0)
+  const w = m.world,
+    o = m.place(scale, yaw),
+    face = m.faces[0]
+  o.material = w.tableau
+  attach(
+    w,
+    o,
+    ({ b, id }, t) => {
+      const watch = drift(t, id, 8, 2.51)
+      expression(b, face, blink(t, id), side * 0.54 + watch * 0.29, -0.54, watch * 0.32, -0.41, 0.12)
+    },
+    { face, u: m.u, v: m.v }
+  )
+  return o
 }
 
 export function triangle(w) {
@@ -301,7 +329,7 @@ export function triangle(w) {
       .translate(...wrist)
   m.ring([1.785, 7.064, 1.539], 0.143, 0.018, iron, [0, 0, 0], 18)
   m.rod([1.785, 6.943, 1.539], [1.79, 6.833, 1.539], 0.015, 0.012, brown)
-  const chest = m.place(1, -0.147)
+  const chest = player(m, 1, -0.147, 1)
   const frame = part('Звенящие кольца')
   const pts = [
     [0.46, -1.616, 0],
@@ -385,7 +413,7 @@ export function drummer(w) {
       const a = (j * 2 * Math.PI) / 22
       m.oval([0.898 * Math.sin(a), 1 + 0.898 * Math.cos(a), z], [0.024, 0.024, 0.018], gold, [], 7)
     }
-  const shell = m.place(1.14, 0.31)
+  const shell = player(m, 1.14, 0.31, -1)
   const arm = part('Колотушка барабана')
   arm.curl(
     [
@@ -496,9 +524,10 @@ export function shawm(m) {
     .applyEuler(palm.rotation)
     .add(palm.position)
   w.animate.push((t) => {
-    const reach = 0.84 * pulse(t % 9, 0, 3.5, 5.19, 8.79)
+    const cry = w.resonators?.reed?.vibration ?? 0
+    const reach = 0.84 * pulse(t % 9, 0, 3.5, 5.19, 8.79) + 0.16 * cry
     palm.rotation.set(
-      -0.029 + 0.14 * Math.sin(0.86 * t),
+      -0.029 + 0.14 * Math.sin(0.86 * t) + 0.082 * cry,
       0.31,
       -0.617 + 0.193 * Math.cos(t * 1.31),
       'YXZ'

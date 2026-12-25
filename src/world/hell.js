@@ -2,13 +2,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color } from '../paint.js'
 import { placeParts } from './sculpt.js'
-import { huntsman, pilgrim, shell } from './revels.js'
+import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
-import { cantor, drumShell, drummer, shawm, triangle } from './chorus.js'
+import { cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
 import { prince } from './prince.js'
-import { stringsAndKeys, rose } from './instruments.js'
+import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { portrait } from './portrait.js'
-import { attach, blink, drift, pivot } from './rig.js'
+import { assign, attach, bind, blink, drift, pivot } from './rig.js'
 import { expression } from './acting.js'
 import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
 import { person } from './people.js'
@@ -139,11 +139,11 @@ function tavern(w) {
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
   m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
   m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
-  m.place(0.95, 0, 0, 0)
+  drones(w, m.place(0.95, 0, 0, 0))
   for (let i = 0; i < 4; i++) person(w, 1528 + i * 9, 554, 1.114, 0.4 - i * 0.22, 'sit', i, 6.121)
   for (let i = 0; i < 10; i++) {
     const a = (i * 2 * Math.PI) / 10
-    person(
+    const dancer = person(
       w,
       1563 + 57 * Math.sin(a),
       524 + 39 * Math.cos(a),
@@ -151,8 +151,41 @@ function tavern(w) {
       a + 1.5,
       i % 2 ? 'open' : 'guard',
       i % 4,
-      11.12
+      11.14
     )
+    // Opposite feet alternate around the pipes on the platter.
+    const stride = { weight: 1, feet: [{}, {}] }
+    dancer.actor.stride = stride
+    // The flared chanter touches the platter inside the brass ridge.
+    const radius = 5.96
+    function dance(t) {
+      const angle = a + 0.0986 * t,
+        step = t * 1.747 + i * 0.443
+      dancer.position.set(
+        X(1551) + 0.95 + radius * Math.sin(angle),
+        11.14,
+        Z(524) + radius * Math.cos(angle)
+      )
+      dancer.rotation.y = angle + Math.PI / 2
+      const phase = Math.PI * step
+      stride.swing = Math.cos(phase) * 0.21
+      stride.rise = -0.034 - 0.013 * Math.cos(2 * phase)
+      stride.shift = -0.032 * Math.sin(phase)
+      stride.twist = 0.095 * Math.cos(phase)
+      stride.chest = -0.123 * Math.cos(phase)
+      for (let j = 0; j < 2; j++) {
+        const f = (step + j) % 2,
+          foot = stride.feet[j]
+        const air = Math.max(0, f - 1),
+          lift = Math.sin(Math.PI * air)
+        foot.x = 0
+        foot.y = 0.117 * lift
+        foot.pitch = lift * 0.29
+        foot.z = 0.386 * (0.5 - f + 2 * air * air * (3 - 2 * air))
+      }
+    }
+    dance(0)
+    w.animate.push(dance)
   }
   // One volume from the nape to the eyelids. Keep the crown tucked
   // beneath the disk and let the eyes follow the procession at its foot.
@@ -213,7 +246,7 @@ export function king(w) {
     )
 }
 
-function music(w) {
+export function instruments(w) {
   // Lute, the wheel and keyboard of the hurdy-gurdy, drum and shawm.
   const m = new Study(w, 1540, 758, 'Колёсная лира', 1540, 763)
   m.cut(
@@ -255,15 +288,16 @@ function music(w) {
     )
   }
   stringsAndKeys(m)
-  m.place(0.055, -0.147, 30)
+  crank(w, m.place(0.055, -0.147, 30))
   const b = new Model(w, 1414, 757, 'Лютня с раскрытой книгой')
   b.oval([0, 2.17, 0], [1.79, 2.78, 1.26], 0xb58240, [0, 0, -0.24], 32)
   b.oval([0, 2.29, 1.16], [1.51, 2.46, 0.217], 0xd4a04e, [0, 0, -0.24], 26)
   b.oval([0.23, 2.76, 1.37], [0.46, 0.51, 0.04], ink)
   b.ring([0.23, 2.76, 1.41], 0.493, 0.066, gold, [0, 0, 0])
   b.box([1.42, 6.39, 1.13], [0.53, 6.24, 0.41], brown, [0, 0, -0.296])
+  const courses = []
   for (let j = 0; j < 10; j++) {
-    b.rod([-0.58 + j * 0.052, 0.82, 1.49], [2.03 + j * 0.052, 9.23, 1.48], 0.011, 0.011, cream, 5)
+    courses.push([[-0.58 + j * 0.052, 0.91, 1.49], [2.03 + j * 0.052, 9.23, 1.48], 0.011, cream])
     b.rod(
       [1.47 + j * 0.057, 7.78 + j * 0.16, 1.11],
       [2.36 + j * 0.057, 7.78 + j * 0.16, 1.11],
@@ -274,7 +308,7 @@ function music(w) {
   }
   folio(b)
   rose(b)
-  b.place(1, 0.1, 1.44)
+  strings(w, 'lute', b.place(1, 0.1, 1.44), [0.23, 2.76, 1.43], courses, 0.014)
   for (const x of [-0.998, 0.998]) w.block(X(1414) + x, Z(757) + 2.445, 1.019)
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
   drumShell(drum)
@@ -289,10 +323,14 @@ function music(w) {
   drum.rod([-1.31, 0, 0.31], [3.15, 6, 0.23], 0.084, 0.278, gold)
   shawm(drum)
   for (let i = 0; i < 7; i++) drum.oval([i * 0.271, 1.81 + i * 0.36, 0.423], [0.064, 0.063, 0.056], ink)
-  drum.place(1.14, 0.31, 1)
+  resonator(w, 'reed', drum.place(1.14, 0.31, 1), [4.15, 7.41, 0.18])
   cantor(w)
   triangle(w)
   drummer(w)
+}
+
+function music(w) {
+  instruments(w)
   // Bind the player's feet to the slope of the harp's forepillar.
   const musician = person(w, 1465, 733, 2.33, 0.13, 'lift', 1, base(1459, 729) + 3.41, 0, -0.198)
   musician.position.x = X(1459) - 0.09
@@ -536,7 +574,7 @@ function folio(b) {
 }
 function gaming(w) {
   diceTable(w)
-  huntsman(w)
+  huntingCall(w, huntsman(w))
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],
     [1574, 941, 0, 1.12],
@@ -553,12 +591,50 @@ function gaming(w) {
   }
   const pig = new Model(w, 1742, 949, 'Свинья в белом покрывале')
   animal(pig, 'boar', 0xd49073)
-  pig.oval([1.09, 1.18, 0], [0.421, 0.392, 0.41], ivory)
-  pig.oval([0.87, 1, 0], [0.282, 0.737, 0.579], ink, [0, 0, -0.31])
-  pig.oval([0.657, 0.668, 0], [0.243, 0.757, 0.617], ivory, [0, 0, -0.42])
-  pig.box([1.6, 0.64, -0.64], [1.12, 0.044, 0.72], cream, [-0.11, 0, 0.08])
+  // Leave the muzzle and eyes exposed. The front of the wimple turns
+  // with the head while the far end hangs over the shoulders.
+  const veil = pig.shapes.length
+  pig.oval([0.953, 1.427, 0], [0.315, 0.17, 0.375], ivory, [0, 0, 0.26], 24)
+  assign(pig, veil, 4)
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 10; j++) {
+      const a = j / 9,
+        z = side * (0.301 + 0.057 * Math.sin(j * 1.46))
+      const cloth = pig.curl(
+        [
+          [1.067 - 0.28 * a, 1.509, side * 0.088],
+          [1.021 - 0.326 * a, 1.411, z],
+          [1.015 - 0.51 * a, 1.173, z * 1.52],
+          [0.972 - 0.65 * a, 0.753, z * 1.67],
+          [0.953 - 0.741 * a, 0.551 - 0.063 * Math.cos(j * 1.26), z * 1.83],
+        ],
+        [0.078, 0.089, 0.086, 0.08, 0.059],
+        j < 2 || j > 7 ? ivory : ink,
+        16,
+        7
+      )
+      bind(cloth, 2, 4, (_, y) => Math.min(1, y - 0.473))
+    }
+  }
+  const paper = pig.shapes.length
+  pig.box([0, 0, 0], [1.12, 0.044, 0.72], cream)
+  for (let i = 0; i < 6; i++) {
+    pig.rod(
+      [-0.462, 0.024, -0.258 + 0.076 * i],
+      [0.36 + 0.095 * Math.sin(i), 0.024, -0.258 + 0.076 * i],
+      0.005,
+      0.004,
+      brown,
+      5
+    )
+  }
+  for (const x of [-0.31, 0.37]) {
+    pig.oval([x, 0.036, 0.26], [0.076, 0.022, 0.074], coral, [], 16)
+    pig.ring([x, 0.052, 0.26], 0.047, 0.008, 0x7f2820, undefined, 15)
+  }
+  placeParts(pig, paper, [1.6, 0.64, -0.64], [-0.11, 0, 0.08])
   pig.place(1.47, 3.39, 1)
-  person(w, 1696, 955, 1.88, 0.93, 'sit', 1)
+  person(w, 1703, 955, 1.88, 0.93, 'sit', 1)
   for (let i = 0; i < 24; i++) {
     const u = w.r(1391, 1661),
       v = w.r(838, 974)

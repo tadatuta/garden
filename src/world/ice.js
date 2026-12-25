@@ -79,8 +79,26 @@ export function frozenLake(w) {
       )
       w.block(X(u) + 1.324 * s * d * Math.cos(yaw), Z(v) - 1.324 * s * d * Math.sin(yaw), 0.707 * s)
     }
-    m.place(s, yaw, 0.653, 0)
-    person(w, u, v, s * 1.125, -1.224, u === 1668 ? 'bend' : 'sit', u === 1668 ? 1 : 4, 0.378 * s)
+    const sled = m.place(s, yaw, 0.653, 0)
+    const rider = person(
+      w,
+      u,
+      v,
+      s * 1.125,
+      -1.224,
+      u === 1668 ? 'bend' : 'sit',
+      u === 1668 ? 1 : 4,
+      0.378 * s
+    )
+    // Let the blade run a little in its own groove. Rider and runner
+    // share the displacement and stay inside the original collision hull.
+    w.animate.push((t) => {
+      const slide = 0.123 * s * Math.sin(t * 0.81 + u)
+      sled.position.x = X(u) + slide * Math.cos(yaw)
+      sled.position.z = Z(v) - slide * Math.sin(yaw)
+      rider.position.x = sled.position.x
+      rider.position.z = sled.position.z
+    })
   }
   spoonbill(w)
   const m = new Model(w, 1603, 552, 'Следы полозьев')

@@ -159,8 +159,8 @@ function bridge(w) {
     }
   }
   m.place(1, 0, 0, 0)
-  for (let j = -7; j <= 7; j++)
-    person(
+  for (let j = -7; j <= 7; j++) {
+    const fugitive = person(
       w,
       1518 + j * 8.46,
       225 + w.r(-3, 3),
@@ -168,8 +168,15 @@ function bridge(w) {
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',
       j % 3 === 0 ? 5 : 3,
-      1.51
+      1.565
     )
+    // The whole line leans into a gust, first beside the burning bank.
+    w.animate.push((t) => {
+      const smoke = Math.max(0, Math.sin(t * 0.931 + j * 0.34)) ** 3
+      fugitive.rotation.x = 0.117 * smoke
+      fugitive.rotation.z = -0.057 * smoke
+    })
+  }
   // A red sail in the reflection of the blaze.
   const b = new Model(w, 1634, 222, 'Красный парус')
   b.curl(
@@ -197,7 +204,13 @@ function bridge(w) {
       6
     )
   }
-  b.place(1, -0.34, 0, 0)
+  const skiff = b.place(1, -0.34, 0, 0)
+  w.animate.push((t) => {
+    skiff.rotation.x = 0.057 * Math.sin(t * 1.46)
+    skiff.rotation.z = 0.032 * Math.sin(t * 1.01 + 2.31)
+    skiff.position.y = 0.024 * Math.sin(2.91 * t)
+    skiff.position.z = Z(222) + 0.184 * Math.cos(t * 0.46)
+  })
 }
 export function city(w) {
   const { r } = w

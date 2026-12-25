@@ -2,7 +2,7 @@ import { Group, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
 import { Model, brown, gold, ink, cream, ivory } from './art.js'
 import { X, Z, base } from './map.js'
-import { mount } from './chorus.js'
+import { mount, resonator, accents } from './chorus.js'
 import { pulse } from './rig.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 
@@ -104,6 +104,9 @@ export function shell(m) {
     )
     m.oval([x, 7.362, 4.207], [0.097, 0.006, 0.097], wine, [], 11)
   }
+}
+export function drones(w, body) {
+  const m = new Model(w, 1551, 524, 'Бурдоны волынки')
   // Two drones protrude on the right of the bag, with ivory ferrules.
   for (const d of [-1, 1]) {
     const j = m.shapes.length,
@@ -126,8 +129,13 @@ export function shell(m) {
     )
     for (const y of [0.858, h * 0.735, h * 0.964])
       m.ring([0, y, 0], y > h * 0.9 ? 0.158 : 0.141, 0.022, cream, undefined, 16)
-    placeParts(m, j, [1.932, 14.122, -0.159 + d * 0.459], [0, 0.071, -0.833 + 0.224 * d])
+    placeParts(m, j, [0, 0, d * 0.459], [0, 0.071, -0.833 + 0.224 * d])
   }
+  const pipes = mount(m, body, [1.932, 14.122, -0.159])
+  const source = resonator(w, 'bagpipe', pipes, [2.28, 3.26, 0.3])
+  w.animate.push((t) => {
+    pipes.rotation.z = 0.014 * Math.sin(t * 1.61) + 0.028 * source.vibration
+  })
 }
 
 export function pilgrim(w) {
@@ -530,4 +538,11 @@ export function huntsman(w) {
       )
     }
   })
+  return head
+}
+
+// The bell moves both with the head and with the raised muzzle.
+export function huntingCall(w, head) {
+  const horn = resonator(w, 'horn', head, [0.878, 0.714, 0.249])
+  w.animate.push(accents(w, 'horn', horn, 12, [2.12]))
 }

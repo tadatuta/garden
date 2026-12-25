@@ -4,7 +4,7 @@ import { color } from '../paint.js'
 import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand, person } from './people.js'
-import { assign, bind, attach, pivot } from './rig.js'
+import { assign, bind, attach, blink, drift, pivot } from './rig.js'
 import { stageAt, play } from './cycle.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
@@ -671,7 +671,10 @@ function pavilion(w, u, v) {
       ],
       shade
     )
-    cowl(m, [x, y, z], i, [0.331, -0.42, tilt], 0.201, shade)
+    // Each watcher has a separate gaze and breath. The folds behind
+    // them stay on the frame of the pavilion, clear of the moving heads.
+    const hood = new Model(w, u, v, 'Соглядатай у полога')
+    cowl(hood, [x, y, z], i, [0.331, -0.42, tilt], 0.201, shade)
     if (i >= 3)
       arm(
         m,
@@ -683,7 +686,7 @@ function pavilion(w, u, v) {
       )
     if (i === 0)
       for (const d of [-1, 1])
-        m.curl(
+        hood.curl(
           [
             [x, y + 0.231, z],
             [x + 0.243 * d, y + 0.34, z],
@@ -694,6 +697,27 @@ function pavilion(w, u, v) {
           18,
           9
         )
+    const face = hood.faces[0]
+    assign(hood, 0, face.slot)
+    const o = hood.place()
+    o.material = w.flesh
+    attach(
+      w,
+      o,
+      ({ b, id }, t) => {
+        const watch = drift(t, id, 7, 4.01)
+        pivot(
+          b[face.slot],
+          b[0],
+          [x, y - 0.156, z],
+          0.053 * watch,
+          -0.093 * watch,
+          0.031 * Math.sin(t + i)
+        )
+        expression(b, face, blink(t, id), -0.56 + 0.34 * watch, -0.53, 0.4 * watch, -0.47, 0.08)
+      },
+      { face, u, v }
+    )
   }
   staticHeads(m)
   for (const d of [-1, 1])

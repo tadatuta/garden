@@ -1,3 +1,5 @@
+import { DynamicDrawUsage } from 'three'
+import { mount, resonator } from './chorus.js'
 import { Model, gold, cream, brown, ink, ivory } from './art.js'
 import { sweep } from './sculpt.js'
 import { color, TAU } from '../paint.js'
@@ -13,6 +15,39 @@ const maple = (x, y, z) =>
   )
 const edge = 0xfad176,
   patina = 0x704123
+// Each course bends between two fixed pins. Keep the small dynamic buffer
+// separate from the carved body, and restore its rest pose when the note dies.
+export function strings(w, name, parent, point, courses, amplitude) {
+  const source = resonator(w, name, parent, point)
+  const m = new Model(w, 1459, 729, 'Струны · ' + parent.name)
+  const spans = courses.map(([start, end, r, c]) => {
+    const { tubularSegments: n, radialSegments: k } = m.curl([start, end], [r, r], c, 10, 6).parameters
+    return { n, stride: 3 * (k + 1) }
+  })
+  const strings = mount(m, parent, [0, 0, 0])
+  const positions = strings.geometry.attributes.position.setUsage(DynamicDrawUsage)
+  const rest = positions.array.slice()
+  let still = true
+  w.animate.push((t) => {
+    const power = source.vibration
+    if (still && !power) return
+    still = !power
+    let a = 0
+    for (let i = 0; i < spans.length; i++) {
+      const { n, stride } = spans[i]
+      const wave = amplitude * power * Math.sin(t * (24 + i * 0.62) + i * 1.76)
+      for (let j = 1; j < n; j++) {
+        const offset = wave * Math.sin((Math.PI * j) / n)
+        for (let k = a + j * stride; k < a + (j + 1) * stride; k += 3)
+          positions.array[k] = rest[k] + offset
+      }
+      a += stride * (n + 1)
+    }
+    positions.needsUpdate = true
+  })
+  return strings
+}
+
 export function harp(w) {
   const m = new Model(w, 1459, 729, 'Арфа · золочёная рама')
   // The flared resonator and the long raking forepillar meet in a shoe.
@@ -86,13 +121,14 @@ export function harp(w) {
         )
     }
   }
+  const courses = []
   // Every string terminates at a tuning pin and a ferrule on the pillar.
   for (let i = 0; i < 23; i++) {
     const x = -1.127 + i * 0.154,
       y = arch(x),
       bottom = foot(x)
     const c = i % 7 === 2 ? 0xba6443 : i % 7 === 5 ? 0x698583 : cream
-    m.rod([x, bottom, 0], [x, y, 0], 0.026 - i * 0.00028, 0.021, c, 9)
+    courses.push([[x, bottom + 0.38, 0], [x, y, 0], 0.024 - i * 0.00017, c])
     m.rod([x, y, -0.313], [x, y, 0.295], 0.034, 0.041, patina, 8)
     for (const side of [-1, 1]) {
       m.oval([x, y, 0.295 * side], [0.057, 0.058, 0.049], edge, [], 11)
@@ -100,7 +136,7 @@ export function harp(w) {
     }
     m.rod([x, bottom + 0.12, 0], [x, bottom + 0.42, 0], 0.036, 0.029, 0x97592a, 7)
   }
-  m.place(1.1, 0.35, 1.84)
+  strings(w, 'harp', m.place(1.1, 0.35, 1.84), [0, 4.5, 0], courses, 0.047)
 }
 
 export function stringsAndKeys(m) {
@@ -128,9 +164,19 @@ export function stringsAndKeys(m) {
   for (const r of [9, 13.4, 16.4])
     m.ring(m.p(1543, 747, 10), r, 1.08, r === 13.4 ? patina : edge, [0, 0, 0])
   m.rod(m.p(1543, 747, 10), m.p(1543, 747, 18), 2.71, 2, ink)
-  m.rod(m.p(1543, 747, 18), m.p(1554, 757, 19), 1.43, 1.34, gold)
-  m.rod(m.p(1554, 757, 19), m.p(1554, 757, 31), 2.19, 2.51, brown)
 }
+export function crank(w, body) {
+  const source = resonator(w, 'wheel', body, [3, 16, 18])
+  const handle = new Model(w, 1540, 758, 'Рукоятка лиры')
+  handle.rod([0, 0, 0], [11, -10, 1], 1.43, 1.34, gold)
+  handle.rod([11, -10, 1], [11, -10, 13], 2.19, 2.51, brown)
+  for (const z of [2, 11]) handle.ring([11, -10, z], 2.31, 0.32, cream, [0, 0, 0], 15)
+  const arm = mount(handle, source, [0, 0, 0])
+  w.animate.push((t) => {
+    arm.rotation.z = -1.37 * t + 0.14 * Math.sin(t * 2.3) - 0.17 * source.vibration
+  })
+}
+
 export function rose(b) {
   // Pierced rosette on both courses of the lute soundboard.
   for (const r of [0.533, 0.431, 0.368, 0.092]) b.ring([0.23, 2.76, 1.428], r, 0.016, edge, [0, 0, 0])

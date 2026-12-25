@@ -248,6 +248,39 @@ function poseFeet(w, a, amount, t) {
     chest: -0.195 * swing * amount,
   }
 }
+// Check an entire crossing before the first step. A later walker waits
+// on the bank, where both feet can stay planted, instead of being pushed
+// sideways on the path. Outbound and return trips are booked separately.
+const walkerA = new T.Vector3(),
+  walkerB = new T.Vector3()
+function forecast(a, seconds, out) {
+  if (!a.clock && seconds === 0) return out.copy(a.o.position)
+  const path = a.route
+  const f = clamp((a.clock + seconds - a.turnTime) / path.duration)
+  return sample(path, path.n % 2 ? 1 - f : f, out)
+}
+function crossing(w, a) {
+  const path = a.route
+  const horizon = a.turnTime + path.duration
+  for (const b of w.walkers) {
+    if (b === a) continue
+    const moving = b.clock > 0
+    if (!moving && b.route.n % 2 === 0) continue
+    const room =
+      Math.min(1.24, Math.max(0.66, (a.o.scale.y + b.o.scale.y) * 0.266)) +
+      (a.beast || b.beast ? 0.22 : 0)
+    const reach = path.span + (moving ? b.route.span : 0) + room
+    if (a.o.position.distanceToSquared(b.o.position) > reach * reach) continue
+    const until = moving ? Math.max(horizon, b.turnTime + b.route.duration - b.clock) : horizon
+    for (let t = 0; t <= until + 0.14; t += 0.14) {
+      const p = forecast(a, t, walkerA)
+      const q = moving ? forecast(b, t, walkerB) : b.o.position
+      if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 < room * room) return true
+    }
+  }
+  return false
+}
+
 function walk(w, a, dt, eye) {
   const path = a.route,
     back = path.n % 2 === 1
@@ -261,6 +294,13 @@ function walk(w, a, dt, eye) {
   const speed =
     1 - ease(clamp(1.34 - Math.hypot(a.o.position.x - eye.x, a.o.position.z - eye.z)), 0.14, 0.913)
   if (speed < 0.01 && a.clock < align) return
+  if (a.clock === 0) {
+    a.turnTime = align
+    if (crossing(w, a)) {
+      a.wait = 0.44 + 0.31 * random(a.id, path.n + 7)
+      return
+    }
+  }
   a.clock += dt * (a.clock >= align && a.clock < align + path.duration ? speed : 1)
   const elapsed = a.clock - align
   if (elapsed < 0) {

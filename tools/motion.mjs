@@ -51,9 +51,18 @@ for (const mode of ['near', 'roam']) {
   const varied = w.walkers.filter((a) => a.route.alternatives.length > 1)
   assert.ok(varied.length > 25)
   const changed = new Set()
-  for (let i = 0; i < 1160; i++) {
+  let closest = Infinity
+  for (let i = 0; i < 1200; i++) {
     const t = i * 0.1
     travel(w, t, eye)
+    for (const [j, a] of w.walkers.entries())
+      for (let k = 0; k < j; k++) {
+        const b = w.walkers[k]
+        if (!a.stride && !b.stride) continue
+        const distance = a.o.position.distanceTo(b.o.position)
+        assert(distance > 0.31, mode + ' ' + a.id + '/' + b.id + ' at ' + t + ' s')
+        closest = Math.min(closest, distance)
+      }
     for (const a of w.walkers) {
       if (i % 4 === 0) {
         a.o.updateMatrixWorld()
@@ -85,7 +94,15 @@ for (const mode of ['near', 'roam']) {
   }
   assert.ok(mode === 'roam' ? greeted.size >= 16 : greeted.size === 0)
   assert.ok(changed.size > 22)
-  console.log(mode, greeted.size, 'visitors', changed.size, 'changed routes')
+  console.log(
+    mode,
+    closest.toFixed(3),
+    'm min spacing',
+    greeted.size,
+    'visitors',
+    changed.size,
+    'changed routes'
+  )
   assert.equal(moved.size, w.walkers.length)
   assert.ok(w.walkers.every((a) => a.route.n > 0))
   console.log(mode, moved.size, 'walkers', longest.toFixed(1), 'm longest route')

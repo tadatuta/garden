@@ -1,17 +1,17 @@
 import { macaque, rabbits, porcupine, reader, flyingFish } from './bestiary.js'
 import { terrainY } from './grove.js'
-import { bind, assign, chain } from './rig.js'
+import { attach, bind, assign, chain, pivot, pulse, drift } from './rig.js'
 import { animateModel, elephantMotion } from './wildlife.js'
 import * as T from 'three'
 import { skinCage } from './anatomy.js'
 import { rings, sweep } from './sculpt.js'
 import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
-import { X, Z, base } from './map.js'
-import { animal, bird, placeAnimal, flock, eye } from './fauna.js'
+import { X, base } from './map.js'
+import { bird, placeAnimal, flock, eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
 import { lamina } from './botany.js'
-import { radial } from '../forms.js'
+import { Forms, radial } from '../forms.js'
 function pinna(m, j) {
   const first = m.shapes.length
   const edge = [
@@ -263,7 +263,14 @@ function elephant(w) {
   )
   bind(m.shapes.at(-1), 23)
   animateModel(m, elephantMotion, {
-    beast: { kind: 'elephant', eye: 3.11, reach: 2.16, trunk: trunk(m) },
+    beast: {
+      kind: 'elephant',
+      eye: 3.11,
+      reach: 2.16,
+      trunk: trunk(m),
+      voiceJoint: 19,
+      voicePoint: [3.747, 1.253, 0.042],
+    },
   })
   const o = m.place(1.27, 0.17, 1.78)
   macaque(w, o)
@@ -359,6 +366,74 @@ function spires(w) {
   flock(w, 102, 205, 4, 102, 5.4)
   flock(w, 104, 204, 11, 73, 6.5)
   flock(w, 374, 176, 14, 52, 8, ivory)
+  // Track a real bird near the bottom of each spiral. The instances are
+  // added after the depth atlas is baked, before the other two panels' flocks.
+  w.after.push(() => {
+    for (const flight of w.scene.children) {
+      if (flight.name !== 'Кружащая стая' || flight.position.x >= X(432)) continue
+      const anchor = new T.Object3D()
+      anchor.matrixAutoUpdate = false
+      flight.voiceAnchor = anchor
+      flight.add(anchor)
+      const follow = () => {
+        flight.getMatrixAt(Math.floor(flight.count / 5), anchor.matrix)
+        anchor.matrixWorldNeedsUpdate = true
+      }
+      follow()
+      w.animate.push(follow)
+    }
+  })
+}
+// The fan, magpie streamers and blue fork have different outlines in
+// the foreground. Each tail tilts in response to the wing beat.
+function pondTail(w, o, u) {
+  const f = new Forms()
+  const fan = u === 121
+  const count = fan ? 8 : u === 154 ? 4 : 2
+  for (let i = 0; i < count; i++) {
+    const k = (2 * i) / (count - 1) - 1
+    const length = fan ? 0.97 - 0.16 * k * k : u === 154 ? 1 - 0.24 * k * k : 1.31
+    const sections = [0, 0.28, 0.74, 0.91, 1].map((t) => {
+      const a = fan ? 0.93 + 0.49 * k : 0.094
+      const width = (fan ? 0.092 : 0.06) * (0.11 + Math.sin(t * Math.PI) ** 0.44)
+      return [
+        -0.425 - length * t * Math.cos(a),
+        0.672 + length * t * Math.sin(a) - 0.091 * t * t,
+        k * ((fan ? 0.09 : u === 154 ? 0.103 : 0.36) * t + 0.027),
+        width,
+        0.013,
+      ]
+    })
+    sweep(
+      f,
+      sections,
+      (_x, _y, _z, j) => {
+        const band = Math.floor(j / 5)
+        if (fan) return color([brown, 0x813e21, gold, ivory, 0xb58939][band])
+        return color(u === 154 ? (i % 2 ? ink : 0x223336) : band > 2 ? ink : 0x1d4b68)
+      },
+      5
+    )
+  }
+  const tail = f.mesh(w.coat)
+  tail.name = 'Рулевые перья'
+  bind(tail.geometry, 11)
+  tail.onBeforeRender = o.onBeforeRender
+  o.add(tail)
+  const fly = o.actor.update
+  o.actor.update = (a, t, eye) => {
+    fly(a, t, eye)
+    const sway = 0.121 * Math.sin(t * 3.3 + a.phase)
+    const flutter = a.b[4].elements[2] - a.b[1].elements[2]
+    pivot(
+      a.b[11],
+      a.b[1],
+      [-0.425, 0.672, 0],
+      sway,
+      0.7 * sway,
+      0.076 * Math.cos(t * 2.5 + a.phase) - 0.38 * flutter
+    )
+  }
 }
 function pondCreatures(w) {
   const r = w.r
@@ -375,8 +450,21 @@ function pondCreatures(w) {
     [306, 504, 0.83, 'heron', ink, 2.9],
     [332, 524, 0.9, 'crane', ivory, 0],
   ]) {
-    const m = new Model(w, u, v, 'Птица у берега')
-    bird(m, c, kind === 'jay' ? ink : brown, gold, kind)
+    const name = {
+      121: 'Золотистая птица у берега',
+      154: 'Сорока у берега',
+      312: 'Синяя птица у берега',
+    }[u]
+    const m = new Model(w, u, v, name ?? 'Птица у берега')
+    const wingColor = u === 312 ? blue : kind === 'jay' ? ink : brown
+    bird(m, c, wingColor, kind === 'jay' ? ink : gold, kind)
+    if (kind === 'jay') {
+      const cap = m.shapes[2].attributes
+      const tint = color(u === 312 ? blue : ink)
+      for (let i = 0; i < cap.position.count; i++) {
+        if (cap.position.getY(i) > 0.963) cap.color.setXYZ(i, tint.r, tint.g, tint.b)
+      }
+    }
     if (u === 196)
       for (const j of [-1, 1]) {
         const wing = m.shapes.length
@@ -400,7 +488,10 @@ function pondCreatures(w) {
           )
         assign(m, wing, j < 0 ? 9 : 10)
       }
-    m.place(s, a, 0, Math.max(-0.22, base(u, v)))
+    const o = m.place(s, a, 0, Math.max(-0.22, base(u, v)))
+    if (name) pondTail(w, o, u)
+    const { reach, eye } = o.actor.beast
+    o.actor.beast.voicePoint = [reach + 0.156, eye - 0.02, 0]
   }
   reader(w)
   flyingFish(w)
@@ -409,13 +500,87 @@ function pondCreatures(w) {
       v = r(420, 482)
     const f = new Model(w, u, v, 'Белые болотные птицы')
     bird(f, ivory, 0xa9aca2, gold, 'heron')
-    f.place(r(0.3, 0.57), r(0, TAU), 0, Math.max(-0.05, base(u, v)))
+    const o = f.place(r(0.3, 0.57), r(0, TAU), 0, Math.max(-0.05, base(u, v)))
+    o.actor.beast.voicePoint = [0.836, 1.4, 0]
   }
+}
+// Retain the painted neck and mane of the standing sculpture. A bend
+// through the long neck carries the skull, including its independent turn.
+function spottedGiraffe(w) {
+  const local = transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404))
+  const [animal] = local.scene.children
+  const [body, head] = animal.children
+  animal.name = 'Жираф у источника'
+  const muzzle = new T.Object3D()
+  muzzle.position.set(0.893, -0.079, 0)
+  head.add(muzzle)
+  animal.voiceAnchor = muzzle
+  const neck = new T.Group()
+  neck.matrixAutoUpdate = false
+  animal.add(neck)
+  neck.add(head)
+  bind(body.geometry, 0, 1, (_x, y) => T.MathUtils.smoothstep(y, 3.36, 5.92))
+  body.material = w.tableau
+  // Late registration leaves the existing characters' seeded phases intact.
+  w.after.push(() => {
+    attach(w, body, ({ b }, t) => {
+      const dip = pulse(t % 21, 4, 6.8, 9.64, 12.23)
+      pivot(
+        b[1],
+        b[0],
+        [1.41, 3.57, 0],
+        0.089 * drift(t, 47, 1, 4.9),
+        0,
+        -0.218 * dip + 0.022 * Math.sin(t)
+      )
+      neck.matrix.copy(b[1])
+      neck.matrixWorldNeedsUpdate = true
+    })
+  })
+}
+function catchOfCat(w, cat) {
+  const f = new Forms()
+  f.oval([0.029, -0.195, 0], [0.088, 0.167, 0.08], ink, [0, 0, 0.15], 7)
+  f.oval([0.017, -0.067, 0.03], [0.089, 0.074, 0.103], 0x392f27, [], 6)
+  for (const d of [-1, 1]) {
+    f.oval([0.053, -0.037, d * 0.07], [0.04, 0.05, 0.022], brown, [], 5)
+    for (const k of [-1, 1]) {
+      const y = k < 0 ? -0.117 : -0.288
+      f.rod([0.046, y, 0.033 * d], [0.134 + 0.052 * k, y - 0.093, 0.112 * d], 0.035, 0.013, ink, 4)
+    }
+  }
+  f.curl(
+    [
+      [0.03, -0.31, 0],
+      [0.06, -0.448, -0.036],
+      [-0.036, -0.524, -0.04],
+      [-0.082, -0.49, 0],
+    ],
+    [0.02, 0.012, 0.007, 0.002],
+    ink,
+    8,
+    4
+  )
+  const catchMesh = f.mesh(w.paints[0])
+  catchMesh.name = 'Добыча кошки'
+  cat.add(catchMesh)
+  const { actor } = cat
+  const move = actor.update
+  // Hold the prey at the lower jaw, but let it hang vertically while the
+  // cat walks. The hunting cat cannot graze with its mouth full.
+  actor.fixed = true
+  actor.update = (a, t, ...args) => {
+    move(a, t, ...args)
+    catchMesh.position.set(1.398, 0.927, 0.058).applyMatrix4(a.b[5])
+    catchMesh.rotation.z =
+      0.12 * Math.sin(3.61 * t) + (a.stride?.weight ?? 0) * 0.19 * Math.sin(a.stride?.angle ?? 0)
+  }
+  catchMesh.position.set(1.398, 0.927, 0.058)
 }
 export function eden(w) {
   spires(w)
   elephant(w)
-  transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404))
+  spottedGiraffe(w)
   for (const [u, v, s, a, k, c] of [
     [81, 382, 0.89, 2.6, 'unicorn', ivory],
     [101, 385, 0.83, 2.89, 'horse', 0xaa8752],
@@ -429,8 +594,17 @@ export function eden(w) {
     [59, 865, 0.83, 2.91, 'cat', 0x9c672e],
     [178, 935, 1.19, 0.15, 'dog', 0x443e36],
     [382, 550, 0.51, 0.19, 'boar', ivory],
-  ])
-    placeAnimal(w, u, v, s, a, k, c)
+  ]) {
+    const o = placeAnimal(w, u, v, s, a, k, c)
+    const beast = o.actor.beast
+    const length = { cat: 0.307, dog: 0.47, stag: 0.414, boar: 0.558 }[k] ?? 0.609
+    beast.voicePoint = [
+      beast.reach + length,
+      beast.eye - (k === 'cat' ? 0.171 : k === 'boar' ? 0.091 : 0.296),
+      0.04,
+    ]
+    if (u === 59) catchOfCat(w, o)
+  }
   rabbits(w)
   porcupine(w)
   pondCreatures(w)
@@ -508,7 +682,7 @@ export function eden(w) {
     }
   })
   const coil = Array.from({ length: 65 }, (_, i) => at(0.037 + i * 0.099, i * 0.307, 0.384 + 0.00083 * i))
-  m.curl(
+  const serpent = m.curl(
     coil,
     coil.map((_, i) => 0.017 + i * 0.00143),
     (x, y, z) => color(0x24241d).lerp(color(0x868241), 0.21 + 0.167 * Math.sin(y * 46 + 9 * z)),
@@ -516,10 +690,55 @@ export function eden(w) {
     13
   )
   const [x, y, z] = coil.at(-1)
+  bind(serpent, 0, 1, (_x, h) => T.MathUtils.smoothstep(h, y - 0.49, y - 0.056))
+  const head = m.shapes.length
   m.oval([x, y, z], [0.236, 0.144, 0.212], 0x575028, [], 26)
   for (const d of [-1, 1]) {
     m.oval([x + d * 0.149, y + 0.032, z + 0.137], [0.041, 0.042, 0.031], 0xc39844, [], 12)
     m.oval([x + d * 0.157, y + 0.032, z + 0.161], [0.012, 0.029, 0.011], ink, [], 10)
   }
-  m.place(1, 0, 0.49)
+  assign(m, head, 1)
+  assign(m, 0, 0)
+  const tree = m.place(1, 0, 0.49)
+  tree.material = w.tableau
+  const snake = new T.Group()
+  snake.name = 'Змея на пальме'
+  tree.add(snake)
+  snake.matrixAutoUpdate = false
+  const f = new Forms()
+  f.curl(
+    [
+      [0, 0, 0],
+      [0, -0.012, 0.043],
+      [0, -0.018, 0.118],
+    ],
+    [0.009, 0.007, 0.005],
+    0x92352b,
+    6,
+    4
+  )
+  for (const d of [-1, 1])
+    f.rod([0, -0.018, 0.118], [0.034 * d, -0.024, 0.184], 0.006, 0.001, 0xb44d34, 5)
+  const tongue = f.mesh(w.paints[0])
+  tongue.position.set(x, y - 0.047, z + 0.192)
+  tongue.scale.z = 0.01
+  snake.add(tongue)
+  snake.voiceAnchor = tongue
+  w.after.push(() => {
+    attach(w, tree, ({ b }, t) => {
+      const u = t % 8.43
+      const flick = pulse(u, 1.7, 1.81, 1.94, 2.06) + pulse(u, 2.08, 2.17, 2.23, 2.36)
+      tongue.scale.z = 0.01 + 0.99 * flick
+      pivot(
+        b[1],
+        b[0],
+        coil[62],
+        -0.11 * Math.sin(1.32 * t),
+        0.36 * drift(t, 82, 3, 3.1),
+        0.09 * Math.cos(1.07 * t)
+      )
+      snake.matrix.copy(b[1])
+      snake.matrixWorldNeedsUpdate = true
+    })
+  })
 }

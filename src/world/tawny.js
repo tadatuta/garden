@@ -191,6 +191,9 @@ export function tawny(w) {
   )
   const gaze = eyes.mesh(w.paints[0])
   pivot.add(f.mesh(w.paints[0]), gaze)
+  bird.voiceAnchor = new T.Object3D()
+  bird.voiceAnchor.position.set(0, -0.082, 0.522)
+  pivot.add(bird.voiceAnchor)
   bird.add(pivot)
   w.scene.add(bird)
   w.animate.push((t) => {

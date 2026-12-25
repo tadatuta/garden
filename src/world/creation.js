@@ -2,7 +2,7 @@ import { rings, sweep } from './sculpt.js'
 import * as T from 'three'
 import { palm, sitter } from './sitters.js'
 import { tableau } from './acting.js'
-import { attach, assign } from './rig.js'
+import { attach, assign, pivot, pulse } from './rig.js'
 import { portrait } from './portrait.js'
 import { Study, Model, cream, gold } from './art.js'
 import { TAU, color, randomSeed } from '../paint.js'
@@ -210,7 +210,10 @@ function vestment(f) {
       skin,
       18
     )
+    const start = f.shapes.length
     palm(f, wrist, d < 0 ? -1.38 : 2.032, d, skin, d < 0 ? 'bless' : 'hold')
+    // The three portraits use slots 1–30. Leave the clasp on Eve's wrist still.
+    if (d < 0) assign(f, start, 31)
   }
   f.oval(f.p(230, 672, 5), [6.94, 11, 7.3], skin, [], 30)
   f.oval(f.p(234, 687, 22), [3.48, 4.17, 1.64], gilt, [], 26)
@@ -232,7 +235,18 @@ export function creation(w) {
   assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
   o.material = w.creationPaint
-  attach(w, o, tableau, { faces: f.faces })
+  const wrist = f.p(222, 704, 30)
+  attach(
+    w,
+    o,
+    (actor, t) => {
+      tableau(actor, t)
+      const { b } = actor
+      const bless = pulse(t % 13, 0.45, 2.21, 3.86, 6.07)
+      pivot(b[31], b[0], wrist, 0.13 * bless, -0.075 * bless, 0.157 * bless)
+    },
+    { faces: f.faces }
+  )
   for (const x of [137, 166, 191, 230, 307, 328])
     w.block(o.position.x + (x - 232) * s, o.position.z, x === 230 ? 1.22 : 0.57)
   w.animate.push((t) => (o.scale.y = s * (1 + 0.0027 * Math.sin(t * 1.6))))

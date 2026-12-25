@@ -2,11 +2,24 @@ import * as T from 'three'
 import { clamp, color } from '../paint.js'
 import { Model, ink, ivory, cream, brown } from './art.js'
 import { terrainY } from './grove.js'
-import { assign, bind, drift, pulse, pivot, random } from './rig.js'
+import { assign, bind, blink, drift, pulse, pivot, random } from './rig.js'
 import { animateModel } from './wildlife.js'
 import { eye } from './fauna.js'
 import { sweep } from './sculpt.js'
 
+// Compress only the pupil and its catchlight, in the head's local frame.
+function littleEye(m, x, y, z, r) {
+  const start = m.shapes.length
+  eye(m, x, y, z, r)
+  assign(m, start, 6)
+}
+function closeEyes(b, head, y, t, id) {
+  const shut = 0.97 * blink(t, id)
+  b[6]
+    .makeScale(1, 1 - shut, 1)
+    .setPosition(0, y * shut, 0)
+    .premultiply(b[head])
+}
 const sides = [-1, 1],
   up = [0, 1, 0]
 function fur(shadow, light) {
@@ -75,7 +88,7 @@ export function macaque(w, elephant) {
   for (const j of sides) {
     m.oval([-0.688, 4.522, j * 0.196], [0.083, 0.103, 0.036], face, [], 9)
     m.oval([-0.686, 4.526, j * 0.22], [0.056, 0.063, 0.022], brown, [], 8)
-    eye(m, -0.39, 4.574, 0.096 * j, 0.032)
+    littleEye(m, -0.39, 4.574, 0.096 * j, 0.032)
     m.curl(
       [
         [-0.392, 4.604, 0.018 * j],
@@ -144,9 +157,12 @@ export function macaque(w, elephant) {
         0.67 * drift(t, id, 1, 2.84),
         -0.169 + 0.29 * drift(t, id, 2, 2.31)
       )
+      closeEyes(b, 2, 4.574, t, id)
       pivot(b[3], b[1], [-1.08, 4, 0], 0.076 * Math.cos(2 * t), 0.09 * Math.sin(t), 0)
     },
-    { beast: { kind: 'macaque', eye: 4.574, reach: -0.39 } }
+    {
+      beast: { kind: 'macaque', eye: 4.574, reach: -0.39, voiceJoint: 2, voicePoint: [-0.307, 4.443, 0] },
+    }
   )
   m.place(elephant.scale.x, elephant.rotation.y, 0, elephant.position.y)
 }
@@ -175,7 +191,7 @@ export function rabbits(w) {
     m.oval([x + 0.126, y - 0.065, 0], [0.117, 0.086, 0.108], pelt, [], 12)
     m.oval([x + 0.238, y - 0.05, 0], [0.025, 0.021, 0.032], 0x34201c, [], 9)
     for (const j of sides) {
-      eye(m, x + 0.091, y + 0.025, j * 0.119, 0.026)
+      littleEye(m, x + 0.091, y + 0.025, j * 0.119, 0.026)
       m.curl(
         [
           [x + 0.044, y + 0.036, j * 0.14],
@@ -241,6 +257,7 @@ export function rabbits(w) {
           0.44 * drift(t, id, 6, 2.56),
           seated ? 0.061 * Math.sin(5 * t) : -0.31 + 0.57 * listen + 0.045 * Math.sin(10 * t)
         )
+        closeEyes(b, 1, y + 0.025, t, id)
         for (const j of sides) {
           const flick = pulse((t + j * 0.135 + 1) % 4.81, 0.51, 0.62, 0.76, 1.08)
           pivot(
@@ -253,7 +270,15 @@ export function rabbits(w) {
           )
         }
       },
-      { beast: { kind: 'rabbit', eye: y + 0.025, reach: x + 0.09 } }
+      {
+        beast: {
+          kind: 'rabbit',
+          eye: y + 0.025,
+          reach: x + 0.09,
+          voiceJoint: 1,
+          voicePoint: [x + 0.238, y - 0.05, 0],
+        },
+      }
     )
     plant(m, 1.13, seated ? -1.075 : -0.29, 0.19)
   }
@@ -311,7 +336,7 @@ export function porcupine(w) {
   )
   for (const j of sides) {
     m.oval([0.459, 0.444, j * 0.21], [0.069, 0.095, 0.047], brown, [], 10)
-    eye(m, 0.646, 0.335, j * 0.178, 0.031)
+    littleEye(m, 0.646, 0.335, j * 0.178, 0.031)
   }
   m.oval([0.846, 0.222, 0], [0.067, 0.063, 0.087], ink, [], 9)
   assign(m, head, 1)
@@ -330,6 +355,7 @@ export function porcupine(w) {
         0.441 * drift(t, id, 1, 2),
         -0.116 + 0.214 * alert + 0.06 * Math.sin(5.47 * t)
       )
+      closeEyes(b, 1, 0.335, t, id)
       pivot(
         b[2],
         b[0],
@@ -339,7 +365,15 @@ export function porcupine(w) {
         -0.148 * alert + 0.029 * Math.sin(4 * t)
       )
     },
-    { beast: { kind: 'porcupine', eye: 0.335, reach: 0.646 } }
+    {
+      beast: {
+        kind: 'porcupine',
+        eye: 0.335,
+        reach: 0.646,
+        voiceJoint: 1,
+        voicePoint: [0.846, 0.222, 0],
+      },
+    }
   )
   plant(m, 1.37, -0.14, 0.39)
 }
@@ -395,7 +429,7 @@ export function reader(w) {
     up
   )
   for (const j of sides) {
-    eye(m, -0.274, 1.073, j * 0.151, 0.03)
+    littleEye(m, -0.274, 1.073, j * 0.151, 0.03)
     m.curl(
       [
         [-0.114, 1.18, j * 0.111],
@@ -530,6 +564,7 @@ export function reader(w) {
         0.106 * drift(t, id, 3, 1.237),
         0.38 - 0.455 * look + 0.041 * Math.sin(t)
       )
+      closeEyes(b, 2, 1.073, t, id)
       pivot(b[3], b[1], [1.22, 0, 0], 0.089 * Math.cos(t), 0.227 * Math.sin(1.566 * t))
       pivot(
         b[4],
@@ -540,7 +575,9 @@ export function reader(w) {
         0.114 * look - 0.058 * Math.sin(t * 0.827)
       )
     },
-    { beast: { kind: 'reader', eye: 1.073, reach: -0.274 } }
+    {
+      beast: { kind: 'reader', eye: 1.073, reach: -0.274, voiceJoint: 2, voicePoint: [-0.433, 0.976, 0] },
+    }
   )
   m.place(1.414, 0.104, 0.72, 0)
 }
@@ -648,7 +685,15 @@ export function flyingFish(w) {
         pivot(b[j < 0 ? 2 : 3], b[1], [-0.076, 0.364, 0.154 * j], j * beat, j * 0.12 * Math.sin(t * 4.3))
       pivot(b[4], b[1], [0.28, 0.07, 0], 0, 0.291 * Math.sin(t * 3.114))
     },
-    { beast: { kind: 'flyingFish', eye: 0.534, reach: -0.423 } }
+    {
+      beast: {
+        kind: 'flyingFish',
+        eye: 0.534,
+        reach: -0.423,
+        voiceJoint: 1,
+        voicePoint: [-0.076, 0.364, 0],
+      },
+    }
   )
   m.place(1.703, -0.321, 0, 0)
 }

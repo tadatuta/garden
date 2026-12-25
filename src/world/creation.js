@@ -1,3 +1,4 @@
+import { portrait } from './portrait.js'
 import { Study, Model, ink, cream, gold, brown, teal, transplant } from './art.js'
 import { base, X, Z } from './map.js'
 import { TAU } from '../paint.js'
@@ -5,30 +6,18 @@ import { blade } from '../land.js'
 import { radial } from '../forms.js'
 const skin = 0xe3c996
 function head(f, x, y, z, r, h, hair, len, side = 0) {
-  f.egg(x, y, z, r, h, r, skin, 0, 0.99, 36)
-  f.egg(x - side * 0.27 * r, y - 0.18 * h, z - 0.37 * r, r * 1.02, h * 1.02, r * 0.91, hair, 0, 0.73, 28)
-  const r0 = f.world.r
-  for (let j = 0; j < 31; j++) {
-    const t = 0.5 * Math.PI + 0.9 * Math.PI * Math.cos(j * 7.25)
-    const a = side > 0 ? Math.PI - t * 0.62 : side < 0 ? t * 0.62 : Math.PI * (j / 30)
-    const dx = r * Math.cos(a),
-      dz = -r * Math.sin(a)
-    const l = len * r0(0.68, 1.09)
-    f.line(
-      [
-        [x, y - h * 1.05, 0.61, z - r * 0.29],
-        [x + dx * 0.86, y - h * 0.61, 1.43, z + dz],
-        [x + dx, y + h * 0.11, 1.7, z + dz],
-        [x + dx * 1.17, y + l * 0.61, 1.48, z + dz - r * 0.4],
-        [x + dx * 1.28, y + l, 0.27, z + dz - r * 0.59],
-      ],
-      j % 4 ? hair : 0xa57835,
-      0.68,
-      6
-    )
-  }
-  for (const s of [-1, 1]) f.egg(x + s * r * 0.96, y + 0.08 * h, z, 1.26, 2.73, 1.52, skin, 0, 0.7, 10)
-  if (side) f.egg(x + side * r * 0.86, y + 1.3, z + r * 0.42, 2.12, 2.41, 2, skin, 0.27 * side, 0.96)
+  // Keep the tableau's seeded stream independent of the portrait detail.
+  for (let j = 0; j < 31; j++) f.world.r()
+  const pose =
+    side > 0 ? [-0.28, 0.927, 0.119] : side < 0 ? [0.204, -0.994, -0.084] : [0.046, 0.139, 0.011]
+  portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
+    size: h,
+    skin,
+    wig: hair,
+    length: len / h - 0.16,
+    hero: true,
+    beard: !side,
+  })
 }
 function digits(f, x, y, z, dx, dy, tint = skin, scale = 1) {
   f.egg(x, y, z, 4.1 * scale, 4.8 * scale, 2.51 * scale, tint, 0, 0.89, 14)
@@ -124,19 +113,6 @@ export function creation(w) {
   digits(f, 222, 703, 30, 0.15, -1, skin, 0.88)
   digits(f, 264, 742, 17, -0.45, 0.81)
   head(f, 229, 660, 4, 11.4, 14.7, 0x715020, 29)
-  for (let j = 0; j < 16; j++) {
-    const x = 227 + j * 0.76
-    f.line(
-      [
-        [x, 665, 0.7, 12],
-        [x - 0.77, 672, 1.14, 13],
-        [x + 1, 680 - Math.abs(j - 7) * 0.83, 0.14, 12],
-      ],
-      0x654b34,
-      0.93,
-      5
-    )
-  }
   // Adam leans back on his extended arm. Both feet meet the hem.
   f.cut(
     [

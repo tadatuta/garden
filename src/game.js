@@ -1,4 +1,4 @@
-import { views } from './world/map.js'
+import { entrance } from './world/map.js'
 import * as T from 'three'
 import { paints, randomSeed, clamp, mix } from './paint.js'
 import { landscape } from './land.js'
@@ -61,7 +61,7 @@ export async function game(canvas, zone, input, study = false) {
     : null
   const angle = new URLSearchParams(location.search).get('view')
   const spawnPoint = panoramic
-    ? views[start]
+    ? entrance(start, angle)
     : study
       ? Object.hasOwn(glimpses, angle)
         ? glimpses[angle]

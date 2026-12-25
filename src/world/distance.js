@@ -25,6 +25,7 @@ export function distanceDetail(w) {
     scale.setFromMatrixScale(object.matrixWorld)
     const s = Math.max(scale.x, scale.y, scale.z, 0.001)
     if (!g.boundingSphere) g.computeBoundingSphere()
+    const smallSubject = object.name.startsWith('Фигура')
     let levels = sources.get(g)
     if (!levels) {
       const { array: indices } = g.index
@@ -45,12 +46,14 @@ export function distanceDetail(w) {
         derived.add(small)
         return small
       }
-      levels = [g, reduce(0.32, 0.027), reduce(0.084, 0.086)]
+      levels = smallSubject
+        ? [g, reduce(0.096, 0.022), reduce(0.022, 0.068)]
+        : [g, reduce(0.32, 0.027), reduce(0.084, 0.086)]
       sources.set(g, levels)
     }
     // Also bound the cost of rendering into the static depth atlas.
     object.geometry = levels[1]
-    entries.push({ object, levels, r: g.boundingSphere.radius * s })
+    entries.push({ object, levels, smallSubject, r: g.boundingSphere.radius * s })
   })
   const centre = new T.Vector3(),
     previous = new T.Vector3(Infinity, 0, 0)
@@ -60,10 +63,10 @@ export function distanceDetail(w) {
     previous.copy(eye)
     last = time
     w.scene.updateMatrixWorld()
-    for (const { object, levels, r } of entries) {
+    for (const { object, levels, smallSubject, r } of entries) {
       centre.copy(levels[0].boundingSphere.center).applyMatrix4(object.matrixWorld)
       const d = centre.distanceTo(eye) - r
-      object.geometry = levels[d < 19 ? 0 : d < 51 ? 1 : 2]
+      object.geometry = levels[d < (smallSubject ? 7 : 19) ? 0 : d < (smallSubject ? 25 : 51) ? 1 : 2]
     }
   }
   const dispose = w.dispose

@@ -1,158 +1,302 @@
-import { Model, ink, ivory, gold, brown, teal } from './art.js'
+import * as T from 'three'
+import { Model, ivory, gold, brown } from './art.js'
 import { X, Z, base } from './map.js'
-const skins = [0xe8c796, 0xe0b587, 0xf2d7a6, 0x845133, 0xb57a52, 0xa8967b]
-const hair = [0x94602d, 0x492921, 0xc48c43, 0x211918, 0x3b251d, 0x272023]
-// Reuse posed sculptures. The origin is on the soles except for the seat
-// of a mounted figure. +Z is the direction of the gaze.
+import { portrait, skins } from './portrait.js'
+import { rings, sweep, blend } from './sculpt.js'
+import { clamp } from '../paint.js'
+
+// The hand follows the plane of the wrist, including the arc of the
+// knuckles. The digits taper separately and curl towards the palm.
+function hand(m, elbow, wrist, sign, skin, bent) {
+  const p = new T.Vector3(...wrist),
+    dir = p
+      .clone()
+      .sub(new T.Vector3(...elbow))
+      .normalize()
+  if (wrist[1] < 0.095) dir.set(0.26, -0.172, 0.95).normalize()
+  const axis = Math.abs(dir.z) > 0.93 ? new T.Vector3(0, 1, 0) : new T.Vector3(0, 0, 1)
+  const inward = new T.Vector3().crossVectors(axis, dir).normalize().multiplyScalar(-sign)
+  const across = new T.Vector3().crossVectors(inward, dir).normalize().multiplyScalar(sign)
+  const v = (l, d, t) =>
+    p.clone().addScaledVector(dir, l).addScaledVector(across, d).addScaledVector(inward, t).toArray()
+  sweep(
+    m,
+    [
+      [...v(-0.023, 0, 0), 0.025, 0.021],
+      [...wrist, 0.029, 0.021],
+      [...v(0.043, 0, 0), 0.039, 0.022],
+      [...v(0.081, 0, 0.005), 0.041, 0.016],
+      [...v(0.094, 0, 0.009), 0.032, 0.013],
+      [...v(0.1, 0, 0.013), 0.014, 0.003],
+    ],
+    skin,
+    8,
+    inward.toArray()
+  )
+  for (let j = 0; j < 4; j++) {
+    const a = (j - 1.5) * 0.0185,
+      h = [0.069, 0.083, 0.081, 0.066][j],
+      bend = bent ? 0.041 : 0.014
+    m.curl(
+      [
+        v(0.079, a, 0),
+        v(0.104, a * 1.03, 0.006),
+        v(0.129, a * 1.14, bend * 0.36),
+        v(0.092 + h, a * 1.26, bend),
+      ],
+      [0.011, 0.009, 0.008, 0.005],
+      skin,
+      7,
+      5
+    )
+  }
+  m.curl(
+    [v(0.029, -0.021, 0.002), v(0.055, -0.04, 0.007), v(0.084, -0.051, 0.021), v(0.107, -0.054, 0.037)],
+    [0.019, 0.017, 0.012, 0.007],
+    skin,
+    8,
+    5
+  )
+}
+function leg(m, c, hip, knee, ankle, kneel, d) {
+  const [x, y, z] = knee
+  const row = (a, b, t, r, w, dx = 0, dz = 0) => {
+    const p = blend(a, b, t)
+    return [p[0] + dx, p[1], p[2] + dz, r, w]
+  }
+  sweep(
+    m,
+    [
+      row(hip, knee, -0.22, 0.026, 0.043),
+      row(hip, knee, -0.13, 0.077, 0.084),
+      row(hip, knee, 0.036, 0.099, 0.113),
+      row(hip, knee, 0.233, 0.101, 0.112),
+      row(hip, knee, 0.46, 0.092, 0.097),
+      row(hip, knee, 0.71, 0.072, 0.076),
+      row(hip, knee, 0.91, 0.062, 0.068),
+      [x, y, z, 0.061, 0.067],
+      row(knee, ankle, 0.117, 0.051, 0.061),
+      row(knee, ankle, 0.287, 0.067, 0.073, 0.008 * d, -0.019),
+      row(knee, ankle, 0.437, 0.065, 0.06, 0.009 * d, -0.015),
+      row(knee, ankle, 0.69, 0.044, 0.046, 0, -0.007),
+      row(knee, ankle, 0.92, 0.029, 0.035),
+      [...ankle, 0.035, 0.038],
+      row(knee, ankle, 1.103, 0.028, 0.029),
+      row(knee, ankle, 1.16, 0.006, 0.008),
+    ],
+    c,
+    m.world.cpu ? 9 : 14,
+    [0.06 * d, 0, 1]
+  )
+  const [cx, cy, cz] = ankle,
+    dir = kneel ? -1 : 1
+  // Heel, arch, forefoot and the taper of the toes.
+  sweep(
+    m,
+    [
+      [-0.069, -0.03, 0.024, 0.019],
+      [-0.046, -0.032, 0.044, 0.046],
+      [0.008, -0.016, 0.041, 0.069],
+      [0.064, -0.031, 0.039, 0.045],
+      [0.114, -0.046, 0.057, 0.029],
+      [0.146, -0.049, 0.054, 0.025],
+      [0.174, -0.059, 0.034, 0.015],
+    ].map(([t, y, r, w]) => [cx + t * d * 0.13, cy + y, cz + dir * t, r, w]),
+    c,
+    10,
+    [0, 1, 0]
+  )
+  if (!kneel)
+    for (let j = 0; j < 5; j++) {
+      m.oval(
+        [cx + d * (j * 0.019 - 0.019), cy - 0.062, cz + 0.17 - j * 0.005],
+        [0.012, 0.015, 0.028 - j * 0.002],
+        c,
+        [],
+        7
+      )
+    }
+}
+
+function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
+  const t = (v, r, w = r) => [...blend(shoulder, elbow, v), r, w],
+    f = (v, r, w = r) => [...blend(elbow, wrist, v), r, w]
+  sweep(
+    m,
+    [
+      t(-0.17, 0.012),
+      t(-0.128, 0.054),
+      t(-0.036, 0.07),
+      t(0.14, 0.071, 0.074),
+      t(0.31, 0.055, 0.062),
+      t(0.55, 0.049, 0.058),
+      t(0.845, 0.041, 0.043),
+      t(0.99, 0.045),
+      f(0.14, 0.046, 0.048),
+      f(0.28, 0.047, 0.05),
+      f(0.58, 0.036, 0.038),
+      f(0.89, 0.024, 0.026),
+      f(1, 0.024, 0.021),
+      f(1.03, 0.017),
+    ],
+    hide,
+    m.world.cpu ? 9 : 13,
+    [0.15, 0, 1]
+  )
+  hand(m, elbow, wrist, d, c, bent)
+}
 function sculpt(m, pose, k) {
   const c = skins[k],
-    h = hair[k],
-    sit = pose === 'sit',
     ride = pose === 'ride',
+    sit = pose === 'sit',
     kneel = pose === 'kneel',
     swim = pose === 'swim',
     stoop = pose === 'bend',
     guard = pose === 'guard',
-    lift = pose === 'lift'
+    lift = pose === 'lift',
+    reach = pose === 'reach',
+    suit = guard ? 0x42404a : c
   const pelvis = ride ? 0.1 : sit ? 0.153 : kneel ? 0.505 : stoop ? 0.79 : 0.923
-  const forward = stoop ? 0.424 : ride ? 0.143 : kneel ? 0.118 : sit ? -0.1 : 0.014
-  const shoulder = pelvis + (stoop ? 0.34 : 0.529),
-    head = shoulder + 0.238
-  const suit = guard ? 0x393842 : c
-  m.oval([0, pelvis, 0], [0.181, 0.178, 0.152], suit, [], 14)
-  m.curl(
-    [
-      [0, pelvis, 0],
-      [0, pelvis + 0.146, forward * 0.29],
-      [0, shoulder - 0.119, forward * 0.81],
-      [0, shoulder, forward],
-      [0, shoulder + 0.08, forward + 0.013],
-    ],
-    [0.157, 0.127, 0.173, 0.161, 0.062],
-    suit,
-    11,
-    12
+  const theta = stoop ? 0.858 : ride ? 0.27 : kneel ? 0.2 : sit ? -0.204 : swim ? 0.33 : 0.032
+  const turn = k % 2 ? 1 : -1,
+    hips = ride || kneel || sit || stoop || lift ? 0 : 0.036 * turn
+  const yaw = reach ? -0.251 : sit ? 0.221 : ride ? 0.081 : turn * 0.131
+  const dip = reach ? 0.118 : lift ? 0.028 : ride ? -0.035 : turn * -0.073
+  // Coordinates follow a curved spine, twisting from hip to shoulder.
+  const point = (x, y, z) => {
+    const t = clamp(y / 0.528),
+      a = yaw * t,
+      b = z - x * Math.sin(a) - 0.022 * Math.sin(t * 5.31),
+      h = y + t * x * dip
+    return [
+      x * Math.cos(a) + hips * (1 - t * 1.44) + 0.007 * Math.sin(t * 6.1),
+      pelvis + h * Math.cos(theta) - b * Math.sin(theta),
+      h * Math.sin(theta) + b * Math.cos(theta),
+    ]
+  }
+  const slim = k === 0 || k === 2
+  const course = [
+    [-0.124, 0.045, 0.047],
+    [-0.087, 0.127, 0.11],
+    [-0.032, 0.174, 0.139],
+    [0.038, 0.188, 0.143],
+    [0.099, 0.178, 0.132],
+    [0.155, 0.153, 0.121],
+    [0.213, slim ? 0.129 : 0.149, 0.109],
+    [0.269, 0.147, 0.114],
+    [0.341, slim ? 0.157 : 0.178, 0.119],
+    [0.398, slim ? 0.161 : 0.184, 0.125],
+    [0.449, 0.184, 0.117],
+    [0.493, 0.196, 0.095],
+    [0.532, 0.186, 0.082],
+    [0.555, 0.145, 0.071],
+    [0.571, 0.094, 0.07],
+    [0.594, 0.064, 0.064],
+    [0.661, 0.06, 0.064],
+    [0.717, 0.048, 0.046],
+  ]
+  rings(
+    m,
+    course.length,
+    m.world.cpu ? 20 : 30,
+    (i, a) => {
+      const [h, r, w] = course[i],
+        v = Math.sin(a),
+        f = Math.cos(a)
+      const relief =
+        (slim ? 0.025 : 0.008) *
+        Math.exp(-(((h - 0.39) / 0.059) ** 2 + ((Math.abs(v) - 0.454) / 0.34) ** 2))
+      const z =
+        w * f +
+        Math.max(f, 0) * 0.008 * Math.exp(-(((h - 0.5 - 0.04 * Math.abs(v)) / 0.014) ** 2)) +
+        Math.max(f, 0) * (relief + 0.011 * Math.exp(-(((h - 0.135) / 0.087) ** 2))) -
+        0.023 * Math.max(-f, 0) * Math.exp(-((h / 0.117) ** 2))
+      return point(r * v, h, z)
+    },
+    suit
   )
-  m.oval([0, shoulder - 0.05, forward], [0.223, 0.115, 0.109], suit, [], 13)
-  m.rod([0, shoulder + 0.02, forward], [0, head, forward + 0.048], 0.086, 0.059, c)
-  const portrait = m.oval([0, head, forward + 0.041], [0.11, 0.149, 0.119], c, [0.132], 23)
-  // Three faces by the cherries in the central panel, with painted side planes.
-  if (k < 3) {
-    m.wing = 1
-    m.wash(
-      portrait,
-      [
-        [770, 774, 15, 23],
-        [785, 767, 14, 22],
-        [800, 766, 14, 22],
-      ][k],
-      0.87
-    )
-  }
-  m.oval([0, head + 0.043, forward + 0.006], [0.119, 0.126, 0.122], h, [], 14)
+  const head = point(0, 0.736, 0.028)
+  const pitch = stoop
+    ? 0.613
+    : lift
+      ? -0.432
+      : reach
+        ? -0.29
+        : kneel
+          ? -0.137
+          : ride
+            ? 0.118
+            : sit
+              ? 0.221
+              : turn * 0.09
+  portrait(
+    m,
+    head,
+    k,
+    [
+      pitch,
+      yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
+      dip + 0.04 * turn,
+    ],
+    { guard }
+  )
   for (const d of [-1, 1]) {
-    m.oval(
-      [d * 0.047, head + 0.004, forward + 0.149],
-      [0.014, 0.005, 0.003],
-      ink,
-      [0, 0.29 * d, -0.074 * d],
-      7
-    )
-    m.oval([d * 0.105, head, forward + 0.028], [0.021, 0.034, 0.017], c, [], 7)
-  }
-  m.oval([0, head - 0.023, forward + 0.155], [0.015, 0.033, 0.022], c, [-0.28], 9)
-  m.oval([0, head - 0.065, forward + 0.143], [0.029, 0.006, 0.004], brown, [], 8)
-  if (guard) {
-    m.oval([0, head + 0.099, forward + 0.031], [0.162, 0.157, 0.177], teal, [], 13)
-    m.ring([0, head + 0.036, forward + 0.038], 0.167, 0.023, gold, undefined, 17)
-    m.rod([0.3, 0, 0.26], [0.28, 2.44, 0.26], 0.022, 0.015, brown)
-    m.rod([0.28, 2.4, 0.26], [0.28, 2.9, 0.26], 0.075, 0.002, ivory)
-  } else
-    for (let i = -3; i <= 3; i++) {
-      const x = Math.sin(i * 0.548) * 0.103,
-        z = forward - Math.cos(i * 0.548) * 0.093
-      m.curl(
-        [
-          [x * 0.67, head + 0.112, z],
-          [x, head + 0.024, z],
-          [x * 1.06, head - 0.092, z - 0.04],
-          [x * 1.27, head - (k % 2 ? 0.133 : 0.372) - 0.024 * Math.sin(i * 4), z - 0.08],
-        ],
-        [0.027, 0.037, 0.033, 0.014],
-        i % 3 ? h : brown,
-        7,
-        5
-      )
-    }
-  for (const d of [-1, 1]) {
-    const a = d * 0.095
+    const hip = [d * 0.092 + hips, pelvis, 0],
+      a = d * 0.095
     const knee = ride
-      ? [d * 0.429, -0.158, 0.315]
+      ? [d * 0.427, -0.158, 0.315]
       : sit
-        ? [a * 1.53, d > 0 ? 0.294 : 0.472, 0.412]
+        ? [a * 1.57, d > 0 ? 0.294 : 0.472, 0.412]
         : kneel
           ? [a * 1.37, 0.082, 0.128]
           : stoop
             ? [a * 1.43, 0.399, 0.23]
-            : [a * 1.27, 0.474, 0.047 + d * 0.121]
+            : [a * 1.27 + hips * 0.5, 0.474, 0.042 + d * 0.11 * turn]
     const ankle = ride
       ? [d * 0.512, -0.538, 0.055]
       : sit
-        ? [a * 2, 0.071, d > 0 ? 0.773 : 0.573]
+        ? [a * 2, 0.078, d > 0 ? 0.773 : 0.573]
         : kneel
           ? [a * 1.64, 0.09, -0.309]
-          : [a * 1.26, 0.086, d * 0.157]
-    const [x, y, z] = knee
-    m.curl(
-      [
-        [a, pelvis, 0],
-        [a * 0.52 + x * 0.48, pelvis * 0.54 + y * 0.46, z * 0.44],
-        knee,
-        [(x + ankle[0]) / 2, y * 0.58 + ankle[1] * 0.42, (z + ankle[2]) * 0.5 - 0.032],
-        ankle,
-      ],
-      [0.112, 0.104, 0.064, 0.074, 0.036],
-      c,
-      17,
-      9
-    )
-    m.oval(
-      [ankle[0], ankle[1] - 0.039, ankle[2] + (kneel ? -0.064 : 0.069)],
-      [0.052, 0.045, 0.121],
-      c,
-      [0.12],
-      9
-    )
-    let elbow = [d * 0.249, shoulder - 0.318, forward + 0.033],
-      hand = [d * 0.203, shoulder - 0.596, forward + 0.176]
-    if (lift || (pose === 'reach' && d > 0)) {
-      elbow = [d * 0.33, shoulder + 0.267, forward + 0.116]
-      hand = [d * 0.158, shoulder + 0.53, forward + 0.173]
-    } else if (ride || sit || guard || kneel) {
-      elbow = [d * 0.249, shoulder - 0.279, forward + 0.086]
-      hand = [d * (guard ? 0.29 : 0.1), shoulder - 0.258 + d * 0.078, forward + (guard ? 0.251 : 0.404)]
-    } else if (swim || pose === 'open' || pose === 'reach') {
-      elbow = [d * 0.45, shoulder - 0.153, forward + 0.151]
-      hand = [d * 0.59, shoulder - 0.089, forward + 0.387]
+          : [a * 1.26, 0.081, d * 0.149 * turn]
+    leg(m, suit, hip, knee, ankle, kneel, d)
+    const shoulder = point(d * 0.166, 0.491, 0),
+      [x, y, z] = shoulder
+    let elbow = [x + d * 0.064, y - 0.303, z - 0.039 - d * turn * 0.054],
+      wrist = [x + d * 0.039, y - 0.581, z + 0.086 - d * turn * 0.071]
+    if (lift || (reach && d > 0)) {
+      elbow = [x + d * 0.132, y + 0.276, z + 0.107]
+      wrist = [x + d * 0.021, y + 0.542, z + 0.131]
+    } else if (ride) {
+      elbow = [d * 0.258, y - 0.258, z + 0.139]
+      wrist = [d * 0.119, y - 0.193 + d * 0.034, z + 0.39]
+    } else if (sit) {
+      elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.247, 0.491, 0.178]
+      wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.104, 0.428, 0.407]
+    } else if (guard && d > 0) {
+      elbow = [0.288, y - 0.304, 0.029]
+      wrist = [0.313, y - 0.206, 0.247]
+    } else if (kneel) {
+      elbow = [d * 0.226, y - 0.302, z + 0.092]
+      wrist = [d * 0.058, y - 0.171, z + 0.278]
+    } else if (swim || pose === 'open' || reach) {
+      elbow = [x + d * 0.263, y - 0.138, z + 0.157]
+      wrist = [x + d * 0.438, y - 0.068 + d * 0.076, z + 0.364]
     } else if (stoop) {
-      elbow = [d * 0.231, shoulder - 0.296, forward + 0.154]
-      hand = [d * 0.138, shoulder - 0.56, forward + 0.201]
+      elbow = [x + d * 0.067, y - 0.305, z + 0.134]
+      wrist = [x - d * 0.036, y - 0.566, z + 0.212]
     }
-    m.curl(
-      [
-        [d * 0.164, shoulder, forward],
-        elbow,
-        [(hand[0] + elbow[0]) * 0.5, (hand[1] + elbow[1]) * 0.5, (hand[2] + elbow[2]) * 0.5],
-        hand,
-      ],
-      [0.081, 0.051, 0.048, 0.03],
-      suit,
-      12,
-      8
-    )
-    m.oval(hand, [0.047, 0.075, 0.041], c, [ride || sit || swim ? 1.4 : 0.37, 0, -d * 0.36], 9)
+    arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride)
+  }
+  if (guard) {
+    m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
+    m.rod([0.3, 2, 0.325], [0.3, 2.29, 0.325], 0.062, 0.001, ivory)
+    for (let j = 0; j < 4; j++) m.ring([0.3, 1.989 - 0.03 * j, 0.325], 0.026, 0.011, gold, undefined, 13)
+    for (let j = 0; j < 2; j++)
+      m.ring([0, 1.52 + j * 0.017, 0], 0.102 - j * 0.014, 0.011, gold, [1.24, 0, 0], 22)
   }
 }
+
 export function person(
   w,
   u,
@@ -175,6 +319,7 @@ export function person(
     const m = new Model(w, u, v, 'Фигура · ' + pose)
     sculpt(m, pose, k)
     o = m.place()
+    o.material = w.flesh
     cache.set(key, o)
   }
   o.position.set(X(u), y, Z(v))

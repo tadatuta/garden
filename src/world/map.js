@@ -57,8 +57,20 @@ export const base = (u, v) => height(X(u), Z(v))
 export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 106 }
 export const local = (u, v) => [X(u), base(u, v), Z(v)]
 export const views = {}
-export function view(key, name, u, v, to, at, pitch = 0.09) {
-  views[key] = { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
+function vantage(name, u, v, to, at, pitch = 0.09) {
+  return { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
+}
+export function view(key, ...args) {
+  views[key] = vantage(...args)
+}
+export const closeUps = {
+  strawberry: { portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055) },
+  cave: { portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21) },
+  creation: { portrait: vantage('У подножия', 250, 871, 231, 827, 0.59) },
+}
+export function entrance(start, angle) {
+  const variants = closeUps[start]
+  return variants && Object.hasOwn(variants, angle) ? variants[angle] : views[start]
 }
 view('world', 'Три створки', 900, 1455, 900, 460, -0.37)
 view('rivers', 'Четыре реки', 951, 417, 907, 313, 0.462)

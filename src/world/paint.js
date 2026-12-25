@@ -84,6 +84,10 @@ export function light(w, panels) {
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
       void main(){
        vec4 p=modelMatrix*vec4(position,1.);
+       #ifdef FIGURE
+         float breath=sin(time*1.74+modelMatrix[3].x*.725+modelMatrix[3].z);
+         p.xyz+=mat3(modelMatrix)*vec3(0.,.005,.006)*smoothstep(.56,1.45,position.y)*breath;
+       #endif
        if(wind<-.999){
          float a=time*3.8-wind, k=1.-smoothstep(.044,.81,position.y);
          p.xyz+=mat3(modelMatrix)*vec3(.29*k*sin(a),k*.19*max(0.,cos(a)),0.);
@@ -147,6 +151,10 @@ export function light(w, panels) {
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
+     #ifdef FIGURE
+       tooth=mark.b*.13+streak*.057+relief.z*.129;
+       light+=vec3(.132,.089,.044)*(1.-lit)*(.71+.29*skyLight);
+     #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
      float wax=pow(max(0.,dot(normalize(view+sun),n)),36.);
      float glint=(.11+.12*foliage)*wax*(1.-shade);
@@ -182,6 +190,8 @@ export function light(w, panels) {
     return mat
   }
   w.paints = [0, 1, 2].map(pigment)
+  w.flesh = pigment(1)
+  w.flesh.defines = { FIGURE: 1 }
   w.paint = w.paints[1]
   w.solid = w.paint
   const water = new Reflector(new T.PlaneGeometry(164, 145), {

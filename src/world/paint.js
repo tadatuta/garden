@@ -164,12 +164,20 @@ export function light(w, panels) {
        light+=vec3(.115,.081,.046)*(1.-lit)*skyLight;
      #endif
      #ifdef FIGURE
-       tooth=mark.b*.13+streak*.057+relief.z*.129;
+       // A soft warm terminator, with a cooler glaze in the reflected sky.
+       float diffuseWrap=clamp((dot(n,sun)+.395)/1.395,0.,1.);
+       float scatter=max(0.,diffuseWrap-facing)*(1.-shade*.52);
+       light+=vec3(.36,.177,.106)*scatter;
+       light+=vec3(.049,.061,.073)*max(0.,dot(n,normalize(vec3(.6,.51,.7))))*(1.-lit);
+       tooth=mark.b*.107+streak*.044+relief.z*.117;
        light+=vec3(.132,.089,.044)*(1.-lit)*(.71+.29*skyLight);
      #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
      float wax=pow(max(0.,dot(normalize(view+sun),n)),36.);
      float glint=(.11+.12*foliage)*wax*(1.-shade);
+     #ifdef FIGURE
+       glint=mix(glint*.396,glint*.76,smoothstep(.4,.86,tint0.g));
+     #endif
      c+=vec3(1.,.863,.641)*glint;
      c*=1.-.25*smoothstep(.74,1.,edge);
      c+=vec3(1.,.669,.247)*pow(edge,3.)*(.11+.19*night)*(.42+lit+heat+goldLight);

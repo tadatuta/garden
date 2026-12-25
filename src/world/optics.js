@@ -81,7 +81,7 @@ const final =
    vec3 n=normalize(cross(dx,dy)+vec3(0.,0.,1e-10));
    float z=-p.z,r=clamp(.24+.022*z,.24,2.5);
    float w=min(47.,r/(2.*pixel.y*frustum.y*z));
-   float phase=6.283*jitter(floor(gl_FragCoord.xy));
+   float phase=6.283*jitter(floor(gl_FragCoord.xy))*(.20+.80*smoothstep(1.1,5.,z));
    vec2 dir=vec2(cos(phase),sin(phase));
    float ao=0.;
    for(int i=0;i<SAMPLES;i++){
@@ -93,7 +93,7 @@ const final =
      ao+=horizon*max(0.,1.-d2/(r*r));
      dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
    }
-   return 1.-min(.54,ao*2.93/float(SAMPLES));
+   return 1.-min(.54,ao*mix(1.81,2.93,smoothstep(1.2,5.,z))/float(SAMPLES));
  }
  // Smooth diagonal steps while leaving the painted craquelure intact.
  vec3 antialias(vec3 a){

@@ -1,0 +1,373 @@
+import * as T from 'three'
+import { clamp } from '../paint.js'
+import { blink, pivot, random, pulse, drift } from './rig.js'
+
+// The portrait is already rotated and placed when its mesh is merged.
+// Work in the face's bind frame so lid travel is always perpendicular to
+// the eye line, even for a reclining or turned figure.
+const basis = new T.Matrix4()
+function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part) {
+  const { slot: s, frame, inverse, h, eyeline } = face
+  basis.multiplyMatrices(b[s], frame)
+  const move = (i, x, y, z, scale = 1, centre = 0) => {
+    b[s + i]
+      .makeScale(1, scale, 1)
+      .setPosition(h * x, h * (y + centre * (1 - scale)), h * z)
+      .premultiply(basis)
+      .multiply(inverse)
+  }
+  const closed = blinkAmount,
+    centre = eyeline - 0.017
+  move(1, 0, 0, -0.049 * closed, 1 - 0.977 * closed, centre)
+  const u = 0.052 * lookX * (1 - closed),
+    v = 0.029 * lookY * (1 - closed)
+  for (const d of [-1, 1]) {
+    move(
+      d < 0 ? 2 : 3,
+      u,
+      v,
+      -0.025 * lookX * d * (1 - closed) - 0.083 * closed - 0.007 * Math.abs(lookX),
+      1 - 0.977 * closed,
+      centre
+    )
+  }
+  move(4, 0, -0.066 * closed + 0.006 * lookY, 0.005 * closed)
+  move(5, 0, 0.026 * closed, 0.009 * closed)
+  move(6, 0, 0.054 * brow - 0.014 * closed, -0.005 * brow)
+  move(7, 0, 0.054 * smile, 0.003, 1)
+  move(8, 0, -0.043 * part, 0.009 * part)
+  move(9, 0, 0, 0, 1 + 2.7 * part, -0.494)
+}
+export function tableau(a, t) {
+  const { b, faces } = a
+  // The raised hand, Adam looking up, Eve lowering her gaze.
+  const turn = pulse(t % 13, 1.1, 2.6, 5.7, 7.2),
+    answer = pulse(t % 13, 2.61, 3.94, 7.1, 9.2)
+  for (let i = 0; i < faces.length; i++) {
+    const f = faces[i],
+      id = 93.3 + i * 2.13,
+      tilt = drift(t, id, 4, 3.1)
+    const yaw = i === 0 ? 0.205 * turn - 0.177 * answer : i === 1 ? 0.12 * answer : -0.124 * turn
+    const pitch = i === 0 ? 0.131 * turn + 0.081 * answer : i === 1 ? -0.095 * answer : 0.136 * turn
+    pivot(
+      b[f.slot],
+      b[0],
+      [f.origin[0], f.origin[1] - 0.741 * f.h, f.origin[2]],
+      pitch + 0.043 * tilt,
+      yaw + 0.041 * drift(t, id, 9, 3.3),
+      0.029 * tilt
+    )
+    expression(
+      b,
+      f,
+      blink(t, id),
+      clamp(yaw * 4, -1, 1),
+      -pitch * 4,
+      0.36 * tilt,
+      i === 1 ? 0.295 * answer : 0.15 * turn,
+      0
+    )
+  }
+}
+
+// Solve the knee explicitly from the two segment lengths. The same
+// construction keeps a hand planted when the supporting shoulder turns.
+const root = new T.Vector3(),
+  bend = new T.Vector3(),
+  tip = new T.Vector3(),
+  axis = new T.Vector3(),
+  pole = new T.Vector3(),
+  joint = new T.Vector3(),
+  v1 = new T.Vector3(),
+  v2 = new T.Vector3(),
+  rot = new T.Quaternion()
+function segment(m, start, end, from, to) {
+  v1.subVectors(end, start)
+  v2.subVectors(to, from)
+  const stretch = v2.length() / v1.length()
+  rot.setFromUnitVectors(v1.normalize(), v2.normalize())
+  m.makeRotationFromQuaternion(rot)
+  if (stretch > 1) m.scale(v1.setScalar(Math.min(1.055, stretch)))
+  v1.copy(start).applyMatrix4(m)
+  m.setPosition(v1.subVectors(from, v1))
+}
+const plantedEnd = new T.Vector3(),
+  plantedStart = new T.Vector3()
+function plant(b, i, p, mid, q, parent, target) {
+  root.fromArray(p)
+  bend.fromArray(mid)
+  tip.fromArray(q)
+  const a = root.distanceTo(bend),
+    c = bend.distanceTo(tip)
+  v1.copy(root).applyMatrix4(parent)
+  v2.copy(tip).applyMatrix4(target)
+  axis.subVectors(v2, v1)
+  const d = Math.max(0.001, axis.length())
+  axis.normalize()
+  const projection = (a * a - c * c + d * d) / (2 * d)
+  const depth = Math.sqrt(Math.max(0.00004, a * a - projection * projection))
+  pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
+  joint.copy(v1).addScaledVector(axis, projection).addScaledVector(pole, depth)
+  const end = plantedEnd.copy(v2)
+  const begin = plantedStart.copy(v1)
+  segment(b[i], root, bend, begin, joint)
+  segment(b[i + 1], bend, tip, joint, end)
+}
+
+const focus = new T.Vector3(),
+  inverse = new T.Matrix4()
+export function eyes(a, out) {
+  return out.fromArray(a.body.face.origin).applyMatrix4(a.o.matrixWorld)
+}
+export function conversations(w) {
+  const people = w.cast.filter((a) => a.body && a.pose !== 'ride')
+  const pos = new T.Vector3(),
+    other = new T.Vector3(),
+    front = new T.Vector3()
+  // Pair mutually visible neighbours. Both sample the same event but
+  // different beats: offer a gesture, look up, then acknowledge it.
+  for (const a of people) {
+    if (a.peer) continue
+    eyes(a, pos)
+    let best = Infinity,
+      peer
+    for (const c of people) {
+      if (a === c || c.peer || Math.abs(a.u - c.u) > 64 || Math.abs(a.v - c.v) > 41) continue
+      const ray = eyes(c, other).sub(pos)
+      const d = ray.length()
+      if (d < 0.48 || d > 4.67) continue
+      ray.normalize()
+      const l = front.set(0, 0, 1).transformDirection(a.o.matrixWorld).dot(ray)
+      const r = -front.set(0, 0, 1).transformDirection(c.o.matrixWorld).dot(ray)
+      if (Math.min(l, r) < 0.039) continue
+      const score = d - 0.78 * (l + r)
+      if (score < best) {
+        best = score
+        peer = c
+      }
+    }
+    if (!peer) continue
+    a.peer = peer
+    peer.peer = a
+    a.lead = true
+  }
+}
+function sight(a, t, eye) {
+  const {
+    id,
+    body: { face },
+  } = a
+  let weight = 0,
+    talk = 0,
+    agree = 0,
+    attention = 0,
+    swing = 0
+  inverse.copy(a.o.matrixWorld).invert()
+  if (a.peer) {
+    const lead = a.lead ? id : a.peer.id,
+      period = 10.4 + 5.2 * random(lead, 27)
+    const u = (t + period * random(lead, 14)) % period
+    const first = (Math.floor((t + period * random(lead, 14)) / period) % 2 === 0) === !!a.lead
+    const k = u - (first ? 0 : 0.57)
+    eyes(a.peer, focus).applyMatrix4(inverse)
+    weight =
+      pulse(k, 0.12, 0.81, 4.64, 5.41) *
+      (1 - T.MathUtils.smoothstep(focus.distanceTo(v1.fromArray(face.origin)), 2.95, 4.41))
+    talk = pulse(u - (first ? 0 : 2.31), 0.463, 0.856, 1.802, 2.48) * weight
+    agree = pulse(u - (first ? 2.42 : 0), 1.16, 1.527, 1.63, 2.09) * weight
+    swing = pulse(u - (first ? 0 : 2.31), 0.11, 0.899, 1.313, 2.572) * weight
+  }
+  if (a.noticedAt !== undefined) {
+    attention = pulse(t - a.noticedAt, 0.038, 0.379, 1.458, 2.128)
+    if (attention > 0) {
+      const local = v1.copy(eye).applyMatrix4(inverse)
+      focus.lerp(local, weight > 0 ? attention : 1)
+      weight = weight + (1 - weight) * attention
+      talk *= 1 - attention
+    }
+  }
+  let h = 0,
+    p = 0
+  if (weight > 0) {
+    focus.sub(v1.fromArray(face.origin))
+    h = Math.atan2(focus.x, focus.z)
+    p = -Math.atan2(focus.y, Math.hypot(focus.x, focus.z))
+    weight *= 1 - T.MathUtils.smoothstep(Math.abs(h), 1.252, 1.976)
+  }
+  const [pitch, yaw] = face.angles
+  const glance = drift(t, id, 14, 2.772, 0.189)
+  const look = yaw * 0.86 + 0.376 * drift(t, id, 33, 3.26) + 0.107 * glance
+  const down = pitch + 0.191 * drift(t, id, 5, 2.62)
+  const desired = look + (h - look) * weight
+  const elevation = down + (p - down) * weight
+  // Eye saccades precede the slower head. Relax to a new fixation
+  // rather than immediately returning to the bind angle.
+  const dt = clamp(t - (a.lookTime ?? t), 0, 0.25)
+  const follow = 1 - Math.exp(-5.22 * dt)
+  a.lookTime = t
+  a.yaw = (a.yaw ?? look) + follow * (clamp(desired * 0.868, -1.15, 1.15) - (a.yaw ?? look))
+  a.pitch = (a.pitch ?? down) + follow * (clamp(elevation * 0.88, -0.689, 0.764) - (a.pitch ?? down))
+  a.social = weight
+  return {
+    yaw: a.yaw,
+    pitch: a.pitch,
+    agree,
+    talk,
+    swing,
+    attention,
+    horizontal: clamp((desired - a.yaw) * 2.18 + 0.334 * glance * (1 - weight), -1, 1),
+    vertical: clamp(
+      (a.pitch - elevation) * 2.68 + 0.216 * drift(t, id, 39, 1.413, 0.088) * (1 - weight),
+      -1,
+      1
+    ),
+  }
+}
+
+export function act(a, t, eye) {
+  const {
+    b,
+    id,
+    phase,
+    pose,
+    body: { face, pelvis, hips, arms, legs },
+  } = a
+  const ride = pose === 'ride',
+    stoop = pose === 'bend',
+    sit = pose === 'sit',
+    kneel = pose === 'kneel',
+    swim = pose === 'swim',
+    held = pose === 'lift' || pose === 'guard' || a.carrier,
+    stride = a.stride
+  const steady = held ? 0.21 : ride ? 0.63 : 1
+  const look = sight(a, t, eye)
+  const breath = Math.sin(
+    t * (1.172 + 0.784 * random(id, 2)) + phase + 0.291 * Math.sin(0.381 * t + phase)
+  )
+  const sway = drift(t, id, 7, 4.882, 0.564)
+  const rest = drift(t, id, 23, 3.619)
+  const lift = (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(7.6 * t + phase) : 0)
+  const pelvisCentre = [hips, pelvis, 0]
+  const shift = steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
+  pivot(
+    b[1],
+    b[0],
+    pelvisCentre,
+    0,
+    (stride?.twist ?? 0) - shift * 0.81,
+    -shift * 0.653,
+    shift + (stride?.shift ?? 0),
+    lift - 0.012 * Math.abs(shift),
+    0
+  )
+  const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
+  const bow =
+    steady *
+      (stoop
+        ? 0.173 * rest
+        : ride
+          ? 0.071 * Math.sin(t * 3.8 + phase)
+          : swim
+            ? 0.12 * breath
+            : 0.067 * rest) +
+    0.017 * breath +
+    0.077 * look.agree
+  pivot(b[2], b[1], pelvisCentre, bow, turn, steady * 0.073 * sway, 0, 0.008 * breath, 0.005 * breath)
+  const [x, y, z] = face.origin
+  const tilt = 0.092 * drift(t, id, 10, 3.97) + 0.061 * look.swing
+  pivot(
+    b[3],
+    b[2],
+    [x, y - 0.108, z - 0.018],
+    look.pitch - face.angles[0] - bow * 0.61 + look.agree * 0.184,
+    look.yaw - face.angles[1] - turn,
+    tilt
+  )
+  const voice = look.talk * (0.18 + 0.66 * Math.sin(t * 8.37 + phase) ** 2)
+  expression(
+    b,
+    face,
+    blink(t, id),
+    look.horizontal,
+    look.vertical,
+    0.722 * look.talk + 0.289 * rest + 0.415 * look.attention,
+    (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
+      (a.u > 1376 ? -1 : 1),
+    voice
+  )
+  if (a.crown) {
+    const [x, y, z] = face.origin
+    a.crown.position
+      .set(x, y + 0.124, z)
+      .applyMatrix4(b[3])
+      .applyMatrix4(a.o.matrixWorld)
+  }
+  for (const { hip, knee, ankle, thigh, d } of legs) {
+    const foot = stride?.feet[d < 0 ? 0 : 1]
+    if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, 0, foot.y, foot.z)
+    else b[thigh + 2].identity()
+    if (ride || kneel || sit || swim) {
+      b[thigh].copy(b[1])
+      pivot(b[thigh + 1], b[1], knee, ride ? 0.086 * Math.sin(t * 3.8 + phase + d) : 0, 0, 0)
+      b[thigh + 2].copy(b[thigh + 1])
+    } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
+  }
+  for (const { shoulder, elbow, wrist, id: i, finger, knuckle, d } of arms) {
+    const gesture = drift(t, id, 45 + d, 3.725 + d * 0.763, 0.432),
+      which = random(id, 9) > 0.5 ? 1 : -1
+    const reach = pose === 'reach' && d > 0,
+      grip = held || reach
+    const phrase = look.swing * (which === d ? 1 : 0.219)
+    const lead = clamp((gesture + 0.21) * 0.73 + 0.92 * phrase, 0, 1)
+    const wave = Math.sin(t * (1.757 + 0.471 * random(id, 8)) + phase + d * 1.515)
+    const effort = random(id, 31 + d)
+    let raise = -0.128 - 0.537 * lead,
+      out = d * (0.112 + effort * 0.189 + gesture * 0.096),
+      bend = -0.113 - 0.946 * lead,
+      turnHand = d * 0.355 * gesture
+    if (stride) {
+      raise = d * stride.swing
+      out = 0.087 * d
+      bend = -0.222 - 0.098 * gesture
+    } else if (grip) {
+      raise = 0
+      out = 0
+      bend = 0
+      turnHand = 0.031 * wave
+    } else if (ride) {
+      raise = 0.098 * wave
+      out = 0.064 * d * gesture
+      bend = -0.194 * lead - 0.101 * wave
+    } else if (swim) {
+      raise = -0.46 + 0.613 * wave
+      out = d * (0.158 + 0.237 * gesture)
+      bend = -0.443 + 0.234 * wave
+      turnHand = d * 0.716 * wave
+    } else if (sit) {
+      raise = -0.227 * lead
+      out = -0.093 * rest
+      bend = -0.812 * lead - 0.059 * breath
+    } else if (kneel) {
+      raise = -0.361 * lead
+      out = d * (0.112 + 0.091 * gesture)
+      bend = -0.427 * lead - 0.141 * gesture
+    } else if (stoop) {
+      raise = 0.371 * gesture - 0.157 * phrase
+      out = d * (0.198 + 0.127 * rest)
+      bend = -0.422 * lead
+    } else if (pose === 'open' || pose === 'reach') {
+      out = d * (0.594 * gesture + 0.265 * phrase - 0.11)
+      raise = 0.449 * rest - 0.362 * lead
+      bend = -0.576 * lead
+    }
+    if ((sit && d > 0) || grip) {
+      const target = b[i + 2].identity()
+      plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else {
+      pivot(b[i], b[2], shoulder, raise, turnHand * 0.331, out)
+      pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)
+      pivot(b[i + 2], b[i + 1], wrist, -0.208 * gesture, turnHand, 0.234 * d * wave)
+    }
+    pivot(b[finger], b[i + 2], knuckle, 0, 0, -d * (0.087 + 0.158 * lead + wave * 0.074))
+  }
+}

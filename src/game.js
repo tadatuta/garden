@@ -235,6 +235,7 @@ export async function game(canvas, zone, input, study = false) {
     world.uniforms.t.value = elapsed
     for (const fn of world.animate) fn(elapsed)
     world.detailAt?.(camera.position, elapsed)
+    world.perform?.(elapsed, camera.position)
     if (world.draw) world.draw(renderer, camera)
     else renderer.render(world.scene, camera)
   }

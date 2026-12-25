@@ -174,7 +174,7 @@ function bathers(w) {
     if (i % 8 === 2) bird(m, i % 3 ? ink : ivory, teal, gold, 'heron')
     else m.oval([0, 0.31, 0], [0.31, 0.34, 0.31], coral)
     const o = m.place(0.59, r(-1, 1), 0, y + 1.61)
-    w.animate.push((t) => (o.position.y = b.position.y + 1.61))
+    b.actor.crown = o
   }
   for (let i = 0; i < 42; i++) {
     const u = r(459, 1344),

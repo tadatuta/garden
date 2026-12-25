@@ -1,3 +1,5 @@
+import * as T from 'three'
+import { assign, bind } from './rig.js'
 import { rings, placeParts, tone } from './sculpt.js'
 import { color, clamp, TAU } from '../paint.js'
 import { ivory, teal, gold } from './art.js'
@@ -45,7 +47,7 @@ const cranium = [
   [0.964, 0.188, 0.196, -0.092],
   [1, 0.006, 0.006, -0.09],
 ]
-function features(m, k, c, wig, hero) {
+function features(m, k, c, wig, hero, slot) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
   const shade = color(c),
     pale = k === 0 || k === 2
@@ -115,6 +117,7 @@ function features(m, k, c, wig, hero) {
   for (const d of [-1, 1]) {
     m.oval([d * 0.079, -0.292, 0.743], [0.051, 0.04, 0.051], tone(c, 0.94), [], 11)
     m.oval([d * 0.078, -0.311, 0.786], [0.025, 0.01, 0.014], 0x603729, [0.52, d * 0.32, 0], 8)
+    const white = m.shapes.length
     const x = d * 0.265,
       y = 0.038 + (k % 2 ? 0.001 : 0.016)
     m.oval([x, y, 0.607], [0.156, 0.059, 0.049], 0xe7cead, [0, d * 0.361, -0.026 * d], 15)
@@ -128,6 +131,9 @@ function features(m, k, c, wig, hero) {
     )
     m.oval([pupil, y + 0.009, 0.664], [0.027, 0.034, 0.011], 0x221b17, [0, 0.36 * d, 0], 11)
     m.oval([pupil - 0.013, y + 0.022, 0.674], [0.013, 0.014, 0.007], ivory, [], 7)
+    bind(m.shapes[white], slot + 1)
+    assign(m, white + 1, slot + (d < 0 ? 2 : 3))
+    const upper = m.shapes.length
     const lid = [
       [0.115 * d, y - 0.016, 0.661],
       [0.192 * d, y + 0.026, 0.685],
@@ -182,6 +188,10 @@ function features(m, k, c, wig, hero) {
         4
       )
     }
+    for (let j = 0; j < 8; j++)
+      bind(m.shapes[upper + j], slot, slot + (j < 2 ? 4 : j === 2 ? 5 : 6), (x) =>
+        j >= 3 ? 1 - 0.64 * Math.abs(x) : Math.max(0.07, 1 - ((Math.abs(x) - 0.264) / 0.166) ** 2)
+      )
     // Helix and concha of the ear.
     m.oval([d * 0.648, -0.092, -0.043], [0.095, 0.201, 0.113], c, [0.24, d * 0.18, 0], 14)
     m.oval([d * 0.727, -0.07, -0.035], [0.019, 0.131, 0.061], tone(c, 0.68), [0.2, 0, 0], 9)
@@ -199,6 +209,7 @@ function features(m, k, c, wig, hero) {
       6
     )
   }
+  const mouth = m.shapes.length
   const lip = pale ? 0xa3513b : 0x8a4f3c
   m.curl(
     [
@@ -227,6 +238,10 @@ function features(m, k, c, wig, hero) {
     13,
     5
   )
+  for (let i = 0; i < 3; i++)
+    bind(m.shapes[mouth + i], i === 0 ? slot : slot + 7 + i, slot + 7, (x) =>
+      Math.min(1, Math.abs(x) * 6)
+    )
 }
 function hair(m, h, k, length, hero) {
   const count = hero ? 56 : m.world.cpu ? 38 : 46
@@ -354,8 +369,26 @@ export function portrait(m, origin, k, angles, options = {}) {
     hero = !!options.hero,
     wig = options.wig ?? shades[k],
     c = options.skin ?? skins[k]
-  features(m, k, c, wig, hero)
+  const faces = (m.faces ??= [])
+  const slot = hero ? 1 + 10 * faces.length : 3
+  const h = options.size ?? 0.134
+  const frame = new T.Matrix4()
+    .makeRotationFromEuler(new T.Euler(...angles, 'YXZ'))
+    .setPosition(...origin)
+  faces.push({
+    slot,
+    origin,
+    h,
+    angles,
+    frame,
+    inverse: frame.clone().invert(),
+    eyeline: k % 2 ? 0.039 : 0.054,
+  })
+  features(m, k, c, wig, hero, slot)
+  const locks = m.shapes.length
   hair(m, wig, k, options.length ?? profiles[k][5], hero)
+  for (const g of m.shapes.slice(locks))
+    bind(g, slot, hero ? 0 : 2, (_, y) => T.MathUtils.smoothstep(-y, 0.53, 2.69) * 0.79)
   if (options.beard) {
     for (let j = -10; j <= 10; j++) {
       const x = j * 0.047
@@ -386,6 +419,6 @@ export function portrait(m, origin, k, angles, options = {}) {
         8
       )
   }
-  const h = options.size ?? 0.134
+  assign(m, start, slot)
   placeParts(m, start, origin, angles, [h * (k % 2 ? 1.014 : 0.975), h, h])
 }

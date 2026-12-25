@@ -1,3 +1,5 @@
+import { conversations } from './acting.js'
+import { perform } from './rig.js'
 import { meadow } from './grove.js'
 import { shore } from './shore.js'
 import { optics } from './optics.js'
@@ -47,12 +49,18 @@ export function triptych(renderer, cpu, panels, cache) {
   garden(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
+  w.scene.updateMatrixWorld()
+  conversations(w)
   distanceDetail(w, cache)
   shore(w)
   for (const group of w.mounts) group.visible = false
   w.bake(renderer)
   for (const group of w.mounts) group.visible = true
   meadow(w)
+  w.perform = (t, eye) => {
+    w.scene.updateMatrixWorld()
+    perform(w, t, eye)
+  }
   optics(w)
   for (const f of w.after) f()
   return w

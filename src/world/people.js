@@ -1,3 +1,5 @@
+import { attach, chain, bind, assign } from './rig.js'
+import { act } from './acting.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown } from './art.js'
 import { X, Z, base } from './map.js'
@@ -177,6 +179,7 @@ function sculpt(m, pose, k) {
       h * Math.sin(theta) + b * Math.cos(theta),
     ]
   }
+  m.body = { pose, hips, pelvis, arms: [], legs: [] }
   const slim = k === 0 || k === 2
   const course = [
     [-0.124, 0.045, 0.047],
@@ -221,6 +224,8 @@ function sculpt(m, pose, k) {
     },
     suit
   )
+  const columns = trunk.attributes.position.count / course.length
+  chain(trunk, columns, [1, 2, 3], [0.21, 0.816, 1.105])
   const head = point(0, 0.736, 0.028)
   const pitch = stoop
     ? 0.613
@@ -267,6 +272,10 @@ function sculpt(m, pose, k) {
           : [a * 1.26, 0.081, d * 0.149 * turn]
     const legRoot = m.shapes.length
     leg(m, suit, hip, knee, ankle, kneel, d)
+    const thigh = d < 0 ? 19 : 22
+    chain(m.shapes[legRoot], m.world.cpu ? 9 : 14, [thigh, thigh + 1, thigh + 2], [0.367, 0.556, 0.985])
+    assign(m, legRoot + 1, thigh + 2)
+    m.body.legs.push({ hip, knee, ankle, thigh, d })
     for (const g of [trunk, m.shapes[legRoot]])
       join(g, [hips + d * 0.066, pelvis + 0.031, 0], [0.208, 0.285, 0.219], 0.803)
     const shoulder = point(d * 0.166, 0.491, 0),
@@ -297,6 +306,16 @@ function sculpt(m, pose, k) {
     }
     const root = m.shapes.length
     arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride)
+    const id = d < 0 ? 13 : 16
+    const hand = id + 2,
+      finger = d < 0 ? 25 : 26
+    chain(m.shapes[root], m.world.cpu ? 13 : 17, [id, id + 1, hand], [0.37, 0.586, 1.06])
+    const knuckle = new T.Vector3(...wrist).lerp(new T.Vector3(...elbow), -0.276)
+    for (const g of m.shapes.slice(root + 1))
+      bind(g, hand, finger, (x, y, z) =>
+        T.MathUtils.smoothstep(Math.hypot(x - wrist[0], y - wrist[1], z - wrist[2]), 0.085, 0.147)
+      )
+    m.body.arms.push({ shoulder, elbow, wrist, knuckle: knuckle.toArray(), id, finger, d })
     const centre = point(d * 0.122, 0.439, 0)
     for (const g of [trunk, m.shapes[root]]) join(g, centre, [0.193, 0.214, 0.148], 0.941)
   }
@@ -330,10 +349,14 @@ export function person(
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)
     sculpt(m, pose, k)
+    assign(m, 0, 0)
     o = m.place()
+    o.geometry.sitter = { ...m.body, face: m.faces[0] }
     o.material = w.flesh
     cache.set(key, o)
   }
+  const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k })
+  o.actor = actor
   o.position.set(X(u), y, Z(v))
   const build = pose === 'ride' ? 0 : Math.sin(u * 7.15 + v * 1.337)
   o.scale.set(s * (1 + build * 0.067), s, s * (1 + 0.053 * build))
@@ -346,6 +369,7 @@ export function person(
     v < 977 &&
     Math.abs(y - base(u, v)) < 0.01
   ) {
+    actor.collider = w.blocks?.length
     w.block(o.position.x, o.position.z, (pose === 'sit' ? 0.184 : 0.133) * s)
   }
   return o

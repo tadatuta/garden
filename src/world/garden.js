@@ -489,8 +489,9 @@ function groups(w) {
       const yaw = t + Math.PI + r(-0.59, 0.59)
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
-      person(w, x, z, scale, yaw, pose, c)
+      const sitter = person(w, x, z, scale, yaw, pose, c)
       if (pose === 'lift' || (pose === 'stand' && i % 3 === 1)) {
+        sitter.actor.carrier = true
         const m = new Model(w, x, z, 'Вишни и ягоды')
         const h = 1.86 * scale
         if (i % 2 === 0) cherries(m, 0, h + 0.116, 0, 0.179 * scale)

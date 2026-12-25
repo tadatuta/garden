@@ -1,3 +1,4 @@
+import { skin, vertexRig } from './rig.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { paper } from '../paint.js'
@@ -80,7 +81,9 @@ export function light(w, panels) {
       side: T.DoubleSide,
       vertexColors: true,
       uniforms: { ...u, panel: { value: panels?.[index] } },
-      vertexShader: `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
+      vertexShader:
+        vertexRig +
+        `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
       void main(){
        mat4 transform=modelMatrix;
@@ -92,11 +95,10 @@ export function light(w, panels) {
          float shrink=1.-smoothstep(13.,20.,distance(transform[3].xyz,cameraPosition));
          transform[0]*=shrink;transform[1]*=shrink;transform[2]*=shrink;
        #endif
-       vec4 p=transform*vec4(position,1.);
-       #ifdef FIGURE
-         float breath=sin(time*1.74+modelMatrix[3].x*.725+modelMatrix[3].z);
-         p.xyz+=mat3(modelMatrix)*vec3(0.,.005,.006)*smoothstep(.56,1.45,position.y)*breath;
+       #ifdef ARTICULATED
+         transform*=deformation();
        #endif
+       vec4 p=transform*vec4(position,1.);
        if(wind<-.999){
          float a=time*3.8-wind-1., k=1.-smoothstep(.07,1.15,position.y);
          float up=pow(max(0.,cos(a)),1.6);
@@ -213,6 +215,8 @@ export function light(w, panels) {
   w.coat.defines = { COAT: 1 }
   w.flesh = pigment(1)
   w.flesh.defines = { FIGURE: 1 }
+  skin(w.flesh)
+  w.tableau = skin(pigment(0))
   w.paint = w.paints[1]
   w.solid = w.paint
   const water = new Reflector(new T.PlaneGeometry(164, 145), {

@@ -1,3 +1,5 @@
+import { tableau } from './acting.js'
+import { attach, assign } from './rig.js'
 import { portrait } from './portrait.js'
 import { Study, Model, ink, cream, gold, brown, teal, transplant } from './art.js'
 import { base, X, Z } from './map.js'
@@ -211,7 +213,10 @@ export function creation(w) {
     )
   }
   const s = 0.044
+  assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
+  o.material = w.tableau
+  attach(w, o, tableau, { faces: f.faces })
   for (const x of [137, 166, 191, 230, 307, 328])
     w.block(o.position.x + (x - 232) * s, o.position.z, x === 230 ? 1.22 : 0.57)
   w.animate.push((t) => (o.scale.y = s * (1 + 0.0027 * Math.sin(t * 1.6))))

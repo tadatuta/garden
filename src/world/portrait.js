@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { assign, bind } from './rig.js'
-import { rings, placeParts, tone, sweep } from './sculpt.js'
+import { rings, placeParts, tone, sweep, surfaceSampler } from './sculpt.js'
 import { color, clamp, TAU } from '../paint.js'
 import { ivory, teal, gold } from './art.js'
 
@@ -155,6 +155,7 @@ function features(m, k, c, wig, hero, slot) {
       0.039
     )
   }
+  const forehead = surfaceSampler(face, 0.084, 0.257)
   for (const d of [-1, 1]) {
     m.oval([d * 0.075, -0.311, 0.781], [0.022, 0.008, 0.009], 0x603729, [0.52, d * 0.32, 0], 8)
     // A fold under each nostril, following the alar wing into the cheek.
@@ -233,32 +234,22 @@ function features(m, k, c, wig, hero, slot) {
       10,
       6
     )
-    m.curl(
-      [
-        [0.093 * d, 0.159, 0.751],
-        [0.201 * d, 0.182, 0.728],
-        [0.29 * d, 0.189, 0.694],
-        [0.408 * d, 0.166, 0.612],
-        [0.504 * d, 0.117, 0.499],
-      ],
-      [0.006, 0.014, 0.017, 0.012, 0.002],
-      tone(wig, 0.63),
-      13,
-      7
-    )
-    for (let i = 0; i < 4; i++) {
-      const y = 0.158 + i * 0.006
+    // Follow the actual brow bone on each profile, including the
+    // asymmetric high point. A thin root remains in contact when raised.
+    for (let j = 0; j < 5; j++) {
+      const path = Array.from({ length: 12 }, (_, i) => {
+        const t = i / 11,
+          x = d * (0.099 + 0.402 * t)
+        const h = 0.157 + 0.043 * Math.sin(t * 3.3) - 0.032 * t * t + 0.009 * d * Math.sin(k + 2)
+        const y = h + (j ? (0.006 * j - 0.012) * Math.sin(t * 2.55) : 0)
+        return [x, y, forehead(x, y, 0.73 - 0.23 * t * t) + (j ? 0.013 : 0.004)]
+      })
       m.curl(
-        [
-          [0.111 * d, y, 0.752],
-          [0.225 * d, y + 0.031, 0.726],
-          [0.327 * d, y + 0.018, 0.67],
-          [0.481 * d, y - 0.041, 0.517],
-        ],
-        [0.002, 0.004, 0.003, 0.0008],
-        tone(wig, 0.83 + i * 0.099),
-        12,
-        4
+        path,
+        j ? [0.0007, 0.004, 0.004, 0.002, 0.0003] : [0.003, 0.014, 0.016, 0.012, 0.005, 0.0005],
+        tone(wig, j ? 0.71 + 0.103 * j : 0.63),
+        24,
+        7
       )
     }
     for (let j = 0; j < 8; j++)

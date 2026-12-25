@@ -85,3 +85,38 @@ export function join(g, [cx, cy, cz], [w, h, d], gain = 0.86) {
     n.setXYZ(i, v.x, v.y, v.z)
   }
 }
+
+// Project small details onto a finished mesh in bind space. Restrict the
+// candidates to a narrow band and keep the frontmost barycentric hit.
+export function surfaceSampler(g, low, high, axis = 2) {
+  const x = axis === 0 ? 2 : 0
+  const p = g.attributes.position.array,
+    indices = g.index.array
+  const triangles = []
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = 3 * indices[i],
+      b = 3 * indices[i + 1],
+      c = 3 * indices[i + 2]
+    if (Math.max(p[a + 1], p[b + 1], p[c + 1]) < low || Math.min(p[a + 1], p[b + 1], p[c + 1]) > high)
+      continue
+    const s = p[b + x] - p[a + x],
+      t = p[c + x] - p[a + x],
+      u = p[b + 1] - p[a + 1],
+      v = p[c + 1] - p[a + 1]
+    const det = s * v - t * u
+    if (Math.abs(det) > 1e-10) triangles.push({ a, b, c, s, t, u, v, det })
+  }
+  return (px, y, fallback) => {
+    let best = -Infinity
+    for (const { a, b, c, s, t, u, v, det } of triangles) {
+      const dx = px - p[a + x],
+        dy = y - p[a + 1]
+      const l = (v * dx - t * dy) / det
+      if (l < 0 || l > 1) continue
+      const k = (s * dy - u * dx) / det
+      if (k < 0 || l + k > 1) continue
+      best = Math.max(best, (1 - l - k) * p[a + axis] + l * p[b + axis] + k * p[c + axis])
+    }
+    return best === -Infinity ? fallback : best
+  }
+}

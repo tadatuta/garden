@@ -32,6 +32,8 @@ export function shore(w) {
     1 / (width + width / n),
     1 / (height + height / m)
   )
+  const wakes = wakeTexture(w)
+  w.uniforms.wakes.value = wakes
   const pixels = new Uint8Array(256 * 128)
   const shade = new T.DataTexture(pixels, 256, 128, T.RedFormat)
   shade.minFilter = shade.magFilter = T.LinearFilter
@@ -81,8 +83,51 @@ export function shore(w) {
   const dispose = w.dispose
   w.dispose = () => {
     ground.dispose()
+    wakes.dispose()
     walkers.dispose()
     shade.dispose()
     dispose()
   }
+}
+
+// The bathers rise at different phases. Two quadrature components let
+// overlapping wave trains propagate without a loop over all bodies per pixel.
+function wakeTexture(w) {
+  const width = 2048,
+    height = 864,
+    res = width / 80
+  const data = new Uint8Array(width * height * 4)
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i + 1] = 128
+    data[i + 3] = 255
+  }
+  const center = new T.Vector3()
+  for (const actor of w.cast ?? []) {
+    if (!actor.body) continue
+    center.setFromMatrixPosition(actor.o.matrixWorld)
+    if (center.y >= -0.12) continue
+    const a = (center.x + 40) * res - 0.5,
+      b = (center.z + 43) * res - 0.5
+    const extent = Math.ceil(res * 1.29)
+    for (let y = Math.floor(b) - extent; y <= b + extent; y++) {
+      if (y < 0 || y >= height) continue
+      for (let x = Math.floor(a) - extent; x <= a + extent; x++) {
+        if (x < 0 || x >= width) continue
+        const distance = Math.hypot(x - a, y - b) / res
+        if (distance > 1.29) continue
+        const k = (y * width + x) * 4
+        const amplitude = 109 * Math.exp(-distance * 1.63)
+        const phase = distance * 19.33 - actor.id * 1.4
+        data[k] = T.MathUtils.clamp(data[k] + amplitude * Math.sin(phase), 0, 255)
+        data[k + 1] = T.MathUtils.clamp(data[k + 1] + amplitude * Math.cos(phase), 0, 255)
+        data[k + 2] = Math.max(data[k + 2], 255 * Math.exp(-distance * distance * 8))
+      }
+    }
+  }
+  const tex = new T.DataTexture(data, width, height)
+  tex.magFilter = T.LinearFilter
+  tex.minFilter = T.LinearMipmapLinearFilter
+  tex.generateMipmaps = true
+  tex.needsUpdate = true
+  return tex
 }

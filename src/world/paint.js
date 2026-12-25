@@ -1,3 +1,4 @@
+import { localSun } from './contact.js'
 import { skin, vertexRig } from './rig.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -25,13 +26,13 @@ const atmosphere = `
  vec3 horizon(float x){
    return mix(mix(vec3(.94,.854,.64),vec3(.81,.913,.81),day(x)),vec3(.28,.153,.113),hell(x));
  }
- vec3 grainy(vec3 c){return c+.043*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);}
+ vec3 grainy(vec3 c){return c+.017*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);}
 `
 export function light(w, panels) {
   const { scene, cpu } = w
   const size = cpu ? 1536 : 3072
   const map = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
-  const sun = new T.Vector3(-0.61, 0.49, -0.87).normalize()
+  const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
     grain: { value: paper() },
@@ -39,6 +40,7 @@ export function light(w, panels) {
     shadowMapTex: { value: map.depthTexture },
     sm: { value: new T.Matrix4() },
     strokes: { value: panels?.[3] },
+    wakes: { value: null },
     bankTexture: { value: null },
     bankCoord: { value: new T.Vector4() },
     riderShadow: { value: null },
@@ -47,6 +49,7 @@ export function light(w, panels) {
     plumage: { value: null },
   })
   u.t = u.time
+  const disposeSun = localSun(w)
   const sky = new T.Mesh(
     new T.SphereGeometry(285, 48, 32),
     new T.ShaderMaterial({
@@ -59,14 +62,25 @@ export function light(w, panels) {
         `
    uniform vec3 sun; varying vec3 dir;void main(){
     vec3 d=normalize(dir);float x=cameraPosition.x+44.*d.x;
-    float night=mix(smoothstep(15.,54.,x),hell(cameraPosition.x),.69+.23*hell(cameraPosition.x));
+    float night=mix(smoothstep(24.,56.,x),hell(cameraPosition.x),.60+.38*hell(cameraPosition.x));
+    // Above the burning town smoke spreads into the shared sky. Its
+    // direction stays tied to the east bank as the observer descends.
+    vec3 city=vec3(52.,4.,-42.)-cameraPosition;
+    float plume=smoothstep(.926,.989,dot(normalize(city.xz),normalize(d.xz+vec2(.0001))));
+    float lift=smoothstep(5.,36.,cameraPosition.y);
+    night=max(night,plume*lift*.79*(1.-smoothstep(.03,.501,d.y)));
     vec2 q=d.xz/(.29+max(0.,d.y))*vec2(.155,.27)+time*.00084;
-    float h=smoothstep(-.06,.62,d.y), c=cloud(q);
-    vec3 base=mix(vec3(.977,.87,.625),vec3(.092,.305,.51),pow(h,.49));
-    base+=vec3(.16,.13,.14)*day(x);
-    base=mix(base,vec3(1.,.894,.699),smoothstep(.463,.66,c)*.66);
+    float h=smoothstep(-.117,.635,d.y), c=cloud(q);
+    // Thin green-blue washes of the sky, with an unpainted, light ground
+    // showing through near the horizon. No hard solar disc.
+    float haze=cloud(vec2(d.x+d.z*.35,d.y*2.)*.064+vec2(.1,c*.035));
+    float clouds=smoothstep(.37,.663,c+.13*(haze-.5));
+    float fibre=texture2D(grain,vec2(d.y*1.27,d.x*.97+d.z*.43)).g-.5;
+    vec3 base=mix(vec3(.928,.909,.776),vec3(.201,.467,.579),pow(h,.514));
+    base+=vec3(.049,.047,.028)*day(x)+.075*(haze-.5)+.026*fibre;
+    base=mix(base,vec3(.97,.955,.852),clouds*(.25+.285*h));
     float a=max(0.,dot(d,sun));
-    base+=vec3(.99,.67,.31)*(.369*pow(a,11.)+.589*pow(a,116.)+smoothstep(.99915,.99935,a));
+    base+=vec3(.98,.937,.854)*(.155*pow(a,6.)+.125*pow(a,32.));
     vec3 smoke=mix(vec3(.61,.202,.081),vec3(.033,.046,.065),pow(h,.33))+(.5-c)*vec3(.39,.358,.287);
     float ash=cloud(q*2.23-time*.004+vec2(c*.27,0.));
     smoke+=smoothstep(.434,.652,ash)*vec3(.155,.154,.11)*(.52+h);
@@ -111,6 +125,23 @@ export function light(w, panels) {
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;uniform vec3 sun;
     uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     uniform vec4 bankCoord;
+    uniform sampler2D nearShadow;
+    uniform mat4 localMatrix;
+    // Filtered depth comparison. The blocker distance broadens the penumbra
+    // with separation, retaining contact at a foot or the edge of a lip.
+    float penumbra(sampler2D field,vec3 uv,float bias,float width,float range){
+      vec2 cell=1./vec2(textureSize(field,0));
+      float gap=max(0.,uv.z-texture2D(field,uv.xy).r-bias);
+      float scale=width*(.81+1.94*smoothstep(.0,.79,gap*range));
+      float shade=0.;
+      vec2 offset=vec2(.36,-.17);
+      for(int i=0;i<12;i++){
+        float z=texture2D(field,uv.xy+offset*cell*scale).x;
+        shade+=smoothstep(bias,bias*1.56+.024/range,uv.z-z);
+        offset=mat2(-.73737,.67549,-.67549,-.73737)*offset*1.142;
+      }
+      return shade/12.;
+    }
     void main(){
      float night=hell(wp.x),morning=day(wp.x);
      vec3 view=cameraPosition-wp;
@@ -130,28 +161,28 @@ export function light(w, panels) {
      if(uvInk.z>0.)tint0=mix(tint,texture2D(panel,uvInk.xy).rgb,uvInk.z);
      float streak=texture2D(grain,coord*vec2(.28,.58)).g-.5;
      float facing=max(0.,dot(n,sun));
-     float bias=.00013+.00031*(1.-facing);
-     vec2 cell=1./vec2(textureSize(shadowMapTex,0));
-     float shade=0.;
-     // Nine depth tests in a rotated disk. Slope offset is expressed
-     // in the light's depth units so toes and roots retain their shadow.
-     vec2 offset=vec2(.34,-.17);
-     for(int i=0;i<9;i++){
-       float z=texture2D(shadowMapTex,lightCoord.xy+offset*cell).x;
-       shade+=smoothstep(bias,bias+.00053,lightCoord.z-z)/9.;
-       offset=mat2(-.73737,.67549,-.67549,-.73737)*offset*1.196;
-     }
+     vec3 local=(localMatrix*vec4(wp,1.)).xyz*.5+.5;
+     vec3 diff=abs(local-.5);
+     float blend=1.-smoothstep(.356,.482,max(max(diff.x,diff.y),diff.z));
+     float grazing=1.-facing;
+     float globalShade=0.,nearShade=0.;
+     if(blend<1.)globalShade=penumbra(shadowMapTex,lightCoord,.00016+.00039*grazing,.79,354.);
+     if(blend>0.)nearShade=penumbra(nearShadow,local,.00012+.00029*grazing,1.52,72.);
+     float shade=mix(globalShade,nearShade,blend);
      float edge=1.-abs(dot(n,view));
      float skyLight=.5+.5*n.y;
      float goldLight=max(0.,dot(-view,sun));
      float foliage=smoothstep(.07,.27,tint0.g-tint0.b)*smoothstep(-.035,.08,tint0.g-tint0.r);
-     float lit=pow(facing,.713)*(1.-shade*.955);
-     float shadowCloud=smoothstep(.28,.67,cloud((wp.xz+vec2(1.1,.44)*wp.y)*.012+time*.0017));
-     lit*=.75+.42*shadowCloud;
-     vec3 ambient=mix(vec3(.436,.313,.259),vec3(.568,.706,.844),skyLight);
-     ambient+=vec3(.102,.052,.014)*(1.-facing);
-     vec3 light=ambient+vec3(.863,.648,.35)*lit;
-     light+=morning*vec3(.041,.069,.092);
+     // Overcast skylight above and a weaker, warm reflection from the
+     // meadow below. Diffuse wrap gives the shared day palette a soft edge.
+     float direct=clamp((dot(n,sun)+.278)/1.278,0.,1.);
+     float shadowCloud=smoothstep(.28,.73,cloud((wp.xz+vec2(1.1,.44)*wp.y)*.013+time*.0017));
+     float lit=pow(direct,.85)*(1.-shade*.81)*(.78+.265*shadowCloud);
+     vec3 ambient=mix(vec3(.548,.449,.359),vec3(.781,.862,.925),skyLight);
+     ambient+=vec3(.04,.031,.019)*(1.-facing);
+     vec3 light=ambient+vec3(.471,.411,.326)*lit;
+     light+=morning*vec3(.027,.036,.029);
+     light-=vec3(.096,.079,.057)*shade;
      vec3 heatRay=normalize(vec3(.14,.14,-1.));
      float heat=pow(max(0.,dot(n,heatRay)),1.46);
      float flames=.89+.092*sin(wp.x+time*2.6)+.061*sin(time*5.38+wp.z*3.);
@@ -167,7 +198,7 @@ export function light(w, panels) {
        vec2 fibre=texture2D(grain,fur*vec2(.189,1.67)).rg-.5;
        tooth=.086*mark.b+.062*mark.g+.036*streak+relief.z*.091+fibre.x*.244+fibre.y*.131;
        light+=vec3(.089,.061,.047)*pow(edge,2.)*(1.-shade);
-       light+=vec3(.115,.081,.046)*(1.-lit)*skyLight;
+       light+=vec3(.047,.039,.025)*(1.-lit)*skyLight;
      #endif
      #ifdef FIGURE
        // A soft warm terminator, with a cooler glaze in the reflected sky.
@@ -175,18 +206,23 @@ export function light(w, panels) {
        float scatter=max(0.,diffuseWrap-facing)*(1.-shade*.52);
        light+=vec3(.36,.177,.106)*scatter;
        light+=vec3(.049,.061,.073)*max(0.,dot(n,normalize(vec3(.6,.51,.7))))*(1.-lit);
-       tooth=mark.b*.107+streak*.044+relief.z*.117;
-       light+=vec3(.132,.089,.044)*(1.-lit)*(.71+.29*skyLight);
+       tooth=mark.b*.066+streak*.042+relief.z*.09;
+       light+=vec3(.027,.018,.015)*pow(max(0.,dot(n,view)),2.);
+       light-=vec3(.012,.016,.02)*grazing;
+       light+=vec3(.085,.061,.044)*(1.-lit)*(.71+.29*skyLight);
+       // Roll off highlights on the lime-white ground before display clipping.
+       light-=max(vec3(0.),light-vec3(.951,.929,.943))*vec3(.52,.368,.229)*(1.-night);
+       light*=mix(vec3(.982,.995,1.007),vec3(1.),night);
      #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
      float wax=pow(max(0.,dot(normalize(view+sun),n)),36.);
-     float glint=(.11+.12*foliage)*wax*(1.-shade);
+     float glint=(.072+.104*foliage)*wax*(1.-shade);
      #ifdef FIGURE
        glint=mix(glint*.396,glint*.76,smoothstep(.4,.86,tint0.g));
      #endif
      c+=vec3(1.,.863,.641)*glint;
-     c*=1.-.25*smoothstep(.74,1.,edge);
-     c+=vec3(1.,.669,.247)*pow(edge,3.)*(.11+.19*night)*(.42+lit+heat+goldLight);
+     c*=1.-.256*smoothstep(.71,1.,edge);
+     c+=mix(vec3(.81,.874,.784),vec3(1.,.61,.24),night)*pow(edge,3.)*(.056+.24*night)*(.42+lit+heat+goldLight);
      c+=foliage*vec3(.22,.174,.027)*(1.-night)*(1.-shade)*pow(goldLight,3.)*(1.-facing);
      if(uvInk.z<-.5){
       if(uvInk.z< -1.5)c=tint0*(1.+.18*sin(time*4.+wp.x)+.091*sin(time*6.4+wp.z));
@@ -198,7 +234,11 @@ export function light(w, panels) {
        c*=1.-.438*max(max(moving,stepShade),bank.g);
        float flecks=texture2D(oil,wp.xz*vec2(.41,.871)+relief.rg*.073).b-.5;
        float field=cloud(wp.xz*vec2(.064,.12));
-       c*=.599+.454*stain+.177*field+.094*mark.r+.26*flecks;
+       c*=.537+.466*stain+.216*field+.084*mark.r+.226*flecks;
+       float moss=smoothstep(.38,.67,field+stain*.19-.096);
+       c=mix(c,c*vec3(.763,.925,.817)+vec3(.022,.019,.004),moss*(1.-night));
+       c*=1.+.124*(cloud(wp.xz*.036+vec2(stain*.051,time*.002))-.52)*(1.-night);
+       c+=vec3(.024,.018,.011)*(1.-night)*smoothstep(.22,.68,wp.y);
        c+=vec3(.031,.027,.002)*smoothstep(.12,.397,streak+flecks);
        c*=.43+.57*smoothstep(-.18,.53,wp.y);
        c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
@@ -207,13 +247,21 @@ export function light(w, panels) {
      float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
      float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
      far+=mist*smoothstep(6.,65.,d)*(1.-far);
-     vec3 haze=mix(vec3(.468,.696,.712),vec3(.977,.858,.656),pow(goldLight,3.4));
+     vec3 haze=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(goldLight,3.4));
      haze=mix(haze,vec3(.411,.232,.178),night);
      far*=mix(.95,.72,night);
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
      float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
      far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74);
-     gl_FragColor=vec4(mix(c,haze,far*.714),1.);
+     float hills=smoothstep(69.,94.,max(abs(wp.x),-wp.z));
+     float recede=smoothstep(69.,174.,max(abs(wp.x),-wp.z));
+     vec3 skyline=mix(vec3(.348,.601,.686),vec3(.825,.877,.797),recede*.98);
+     haze=mix(haze,skyline,hills*(1.-night));
+     float overBank=smoothstep(36.,88.,d)*hell(cameraPosition.x)*(1.-night);
+     haze=mix(haze,vec3(.259,.194,.168),overBank);
+     c=mix(c,vec3(.178,.153,.148),overBank*.62);
+     far=mix(far*.56,max(far*.62,.16+recede*.72),hills*(1.-night));
+     gl_FragColor=vec4(mix(c,haze,far),1.);
     }`,
     })
     mat.defaultAttributeValues.art = [0, 0, 0]
@@ -240,7 +288,7 @@ export function light(w, panels) {
  void main(){tex=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
       fragmentShader:
         atmosphere +
-        `uniform sampler2D tDiffuse,bankTexture,oil;
+        `uniform sampler2D tDiffuse,bankTexture,oil,wakes;
  uniform vec4 bankCoord;
  uniform vec3 sun;
  varying vec4 tex;varying vec3 wp;
@@ -252,14 +300,25 @@ export function light(w, panels) {
  vec3 pigment=texture2D(oil,wp.xz*vec2(.127,.382)+time*vec2(.008,-.013)).rgb-.5;
  vec2 undulation=texture2D(grain,q+time*vec2(.004,.016)).gb-.5;
  vec2 riffle=texture2D(grain,q*vec2(.57,3.9)+time*vec2(.005,-.027)).gb-.5;
- vec2 wave=undulation+riffle*.59+pigment.xy*.27;
+ vec2 uvWake=(wp.xz+vec2(40.,43.))/vec2(80.,33.75);
+ uvWake+=(.108*undulation+.071*riffle)/vec2(80.,33.75);
+ vec3 wake=texture2D(wakes,uvWake).rgb;
+ vec2 phase=vec2(cos(3.15*time),-sin(3.15*time));
+ vec2 height=wake.xy-vec2(128./255.);
+ float ring=dot(phase,height);
+ vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48;
  float floorY=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).r;
  float shallows=smoothstep(.108,.535,floorY);
  vec2 uv=tex.xy/tex.w+vec2(.008,.046)*wave;
  vec3 ref=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;
- vec3 pond=mix(mix(vec3(.076,.317,.381),vec3(.31,.532,.424),shallows),vec3(.059,.081,.102),night);
+ vec3 pond=mix(mix(vec3(.171,.4,.483),vec3(.415,.592,.491),shallows),vec3(.059,.081,.102),night);
  float facing=clamp(view.y,0.,1.);
- vec3 c=mix(pond,ref,.225+.59*pow(1.-facing,2.41));
+ vec3 c=mix(pond,ref,.257+.529*pow(1.-facing,2.41));
+ c+=mix(vec3(.057,.084,.094),vec3(.055,.009,.005),night);
+ c*=1.-wake.z*.376;
+ float foam=smoothstep(.031,.189,ring+.041*wave.y)*(.28+.67*smoothstep(-.23,.21,wave.y));
+ c+=vec3(.197,.213,.181)*foam;
+ c+=vec3(.062,.071,.082)*min(0.,ring*3.76);
  c+=wave.y*.083+pigment.z*.082;
  vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
  float flash=max(0.,dot(reflect(-view,ripple),sun));
@@ -267,7 +326,8 @@ export function light(w, panels) {
  float film=(.46+.04*wave.y-floorY);
  float line=exp(-abs(film)*135.)+.42*exp(-abs(film-.068)*137.);
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
- c+=vec3(.982,.871,.63)*smoothstep(.35,.551,wave.y+.31*pigment.x)*.63;
+ float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
+ c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
  gl_FragColor=vec4(c,1.);
  }`,
     },
@@ -275,7 +335,8 @@ export function light(w, panels) {
   water.rotation.x = -Math.PI / 2
   water.material.uniforms.time = u.time
   water.material.uniforms.grain = u.grain
-  for (const key of ['oil', 'sun', 'bankTexture', 'bankCoord']) water.material.uniforms[key] = u[key]
+  for (const key of ['oil', 'sun', 'bankTexture', 'bankCoord', 'wakes'])
+    water.material.uniforms[key] = u[key]
   w.bake = (renderer) => {
     const camera = new T.OrthographicCamera(-111, 111, 111, -111, 0.1, 354)
     camera.position.copy(sun).multiplyScalar(175)
@@ -292,6 +353,7 @@ export function light(w, panels) {
   }
   w.water = water
   w.dispose = () => {
+    disposeSun()
     map.dispose()
     water.dispose()
     u.grain.value.dispose()

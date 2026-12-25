@@ -46,7 +46,7 @@ const air =
     lightPos+=stepLight;point+=delta;
   }
   float alignment=max(0.,dot(sun,normalize(v)));
-  float shafts=airLight*dl*(.003+.017*pow(alignment,5.));
+  float shafts=airLight*dl*mix(.00074+.0032*pow(alignment,5.),.0027+.016*pow(alignment,5.),night);
   vec3 bloom=vec3(0.);
   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
     vec3 c=texture2D(colours,q+(vec2(x,y)-.5)*pixel*2.).rgb;
@@ -68,7 +68,7 @@ const diffuse = `
  }`
 // Occlusion from two rings of neighbours around the view-space tangent.
 // A shorter derivative on either side avoids normals across silhouettes.
-const final =
+const ambient =
   depth +
   `
  uniform sampler2D soft,grain;
@@ -80,8 +80,8 @@ const final =
    vec3 dx=smallDelta(p,vec2(pixel.x,0.)),dy=smallDelta(p,vec2(0.,pixel.y));
    vec3 n=normalize(cross(dx,dy)+vec3(0.,0.,1e-10));
    float z=-p.z,r=clamp(.24+.022*z,.24,2.5);
-   float w=min(47.,r/(2.*pixel.y*frustum.y*z));
-   float phase=6.283*jitter(floor(gl_FragCoord.xy))*(.20+.80*smoothstep(1.1,5.,z));
+   float w=min(49.,r/(2.*pixel.y*frustum.y*z));
+   float phase=6.283*jitter(floor(gl_FragCoord.xy));
    vec2 dir=vec2(cos(phase),sin(phase));
    float ao=0.;
    for(int i=0;i<SAMPLES;i++){
@@ -93,7 +93,30 @@ const final =
      ao+=horizon*max(0.,1.-d2/(r*r));
      dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
    }
-   return 1.-min(.54,ao*mix(1.81,2.93,smoothstep(1.2,5.,z))/float(SAMPLES));
+   return 1.-min(.49,ao*mix(1.74,2.57,smoothstep(1.2,5.,z))/float(SAMPLES));
+ }
+ void main(){
+   vec3 p=positionAt(q);
+   gl_FragColor=vec4(p.z< -175.?1.:contact(p),0.,0.,1.);
+ }`
+// Average the stochastic samples within each surface only. Never blur
+// a dark foreground silhouette onto the sky or across a nearby face.
+const final =
+  depth +
+  `
+ uniform sampler2D soft,grain,occlusion;
+ float shadowAt(vec3 p){
+    float shade=texture2D(occlusion,q).r*1.63;
+    float total=1.63;
+    float scale=.0016-p.z*pixel.y*3.9;
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+      if(x==0&&y==0) continue;
+      vec2 point=q+pixel*vec2(x,y)*1.195;
+      float weight=1.-smoothstep(scale*.23,scale*1.58,abs(zAt(point)+p.z));
+      shade+=weight*texture2D(occlusion,point).r;
+      total+=weight;
+    }
+    return shade/total;
  }
  // Smooth diagonal steps while leaving the painted craquelure intact.
  vec3 antialias(vec3 a){
@@ -114,30 +137,35 @@ const final =
    vec3 p=positionAt(q);
    vec3 base=texture2D(colours,q).rgb;
    vec3 c=antialias(base);
-   float shade=p.z< -225.?1.:contact(p);
+   float shade=p.z< -175.?1.:shadowAt(p);
    c*=mix(vec3(.97,.972,1.),vec3(1.),shade)*shade;
    vec4 glow=texture2D(soft,q);
-   vec3 veil=mix(vec3(1.,.815,.493),vec3(.47,.20,.102),night)*glow.a;
+   vec3 veil=mix(vec3(.887,.919,.856),vec3(.47,.20,.102),night)*glow.a;
    c+=veil*(1.-clamp(c,0.,1.))*.73;
-   c+=glow.rgb*vec3(.24,.21,.16)*(1.-c*.77)*(1.+night);
+   c+=glow.rgb*mix(vec3(.124,.124,.105),vec3(.48,.42,.32),night)*(1.-c*.77);
    float value=luma(c);
-   c=mix(vec3(value),c,1.064);
-   c+=vec3(-.021,.004,.031)*(1.-smoothstep(.11,.53,value));
-   c+=vec3(.027,.007,-.013)*smoothstep(.55,.93,value);
-   c=clamp((c-.40)*1.062+.395,0.,1.);
-   c=mix(c,c*c*(3.-2.*c),.126);
-   c+=.014*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
+   c=mix(vec3(value),c,1.039);
+   c+=vec3(-.011,.004,.022)*(1.-smoothstep(.08,.47,value));
+   c+=vec3(.019,.009,-.006)*smoothstep(.48,.89,value);
+   c=clamp((c-.40)*1.038+.40,0.,1.);
+   c=mix(c,c*c*(3.-2.*c),.095);
+   // Ivory highlights and a slightly raised ink floor in daylight.
+   c=mix(vec3(.023,.027,.019)+vec3(.959,.957,.924)*c,c,night);
+   c+=.009*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);
    gl_FragColor=vec4(c,1.);
  }`
 export function optics(w) {
   const { cpu, uniforms } = w
   const screen = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
+  screen.samples = cpu ? 0 : 2
+  const ao = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, format: T.RedFormat })
   const a = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   const b = a.clone()
   const size = new T.Vector2()
   const u = {
     colours: { value: screen.texture },
     depthField: { value: screen.depthTexture },
+    occlusion: { value: ao.texture },
     soft: { value: a.texture },
     source: { value: null },
     spread: { value: new T.Vector2() },
@@ -164,6 +192,7 @@ export function optics(w) {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), pass(air))
   const gather = quad.material,
     blur = pass(diffuse),
+    gatherAO = pass(ambient),
     compose = pass(final)
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   quad.frustumCulled = false
@@ -171,7 +200,9 @@ export function optics(w) {
     const { x, y } = renderer.getDrawingBufferSize(size)
     const width = Math.max(1, Math.ceil(x / 4)),
       height = Math.max(1, Math.ceil(y / 4))
+    w.updateSun(renderer, camera.position)
     screen.setSize(x, y)
+    ao.setSize(x, y)
     a.setSize(width, height)
     b.setSize(width, height)
     renderer.setRenderTarget(screen)
@@ -195,13 +226,16 @@ export function optics(w) {
     u.spread.value.set(0, 1.5 / height)
     renderer.setRenderTarget(a)
     renderer.render(quad, ortho)
+    quad.material = gatherAO
+    renderer.setRenderTarget(ao)
+    renderer.render(quad, ortho)
     quad.material = compose
     renderer.setRenderTarget(null)
     renderer.render(quad, ortho)
   }
   const dispose = w.dispose
   w.dispose = () => {
-    for (const item of [screen, a, b, quad.geometry, gather, blur, compose]) item.dispose()
+    for (const item of [screen, ao, a, b, quad.geometry, gather, blur, gatherAO, compose]) item.dispose()
     dispose()
   }
   w.draw = draw

@@ -2,7 +2,7 @@ import { animateModel, animalMotion } from './wildlife.js'
 import { assign, bind, chain } from './rig.js'
 import { brown, ink, ivory, cream, gold } from './art.js'
 import { skinCage } from './anatomy.js'
-import { sweep, tone, rings, placeParts } from './sculpt.js'
+import { sweep, tone, rings, placeParts, surfaceSampler } from './sculpt.js'
 import { clamp, color, TAU } from '../paint.js'
 
 // Profiles run from the rump to the withers. Keep a different ribcage,
@@ -117,22 +117,25 @@ export function animal(m, kind, c) {
   // Short strokes below the jaw and the lighter guard hairs of the throat.
   if (stag || goat || kind === 'ass') {
     const bib = m.shapes.length
-    for (let j = 0; j < 23; j++) {
-      const t = j / 22,
-        side = 0.16 * Math.sin(j * 4.13),
-        x = 0.96 + t * 0.157
-      const y = eye - 0.16 - t * 0.489
+    const skin = surfaceSampler(m.shapes[0], eye - 0.82, eye - 0.09, 0)
+    for (let j = 0; j < 96; j++) {
+      const t = (j + 0.5) / 96,
+        side = 0.15 * Math.sin(j * 2.399) * (0.79 + 0.25 * t)
+      const y = eye - 0.168 - t * 0.51
+      const len = 0.102 + 0.049 * Math.sin(j * 3.64)
+      const path = Array.from({ length: 5 }, (_, k) => {
+        const f = k / 4,
+          z = side * (1 + 0.151 * f),
+          h = y - len * f
+        const x = skin(z, h, reach - 0.174)
+        return [x - 0.007 + 0.028 * f + 0.012 * Math.sin(Math.PI * f), h, z]
+      })
       m.curl(
-        [
-          [x - 0.096, y, side],
-          [x + 0.039, y - 0.08, side * 1.08],
-          [x + 0.079, y - 0.156, side * 1.13],
-          [x + 0.036 + 0.032 * Math.sin(14 * j), y - 0.235, side * 1.19],
-        ],
-        [0.018, 0.026, 0.019, 0.001],
-        tone(j % 4 === 0 ? c : cream, 0.84 + 0.14 * Math.sin(3 * j)),
-        15,
-        6
+        path,
+        [0.003, 0.012, 0.009, 0.005, 0.0004],
+        color(c).lerp(color(cream), 0.56 + 0.19 * Math.sin(j * 38.1)),
+        10,
+        5
       )
     }
     for (const g of m.shapes.slice(bib)) bind(g, 2, 3, (_, y) => clamp((y - h - 0.151) * 1.52))

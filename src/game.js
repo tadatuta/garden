@@ -98,7 +98,7 @@ export async function game(canvas, zone, input, study = false) {
     fullScale = Math.min(
       devicePixelRatio,
       1.5,
-      Math.sqrt((cpu ? (study ? 1440000 : 544000) : 2600000) / pixels)
+      Math.sqrt((cpu ? (study ? 1440000 : panoramic ? 814000 : 544000) : 2600000) / pixels)
     )
     fastScale = cpu ? Math.min(fullScale, Math.sqrt(133000 / pixels)) : fullScale
     renderer.setPixelRatio(fullScale)

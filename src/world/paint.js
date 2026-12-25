@@ -9,14 +9,20 @@ let textures
 export function loadPanels() {
   const loader = new T.TextureLoader()
   return (textures ??= Promise.all(
-    ['world/panel0', 'world/panel1', 'world/panel2', 'brushwork', 'world/pigment', 'plumage'].map(
-      async (file, i) => {
-        const a = await loader.loadAsync('./' + file + '.webp')
-        if (i === 3 || i === 4) a.wrapS = a.wrapT = T.RepeatWrapping
-        a.anisotropy = 2
-        return a
-      }
-    )
+    [
+      'world/panel0',
+      'world/panel1',
+      'world/panel2',
+      'brushwork',
+      'world/pigment',
+      'plumage',
+      'world/varnish',
+    ].map(async (file, i) => {
+      const a = await loader.loadAsync('./' + file + '.webp')
+      if (i === 3 || i === 4 || i === 6) a.wrapS = a.wrapT = T.RepeatWrapping
+      a.anisotropy = i < 3 ? 4 : 2
+      return a
+    })
   ))
 }
 const atmosphere = `
@@ -50,6 +56,7 @@ export function light(w, panels) {
     footShadow: { value: null },
     oil: { value: panels?.[4] },
     plumage: { value: panels?.[5] },
+    varnish: { value: panels?.[6] },
   })
   u.t = u.time
   const disposeSun = localSun(w)
@@ -120,7 +127,7 @@ export function light(w, panels) {
         individualVertex +
         coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
-      varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;
+      varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #ifdef FLIGHT
         attribute vec2 stroke;
         mat2 bend(float angle){
@@ -164,6 +171,7 @@ export function light(w, panels) {
        #endif
        vec4 p=transform*vec4(form,1.);
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
+       restAxis=normal;
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
        // The coat, torso and architectural volumes use non-uniform
        // scale. Transform normals by the inverse transpose of each axis.
@@ -175,8 +183,8 @@ export function light(w, panels) {
       fragmentShader:
         atmosphere +
         `
-    varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint;uniform vec3 sun;
-    uniform sampler2D panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
+    varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;uniform vec3 sun;
+    uniform sampler2D varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
     uniform vec3 sink;
@@ -217,6 +225,42 @@ export function light(w, panels) {
      vec3 slope=tangent*relief.x+cross(n,tangent)*relief.y;
      n=normalize(n+slope*(uvInk.z<-.5?.25:.156));
 
+     // Three independent paint samples. Blend in the rest pose so a
+     // turning head never slides under the grain. Mip filtering removes
+     // the relief before a ridge falls below the size of a pixel.
+     vec3 tile=objectPoint*.66;
+     #ifdef FIGURE
+       tile*=2.31;
+     #elif defined(COAT)
+       tile*=vec3(.83,2.1,1.43);
+     #elif defined(COVE)
+       tile*=1.56;
+     #endif
+     if(uvInk.z<-.5)tile*=.42;
+     vec3 weights=restAxis*restAxis;
+     weights*=weights;
+     weights/=max(.00001,weights.x+weights.y+weights.z);
+     vec3 fine=texture2D(varnish,tile.yz+.37).rgb*weights.x
+              +texture2D(varnish,tile.xz+.16).rgb*weights.y
+              +texture2D(varnish,tile.xy).rgb*weights.z;
+     fine-=vec3(.532,.467,.5);
+     float imprint=mix(fine.r,fine.b,uvInk.z<-.5?.91:.24);
+     float raised=.0013;
+     #ifdef FIGURE
+       imprint=.65*fine.g+.35*fine.r;
+       raised=.00028;
+     #elif defined(COVE) || defined(COAT)
+       imprint=fine.g*.68+fine.b*.32;
+       raised=.00069;
+     #endif
+     // Recover the slope in world units from screen derivatives. No
+     // precomputed tangents or discontinuity at a projection seam.
+     vec3 dx=dFdx(wp),dy=dFdy(wp);
+     vec3 r1=cross(dy,n),r2=cross(n,dx);
+     float det=dot(dx,r1);
+     vec3 grad=(r1*dFdx(imprint)+r2*dFdy(imprint))*sign(det)*raised;
+     float detail=1.-smoothstep(3.,17.,d);
+     n=normalize(n-grad*detail/max(max(abs(det),.000000001),length(grad)*5.));
      vec3 mark=texture2D(strokes,coord*vec2(.39,.31)).rgb-.5;
      #ifdef COVE
      vec3 tint0=coveColor(n,coord);
@@ -308,6 +352,11 @@ export function light(w, panels) {
        // Roll off highlights on the lime-white ground before display clipping.
        light-=max(vec3(0.),light-vec3(.951,.929,.943))*vec3(.52,.368,.229)*(1.-night);
        light*=mix(vec3(.982,.995,1.007),vec3(1.),night);
+     #endif
+     #ifdef FIGURE
+       tooth+=imprint*.052*detail;
+     #else
+       tooth+=imprint*.123*detail;
      #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
      // Broad cool reflection of the vault, interrupted by the warm

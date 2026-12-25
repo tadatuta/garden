@@ -3,6 +3,7 @@ import {paints,randomSeed} from './paint.js'
 import {landscape} from './land.js'
 import {berry,fountain,roseHouse} from './towers.js'
 import {detail} from './forms.js'
+import {airFish,flock,finch,lilies,pollen} from './life.js'
 import {walker,ready} from './walker.js'
 
 function createScene(renderer,zone,cpu){
@@ -17,9 +18,13 @@ function createScene(renderer,zone,cpu){
   roseHouse(world,-12,-30,1.52,true)
   roseHouse(world,19,27,1.2,true)
   berry(world,-4.4,14.6,1.55)
-  berry(world,8.8,10,.89)
+  finch(world,5.48,11.95,.97)
+  lilies(world)
+  airFish(world,-.865,.87)
+  flock(world)
   berry(world,-10,-26,1.65)
   paint.bake(scene,renderer)
+  pollen(world)
   return world
 }
 export async function game(canvas,zone,input){

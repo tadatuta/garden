@@ -13,6 +13,7 @@ const data = await sharp('research/bosch.jpg', { limitInputPixels: 880000000 })
 const src = () => sharp(data, { raw: { width, height, channels: 3 } })
 await mkdir('research/motifs', { recursive: true })
 await mkdir('public/world', { recursive: true })
+await src().resize(2160).webp({ quality: 90 }).toFile('public/world/chart.webp')
 for (const [name, u, v, w, h] of [
   ['creation', 10, 515, 412, 492],
   ['spring', 10, 186, 412, 390],

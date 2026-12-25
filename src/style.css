@@ -131,3 +131,14 @@ h2 {
     display: none;
   }
 }
+#atlas header a + a {
+  margin-left: 6px;
+}
+@media (max-width: 540px) {
+  #atlas header a + a {
+    display: none;
+  }
+  #atlas header a {
+    max-width: 82px;
+  }
+}

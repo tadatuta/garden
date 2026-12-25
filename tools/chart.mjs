@@ -1,0 +1,50 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { views } from '../src/world/map.js'
+await mkdir('research', { recursive: true })
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/chromium' })
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e))
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 840 })
+    await page.goto(new URL('world.html', process.argv[2] || 'http://localhost:3000/').href)
+    await page.locator('#painting a').first().waitFor()
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].map((i) => i.decode()))
+    })
+    const { size, targets, hidden } = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('#painting a')]
+      return {
+        size: document.body.scrollWidth,
+        targets: [...document.querySelectorAll('main a[href*="?start="]')].map((a) =>
+          new URL(a.href).searchParams.get('start')
+        ),
+        hidden: links
+          .filter((a) => {
+            const r = a.getBoundingClientRect()
+            return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== a
+          })
+          .map((a) => a.href),
+      }
+    })
+    assert.deepEqual(hidden, [])
+    assert.ok(size <= width)
+    for (const key of Object.keys(views))
+      assert.equal(targets.filter((t) => t === key).length, key === 'world' ? 1 : 2, key)
+    if (width === 1280) await page.locator('#painting a[href*="circle"]').hover()
+    await page.screenshot({
+      path: 'research/chart-' + width + '.jpg',
+      quality: 91,
+      type: 'jpeg',
+      fullPage: true,
+    })
+    console.log(width, 'ok', targets.length)
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

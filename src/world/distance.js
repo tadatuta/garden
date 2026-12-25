@@ -1,3 +1,4 @@
+import { keyFor } from './reductions.js'
 import * as T from 'three'
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js'
 
@@ -5,7 +6,7 @@ await MeshoptSimplifier.ready
 
 // Reuse vertex data and its pigment coordinates across all levels.
 // Distances below are measured to the nearest surface, in metres.
-export function distanceDetail(w) {
+export function distanceDetail(w, cache) {
   if (!MeshoptSimplifier.supported) return
   const entries = [],
     sources = new Map(),
@@ -30,14 +31,19 @@ export function distanceDetail(w) {
     if (!levels) {
       const { array: indices } = g.index
       const reduce = (ratio, error) => {
-        const [result] = MeshoptSimplifier.simplify(
-          indices,
-          g.attributes.position.array,
-          3,
-          3 * Math.floor((indices.length * ratio) / 3),
-          error / s,
-          ['ErrorAbsolute', 'Prune', 'Permissive']
-        )
+        const key = cache && keyFor(g, s, ratio, error)
+        let result = cache?.get(key)
+        if (!result) {
+          result = MeshoptSimplifier.simplify(
+            indices,
+            g.attributes.position.array,
+            3,
+            3 * Math.floor((indices.length * ratio) / 3),
+            error / s,
+            ['ErrorAbsolute', 'Prune', 'Permissive']
+          )[0]
+          if (cache) cache.set(key, result)
+        }
         if (!result.length || result.length > indices.length * 0.89) return g
         const small = new T.BufferGeometry()
         for (const [key, value] of Object.entries(g.attributes)) small.setAttribute(key, value)

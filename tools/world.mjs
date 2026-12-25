@@ -1,10 +1,21 @@
+import { gunzipSync } from 'node:zlib'
+import { readFile } from 'node:fs/promises'
+import { readLevels } from '../src/world/reductions.js'
 import { triptych } from '../src/world/index.js'
 import { views, closeUps, entrance } from '../src/world/map.js'
 import { ready, walker } from '../src/walker.js'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 await ready
-const w = triptych({ render() {}, setRenderTarget() {} }, process.argv[2] !== '--full')
+const cpu = !process.argv.includes('--full')
+const cache = process.argv.includes('--fresh')
+  ? undefined
+  : readLevels(gunzipSync(await readFile('public/world/' + (cpu ? 'lite' : 'full') + '.idx')))
+const size = cache?.size
+console.time('Assemble world')
+const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
+console.timeEnd('Assemble world')
+assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function countTriangles(name) {
   const { x, z } = views[name]
   w.detailAt(new T.Vector3(x, w.height(x, z) + 1.61, z), 0)

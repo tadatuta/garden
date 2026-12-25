@@ -18,7 +18,7 @@ import { light } from './paint.js'
 import { height, bounds, X, Z } from './map.js'
 import { cove } from '../cove/index.js'
 import { transplant } from './art.js'
-export function triptych(renderer, cpu, panels) {
+export function triptych(renderer, cpu, panels, cache) {
   detail(cpu)
   const blocks = [],
     scene = new T.Scene()
@@ -47,7 +47,7 @@ export function triptych(renderer, cpu, panels) {
   garden(w)
   const local = transplant(w, cove, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
-  distanceDetail(w)
+  distanceDetail(w, cache)
   shore(w)
   for (const group of w.mounts) group.visible = false
   w.bake(renderer)

@@ -75,7 +75,8 @@ export async function game(canvas, zone, input, study = false) {
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const cpu = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  const [scan, region] = await Promise.all([painting, full, ready])
+  const reduced = panoramic ? import('./world/reductions.js').then((m) => m.loadLevels(cpu)) : null
+  const [scan, region, indices] = await Promise.all([painting, full, reduced, ready])
   if (cpu) scan.anisotropy = 1
   let fullScale, fastScale
   let framing = framed || start === 'world' ? 1 : 0
@@ -112,7 +113,7 @@ export async function game(canvas, zone, input, study = false) {
     zone = next
     if (!cache.has(zone)) {
       const area = panoramic
-        ? region[0].triptych(renderer, cpu, region[1])
+        ? region[0].triptych(renderer, cpu, region[1], indices)
         : createScene(renderer, zone, cpu)
       area.step = input.sound.step
       cache.set(zone, area)

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "levels": "node tools/levels.mjs lite && node tools/levels.mjs full",
     "build": "vite build --base=./",
     "serve": "node tools/serve.mjs",
     "test": "node tools/routes.mjs",

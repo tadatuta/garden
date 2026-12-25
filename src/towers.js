@@ -1,5 +1,5 @@
 import { globe, crown } from './world/carving.js'
-import * as T from 'three'
+import { cascade } from './world/falls.js'
 import { Forms, radial } from './forms.js'
 import { TAU, color } from './paint.js'
 
@@ -92,13 +92,6 @@ export function fountain(world) {
     f.oval(p(3.93, 6.5), [0.43, 0.43, 0.43], gold)
     f.ring(p(3.93, 6.5), 0.44, 0.036, ebony, [0, 0, 0])
     f.oval(p(4.19, 6.5), [0.29, 0.14, 0.14], slate)
-    f.curl(
-      [p(4.4, 6.5), p(4.83, 6.3), p(5.15, 4.96), p(5.38, 0)],
-      [0.055, 0.065, 0.089, 0.113],
-      0xb9e0e3,
-      25,
-      8
-    )
     f.curl([p(0.06, 5.76, 1), p(1.04, 6.18, 0.81), p(1.76, 7.31, 0.42)], [0.31, 0.19, 0.01], 0xffe7b7)
     f.curl(
       [p(0.51, 10.08), p(1.55, 11.07), p(1.86, 12.68), p(1.37, 13.72)],
@@ -162,20 +155,9 @@ export function fountain(world) {
   mesh.position.z = -9
   scene.add(mesh)
   block(0, -9, 3.71)
-  for (const x of [-5.38, 5.38]) {
-    for (let i = 0; i < 4; i++) {
-      const ripple = new T.Mesh(
-        new T.RingGeometry(0.95, 1, 36),
-        new T.MeshBasicMaterial({ color: 0xfff4d6, transparent: true })
-      )
-      ripple.rotation.x = -Math.PI / 2
-      ripple.position.set(x, 0.013, -9)
-      scene.add(ripple)
-      world.animate.push((t) => {
-        const p = (t * 0.55 + i * 0.25) % 1
-        ripple.scale.setScalar(0.092 + p * 1.58)
-        ripple.material.opacity = 0.6 * (1 - p)
-      })
-    }
-  }
+  cascade(
+    world,
+    -9,
+    [-1, 1].map((d) => [d, 0, 4.42, 5.38, 6.5, 0.093])
+  )
 }

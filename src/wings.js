@@ -1,3 +1,5 @@
+import { cascade } from './world/falls.js'
+import { tawny } from './world/tawny.js'
 import { globe, crown } from './world/carving.js'
 import * as T from 'three'
 import { Forms, radial } from './forms.js'
@@ -11,24 +13,6 @@ const rose = 0xe8817b,
   black = 0x17141a,
   gold = 0xdd9c39
 const zero = [0, 0, 0]
-export function owl(f, x, y, z, s) {
-  const p = (a, b, c) => [x + a * s, y + b * s, z + c * s]
-  const oval = (a, b, c, w, h, d, t, angle = 0) =>
-    f.oval(p(a, b, c), [w * s, h * s, d * s], t, [0, 0, angle])
-  oval(0, 0, 0, 0.59, 0.9, 0.5, 0x927a56)
-  oval(0, -0.01, 0.21, 0.464, 0.7, 0.36, 0xbb9d70)
-  oval(0, 0.68, 0, 0.719, 0.605, 0.57, 0x6e553b)
-  for (const i of [-1, 1]) {
-    oval(0.47 * i, 0.99, 0, 0.143, 0.459, 0.156, 0x604a33, -i * 0.54)
-    oval(0.485 * i, -0.01, 0.065, 0.231, 0.77, 0.384, 0x6c5439, 0.11 * i)
-    oval(0.277 * i, 0.71, 0.463, 0.309, 0.314, 0.14, 0xe0c89a)
-    oval(0.277 * i, 0.71, 0.594, 0.185, 0.187, 0.055, gold)
-    oval(0.277 * i, 0.71, 0.648, 0.128, 0.14, 0.054, black)
-    oval(0.277 * i + 0.039, 0.765, 0.69, 0.043, 0.043, 0.014, ivory)
-    oval(0.245 * i, -0.789, 0.223, 0.166, 0.092, 0.16, gold)
-  }
-  f.rod(p(0, 0.659, 0.58), p(0, 0.29, 0.68), s * 0.116, 0.001, 0xda853a)
-}
 export function spring(world) {
   const { scene, paint, r, block } = world
   const f = new Forms()
@@ -46,7 +30,8 @@ export function spring(world) {
   }
   globe(f, true)
   crown(f, true)
-  owl(f, 0, 3.65, 2.012, 0.64)
+  tawny(world)
+  const spouts = []
   f.lathe(
     zero,
     [
@@ -86,9 +71,13 @@ export function spring(world) {
     f.oval(p(1.45, 15.69), [0.173, 0.22, 0.173], blush)
     f.curl([p(0.28, 16), p(1.073, 17.55), p(1.53, 18.02)], [0.191, 0.131, 0.011], rose)
     f.curl([p(1.82, 5.26), p(3.06, 4.74), p(3.97, 4.96), p(4.31, 5.72)], [0.15, 0.14, 0.084, 0.016], red)
-    if (i % 3 === 1)
-      f.curl([p(3.86, 6.12), p(4.41, 5.78), p(4.83, 4), p(5.29, 0)], [0.128, 0.111, 0.16, 0.25], 0xb8dae1)
+    if (i % 3 === 1) {
+      f.oval(p(4.012, 6.12), [0.171, 0.131, 0.171], gold, [], 14)
+      spouts.push([x, z, 4.073, 5.29, 6.12, 0.112])
+    }
+    if (i === 2 || i === 8) spouts.push([x, z, 2.6, 6.16, 10.12, 0.061])
   })
+  cascade(world, -10, spouts)
   for (const [h, r] of [
     [5.94, 4],
     [6.38, 2.72],

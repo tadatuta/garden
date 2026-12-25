@@ -128,3 +128,15 @@ function select(mode, save) {
 }
 select(movement(), false)
 choices.addEventListener('change', (e) => select(e.target.value, true))
+
+// In-game map. Keep in-page anchors local. A new walk replaces the
+// top-level page so neither a second renderer nor two mixes stay active.
+if (window.self !== window.top) {
+  document.querySelectorAll('a:not([href^="#"])').forEach((link) => (link.target = '_top'))
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Tab' || e.code === 'Escape') {
+      e.preventDefault()
+      window.parent.postMessage('close-chart', location.origin)
+    }
+  })
+}

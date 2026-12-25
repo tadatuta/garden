@@ -18,6 +18,7 @@ export function soundscape() {
   let ctx,
     master,
     noise,
+    paused = false,
     muted = false,
     parity = 1
   const sounds = {}
@@ -170,11 +171,16 @@ export function soundscape() {
     src.start()
   }
   function volume() {
-    if (ctx) master.gain.setTargetAtTime(muted || document.hidden ? 0 : 0.84, ctx.currentTime, 0.1)
+    if (ctx)
+      master.gain.setTargetAtTime(paused || muted || document.hidden ? 0 : 0.84, ctx.currentTime, 0.1)
   }
   document.addEventListener('visibilitychange', volume)
   return {
     start,
+    pause(value) {
+      paused = value
+      volume()
+    },
     mix,
     ducat,
     step,

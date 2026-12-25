@@ -74,7 +74,7 @@ export async function game(canvas, input, start, angle) {
     canvas.dataset.start = start
   }
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Home' && !e.repeat) {
+    if (e.code === 'Home' && !e.repeat && !input.paused) {
       e.preventDefault()
       reset()
     }
@@ -86,6 +86,10 @@ export async function game(canvas, input, start, angle) {
   let resting = 0
   reset()
   function frame(now) {
+    if (input.paused && elapsed > 0) {
+      last = now
+      return
+    }
     const dt = Math.max(0, Math.min(cpu ? 0.24 : 0.125, last === 0 ? 0.05 : (now - last) / 1000))
     elapsed += dt
     last = now

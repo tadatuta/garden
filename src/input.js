@@ -1,3 +1,4 @@
+import { wayfinding } from './wayfinding.js'
 import { soundscape } from './audio.js'
 export function controls(canvas) {
   const sound = soundscape()
@@ -5,8 +6,10 @@ export function controls(canvas) {
     drag = null,
     pad = null,
     locked = false
+  let hold = 0
+  const guide = wayfinding(canvas, () => player, clear, sound)
   const lock = () => {
-    if (!player || document.pointerLockElement || locked) return
+    if (!player || guide.open || document.pointerLockElement || locked) return
     try {
       canvas.requestPointerLock?.()?.catch(() => {
         locked = true
@@ -16,13 +19,25 @@ export function controls(canvas) {
     }
   }
   function clear() {
+    clearTimeout(hold)
     player?.clear()
     drag = pad = null
   }
   window.addEventListener('blur', clear)
   window.addEventListener('keydown', (e) => {
-    if (e.repeat) return
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.code === 'Tab') {
+      e.preventDefault()
+      if (!e.repeat) guide.open ? guide.close() : guide.show(true)
+      return
+    }
+    if (guide.open || e.repeat) return
     sound.start()
+    if (e.code === 'KeyG') player?.toggleFlight()
+    if (e.code === 'Space') {
+      e.preventDefault()
+      player?.jump()
+    }
     if (e.code === 'KeyM') sound.toggle()
     if (e.code === 'KeyF') {
       if (document.fullscreenElement) document.exitFullscreen()
@@ -36,7 +51,15 @@ export function controls(canvas) {
     canvas.setPointerCapture(e.pointerId)
     const h = { id: e.pointerId, x: e.clientX, y: e.clientY }
     if (e.pointerType === 'touch' && h.x < innerWidth * 0.42) pad = h
-    else drag = h
+    else {
+      drag = h
+      if (e.pointerType === 'touch') {
+        clearTimeout(hold)
+        hold = setTimeout(() => {
+          if (drag === h) guide.show(false)
+        }, 570)
+      }
+    }
   }
   canvas.onclick = (e) => {
     if (e.pointerType === 'mouse' || (!e.pointerType && matchMedia('(pointer:fine)').matches)) lock()
@@ -46,8 +69,11 @@ export function controls(canvas) {
     if (pad?.id === e.pointerId) {
       player.stick.x = (e.clientX - pad.x) / 52
       player.stick.y = (e.clientY - pad.y) / 52
+      if (Math.hypot(player.stick.x, player.stick.y) > 1.96) player.keys.add('ShiftTouch')
+      else player.keys.delete('ShiftTouch')
     }
     if (drag?.id === e.pointerId) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 1.5) clearTimeout(hold)
       player.turn((e.clientX - drag.x) * 0.004, (e.clientY - drag.y) * 0.004)
       drag.x = e.clientX
       drag.y = e.clientY
@@ -58,13 +84,20 @@ export function controls(canvas) {
   })
   canvas.onlostpointercapture = (e) => {
     if (pad?.id === e.pointerId) {
+      player?.keys.delete('ShiftTouch')
       pad = null
       if (player) player.stick.x = player.stick.y = 0
     }
-    if (drag?.id === e.pointerId) drag = null
+    if (drag?.id === e.pointerId) {
+      clearTimeout(hold)
+      drag = null
+    }
   }
   return {
     sound,
+    get paused() {
+      return guide.open
+    },
     bind(p) {
       player = p
     },

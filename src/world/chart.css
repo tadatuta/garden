@@ -367,3 +367,17 @@ footer {
     min-height: 3em;
   }
 }
+#keys {
+  margin: 0 0 1em;
+  color: #e2c994;
+  font-size: 14px;
+}
+#keys summary {
+  cursor: pointer;
+  width: fit-content;
+}
+#keys p {
+  max-width: 77ch;
+  line-height: 1.65;
+  color: #ded9c5;
+}

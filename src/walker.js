@@ -1,4 +1,5 @@
 import R from '@dimforge/rapier3d-compat'
+import { terrainY } from './world/grove.js'
 import { clamp } from './paint.js'
 export const ready = R.init()
 export function walker(state, camera, spawn) {
@@ -35,6 +36,84 @@ export function walker(state, camera, spawn) {
     vy = 0,
     balance = 0,
     mileage = 0
+  const { xmin, xmax, zmin, zmax } = state.bounds
+  const clearance = 0.87
+  const floorAt = (x, z) => terrainY(floor, x, z)
+  let settled = false,
+    flying = false,
+    crouched = false,
+    jumpQueued = false,
+    jumpHeld = false,
+    grounded = false
+  let crouchLock = false
+  const safe = (x, z) => !state.blocks.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + 0.4) ** 2)
+  // Flight can pass over solid sculpture. Aim the landing for the closest
+  // free patch, then ease to it before re-enabling the capsule.
+  let landing
+  function findLanding(x, z) {
+    if (safe(x, z)) return { x, z }
+    for (let i = 1; i <= 22; i++) {
+      const r = i * 0.38
+      for (let j = 0; j < 8 * i; j++) {
+        const a = (j * Math.PI) / (4 * i)
+        const xx = x + r * Math.cos(a),
+          zz = z + r * Math.sin(a)
+        if (xx >= xmin && xx <= xmax && zz >= zmin && zz <= zmax && safe(xx, zz)) return { x: xx, z: zz }
+      }
+    }
+  }
+  function crouch(on) {
+    if (crouched === on) return
+    crouched = on
+    hull.setHalfHeight(on ? 0.219 : 0.54)
+    hull.setTranslationWrtParent({ x: 0, y: on ? -0.321 : 0, z: 0 })
+  }
+  function toggleFlight() {
+    crouchLock = false
+    crouch(false)
+    jumpQueued = false
+    if (!flying) {
+      flying = true
+      grounded = false
+      vy = 6
+      mileage = 0
+    } else if (landing) landing = undefined
+    else {
+      const p = body.translation()
+      landing = findLanding(p.x, p.z)
+    }
+  }
+  function jump() {
+    if (!flying && grounded) jumpQueued = true
+  }
+  function toggleCrouch() {
+    if (!flying) crouchLock = !crouchLock
+  }
+  function fly(p, x, z, speed, sin, cos, vertical) {
+    const lift = vertical || -z * Math.sin(pitch)
+    if (landing && (x || z || vertical)) landing = undefined
+    const glide = vertical ? 1 : Math.cos(pitch)
+    const k = Math.min(1, 1 / Math.hypot(x, z * glide, lift))
+    const dx = landing ? clamp(5 * (landing.x - p.x), -7, 7) : (x * cos + z * glide * sin) * speed * k
+    const dz = landing ? clamp(5 * (landing.z - p.z), -7, 7) : (z * glide * cos - x * sin) * speed * k
+    vx += (dx - vx) * 0.156
+    vz += (dz - vz) * 0.156
+    const xx = clamp(p.x + vx * step, xmin, xmax),
+      zz = clamp(p.z + vz * step, zmin, zmax)
+    const surface = floorAt(xx, zz) + clearance
+    const align = landing && Math.hypot(landing.x - xx, landing.z - zz) < 0.077
+    const desired = landing ? (align ? clamp((surface - p.y) * 4, -14, -0.68) : 0) : lift * speed * k
+    vy += (desired - vy) * 0.134
+    const yy = clamp(p.y + vy * step, surface, 64)
+    body.setNextKinematicTranslation({ x: xx, y: yy, z: zz })
+    sim.step()
+    if (align && yy <= surface + 0.04 && safe(xx, zz)) {
+      flying = false
+      landing = undefined
+      vx = vz = 0
+      vy = -0.7
+    }
+  }
   const keys = new Set()
   const stick = { x: 0, y: 0 }
   function turn(dx, dy) {
@@ -52,16 +131,37 @@ export function walker(state, camera, spawn) {
     camera.rotation.set(pitch, yaw, 0)
     const x = key('KeyD') - key('KeyA') + stick.x,
       z = key('KeyS') - key('KeyW') + stick.y
-    const quick = key('ShiftLeft') || key('ShiftRight')
-    const speed = (quick ? 6.45 : 3.68) / Math.max(1, Math.hypot(x, z))
+    const quick = key('ShiftLeft') || key('ShiftRight') || key('ShiftTouch')
+    const space = key('Space')
+    if (space && !jumpHeld) jump()
+    jumpHeld = space
+    crouch(!flying && (crouchLock || !!key('KeyC')))
+    const speed = (crouched ? 1.82 : quick ? 10.6 : 3.68) / Math.max(1, Math.hypot(x, z))
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     balance += dt
     while (balance >= step) {
       balance -= step
       const p = body.translation()
-      const wet = p.y < 1
-      if (!x && !z && Math.hypot(vx, vz) < 0.006 && motor.computedGrounded()) continue
+      if (flying) {
+        fly(
+          p,
+          x,
+          z,
+          quick ? 19.7 : 8.4,
+          sin,
+          cos,
+          Math.sign(space + key('KeyE') - key('KeyC') - key('KeyQ'))
+        )
+        continue
+      }
+      if (jumpQueued) {
+        jumpQueued = false
+        grounded = false
+        vy = 5.8
+      }
+      const wet = p.y < 0.865
+      if (!x && !z && Math.hypot(vx, vz) < 0.006 && grounded && settled) continue
       vx += ((x * cos + z * sin) * speed - vx) * 0.22
       vz += ((z * cos - x * sin) * speed - vz) * 0.22
       vy = Math.max(vy - 15 * step, -8)
@@ -69,13 +169,14 @@ export function walker(state, camera, spawn) {
       const close = !quick && Math.hypot(p.x + 26, p.z - 8) < 9 ? 1 : 0
       const k = step * (wet ? 0.69 : 1) * (1 - 0.43 * close)
       motor.computeColliderMovement(hull, { x: vx * k, y: vy * step, z: vz * k })
-      if (motor.computedGrounded()) vy = -0.7
+      grounded = motor.computedGrounded() && vy <= 0
+      if (grounded) vy = -0.7
       const d = motor.computedMovement()
+      settled = Math.abs(d.y) < 0.0002
       const zz = p.z + d.z
-      const { xmin, xmax, zmin, zmax } = state.bounds
       d.x = clamp(p.x + d.x, xmin, xmax) - p.x
       d.z = clamp(zz, zmin, zmax) - p.z
-      mileage += Math.hypot(d.x, d.z)
+      if (grounded) mileage += Math.hypot(d.x, d.z)
       if (mileage > 1.62) {
         state.step?.(wet)
         mileage = 0
@@ -86,15 +187,28 @@ export function walker(state, camera, spawn) {
     const p = body.translation()
     camera.position.x = p.x
     camera.position.z = p.z
-    camera.position.y += (p.y + 0.74 - camera.position.y) * (1 - Math.exp(-dt * 24))
+    camera.position.y += (p.y + (crouched ? 0.125 : 0.74) - camera.position.y) * (1 - Math.exp(-dt * 24))
   }
   return {
+    toggleFlight,
+    toggleCrouch,
+    jump,
+    get flying() {
+      return flying
+    },
+    get crouched() {
+      return crouched
+    },
+    get grounded() {
+      return grounded
+    },
     keys,
     stick,
     turn,
     tick,
     clear() {
       keys.clear()
+      jumpQueued = jumpHeld = false
       vx = vz = stick.x = stick.y = 0
     },
     dispose() {

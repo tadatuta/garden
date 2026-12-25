@@ -10,7 +10,7 @@ export function animateModel(m, update, spec) {
     o.actor = attach(m.world, o, update, spec)
   }
 }
-function alert(a, t, eye) {
+export function alert(a, t, eye) {
   const gaze = pulse(t - (a.noticedAt ?? -99), 0, 0.388, 1.535, 2.237)
   const {
     beast: { reach, eye: y },
@@ -152,8 +152,30 @@ export function birdMotion(a, t, eye) {
     -0.277 * peck + 0.113 * tilt
   )
   for (const d of [-1, 1]) {
-    const fan = flutter * (0.413 + 0.317 * Math.sin(16.89 * t + phase))
-    pivot(b[d < 0 ? 4 : 5], b[1], [0.21, 0.738, d * 0.159], d * fan, d * fan * 0.643, 0.103 * tilt)
+    // The folded wing opens away from the breast. The long flight
+    // feathers reach full extension a fraction after the shoulder.
+    const beat = 14.28 * t + phase + d * 0.06
+    const settle = 0.048 + 0.041 * Math.sin(t * 2.053 + phase)
+    const fan = settle + flutter * (0.541 + 0.361 * Math.sin(beat))
+    const root = d < 0 ? 4 : 5
+    pivot(b[root], b[1], [0.236, 0.754, d * 0.165], -d * fan * 0.318, d * fan * 0.64, -0.376 * fan)
+    pivot(
+      b[d < 0 ? 7 : 8],
+      b[root],
+      [-0.204, 0.694, d * 0.236],
+      0,
+      d * flutter * (0.134 + 0.19 * Math.sin(beat - 0.872)),
+      0.041 * fan
+    )
+    // The large shore bird is painted with the primaries already raised.
+    pivot(
+      b[d < 0 ? 9 : 10],
+      b[1],
+      [0.18, 0.74, 0],
+      d * (0.051 * Math.cos(2 * t + phase) - 0.36 * fan),
+      -d * 0.151 * fan,
+      0
+    )
   }
   const shut = blink(t, id)
   b[6]

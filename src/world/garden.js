@@ -8,6 +8,7 @@ import { blade } from '../land.js'
 import { person } from './people.js'
 import { carp } from './carousel.js'
 import { bird } from './fauna.js'
+import { bind, blink, drift, pulse } from './rig.js'
 import { husk, bramble, berry, thorn, glass } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
@@ -60,10 +61,24 @@ function tent(w) {
       )
     }
   }
+  // The jay grips a fork which grows from the crosspiece of the tent.
+  for (const d of [-1, 1])
+    m.curl(
+      [
+        [0.423, 5.269, 0],
+        [-0.68, 5.344, -0.27],
+        [-1.8, 5.536, -0.72 + d * 0.246],
+        [-2.36, 5.772, -0.77 + d * 0.316],
+      ],
+      [0.228, 0.214, 0.108, 0.009],
+      red,
+      16,
+      10
+    )
   m.place(1, 0)
   const b = new Model(w, 974, 655, 'Птица с красной ягодой')
   bird(b, 0xc29455, blue, brown, 'jay')
-  b.oval([0.958, 0.899, 0], [0.069, 0.087, 0.069], red)
+  bind(b.oval([0.958, 0.899, 0], [0.069, 0.087, 0.069], red), 3)
   b.place(2.08, 3.26, 0, base(997, 661) + 5.61)
   for (let i = 0; i < 11; i++)
     person(
@@ -164,12 +179,45 @@ function citrine(w) {
 function owl(w) {
   const m = new Study(w, 1268, 745, 'Сова над садом', 1276, 771)
   m.egg(1278, 656, 0, 25, 35, 23, 0x645039, 0, 0.974, 38)
-  m.egg(1276, 640, 0, 24, 18, 19, 0x51412b, 0.18, 0.97, 34)
-  for (let i of [-1, 1]) {
-    m.egg(1276 + i * 18, 661, -1, 9, 28, 17, 0x4f3c23, i * 0.142)
-    m.egg(1276 + i * 9, 636, 16, 6.6, 6.5, 4, 0xc7aa61)
-    m.egg(1276 + i * 9, 636, 19, 4.5, 4.5, 2.5, ink, 0, 0.24)
-    m.egg(1275 + i * 9, 635, 21, 1.1, 0.94, 0.71, ivory, 0, 0)
+  const head = new Study(w, 1268, 745, 'Голова совы', 1276, 771)
+  head.egg(1276, 640, 0, 24, 18, 19, 0x51412b, 0.18, 0.97, 34)
+  const eyes = []
+  for (const i of [-1, 1]) {
+    const feathers = new Study(w, 1268, 745, 'Крыло совы', 1276, 771)
+    feathers.egg(1276 + i * 18, 661, -1, 9, 28, 17, 0x4f3c23, i * 0.142)
+    for (let j = 0; j < 8; j++) {
+      const z = 10 - j * 3.18,
+        x = 1276 + i * (20 + 5 * Math.sin(j * 0.449))
+      feathers.line(
+        [
+          [x - 5 * i, 644, 1, z],
+          [x, 656, 3.4, z],
+          [x + 2 * i, 672, 2.21, z - 2],
+          [x + 3 * i, 688 - 0.64 * j, 0.19, z - 5],
+        ],
+        j % 2 ? 0x5b4221 : 0x89704d,
+        0.82,
+        7
+      )
+    }
+    const shoulder = new T.Vector3(...feathers.p(1276 + i * 17, 643, 0))
+    const wing = feathers.place(0.05)
+    wing.geometry.translate(...shoulder.clone().negate())
+    wing.position.addScaledVector(shoulder, 0.05)
+    wing.userData.wing = i
+    w.animate.push((t) => {
+      const stretch = pulse((t + 0.42) % 6.56, 0.6, 1.431, 2.081, 3.211)
+      wing.rotation.z = i * (0.017 + 0.016 * Math.sin(2.18 * t) + 0.207 * stretch)
+      wing.rotation.x = 0.12 * stretch
+    })
+    const iris = new Study(w, 1268, 745, 'Глаз совы', 1276, 771)
+    iris.egg(1276 + i * 9, 636, 16, 6.6, 6.5, 4, 0xc7aa61)
+    iris.egg(1276 + i * 9, 636, 19, 4.5, 4.5, 2.5, ink, 0, 0.24)
+    iris.egg(1275 + i * 9, 635, 21, 1.1, 0.94, 0.71, ivory, 0, 0)
+    const eye = iris.place()
+    eye.geometry.translate(0, -135, 0)
+    eye.position.set(0, 12, 0)
+    eyes.push(eye)
     for (let j = -1; j < 2; j++)
       m.line(
         [
@@ -180,7 +228,7 @@ function owl(w) {
         gold
       )
   }
-  m.line(
+  head.line(
     [
       [1276, 637, 3.1, 18],
       [1276, 645, 2.3, 21],
@@ -188,6 +236,16 @@ function owl(w) {
     ],
     gold
   )
+  const face = head.place(0.05)
+  face.geometry.translate(0, -123, 0)
+  face.position.y += 123 * 0.05
+  face.add(...eyes)
+  w.animate.push((t) => {
+    face.rotation.y = 0.412 * drift(t, 1276, 0, 2.51, 0.172)
+    face.rotation.z = 0.129 * drift(t, 1276, 1, 4.712)
+    const shut = blink(t, 1276)
+    for (const eye of eyes) eye.scale.y = 1 - 0.93 * shut
+  })
   m.egg(1276, 704, 0, 22, 23, 19, 0xc87967)
   m.place(0.05)
   const b = new Model(w, 1268, 745, 'Ветви и плоды совы')

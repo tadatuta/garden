@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { color, randomSeed, TAU } from '../paint.js'
-import { blink, drift } from './rig.js'
+import { blink, drift, pulse } from './rig.js'
 import { sweep } from './sculpt.js'
 
 // The owl sits inside the throat of the glazed sphere. Its feet remain
@@ -48,6 +48,7 @@ export function tawny(w) {
       )
     }
   for (const d of [-1, 1]) {
+    const start = f.shapes.length
     f.oval([d * 0.413, -0.047, -0.072], [0.191, 0.644, 0.382], barred, [0.4, 0, d * 0.081], 31)
     for (let i = 0; i < 8; i++) {
       const x = d * (0.489 - 0.006 * i),
@@ -79,6 +80,19 @@ export function tawny(w) {
         )
         f.oval([x + d * 0.032, y - 0.06, z - 0.019], [0.014, 0.031, 0.04], buff, [0.48, -d * a, 0.07], 8)
       }
+    const parts = new Forms()
+    parts.shapes = f.shapes.splice(start)
+    const wing = parts.mesh(w.paints[0])
+    wing.userData.wing = d
+    wing.position.set(0.481 * d, 0.29, 0.027)
+    wing.geometry.translate(-wing.position.x, -wing.position.y, -wing.position.z)
+    bird.add(wing)
+    w.animate.push((t) => {
+      // A small stretch inside the tight opening of the sphere.
+      const lift = 0.108 * pulse(t % 6.21, 0.71, 1.45, 1.73, 2.42)
+      wing.rotation.z = d * (0.019 + 0.017 * Math.cos(2.12 * t) + lift)
+      wing.rotation.x = lift * 0.58
+    })
     f.oval([d * 0.201, -0.636, 0.043], [0.134, 0.185, 0.122], barred, [], 16)
     for (let i = -1; i <= 1; i++) {
       const x = 0.204 * d + i * 0.076

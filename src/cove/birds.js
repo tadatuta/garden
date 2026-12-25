@@ -1,3 +1,4 @@
+import { wing, articulate } from './wings.js'
 import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
@@ -100,14 +101,16 @@ function moveLids(head, s, t, id) {
   }
 }
 function body(s, x, y, d, k = 0.012) {
-  s.finish([x, y, d], (m, t) => {
+  const mesh = s.finish([x, y, d], (m, t) => {
     m.scale.y = 1 + Math.sin(t * (1.21 + 0.44 * Math.sin(d)) + d) * k
     m.rotation.y = 0.017 * drift(t, x, 7, 3.71)
     moveLids(m, s, t, x)
   })
+  articulate(s, mesh, x)
+  return mesh
 }
-function bill(s, x, y, d, a = 0.045) {
-  s.finish([x, y, d], (m, t) => {
+function bill(parent, s, x, y, d, a = 0.045) {
+  const mesh = s.finish([x, y, d], (m, t) => {
     const shift = drift(t, x, 24, 1.917, 0.129)
     const dip = pulse((t + d) % 8.88, 1, 1.279, 1.54, 2.151)
     m.rotation.y = a * (1.891 * shift + 0.42 * Math.cos(1.75 * t + d))
@@ -115,6 +118,12 @@ function bill(s, x, y, d, a = 0.045) {
     m.rotation.z = 0.076 * drift(t, x, 35, 2.71, 0.211) - 0.129 * dip
     moveLids(m, s, t, x)
   })
+  // Derive rest positions in the drawing's coordinates before reparenting.
+  moveLids(mesh, s, 0, x)
+  if (parent) {
+    mesh.position.sub(parent.position)
+    parent.add(mesh)
+  } else articulate(s, mesh, x)
 }
 function goldfinch(w) {
   const back = new Studio(w, 'Щегол · грудка и хвост')
@@ -136,6 +145,7 @@ function goldfinch(w) {
     (u, v) => cover(0x827252, Math.max((u - 940) / 35, (v - 958) / 14))
   )
   for (const side of [1, -1]) {
+    const start = back.shapes.length
     plume(
       back,
       'mantle',
@@ -152,8 +162,9 @@ function goldfinch(w) {
       ],
       (u, v) => cover(0x302920, Math.max((u - 933) / 41, (v - 923) / 20))
     )
+    wing(back, start, side, [1034, 796, 9.23 - side * 0.548], 0.82)
   }
-  body(back, 1007, 990, 9.25, 0.008)
+  const backBody = body(back, 1007, 990, 9.25, 0.008)
   const head = new Studio(w, 'Щегол · алая маска')
   const skin = plume(head, 'mask', 'v', [
     [590, 1102, 1111, 9.23, 3],
@@ -173,7 +184,7 @@ function goldfinch(w) {
     [1297, 712, 714, 9.22, 1],
   ])
   eye(head, skin, 1141, 674, 12, 0x502019)
-  bill(head, 1100, 724, 9.23, 0.066)
+  bill(backBody, head, 1100, 724, 9.23, 0.066)
   const berry = new Studio(w, 'Ягода на тонком стебле'),
     r = randomSeed(4404)
   berry.hose(
@@ -235,6 +246,7 @@ function mallard(w) {
     [902, 1082, 1083, 7.07, 1],
   ])
   for (const side of [-1, 1]) {
+    const start = duck.shapes.length
     plume(duck, 'drake', 'x', [
       [95, 1067, 1069, 7.14 - side * 0.12, 1],
       [320, 989, 1110, 7.13 - side * 0.27, 22, 1008, 1108],
@@ -243,8 +255,9 @@ function mallard(w) {
       [711, 1016, 1052, 7.14 - side * 0.27, 15],
       [735, 1041, 1042, 7.14 - side * 0.19, 1],
     ])
+    wing(duck, start, side, [605, 1034, 7.14 - side * 0.324], 0.78)
   }
-  body(duck, 396, 1115, 7.17, 0.023)
+  const duckBody = body(duck, 396, 1115, 7.17, 0.023)
   const face = new Studio(w, 'Селезень · оперение бутылочного цвета')
   const skin = plume(face, 'emerald', 'x', [
     [735, 1042, 1095, 7.09, 26],
@@ -262,7 +275,7 @@ function mallard(w) {
     [1086, 1114, 1117, 7.03, 1],
   ])
   eye(face, skin, 951, 1071, 7, 0x29271c)
-  bill(face, 790, 1087, 7.04, 0.098)
+  bill(duckBody, face, 790, 1087, 7.04, 0.098)
 }
 
 function kingfisher(w) {
@@ -319,6 +332,7 @@ function kingfisher(w) {
     [1041, 158, 170, 7.09, 13],
   ])
   for (const side of [1, -1]) {
+    const start = bodyMesh.shapes.length
     plume(bodyMesh, 'cobalt', 'v', [
       [686, 247, 302, 6.97 - side * 0.246, 11],
       [710, 216, 349, 6.98 - side * 0.31, 27],
@@ -328,6 +342,7 @@ function kingfisher(w) {
       [955, 174, 225, 7.03 - side * 0.21, 31],
       [1035, 160, 169, 7.085 - side * 0.045, 4],
     ])
+    wing(bodyMesh, start, side, [287, 743, 6.98 - side * 0.321], 1.15)
   }
   for (let i = -4; i <= 4; i++) {
     const side = i / 4,
@@ -348,7 +363,7 @@ function kingfisher(w) {
       (u, v) => [216 + (u - 196) * 0.47, 790 + (v - 811) * 0.37]
     )
   }
-  body(bodyMesh, 256, 930, 7.04)
+  const kingfisherBody = body(bodyMesh, 256, 930, 7.04)
   const head = new Studio(w, 'Зимородок · длинный клюв')
   const skin = plume(head, 'cap', 'v', [
     [562, 366, 387, 6.99, 8],
@@ -367,12 +382,13 @@ function kingfisher(w) {
     [662, 544, 546, 7.07, 1],
   ])
   eye(head, skin, 395, 609, 8, 0x271a13)
-  bill(head, 339, 676, 6.99, 0.066)
+  bill(kingfisherBody, head, 339, 676, 6.99, 0.066)
 }
 
 // Project the contour first. Then wrap each unseen flight feather around
 // the breast, sampling clean pigment along the grain of a painted wing.
 function flights(s, skin, side, root, tip, colors, patch) {
+  const start = s.shapes.length
   const [rx, ry, dr] = root,
     [tx, ty, dt] = tip
   for (let i = 0; i < 10; i++) {
@@ -395,6 +411,8 @@ function flights(s, skin, side, root, tip, colors, patch) {
       return [patch[0] + t * patch[2], patch[1] + t * patch[3] + edge * 0.69 + i * 1.2]
     })
   }
+  const shoulder = ry + dr * 0.46
+  wing(s, start, side, [rx, shoulder, skin(rx, shoulder, side) + 0.15 * side])
 }
 
 function peckers(w) {
@@ -428,7 +446,7 @@ function peckers(w) {
       [0x8b752b, 0xaa893c, 0xaa9146],
       [963, 830, 94, -64]
     )
-  body(yellow, 523, 812, 11.28)
+  const yellowBody = body(yellow, 523, 812, 11.28)
   const crown = new Studio(w, 'Золотистая птица · красная шапочка')
   const skin = plume(crown, 'cinnamon', 'v', [
     [308, 730, 744, 11.2, 5],
@@ -447,7 +465,7 @@ function peckers(w) {
     [970, 311, 312, 11.05, 1],
   ])
   eye(crown, skin, 763, 347, 10, 0x967854)
-  bill(crown, 698, 418, 11.23)
+  bill(yellowBody, crown, 698, 418, 11.23)
   const robin = new Studio(w, 'Палевая птица · грудь')
   const buffSkin = plume(
     robin,
@@ -478,7 +496,7 @@ function peckers(w) {
       [0x6c5843, 0x6e5b4b, 0x493f34],
       [955, 837, 102, -73]
     )
-  body(robin, 694, 897, 10.38)
+  const robinBody = body(robin, 694, 897, 10.38)
   const head = new Studio(w, 'Палевая птица · голова')
   const skin2 = plume(head, 'buff', 'v', [
     [492, 801, 829, 10.4, 10],
@@ -496,7 +514,7 @@ function peckers(w) {
     [980, 485, 486, 10.38, 1],
   ])
   eye(head, skin2, 822, 537, 9, 0x594631)
-  bill(head, 770, 615, 10.38)
+  bill(robinBody, head, 770, 615, 10.38)
 }
 
 function hoopoe(w) {
@@ -527,7 +545,7 @@ function hoopoe(w) {
       [0x0e0d09, 0x100e08, 0xa3a18c, 0x100f0a, 0x131511],
       [1009, 901, 74, -87]
     )
-  body(chest, 246, 749, 9.46)
+  const chestBody = body(chest, 246, 749, 9.46)
   const head = new Studio(w, 'Удод · раскрытый веер')
   const skin = plume(head, 'crest', 'v', [
     [344, 286, 288, 9.4, 1],
@@ -633,7 +651,7 @@ function hoopoe(w) {
       4
     )
   }
-  bill(head, 299, 472, 9.4, 0.036)
+  bill(chestBody, head, 299, 472, 9.4, 0.036)
 }
 function edges(w) {
   const rear = new Studio(w, 'Хохлатая птица в тени')
@@ -662,7 +680,17 @@ function edges(w) {
     [276, 192, 193, 11.87, 1],
   ])
   eye(rear, skin, 106, 182, 12, 0x8c8854)
-  bill(rear, 55, 402, 11.91, 0.042)
+  for (const side of [-1, 1])
+    flights(
+      rear,
+      skin,
+      side,
+      [67, 355, 166],
+      [-116, 647, 109],
+      [0x4d361f, 0x382b19, 0x887243],
+      [814, 969, 86, -56]
+    )
+  bill(null, rear, 55, 402, 11.91, 0.042)
   const hen = new Studio(w, 'Утка на заднем плане')
   const mask = plume(
     hen,

@@ -252,9 +252,12 @@ function skies(w) {
       v = i % 2 ? 226 : 296
     const m = new Model(w, u, v, 'Летучая рыба')
     carp(m, i % 2 ? blue : 0x8d9472)
-    for (const d of [-1, 1])
+    const o = m.place(1.26, 0, 0, 13)
+    const fins = []
+    for (const d of [-1, 1]) {
+      const fin = new Model(w, u, v, 'Крыло летучей рыбы')
       for (let j = 0; j < 12; j++) {
-        m.curl(
+        fin.curl(
           [
             [0.31, 0, 0.16 * d],
             [0.13, 0.567, 0.59 * d],
@@ -268,7 +271,12 @@ function skies(w) {
           (y) => y * 0.042
         )
       }
-    const o = m.place(1.26, 0, 0, 13)
+      const wing = fin.place()
+      wing.position.set(0.31, 0, 0.16 * d)
+      wing.geometry.translate(...wing.position.clone().negate())
+      o.add(wing)
+      fins.push(wing)
+    }
     const b = person(w, u, v, 0.86, 1.57, 'ride', i % 4, 13.31)
     const a = i * 2.2
     w.animate.push((t) => {
@@ -279,6 +287,14 @@ function skies(w) {
         Z(v) + 6 * Math.cos(q)
       )
       o.rotation.y = q
+      const glide = 0.5 + 0.5 * Math.cos(t * 0.593 + a)
+      const stroke = t * (2.44 + 0.193 * i) + a
+      const lift = (0.091 + 0.364 * glide) * Math.sin(stroke)
+      for (const wing of fins) {
+        const side = Math.sign(wing.position.z)
+        wing.rotation.x = side * (0.125 - lift)
+        wing.rotation.y = side * 0.084 * Math.sin(stroke - 0.831)
+      }
       b.position.copy(o.position)
       b.position.y += 0.47
       b.rotation.y = q + 1.57

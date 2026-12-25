@@ -7,7 +7,7 @@ import { blade } from '../land.js'
 import { color, TAU } from '../paint.js'
 import { person } from './people.js'
 
-import { bird } from './fauna.js'
+import { tit } from './tit.js'
 const red = 0xa33121,
   leaf = 0x576527
 // Thick, hollow ovoid with a real aperture. Local +Z points through the opening.
@@ -336,11 +336,7 @@ function shell(w) {
   ]) {
     person(w, u + dx, v + dz, 1.84, a, pose, dx < 0 ? 0 : 2)
   }
-  const b = new Model(w, 831, 707, 'Синица у скорлупы')
-  bird(b, 0xe8c34a, teal, ink, 'jay')
-  b.oval([0.563, 1, 0.048], [0.18, 0.186, 0.16], ink)
-  b.oval([0.581, 0.97, 0.18], [0.12, 0.117, 0.042], ivory)
-  b.place(2.33, 0.06, 1.04)
+  tit(w)
 }
 function mussel(w) {
   const m = new Model(w, 729, 746, 'Две створки мидии')

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Forms } from '../forms.js'
 import { X, Z } from './map.js'
 import { animateModel, birdMotion } from './wildlife.js'
-import { bind, assign } from './rig.js'
+import { bind, assign, chain } from './rig.js'
 import { animal } from './animal.js'
 export { animal }
 import { Model, cream, ink, gold, brown, teal, blue, coral, ivory } from './art.js'
@@ -33,7 +33,7 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
       [a - 0.064, b - 0.081, 0],
       [a, b, 0],
     ],
-    [0.212, 0.142, 0.083, 0.142],
+    [0.212, 0.142, 0.099, 0.091],
     c,
     12
   )
@@ -46,7 +46,9 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     bill
   )
   bind(m.shapes[body], 1)
-  bind(m.shapes[body + 1], 1, 2, (x, y) => (y - 0.622) / (b - 0.622))
+  // Weight whole rings together; the last two rings rotate with the skull.
+  const throat = m.shapes[body + 1]
+  chain(throat, throat.parameters.radialSegments + 1, [1, 2, 3], [0, 0.65, 0.93])
   assign(m, body + 2, 3)
   const gape = m.shapes.length
   const tip = [a + (long ? 0.73 : 0.385), b - (neck ? 0.27 : 0.082), 0]
@@ -83,6 +85,7 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     const start = m.shapes.length
     eye(m, a + 0.071, b + 0.039, j * 0.149, 0.034)
     assign(m, start, 6)
+    const leading = m.shapes.length
     m.oval([-0.103, 0.712, 0.208 * j], [0.519, 0.212, 0.114], wing, [0, 0, 0.155], 14)
     // Two overlapping rows of curved vanes with tapered tips and an
     // off-centre rachis. The feathers inherit the wing, including the tip.
@@ -123,7 +126,8 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
           4
         )
       }
-    assign(m, start + 2, j < 0 ? 4 : 5)
+    for (const g of m.shapes.slice(leading))
+      bind(g, j < 0 ? 4 : 5, j < 0 ? 7 : 8, (x) => T.MathUtils.smoothstep(-x, 0.07, 0.47))
     m.curl(
       [
         [0, 0.51, j * 0.106],

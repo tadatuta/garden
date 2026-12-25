@@ -1,3 +1,4 @@
+import { articulate, wing } from './wings.js'
 import { plume } from './plumage.js'
 import { Studio, point } from './studio.js'
 import { portrait, pose, glaze } from './figures.js'
@@ -38,6 +39,25 @@ function owl(w) {
   const s = new Studio(w, 'Сова · золотистое оперение')
   const d = 5.02
   oval(s, 111, 1430, d, 145, 199, 142, (u, v) => [0x625021, clamp((229 - u) * 0.08)], 32, 'ruff')
+  for (const side of [-1, 1]) {
+    const start = s.shapes.length
+    s.egg(111 + side * 119, 1432, d, 37, 136, 74, [0x67502c, 0.69], side * 0.075, 23)
+    for (let j = 0; j < 8; j++) {
+      const z = d + (j - 3.5) * 0.061
+      const x = 111 + side * (129 + 21 * Math.sin(j * 0.449))
+      s.hose(
+        [
+          [x - 12 * side, 1340, z],
+          [x, 1413, z],
+          [x - 13 * side, 1517, z + 0.02],
+          [x - 36 * side, 1577 - j * 4, z + 0.066],
+        ],
+        [4, 17, 13, 1.8],
+        [j % 2 ? 0x674832 : 0x836338, 0.56]
+      )
+    }
+    wing(s, start, side, [111 + side * 101, 1336, d], 0.72, true)
+  }
   const skin = oval(
     s,
     119,
@@ -92,9 +112,10 @@ function owl(w) {
     ],
     [0x807450, 0.88]
   )
-  s.finish([127, 1308, d], (m, t) => {
+  const owl = s.finish([127, 1308, d], (m, t) => {
     m.rotation.y = 0.116 * Math.sin(t * 0.73) + 0.11 * Math.pow(Math.sin(t * 0.54), 13)
   })
+  articulate(s, owl, 111)
   const f = pose(w, 'Руки вокруг совы', 5.09, 0x897659)
   f.face(298, 1165, 47, 54, 0x443521, 0.47)
   f.torso([
@@ -586,8 +607,10 @@ function smallBirds(w) {
     s.egg(x, y, 4.23, 7, 7, 7, [0x73837a, 0.56])
     s.egg(x - 2, y - 2, 4.206, 2, 1.6, 1.5, pearl)
   }
+  const dark = new Studio(w, 'Чёрная птаха на ягоде')
+  const pale = new Studio(w, 'Светлая птаха на ягоде')
   line(
-    s,
+    dark,
     4.33,
     [
       [1012, 1304, 0.6],
@@ -600,7 +623,7 @@ function smallBirds(w) {
     9
   )
   line(
-    s,
+    dark,
     4.33,
     [
       [1040, 1230, 6],
@@ -612,7 +635,7 @@ function smallBirds(w) {
     9
   )
   line(
-    s,
+    pale,
     4.31,
     [
       [1147, 1303, 5],
@@ -625,11 +648,36 @@ function smallBirds(w) {
     [0xd5caa3, 0.84],
     9
   )
-  for (const [x, y] of [
-    [1096, 1167],
-    [1189, 1172],
-  ])
-    s.egg(x, y, 4.298, 2, 2, 2, black)
+  for (const [bird, x, y, z, ex, ey, shade] of [
+    [dark, 1064, 1192, 4.33, 1096, 1167, 0x23364a],
+    [pale, 1168, 1253, 4.31, 1189, 1172, 0xab8865],
+  ]) {
+    for (const side of [-1, 1]) {
+      bird.egg(ex, ey, z - 0.023 * side, 2, 2, 2, black)
+      const start = bird.shapes.length
+      for (let j = 0; j < 5; j++) {
+        const dz = z - side * (0.033 + 0.007 * Math.sin(j * 0.79))
+        bird.hose(
+          [
+            [x + j * 4, y, z],
+            [x - 10 + j * 3, y + 15 + j, dz],
+            [x - 23 + j * 4, y + 31, dz],
+            [x - 48 + j * 6, y + 53 + j * 3, dz],
+          ],
+          [3, 6, 6, 0.5],
+          [shade, 0.48],
+          7
+        )
+      }
+      wing(bird, start, side, [x, y, z - 0.015 * side], 1.82)
+    }
+    const torso = bird.finish([x, y, z], (o, t) => {
+      o.rotation.z = 0.053 * Math.sin(3.51 * t + y) + 0.043 * Math.sin(5.131 * t + x)
+    })
+    articulate(bird, torso, x)
+    // The birds ride on the fruit; its bob must also carry the wing hinges.
+    ;(s.portraits ??= []).push(torso)
+  }
   float(s, 1141, 1554, d, 0.0047)
 }
 function flyingBowl(w) {

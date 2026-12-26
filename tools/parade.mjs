@@ -26,10 +26,20 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 4)
+race(w, 0, 6)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 5)
+assert.equal(people.length, 8)
+const [cherry, mallow, sloe] = people.slice(5)
+assert.equal(mallow.mount, sloe.mount)
+assert.equal(mallow.mount.beast.kind, 'boar')
+assert(cherry.character.cue[1] > cherry.mount.beast.voiceCue[1])
+assert(mallow.character.cue[1] > mallow.mount.beast.voiceCue[1])
+assert(sloe.character.cue[1] > mallow.character.cue[1])
+assert(sloe.character.cue[1] < mallow.character.cue[0])
+const leaf = cherry.o.getObjectByName('Вишня на шёлковом валике')
+assert(leaf)
+const shader = { defines: { ARTICULATED: true }, uniforms: { bones: {} } }
 const fowler = people[3]
 const jay = w.cast.find((a) => a.beast?.kind === 'bird')
 assert(jay)
@@ -53,7 +63,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 10)
+assert.equal(sounds.length, 15)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -99,6 +109,18 @@ for (let i = 0; i <= 540; i++) {
       a.o.name
     )
   for (const s of sounds) assert(locate(s, vec).distanceTo(s.actor.o.parent.position) < 6)
+  leaf.onBeforeRender(null, null, null, null, shader)
+  const joints = shader.uniforms.bones.value
+  assert.notEqual(joints[13], cherry.b[13])
+  assert(joints[14].elements.every(Number.isFinite))
+  for (const [parent, tip, knot] of [
+    [3, 13, [0.105, 3.32, -0.057]],
+    [13, 14, [0.037, 4.666, -0.469]],
+  ]) {
+    vec.fromArray(knot).applyMatrix4(cherry.b[28])
+    vec2.copy(vec).applyMatrix4(joints[parent])
+    assert(vec.applyMatrix4(joints[tip]).distanceTo(vec2) < 0.00001, 'Detached cherry stalk')
+  }
   const { face } = carrier.body
   vec
     .set(0, 1.13 * face.h, -0.065 * face.h)

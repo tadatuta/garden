@@ -116,7 +116,7 @@ export function race(w, lane, total) {
       move()
     }
     if (portrait?.offering) portrait.offering(w, rider, group)
-    else if (i % 3 !== 0) {
+    else if (!portrait && i % 3 !== 0) {
       const pr = new Model(w, 913, 450, 'Дары всадников')
       if (i % 7 === 1) carp(pr)
       else if (i % 4 === 2) bird(pr, i % 8 === 2 ? ivory : teal, ink, gold, 'jay')

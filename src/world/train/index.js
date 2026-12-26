@@ -9,6 +9,11 @@ import { dun, react as bray } from './dun.js'
 import { fowler } from './fowler.js'
 import { hart, react as call } from './hart.js'
 import { reed } from './reed.js'
+import { sorrel, react as whinny } from './sorrel.js'
+import { cherry } from './cherry.js'
+import { tusker, react as grunt } from './tusker.js'
+import { mallow } from './mallow.js'
+import { sloe } from './sloe.js'
 import { ivoryBird } from './ivoryBird.js'
 
 // Follow the actual plane of the wickerwork, including the rider's roll.
@@ -42,5 +47,7 @@ const inner = [
   { name: 'Гнедая со звездой', finish: bay, react: huff, ahead: bearer, offering: bear },
   { name: 'Светлый осёл с крестом на спине', finish: dun, react: bray, ahead: fowler, offering: perch },
   { name: 'Олень с белой проточиной', finish: hart, react: call, ahead: reed },
+  { name: 'Рыжая с льняной гривой', finish: sorrel, react: whinny, ahead: cherry },
+  { name: 'Секач с серебристой щетиной', finish: tusker, react: grunt, ahead: mallow, behind: sloe },
 ]
 export const train = [inner, []]

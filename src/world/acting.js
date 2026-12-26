@@ -1,3 +1,4 @@
+import { cuts } from '../foley.js'
 import { stroke } from './swimming.js'
 import * as T from 'three'
 import { clamp } from '../paint.js'
@@ -211,8 +212,10 @@ function sight(a, t, eye) {
   const glance = drift(t, id, 14, 2.772, 0.189)
   const look = yaw * 0.86 + 0.376 * drift(t, id, 33, 3.26) + 0.107 * glance
   const down = pitch + 0.191 * drift(t, id, 5, 2.62)
-  const desired = look + (h - look) * weight
-  const elevation = down + (p - down) * weight
+  const role = a.character
+  const alert = role ? (0.21 + 0.79 * role.glance) * (1 - weight) : 0
+  const desired = look + (h - look) * weight + (role?.look ?? 0) * alert * 0.79
+  const elevation = down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
   // Eye saccades precede the slower head. Relax to a new fixation
   // rather than immediately returning to the bind angle.
   const dt = clamp(t - (a.lookTime ?? t), 0, 0.25)
@@ -237,6 +240,23 @@ function sight(a, t, eye) {
   }
 }
 
+// The eyes turn first, then the shoulder contracts. The measured mouth
+// curve follows the same take and playback speed even with audio muted.
+function flinch(a, t) {
+  const role = a.character
+  const [period, at] = role.cue
+  const cycle = Math.floor((t - at) / period)
+  const local = t - at - cycle * period
+  const approach = local > period - 1 ? local - period : local
+  const speed = role.rate * (0.975 + 0.05 * random(a.id, cycle))
+  const x = local * speed * 20,
+    i = Math.floor(x)
+  const curve = cuts[role.voice][2]
+  role.lip = 0.83 * T.MathUtils.lerp(curve[i] || 0, curve[i + 1] || 0, x - i)
+  role.glance = pulse(approach, -0.82, -0.34, 1.1, 2.57)
+  role.braced = role.brace * pulse(approach, -0.47, 0.18, 0.62, 2.32)
+}
+
 export function act(a, t, eye) {
   const {
     b,
@@ -253,9 +273,13 @@ export function act(a, t, eye) {
     held = pose === 'lift' || pose === 'guard' || a.carrier,
     stride = a.stride
   const steady = a.bather ? 0.18 : a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
+  const role = a.character
+  if (role) flinch(a, t)
   const look = sight(a, t, eye)
   const breath = Math.sin(
-    t * (1.172 + 0.784 * random(id, 2)) + phase + 0.291 * Math.sin(0.381 * t + phase)
+    t * (role ? (2 * Math.PI) / role.breath : 1.172 + 0.784 * random(id, 2)) +
+      phase +
+      0.291 * Math.sin(0.381 * t + phase)
   )
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
@@ -277,6 +301,7 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    steady * (role?.braced ?? 0) * 0.136 +
     (a.bather?.tilt ?? 0) +
     (a.bearingShell ? 0.472 : 0) +
     steady *
@@ -303,13 +328,13 @@ export function act(a, t, eye) {
   expression(
     b,
     face,
-    blink(t, id),
+    Math.max(blink(t, id), 0.67 * (role?.braced ?? 0)),
     look.horizontal,
     look.vertical,
-    0.722 * look.talk + 0.289 * rest + 0.415 * look.attention,
+    -0.52 * (role?.braced ?? 0) + 0.722 * look.talk + 0.289 * rest + 0.415 * look.attention,
     (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
       (a.u > 1376 ? -1 : 1),
-    voice
+    role ? role.lip : voice
   )
   if (a.crown) {
     const [x, y, z] = face.origin
@@ -365,7 +390,7 @@ export function act(a, t, eye) {
       out = d * (0.112 + 0.091 * gesture)
       bend = -0.427 * lead - 0.141 * gesture
     } else if (stoop) {
-      raise = 0.371 * gesture - 0.157 * phrase
+      raise = 0.371 * gesture - 0.157 * phrase - (role?.braced ?? 0) * (d > 0 ? 0.248 : 0.107)
       out = d * (0.198 + 0.127 * rest)
       bend = -0.422 * lead
     } else if (pose === 'open' || pose === 'reach') {

@@ -1,0 +1,15 @@
+export default {
+  name: 'Оглянувшаяся вдова',
+  build: [0.71, 0.56, 0.13, 0.48],
+  face: [0.58, -0.36, 0.49, -0.56, 0.11, -0.42, -0.27, -0.48],
+  tones: [0.36, -0.58, -0.91, 0.47, 0.53],
+  cloth: 0x49333d,
+  metal: 'bone',
+  cut: 'round',
+  look: -0.94,
+  pitch: -0.28,
+  brace: 0.47,
+  voice: 'silk',
+  rate: 0.79,
+  breath: 4.73,
+}

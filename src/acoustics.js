@@ -175,6 +175,20 @@ export function voices(w) {
     }
     const faces = a.faces || [a.body?.face || a.face].filter(Boolean)
     for (const [i, face] of faces.entries()) {
+      if (a.character) {
+        const { voice, rate, pin, cue } = a.character
+        const hardware = voice === 'chain' || voice === 'silk'
+        const origin = hardware
+          ? pin
+          : new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
+        add([voice, hardware ? 6.4 : 7.6, voice === 'chain' ? 0.084 : 0.124, cue[0], rate], o, origin, {
+          cue,
+          event: true,
+          actor: a,
+          bone: a.b[hardware ? 2 : face.slot],
+        })
+        continue
+      }
       const eden = o.name === 'Сотворение Евы'
       const id = a.id + i
       const dark = a.u > 1376 || o.name.includes('Узник')

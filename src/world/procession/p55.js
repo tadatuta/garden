@@ -1,0 +1,15 @@
+export default {
+  name: 'Сутулый канатчик',
+  build: [0.79, -0.47, 0.43, -0.63],
+  face: [-0.38, 0.22, 0.81, 0.57, 0.46, 0.75, -0.36, -0.51],
+  tones: [0.58, -0.36, 0.67, 0.29, -0.18],
+  cloth: 0x48452a,
+  metal: 'brass',
+  cut: 'leaf',
+  look: 0.68,
+  pitch: 0.73,
+  brace: 0.87,
+  voice: 'sigh',
+  rate: 0.81,
+  breath: 3.16,
+}

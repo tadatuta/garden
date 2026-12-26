@@ -1,0 +1,15 @@
+export default {
+  name: 'Отставший углежог',
+  build: [0.23, -0.65, -0.27, 0.54],
+  face: [-0.61, 0.32, 0.87, -0.21, -0.64, 0.48, -0.88, 0.73],
+  tones: [-0.93, -0.45, 0.19, 0.74, 0.42],
+  cloth: 0x302f40,
+  metal: 'bone',
+  cut: 'leaf',
+  look: 1,
+  pitch: -0.61,
+  brace: 0.94,
+  voice: 'sigh',
+  rate: 1.23,
+  breath: 2.83,
+}

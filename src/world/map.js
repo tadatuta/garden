@@ -73,6 +73,10 @@ function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, ancho
   return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(anchorU, anchorV) + elevation }
 }
 export const closeUps = {
+  fire: {
+    bridge: portraitView('Процессия на мосту', 1499, 266, 1515, 225, 3.41, -0.145, 1518, 225),
+    ensign: portraitView('Под чёрным знаменем', 1536, 239, 1550, 225, 3.03, 0.045, 1518, 225),
+  },
   throne: {
     shell: vantage('Под троном', 1718, 886, 1718, 835, 0.233),
     pit: vantage('У края ямы', 1719, 863, 1718, 835, -0.303),

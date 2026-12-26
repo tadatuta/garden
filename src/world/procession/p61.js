@@ -1,0 +1,15 @@
+export default {
+  name: 'Встревоженный латник',
+  build: [0.31, -0.19, 0.52, 0.37],
+  face: [-0.46, 0.21, 0.84, 0.71, 0.54, 0.75, -0.62, 0.39],
+  tones: [-0.42, 0.18, 0.57, 0.42, 0.36],
+  cloth: 0x30403e,
+  metal: 'iron',
+  cut: 'lozenge',
+  look: 0.81,
+  pitch: 0.19,
+  brace: 0.82,
+  voice: 'chain',
+  rate: 1.14,
+  breath: 2.78,
+}

@@ -1,3 +1,6 @@
+import { costume } from './costume.js'
+import { procession } from './procession/index.js'
+import { pennon } from './procession/pennon.js'
 import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
 import { Model, ink, ivory, brown, gold } from './art.js'
@@ -137,7 +140,7 @@ function house(w, u, v, tall, castle) {
     })
   m.place(1, r(-0.16, 0.16), b)
 }
-function bridge(w) {
+export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   for (let j = -1; j <= 1; j++) {
     const x = j * 3.6
@@ -170,12 +173,8 @@ function bridge(w) {
       j % 3 === 0 ? 5 : 3,
       1.565
     )
-    // The whole line leans into a gust, first beside the burning bank.
-    w.animate.push((t) => {
-      const smoke = Math.max(0, Math.sin(t * 0.931 + j * 0.34)) ** 3
-      fugitive.rotation.x = 0.117 * smoke
-      fugitive.rotation.z = -0.057 * smoke
-    })
+    costume(w, fugitive, procession[j + 7], 21.8, 1.61 + (((j + 7) * 7) % 15) * 1.27)
+    if (j === 4) pennon(w, fugitive)
   }
   // A red sail in the reflection of the blaze.
   const b = new Model(w, 1634, 222, 'Красный парус')

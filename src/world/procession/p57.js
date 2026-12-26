@@ -1,0 +1,15 @@
+export default {
+  name: 'Страж с латунным крестом',
+  build: [0.57, 0.68, 0.91, 0.74],
+  face: [0.79, 0.94, 0.26, -0.42, 0.18, 0.57, 0.61, -0.73],
+  tones: [-0.82, -0.21, 0.88, -0.52, 0.12],
+  cloth: 0x33331d,
+  metal: 'brass',
+  cut: 'cross',
+  look: -0.83,
+  pitch: -0.16,
+  brace: 0.23,
+  voice: 'chain',
+  rate: 0.76,
+  breath: 4.62,
+}

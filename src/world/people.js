@@ -497,7 +497,8 @@ export function person(
     key = pose + k
   let o
   if (cache.has(key)) {
-    o = cache.get(key).clone()
+    o = cache.get(key).clone(false)
+    o.name = 'Фигура · ' + pose
     w.scene.add(o)
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)

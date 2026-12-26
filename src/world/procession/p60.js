@@ -1,0 +1,15 @@
+export default {
+  name: 'Норовистый литейщик',
+  build: [0.62, 0.41, 0.84, -0.17],
+  face: [-0.52, 0.53, 0.36, 0.67, -0.15, 0.79, 0.86, 0.63],
+  tones: [-0.29, 0.38, 0.74, -0.48, -0.64],
+  cloth: 0x50381f,
+  metal: 'brass',
+  cut: 'round',
+  look: 0.91,
+  pitch: -0.43,
+  brace: 0.77,
+  voice: 'groan',
+  rate: 0.87,
+  breath: 4.91,
+}

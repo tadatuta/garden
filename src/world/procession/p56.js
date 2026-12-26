@@ -1,0 +1,15 @@
+export default {
+  name: 'Пугливый сукновал',
+  build: [0.34, 0.23, 0.76, 0.12],
+  face: [0.48, 0.64, -0.26, -0.55, -0.42, 0.17, -0.53, 0.62],
+  tones: [-0.64, 0.71, 0.48, 0.31, 0.27],
+  cloth: 0x343e43,
+  metal: 'bone',
+  cut: 'lozenge',
+  look: 0.82,
+  pitch: -0.24,
+  brace: 0.91,
+  voice: 'sigh',
+  rate: 1.16,
+  breath: 2.97,
+}

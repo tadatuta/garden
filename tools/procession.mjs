@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { bridge } from '../src/world/city.js'
+import { voices, locate } from '../src/acoustics.js'
+import { cuts } from '../src/foley.js'
+import { perform } from '../src/world/rig.js'
+import { randomSeed } from '../src/paint.js'
+import { detail } from '../src/forms.js'
+import { X, Z } from '../src/world/map.js'
+
+const eye = new T.Vector3(),
+  point = new T.Vector3(),
+  line = new T.Line3(),
+  nearest = new T.Vector3()
+for (const cpu of [true, false]) {
+  detail(cpu)
+  // State of the atlas generator at the first span.
+  const w = {
+    cpu,
+    r: randomSeed(2143019306),
+    scene: new T.Scene(),
+    cast: Array(53),
+    paints: [],
+    animate: [],
+    block() {},
+  }
+  bridge(w)
+  w.cast = w.cast.slice(53)
+  w.scene.updateMatrixWorld()
+  const sounds = voices(w).filter((s) => s.actor)
+  assert.equal(w.cast.length, 15)
+  assert.equal(new Set(w.cast.map((a) => a.o.name)).size, 15)
+  assert.equal(new Set(sounds.map((s) => s.cue?.[1])).size, 15)
+  const rests = w.cast.map((a) => {
+    assert.equal(a.o.children.length, 1)
+    const s = sounds.find((s) => s.actor === a)
+    const vocal = !!cuts[s.name][2].length
+    assert(s.event && s.bone === a.b[vocal ? 3 : 2])
+    assert.equal(s.name, a.character.voice)
+    const feet = a.body.legs.map(({ thigh }) => {
+      const { position: p, joints: j } = a.o.geometry.attributes
+      let min = Infinity
+      for (let i = 0; i < p.count; i++) if (j.getX(i) === thigh + 2) min = Math.min(min, p.getY(i))
+      return min * a.o.scale.y
+    })
+    return { feet, root: a.o.matrixWorld.clone(), source: s, vocal, lip: 0, brace: 0, travel: 0 }
+  })
+  const feet = rests.flatMap((r) => r.feet)
+  console.log(cpu ? 'lite' : 'full', 'deck clearance', Math.min(...feet), Math.max(...feet))
+  let worst = -1,
+    who = []
+  for (let frame = 0; frame <= 550; frame++) {
+    const t = frame * 0.08
+    eye.set(X(1518) + 5 * Math.sin(0.45 * t), 2.4, Z(225) + 2 * Math.cos(0.45 * t))
+    for (const f of w.animate) f(t)
+    w.scene.updateMatrixWorld()
+    perform(w, t, eye)
+    for (const [i, a] of w.cast.entries()) {
+      const r = rests[i]
+      assert(a.o.matrixWorld.equals(r.root))
+      for (const leg of a.body.legs) assert(a.b[leg.thigh + 2].equals(a.b[0]))
+      r.lip = Math.max(r.lip, a.character.lip)
+      r.brace = Math.max(r.brace, a.character.braced)
+      locate(r.source, point)
+      r.travel = Math.max(r.travel, point.distanceTo(r.source.point.clone().applyMatrix4(r.root)))
+      for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
+        for (const [j, start, end, radius] of [
+          [id, shoulder, elbow, 0.045],
+          [id + 1, elbow, wrist, 0.04],
+          [id + 2, wrist, knuckle, 0.032],
+        ]) {
+          line.start.fromArray(start).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
+          line.end.fromArray(end).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
+          for (const b of a.nearBodies) {
+            for (const { centre, radius: r } of [...b.shell, ...(b.outline || [])]) {
+              line.closestPointToPoint(centre, true, nearest)
+              const depth = r * b.size + radius * a.size - nearest.distanceTo(centre)
+              if (depth > worst) {
+                worst = depth
+                who = [a.id, b.id, j, t]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const r of rests) {
+    assert(r.brace > 0.09 && r.travel > 0.003)
+    assert(r.vocal ? r.lip > 0.45 : r.lip === 0)
+  }
+  console.log('max depth', worst, who)
+  assert(worst < 0.005)
+  assert(feet.every((d) => Math.abs(d) < 0.012))
+}

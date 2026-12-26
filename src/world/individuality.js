@@ -95,6 +95,13 @@ export const individualVertex = `
       float dz=fit*(ribs*(.123*shape.x+.086*build.y)*z+
         gut*(.019*shape.y+.02*build.y+.011*build.x)*smoothstep(.02,.103,z));
       float width=.119*waist*shape.z+.077*ribs*shape.w+.112*waist*build.y;
+      if(bones[27][2].w>1.5 && bone>0.){
+        // Folds converge at the belt. Keep the neck and arms free.
+        float fold=sin(62.*p.x+8.*h+2.*sin(17.*h+p.x*6.));
+        float hem=smoothstep(.01,.14,.56-h);
+        dz+=hem*sign(z)*smoothstep(.04,.11,abs(z))*(.011+.007*fold-.008*waist);
+        width+=hem*(.044+.013*fold);
+      }
       p.x+=(p.x-spine.y)*fit*width;
       p.y-=s*dz; p.z+=c*dz;
     }
@@ -113,7 +120,7 @@ export const individualVertex = `
     }
     return p;
   }
-  vec3 individualDye(vec3 c){
+  vec3 individualDye(vec3 c,float code){
     if(bones[31][3].w>=0.)return c;
     float age=bones[27][0].x;
     if(joints.x==3. && joints.y==2.){
@@ -123,6 +130,25 @@ export const individualVertex = `
       float grey=smoothstep(.39,1.,age)*(.37+.24*temple+.15*dye.z);
       vec3 pigment=c*(1.+dye.x*.39)*vec3(1.+.124*dye.y,1.-.072*dye.y,1.-.163*dye.y);
       return mix(pigment,vec3(.65,.60,.52)*(.79+c.g),grey);
+    }
+    if(bones[27][2].w>1.5 && code>=0.){
+      float j=joints.x;
+      bool torso=j==1.||j==2.;
+      bool sleeve=j==13.||j==16.;
+      if(torso||sleeve||j==19.||j==22.){
+        vec4 spine=bones[31][2];
+        float y=position.y-spine.x;
+        float h=cos(spine.z)*y+sin(spine.z)*position.z-position.x*bones[31][3].z;
+        float fold=sin(62.*position.x+8.*h+2.*sin(17.*h+position.x*6.));
+        float thread=sin(170.*h+fold*3.);
+        vec3 cloth=bones[27][2].rgb*(.97+.117*fold+.044*thread);
+        if(!torso)return cloth*(sleeve?.86:.73);
+        float belt=abs(h-.187-.004*fold);
+        cloth=mix(cloth,vec3(.145,.103,.078)+.11*thread,1.-smoothstep(.017,.026,belt));
+        float gorget=smoothstep(.46,.502,h);
+        if(bones[31][3].x==0.)cloth=mix(cloth,c*(1.+.18*thread),.7*gorget+.23);
+        return mix(cloth,c,smoothstep(.546,.593,h));
+      }
     }
     if(bones[31][3].x==0. && (joints.x<3.||joints.x>12.))return c;
     if(joints.x==3.){

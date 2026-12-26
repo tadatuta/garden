@@ -170,7 +170,7 @@ export function light(w, panels) {
        #ifdef ARTICULATED
          transform*=deformation();
          form=individualShape(position);
-         tint=individualDye(color);
+         tint=individualDye(color,art.z);
        #endif
        vec4 p=transform*vec4(form,1.);
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));

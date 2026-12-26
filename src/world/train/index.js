@@ -1,3 +1,5 @@
+import { camel, react as camelReact } from './camel.js'
+import { pod } from './azure.js'
 import { storks } from './storks.js'
 import { rosy, react as snuffle } from './rosy.js'
 import { banded } from './banded.js'
@@ -220,5 +222,6 @@ const outer = [
     react: snuffle,
     perches: storks,
   },
+  { name: 'Верблюд с синей оболочкой', kind: 'horse', finish: camel, react: camelReact, perches: pod },
 ]
 export const train = [inner, outer]

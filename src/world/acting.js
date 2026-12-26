@@ -122,7 +122,7 @@ export function eyes(a, out) {
   return out.fromArray(a.body.face.origin).applyMatrix4(a.o.matrixWorld)
 }
 export function conversations(w) {
-  const people = w.cast.filter((a) => a.body && a.pose !== 'ride')
+  const people = w.cast.filter((a) => a.body && a.pose !== 'ride' && !a.trackMount)
   const pos = new T.Vector3(),
     other = new T.Vector3(),
     front = new T.Vector3()

@@ -22,7 +22,7 @@ function obstacles(w) {
   const shapes = w.blocks.map(([x, z, r], owner) => ({ x, z, r, owner }))
   for (const a of w.cast) {
     if (a.collider == null) {
-      if (a.body && a.u && a.pose !== 'ride') {
+      if (a.body && a.u && a.pose !== 'ride' && !a.trackMount) {
         const { x, y, z } = a.o.position
         if (y < w.height(x, z) + 2.9 && y + 1.7 * a.o.scale.y > w.height(x, z))
           shapes.push({ x, z, r: 0.33 * a.o.scale.y })

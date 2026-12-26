@@ -1,3 +1,4 @@
+import { skaters } from './skaters/index.js'
 import { circleOfPipes } from './pipers/index.js'
 import { supper } from './tavern/index.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -133,21 +134,15 @@ export function tavern(w) {
   supper(w, m)
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
   m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
-  m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
+  for (const side of [-1, 1]) {
+    m.oval([-2.87, 14.01, 0.041 * side], [0.26, 0.29, 0.04], coral, [], 24)
+    m.rod([-2.92, 14.2, 0.049 * side], [-3.341, 14.53, 0.049 * side], 0.084, 0.019, coral, 11)
+    m.rod([-2.744, 14.19, 0.049 * side], [-2.561, 14.47, 0.049 * side], 0.058, 0.039, coral, 10)
+  }
   drones(w, m.place(0.95, 0, 0, 0))
   circleOfPipes(w)
   treeFace(w)
-  for (let i = 0; i < 20; i++) {
-    const u = w.r(1390, 1790),
-      v = w.r(489, 614)
-    if (Math.abs(u - 1551) < 109) continue
-    const p = person(w, u, v, w.r(0.78, 1.24), w.r(0, 6), i % 2 ? 'bend' : 'open', 1, 0.01)
-    const z = p.position.z
-    w.animate.push((t) => {
-      p.position.z = z + Math.sin(t * 0.47 + i) * 0.68
-      p.rotation.z = 0.19 * Math.sin(t + i)
-    })
-  }
+  skaters(w)
 }
 export function king(w) {
   const u = 1718,

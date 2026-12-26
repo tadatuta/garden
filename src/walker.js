@@ -39,6 +39,7 @@ export function walker(state, camera, spawn) {
     const s = o.scale.y * beast.chestSize
     for (const d of [-1, 1]) protect(o, 0.345 * s, 1.17 * s, d * 0.224 * s)
   }
+  for (const a of state.cast ?? []) if (a.glide) protect(a.o, 0.341 * a.o.scale.y, 1.87 * a.o.scale.y)
   for (const a of state.swimmers ?? []) protect(a.o, 0.31 * a.o.scale.y, 1.97 * a.o.scale.y)
   for (const a of state.walkers ?? []) protect(a.o, a.radius, 1.82 * a.o.scale.y)
   for (const o of state.mounts ?? []) {

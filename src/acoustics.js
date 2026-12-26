@@ -147,6 +147,16 @@ export function voices(w) {
   }
   for (const a of w.cast) {
     const o = a.o
+    if (a.glide) {
+      const { period, at } = a.glide
+      const leg = a.body.legs[0]
+      add(['brush', 4.5, 0.068, period, 1.286 + 0.168 * random(a.id, 9)], o, leg.ankle, {
+        actor: a,
+        bone: a.b[leg.thigh + 2],
+        cue: [period, at],
+        event: true,
+      })
+    }
     if (a.masque) {
       const { voice, rate, origin, cue, joint } = a.masque
       add([voice, 10, 0.159, cue[0], rate], o, origin, { cue, event: true, actor: a, bone: a.b[joint] })

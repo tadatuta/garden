@@ -302,6 +302,8 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
+    (a.glide ? role.lean * (stoop ? 0.25 : 1) : 0) +
     (a.dance ? role.lean + 0.056 * Math.sin(2 * Math.PI * a.beat) : 0) +
     (role && stoop ? -0.236 + 0.38 * role.brace - 0.101 * role.build[1] : 0) +
     steady * (role?.braced ?? 0) * 0.136 +
@@ -457,6 +459,21 @@ export function act(a, t, eye) {
         (open ? 0.78 * f : 0.14 * f)
       out = out * (1 - f) + d * (open ? -1.36 : -0.014) * f
       bend = bend * (1 - f) - (0.222 + 0.098 * gesture) * f
+    }
+    if (a.sled) {
+      const load = d === role.hand
+      raise = stoop ? 0.49 + 0.133 * a.lurch : -0.49 - 0.26 * role.braced
+      out = d * (0.131 + role.shrug * 0.13)
+      bend = stoop ? -0.33 - 0.21 * role.braced : -0.38
+      turnHand = d * (0.44 * a.lurch - 0.12) * (load ? 0.88 : 0.43)
+    }
+    if (a.glide) {
+      const lead = d === role.hand
+      const moment = role.shrug * role.braced
+      out = d * ((stoop ? 0.296 : 0.613) + role.shrug + moment + 0.147 * d * a.glide.swing)
+      raise = lead ? -0.34 - 0.25 * a.glide.swing - 0.3 * moment : 0.32 + 0.218 * a.glide.swing
+      bend = -0.24 - 0.38 * role.braced - 0.193 * gesture
+      turnHand = d * (0.44 * a.glide.swing - 0.215)
     }
     if (a.dance) {
       const front = d === role.hand

@@ -1,3 +1,4 @@
+import { bag } from './world/bellows.js'
 import { cascade } from './world/falls.js'
 import { tawny } from './world/tawny.js'
 import { globe, crown } from './world/carving.js'
@@ -295,18 +296,7 @@ export function treeMan(world) {
     f.ring([1, y, 0], r, 0.041, c, undefined, 128)
   f.rod([1, 11.39, 0], [1, 11.72, 0], 6.61, 6.51, ivory, 48)
   f.ring([1, 11.7, 0], 6.55, 0.091, gold)
-  f.oval([1, 13.49, 0], [1.754, 2.31, 1.74], rose, [0, 0, 0.24])
-  f.curl(
-    [
-      [1.76, 14.72, 0],
-      [1.04, 16.66, 0],
-      [-0.217, 17.44, 0],
-      [-1.85, 15.782, 0.112],
-    ],
-    [0.81, 0.54, 0.171, 0.117],
-    rose
-  )
-  f.rod([-1.73, 15.84, 0.12], [-3.33, 11.39, 3.17], 0.171, 0.441, 0x68452c)
+  bag(world, f)
   const body = f.mesh(world.paint)
   body.position.z = -9
   world.scene.add(body)

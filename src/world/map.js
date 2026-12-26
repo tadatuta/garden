@@ -67,10 +67,10 @@ function vantage(name, u, v, to, at, pitch = 0.09) {
 export function view(key, ...args) {
   views[key] = vantage(...args)
 }
-// At walking height the three painted faces are several metres overhead.
+// At walking height the painted faces are several metres overhead.
 // These optional portrait views open in flight at the sitter's eye level.
-function portraitView(name, u, v, to, at, elevation, pitch) {
-  return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(230, 830) + elevation }
+function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, anchorV = 830) {
+  return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(anchorU, anchorV) + elevation }
 }
 export const closeUps = {
   throne: {
@@ -89,6 +89,7 @@ export const closeUps = {
     unicorn: vantage('Белый единорог', 57, 397, 75, 379, 0.143),
     stag: vantage('Олень у воды', 130, 424, 115, 416, 0.017),
     feet: vantage('С тропы за слоном', 84, 356, 148, 333, 0.081),
+    macaque: portraitView('На спине слона', 160, 356, 144, 333.6, 5.87, -0.21, 148, 333),
     elephant: vantage('В роще слона', 236, 359, 173, 331, 0.174),
   },
   strawberry: { portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055) },

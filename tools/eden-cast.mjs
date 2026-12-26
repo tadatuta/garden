@@ -68,7 +68,11 @@ assert.equal(anchors.length, 6)
 const joints = { elephant: 19, macaque: 2, porcupine: 1, rabbit: 1, reader: 2, flyingFish: 1, bird: 3 }
 for (const a of beasts) {
   const source = sources.find((s) => s.actor === a)
-  const j = joints[a.beast.kind] ?? 4
+  const j = a.u === 274 && a.v === 373 ? 5 : (joints[a.beast.kind] ?? 4)
+  if (a.beast.voiceCue) {
+    assert(source.event && source.cue[0] > source.cue[1] && source.cue[1] >= 0, a.o.name)
+    assert.deepEqual(source.cue, a.beast.voiceCue)
+  }
   assert.equal(source.bone, a.b[j], a.o.name)
   const attr = a.o.geometry.attributes.joints
   assert(

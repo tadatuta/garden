@@ -1,3 +1,7 @@
+import { shadowCat } from './shadowCat.js'
+import { orchardDog } from './orchardDog.js'
+import { hillBoar } from './hillBoar.js'
+import { hillStag } from './hillStag.js'
 import { reedStag } from './reedStag.js'
 import { bayHorse } from './bayHorse.js'
 import { darkStag } from './darkStag.js'
@@ -12,6 +16,10 @@ import { clamp, color, TAU } from '../paint.js'
 // Coordinates refer to the painting. Only these individuals receive
 // the extra sculpting pass. Mounted animals share their original rig.
 const portraits = new Map([
+  ['cat/339/263', shadowCat],
+  ['dog/274/373', orchardDog],
+  ['boar/392/278', hillBoar],
+  ['stag/318/246', hillStag],
   ['horse/101/385', bayHorse],
   ['stag/54/362', darkStag],
   ['stag/104/415', reedStag],

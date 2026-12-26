@@ -84,8 +84,28 @@ for (const { o } of small) {
     p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld)
     minimum[side] = Math.min(minimum[side], p.y - terrainY(w.ground, p.x, p.z))
   }
-  assert(minimum.every((d) => Math.abs(d) < 0.001), o.name + ' ' + minimum)
+  assert(
+    minimum.every((d) => Math.abs(d) < 0.001),
+    o.name + ' ' + minimum
+  )
 }
+const bipeds = new Set()
+for (const [kind, u, v] of [
+  ['dog', 274, 373],
+  ['cat', 339, 263],
+]) {
+  const a = animals.find((a) => a.u === u && a.v === v)
+  assert.equal(a.beast.kind, kind)
+  assert.deepEqual(
+    a.beast.feet.map(({ hind, i }) => [hind, i]),
+    [
+      [true, 15],
+      [true, 21],
+    ]
+  )
+  bipeds.add(a)
+}
+for (const a of animals) if (!bipeds.has(a)) assert.equal(a.beast.feet.length, 4, a.o.name)
 const sample = new Map()
 for (const { o, beast } of animals) {
   const { position, joints } = o.geometry.attributes
@@ -112,7 +132,7 @@ for (let step = 0; step <= 480; step++) {
     o.updateWorldMatrix(true, false)
     a.update(a, time, eye)
     const { position, joints } = o.geometry.attributes
-    const gap = [Infinity, Infinity, Infinity, Infinity]
+    const gap = a.beast.feet.map(() => Infinity)
     for (const { i, foot } of sample.get(o)) {
       p.fromBufferAttribute(position, i)
       q.copy(p).applyMatrix4(b[joints.getY(i)])
@@ -125,10 +145,10 @@ for (let step = 0; step <= 480; step++) {
       if (!(distance >= -0.006)) assert.fail(o.name + ' at ' + time + 's ' + distance)
     }
     gap.sort((a, b) => a - b)
-    const planted = a.pace || a.stride ? 2 : 3
+    const planted = bipeds.has(a) ? (a.stride ? 1 : 2) : a.pace || a.stride ? 2 : 3
     highest = Math.max(highest, gap[planted - 1])
     assert(gap[planted - 1] < 0.004, o.name + ' hovering at ' + time + 's ' + gap)
-    checks += 4
+    checks += gap.length
   }
 }
 assert(moved.size >= 2)

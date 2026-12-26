@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { height } from '../src/world/map.js'
 import { prince } from '../src/world/prince.js'
@@ -33,6 +34,16 @@ assert(shell.material.transparent && shell.material.side === T.DoubleSide)
 assert.equal(shell.material.depthWrite, false)
 assert.equal(coins.length, 3)
 const cast = w.cast.filter((a) => parts.includes(a.o))
+const ensemble = [lower, upper, left, right, hood]
+const breaths = voices(w).filter((s) => ensemble.includes(s.object))
+assert.equal(breaths.length, ensemble.length)
+assert.equal(new Set(breaths.map((s) => s.cue?.[1])).size, ensemble.length)
+const atLip = new T.Vector3(),
+  p3 = new T.Vector3()
+for (const s of breaths) {
+  assert(s.event && s.cue[0] === period && s.cue[1] > 4 && s.cue[1] < 28)
+  assert(s.bone === s.actor.b[s.slot])
+}
 const joints = (o) => cast.find((a) => a.o === o).b
 assert.equal(cast.length, 6)
 assert.equal(w.uniforms.sink.value.z, 1.536)
@@ -52,6 +63,16 @@ function frame(t) {
   for (const fn of w.animate) fn(t)
   for (const actor of cast) actor.update(actor, t)
   w.scene.updateMatrixWorld()
+  for (const sound of breaths) {
+    const face = sound.actor.face ?? sound.actor.faces[0]
+    const lip = atLip
+      .set(0, -0.49, 0.73)
+      .multiplyScalar(face.h)
+      .applyMatrix4(face.frame)
+      .applyMatrix4(sound.bone)
+      .applyMatrix4(sound.object.matrixWorld)
+    assert(lip.distanceTo(locate(sound, p3)) < 0.001)
+  }
   assert(waveCount.value <= waves.value.length)
   assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
@@ -166,7 +187,7 @@ console.log(
   'Finger pad gaps, mm',
   pads.map((g) => Math.round(g * 1000))
 )
-assert(pads.every((g) => Math.abs(g) < 0.013))
+assert(pads.every((g) => g >= 0 && g < 0.009))
 back.geometry.dispose()
 back.material.dispose()
 const middle = frame(11.58)

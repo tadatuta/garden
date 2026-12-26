@@ -1,3 +1,8 @@
+import { hooded } from './abyss/hood.js'
+import { lower } from './abyss/lower.js'
+import { upper as suspended } from './abyss/upper.js'
+import { avarice } from './abyss/avarice.js'
+import { gluttony } from './abyss/gluttony.js'
 import * as T from 'three'
 import { Model, ink, gold, cream } from './art.js'
 import { color } from '../paint.js'
@@ -5,7 +10,7 @@ import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand, person } from './people.js'
 import { assign, bind, attach, blink, drift, pivot } from './rig.js'
-import { stageAt, play, heaveAt, strainAt, waterline } from './cycle.js'
+import { stageAt, play, waterline } from './cycle.js'
 import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
@@ -110,54 +115,7 @@ function legs(m) {
 }
 function soul(w, u, v, upper) {
   const m = new Model(w, u, v, upper ? 'Узник · тянущаяся рука' : 'Узник · у края оболочки')
-  let neck
-  if (upper) {
-    limb(m, [
-      [0.064, 6.704, -0.208, 0.211, 0.154],
-      [0.108, 6.432, -0.126, 0.318, 0.266],
-      [0.19, 6.187, 0.011, 0.37, 0.214],
-      [0.247, 6.052, 0.113, 0.403, 0.19],
-      [0.278, 5.98, 0.191, 0.26, 0.149],
-      [0.294, 5.9, 0.336, 0.118, 0.124],
-    ])
-    const first = m.shapes.length
-    arm(m, [-0.021, 6.163, 0.127], [-0.466, 5.639, 0.592], [-0.174, 5.152, 0.968], -1, 1.49)
-    assign(m, first, 13)
-    arm(m, [0.502, 6.083, 0.151], [0.733, 5.439, 0.438], [0.135, 5.282, 0.559], 1, 1.53)
-    neck = [0.286, 6.005, 0.367]
-    portrait(m, [0.29, 5.885, 0.583], 3, [0.524, -0.523, -0.33], {
-      size: 0.243,
-      skin,
-      wig: 0x34291d,
-      length: 0.58,
-    })
-  } else {
-    limb(m, [
-      [-0.172, 3.125, 0.053, 0.196, 0.167],
-      [-0.174, 3.26, 0.104, 0.305, 0.236],
-      [-0.143, 3.454, 0.164, 0.288, 0.199],
-      [-0.044, 3.657, 0.281, 0.229, 0.169],
-      [0.065, 3.875, 0.417, 0.266, 0.182],
-      [0.156, 4.084, 0.524, 0.357, 0.216],
-      [0.201, 4.174, 0.564, 0.367, 0.194],
-      [0.263, 4.226, 0.609, 0.196, 0.146],
-      [0.338, 4.347, 0.659, 0.111, 0.104],
-    ])
-    const left = m.shapes.length
-    arm(m, [-0.116, 4.131, 0.547], [-0.706, 4.265, 0.668], [-0.882, 4.787, 0.846], -1, 1.68)
-    assign(m, left, 16)
-    const first = m.shapes.length
-    arm(m, [0.43, 4.031, 0.494], [0.96, 4.209, 0.434], [1.16, 4.914, 0.485], 1, 1.58)
-    assign(m, first, 13)
-    neck = [0.318, 4.277, 0.667]
-    portrait(m, [0.423, 4.478, 0.749], 1, [0.231, -0.354, -0.36], {
-      size: 0.279,
-      skin,
-      wig: 0x2a1f18,
-      length: 0.81,
-    })
-    legs(m)
-  }
+  const { neck, animate } = (upper ? suspended : lower)(m, { arm, limb, legs, skin })
   assign(m, 0, 0)
   const mesh = m.place()
   mesh.material = w.soul
@@ -223,6 +181,7 @@ function soul(w, u, v, upper) {
         -0.48,
         0.61 + 0.33 * slip
       )
+      animate(actor, w.judgement.pose)
     },
     { faces: m.faces }
   )
@@ -386,301 +345,9 @@ function staticHeads(m) {
   return m.place()
 }
 function penitents(w, u, v) {
-  let m = new Model(w, u, v, 'У края ямы · скупость')
-  // The penitent at left is folded forward, his back turned to the pit.
-  limb(m, [
-    [-2.25, 0.34, -0.25, 0.094],
-    [-2.147, 0.539, -0.256, 0.229, 0.306],
-    [-2.004, 0.748, -0.247, 0.241, 0.312],
-    [-1.801, 0.944, -0.226, 0.191, 0.216],
-    [-1.564, 1.091, -0.227, 0.202, 0.229],
-    [-1.345, 1.133, -0.221, 0.231, 0.249],
-    [-1.226, 1.116, -0.211, 0.164, 0.201],
-    [-1.159, 1.094, -0.214, 0.094, 0.109],
-    [-1.14, 1.087, -0.215, 0.006],
-  ])
-  bind(m.shapes[0], 0, 13, (x) => T.MathUtils.smoothstep(x, -2.02, -1.51))
-  portrait(m, [-2.35, 0.254, -0.24], 4, [0.461, -2.02, -0.26], { size: 0.193, length: 0.57, skin })
-  for (const d of [-1, 1]) {
-    const z = -0.218 + d * 0.146
-    limb(m, [
-      [-1.104, 1.142, z, 0.005],
-      [-1.126, 1.143, z, 0.078],
-      [-1.182, 1.134, z, 0.136],
-      [-1.302, 1.111, z, 0.183],
-      [-1.438, 1.012, z, 0.169],
-      [-1.61, 0.768, z, 0.145],
-      [-1.715, 0.522, z, 0.103],
-      [-1.683, 0.388, z, 0.103],
-      [-1.624, 0.291, z, 0.081],
-      [-1.616, 0.124, z, 0.062],
-      [-1.638, 0.012, z, 0.078],
-      [-1.746, -0.016, z, 0.074],
-      [-1.891, -0.031, z, 0.048],
-    ])
-    bind(m.shapes.at(-1), 0, 13, (_, y) => T.MathUtils.smoothstep(y, 0.431, 0.952))
-    arm(
-      m,
-      [-2.029, 0.611, -0.234 + d * 0.221],
-      [-2.077, 0.244, -0.228 + d * 0.35],
-      [-1.788, 0.041, -0.261 + d * 0.333],
-      d,
-      1.04
-    )
-  }
-  const avarice = m.faces[0]
-  assign(m, 0, 0)
-  const left = m.place()
-  left.material = w.flesh
-  attach(
-    w,
-    left,
-    ({ b }) => {
-      const { brace, push } = strainAt(w.judgement.pose.beat, b[13])
-      pivot(
-        b[3],
-        b[0],
-        [-2.219, 0.44, -0.26],
-        0.089 * push,
-        0.188 * brace,
-        0.122 * push,
-        0,
-        0.053 * brace
-      )
-      expression(b, avarice, 0.84 * push, -0.38, -0.21, -0.58 * brace, -0.43, 0.1 + 0.7 * push)
-    },
-    { face: avarice, u, v }
-  )
-  m = new Model(w, u, v, 'У края ямы · чревоугодие')
-  // The other penitent kneels on the uphill side. Keep the hands above
-  // the excavated lip, the face below his shoulders.
-  limb(m, [
-    [1.165, 0.914, 0.038, 0.121],
-    [1.427, 1.066, -0.112, 0.256, 0.331],
-    [1.594, 1.122, -0.187, 0.258, 0.34],
-    [1.882, 1.203, -0.243, 0.216, 0.263],
-    [2.104, 1.257, -0.275, 0.199, 0.257],
-    [2.344, 1.244, -0.265, 0.244, 0.306],
-    [2.474, 1.153, -0.259, 0.129, 0.22],
-  ])
-  bind(m.shapes[0], 13, 3, (x) => 1 - T.MathUtils.smoothstep(x, 1.176, 1.434))
-  for (const d of [-1, 1]) {
-    const z = -0.25 + d * 0.201
-    limb(m, [
-      [2.33, 1.312, z, 0.113],
-      [2.385, 1.207, z, 0.188],
-      [2.312, 0.999, z, 0.183],
-      [2.137, 0.738, z, 0.143],
-      [2.026, 0.518, z, 0.112],
-      [2.055, 0.377, z, 0.107],
-      [2.241, 0.383, z, 0.095],
-      [2.451, 0.416, z, 0.107],
-      [2.717, 0.425, z, 0.061],
-      [2.85, 0.409, z, 0.073],
-      [2.915, 0.379, z + 0.08, 0.055],
-      [3.014, 0.362, z + 0.121, 0.031],
-    ])
-    const armStart = m.shapes.length
-    arm(
-      m,
-      [1.476, 1.061, -0.106 + d * 0.256],
-      [1.695, 0.679, -0.134 + d * 0.391],
-      [1.664, 0.376, -0.052 + d * 0.458],
-      d,
-      1.19
-    )
-    bind(m.shapes[armStart], 0, 13, (_, y) => T.MathUtils.smoothstep(y, 0.543, 1.008))
-  }
-  const jaw = m.shapes.length
-  portrait(m, [1.067, 0.819, 0.124], 3, [0.574, -0.975, 0.207], {
-    size: 0.216,
-    wig: 0x241911,
-    length: 0.61,
-    skin,
-  })
-  const face = m.faces[0]
-  const local = new T.Vector3()
-  bind(m.shapes[jaw], face.slot, 15, (x, y, z) => {
-    local.set(x, y, z).applyMatrix4(face.inverse).divideScalar(face.h)
-    return T.MathUtils.smoothstep(-local.y, 0.425, 0.688) * T.MathUtils.smoothstep(local.z, -0.21, 0.34)
-  })
-  // The dark oral cavity stretches between the two lips as the jaw drops.
-  // Its centre and the launch point in mouthAt are in the same face frame.
-  const cavity = m.oval([0, -0.513, 0.719], [0.166, 0.024, 0.034], 0x210e0c, [], 23)
-  cavity.scale(face.h, face.h, face.h).applyMatrix4(face.frame)
-  bind(cavity, 14)
-  assign(m, 0, 0)
-  const right = m.place()
-  right.material = w.flesh
-  attach(
-    w,
-    right,
-    ({ b }) => {
-      const { draw, effort, open } = heaveAt(w.judgement.pose.beat, b[13], b[3])
-      b[2].copy(b[13])
-      expression(
-        b,
-        face,
-        0.41 * draw + 0.22 * effort,
-        -0.36,
-        -0.42,
-        0.43 * draw - 0.59 * effort,
-        -0.21,
-        5.9 * open
-      )
-      b[15]
-        .makeTranslation(0, -0.195 * face.h * open, -0.024 * face.h * open)
-        .premultiply(face.frame)
-        .premultiply(b[3])
-        .multiply(face.inverse)
-      b[14]
-        .makeScale(1, 1 + 4.9 * open, 1)
-        .setPosition(0, face.h * open * (0.513 * 4.9 - 0.107), 0.041 * face.h * open)
-        .premultiply(face.frame)
-        .premultiply(b[3])
-        .multiply(face.inverse)
-    },
-    { face, u, v }
-  )
-  m = new Model(w, u, v, 'Капюшон · рука на лбу')
-  // Hooded figure bends over his shoulder, holding his brow.
-  const ochre = 0x997344
-  limb(
-    m,
-    [
-      [1.62, 0.081, -1.16, 0.26],
-      [1.56, 0.298, -1.187, 0.47],
-      [1.539, 0.938, -1.065, 0.33],
-      [1.477, 1.265, -0.839, 0.315],
-      [1.446, 1.511, -0.68, 0.375],
-      [1.415, 1.626, -0.635, 0.172],
-    ],
-    ochre
-  )
-  for (const d of [-1, 1]) {
-    const a = [1.438 + 0.305 * d, 1.519, -0.617],
-      b = d < 0 ? [0.813, 1.273, -0.189] : [2.196, 1.622, -0.419],
-      c = [1.932, 1.487, -0.145]
-    const sleeve = m.shapes.length
-    if (d < 0) {
-      // Palm cupped over the hairline, fingers disappearing into the curls.
-      limb(m, [
-        [...a, 0.064],
-        [...b, 0.066],
-        [0.802, 1.112, 0.036, 0.058],
-        [0.851, 1.004, 0.168, 0.056],
-        [0.864, 0.949, 0.217, 0.064],
-        [0.861, 0.906, 0.238, 0.047],
-        [0.872, 0.878, 0.217, 0.021],
-      ])
-      bind(m.shapes[sleeve], 0, 13, (_, y, z) => T.MathUtils.smoothstep(z, -0.236, 0.108))
-      for (let j = 0; j < 4; j++)
-        m.curl(
-          [
-            [0.844 + 0.013 * j, 0.919, 0.183 + j * 0.034],
-            [0.832 + 0.011 * j, 0.871, 0.175 + j * 0.035],
-            [0.859 + 0.012 * j, 0.828, 0.17 + j * 0.033],
-            [0.888 + 0.013 * j, 0.792, 0.166 + j * 0.032],
-          ],
-          [0.018, 0.017, 0.015, 0.007],
-          skin,
-          12,
-          6
-        )
-      m.curl(
-        [
-          [0.866, 0.971, 0.207],
-          [0.918, 0.944, 0.263],
-          [0.959, 0.909, 0.27],
-        ],
-        [0.026, 0.022, 0.009],
-        skin
-      )
-      assign(m, sleeve + 1, 13)
-    } else {
-      limb(m, [
-        [...a, 0.068],
-        [...b, 0.065],
-        [2.172, 1.582, -0.338, 0.07],
-        [2.067, 1.534, -0.232, 0.059],
-        [...c, 0.044],
-        [1.851, 1.445, -0.126, 0.041, 0.069],
-        [1.79, 1.426, -0.115, 0.022, 0.061],
-      ])
-      // Anchor the elbow above the far shoulder. Only the distal forearm
-      // inherits the bend of the back, independently of the moving head.
-      bind(m.shapes[sleeve], 0, 14, (x, y, z) => T.MathUtils.smoothstep(z, -0.39, -0.215))
-      // Drape the finger pads along the changing curvature of the scapula.
-      for (const [j, h, tip] of [
-        [0, 1.399, 1.679],
-        [1, 1.393, 1.653],
-        [2, 1.382, 1.666],
-        [3, 1.369, 1.706],
-      ]) {
-        const z = -0.164 + 0.036 * j
-        m.curl(
-          [
-            [1.826, 1.436, z],
-            [1.778, h + 0.035, z],
-            [tip + 0.035, h + 0.017, z + 0.003 * j],
-            [tip, h + 0.004, z + 0.006 * j],
-          ],
-          [0.017, 0.016, 0.014, 0.008],
-          skin,
-          9,
-          6
-        )
-      }
-      m.curl(
-        [
-          [1.89, 1.457, -0.166],
-          [1.845, 1.45, -0.207],
-          [1.794, 1.423, -0.228],
-        ],
-        [0.025, 0.021, 0.011],
-        skin
-      )
-      assign(m, sleeve + 1, 14)
-    }
-    const mid = a.map((value, i) => (value + b[i]) * 0.5)
-    mid[1] += 0.034
-    limb(
-      m,
-      [
-        [...a, 0.133],
-        [...mid, 0.128],
-        [...b, 0.106],
-      ],
-      ochre
-    )
-    // Woven piping follows the two different sleeve axes to the cuff.
-    const dir = new T.Vector3(...b).sub(new T.Vector3(...a)).normalize()
-    const u = new T.Vector3(0, 1, 0).cross(dir).normalize()
-    if (u.z < 0) u.negate()
-    const v = new T.Vector3().crossVectors(dir, u)
-    for (const angle of [-0.37, 0, 0.37]) {
-      const offset = u.clone().multiplyScalar(Math.cos(angle)).addScaledVector(v, Math.sin(angle))
-      const path = [a, mid, b].map((p, i) =>
-        new T.Vector3(...p).addScaledVector(offset, [0.131, 0.127, 0.105][i]).toArray()
-      )
-      m.curl(path, [0.008, 0.011, 0.007], 0xc9a455, 13, 6)
-    }
-  }
-  cowl(m, [1.37, 1.729, -0.454], 1, [0.536, -0.428, 0.417], 0.225)
-  const captor = m.faces[0]
-  assign(m, 0, 0)
-  const hood = m.place()
-  hood.material = w.flesh
-  attach(
-    w,
-    hood,
-    ({ b }) => {
-      const { draw, effort } = heaveAt(w.judgement.pose.beat, b[14], b[13])
-      pivot(b[3], b[0], [1.427, 1.533, -0.593], 0.114 * effort, -0.113 * draw, -0.132 * effort)
-      expression(b, captor, 0.25 * draw, -0.46, -0.63, 0.09 * draw, 0.23, 0.04)
-    },
-    { face: captor, u, v }
-  )
+  const left = avarice(w, u, v, { limb, skin })
+  const { right, face } = gluttony(w, u, v, { limb, skin })
+  const hood = hooded(w, u, v, { limb, cowl, skin })
   for (const [x, z, r] of [
     [-1.95, -0.252, 0.623],
     [1.733, -0.564, 0.737],

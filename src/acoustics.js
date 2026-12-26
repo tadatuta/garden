@@ -64,6 +64,7 @@ const principals = [
 ]
 const events = {
   tench: ['brush', 7.2, 0.134, 1.422],
+  peacock: ['crow', 15, 0.24, 1.23],
   player: ['sigh', 8.2, 0.123, 0.76],
   mouse: ['huff', 6.8, 0.113, 1.732],
   badge: ['chain', 8, 0.093, 1.327],

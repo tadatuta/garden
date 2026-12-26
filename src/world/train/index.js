@@ -14,40 +14,60 @@ import { cherry } from './cherry.js'
 import { tusker, react as grunt } from './tusker.js'
 import { mallow } from './mallow.js'
 import { sloe } from './sloe.js'
+import { pearl, react as thunder } from './pearl.js'
+import { keeper } from './keeper.js'
+import { peacock } from './peacock.js'
+import { ibex, react as bleat } from './ibex.js'
+import { bramble } from './bramble.js'
 import { ivoryBird } from './ivoryBird.js'
 
 // Follow the actual plane of the wickerwork, including the rider's roll.
 // The head basis is in units of metres. Feet on the perch, beak forward.
-function perch(w, rider, group) {
-  const a = rider.actor,
-    { face } = a.body
-  const bird = ivoryBird(w)
-  group.add(bird)
-  const rest = face.frame
-    .clone()
-    .multiply(new Matrix4().makeTranslation(0, 1.19 * face.h, -0.057 * face.h))
-  rest.multiply(new Matrix4().makeRotationY(-Math.PI / 2))
-  const pose = new Matrix4()
-  const balance = () => {
-    pose.multiplyMatrices(rider.matrix, a.b[face.slot]).multiply(rest)
-    pose.decompose(bird.position, bird.quaternion, bird.scale)
-    bird.scale.setScalar(0.552)
-    bird.updateWorldMatrix(false, false)
-  }
-  balance()
-  const act = a.update
-  a.update = (actor, t, eye, d) => {
-    act(actor, t, eye, d)
+function perch(makeBird, size) {
+  return (w, rider, group) => {
+    const a = rider.actor,
+      { face } = a.body
+    const bird = makeBird(w)
+    group.add(bird)
+    const rest = face.frame
+      .clone()
+      .multiply(new Matrix4().makeTranslation(0, 1.19 * face.h, -0.057 * face.h))
+    rest.multiply(new Matrix4().makeRotationY(-Math.PI / 2))
+    const pose = new Matrix4()
+    const balance = () => {
+      pose.multiplyMatrices(rider.matrix, a.b[face.slot]).multiply(rest)
+      pose.decompose(bird.position, bird.quaternion, bird.scale)
+      bird.scale.setScalar(size)
+      bird.updateWorldMatrix(false, false)
+    }
     balance()
+    const act = a.update
+    a.update = (actor, t, eye, d) => {
+      act(actor, t, eye, d)
+      balance()
+    }
   }
 }
-
 const inner = [
   { name: 'Единорог с серебряной гривой', finish: ivorySteed, react: neigh, ahead: front, behind: back },
   { name: 'Гнедая со звездой', finish: bay, react: huff, ahead: bearer, offering: bear },
-  { name: 'Светлый осёл с крестом на спине', finish: dun, react: bray, ahead: fowler, offering: perch },
+  {
+    name: 'Светлый осёл с крестом на спине',
+    finish: dun,
+    react: bray,
+    ahead: fowler,
+    offering: perch(ivoryBird, 0.552),
+  },
   { name: 'Олень с белой проточиной', finish: hart, react: call, ahead: reed },
   { name: 'Рыжая с льняной гривой', finish: sorrel, react: whinny, ahead: cherry },
   { name: 'Секач с серебристой щетиной', finish: tusker, react: grunt, ahead: mallow, behind: sloe },
+  {
+    name: 'Серый в яблоках',
+    finish: pearl,
+    react: thunder,
+    ahead: keeper,
+    offering: perch(peacock, 0.7),
+  },
+  { name: 'Козерог с серой бородой', finish: ibex, react: bleat, ahead: bramble },
 ]
 export const train = [inner, []]

@@ -26,10 +26,10 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 6)
+race(w, 0, 8)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 8)
+assert.equal(people.length, 10)
 const [cherry, mallow, sloe] = people.slice(5)
 assert.equal(mallow.mount, sloe.mount)
 assert.equal(mallow.mount.beast.kind, 'boar')
@@ -40,22 +40,43 @@ assert(sloe.character.cue[1] < mallow.character.cue[0])
 const leaf = cherry.o.getObjectByName('Вишня на шёлковом валике')
 assert(leaf)
 const shader = { defines: { ARTICULATED: true }, uniforms: { bones: {} } }
-const fowler = people[3]
 const jay = w.cast.find((a) => a.beast?.kind === 'bird')
-assert(jay)
-const plumage = jay.o.geometry.attributes.position
-const toes = []
-for (let i = 0; i < plumage.count; i++)
-  if (plumage.getY(i) < 0.0002) toes.push(new T.Vector3().fromBufferAttribute(plumage, i))
-assert(toes.length > 3)
-const perch = new T.Matrix4()
-const radius = 0.68 * fowler.body.face.h
-
+const peacock = w.resonators.peacock.parent
+function support(fowler, bird, size) {
+  const plumage = bird.geometry.attributes.position
+  const toes = []
+  for (let i = 0; i < plumage.count; i++)
+    if (plumage.getY(i) < 0.0002) toes.push(new T.Vector3().fromBufferAttribute(plumage, i))
+  assert(toes.length > 3)
+  const head = fowler.body.face
+  const radius = size * head.h
+  const perch = new T.Matrix4()
+  return () => {
+    perch
+      .multiplyMatrices(fowler.o.matrix, fowler.b[head.slot])
+      .multiply(head.frame)
+      .invert()
+      .multiply(bird.matrix)
+    for (const foot of toes) {
+      vec.copy(foot).applyMatrix4(perch)
+      assert(Math.abs(vec.y - 1.19 * head.h) < 0.00016, bird.name + ' detached foot')
+      assert(Math.hypot(vec.x, vec.z + 0.057 * head.h) < radius, bird.name + ' outside the rush ring')
+    }
+  }
+}
+const ivoryFeet = support(people[3], jay.o, 0.68)
+const blueFeet = support(people[8], peacock, 0.79)
+let cries = 0
 const carrier = people[2]
 const fish = carrier.o.getObjectByName('Тёмный линь')
 assert(fish)
 let snaps = 0
 w.cue = (name, at) => {
+  if (name === 'peacock') {
+    assert.equal(at.parent, peacock)
+    cries++
+    return
+  }
   assert.equal(name, 'tench')
   assert.equal(at.parent, fish)
   snaps++
@@ -63,7 +84,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 15)
+assert.equal(sounds.length, 19)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -132,17 +153,8 @@ for (let i = 0; i <= 540; i++) {
     vec2.fromArray(arm.shoulder).applyMatrix4(carrier.b[2])
     assert(vec.distanceTo(vec2) < 0.632, 'Arm extended beyond reach')
   }
-  const head = fowler.body.face
-  perch
-    .multiplyMatrices(fowler.o.matrix, fowler.b[head.slot])
-    .multiply(head.frame)
-    .invert()
-    .multiply(jay.o.matrix)
-  for (const foot of toes) {
-    vec.copy(foot).applyMatrix4(perch)
-    assert(Math.abs(vec.y - 1.19 * head.h) < 0.00016, 'Detached foot')
-    assert(Math.hypot(vec.x, vec.z + 0.057 * head.h) < radius, 'Foot outside the rush ring')
-  }
+  ivoryFeet()
+  blueFeet()
   if (i % 3 !== 0) continue
   for (const [index, a] of people.entries()) {
     const stat = stats[index]
@@ -163,3 +175,4 @@ console.log(
 )
 for (const stat of stats) assert(stat.low >= 0 && stat.high < 0.014)
 assert.equal(snaps, 3)
+assert.equal(cries, 2)

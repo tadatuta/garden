@@ -562,12 +562,18 @@ export function light(w, panels) {
    float gleam=pow(1.-facing,2.3);
    float farBank=1.-smoothstep(-.96,-.29,pool.y+.11*wave.y-.046*pool.x);
    float fleck=clamp(.57+.46*wave.y+.39*pigment.z,0.,1.);
-   vec3 black=mix(vec3(.008,.009,.012),vec3(.043,.034,.026),fleck);
+   vec3 black=mix(vec3(.019,.021,.025),vec3(.095,.072,.042),fleck);
    vec3 amber=mix(vec3(.109,.043,.019),vec3(.442,.224,.062),fleck);
    vec3 bed=mix(black,amber,farBank);
    vec3 sky=ref*(vec3(.33,.36,.38)+farBank*vec3(.59,.36,.10));
    vec3 dark=mix(bed,sky,.087+.37*gleam);
-   dark+=vec3(.52,.415,.213)*(.069*line+.24*lightStroke+.26*foam);
+   // Flecks of reflected sky lengthen along the surface. Keep the
+   // ripple bright enough to read in the shadow of the climbing animal.
+   vec2 drift=wp.xz*vec2(.173,2.92)+vec2(.013,-.086)*time;
+   float glint=texture2D(grain,drift+.32*undulation).r;
+   float streak=smoothstep(.556,.76,glint+.23*wave.y+.14*pigment.y);
+   dark+=vec3(.51,.433,.308)*(.13*line+.29*lightStroke+.26*foam+.144*streak);
+   dark+=vec3(.032,.042,.051)*ref*(.48+.67*fleck);
    dark+=vec3(.79,.63,.42)*pow(flash,234.)*.51;
    c=mix(c,dark,1.-smoothstep(1.14,1.3,length(pool)));
  }

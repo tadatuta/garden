@@ -1,3 +1,7 @@
+import { swan } from './pond/swan.js'
+import { springIvory } from './pond/springIvory.js'
+import { springInk } from './pond/springInk.js'
+import { springBlue } from './pond/springBlue.js'
 import { frogHunter } from './pond/frogHunter.js'
 import { caughtFrog } from './pond/caughtFrog.js'
 import { magpie } from './pond/magpie.js'
@@ -558,7 +562,7 @@ export function pondCreatures(w) {
   const r = w.r
   // Keep the cast in order. The roots follow feet on the atlas, not the
   // midpoint of the wings, and neighbouring animals keep their phases.
-  for (const [u, v, s, yaw, kind, name, portrait, tail, c] of [
+  for (const [u, v, s, yaw, kind, name, portrait, tail, elevation] of [
     [54, 981, 1.39, 2.84, 'heron', 'Птица с серповидным клювом', darkHeron],
     [121, 981, 1.04, 3, 'crane', 'Золотистая птица у берега', goldFan, goldFanTail],
     [166, 986, 0.84, 0, 'heron', 'Птица с полосатым пером', ringTail],
@@ -566,26 +570,23 @@ export function pondCreatures(w) {
     [163.5, 879.6, 1, -0.25, 'jay', 'Сорока у берега', magpie, streamers],
     [338, 895, 1.1, -0.21, 'jay', 'Синяя птица у берега', blueFork, blueForkTail],
     [389.55, 890.07, 1.04, -2.93, 'crane', 'Зубастая птица с лягушкой', hunterAndFrog],
-    [197, 586, 0.68, 0, 'crane', null, null, null, blue],
-    [135, 577, 0.9, 2.5, 'heron', null, null, null, cream],
-    [306, 504, 0.83, 2.9, 'heron', null, null, null, ink],
-    [332, 524, 0.9, 0, 'crane', null, null, null, ivory],
+    [255.8, 569, 0.78, -2.93, 'crane', 'Синяя птица на горном хрустале', springBlue, null, 2.35],
+    [123.8, 534.1, 0.9, -0.04, 'heron', 'Селезень с белым ошейником', springIvory],
+    [307.9, 482.2, 0.65, -1.735, 'heron', 'Лягушка с поднятыми лапками', springInk],
+    [312.4, 493.8, 1, -0.06, 'crane', 'Белый лебедь у источника', swan],
   ]) {
-    const m = new Model(w, u, v, name ?? 'Птица у берега')
-    if (portrait) birdRig(m, kind)
-    else bird(m, c, brown, gold, kind)
-    const life = portrait?.(m)
-    const o = m.place(s, yaw, 0, Math.max(-0.22, base(u, v)))
+    const m = new Model(w, u, v, name)
+    birdRig(m, kind)
+    const { update, ...voice } = portrait(m)
+    const o = m.place(s, yaw, 0, elevation ?? Math.max(-0.22, base(u, v)))
     if (tail) pondTail(w, o, tail)
-    if (life) {
-      const { update, ...voice } = life
-      const { actor } = o,
-        move = actor.update
-      Object.assign(actor.beast, voice, { portrait: u })
-      actor.update = (a, t, eye) => {
-        move(a, t, eye)
-        update(a, t, eye)
-      }
+    const { actor } = o,
+      move = actor.update
+    const chestSize = portrait === twinNecks ? 1.33 : portrait === springInk ? 0.64 : 1
+    Object.assign(actor.beast, voice, { portrait: u, chestSize })
+    actor.update = (a, t, eye) => {
+      move(a, t, eye)
+      update(a, t, eye)
     }
     const { reach, eye } = o.actor.beast
     o.actor.beast.voicePoint ??= [reach + 0.156, eye - 0.02, 0]

@@ -136,14 +136,27 @@ export function bathers(w, mode) {
       }
     }
   const drinkers = (w.drinkers = w.cast
-    .filter((a) => a.beast?.lip)
+    .filter((a) => a.beast?.lip || a.beast?.billTip)
     .map((actor) => ({
       actor,
       point: new T.Vector3(),
       raised: false,
       time: -Infinity,
     })))
-  if (!group.length && !drinkers.length) return
+  const paddles = (w.paddles = w.cast
+    .filter((a) => a.beast?.paddle)
+    .flatMap((actor) => {
+      const { point, first, period } = actor.beast.paddle
+      return [1, -1].map((side) => ({
+        actor,
+        period,
+        at: first + (side === 1 ? 0 : period / 2),
+        source: new T.Vector3(point[0], point[1], side * point[2]),
+        hit: new T.Vector3(),
+        last: -1,
+      }))
+    }))
+  if (!group.length && !drinkers.length && !paddles.length) return
   // One draw call. Rings stay at the point of entry as the swimmer glides away.
   const material = new T.ShaderMaterial({
     transparent: true,
@@ -162,7 +175,7 @@ export function bathers(w, mode) {
   const rings = (w.wakes = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     material,
-    group.length * 2 + drinkers.length
+    group.length * 2 + drinkers.length + paddles.length
   ))
   rings.name = 'Круги на воде'
   rings.frustumCulled = false
@@ -291,13 +304,18 @@ export function wakes(w, t, eye) {
   // Latch the point in world space, even if the head turns mid-ripple.
   for (const sip of w.drinkers ?? []) {
     const { actor: a, point: p } = sip
-    const contact = !a.stride && a.beast.sip > 0.26
+    const tip = a.beast.billTip
+    // The bill skims and then dips below the surface. Latch it once,
+    // resetting only after it clears the water on the return stroke.
+    if (tip) at.fromArray(tip).applyMatrix4(a.b[3]).applyMatrix4(a.o.matrixWorld)
+    const contact = tip ? at.y < (sip.raised ? 0.055 : 0.006) : !a.stride && a.beast.sip > 0.26
     if (contact && !sip.raised) {
-      at.fromArray(a.beast.lip).applyMatrix4(a.b[4]).applyMatrix4(a.o.matrixWorld)
-      if (Math.abs(at.y) < 0.035) {
+      if (!tip) at.fromArray(a.beast.lip).applyMatrix4(a.b[4]).applyMatrix4(a.o.matrixWorld)
+      if (tip || Math.abs(at.y) < 0.035) {
         p.copy(at).setY(0.008)
         sip.time = t
         sip.raised = true
+        if (tip && p.distanceToSquared(eye) < 25) w.pitSound?.(p.x, p.z, 'sip')
       }
     }
     if (!contact) sip.raised = false
@@ -305,6 +323,24 @@ export function wakes(w, t, eye) {
     if (age < 0 || age >= 1 || p.distanceToSquared(eye) > 24 ** 2) continue
     const diameter = 0.092 + age * (1.16 - 0.23 * age)
     matrix.makeScale(diameter, 0.82 * (1 - age) ** 2, diameter * 0.93).setPosition(p)
+    w.wakes.setMatrixAt(n++, matrix)
+  }
+  // One stroke per foot. Fix the centre where the web pushed off,
+  // even as the breast glides ahead and the foot folds for recovery.
+  for (const stroke of w.paddles) {
+    const { at, period, actor, hit, source } = stroke
+    if (t < at) continue
+    const lap = Math.floor((t - at) / period)
+    const age = (t - at - lap * period) / Math.min(period, 1.38)
+    if (age >= 1 || eye.distanceToSquared(actor.o.position) > 32 ** 2) continue
+    if (lap !== stroke.last) {
+      hit.copy(source).applyMatrix4(actor.b[1]).applyMatrix4(actor.o.matrixWorld)
+      hit.y = 0.006
+      stroke.last = lap
+      if (age < 0.09 && hit.distanceToSquared(eye) < 16) w.pitSound?.(hit.x, hit.z, 'web')
+    }
+    const size = (0.19 + age * (1.51 - 0.28 * age)) * actor.o.scale.y
+    matrix.makeScale(size, 0.68 * (1 - age) ** 2, size * 0.94).setPosition(hit)
     w.wakes.setMatrixAt(n++, matrix)
   }
   w.wakes.count = n

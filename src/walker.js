@@ -22,6 +22,13 @@ export function walker(state, camera, spawn) {
     const collider = sim.createCollider(R.ColliderDesc.cylinder(height / 2, radius))
     crowd.push({ o, collider, offset, radius, lift: height / 2 })
   }
+  // Use short overlapping cylinders along the breast instead of making
+  // each feather an obstacle. Feet can pass below a raised flight feather.
+  for (const { beast, o } of state.cast ?? []) {
+    if (!beast?.chestSize) continue
+    const s = o.scale.y * beast.chestSize
+    for (const d of [-1, 1]) protect(o, 0.345 * s, 1.17 * s, d * 0.224 * s)
+  }
   for (const a of state.swimmers ?? []) protect(a.o, 0.31 * a.o.scale.y, 1.97 * a.o.scale.y)
   for (const a of state.walkers ?? []) protect(a.o, a.radius, 1.82 * a.o.scale.y)
   for (const o of state.mounts ?? []) {

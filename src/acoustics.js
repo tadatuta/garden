@@ -63,6 +63,13 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  player: ['sigh', 8.2, 0.123, 0.76],
+  mouse: ['huff', 6.8, 0.113, 1.732],
+  badge: ['chain', 8, 0.093, 1.327],
+  hunted: ['groan', 9, 0.105, 1.156],
+  messenger: ['sigh', 7.7, 0.124, 0.912],
+  seal: ['silk', 6, 0.133, 1.225],
+  toad: ['croak', 5.4, 0.082, 0.886],
   catch: ['dice', 19, 0.19, 0.857],
   ink: ['chain', 7.6, 0.082, 1.425],
   horn: ['reed', 21, 0.206, 1.326],

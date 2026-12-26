@@ -1,3 +1,7 @@
+import { fallen } from './wagers/fallen.js'
+import { shield } from './wagers/shield.js'
+import { game } from './wagers/game.js'
+import { courier } from './wagers/courier.js'
 import { retinue } from './retinue/index.js'
 import { listeners } from './choir/index.js'
 import { gurdyRider } from './gurdyRider.js'
@@ -11,7 +15,7 @@ import { color } from '../paint.js'
 import { placeParts } from './sculpt.js'
 import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
-import { cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
+import { accents, cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
 import { prince } from './prince.js'
 import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { treeFace } from './tavern/treeFace.js'
@@ -468,7 +472,30 @@ function folio(b) {
 }
 function gaming(w) {
   diceTable(w)
-  huntingCall(w, huntsman(w))
+  const player = fallen(w)
+  const beast = shield(w)
+  const throat = resonator(w, 'player', player, [-0.78, 1.83, 0.982])
+  w.animate.push(accents(w, 'player', throat, 21, [3.17]))
+  const nose = beast.getObjectByName('Мышь под капюшоном')
+  const badge = beast.getObjectByName('Щит с рукой и игральной костью')
+  w.animate.push(accents(w, 'mouse', nose, 21, [7.16, 18.51]))
+  w.animate.push(accents(w, 'badge', badge, 21, [2.43, 14.12]))
+  for (const [x, z, r] of [
+    [-0.65, 0.62, 0.52],
+    [0.32, 1.38, 0.74],
+    [1.51, 1.67, 0.83],
+    [2.32, 0.63, 0.72],
+    [3.66, 0.64, 0.47],
+    [4.68, 0.48, 0.39],
+  ]) {
+    w.block(player.position.x + x, player.position.z + z, r)
+  }
+  const hare = huntsman(w)
+  huntingCall(w, hare)
+  const captive = game(w, hare.parent)
+  w.block(X(1545) - 2.16, Z(901) + 1.13, 0.518)
+  const gasp = resonator(w, 'hunted', captive, [-0.01, 1.62, 0.15])
+  w.animate.push(accents(w, 'hunted', gasp, 12, [2.185]))
   let thrown
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],
@@ -486,6 +513,11 @@ function gaming(w) {
   debtor(w)
   inkwell(w)
   charter(w)
+  const messenger = courier(w)
+  const lips = messenger.getObjectByName('Лицо гонца')
+  const seal = messenger.getObjectByName('Письмо в ладони')
+  w.animate.push(accents(w, 'messenger', lips, 21, [2.743]))
+  w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33]))
   bettors(w, thrown)
   for (let j = 0; j < 8; j++) {
     const u = w.r(1402, 1500),

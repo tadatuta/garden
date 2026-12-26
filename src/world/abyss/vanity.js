@@ -1,3 +1,5 @@
+import { toad, croak } from './toad.js'
+import { accents, resonator } from '../chorus.js'
 import { MathUtils, Vector3 } from 'three'
 import { fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -331,6 +333,7 @@ function gaze({ b, id, body: { face } }, seconds) {
     0,
     0.009 * draw + 0.003 * air
   )
+  croak(b, t)
   // Both wrists hold while the upper arms inherit the moving shoulders.
   for (const j of [13, 16]) {
     b[j].copy(b[2])
@@ -362,6 +365,7 @@ export function vanity(w, u, v) {
   const m = new Model(w, u - 33, v + 6, 'Перед выпуклым зеркалом')
   const body = figure(m)
   body.face = visage(m)
+  toad(m)
   assign(m, 0, 0)
   const mesh = m.place(1.63, -0.895)
   mesh.material = w.flesh
@@ -376,5 +380,7 @@ export function vanity(w, u, v) {
     collider: w.blocks?.length,
   })
   w.block(mesh.position.x, mesh.position.z, 0.184 * mesh.scale.y)
+  const rasp = resonator(w, 'toad', mesh, [-0.011, 0.636, 0.042])
+  w.animate.push(accents(w, 'toad', rasp, period, [21.68]))
   return mesh
 }

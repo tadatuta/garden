@@ -35,11 +35,13 @@ function sockets(f, p, count) {
 const chalk = color(0xfff5d7),
   earth = color(0x976149),
   rose = color(0xdf896a),
+  ochre = color(0xc68b5e),
+  halfLight = color(0xadbaaf),
   reflected = color(0x958759)
 
-// Soften the two diagonal seams where the upper arms join the chest.
-// Work on the coarse mesh so the change follows the whole shoulder cap.
-function shoulders(f, g) {
+// Soften both shoulder seams on the coarse mesh. After subdivision,
+// fair just the turn of the chest below the near socket.
+function smoothSurface(f, g, chest = false) {
   const { position: p } = g.attributes
   const tris = g.index.array,
     caps = new Map()
@@ -47,7 +49,9 @@ function shoulders(f, g) {
     const x = p.getX(i) + f.ox,
       y = f.oy - p.getY(i),
       z = p.getZ(i)
-    const r = Math.min(Math.hypot(x - 302, y - 715, z + 6), Math.hypot(x - 323, y - 715, z - 9))
+    const r = chest
+      ? 1.45 * Math.hypot(x - 315, y - 722, z - 13)
+      : Math.min(Math.hypot(x - 302, y - 715, z + 6), Math.hypot(x - 323, y - 715, z - 9))
     if (r < 12) caps.set(i, { gain: 0.61 * (1 - smoothstep(r, 6, 12)), ring: [], mean: new Vector3() })
   }
   for (let i = 0; i < tris.length; i += 3)
@@ -65,7 +69,7 @@ function shoulders(f, g) {
 }
 
 function figure(f, g, face) {
-  shoulders(f, g)
+  smoothSurface(f, g)
   refine(g, (p, count) => sockets(f, p, count))
   const { position: p, color: c, normal: n } = g.attributes
   const dye = new Color()
@@ -85,21 +89,44 @@ function figure(f, g, face) {
     const collar = spot((u - 6.1) / 5.3, (y - clavicle) / 1.65)
     const throat = spot((u - 2.2 + 0.27 * (y - 705)) / 1.25, (y - 703) / 5.3)
     const hollow = spot(u / 2.7, (y - 708.7) / 1.96)
-    const rib = spot((u - 6.6) / 4.76, (y - 721 + side * 0.055) / 4.94)
-    const fold = spot((u - 6.8) / 4.05, (y - 725.4 + side * 0.055) / 2.1)
-    const waist = spot((y - 734) / 6.8, u / 11)
-    const belly = spot((y - 750) / 8.4, u / 9.5)
-    const navel = spot((y - 743.1) / 1.54, side / 1.29)
-    const relief =
-      front *
-      (0.54 * collar +
-        0.49 * throat -
-        0.52 * hollow +
-        1.81 * rib -
-        0.48 * fold -
-        0.61 * waist +
-        1.06 * belly -
-        0.62 * navel)
+    const relief = front * (0.54 * collar + 0.49 * throat - 0.52 * hollow)
+    // The painted chest is more open to the viewer than the shoulder
+    // sockets. Trace it in a separate frame, turning towards the navel
+    // at (301, 750). Taper back into the original cage below the hips.
+    const turn = smoothstep(y, 720, 750)
+    const angle = 0.32 + 0.36 * turn
+    const dx = x - (313.9 - 4.4 * turn)
+    const across = dx * cos(angle) + z * sin(angle)
+    const forward = z * cos(angle) - dx * sin(angle)
+    const width = abs(across)
+    const trunk =
+      smoothstep(y, 708, 717) *
+      (1 - smoothstep(y, 755, 764)) *
+      smoothstep(x, 296 - 4 * turn, 299 - 4 * turn) *
+      (1 - smoothstep(x, 321.5, 324))
+    const plane = trunk * smoothstep(forward, 2.2, 9.1) * (1 - smoothstep(width, 7.4, 11.9))
+    // Fit a single curved section through the sternum and both sides.
+    // The shadow follows the lower arc, higher under the extended arm.
+    const h = y - 721.2 - 0.117 * across
+    const r = width - 7.2
+    const rib = spot(r / 4.38, h / (h < 0 ? 5.9 : 3.8))
+    const fold = spot(r / 4.1, (h - 4.0 + 0.105 * r * r) / 1.55)
+    const chest = 10.56 - 0.024 * across * across + 3.91 * rib - 0.42 * fold
+    // Retain the curvature where the surface turns under the near arm.
+    const base = mix(forward, 10.15, 0.77 * smoothstep(across, 3, 8))
+    const waist = spot((y - 736.7) / 5.6)
+    const belly = spot((y - 748.7) / 9.3, across / 8.6)
+    const navel = spot((y - 749.8) / 1.05, across / 1.22)
+    const lift =
+      plane * (0.91 * spot((y - 721) / 8.8) * (chest - base) - 0.48 * waist + 0.93 * belly - 0.62 * navel)
+    // Follow the long left contour from the ribs to the abdomen and the
+    // shorter concave line between the near waist and the hanging hand.
+    const hip = spot((y - 755.6) / 10.2)
+    const far = 1 - smoothstep(dx, -9, -2)
+    const contour =
+      trunk *
+      (far * (smoothstep(y, 716, 724) * 2.46 * spot((y - 726.4) / 8.3) + 1.68 * spot((y - 748) / 9.8)) +
+        smoothstep(dx, 3, 10) * (2.47 * hip - 1.16 * waist))
     const slim = 0.087 * spot((y - 702) / 5, side / 8.2) * side
     const neck = 1 - smoothstep(y, 695.5, 704)
     const near = smoothstep(z, 4, 8) * smoothstep(x, 321, 325)
@@ -109,9 +136,9 @@ function figure(f, g, face) {
     const round = arm - 0.29 * elbow + 0.52 * patella
     p.setXYZ(
       i,
-      p.getX(i) - sin(a) * relief - cos(a) * slim + round * n.getX(i),
+      p.getX(i) - sin(a) * relief - cos(a) * slim + round * n.getX(i) + contour - sin(angle) * lift,
       p.getY(i) + 3.12 * neck + round * n.getY(i),
-      z + cos(a) * relief - sin(a) * slim + 2.87 * neck + round * n.getZ(i)
+      z + cos(a) * relief - sin(a) * slim + 2.87 * neck + round * n.getZ(i) + cos(angle) * lift
     )
 
     // Translucent earth beneath bone, pale ridges and reflected green at
@@ -119,15 +146,28 @@ function figure(f, g, face) {
     const shade = spot((y - 701) / 4.2, u / 7.7) + 0.6 * spot((y - 719) / 8.7, (u - 13.5) / 3.3)
     const joints = spot((y - 737) / 6, (x - 330) / 4.6) + spot((y - 728) / 5, (x - 288) / 6)
     const knee = spot((y - 798 - z * 0.27) / 4.7, (x - 311 - z * 0.42) / 5.9)
-    const stroke = 0.037 * fb(0.31 * x + 0.12 * z, 0.142 * y + 0.09 * z)
+    const flank = trunk * spot((across - 10.4) / 5.6, (y - 739) / 16)
+    const under = plane * spot((y - 759.4 + 0.065 * across * across) / 2.5, across / 8.8)
+    const blush = plane * spot(r / 1.65, (h - 0.13) / 1.33)
+    const stroke =
+      0.037 * fb(0.31 * x + 0.12 * z, 0.142 * y + 0.09 * z) +
+      0.029 * trunk * fb(0.53 * across + 0.16 * forward, 0.083 * y + 0.29 * belly)
     dye
-      .lerp(chalk, 0.12 + front * (0.31 * collar + 0.17 * throat + 0.25 * rib + 0.29 * belly))
-      .lerp(earth, 0.29 * shade + front * (0.33 * hollow + 0.23 * fold + 0.54 * navel) + 0.16 * elbow)
-      .lerp(rose, 0.22 * joints + 0.18 * knee + 0.15 * front * fold)
+      .lerp(chalk, 0.12 + front * (0.31 * collar + 0.17 * throat) + plane * (0.23 * rib + 0.32 * belly))
+      .lerp(
+        earth,
+        0.29 * shade + front * 0.33 * hollow + plane * (0.26 * fold + 0.49 * navel) + 0.16 * elbow
+      )
+      .lerp(ochre, 0.38 * blush + 0.19 * under + 0.1 * waist * flank)
+      .lerp(rose, 0.22 * joints + 0.18 * knee)
+      .lerp(halfLight, 0.27 * flank + 0.12 * trunk * hip * smoothstep(-forward, 1, 9))
       .lerp(reflected, 0.15 * smoothstep(-depth, 3, 12))
-      .multiplyScalar(1 + stroke + 0.046 * front * (rib + collar + throat) + 0.045 * knee + 0.051 * round)
+      .multiplyScalar(
+        1 + stroke + 0.046 * (plane * rib + front * (collar + throat)) + 0.045 * knee + 0.051 * round
+      )
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
+  smoothSurface(f, g, true)
   g.computeVertexNormals()
   f.surface(g, 0.29)
   bind(g, 0, shoulder, (x, y) => (1 - smoothstep(f.oy - y, 714, 744)) * smoothstep(x + f.ox, 279, 304))

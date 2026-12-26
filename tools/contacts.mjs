@@ -64,7 +64,8 @@ for (const [key, start] of Object.entries(views)) {
           line.start.fromArray(from).applyMatrix4(a.b[j])
           line.end.fromArray(to).applyMatrix4(a.b[j])
           // The top of the thigh shares its socket with the pelvis.
-          for (let k = 2; k < 5; k++) test(a.shell[k], a, 'leg/self', r, false)
+          for (let k = 2; k < a.shell.length; k++)
+            if (!a.shell[k].hip) test(a.shell[k], a, 'leg/self', r, false)
           for (const other of a.nearBodies) {
             for (const ball of other.shell) test(ball, other, 'leg/body', r, false)
             for (const ball of other.outline ?? []) test(ball, other, 'leg/limb', r, false)

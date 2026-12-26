@@ -18,6 +18,7 @@ export function loadPanels() {
       'plumage',
       'world/varnish',
       'world/glazes',
+      'world/skin',
     ].map(async (file, i) => {
       const a = await loader.loadAsync('./' + file + '.webp')
       if (i === 3 || i === 4 || i >= 6) a.wrapS = a.wrapT = T.RepeatWrapping
@@ -60,6 +61,7 @@ export function light(w, panels) {
     plumage: { value: panels?.[5] },
     varnish: { value: panels?.[6] },
     glazes: { value: panels?.[7] },
+    incarnate: { value: panels?.[8] },
   })
   u.t = u.time
   const disposeSun = localSun(w)
@@ -208,7 +210,7 @@ export function light(w, panels) {
         varying vec4 embroidery;
       #endif
       uniform vec3 sun;
-    uniform sampler2D glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
+    uniform sampler2D incarnate,glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
     uniform float soulHem;
@@ -294,6 +296,19 @@ export function light(w, panels) {
        #else
          imprint=mix(imprint,mix(strokeTone.r,strokeTone.g,.5+.34*restAxis.x),.81);
        #endif
+     #endif
+     #ifdef FIGURE
+       // Skin studies from the two sitters on the Eden panel. The
+       // network of fissures, tonal scumble and red/ochre variation
+       // are separate channels. Follow the resting surface at joints.
+       vec3 skinUV=objectPoint*vec3(2.82,2.39,2.68);
+       vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
+         +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
+         +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
+       float flesh=smoothstep(.048,.217,tint.r)*(1.-smoothstep(.008,.132,tint.b-tint.r));
+       // Remove the fabric weave only on exposed skin.
+       flesh*=smoothstep(.036,.11,abs(uvInk.z+.38));
+       imprint=mix(imprint,distemper.r,.58*flesh);
      #endif
      // Recover the slope in world units from screen derivatives. No
      // precomputed tangents or discontinuity at a projection seam.
@@ -416,6 +431,13 @@ export function light(w, panels) {
        float scumble=strokeTone.r-strokeTone.g;
        light+=detail*scumble*mix(vec3(.029,-.016,-.045),vec3(.055,.022,-.011),lit);
        tooth+=imprint*.164*detail;
+       // Narrow umber fissures register most on the lead-white ground.
+       // Let the pale planes stay cool and the hollows catch red lake.
+       float fineMask=detail*flesh;
+       float crack=max(0.,-distemper.r-.105);
+       tooth=mix(tooth,.089*imprint+.111*distemper.g+.033*streak-.51*crack,fineMask);
+       light+=fineMask*(vec3(.076,.009,-.068)*distemper.b+vec3(.031,.022,.011)*distemper.g);
+       light*=mix(vec3(1.),vec3(.964,.994,.957),fineMask*(1.-night));
      #elif defined(COAT)
        tooth+=imprint*.174*detail;
        light+=detail*vec3(.042,.013,-.022)*strokeTone.g;

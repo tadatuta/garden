@@ -5,6 +5,7 @@ import * as T from 'three'
 import { Model, ivory, gold, brown } from './art.js'
 import { X, Z, base } from './map.js'
 import { portrait, skins } from './portrait.js'
+import { torsoStudy } from './torso.js'
 import { skinCage } from './anatomy.js'
 import { rings, sweep, blend } from './sculpt.js'
 import { clamp } from '../paint.js'
@@ -151,7 +152,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
     open ? 0.56 : pose === 'kneel' ? 0.23 : -0.07
   )
 }
-function sculpt(m, pose, k) {
+function sculpt(m, pose, k, feminine) {
   const c = skins[k],
     ride = pose === 'ride',
     sit = pose === 'sit',
@@ -180,9 +181,9 @@ function sculpt(m, pose, k) {
       h * Math.sin(theta) + b * Math.cos(theta),
     ]
   }
-  m.body = { pose, hips, pelvis, theta, yaw, dip, arms: [], legs: [] }
+  m.body = { pose, hips, pelvis, theta, yaw, dip, feminine, arms: [], legs: [] }
   const limbs = []
-  const slim = k === 0 || k === 2
+  const slim = feminine
   // Shoulder width, pelvis, arm, leg and chest depth.
   const build = [
     [0.91, 1.02, 0.89, 0.96, 0.91],
@@ -192,6 +193,13 @@ function sculpt(m, pose, k) {
     [1.026, 1.043, 1.047, 1.01, 1.022],
     [0.954, 0.944, 0.891, 0.912, 0.979],
   ][k]
+  if (feminine && (k === 1 || k === 3)) {
+    build[0] = 0.946
+    build[1] = 1.046
+    build[2] = 0.942
+    build[4] = 0.974
+  }
+  const study = guard ? null : torsoStudy(m.body, k, m.world.cpu)
   const course = [
     [-0.124, 0.045, 0.047],
     [-0.087, 0.127, 0.11],
@@ -286,7 +294,7 @@ function sculpt(m, pose, k) {
       yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
       dip + 0.04 * turn,
     ],
-    { guard }
+    { guard, length: feminine && (k === 1 || k === 3) ? 1.74 : undefined }
   )
   for (const d of [-1, 1]) {
     const hip = [d * 0.092 + hips, pelvis, 0],
@@ -470,7 +478,9 @@ function sculpt(m, pose, k) {
       col.multiplyScalar(1 - shade + (front > 0 ? 0.041 : 0.023) * chest)
       col.y *= 1 - blush * 0.73
       col.z *= 1 - blush
-    }
+      study.model(p, col, bones)
+    },
+    study?.sharpen
   )
   if (guard) {
     m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
@@ -491,10 +501,11 @@ export function person(
   k = 0,
   y = base(u, v),
   tilt = 0,
-  lean = 0
+  lean = 0,
+  feminine = k === 0 || k === 2
 ) {
   const cache = (w.poses ??= new Map()),
-    key = pose + k
+    key = pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -502,7 +513,7 @@ export function person(
     w.scene.add(o)
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)
-    sculpt(m, pose, k)
+    sculpt(m, pose, k, feminine)
     assign(m, 0, 0)
     o = m.place()
     o.geometry.sitter = { ...m.body, face: m.faces[0] }

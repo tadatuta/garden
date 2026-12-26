@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Studio, point } from './studio.js'
 import { clamp } from '../paint.js'
-import { palm, limb, modelTorso } from './anatomy.js'
+import { palm, limb, modelTorso, refineTorso } from './anatomy.js'
 import { drift, pulse, random } from '../world/rig.js'
 
 const ochre = 0xbc8e64,
@@ -91,14 +91,16 @@ export function pose(w, name, d, skin = ochre) {
     limb(s, points, d, tone, n)
     for (const end of [points[0], points.at(-1)]) joints.push(end)
   }
+  let body
   function torso(rows) {
     s.loft(
       'v',
       rows.map(([y, x1, x2, r, z = 0]) => [y, x1, x2, d + z, r]),
       (u, v, z) => [skin, clamp(0.34 + (d - z) * 3.7, 0, 0.64)],
-      32
+      40
     )
-    modelTorso(s.shapes.at(-1), 32)
+    body = refineTorso(s.shapes.pop())
+    s.shapes.push(body)
   }
   function face(x, y, w, h, hair, angle = 0, off = 0) {
     const anchor = [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off]
@@ -129,6 +131,7 @@ export function pose(w, name, d, skin = ochre) {
     parts.push({ x, object })
   }
   function finish(anchor, phase = 0) {
+    if (body) modelTorso(body, parts.find((p) => p.head)?.x)
     for (const g of s.shapes) {
       const { position, normal, dye, brush } = g.attributes
       if (brush.getZ(0) > 0) continue

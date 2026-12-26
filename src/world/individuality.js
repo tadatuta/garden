@@ -31,7 +31,7 @@ export function individuality(actor) {
     body.theta,
     body.yaw,
     pose === 'guard' ? 0 : 1,
-    [1, 4, 5].includes(actor.k) ? 1 : 0,
+    !body.feminine && [1, 4, 5].includes(actor.k) ? 1 : 0,
     body.dip,
     -1,
   ])
@@ -135,19 +135,6 @@ export const individualVertex = `
       float j=joints.x;
       bool torso=j==1.||j==2.;
       bool sleeve=j==13.||j==16.;
-      if(bones[27][2].w>2.5){
-        // Narrow painted sash on the human partner, from the clasp to
-        // the opposite hip. The colour belongs to this guest alone.
-        if(torso){
-          vec4 spine=bones[31][2];
-          float h=cos(spine.z)*(position.y-spine.x)+sin(spine.z)*position.z;
-          float band=abs(position.x-spine.y+.571*(h-.294));
-          float gold=1.-smoothstep(.003,.012,abs(band-.044));
-          vec3 ribbon=mix(bones[27][2].rgb,vec3(.84,.611,.323),gold*.86);
-          return mix(c,ribbon,(1.-smoothstep(.046,.064,band))*smoothstep(.002,.087,h));
-        }
-        return c;
-      }
       if(torso||sleeve||j==19.||j==22.){
         vec4 spine=bones[31][2];
         float y=position.y-spine.x;

@@ -1,6 +1,6 @@
 import { refine } from './anatomy.js'
 import * as T from 'three'
-import { fb } from '../paint.js'
+import { color, fb } from '../paint.js'
 import { expression } from './acting.js'
 import { bind, blink, drift, pivot, pulse } from './rig.js'
 import { join } from './sculpt.js'
@@ -9,6 +9,10 @@ const { smoothstep: ramp } = T.MathUtils
 const { sin, cos, abs } = Math
 const bell = (x, y = 0) => Math.exp(-x * x - y * y)
 const chest = 32
+const chalk = color(0xfff5d9),
+  madder = color(0xcb7253),
+  umber = color(0x75432a),
+  terreVerte = color(0x85805f)
 
 function endsOfLimbs(f, p, count) {
   // The previous subdivision pulled alternate points of each cut back
@@ -41,6 +45,7 @@ function model(f, g, face) {
     (y) => 0.72 * (1 - ramp(f.oy - y, 744, 753))
   )
   const { position: p, normal: n, color: c } = g.attributes
+  const glaze = new T.Color()
   for (let i = 0; i < p.count; i++) {
     const x = f.ox + p.getX(i),
       y = f.oy - p.getY(i),
@@ -54,22 +59,34 @@ function model(f, g, face) {
       side = abs(u),
       depth = dx * sin(turn) + z * cos(turn),
       h = y - 0.062 * u,
-      front = ramp(depth, 1.6, 7.4) * (1 - ramp(side, 12, 16.7)),
+      front = ramp(depth, 1.6, 7.4) * (1 - ramp(side, 12, 16.7)) * (1 - ramp(depth, 13, 17)),
       back = ramp(-depth, 2.4, 8.1) * (1 - ramp(side, 11, 16))
     const arch = sin(0.126 * side),
       collar = bell((h - 740.2 + 3.3 * arch) / 1.22, (side - 7.9) / 7.4),
       valley = bell((h - 738.4 + 3.4 * arch) / 1.66, (side - 6.8) / 7.7),
       hollow = bell((h - 738.2) / 1.7, side / 1.92),
       tendon = bell((h - 731.6) / 6.1, (side - 1.6 - 0.32 * (736 - h)) / 1.07),
-      plane = bell((side - 7.12) / 5.64, (h - 747.6 + 0.107 * side) / 5.34),
-      fold = bell((side - 7.86) / 5.1, (h - 753.4 + 0.02 * side * side) / 1.86),
-      margin = bell((side - 7.4) / 5.84, (h - 754.1 - 0.53 * side) / 1.73),
-      line = bell(side / 1.37, (h - 755.7) / 15.8),
-      navel = bell(side / 1.2, (h - 769.7) / 1.01),
-      waist = bell((side - 4.1) / 4.98, (h - 768.4) / 8.74),
-      hip = bell((side - 10.8 - 0.36 * (776 - h)) / 2.18, (h - 776) / 4.56),
+      // The braced arm draws the outer end of the pectoral up towards
+      // the shoulder. Keep the breastbone narrow and the lower edge soft.
+      edge = 755.4 - 0.057 * (side - 5.4) ** 2 - 1.1 * ramp(-u, 6, 12),
+      plane = bell((side - 6.9) / 5.86, (h - edge + 5.1) / 5.39),
+      fold = bell((side - 7.2) / 5.6, (h - edge) / 1.58),
+      areola = bell((side - 8.7) / 1.31, (h - edge + 1.95) / 1.05),
+      sternum = bell(side / 1.54, (h - 747) / 6.6),
+      notch = bell(side / 2.08, (h - 755.7) / 2.37),
+      ribs = h - 755.9 - 0.61 * side,
+      margin = bell((side - 7.1) / 5.84, ribs / 1.97),
+      underRibs = bell((side - 7.6) / 5.33, (ribs - 2.14) / 1.94),
+      line = bell(side / 1.31, (h - 764.1) / 9.96),
+      waist = bell((side - 3.45) / 4.27, (h - 765.7) / 8.74),
+      oblique = bell((side - 8.4 + 0.18 * (h - 770)) / 1.9, (h - 769) / 5.73),
+      belly = bell(side / 8.3, (h - 777.8) / 5.8),
+      navel = bell(side / 1.34, (h - 773.8 + 0.15 * u) / 1.04),
+      lip = bell(side / 1.53, (h - 775.1 + 0.15 * u) / 0.97),
+      hip = bell((side - 10.8 - 0.36 * (776 - h)) / 2.58, (h - 776) / 4.56),
       blade = bell((side - 7.8 + 0.25 * (749 - h)) / 4.11, (h - 746) / 8.86),
       spine = bell(side / 1.88, (h - 757) / 17),
+      lumbar = bell((side - 3.5) / 2.61, (h - 767.3) / 10.8),
       pit = bell((side - 13.77) / 3.11, (h - 749.7) / 4.95) * bell(depth / 5.2)
 
     let relief =
@@ -78,30 +95,49 @@ function model(f, g, face) {
             0.32 * valley -
             0.42 * hollow +
             0.54 * tendon +
-            0.98 * plane -
-            0.33 * fold +
-            0.48 * margin -
-            0.34 * line -
-            0.61 * navel +
-            0.49 * waist +
-            0.57 * hip) +
-        back * (0.62 * blade - 0.38 * spine),
+            1.26 * plane -
+            0.38 * fold +
+            0.18 * areola -
+            0.32 * sternum -
+            0.46 * notch +
+            0.56 * margin -
+            0.24 * underRibs -
+            0.24 * line +
+            0.57 * waist -
+            0.23 * oblique +
+            0.87 * belly -
+            0.72 * navel +
+            0.15 * lip +
+            0.59 * hip) +
+        back * (0.62 * blade - 0.38 * spine + 0.54 * lumbar),
       light =
         front *
           (0.12 * collar -
             0.09 * valley -
             0.148 * hollow +
             0.09 * tendon +
-            0.057 * plane -
-            0.076 * fold +
-            0.053 * margin -
-            0.068 * line -
-            0.235 * navel +
-            0.034 * waist +
+            0.068 * plane -
+            0.043 * fold -
+            0.058 * sternum +
+            0.064 * margin -
+            0.041 * line -
+            0.179 * navel +
+            0.087 * lip +
+            0.041 * waist +
+            0.051 * belly +
             0.048 * hip) +
-        back * (0.061 * blade - 0.091 * spine) -
+        back * (0.061 * blade - 0.091 * spine + 0.042 * lumbar) -
         0.168 * pit,
-      rose = front * (0.71 * fold + 0.52 * hip + 0.78 * navel)
+      rose = front * (0.42 * fold + 0.61 * hip + 0.6 * navel + 1.95 * areola),
+      shade =
+        front *
+          (0.14 * fold +
+            0.29 * areola +
+            0.13 * notch +
+            0.11 * underRibs +
+            0.084 * oblique +
+            0.3 * navel) +
+        0.18 * pit
     // The near arm takes the weight, the other bends towards the lap.
     const near = z > 0,
       armX = near ? 121 + 0.053 * (y - 754) : 151 + 0.17 * (y - 754) + 0.83 * Math.max(0, y - 768),
@@ -117,6 +153,27 @@ function model(f, g, face) {
       light += arm * (0.068 * cap + 0.052 * muscle - 0.118 * elbow + 0.042 * forearm)
       rose += arm * (0.87 * cap + 0.63 * elbow + 0.46 * bell((y - 768) / 5.3))
     }
+
+    if (y > 764 && x < 172) {
+      // The lap turns forward while the pelvis stays planted. Continue
+      // its last cross section around the back, easing out at ground level.
+      const across = abs((x - 147) * cos(1.25) - z * sin(1.25)),
+        rear = -(x - 147) * sin(1.25) - z * cos(1.25),
+        seat = ramp(y, 764, 774) * (1 - ramp(y, 788, 795)) * (1 - arm),
+        glute = seat * ramp(rear, -1, 7) * bell((across - 7.4) / 5.95, (y - 785.6) / 7.29),
+        cleft = seat * ramp(rear, 2, 8) * bell(across / 1.84, (y - 787.2) / 6.32),
+        flank = seat * bell((across - 15) / 2.72, (y - 783.7) / 6.18) * bell(rear / 7),
+        // In the panel a short umber stroke runs under the belly. Let it
+        // taper before the outer thigh so the hip has one continuous arc.
+        crease = y - 785.6 + 0.28 * side - 0.06 * u,
+        lap = seat * ramp(depth, 5, 10) * (1 - ramp(depth, 13, 17)),
+        tuck = lap * bell((side - 6.5) / 5.48, crease / 1.72),
+        roll = lap * bell((side - 7.9) / 5.81, (crease + 2.63) / 2.4)
+      relief += 1.43 * glute - 0.81 * cleft + 0.65 * flank + 0.43 * roll - 0.58 * tuck
+      light += 0.061 * glute + 0.038 * flank + 0.044 * roll - 0.098 * tuck
+      rose += 0.55 * glute + 0.39 * flank + 0.81 * tuck
+      shade += 0.39 * tuck + 0.33 * cleft
+    }
     if (x > 152) {
       const dy = y - (near ? 807 : 803),
         along = 0.8 * (x - 184) + 0.6 * dy,
@@ -126,10 +183,25 @@ function model(f, g, face) {
         calf = bell((along - 15.2) / 7.74, (across + 4.5) / 3.86),
         shin = bell((along - 16.1) / 9.08, (across - 4.92) / 1.59),
         thigh = bell((along + 13) / 8.42, (across - 5.1) / 4.17),
+        // Retain the existing surface beneath the resting hand and on
+        // the underside of the leg where it bears against the ground.
+        free = ramp(Math.hypot(x - 176, y - 789, z + 4), 8, 13) * ramp(n.getY(i), -0.61, -0.14),
+        quadriceps = bell((along + 21) / 11.4, (across - 4.4) / 4.31),
+        outer = ramp(abs(z), 7.8, 12.4) * bell((along + 19) / 12, (across - 0.95) / 4.2),
+        tendon = bell((along + 5.2) / 4.2, (across - 4.7) / 2.15),
+        inner = (1 - ramp(abs(z), 0.82, 4.9)) * bell((along + 23) / 19.3),
         leg = ramp(x, 152, 165) * (1 - ramp(x, 201, 210)) * (1 - ramp(across, 9, 13))
-      relief += leg * (0.61 * knee - 0.27 * bend + 0.46 * calf + 0.26 * shin + 0.53 * thigh)
-      light += leg * (0.044 * knee - 0.111 * bend + 0.061 * shin + 0.038 * thigh)
+      relief +=
+        leg *
+        (0.61 * knee -
+          0.27 * bend +
+          0.46 * calf +
+          0.26 * shin +
+          0.53 * thigh +
+          free * (0.42 * quadriceps + 0.65 * outer - 0.19 * tendon))
+      light += leg * (0.054 * knee - 0.111 * bend + 0.061 * shin + 0.045 * thigh + 0.039 * outer)
       rose += leg * (1.09 * knee + 0.67 * bend + 0.42 * bell(along / 5.62))
+      shade += leg * (0.17 * inner + 0.089 * tendon + 0.115 * bend)
     }
     // The shoulder falls away below his raised chin.
     const neck = 1 - ramp(y, 728, 738),
@@ -141,15 +213,20 @@ function model(f, g, face) {
       z + n.getZ(i) * relief + neck * (1.62 - 0.27 * z)
     )
 
+    // Thin earth and madder over the pale ground. Vary the thickness
+    // along the form and pick out the planes facing the panel's light.
     const scumble = fb(x * 0.71 + z * 0.37, y * 0.18 - z * 0.093),
       cool = 0.5 * (1 - n.getY(i)) + 0.4 * back + pit + 0.77 * front * valley,
-      value = 1 + light + 0.032 * scumble
-    c.setXYZ(
-      i,
-      c.getX(i) * value * (1 - 0.041 * cool + 0.01 * rose),
-      c.getY(i) * value * (1 - 0.047 * rose),
-      c.getZ(i) * value * (1.075 + 0.084 * cool - 0.052 * rose)
-    )
+      lit = ramp(0.76 * n.getZ(i) + 0.56 * n.getY(i) - 0.31 * n.getX(i), 0.17, 0.93),
+      thickness = 1 + 0.19 * scumble
+    glaze
+      .setRGB(c.getX(i), c.getY(i), c.getZ(i) * (1.073 + 0.054 * cool))
+      .lerp(terreVerte, 0.079 * cool)
+      .lerp(chalk, 0.2 * lit * thickness)
+      .lerp(madder, 0.146 * rose * thickness)
+      .lerp(umber, shade * thickness)
+      .multiplyScalar(1 + light + 0.031 * scumble)
+    c.setXYZ(i, glaze.r, glaze.g, glaze.b)
   }
   g.computeVertexNormals()
   g.boundingBox = null

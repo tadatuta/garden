@@ -3,51 +3,148 @@ import { Forms } from '../forms.js'
 import { hand } from '../world/people.js'
 import { sweep } from '../world/sculpt.js'
 import { clamp } from '../paint.js'
-import { focal, perch } from './register.js'
+import { focal, perch, sheet } from './register.js'
 import { point } from './studio.js'
 
 const bump = (x, y) => Math.exp(-x * x - y * y)
 
-// Keep the outer contour traced from the plate. Only change depth at
-// the collarbones, the fold below the ribs and either side of the spine.
-export function modelTorso(g, sides) {
-  const { position: p, dye } = g.attributes
-  const rows = p.count / (sides + 1)
+// Portrait abscissa in the bird study -> chest, waist and hip heights in
+// that same study, turns of shoulders and pelvis, and breast relief.
+// In particular, the two profiles on the drake face opposite ways.
+const studies = new Map([
+  [396, [138, 193, 224, 2.93, 2.56]],
+  [322, [191, 239, 279, 0.05, 0.36, 0.19]],
+  [589, [408, 445, 478, 0.5, 1.26, 0.15]],
+  [635, [592, 637, 671, 1.79, 1.64]],
+  [557, [803, 848, 893, -0.55, 0.87, 0.12]],
+  [475, [797, 854, 910, 1.95, 2.07]],
+  [901, [697, 731, 763, -0.82, -1.33]],
+  [1181, [894, 941, 990, 0.87, 0.63]],
+  [1303, [894, 941, 990, -0.84, -0.68]],
+  [1233, [906, 949, 988, -0.44, -0.53]],
+  [1459, [888, 938, 981, -0.34, -0.97, 0.22]],
+  [1380, [874, 912, 958, 1.47, 2.13]],
+  [418, [561, 593, 628, 1.33, 1.69]],
+  [298, [1272, 1344, 1404, -1.37, -1.02]],
+  [802, [1405, 1469, 1536, -0.42, -0.99, 0.18]],
+  [727, [1438, 1483, 1535, 0.91, 0.56]],
+  [2072, [337, 379, 420, 0.35, 1.06]],
+])
+
+// Divide the existing loft strips along their length. This keeps
+// the original silhouettes even at sharp bends such as the seated hip.
+export function refineTorso(g) {
+  const { widthSegments: sides, heightSegments: rows } = g.parameters
+  const { uv } = g.attributes
+  const stride = sides + 1
+  const stations = [0]
   for (let j = 0; j < rows; j++) {
-    const row = j * (sides + 1),
-      t = j / (rows - 1)
-    const r = Math.abs(p.getX(row + sides / 2) - p.getX(row)) * 0.5
+    const span = (uv.getY(j * stride) - uv.getY((j + 1) * stride)) * sheet[1]
+    const count = Math.ceil(span / 7)
+    for (let k = 1; k <= count; k++) stations.push(j + k / count)
+  }
+  const dense = new T.PlaneGeometry(1, 1, sides, stations.length - 1)
+  const knots = Array.from({ length: rows + 1 }, (_, j) => j)
+  for (const key of ['position', 'uv', 'dye']) {
+    const { array, itemSize } = g.attributes[key]
+    const width = stride * itemSize
+    const curve = new T.LinearInterpolant(knots, array, width)
+    const data = new Float32Array(stations.length * width)
+    stations.forEach((t, j) => data.set(curve.evaluate(t), j * width))
+    dense.setAttribute(key, new T.BufferAttribute(data, itemSize))
+  }
+  dense.setAttribute('brush', new T.BufferAttribute(new Float32Array(stations.length * stride * 4), 4))
+  return dense
+}
+
+export function modelTorso(g, id) {
+  const study = studies.get(id)
+  if (!study) {
+    g.computeVertexNormals()
+    return
+  }
+  const [chest, waist, hip, shoulders, pelvis, breast = 0] = study
+  const { position: p, dye, uv, normal } = g.attributes
+  const sides = g.parameters.widthSegments
+  const eye = new T.Vector3(perch.x, perch.y, perch.z)
+  const q = new T.Vector3(),
+    seam = new T.Vector3()
+  for (let row = 0; row < p.count; row += sides + 1) {
+    const y = (1 - uv.getY(row)) * sheet[1]
+    const turn = T.MathUtils.lerp(shoulders, pelvis, T.MathUtils.smoothstep(y, chest, hip))
+    const t = (y - chest) / (waist - chest),
+      h = (y - waist) / (hip - waist)
+    const radius = (uv.getX(row + sides / 2) - uv.getX(row)) * sheet[0] * 0.5
     for (let i = 0; i <= sides; i++) {
       const a = (2 * Math.PI * i) / sides
-      const u = Math.abs(Math.cos(a)),
-        front = Math.sin(a)
+      const near = Math.sin(a),
+        facing = Math.sin(a - turn)
+      const side = -Math.cos(a - turn),
+        u = Math.abs(side)
       const k = row + i
-      const sternum = bump(u / 0.116, (t - 0.32) / 0.24)
-      const ridge = bump((u - 0.48) / 0.38, (t - 0.175 + 0.058 * u) / 0.035)
-      const ribs = bump((u - 0.52) / 0.43, (t - 0.368 - 0.106 * u) / 0.119)
-      const waist = bump((u - 0.71) / 0.34, (t - 0.6) / 0.16)
-      const belly = bump(u / 0.53, (t - 0.608) / 0.207)
-      const hollow = bump(u / 0.08, (t - 0.642) / 0.042)
-      const spine = bump(u / 0.105, (t - 0.439) / 0.432)
-      const blades = bump((u - 0.462) / 0.32, (t - 0.29 - 0.08 * u) / 0.174)
-      const depth =
-        front > 0
-          ? 0.091 * ridge + 0.053 * ribs - 0.058 * sternum + 0.059 * belly - 0.051 * hollow - 0.05 * waist
-          : 0.118 * blades - 0.098 * spine - 0.064 * waist
-      const shift = depth * front * r
-      p.setZ(k, p.getZ(k) + shift * Math.cos(perch.pitch))
-      p.setY(k, p.getY(k) - shift * Math.sin(perch.pitch))
-      const shade = 1 + 0.63 * depth
+      // Wind the sternum and the sacrum with the sitter, independently
+      // of which side of the figure the painter could see.
+      const collar = bump((u - 0.42) / 0.42, (t + 0.54 + 0.19 * u) / 0.13)
+      const sternum = bump(u / 0.14, (t + 0.13) / 0.46)
+      const rib = bump((u - 0.51) / 0.39, (t - 0.3 - 0.27 * u) / 0.23)
+      const breastLine = t - 0.05 * side + 0.47 * (u - 0.46) ** 2
+      const chestArc = bump((u - 0.44) / 0.335, breastLine / (breastLine < 0 ? 0.39 : 0.27))
+      const fold = bump((u - 0.46) / 0.33, (breastLine - 0.275) / 0.122)
+      const belly = bump(u / 0.72, (h - 0.46) / 0.57)
+      const navel = bump(u / 0.112, (h - 0.22) / 0.105)
+      const blades = bump((u - 0.46) / 0.36, (t + 0.23 - 0.25 * u) / 0.56)
+      const spine = bump(u / 0.14, (t - 0.18) / 1.06)
+      const seat = bump((u - 0.415) / 0.39, (h - 1.02) / 0.52)
+      const cleft = bump(u / 0.139, (h - 1.17) / 0.44)
+      const flank = bump((u - 0.86) / 0.33, h / 0.48)
+      const iliac = bump((u - 0.76) / 0.32, (h - 0.57 + 0.24 * u) / 0.24)
+      const front =
+        0.064 * collar -
+        0.052 * sternum +
+        (0.07 + breast) * chestArc -
+        breast * 0.24 * fold +
+        0.055 * rib +
+        0.124 * belly -
+        0.069 * navel
+      const back = 0.127 * blades - 0.091 * spine + 0.184 * seat - 0.154 * cleft
+      const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
+      // Slide along the painted sightline. The projected contour, UV
+      // registration and contacts with the hands stay at their traced x,y.
+      q.fromBufferAttribute(p, k)
+        .sub(eye)
+        .multiplyScalar(1 - (relief * near * radius) / focal)
+        .add(eye)
+      p.setXYZ(k, q.x, q.y, q.z)
+
+      // Chalk on the upper planes, warm earth in the narrow folds and
+      // a thin green reflection on the side turned towards the water.
+      const light = facing > 0 ? collar + 0.6 * chestArc + 0.45 * belly : 0.68 * blades + 0.48 * seat
+      const shade =
+        facing > 0
+          ? 0.077 * sternum + (0.049 + breast * 0.51) * fold + 0.24 * navel
+          : 0.108 * spine + 0.207 * cleft
+      const earth = shade * Math.abs(facing) + 0.078 * flank
+      const chalk = 0.072 * light * Math.abs(facing) + 0.037 * iliac
+      const reflected = 0.043 * bump((h - 1.31) / 0.49, (side + 0.52) / 0.79)
       dye.setXYZW(
         k,
-        dye.getX(k) * shade,
-        dye.getY(k) * shade,
-        dye.getZ(k) * shade,
-        dye.getW(k) * (0.45 + 0.52 * Math.max(0, front))
+        dye.getX(k) * (1 + chalk - 0.8 * earth - reflected),
+        dye.getY(k) * (1 + chalk - 1.13 * earth),
+        dye.getZ(k) * (1 + 0.89 * chalk - 1.31 * earth + reflected),
+        dye.getW(k) * T.MathUtils.smoothstep(near, -0.1, 0.79)
       )
     }
   }
   g.computeVertexNormals()
+  // The duplicate loft seam must shade as a single edge after sculpting.
+  for (let row = 0; row < p.count; row += sides + 1) {
+    seam
+      .fromBufferAttribute(normal, row)
+      .add(q.fromBufferAttribute(normal, row + sides))
+      .normalize()
+    normal.setXYZ(row, seam.x, seam.y, seam.z)
+    normal.setXYZ(row + sides, seam.x, seam.y, seam.z)
+  }
 }
 
 // Interpolate the painted shoulder, elbow and wrist (or hip, knee and

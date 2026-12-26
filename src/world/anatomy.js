@@ -3,7 +3,7 @@ import * as T from 'three'
 // A single subdivision surface for the trunk and limbs. The input cages
 // use circumferential rows. Keep the same joints on both sides of a seam,
 // so the skin stretches across the deltoid instead of opening when it turns.
-export function skinCage(m, source, columns, first, last, openings, limbs, finish) {
+export function skinCage(m, source, columns, first, last, openings, limbs, finish, sharpen) {
   const vertices = [],
     faces = [],
     omitted = new Set([source])
@@ -151,12 +151,58 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     const index = r == null ? mix([a, b], [0.5, 0.5]) : mix([a, b, l, r], [0.375, 0.375, 0.125, 0.125])
     edges.set(id, index - base)
   }
-  const index = []
+  let index = []
   for (const [a, b, c] of faces) {
     const ab = edges.get(key(a, b)),
       bc = edges.get(key(b, c)),
       ca = edges.get(key(c, a))
     index.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca)
+  }
+  // Split edges locally on the breast and the seat. Both neighbours
+  // use the same new index even where only one side needs more facets.
+  // This also keeps the two skin weights continuous in the hip crease.
+  if (sharpen) {
+    const cells = []
+    const n = vertices.length - base
+    const flags = new Uint8Array(n)
+    for (let i = 0; i < n; i++) {
+      const { p, b } = vertices[base + i]
+      flags[i] = sharpen(p, b)
+    }
+    edges.clear()
+    function half(a, b) {
+      if (!flags[a] && !flags[b]) return -1
+      const id = Math.min(a, b) * n + Math.max(a, b)
+      let k = edges.get(id)
+      if (k == null) {
+        k = mix([base + a, base + b], [0.5, 0.5]) - base
+        edges.set(id, k)
+      }
+      return k
+    }
+    function one(a, b, c, u) {
+      cells.push(a, u, c, u, b, c)
+    }
+    function two(a, b, c, u, v) {
+      cells.push(a, u, c, u, b, v, u, v, c)
+    }
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i],
+        b = index[i + 1],
+        c = index[i + 2]
+      const ab = half(a, b),
+        bc = half(b, c),
+        ca = half(c, a)
+      if (ab >= 0 && bc >= 0 && ca >= 0) cells.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca)
+      else if (ab >= 0 && bc >= 0) two(a, b, c, ab, bc)
+      else if (bc >= 0 && ca >= 0) two(b, c, a, bc, ca)
+      else if (ca >= 0 && ab >= 0) two(c, a, b, ca, ab)
+      else if (ab >= 0) one(a, b, c, ab)
+      else if (bc >= 0) one(b, c, a, bc)
+      else if (ca >= 0) one(c, a, b, ca)
+      else cells.push(a, b, c)
+    }
+    index = cells
   }
   const size = vertices.length - base,
     pos = new Float32Array(3 * size),

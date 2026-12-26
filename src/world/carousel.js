@@ -252,7 +252,10 @@ function bathers(w) {
       r(-1.8, 1.8),
       ['swim', 'reach', 'open', 'stand'][i % 4],
       i % 5 === 2 ? 3 : i % 3,
-      y
+      y,
+      0,
+      0,
+      true
     )
     w.animate.push((t) => (b.position.y = y + 0.041 * Math.sin(t + i)))
     if (i % 4 !== 2) continue

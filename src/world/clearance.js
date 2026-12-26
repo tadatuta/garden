@@ -20,7 +20,10 @@ const core = [
 ]
 function torso(a) {
   const { pelvis, theta, hips, face } = a.body
-  const balls = (a.shell ??= Array.from({ length: 5 }, () => ({ centre: v(), local: v() })))
+  const balls = (a.shell ??= Array.from({ length: a.pose === 'guard' ? 5 : 9 }, () => ({
+    centre: v(),
+    local: v(),
+  })))
   for (let i = 0; i < 5; i++) {
     const ball = balls[i]
     if (i === 4) ball.local.fromArray(face.origin).applyMatrix4(a.b[3])
@@ -31,6 +34,32 @@ function torso(a) {
         .applyMatrix4(a.b[i < 2 ? 1 : 2])
     }
     ball.radius = i === 4 ? face.h * 0.83 : core[i][1]
+    ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
+  }
+  // Two lobes on either side of the sternum, and two behind the pelvic
+  // girdle. A single enlarged sphere would close the space beneath the arm.
+  // Follow the actual twist and dip of the same cross section as the skin.
+  for (let i = 5; i < balls.length; i++) {
+    const ball = balls[i]
+    const upper = i < 7,
+      side = i % 2 === 1 ? -1 : 1
+    const h = upper ? 0.389 : -0.014
+    const x = side * (upper ? 0.074 : 0.083)
+    const t = upper ? h / 0.528 : 0
+    const z =
+      (upper ? (a.body.feminine ? 0.119 : 0.078) : -0.101) -
+      x * Math.sin(t * a.body.yaw) -
+      0.022 * Math.sin(5.31 * t)
+    const y = h + t * x * a.body.dip
+    ball.radius = upper ? (a.body.feminine ? 0.071 : 0.068) : 0.084
+    ball.hip = !upper
+    ball.local
+      .set(
+        x * Math.cos(t * a.body.yaw) + hips * (1 - 1.44 * t) + 0.007 * Math.sin(6.1 * t),
+        pelvis + y * Math.cos(theta) - z * Math.sin(theta),
+        y * Math.sin(theta) + z * Math.cos(theta)
+      )
+      .applyMatrix4(a.b[upper ? 2 : 1])
     ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
   }
   a.size = a.o.matrixWorld.getMaxScaleOnAxis()
@@ -167,6 +196,7 @@ function overlap(p, q, c, r) {
 function legCost(joint) {
   let cost = 0
   for (let i = 2; i < local.length; i++) {
+    if (local[i].hip) continue // This thigh begins inside its own socket.
     const { local: c, radius } = local[i]
     if (c.distanceToSquared(root) > 1.65 ** 2) continue
     cost += overlap(root, joint, c, radius + 0.07) ** 2 + overlap(joint, end, c, radius + 0.054) ** 2
@@ -237,7 +267,7 @@ function obstacle(ball, ratio, centre, padding = 0) {
 }
 let mandatory = 0
 function solve(a, neighbours, refine = false) {
-  mandatory = 5
+  mandatory = a.shell.length
   local.length = 0
   for (const ball of a.shell) local.push(ball)
   props(a)
@@ -254,7 +284,7 @@ function solve(a, neighbours, refine = false) {
       if (o.outline)
         for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local, 0.012)
   }
-  if (!refine && (local.length > 5 || a.pose === 'bend' || a.pose === 'sit'))
+  if (!refine && (local.length > a.shell.length || a.pose === 'bend' || a.pose === 'sit'))
     for (const leg of a.body.legs) kneeRoom(a, leg)
   for (const { id: i, shoulder, elbow, wrist, knuckle, finger, d } of a.body.arms) {
     const last = i + 2

@@ -1,3 +1,4 @@
+import { clearHead, plantHoof } from './footing.js'
 import * as T from 'three'
 import { TAU, clamp } from '../paint.js'
 import { attach, assign, pulse, blink, drift, random, pivot } from './rig.js'
@@ -103,7 +104,9 @@ export function animalMotion(a, t, eye) {
   const wag = (0.121 + 0.641 * swish) * Math.sin(t * (kind === 'dog' ? 6.79 : 2.89) + phase)
   pivot(b[10], b[1], [-0.961, h + 0.239, 0], 0, 0.42 * wag, 0.111 * sniff)
   pivot(b[11], b[10], [-1.261, h - 0.12, 0], 0.481 * wag, 0.66 * wag, 0.112 * Math.sin(t * 1.7))
-  for (const { i, hind, d, x, z } of feet) {
+  clearHead(a)
+  for (const foot of feet) {
+    const { i, hind, d, x, z } = foot
     // Diagonal trot. Backward travel of the planted hoof is matched
     // to the track speed. Flexion peaks halfway through the swing.
     const f = (step / TAU + (hind === d > 0 ? 0.5 : 0) + 8) % 1
@@ -111,7 +114,7 @@ export function animalMotion(a, t, eye) {
       lift = Math.sin(Math.PI * swing) ** 2
     const stride = a.stride?.length ?? a.length ?? 0.846
     const dx = stride * (f < 0.53 ? 0.5 - f / 0.53 : T.MathUtils.smootherstep(swing, 0, 1) - 0.5) * gait
-    const stamp = pace ? 0 : pulse(u, 7.49, 7.92, 8.181, 8.63) * (d === 1 && !hind ? 1 : 0)
+    const stamp = pace || a.stride ? 0 : pulse(u, 7.49, 7.92, 8.181, 8.63) * (d === 1 && !hind ? 1 : 0)
     const up = ((lift * gait + 0.592 * stamp) * 0.264 * h) / 1.29
     const flex = up * (hind ? -1 : 1)
     pivot(b[i], b[1], [x, h * 0.96, z], 0, 0, dx * 0.61 + 0.728 * flex)
@@ -126,7 +129,7 @@ export function animalMotion(a, t, eye) {
       up * 0.628,
       0
     )
-    pivot(b[i + 2], b[0], [x, 0.119, z], 0, 0, -0.7 * up, dx, up, 0)
+    plantHoof(a, foot, dx, up)
   }
 }
 export function birdMotion(a, t, eye) {
@@ -182,6 +185,7 @@ export function birdMotion(a, t, eye) {
     .makeScale(1, 1 - 0.937 * shut, 1)
     .setPosition(0, (y + 0.039) * 0.937 * shut, 0)
     .premultiply(b[3])
+  clearHead(a)
 }
 export function elephantMotion(a, t, eye) {
   const {

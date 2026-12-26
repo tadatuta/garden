@@ -1,3 +1,5 @@
+import { courses } from './pasture.js'
+import { terrainY } from './grove.js'
 import { gryphon, redPassenger, angler, swingLine } from './skyRiders.js'
 import { animalMotion } from './wildlife.js'
 import { attach } from './rig.js'
@@ -5,9 +7,8 @@ import * as T from 'three'
 import { Model, brown, ivory, gold, cream, blue, teal, ink, coral, pink } from './art.js'
 import { animal, bird, eye, flock } from './fauna.js'
 import { person } from './people.js'
-import { X, Z, base, height } from './map.js'
+import { X, Z, base } from './map.js'
 import { TAU, color } from '../paint.js'
-import { radial } from '../forms.js'
 export function carp(m, c = blue, tail = m) {
   m.oval([0, 0, 0], [1.23, 0.434, 0.295], c, [0, 0, -0.104], 21)
   m.oval([0.694, -0.106, 0], [0.486, 0.349, 0.302], 0x869585, [0, 0, -0.124], 15)
@@ -44,14 +45,7 @@ export function carp(m, c = blue, tail = m) {
 
 function race(w, lane, total) {
   const { r } = w
-  const ellipse = []
-  radial(44, (x, z) =>
-    ellipse.push(new T.Vector3(X(913 + x * (226 + lane * 42)), 0, Z(450 + z * (66 + lane * 19))))
-  )
-  const course = new T.CatmullRomCurve3(ellipse, true)
-  // Sample the height field once along an arc-length parameterised circuit.
-  const track = course.getSpacedPoints(572)
-  for (const point of track) point.y = height(point.x, point.z) - 0.045
+  const { track, length: metres } = courses(w)[lane]
   const tracks = (w.tracks ??= [])
   tracks.push(track)
   const riders = []
@@ -95,7 +89,7 @@ function race(w, lane, total) {
       seat = kind === 'boar' ? 1.45 : 1.77
     mount.actor.phase = phase
     mount.actor.pace = 3.78 + 0.466 * Math.cos(phase * 3.718)
-    mount.actor.length = (course.getLength() * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
+    mount.actor.length = (metres * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
     mount.position.set(0, 0, 0)
     group.add(mount)
     const rider = person(w, 913, 450, 1.31, 1.571, 'ride', i % 6 === 3 ? 3 : i % 3, 0, (i % 4) * 0.129)
@@ -156,10 +150,22 @@ function race(w, lane, total) {
         p = track[k],
         q = track[k + 1]
       group.position.lerpVectors(p, q, a - k)
-      group.rotation.y = Math.atan2(p.z - q.z, q.x - p.x)
+      const prev = track[(k + n - 1) % n],
+        next = track[(k + 2) % n],
+        f = a - k
+      const dx = (q.x - prev.x) * (1 - f) + (next.x - p.x) * f
+      const dz = (q.z - prev.z) * (1 - f) + (next.z - p.z) * f
+      const yaw = Math.atan2(-dz, dx)
+      const { x, z } = group.position
+      const fore = 0.68 * s
+      const u = Math.cos(yaw) * fore,
+        v = -Math.sin(yaw) * fore
+      const front = terrainY(w.ground, x + u, z + v),
+        back = terrainY(w.ground, x - u, z - v)
+      group.position.y = (front + back) * 0.5
+      group.rotation.y = yaw
       group.rotation.z =
-        0.022 * Math.sin(phase + t * mount.actor.pace) +
-        Math.atan2(track[(k + 4) % n].y - track[(k + n - 4) % n].y, 1.6) * 0.41
+        Math.atan2(front - back, 2 * fore) + 0.022 * Math.sin(phase + t * mount.actor.pace)
       const beat = phase * 2 + t * mount.actor.pace * 2
       rider.position.y = seat + 0.044 * Math.cos(beat - 0.281)
       if (passenger) passenger.position.y = seat - 0.066 + 0.038 * Math.cos(beat - 0.49)
@@ -171,7 +177,6 @@ function race(w, lane, total) {
   // while the others use the remaining space behind it, including at the seam.
   let previous = 0
   const speed = 0.0107
-  const metres = course.getLength()
   w.animate.push((time, eye) => {
     const dt = time - previous
     previous = time

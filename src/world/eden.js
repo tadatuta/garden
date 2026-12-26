@@ -1,5 +1,6 @@
+import { fitPads } from './footing.js'
+import { herd } from './pasture.js'
 import { macaque, rabbits, porcupine, reader, flyingFish } from './bestiary.js'
-import { terrainY } from './grove.js'
 import { attach, bind, assign, chain, pivot, pulse, drift } from './rig.js'
 import { animateModel, elephantMotion } from './wildlife.js'
 import * as T from 'three'
@@ -274,19 +275,7 @@ function elephant(w) {
   })
   const o = m.place(1.27, 0.17, 1.78)
   macaque(w, o)
-  // Resolve the slope under the entire pad, then taper the adjustment into the knees.
-  // The four pads, their nails and the continuous skin must follow the same triangles.
-  o.updateMatrix()
-  const point = new T.Vector3(),
-    p = o.geometry.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i)
-    if (y >= 1.66 || Math.abs(p.getX(i)) > 2) continue
-    point.fromBufferAttribute(p, i).applyMatrix4(o.matrix)
-    const dy = (terrainY(w.ground, point.x, point.z) - o.position.y) / o.scale.y
-    p.setY(i, y + dy * (1 - T.MathUtils.smoothstep(y, 0.18, 1.66)))
-  }
-  o.geometry.computeVertexNormals()
+  fitPads(w.ground, o, 0.18, 1.66, -0.034, 2)
 }
 function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')
@@ -511,6 +500,7 @@ function spottedGiraffe(w) {
   const [animal] = local.scene.children
   const [body, head] = animal.children
   animal.name = 'Жираф у источника'
+  fitPads(w.ground, body, 0.17, 1.33, -0.038)
   const muzzle = new T.Object3D()
   muzzle.position.set(0.893, -0.079, 0)
   head.add(muzzle)
@@ -581,20 +571,7 @@ export function eden(w) {
   spires(w)
   elephant(w)
   spottedGiraffe(w)
-  for (const [u, v, s, a, k, c] of [
-    [81, 382, 0.89, 2.6, 'unicorn', ivory],
-    [101, 385, 0.83, 2.89, 'horse', 0xaa8752],
-    [54, 362, 0.81, 2.27, 'stag', 0x644727],
-    [104, 415, 0.84, -0.11, 'stag', 0x9d784a],
-    [274, 373, 0.79, -2.7, 'dog', 0xa7783c],
-    [392, 278, 1.02, 2.95, 'boar', 0x393835],
-    [318, 246, 0.66, 2.8, 'stag', brown],
-    [339, 263, 0.77, -0.53, 'cat', 0x362c1b],
-    [78, 345, 0.6, 0.3, 'dog', 0x62563c],
-    [59, 865, 0.83, 2.91, 'cat', 0x9c672e],
-    [178, 935, 1.19, 0.15, 'dog', 0x443e36],
-    [382, 550, 0.51, 0.19, 'boar', ivory],
-  ]) {
+  for (const [u, v, s, a, k, c] of herd) {
     const o = placeAnimal(w, u, v, s, a, k, c)
     const beast = o.actor.beast
     const length = { cat: 0.307, dog: 0.47, stag: 0.414, boar: 0.558 }[k] ?? 0.609
@@ -700,6 +677,7 @@ export function eden(w) {
   assign(m, head, 1)
   assign(m, 0, 0)
   const tree = m.place(1, 0, 0.49)
+  w.trees?.push({ x: tree.position.x, z: tree.position.z, r: 1.03 })
   tree.material = w.tableau
   const snake = new T.Group()
   snake.name = 'Змея на пальме'

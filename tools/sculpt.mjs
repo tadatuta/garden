@@ -55,12 +55,25 @@ function surface(mesh, open) {
   assert.equal(seen.size, graph.size, mesh.name + ' detached limb')
   assert.equal([...edges.values()].filter((i) => i !== -1).length, open * 2, mesh.name + ' open edges')
   assert.ok(joints.array.every((n, i) => i % 3 === 2 || n < 32))
-  assert.ok(position.array.every(Number.isFinite))
+  for (const name of ['position', 'normal', 'color'])
+    assert.ok(mesh.geometry.attributes[name].array.every(Number.isFinite), mesh.name + ' ' + name)
 }
-detail(true)
-const w = { cpu: true, scene: new T.Scene(), paints: [], block() {} }
-for (const pose of ['stand', 'sit', 'ride', 'swim', 'lift', 'reach', 'kneel', 'bend', 'open', 'guard']) {
-  const o = person(w, 900, 590, 1, 0, pose, 0, 0)
+const cpu = !process.argv.includes('--full')
+detail(cpu)
+const w = { cpu, scene: new T.Scene(), paints: [], block() {} }
+for (const [index, pose] of [
+  'stand',
+  'sit',
+  'ride',
+  'swim',
+  'lift',
+  'reach',
+  'kneel',
+  'bend',
+  'open',
+  'guard',
+].entries()) {
+  const o = person(w, 900, 590, 1, 0, pose, index % 6, 0)
   surface(o, 24 + 2 * 16 + 2 * 20)
 }
 for (const kind of ['horse', 'unicorn', 'ass', 'boar', 'dog', 'cat', 'stag', 'goat']) {

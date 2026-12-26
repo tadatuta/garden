@@ -315,6 +315,8 @@ export function meadow(w) {
 // Keep the fruit clusters on the original eight boughs. Small leaves and
 // shading use a private seed, independent of the neighbouring figure poses.
 export function fruitTree(m, r) {
+  // Low forks and exposed roots extend beyond the base of the trunk.
+  m.world.trees?.push({ x: X(m.u), z: Z(m.v), r: 1.24 })
   const q = randomSeed(m.u * 1831 + m.v),
     leaves = new Leaves()
   const floor = (x, z) => terrainY(m.world.ground, X(m.u) + x, Z(m.v) + z) - base(m.u, m.v)

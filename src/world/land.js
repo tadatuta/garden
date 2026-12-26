@@ -1,3 +1,4 @@
+import { plantSite } from './pasture.js'
 import { Leaves, treeCrown, terrainY } from './grove.js'
 import { ranges, spur } from './ranges.js'
 import * as T from 'three'
@@ -70,10 +71,13 @@ export function land(w) {
       if ((v === 601 && Math.abs(x - X(185)) < 6) || (v === 345 && Math.abs(x - X(625)) < 5)) continue
       if (y < 0.23 || Math.abs(x) < 1.52) continue
       const rises = Array.from({ length: 8 }, () => r(1.67, 2.91))
-      treeCrown(hedge, leaves, x, terrainY(w.ground, x, z), z, s, rises, w.ground)
+      const site = plantSite(w, x, z, s)
       // Preserve the placement stream of neighbouring sculptures.
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
-      w.block(x, z, 0.13 * s)
+      if (!site) continue
+      const [tx, tz] = site
+      treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, s, rises, w.ground)
+      w.block(tx, tz, 0.13 * s)
     }
     leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))

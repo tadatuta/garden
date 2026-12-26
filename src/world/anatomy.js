@@ -162,6 +162,38 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     pos = new Float32Array(3 * size),
     col = new Float32Array(3 * size),
     rig = new Uint8Array(3 * size)
+  // The portrait's socket boundary changes direction abruptly at each
+  // corner. Fair just the two shoulder caps, before adding the clavicle
+  // highlights. Preserve the shared indices and the original rig weights.
+  if (m.body?.arms) {
+    const caps = new Map()
+    for (let i = 0; i < size; i++) {
+      const { p } = vertices[i + base]
+      for (const {
+        shoulder: [x, y, z],
+      } of m.body.arms) {
+        const t = Math.hypot(p.x - x, p.y - y, p.z - z)
+        if (t < 0.146) {
+          caps.set(i, { p, neighbors: [], gain: 0.74 * (1 - T.MathUtils.smoothstep(t, 0.071, 0.146)) })
+          break
+        }
+      }
+    }
+    for (let i = 0; i < index.length; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const cap = caps.get(index[i + j])
+        if (cap) cap.neighbors.push(vertices[base + index[i + ((j + 1) % 3)]].p)
+      }
+    for (let pass = 0; pass < 3; pass++) {
+      for (const cap of caps.values()) {
+        const sum = new T.Vector3()
+        for (const n of cap.neighbors) sum.add(n)
+        cap.average = sum.divideScalar(cap.neighbors.length || 1)
+      }
+      for (const { p, average, gain, neighbors } of caps.values())
+        if (neighbors.length) p.lerp(average, gain)
+    }
+  }
   for (let i = 0; i < size; i++) {
     const { p, c, b } = vertices[i + base]
     finish?.(p, c, b)

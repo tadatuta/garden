@@ -43,6 +43,7 @@ export function light(w, panels) {
   const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
+    soulHem: { value: 0 },
     sink: { value: new T.Vector3() },
     grain: { value: paper() },
     sun: { value: sun },
@@ -187,6 +188,7 @@ export function light(w, panels) {
     uniform sampler2D varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
+    uniform float soulHem;
     uniform vec3 sink;
     uniform sampler2D nearShadow;
     uniform mat4 localMatrix;
@@ -423,7 +425,7 @@ export function light(w, panels) {
        c+=vec3(.31,.141,.043)*max(0.,dot(n,normalize(vec3(-.75,.541,.725))))*alcove;
      }
      #ifdef SOUL
-       float inside=smoothstep(3.18,3.29,objectPoint.y);
+       float inside=smoothstep(3.18,3.29,wp.y-soulHem);
        float tone=dot(tint0,vec3(.27,.56,.17))*(.397+.87*max(0.,dot(n,normalize(vec3(-.65,.49,.55)))));
        vec3 lapis=mix(vec3(.017,.032,.061),vec3(.47,.678,.793),tone*tone);
        c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);

@@ -35,7 +35,9 @@ export async function game(canvas, input, start, angle) {
       framing
     )
   }
+  let stillFrame = false
   function resize() {
+    stillFrame = false
     camera.aspect = innerWidth / innerHeight
     camera.fov = focalAngle()
     camera.updateProjectionMatrix()
@@ -77,7 +79,6 @@ export async function game(canvas, input, start, angle) {
   input.onPace(changePace)
   progress.value = 18
   world.step = input.sound.step
-  world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
   world.pitSound = (x, z, kind) => input.sound.water(camera, x, z, kind)
   world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)
   cacheReflection(world)
@@ -159,12 +160,17 @@ export async function game(canvas, input, start, angle) {
     camera.fov = focalAngle()
     camera.updateProjectionMatrix()
   })
+  // The compositor retains the presented frame. When the visitor stops
+  // in the frozen world there is no reason to relight or redraw it.
+  const stillPoint = new T.Vector3(),
+    stillLook = new T.Quaternion()
+  let stillFov = 0
   function frame(now) {
     if (input.paused && elapsed > 0) {
       last = now
       return
     }
-    if (!software && last > 0) {
+    if (!software && last > 0 && world.motion !== 'still') {
       const ratio = profile.adapt((now - last) / 1000)
       if (ratio) renderer.setPixelRatio(ratio)
     }
@@ -182,12 +188,26 @@ export async function game(canvas, input, start, angle) {
         camera.updateProjectionMatrix()
       }
     }
+    if (
+      world.motion === 'still' &&
+      stillFrame &&
+      stillPoint.distanceToSquared(p) < 1e-10 &&
+      stillLook.equals(camera.quaternion) &&
+      stillFov === camera.fov
+    ) {
+      input.sound.mix(camera, world)
+      return
+    }
+    stillFrame = world.motion === 'still'
+    stillPoint.copy(p)
+    stillLook.copy(camera.quaternion)
+    stillFov = camera.fov
     if (software) {
       const moved =
         previousPoint.distanceToSquared(camera.position) > 0.001 ||
         previousLook.angleTo(camera.quaternion) > 0.002
       resting = moved ? 0 : resting + dt
-      const scale = elapsed <= 0.05 || resting > 0.34 ? fullScale : fastScale
+      const scale = stillFrame || elapsed <= 0.05 || resting > 0.34 ? fullScale : fastScale
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale)
       previousPoint.copy(camera.position)
       previousLook.copy(camera.quaternion)

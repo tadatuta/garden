@@ -1,3 +1,5 @@
+import { reachRadius } from './pasture.js'
+import { groundAnimals } from './footing.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
 import { random } from './rig.js'
@@ -49,6 +51,11 @@ function gap2(p, q, x, z) {
   return (p.x + u * t - x) ** 2 + (p.z + v * t - z) ** 2
 }
 function paths(w, shapes) {
+  // Animals turn in place at both ends. Reserve the complete sweep,
+  // including the tips of branches that overhang a narrow trunk.
+  const woods = [...(w.trees ?? []), ...(w.shrubs ?? [])]
+  const dragon = w.scene.getObjectByName('Драконово дерево')
+  if (dragon) woods.push({ x: dragon.position.x, z: dragon.position.z, r: 1.4 })
   const step = 0.295,
     n = 497,
     m = 353
@@ -69,9 +76,11 @@ function paths(w, shapes) {
     if (active === a) return true
     solid.set(terrain)
     nearby = []
-    for (const { x, z, r, owner } of shapes) {
+    const barriers = a.beast ? shapes.concat(woods) : shapes
+    for (let shape = 0; shape < barriers.length; shape++) {
+      const { x, z, r, owner } = barriers[shape]
       if (owner === a.collider) continue
-      const room = r + a.radius
+      const room = r + (shape >= shapes.length ? reachRadius(a.beast.kind) * a.o.scale.y : a.radius)
       const dist = Math.hypot(a.home.x - x, a.home.z - z)
       if (dist < room) return false
       if (dist > room + (w.motion === 'roam' ? 24 : 6)) continue
@@ -210,6 +219,7 @@ function paths(w, shapes) {
 }
 
 export function routes(w, mode) {
+  groundAnimals(w)
   w.motion = mode
   w.walkers = []
   if (mode === 'posed') return

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { random } from './rig.js'
 
-// In the ordinary human rig the last joint is finger 26. Four unused
+// In the ordinary human rig the last joint is finger 26. Five unused
 // matrices carry the head's bind frame and a small list of shape weights.
 // Shadow proxies already receive that exact palette. Special sculptures,
 // animals and the heroes have an affine matrix (last element 1) in slot 31.
@@ -9,6 +9,17 @@ export function individuality(actor) {
   const { b, body, u, v, id, pose } = actor
   const choose = (k) => 2 * random(u * 0.41 + v * 1.12 + (pose === 'ride' ? id : 0), k) - 1
   const face = body.face
+  // Keep the cast deterministic across both detail settings. Fine lines,
+  // greying at the temples and a slightly longer lower face age together.
+  const maturity = T.MathUtils.smoothstep(choose(560) + (actor.k === 5 ? 0.51 : 0), -0.26, 0.93)
+  const breadth = choose(561)
+  b[27].fromArray([
+    maturity,
+    breadth,
+    choose(562),
+    choose(563),
+    ...Array.from({ length: 12 }, (_, i) => choose(564 + i)),
+  ])
   b[28].copy(face.frame).scale(new T.Vector3().setScalar(face.h))
   b[29].copy(b[28]).invert()
   // Parameters are packed by GLSL column, not row.
@@ -31,6 +42,7 @@ export const individualVertex = `
   vec3 individualShape(vec3 p){
     if(bones[31][3].w>=0.)return p;
     float bone=joints.x;
+    vec4 build=bones[27][0];
     vec4 face=bones[30][0], detail=bones[30][1];
     if(bone>=3. && bone<=12.) {
       // Apply the same smooth displacement to the skull, lids, irises,
@@ -38,6 +50,7 @@ export const individualVertex = `
       vec3 a=(bones[29]*vec4(p,1.)).xyz;
       float x=abs(a.x), y=a.y, front=smoothstep(.23,.6,a.z);
       float jaw=smoothstep(.21,.81,-y);
+      float age=build.x;
       float nose=(1.-smoothstep(.054,.17,x))*(1.-smoothstep(.07,.317,abs(y+.18)))*front;
       float cheeks=(1.-smoothstep(.0,.29,abs(y+.16)))*smoothstep(.12,.46,x);
       float mouth=(1.-smoothstep(.079,.195,abs(y+.495)))*(1.-smoothstep(.18,.32,x))*front;
@@ -52,12 +65,20 @@ export const individualVertex = `
       a.x*=1.+.069*face.x+.134*jaw*face.y+.064*cheeks*face.z+.093*mouth*detail.z;
       a.y+=.063*y*face.w-.046*jaw*detail.y+.021*a.x*detail.w+.032*nose*detail.x;
       a.z+=.049*nose*detail.y+.041*jaw*front*face.x+.046*cheeks*front*detail.x;
-      a.x+=.022*nose*detail.w+.104*hair*cap*bones[30][2].x;
-      a.y+=.37*locks*bones[30][2].y;
+      float eyeZone=temple*(1.-smoothstep(.02,.12,abs(y-.043)));
+      a.y-=(y-.04)*eyeZone*(.13*age+.16*bones[27][1].y);
+      a.y-=age*(.035*jaw+.022*nose);
+      a.y+=.025*bones[27][1].z*mouth;
+      a.x*=1.+.058*bones[27][1].x*cap+.089*jaw*build.y;
+      a.z+=front*age*(.028*nose-.021*cheeks+.018*jaw);
+      a.x+=.022*nose*detail.w+.031*hair*cap*bones[30][2].x;
+      a.y+=.51*locks*bones[30][2].y*smoothstep(.32,1.15,-y);
       a.x+=locks*bones[30][2].w*.052*sin(y*10.+a.z*2.);
       a.x*=1.+locks*.082*bones[30][2].x;
-      a.y+=.107*hair*bones[30][2].w*front*smoothstep(.19,.56,y);
-      a.z+=.071*cap*hair*bones[30][2].z;
+      float fringe=hair*front*smoothstep(.12,.53,y)*(1.-smoothstep(.62,.91,y));
+      a.y+=fringe*(.039*bones[30][2].w+.05*age);
+      a.z+=cap*hair*(.026*bones[30][2].z+.018);
+      a.z+=.22*locks*bones[27][1].w*smoothstep(.45,1.55,-y);
       return (bones[28]*vec4(a,1.)).xyz;
     }
     // Model the rib cage and waist independently. Keep the shoulder
@@ -71,21 +92,48 @@ export const individualVertex = `
       float ribs=1.-smoothstep(.0,.144,abs(h-.357));
       float gut=1.-smoothstep(.0,.182,abs(h-.151));
       float fit=1.-smoothstep(.137,.217,abs(p.x));
-      float dz=fit*(.196*ribs*shape.x*z+.028*gut*shape.y*smoothstep(.02,.103,z));
-      p.x+=(p.x-spine.y)*fit*(.14*waist*shape.z+.071*ribs*shape.w);
+      float dz=fit*(ribs*(.123*shape.x+.086*build.y)*z+
+        gut*(.019*shape.y+.02*build.y+.011*build.x)*smoothstep(.02,.103,z));
+      float width=.119*waist*shape.z+.077*ribs*shape.w+.112*waist*build.y;
+      p.x+=(p.x-spine.y)*fit*width;
       p.y-=s*dz; p.z+=c*dz;
+    }
+    // Use the rest normals to vary the volume around each long bone.
+    // Fade to zero at the wrist, heel and deltoid seams.
+    if(bone>=13. && bone<=24. && bones[31][3].x>0.){
+      bool arm=bone<19.;
+      float segment=mod(bone-13.,3.);
+      float w=joints.z/255.;
+      if(segment<1.5){
+        float spread=arm?build.z:build.w;
+        float radius=arm?.006:.008;
+        float mask=segment<.5?.72+.28*w:1.-smoothstep(.07,.85,w);
+        p+=normal*radius*mask*(.79*build.y+.63*spread);
+      }
     }
     return p;
   }
   vec3 individualDye(vec3 c){
     if(bones[31][3].w>=0.)return c;
+    float age=bones[27][0].x;
     if(joints.x==3. && joints.y==2.){
       vec3 dye=bones[30][3].xyz;
-      float grey=smoothstep(.61,.98,dye.z)*.43;
-      vec3 pigment=c*(1.+dye.x*.51)*vec3(1.+.124*dye.y,1.-.072*dye.y,1.-.163*dye.y);
-      return mix(pigment,vec3(.48,.394,.284)*(1.17+c.g),grey);
+      vec3 a=(bones[29]*vec4(position,1.)).xyz;
+      float temple=smoothstep(.42,.75,abs(a.x))*(1.-smoothstep(.1,.54,abs(a.y)));
+      float grey=smoothstep(.39,1.,age)*(.37+.24*temple+.15*dye.z);
+      vec3 pigment=c*(1.+dye.x*.39)*vec3(1.+.124*dye.y,1.-.072*dye.y,1.-.163*dye.y);
+      return mix(pigment,vec3(.65,.60,.52)*(.79+c.g),grey);
     }
     if(bones[31][3].x==0. && (joints.x<3.||joints.x>12.))return c;
+    if(joints.x==3.){
+      vec3 q=(bones[29]*vec4(position,1.)).xyz;
+      float u=abs(q.x);
+      float fold=abs(u-.15+.47*(q.y+.29));
+      float crease=(1.-smoothstep(.0,.045,fold))*(1.-smoothstep(.04,.18,abs(q.y+.39)));
+      float eye=(1.-smoothstep(.02,.11,abs(q.y+.079)))*(1.-smoothstep(.04,.23,abs(u-.26)));
+      float jaw=(1.-smoothstep(.02,.2,abs(q.y+.48)))*smoothstep(.23,.48,u);
+      c*=1.-smoothstep(.22,.59,q.z)*age*(.118*crease+.093*eye+.061*jaw);
+    }
     if(joints.x==3. && bones[31][3].y>0.){
       vec3 a=(bones[29]*vec4(position,1.)).xyz;
       float chin=smoothstep(.48,.71,-a.y)*(1.-smoothstep(.81,.95,-a.y));
@@ -94,7 +142,7 @@ export const individualVertex = `
       c*=1.-beard*vec3(.29,.222,.128);
     }
     vec3 skin=bones[31][1].xyz;
-    return c*(1.+.073*skin.x)*vec3(1.+.024*skin.z,1.+.041*skin.y,1.+.068*skin.y);
+    return c*(1.+.086*skin.x)*vec3(1.+.024*skin.z,1.+.041*skin.y,1.+.068*skin.y);
   }
 #endif
 `

@@ -88,6 +88,7 @@ export function limb(s, points, d, tone, n) {
 export function palm(s, x, y, tx, ty, d, scale, open, skin) {
   const f = new Forms(),
     side = tx < x ? -1 : 1
+  f.world = s.world
   hand(f, [-1, 1, 0], [0, 1, 0], side, skin, open < 0.7, clamp(0.83 + open * 1.88, 1, 6))
   const mesh = f.mesh(s.world.paint)
   const px = d / focal

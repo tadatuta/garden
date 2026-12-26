@@ -5,7 +5,8 @@ import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand, person } from './people.js'
 import { assign, bind, attach, blink, drift, pivot } from './rig.js'
-import { stageAt, play } from './cycle.js'
+import { stageAt, play, heaveAt, strainAt, waterline } from './cycle.js'
+import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
 import { terrainY } from './grove.js'
@@ -15,7 +16,18 @@ import { terrainY } from './grove.js'
 const skin = 0xe7c396
 const blue = 0x405b71
 function limb(m, path, tint = skin) {
-  return sweep(m, path, tint, 18)
+  const centers = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
+  const cross = new T.CatmullRomCurve3(
+    path.map(([, , , r, d = r]) => new T.Vector3(r, d, 0)),
+    false,
+    'catmullrom'
+  )
+  const n = (path.length - 1) * 3
+  const sections = Array.from({ length: n + 1 }, (_, i) => {
+    const { x, y } = cross.getPoint(i / n)
+    return [...centers.getPoint(i / n).toArray(), Math.max(0.001, x), Math.max(0.001, y)]
+  })
+  return sweep(m, sections, tint, 21)
 }
 function fingers(m, elbow, wrist, d, s = 1.62) {
   const first = m.shapes.length
@@ -131,7 +143,9 @@ function soul(w, u, v, upper) {
       [0.263, 4.226, 0.609, 0.196, 0.146],
       [0.338, 4.347, 0.659, 0.111, 0.104],
     ])
+    const left = m.shapes.length
     arm(m, [-0.116, 4.131, 0.547], [-0.706, 4.265, 0.668], [-0.882, 4.787, 0.846], -1, 1.68)
+    assign(m, left, 16)
     const first = m.shapes.length
     arm(m, [0.43, 4.031, 0.494], [0.96, 4.209, 0.434], [1.16, 4.914, 0.485], 1, 1.58)
     assign(m, first, 13)
@@ -153,7 +167,7 @@ function soul(w, u, v, upper) {
     mesh,
     (actor) => {
       const { b } = actor
-      const { reach, slip, release, shiver } = w.judgement.pose
+      const { reach, slip, release, shiver, gather, recoil } = w.judgement.pose
       const look = upper ? reach : slip
       pivot(
         b[face.slot],
@@ -164,9 +178,31 @@ function soul(w, u, v, upper) {
         0.071 * shiver
       )
       if (upper) {
-        pivot(b[13], b[0], [-0.021, 6.163, 0.127], -0.066 * reach, 0.021 * reach, 0.164 * reach)
+        pivot(
+          b[13],
+          b[0],
+          [-0.021, 6.163, 0.127],
+          -0.086 * reach,
+          0.021 * reach,
+          -0.397 * reach + 0.21 * recoil
+        )
       } else {
-        pivot(b[13], b[0], [0.43, 4.031, 0.494], 0.094 * reach, -0.058 * slip, 0.167 * slip)
+        pivot(
+          b[13],
+          b[0],
+          [0.43, 4.031, 0.494],
+          0.094 * reach - 0.21 * gather,
+          -0.058 * slip,
+          0.167 * slip + 0.509 * gather
+        )
+        pivot(
+          b[16],
+          b[0],
+          [-0.116, 4.131, 0.547],
+          0.081 * reach - 0.271 * gather,
+          -0.085 * slip,
+          -0.421 * reach - 0.58 * gather + 0.059 * shiver
+        )
         pivot(
           b[14],
           b[0],
@@ -224,12 +260,20 @@ function membrane(w, u, v) {
   rings(m, profile.length, 96, point, blue)
   const shell = m.place()
   shell.material = new T.ShaderMaterial({
-    uniforms: { ...w.uniforms, wash: { value: 0 } },
+    uniforms: { ...w.uniforms, wash: { value: 0 }, aperture: { value: 0 } },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 wp,n,local;
-   void main(){local=position;vec4 v=modelMatrix*vec4(position,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
+   uniform float aperture, wash;
+   void main(){
+    local=position;
+    float band=1.-smoothstep(3.19,4.28,local.y);
+    float wave=exp(-pow(abs(local.y-6.12+wash*2.38)*3.,2.));
+    float radial=length(local.xz);
+    local.xz*=1.+aperture*band*.75/max(.36,radial)+.057*wave*wash;
+    local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
+    vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
     fragmentShader: `uniform sampler2D oil,grain; uniform float wash;varying vec3 wp,n,local;
     void main(){
@@ -238,7 +282,7 @@ function membrane(w, u, v) {
       vec2 p=vec2(local.x+.46*local.z,local.y-.26*local.z);
       float coarse=texture2D(oil,p*vec2(.46,.29)).g-.5;
       float streak=texture2D(grain,vec2(p.x*.52+p.y*.171,p.y*.084)).r-.5;
-      float f=abs(dot(eye,N));
+      float f=clamp(abs(dot(eye,N)),0.,1.);
       float rim=pow(1.-f,2.7);
       float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65+.86*wash,.49-.42*wash,.781)))+.053*streak,0.,1.),64.);
       float core=.12+.065*local.y+.46*coarse+.306*streak;
@@ -247,7 +291,9 @@ function membrane(w, u, v) {
       float glint=smoothstep(.75,1.,rim);
       c+=glint*vec3(.419,.359,.281);
       c+=vec3(.15,.22,.28)*wash*exp(-pow(abs(local.y-5.9+wash*2.05)*3.12,2.));
-      float opacity=gl_FrontFacing?.239+.57*rim+.51*flare+.47*coarse+.204*streak:.891;
+      float lip=1.-smoothstep(3.19,3.246,local.y);
+      c+=vec3(.52,.62,.74)*lip;
+      float opacity=gl_FrontFacing?.217+.54*rim+.51*flare+.37*coarse+.171*streak+.23*lip:.84;
       gl_FragColor=vec4(c,opacity);
     }`,
   })
@@ -273,7 +319,7 @@ function pit(w, u, v) {
     [r - 0.044, -0.005],
     [r - 0.058, -0.042],
     [r - 0.091, -0.252],
-    [r - 0.135, -0.592],
+    [r - 0.135, waterline - 0.113],
   ]
   rings(
     m,
@@ -289,28 +335,16 @@ function pit(w, u, v) {
         .lerp(color(0x180d0b), T.MathUtils.smoothstep(-h + 0.085, 0.04, 0.61))
         .multiplyScalar(0.855 + 0.095 * Math.cos(27 * x + 8 * z))
   )
-  const depth = 0.069 - y
-  m.oval([0, depth - 0.066, 0], [r, 0.075, r], 0x1b1111, [], 62)
+  // One half-submerged face picks up the gold reflected from the opposite wall.
   const first = m.shapes.length
-  portrait(m, [0.443, depth - 0.116, 0.263], 4, [-1.12, -0.48, 0.387], {
-    size: 0.199,
+  portrait(m, [0.684, waterline - 0.089, -0.429], 4, [-1.09, -0.64, 0.387], {
+    size: 0.224,
     skin: 0x815336,
     wig: 0x2f1a10,
     length: 0.66,
   })
   for (const g of m.shapes.slice(first)) g.deleteAttribute('joints')
-  for (let i = 0; i < 17; i++) {
-    const [x, , z] = P(i * 2.4, 0.246 + 0.048 * i)
-    if (x > 0 && z > 0) continue
-    m.oval([x, depth + 0.009, z], [0.069, 0.008, 0.071], i % 3 ? 0x5a371d : 0x956339, [], 14)
-  }
   m.place()
-  const ripple = new Model(w, u, v, 'Круги в яме')
-  for (let k = 0; k < 4; k++) ripple.ring([0, 0, 0], 0.097 + k * 0.097, 0.005, 0xaa7a3a, undefined, 36)
-  const waves = ripple.place(1, 0, 0, 0.081)
-  waves.position.x -= 0.612
-  waves.position.z += 0.17
-  return waves
 }
 // Arcs at the hem are rolled back over the cheeks, leaving a dark lining.
 function cowl(m, p, k, angles, size, dye = 0xa48450) {
@@ -352,7 +386,7 @@ function staticHeads(m) {
   return m.place()
 }
 function penitents(w, u, v) {
-  const m = new Model(w, u, v, 'У края ямы · скупость и чревоугодие')
+  let m = new Model(w, u, v, 'У края ямы · скупость')
   // The penitent at left is folded forward, his back turned to the pit.
   limb(m, [
     [-2.25, 0.34, -0.25, 0.094],
@@ -361,13 +395,17 @@ function penitents(w, u, v) {
     [-1.801, 0.944, -0.226, 0.191, 0.216],
     [-1.564, 1.091, -0.227, 0.202, 0.229],
     [-1.345, 1.133, -0.221, 0.231, 0.249],
-    [-1.226, 1.116, -0.211, 0.183, 0.202],
+    [-1.226, 1.116, -0.211, 0.164, 0.201],
+    [-1.159, 1.094, -0.214, 0.094, 0.109],
+    [-1.14, 1.087, -0.215, 0.006],
   ])
+  bind(m.shapes[0], 0, 13, (x) => T.MathUtils.smoothstep(x, -2.02, -1.51))
   portrait(m, [-2.35, 0.254, -0.24], 4, [0.461, -2.02, -0.26], { size: 0.193, length: 0.57, skin })
   for (const d of [-1, 1]) {
     const z = -0.218 + d * 0.146
     limb(m, [
-      [-1.133, 1.149, z, 0.033],
+      [-1.104, 1.142, z, 0.005],
+      [-1.126, 1.143, z, 0.078],
       [-1.182, 1.134, z, 0.136],
       [-1.302, 1.111, z, 0.183],
       [-1.438, 1.012, z, 0.169],
@@ -380,6 +418,7 @@ function penitents(w, u, v) {
       [-1.746, -0.016, z, 0.074],
       [-1.891, -0.031, z, 0.048],
     ])
+    bind(m.shapes.at(-1), 0, 13, (_, y) => T.MathUtils.smoothstep(y, 0.431, 0.952))
     arm(
       m,
       [-2.029, 0.611, -0.234 + d * 0.221],
@@ -389,6 +428,30 @@ function penitents(w, u, v) {
       1.04
     )
   }
+  const avarice = m.faces[0]
+  assign(m, 0, 0)
+  const left = m.place()
+  left.material = w.flesh
+  attach(
+    w,
+    left,
+    ({ b }) => {
+      const { brace, push } = strainAt(w.judgement.pose.beat, b[13])
+      pivot(
+        b[3],
+        b[0],
+        [-2.219, 0.44, -0.26],
+        0.089 * push,
+        0.188 * brace,
+        0.122 * push,
+        0,
+        0.053 * brace
+      )
+      expression(b, avarice, 0.84 * push, -0.38, -0.21, -0.58 * brace, -0.43, 0.1 + 0.7 * push)
+    },
+    { face: avarice, u, v }
+  )
+  m = new Model(w, u, v, 'У края ямы · чревоугодие')
   // The other penitent kneels on the uphill side. Keep the hands above
   // the excavated lip, the face below his shoulders.
   limb(m, [
@@ -400,6 +463,7 @@ function penitents(w, u, v) {
     [2.344, 1.244, -0.265, 0.244, 0.306],
     [2.474, 1.153, -0.259, 0.129, 0.22],
   ])
+  bind(m.shapes[0], 13, 3, (x) => 1 - T.MathUtils.smoothstep(x, 1.176, 1.434))
   for (const d of [-1, 1]) {
     const z = -0.25 + d * 0.201
     limb(m, [
@@ -416,6 +480,7 @@ function penitents(w, u, v) {
       [2.915, 0.379, z + 0.08, 0.055],
       [3.014, 0.362, z + 0.121, 0.031],
     ])
+    const armStart = m.shapes.length
     arm(
       m,
       [1.476, 1.061, -0.106 + d * 0.256],
@@ -424,27 +489,60 @@ function penitents(w, u, v) {
       d,
       1.19
     )
+    bind(m.shapes[armStart], 0, 13, (_, y) => T.MathUtils.smoothstep(y, 0.543, 1.008))
   }
-  portrait(m, [1.067, 0.819, 0.124], 3, [0.716, -0.694, 0.216], {
+  const jaw = m.shapes.length
+  portrait(m, [1.067, 0.819, 0.124], 3, [0.574, -0.975, 0.207], {
     size: 0.216,
     wig: 0x241911,
     length: 0.61,
     skin,
   })
-  m.oval([0.975, 0.581, 0.206], [0.055, 0.04, 0.051], 0x270f0a, [], 17)
-  m.curl(
-    [
-      [0.986, 0.601, 0.201],
-      [0.927, 0.533, 0.243],
-      [0.89, 0.411, 0.28],
-      [0.849, 0.05, 0.32],
-      [0.82, -0.608, 0.327],
-    ],
-    [0.036, 0.036, 0.022, 0.012, 0.009],
-    0x582619,
-    33,
-    9
+  const face = m.faces[0]
+  const local = new T.Vector3()
+  bind(m.shapes[jaw], face.slot, 15, (x, y, z) => {
+    local.set(x, y, z).applyMatrix4(face.inverse).divideScalar(face.h)
+    return T.MathUtils.smoothstep(-local.y, 0.425, 0.688) * T.MathUtils.smoothstep(local.z, -0.21, 0.34)
+  })
+  // The dark oral cavity stretches between the two lips as the jaw drops.
+  // Its centre and the launch point in mouthAt are in the same face frame.
+  const cavity = m.oval([0, -0.513, 0.719], [0.166, 0.024, 0.034], 0x210e0c, [], 23)
+  cavity.scale(face.h, face.h, face.h).applyMatrix4(face.frame)
+  bind(cavity, 14)
+  assign(m, 0, 0)
+  const right = m.place()
+  right.material = w.flesh
+  attach(
+    w,
+    right,
+    ({ b }) => {
+      const { draw, effort, open } = heaveAt(w.judgement.pose.beat, b[13], b[3])
+      b[2].copy(b[13])
+      expression(
+        b,
+        face,
+        0.41 * draw + 0.22 * effort,
+        -0.36,
+        -0.42,
+        0.43 * draw - 0.59 * effort,
+        -0.21,
+        5.9 * open
+      )
+      b[15]
+        .makeTranslation(0, -0.195 * face.h * open, -0.024 * face.h * open)
+        .premultiply(face.frame)
+        .premultiply(b[3])
+        .multiply(face.inverse)
+      b[14]
+        .makeScale(1, 1 + 4.9 * open, 1)
+        .setPosition(0, face.h * open * (0.513 * 4.9 - 0.107), 0.041 * face.h * open)
+        .premultiply(face.frame)
+        .premultiply(b[3])
+        .multiply(face.inverse)
+    },
+    { face, u, v }
   )
+  m = new Model(w, u, v, 'Капюшон · рука на лбу')
   // Hooded figure bends over his shoulder, holding his brow.
   const ochre = 0x997344
   limb(
@@ -462,8 +560,73 @@ function penitents(w, u, v) {
   for (const d of [-1, 1]) {
     const a = [1.438 + 0.305 * d, 1.519, -0.617],
       b = [d < 0 ? 0.813 : 2.207, 1.273, -0.189],
-      c = d < 0 ? [0.884, 1.061, 0.15] : [2.023, 1.395, 0.013]
-    arm(m, a, b, c, d, 1.111)
+      c = [1.932, 1.453, -0.145]
+    const sleeve = m.shapes.length
+    if (d < 0) {
+      // Palm cupped over the hairline, fingers disappearing into the curls.
+      limb(m, [
+        [...a, 0.064],
+        [...b, 0.066],
+        [0.802, 1.112, 0.036, 0.058],
+        [0.851, 1.004, 0.168, 0.056],
+        [0.864, 0.949, 0.217, 0.064],
+        [0.861, 0.906, 0.238, 0.047],
+        [0.872, 0.878, 0.217, 0.021],
+      ])
+      bind(m.shapes[sleeve], 0, 13, (_, y, z) => T.MathUtils.smoothstep(z, -0.236, 0.108))
+      for (let j = 0; j < 4; j++)
+        m.curl(
+          [
+            [0.844 + 0.013 * j, 0.919, 0.183 + j * 0.034],
+            [0.832 + 0.011 * j, 0.871, 0.175 + j * 0.035],
+            [0.859 + 0.012 * j, 0.828, 0.17 + j * 0.033],
+            [0.888 + 0.013 * j, 0.792, 0.166 + j * 0.032],
+          ],
+          [0.018, 0.017, 0.015, 0.007],
+          skin,
+          12,
+          6
+        )
+      m.curl(
+        [
+          [0.866, 0.971, 0.207],
+          [0.918, 0.944, 0.263],
+          [0.959, 0.909, 0.27],
+        ],
+        [0.026, 0.022, 0.009],
+        skin
+      )
+      assign(m, sleeve + 1, 13)
+    } else {
+      limb(m, [
+        [...a, 0.068],
+        [...b, 0.065],
+        [2.135, 1.391, -0.19, 0.061],
+        [...c, 0.045],
+        [1.853, 1.439, -0.101, 0.066],
+        [1.794, 1.426, -0.084, 0.024],
+      ])
+      bind(
+        m.shapes[sleeve],
+        0,
+        14,
+        (x, y) => T.MathUtils.smoothstep(y, 1.295, 1.436) * (1 - T.MathUtils.smoothstep(x, 2.02, 2.17))
+      )
+      for (let j = 0; j < 4; j++)
+        m.curl(
+          [
+            [1.825, 1.441, -0.156 + 0.027 * j],
+            [1.736, 1.42, -0.166 + 0.032 * j],
+            [1.696, 1.372, -0.157 + 0.036 * j],
+            [1.68, 1.347, -0.146 + 0.041 * j],
+          ],
+          [0.019, 0.016, 0.015, 0.009],
+          skin,
+          9,
+          6
+        )
+      assign(m, sleeve + 1, 14)
+    }
     limb(
       m,
       [
@@ -483,13 +646,27 @@ function penitents(w, u, v) {
       )
   }
   cowl(m, [1.37, 1.729, -0.454], 1, [0.536, -0.428, 0.417], 0.225)
-  staticHeads(m)
+  const captor = m.faces[0]
+  assign(m, 0, 0)
+  const hood = m.place()
+  hood.material = w.flesh
+  attach(
+    w,
+    hood,
+    ({ b }) => {
+      const { draw, effort } = heaveAt(w.judgement.pose.beat, b[14], b[13])
+      pivot(b[3], b[0], [1.427, 1.533, -0.593], 0.114 * effort, -0.113 * draw, -0.132 * effort)
+      expression(b, captor, 0.25 * draw, -0.46, -0.63, 0.09 * draw, 0.23, 0.04)
+    },
+    { face: captor, u, v }
+  )
   for (const [x, z, r] of [
     [-1.95, -0.252, 0.623],
     [1.733, -0.564, 0.737],
     [2.484, -0.278, 0.654],
   ])
     w.block(X(u) + x, Z(v) + z, r)
+  return { left, right, hood, face }
 }
 function coins(w, u, v) {
   return [0, 1, 2].map(() => {
@@ -509,6 +686,16 @@ function coins(w, u, v) {
     )
     for (const d of [-1, 1]) {
       m.ring([0, 0.014 * d, 0], 0.053, 0.004, cream, undefined, 25)
+      for (let j = 0; j < 16; j++) {
+        const a = (Math.PI * j) / 8
+        m.oval(
+          [0.043 * Math.cos(a), 0.014 * d, 0.043 * Math.sin(a)],
+          [0.0035, 0.003, 0.0035],
+          0xffda6a,
+          [],
+          6
+        )
+      }
       for (const sign of [-1, 1])
         m.rod([-0.03, 0.014 * d, -0.03 * sign], [0.03, 0.014 * d, 0.03 * sign], 0.006, 0.006, cream, 7)
     }
@@ -731,12 +918,13 @@ function pavilion(w, u, v) {
 }
 
 export function judgement(w, u, v) {
-  const ripples = pit(w, u, v)
+  pit(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
   const shell = membrane(w, u, v)
-  penitents(w, u, v)
+  const cast = penitents(w, u, v)
+  const flow = pitFlow(w, shell.position, cast.face)
   pavilion(w, u, v)
-  w.judgement = { lower, upper, shell, ripples, coins: coins(w, u, v), pose: stageAt(0) }
+  w.judgement = { lower, upper, shell, flow, ...cast, coins: coins(w, u, v), pose: stageAt(0) }
   play(w, w.judgement, shell.position.clone())
 }

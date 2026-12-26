@@ -1,4 +1,4 @@
-import { CubicBezierCurve3, Vector3 } from 'three'
+import { CubicBezierCurve3, Vector3, MathUtils } from 'three'
 import { color, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -99,10 +99,19 @@ export default function (w) {
   // The bell lags behind the rising heel, then swings back through the
   // resting angle. Key the breath in the bore to the same reversal.
   let last = 0
-  w.animate.push((time) => {
-    const { t, bill, flutter } = w.judgement.pose
-    const beat = w.cycle ? t : time % period
-    const swing = Math.sin((beat * TAU * 13) / period)
+  const hand = new Vector3()
+  const { chair, arm, heel } = w.judgement
+  w.animate.push(() => {
+    const { t: beat, bill, flutter, swallow, lift } = w.judgement.pose
+    const swing = Math.sin((beat * TAU * 13) / period) * flutter
+    // Catch the mouthpiece when the feet slip off the open palm.
+    hand.set(-3.711, 10.12, 1.053).applyMatrix4(arm)
+    head.worldToLocal(chair.localToWorld(hand))
+    const catchHorn =
+      beat < 16
+        ? MathUtils.smootherstep(swallow, 0.191, 0.367)
+        : 1 - MathUtils.smootherstep(lift, 0.622, 0.81)
+    horn.position.set(-4.019, -0.218, 0.377).applyMatrix4(heel).lerp(hand, catchHorn)
     horn.rotation.x = -0.102 + 0.048 * swing + 0.082 * flutter * Math.cos(3 * beat)
     horn.rotation.z = -head.rotation.z * 0.66 - 0.081 * bill + swing * (0.032 + 0.109 * flutter)
     if (last < 8 && beat >= 8 && beat - last < 0.45) {

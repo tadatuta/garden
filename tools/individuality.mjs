@@ -5,11 +5,15 @@ import assert from 'node:assert/strict'
 import { detail } from '../src/forms.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
-detail(true)
-const w = { cpu: true, scene: new T.Scene(), paints: [], block() {} }
+const cpu = !process.argv.includes('--full')
+detail(cpu)
+const w = { cpu, scene: new T.Scene(), paints: [], block() {} }
 for (let i = 0; i < 14; i++) person(w, 913, 450, 1.31, 1.571, 'ride', 1, 0)
 for (let i = 0; i < 17; i++) person(w, 820 + 3.6 * i, 589, 0.96, 0, 'stand', 1, 0)
-const weight = (a) => a.b[30].elements.join()
+const weight = (a) => [27, 30, 31].flatMap((i) => a.b[i].elements).join()
+const ages = w.cast.map((a) => a.b[27].elements[0])
+assert(Math.min(...ages) < 0.1 && Math.max(...ages) > 0.9)
+assert.equal(new Set(w.cast.map((a) => a.b[27].elements[1])).size, w.cast.length)
 assert.equal(new Set(w.cast.map(weight)).size, w.cast.length)
 assert.equal(w.poses.size, 2)
 assert.equal(new Set(w.cast.map((a) => a.o.geometry)).size, 2)

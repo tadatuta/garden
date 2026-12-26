@@ -129,7 +129,13 @@ export function perform(w, t, eye) {
     // different pose. Reuse the last pose between distant updates.
     const d2 = a.o.matrixWorld.elements
     const d = (d2[12] - eye.x) ** 2 + (d2[14] - eye.z) ** 2
-    if (d > 35 * 35 && t >= a.last && t - a.last < (d > 6400 ? 0.22 : 0.084)) continue
+    if (
+      !(a.beast?.feet && (a.pace || a.route)) &&
+      d > 35 * 35 &&
+      t >= a.last &&
+      t - a.last < (d > 6400 ? 0.22 : 0.084)
+    )
+      continue
     a.last = t
     a.update(a, t, eye, d)
   }

@@ -4,7 +4,7 @@ import { Model, ivory, gold, brown, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
 import { TAU, color } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
-import { drift, attach, assign, pivot } from './rig.js'
+import { attach, assign, bind, pivot, pulse } from './rig.js'
 
 const woad = 0x346789,
   sky = 0x6d98ab,
@@ -234,6 +234,7 @@ function robes(m) {
       [-3.474, 10.071, 0.911],
     ],
   ]) {
+    const first = m.shapes.length
     m.curl(
       [a, a.map((x, i) => x * 0.44 + b[i] * 0.56), b, c.map((x, i) => x * 0.61 + b[i] * 0.39), c],
       [0.332, 0.262, 0.204, 0.183, 0.112],
@@ -254,10 +255,80 @@ function robes(m) {
         9,
         6
       )
+    if (c[1] > 10) {
+      for (const g of m.shapes.slice(first))
+        bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -3.09, -1.856))
+    }
   }
+}
+// Position down the captive's spine, then along each shin. The jaw
+// closes progressively, so the heels still occupy their full length
+// while the shoulders have already gone inside the head.
+const spine = [-0.546, -1.306, -2.02, -2.754, -3.148, -3.619, -4.105]
+const limbs = [
+  [16, 22, 23, 24, 25, 26, 27],
+  [16, 22, 23, 24, 28, 29, 30],
+]
+function follow(g, joints) {
+  const p = g.attributes.position
+  const weights = bind(g, 16).attributes.joints
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    let j = 0
+    while (j + 2 < spine.length && x < spine[j + 1]) j++
+    const blend = T.MathUtils.clamp((x - spine[j]) / (spine[j + 1] - spine[j]), 0, 1)
+    weights.setXYZ(i, joints[j], joints[j + 1], Math.round(255 * blend))
+  }
+}
+
+function feed(b, pose) {
+  const { t, swallow, lift, flutter, bill, carry } = pose
+  const kick = flutter * Math.sin(4.82 * t)
+  const strength =
+    t < 16
+      ? 1 - T.MathUtils.smootherstep(swallow, 0.56, 0.985)
+      : T.MathUtils.smootherstep(lift, 0.04, 0.51)
+  for (let side = 0; side < 2; side++) {
+    const knee = b[17 + side]
+    pivot(
+      knee,
+      b[0],
+      [-2.754, side === 0 ? -0.355 : -0.223, side === 0 ? -0.016 : 0.378],
+      0,
+      (side === 0 ? 0.08 : -0.07) * bill * strength,
+      (side === 0 ? -0.216 : 0.279) * kick * strength
+    )
+    for (let j = side === 0 ? 0 : 4; j < spine.length; j++) {
+      const m = b[limbs[side][j]]
+      const x = spine[j]
+      if (t < 16) {
+        const target = x + 4.126 * swallow
+        const inside =
+          T.MathUtils.smootherstep(target, -0.82, -0.06) * T.MathUtils.smootherstep(swallow, 0, 0.11)
+        const width = 1 - 0.999 * inside
+        m.makeScale(1, width, width).setPosition(
+          Math.min(-0.022, target) - x,
+          0.284 * inside + 0.072 * bill * width,
+          -0.045 * inside
+        )
+      } else {
+        // A fresh victim is lifted from the shadow under the chin, feet
+        // trailing over the moving sleeve. The transfer is hidden in the robe.
+        const width = 0.001 + 0.999 * Math.sqrt(lift)
+        m.makeScale(Math.max(0.001, lift), width, width).setPosition(
+          0.29 * (1 - lift),
+          -(1 - lift) * (0.78 - 0.192 * x * Math.sqrt(lift)),
+          0.32 * (1 - lift)
+        )
+      }
+      if (j >= 4) m.multiply(knee)
+    }
+  }
+  pivot(b[21], b[0], [-1.849, 9.27, 1.343], 0, 0, carry, 0.283 * bill, 0, -0.17 * bill)
 }
 function captive(f) {
   const skin = 0xecc9a0
+  const first = f.shapes.length
   // The torso disappears between the jaws. The legs extend over the
   // blue gauntlet with the heels lifted and the toes pointing down.
   sweep(
@@ -274,7 +345,9 @@ function captive(f) {
     skin,
     24
   )
+  follow(f.shapes[first], limbs[0])
   for (const d of [-1, 1]) {
+    const start = f.shapes.length
     const z = 0.181 + d * 0.197,
       h = 0.066 * d
     sweep(
@@ -305,6 +378,7 @@ function captive(f) {
         [0, 0, -0.356],
         10
       )
+    for (const g of f.shapes.slice(start)) follow(g, limbs[d < 0 ? 0 : 1])
     f.curl(
       [
         [-0.36, -0.26, 0.462 * d],
@@ -376,7 +450,17 @@ function captive(f) {
   return flock
 }
 
-function head(w, u, v, y) {
+// The clutch in the left gauntlet follows the bill on the way up,
+// empty on the way down. Keep the right hand and the long seat cloth fixed.
+function feedArms(w, m) {
+  assign(m, 0, 0)
+  const chair = m.place()
+  chair.material = w.tableau
+  w.judgement.chair = chair
+  // This is part of the prince, sharing his palette and acoustic source.
+  return chair
+}
+function head(w, u, v, y, chair) {
   const f = new Model(w, u, v, 'Птицеголовый князь · взгляд')
   const bone = 0xd4b986
   // Skull, hooked bill and the split underneath the mandible.
@@ -397,7 +481,7 @@ function head(w, u, v, y) {
     bone,
     36
   )
-  f.curl(
+  const lowerBill = f.curl(
     [
       [-1.686, -0.028, 0.157],
       [-1.468, 0.044, 0.125],
@@ -410,6 +494,7 @@ function head(w, u, v, y) {
     22,
     11
   )
+  bind(lowerBill, 19)
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [x, y, side * z]
     f.curl(
@@ -424,6 +509,7 @@ function head(w, u, v, y) {
       16,
       7
     )
+    bind(f.shapes.at(-1), 19)
     f.oval(p(-0.99, 0.201, 0.256), [0.134, 0.037, 0.023], brown, [0, 0, 0.16], 13)
     for (let i = 0; i < 24; i++) {
       const a = (TAU * i) / 24,
@@ -442,10 +528,12 @@ function head(w, u, v, y) {
         6
       )
     }
+    const eye = f.shapes.length
     f.ring(p(-0.154, 0.447, 0.627), 0.292, 0.065, 0x82552d, [0, 0, 0], 36)
     f.oval(p(-0.154, 0.447, 0.667), [0.268, 0.276, 0.132], ink, [], 32)
     f.ring(p(-0.154, 0.447, 0.762), 0.177, 0.018, 0x654721, [0, 0, 0], 28)
     f.oval(p(-0.201, 0.522, 0.801), [0.049, 0.054, 0.021], ivory, [], 13)
+    assign(f, eye, 20)
   }
   // Blackened, tilted cooking pot with two eyelets and a thick rolled rim.
   const start = f.shapes.length
@@ -501,8 +589,14 @@ function head(w, u, v, y) {
   o.position.z += 0.28
   o.material = w.tableau
   w.judgement.head = o
-  attach(w, o, ({ b }) => {
-    const { flutter, t } = w.judgement.pose
+  const actor = attach(w, o, ({ b }) => {
+    const { flutter, t, jaw } = w.judgement.pose
+    pivot(b[19], b[0], [-0.591, -0.084, 0.07], 0, 0, 0.312 * jaw)
+    const closed = 0.78 * (pulse(t, 7.61, 7.83, 8.08, 8.71) + pulse(t, 23.26, 23.49, 23.57, 24.08))
+    b[20].makeScale(1, 1 - closed, 1).setPosition(0, 0.447 * closed, 0)
+    const orbit = TAU * T.MathUtils.smootherstep(t, 4, 28)
+    const fan = 1.08 + 0.071 * Math.sin(2.11 * t)
+
     for (const { point, slot, roll } of flock) {
       const beat = flutter * Math.sin((6.58 + roll) * t + slot * 1.743)
       pivot(
@@ -512,23 +606,22 @@ function head(w, u, v, y) {
         0.11 * beat,
         roll * 0.203 * flutter,
         -0.107 * flutter,
-        -0.341 * flutter,
-        0.379 * flutter + 0.073 * beat,
-        roll * 0.481 * flutter
+        -0.341 * flutter - fan * (1 - Math.cos(orbit)),
+        0.379 * flutter + 0.073 * beat + (1.01 + roll * 0.64) * (1 - Math.cos(orbit)),
+        roll * 0.481 * flutter + 1.042 * Math.sin(orbit)
       )
       pivot(b[slot + 1], b[slot], point, 0.61 * beat)
       pivot(b[slot + 2], b[slot], point, -0.61 * beat)
     }
   })
-  w.animate.push((t) => {
-    if (w.cycle) {
-      const { bill, breath } = w.judgement.pose
-      o.rotation.y = -0.067 + 0.118 * bill
-      o.rotation.z = -0.091 * bill + 0.032 * breath
-      return
-    }
-    o.rotation.y = -0.067 + 0.138 * drift(t, 191, 12, 4.19)
-    o.rotation.z = 0.039 * Math.sin(t * 0.673) + 0.016 * drift(t, 191, 16, 2.1)
+  chair.onBeforeRender = o.onBeforeRender
+  w.judgement.arm = actor.b[21]
+  w.judgement.heel = actor.b[30]
+  w.animate.push(() => {
+    feed(actor.b, w.judgement.pose)
+    const { bill, breath, jaw } = w.judgement.pose
+    o.rotation.y = -0.067 + 0.118 * bill
+    o.rotation.z = -0.149 * bill + 0.052 * breath + 0.041 * jaw
   })
   return o
 }
@@ -537,11 +630,11 @@ export function prince(w, u, v) {
   throne(m, w, u, v)
   silk(m)
   robes(m)
-  m.place()
+  const chair = feedArms(w, m)
   for (const [x, z, r] of [
     [-7.48, 1.61, 0.64],
     [-6.56, 1.69, 0.77],
   ])
     w.block(X(u) + x, Z(v) + z, r)
-  return head(w, u, v, base(u, v))
+  return head(w, u, v, base(u, v), chair)
 }

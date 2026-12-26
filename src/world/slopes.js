@@ -1,3 +1,4 @@
+import { grazingGround } from './pasture.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { color, fb, TAU, randomSeed } from '../paint.js'
@@ -158,6 +159,8 @@ function plant(type) {
 export function slopes(w) {
   const r = randomSeed(517396)
   const plots = species.map(() => [])
+  const occupied = grazingGround(w)
+  w.shrubs = []
   for (let j = 0; j < 1308; j++) {
     const x = r(-84, 84),
       z = r(-74, 106)
@@ -204,7 +207,13 @@ export function slopes(w) {
         w.blocks.some(([a, b, radius]) => (a - u) ** 2 + (b - v) ** 2 < (radius + 0.593 * size) ** 2)
       )
         continue
-      plots[k].push([u, y - size * 0.043, v, size, r(0, TAU)])
+      const yaw = r(0, TAU)
+      // Include splayed fronds and their full wind excursion. Save this
+      // radius in case paths are rebuilt after the plots were planted.
+      const radius = 1.07 * size
+      if (occupied(u, v, radius)) continue
+      if (!outside) w.shrubs.push({ x: u, z: v, r: radius })
+      plots[k].push([u, y - size * 0.043, v, size, yaw])
     }
   }
   const group = new T.Group()

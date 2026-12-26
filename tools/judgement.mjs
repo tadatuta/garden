@@ -3,82 +3,148 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { height } from '../src/world/map.js'
 import { prince } from '../src/world/prince.js'
-import { period, impacts, ducatAt } from '../src/world/cycle.js'
+import horn from '../src/world/scenes/throne.js'
+import { flights, ducatAt, heaves, mouthAt, period, plunges, waterline } from '../src/world/cycle.js'
 
-detail(true)
+const cpu = !process.argv.includes('--full')
+detail(cpu)
 const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
 const p = ground.attributes.position
 for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
 const w = {
   scene: new T.Scene(),
+  cpu,
   ground,
   paints: [],
   animate: [],
   after: [],
   block() {},
-  uniforms: { sink: { value: new T.Vector3() } },
+  uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 } },
 }
 prince(w, 1718, 835)
+horn(w)
 for (const f of w.after) f()
-const { head, lower, upper, shell, coins, ripples } = w.judgement
-const parts = [head, lower, upper, shell, ...coins, ripples]
+const { head, chair, lower, upper, shell, coins, flow, left, right, hood, face, heel } = w.judgement
+const { jet, pool } = flow
+const { waveCount, waves } = pool.material.uniforms
+const parts = [head, chair, lower, upper, shell, ...coins, left, right, hood, jet, pool, head.children[0]]
+const origin = shell.position.clone()
 assert(shell.material.transparent && shell.material.side === T.DoubleSide)
 assert.equal(shell.material.depthWrite, false)
 assert.equal(coins.length, 3)
 const cast = w.cast.filter((a) => parts.includes(a.o))
-assert.equal(cast.length, 3)
+const joints = (o) => cast.find((a) => a.o === o).b
+assert.equal(cast.length, 6)
 assert.equal(w.uniforms.sink.value.z, 1.536)
+assert(Math.abs(pool.position.y - origin.y - waterline) < 1e-8)
 for (const o of parts) {
-  assert(o.parent === w.scene)
+  assert(o.parent === w.scene || o.parent === head)
   for (const attr of Object.values(o.geometry.attributes))
     assert(attr.array.every(Number.isFinite), o.name)
 }
 let seconds = 0
-const hits = []
+const hits = [],
+  sounds = []
 w.chime = (x, z, k) => hits.push({ x, z, k, seconds })
+w.pitSound = (x, z, kind) => sounds.push({ x, z, kind, seconds })
 function frame(t) {
   seconds = t
   for (const fn of w.animate) fn(t)
   for (const actor of cast) actor.update(actor, t)
   w.scene.updateMatrixWorld()
+  assert(waveCount.value <= waves.value.length)
+  assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
-    ...parts.flatMap((o) => o.matrix.elements),
+    ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
     ...cast.flatMap((a) => a.b.flatMap((b) => b.elements)),
+    ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
+    ...waves.value.slice(0, waveCount.value).flatMap((v) => v.toArray()),
     shell.material.uniforms.wash.value,
+    shell.material.uniforms.aperture.value,
   ]
   assert(snapshot.every(Number.isFinite))
   return snapshot
 }
 function same(a, b) {
   assert.equal(a.length, b.length)
-  assert(a.every((x, i) => Math.abs(x - b[i]) < 1e-8))
+  const offset = a.findIndex((x, i) => Math.abs(x - b[i]) >= 1e-8)
+  assert.equal(offset, -1, 'Pose mismatch at ' + seconds + ' s, component ' + offset)
 }
-frame(17)
-assert.equal(hits.length, 0)
-w.cycle = true
 const start = frame(0),
   top = shell.position.y + 6.31 * shell.scale.y
 const reference = lower.position.y
 for (let k = 0; k <= period * 60; k++) {
   const t = k / 30
   const current = frame(t)
-  if (t % period <= 4 || t % period >= 28) same(current, start)
-  if (t === 16) assert(lower.position.y < reference - 0.18)
+  if (t % period <= 4 || t % period >= 28) {
+    same(current, start)
+    assert(!jet.visible && !waveCount.value && coins.every((o) => !o.visible))
+  }
+  if (k === 349) {
+    assert(jet.count > 14 && coins.every((o) => o.visible))
+    assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
+    assert(joints(left)[13].elements.some((x, i) => x !== joints(left)[0].elements[i]))
+    same(joints(right)[3].elements, joints(hood)[13].elements)
+  }
+  if (t === 16) assert(lower.position.y < reference - 1.79 && jet.count > 8)
+  if (t === 19) assert(!lower.visible)
+  if (t === 23) assert(lower.visible && lower.position.y > reference + 2)
   assert(Math.abs(top - shell.position.y - 6.31 * shell.scale.y) < 1e-8)
-  assert(
-    Math.abs(
-      reference - lower.position.y - (reference + 3.19 - shell.position.y - 3.19 * shell.scale.y)
-    ) < 0.01
-  )
+  assert(Math.abs(w.uniforms.soulHem.value + 3.19 - shell.position.y - 3.19 * shell.scale.y) < 1e-8)
 }
 assert.deepEqual(
   hits.map((h) => h.k),
-  [2, 1, 0, 2, 1, 0]
+  [...flights, ...flights].map((f) => f.k)
 )
-hits.forEach(({ seconds, k, x, z }) => {
-  assert(Math.abs((seconds % period) - impacts[k]) < 0.034)
-  assert(Math.hypot(x - ripples.position.x, z - ripples.position.z) < 1e-6)
-  const last = ducatAt(impacts[k] - 0.001, k)
-  assert(last.scale < 0.01 && Math.abs(last.y + reference - 0.069) < 0.01)
+hits.forEach(({ seconds, x, z }, i) => {
+  const f = flights[i % flights.length]
+  assert(Math.abs((seconds % period) - f.t) < 0.034)
+  assert(Math.hypot(x - origin.x - f.x, z - origin.z - f.z) < 1e-7)
+  assert(Math.abs(ducatAt(f.t, f).y - waterline) < 1e-7)
+  assert(ducatAt(f.t + 0.1, f).y < waterline - 0.067)
+  assert(ducatAt(f.t - 0.1, f).y > waterline + 0.067)
 })
-console.log('Two 32-second cycles, six impacts, exact hold and return, fixed collar and aligned hem')
+for (const [kind, n] of [
+  ['gulp', 1],
+  ['plunge', 1],
+  ['retch', heaves.length],
+  ['pour', heaves.length],
+]) {
+  assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
+}
+// Sample the actual skinned soles where each splash starts.
+for (const [k, hit] of plunges.slice(0, 2).entries()) {
+  frame(hit.t)
+  const { position, joints: weights } = lower.geometry.attributes
+  const point = new T.Vector3()
+  let gap = Infinity
+  for (let i = 0; i < position.count; i++) {
+    if (weights.getY(i) !== 14 + k || position.getY(i) > 1.16) continue
+    point
+      .fromBufferAttribute(position, i)
+      .applyMatrix4(joints(lower)[14 + k])
+      .applyMatrix4(lower.matrix)
+      .sub(origin)
+    gap = Math.min(gap, Math.hypot(point.x - hit.x, point.y - waterline, point.z - hit.z))
+  }
+  assert(gap < 0.046, 'splash missed the foot')
+}
+for (const { s, p, vy, life } of flow.tracks) {
+  assert(life > 0)
+  if (vy < 0) assert(mouthAt(s, face).distanceTo(p) < 1e-6)
+}
+const middle = frame(11.58)
+frame(25)
+same(frame(11.58), middle)
+w.motion = 'still'
+frame(0)
+assert(jet.count > 14 && coins.every((o) => o.visible))
+assert.equal(lower.position.y, reference)
+assert.equal(head.rotation.z, 0)
+console.log(
+  'Two 32-second cycles, exact eight-second hold, still frame,',
+  hits.length,
+  'coin impacts,',
+  sounds.length,
+  'pit cues, lip and foot contacts OK'
+)

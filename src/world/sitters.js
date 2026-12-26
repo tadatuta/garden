@@ -1,3 +1,4 @@
+import { digit } from './extremities.js'
 import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
 import { bind } from './rig.js'
@@ -36,42 +37,26 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
         k * (1.61 + t * (gesture === 'rest' ? 0.92 : 0.46)),
         0.26 + (fold ? fold * 4.09 : 1.04) * t * t + 0.34 * Math.sin(t * 4 + j * 0.36)
       )
-    sweep(
-      f,
-      [
-        [0, 0.872],
-        [0.23, 0.797],
-        [0.49, 0.752],
-        [0.54, 0.791],
-        [0.72, 0.649],
-        [0.87, 0.61],
-        [0.96, 0.501],
-        [1, 0.13],
-      ].map(([t, r]) => [...path(t), r, r * 0.91]),
-      knuckle,
-      10
-    )
-    if (!fold)
-      f.oval(
-        path(0.843).map((q, i) => (i === 2 ? q + 0.479 : q)),
-        [0.371, 0.74, 0.121],
-        0xf4d6b2,
-        [0.18, 0, Math.PI / 2 - angle],
-        11
-      )
+    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1])
   }
-  f.curl(
+  const thumb = (t) =>
+    point(
+      0.71 + 5.45 * t + (gesture === 'hold' ? 1.51 * t * t : 0),
+      -1.07 - 5.57 * t + 1.72 * t * t,
+      1.96 * t * t
+    )
+  sweep(
+    f,
     [
-      point(0.7, -1.073, 0),
-      point(2.07, -2.89, 0.29),
-      point(4.51, -4.1, 0.9),
-      point(gesture === 'hold' ? 7.63 : 6.1, -4.92, 1.96),
-    ],
-    [1.47, 1.26, 0.981, 0.404],
+      [0, 1.33],
+      [0.17, 1.51],
+      [0.36, 1.36],
+      [0.56, 0.98],
+    ].map(([v, r]) => [...thumb(v), r, r * 0.86]),
     knuckle,
-    18,
-    12
+    14
   )
+  digit(f, (t) => thumb(0.36 + 0.64 * t), 1.13, tint, [0, 0, 1])
 }
 function foot(f, eve, d, tint) {
   const x = eve ? 341 + d * 2 : 215,
@@ -103,12 +88,18 @@ function foot(f, eve, d, tint) {
   for (let i = 0; i < 5; i++) {
     const z = (i - 2) * d * 1.51,
       t = 16.6 - 0.62 * i
-    f.curl(
-      [q(10.22, 0.66, z), q(12.71, 0.61, z), q(t - 0.51, 0.11, z * 1.03), q(t, 0.19, z * 1.02)],
-      [1.02, 0.981, 0.944, 0.34].map((v) => v * (1 - 0.08 * i)),
-      pad,
-      14,
-      9
+    digit(
+      f,
+      (u) =>
+        q(
+          10.38 + (t - 10.38) * u,
+          0.61 - 0.56 * u + 0.217 * Math.sin(Math.PI * u),
+          z * (0.89 + 0.16 * u)
+        ),
+      1.154 - 0.098 * i,
+      tint,
+      [-Math.sin(angle), -Math.cos(angle), 0],
+      1.17
     )
   }
 }
@@ -174,10 +165,19 @@ export function sitter(f, eve, tint) {
         b = Math.cos(a),
         k = Math.abs(v)
       const collar = 0.97 * bell((j - 11.91 - k * 0.9) / 0.58)
+      const throat = 1.28 * bell((j - 13.93) / 1.27) * bell((k - 0.492) / 0.217)
+      const centre = bell(k / 0.152) * bell((j - 4.24) / 2.42)
+      const arch = 0.59 * bell((j - 7.44 + k * 1.58) / 0.69) * bell((k - 0.55) / 0.36)
       const ribs =
         bell((j - 8.61) / 1.77) * ((eve ? 2.7 : 1.36) * bell((k - 0.48) / 0.31) - 0.91 * bell(k / 0.129))
       const back = 1.3 * bell((k - 0.47) / 0.31) * bell((j - 10) / 2.1) - 1.22 * bell(k / 0.148)
-      return section(j, w * v, b * (h + (b > 0 ? collar + ribs + 1.34 * bell((j - 3) / 1.9) : back)))
+      return section(
+        j,
+        w * v,
+        b *
+          (h +
+            (b > 0 ? collar + throat + ribs - 0.58 * centre + arch + 1.56 * bell((j - 3) / 1.9) : back))
+      )
     },
     tint
   )
@@ -269,7 +269,7 @@ export function sitter(f, eve, tint) {
             [172, 784, -4, 2.36],
           ]
     function part(rows, n) {
-      return bind(
+      const g = bind(
         sweep(
           f,
           rows.map(([x, y, z, r, h]) => [...f.p(x, y, z), r, h ?? r * 0.94]),
@@ -278,6 +278,29 @@ export function sitter(f, eve, tint) {
         ),
         0
       )
+      // The knee and elbow are defined in the plate's own coordinates.
+      // The far limbs receive the same modelling and reflected colour.
+      const lower = rows === leg
+      const { position: p, color: c } = g.attributes
+      for (let i = 0; i < p.count; i++) {
+        const j = Math.floor(i / n),
+          a = (i * Math.PI * 2) / n
+        const [x, y, z] = f.p(...rows[j])
+        const side = (eve ? -1 : 1) * Math.sin(a)
+        const crease = bell((j - (lower ? 5 : 4)) / 0.72)
+        const front = bell((side - (lower ? 1 : -1)) / 0.32)
+        const round = bell((j - (lower ? 8 : 5.2)) / 1.1) * bell((side + 0.79) / 0.63)
+        const relief =
+          1 + 0.122 * crease * front + 0.091 * round - 0.064 * crease * bell((side + 1) / 0.36)
+        p.setXYZ(
+          i,
+          x + (p.getX(i) - x) * relief,
+          y + (p.getY(i) - y) * relief,
+          z + (p.getZ(i) - z) * relief
+        )
+        c.setXYZ(i, c.getX(i), c.getY(i) * (1 - 0.061 * crease), c.getZ(i) * (1 - 0.086 * crease))
+      }
+      return g
     }
     limbs.push(
       { g: part(leg, 18), n: 18, cut: 1, side: d, curve: saddle },

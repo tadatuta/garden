@@ -6,75 +6,80 @@ import { Model, ivory, gold, brown } from './art.js'
 import { X, Z, base } from './map.js'
 import { portrait, skins } from './portrait.js'
 import { skinCage } from './anatomy.js'
-import { rings, sweep, blend, tone } from './sculpt.js'
+import { rings, sweep, blend } from './sculpt.js'
 import { clamp } from '../paint.js'
+import { hand, foot } from './extremities.js'
 
-// The hand follows the plane of the wrist, including the arc of the
-// knuckles. The digits taper separately and curl towards the palm.
-export function hand(m, elbow, wrist, sign, skin, bent, spread = 1) {
-  const p = new T.Vector3(...wrist),
-    dir = p
-      .clone()
-      .sub(new T.Vector3(...elbow))
-      .normalize()
-  if (wrist[1] < 0.095) dir.set(0.26, -0.172, 0.95).normalize()
-  const axis = Math.abs(dir.z) > 0.93 ? new T.Vector3(0, 1, 0) : new T.Vector3(0, 0, 1)
-  const inward = new T.Vector3().crossVectors(axis, dir).normalize().multiplyScalar(-sign)
-  const across = new T.Vector3().crossVectors(inward, dir).normalize().multiplyScalar(sign)
-  const v = (l, d, t) =>
-    p.clone().addScaledVector(dir, l).addScaledVector(across, d).addScaledVector(inward, t).toArray()
-  sweep(
-    m,
-    [
-      [...v(-0.023, 0, 0), 0.025, 0.021],
-      [...wrist, 0.029, 0.021],
-      [...v(0.043, 0, 0), 0.039, 0.022],
-      [...v(0.081, 0, 0.005), 0.041, 0.016],
-      [...v(0.094, 0, 0.009), 0.032, 0.013],
-      [...v(0.1, 0, 0.013), 0.014, 0.003],
-    ],
-    skin,
-    8,
-    inward.toArray()
-  )
-  for (let j = 0; j < 4; j++) {
-    const a = (j - 1.5) * 0.0185,
-      h = [0.069, 0.083, 0.081, 0.066][j],
-      bend = bent ? 0.041 : 0.014
-    m.curl(
-      [
-        v(0.079, a, 0),
-        v(0.104, a * 1.03, 0.006),
-        v(0.129, a * (1.03 + 0.11 * spread), bend * 0.36),
-        v(0.092 + h, a * (1.03 + 0.23 * spread), bend),
-      ],
-      [0.011, 0.009, 0.0091, 0.0075, 0.0078, 0.0036],
-      skin,
-      11,
-      6
-    )
-    // A translucent ochre nail plane and a ridge across the second phalanx.
-    const nail = [0.066 + h, 0.079 + h, 0.087 + h].map((at, i) =>
-      v(at, a * (1.03 + (0.16 + i * 0.026) * spread), bend * (0.703 + 0.119 * i) - 0.0068)
-    )
-    m.curl(nail, [0.0013, 0.0042, 0.001], tone(skin, 1.072), 6, 5)
-    m.oval(v(0.125, a * (1.03 + 0.087 * spread), bend * 0.35), [0.0097, 0.01, 0.009], skin, [], 8)
+export { hand }
+
+const bell = (x) => Math.exp(-x * x)
+
+// In each transported cross-section, the relief runs along the bone.
+// The crest of the shin and the two heads of the calf stay on opposite
+// sides through a flexed knee. None of the landmarks assume a world Y.
+function limb(m, rows, c, n, axis, d, girth, arm) {
+  const g = sweep(m, rows, c, n, axis)
+  const { position: p, color: tint } = g.attributes
+  for (let i = 0; i < p.count; i++) {
+    const j = Math.floor(i / n),
+      a = (2 * Math.PI * i) / n
+    const s = -d * Math.sin(a),
+      z = Math.cos(a)
+    const [x, y, w] = rows[j]
+    const patch = (u, h, depth, width) => bell((j - u) / h) * bell((z - depth) / width)
+    let relief, rose, shade, fade
+    if (arm) {
+      // A rounded cap, biceps and triceps, the flexor crease and the
+      // diagonal belly of the brachioradialis down to the wrist.
+      const biceps = patch(7.12, 1.01, 1, 0.57)
+      const triceps = patch(6.41, 1.16, -0.89, 0.46)
+      const crease = patch(9, 0.59, 1, 0.48)
+      const elbow = patch(9, 0.77, -1, 0.44)
+      const flexor = bell((j - 10.81) / 1.54) * bell((s - 0.46 + 0.29 * (j - 11)) / 0.45)
+      relief = 0.105 * biceps + 0.084 * triceps - 0.113 * crease + 0.129 * elbow + 0.103 * flexor
+      shade = 0.136 * crease + 0.056 * elbow - 0.031 * flexor
+      rose = 0.127 * bell((j - 9) / 0.83) + 0.049 * bell((j - 13.5) / 0.67)
+      fade = clamp((14 - j) * 0.51)
+    } else {
+      const quad = patch(4.42, 1.15, 0.92, 0.59)
+      const inner = bell((j - 5.57) / 0.8) * bell((s + 0.77) / 0.41) * clamp(z + 1)
+      const patella = patch(6.95, 0.65, 1, 0.25)
+      const fold = patch(7.16, 0.57, -1, 0.55)
+      const shin = patch(9.82, 1.97, 0.986, 0.106)
+      const calf = patch(9.63 + 0.39 * s, 1.06, -0.77, 0.59) * bell((Math.abs(s) - 0.51) / 0.46)
+      const ankle = bell((j - 12.57 - 0.37 * s) / 0.47) * bell((Math.abs(s) - 1) / 0.164)
+      relief =
+        0.062 * quad +
+        0.115 * inner +
+        0.157 * patella -
+        0.114 * fold +
+        0.073 * shin +
+        0.108 * calf +
+        0.16 * ankle
+      shade =
+        0.143 * fold - 0.07 * patella + 0.096 * patch(8, 0.68, 0.96, 0.45) - 0.034 * shin + 0.057 * ankle
+      rose = 0.114 * bell((j - 7) / 0.82) + 0.096 * bell((j - 12.67) / 0.55)
+      fade = clamp((13 - j) * 0.43)
+    }
+    const gain = 1 + (girth - 1) * fade + relief
+    p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, w + (p.getZ(i) - w) * gain)
+    if (m.body.pose !== 'guard')
+      tint.setXYZ(
+        i,
+        tint.getX(i) * (1 - shade),
+        tint.getY(i) * (1 - shade - 0.61 * rose),
+        tint.getZ(i) * (1 - shade - rose)
+      )
   }
-  m.curl(
-    [v(0.029, -0.021, 0.002), v(0.055, -0.04, 0.007), v(0.084, -0.051, 0.021), v(0.107, -0.054, 0.037)],
-    [0.019, 0.017, 0.012, 0.007],
-    skin,
-    8,
-    5
-  )
 }
-function leg(m, c, hip, knee, ankle, kneel, d) {
+
+function leg(m, c, hip, knee, ankle, kneel, d, guard, build) {
   const [x, y, z] = knee
   const row = (a, b, t, r, w, dx = 0, dz = 0) => {
     const p = blend(a, b, t)
     return [p[0] + dx, p[1], p[2] + dz, r, w]
   }
-  sweep(
+  limb(
     m,
     [
       row(hip, knee, -0.22, 0.026, 0.043),
@@ -82,12 +87,12 @@ function leg(m, c, hip, knee, ankle, kneel, d) {
       row(hip, knee, 0.036, 0.099, 0.113),
       row(hip, knee, 0.233, 0.101, 0.112),
       row(hip, knee, 0.415, 0.096, 0.103, 0.008 * d, 0.011),
-      row(hip, knee, 0.71, 0.073, 0.079, -0.004 * d, 0.012),
+      row(hip, knee, 0.71, 0.069, 0.074, -0.004 * d, 0.012),
       row(hip, knee, 0.91, 0.062, 0.068),
       [x, y, z, 0.061, 0.067],
       row(knee, ankle, 0.117, 0.051, 0.061),
-      row(knee, ankle, 0.287, 0.067, 0.073, 0.008 * d, -0.019),
-      row(knee, ankle, 0.437, 0.065, 0.06, 0.009 * d, -0.015),
+      row(knee, ankle, 0.287, 0.061, 0.064, 0.008 * d, -0.019),
+      row(knee, ankle, 0.437, 0.058, 0.057, 0.009 * d, -0.015),
       row(knee, ankle, 0.69, 0.048, 0.049, 0, -0.007),
       row(knee, ankle, 0.92, 0.029, 0.035),
       [...ankle, 0.035, 0.038],
@@ -96,42 +101,18 @@ function leg(m, c, hip, knee, ankle, kneel, d) {
     ],
     c,
     16,
-    [0.06 * d, 0, 1]
+    [0.06 * d, 0, 1],
+    d,
+    build[3],
+    false
   )
-  const [cx, cy, cz] = ankle,
-    dir = kneel ? -1 : 1
-  // Heel, arch, forefoot and the taper of the toes.
-  sweep(
-    m,
-    [
-      [-0.069, -0.03, 0.024, 0.019],
-      [-0.046, -0.032, 0.044, 0.046],
-      [0.008, -0.016, 0.041, 0.069],
-      [0.064, -0.031, 0.039, 0.045],
-      [0.114, -0.046, 0.057, 0.029],
-      [0.146, -0.049, 0.054, 0.025],
-      [0.174, -0.059, 0.034, 0.015],
-    ].map(([t, y, r, w]) => [cx + t * d * 0.13, cy + y, cz + dir * t, r, w]),
-    c,
-    10,
-    [0, 1, 0]
-  )
-  if (!kneel)
-    for (let j = 0; j < 5; j++) {
-      m.oval(
-        [cx + d * (j * 0.019 - 0.019), cy - 0.062, cz + 0.17 - j * 0.005],
-        [0.012, 0.015, 0.028 - j * 0.002],
-        c,
-        [],
-        7
-      )
-    }
+  foot(m, ankle, kneel, d, c, guard)
 }
 
-function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
+function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
   const t = (v, r, w = r) => [...blend(shoulder, elbow, v), r, w],
     f = (v, r, w = r) => [...blend(elbow, wrist, v), r, w]
-  sweep(
+  limb(
     m,
     [
       t(-0.202, 0.016),
@@ -139,9 +120,9 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
       t(-0.119, 0.057),
       t(-0.055, 0.067),
       t(0.055, 0.071),
-      t(0.158, 0.075, 0.077),
-      t(0.332, 0.061, 0.066),
-      t(0.55, 0.056, 0.065),
+      t(0.158, 0.068, 0.071),
+      t(0.332, 0.057, 0.061),
+      t(0.55, 0.051, 0.054),
       t(0.845, 0.041, 0.043),
       t(0.99, 0.045),
       f(0.14, 0.046, 0.048),
@@ -153,9 +134,22 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent) {
     ],
     hide,
     20,
-    [0.15, 0, 1]
+    [0.15 * d, 0, 1],
+    d,
+    build[2],
+    true
   )
-  hand(m, elbow, wrist, d, c, bent)
+  const open = pose === 'open' || pose === 'reach' || pose === 'swim'
+  hand(
+    m,
+    elbow,
+    wrist,
+    d,
+    c,
+    bent,
+    bent ? 0.2 : open ? 1.54 : 0.75,
+    open ? 0.56 : pose === 'kneel' ? 0.23 : -0.07
+  )
 }
 function sculpt(m, pose, k) {
   const c = skins[k],
@@ -189,6 +183,15 @@ function sculpt(m, pose, k) {
   m.body = { pose, hips, pelvis, theta, yaw, dip, arms: [], legs: [] }
   const limbs = []
   const slim = k === 0 || k === 2
+  // Shoulder width, pelvis, arm, leg and chest depth.
+  const build = [
+    [0.91, 1.02, 0.89, 0.96, 0.91],
+    [1.053, 0.949, 0.998, 0.947, 1.074],
+    [0.96, 1.055, 0.928, 1.026, 0.939],
+    [1.088, 0.965, 1.107, 1.018, 1.096],
+    [1.026, 1.043, 1.047, 1.01, 1.022],
+    [0.954, 0.944, 0.891, 0.912, 0.979],
+  ][k]
   const course = [
     [-0.124, 0.045, 0.047],
     [-0.087, 0.127, 0.11],
@@ -212,7 +215,7 @@ function sculpt(m, pose, k) {
     [0.659, 0.054, 0.061],
     [0.717, 0.045, 0.048],
   ]
-  const bell = (v) => Math.exp(-v * v)
+
   const trunk = rings(
     m,
     course.length,
@@ -241,7 +244,12 @@ function sculpt(m, pose, k) {
         0.012 * bell((t - 0.438) / 0.343) * bell((h - 0.438) / 0.123) -
         0.013 * bell(t / 0.137) +
         0.019 * bell((h - 0.037) / 0.109) * bell((t - 0.423) / 0.356)
-      return point(r * v, h, z + f * (f > 0 ? chest : back))
+      const waist = bell((h - 0.252) / 0.102)
+      const shoulder = bell((h - 0.476) / 0.146)
+      const breadth = 1 + (build[0] - 1) * shoulder + (build[1] - 1) * bell(h / 0.158)
+      const depth = 1 + (build[4] - 1) * bell((h - 0.32) / 0.211)
+      const hollow = 0.006 * waist * bell((t - 0.77) / 0.22)
+      return point((r * breadth - hollow) * v, h, depth * z + f * (f > 0 ? chest : back))
     },
     suit
   )
@@ -300,13 +308,13 @@ function sculpt(m, pose, k) {
           ? [a * 1.64, 0.09, -0.309]
           : [a * 1.26, 0.081, d * 0.149 * turn]
     const legRoot = m.shapes.length
-    leg(m, suit, hip, knee, ankle, kneel, d)
+    leg(m, suit, hip, knee, ankle, kneel, d, guard, build)
     const thigh = d < 0 ? 19 : 22
     chain(m.shapes[legRoot], 16, [thigh, thigh + 1, thigh + 2], [0.367, 0.556, 0.985])
     assign(m, legRoot + 1, thigh + 2)
     m.body.legs.push({ hip, knee, ankle, thigh, d })
     limbs.push({ g: m.shapes[legRoot], n: 16, cut: 3, side: d, curve: saddle })
-    const shoulder = point(d * 0.166, 0.491, 0),
+    const shoulder = point(d * 0.166 * build[0], 0.491, 0),
       [x, y, z] = shoulder
     let elbow = [x + d * 0.064, y - 0.303, z - 0.039 - d * turn * 0.054],
       wrist = [x + d * 0.039, y - 0.581, z + 0.086 - d * turn * 0.071]
@@ -333,7 +341,7 @@ function sculpt(m, pose, k) {
       wrist = [x - d * 0.036, y - 0.566, z + 0.212]
     }
     const root = m.shapes.length
-    arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride)
+    arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride, build, pose)
     const id = d < 0 ? 13 : 16
     const hand = id + 2,
       finger = d < 0 ? 25 : 26
@@ -350,10 +358,10 @@ function sculpt(m, pose, k) {
     for (let i = 100; i < 120; i++) {
       const outer = clamp(0.47 + 6 * d * (surface.getX(i) - x))
       const direction = elbow[1] > y ? -1 : 1
-      const fall = 0.083 * outer - 0.042
+      const fall = 0.057 * outer - 0.03
       surface.setXYZ(
         i,
-        surface.getX(i) + 0.014 * d,
+        surface.getX(i) + 0.009 * d,
         surface.getY(i) + direction * fall,
         surface.getZ(i) - 0.37 * fall
       )
@@ -404,7 +412,7 @@ function sculpt(m, pose, k) {
           0.32
         const cap = bell((along - 0.026) / 0.084) * bell(dz / 0.097) * clamp(0.26 + d * dx * 10)
         const groove = bell((along - 0.135) / 0.041) * bell((dz - 0.016) / 0.032) * clamp(d * dx * 17)
-        p.x += d * (0.011 * cap - 0.004 * groove)
+        p.x += d * (0.006 * cap - 0.004 * groove)
         p.z += dz * cap * 0.105
         col.multiplyScalar(1 + 0.046 * cap - 0.066 * groove)
       }
@@ -435,8 +443,29 @@ function sculpt(m, pose, k) {
         p.z -= 0.009 * plane - 0.004 * spine
         col.multiplyScalar(1 + 0.052 * edge - 0.096 * spine)
       }
+      // Keep the linea alba, the curved costal margin and the iliac
+      // plane shallow. Use a cool glaze for the hollows and warm reflected
+      // light at the crest, on both sides of the rotating trunk.
+      if (a > 0.032 && a < 0.396 && side < 0.211 && forward > 0.025 && bones[0][0] <= 2) {
+        const fade = clamp(16 * (forward - 0.025)) * clamp(30 * (0.211 - side))
+        const mid = a - 0.163
+        const navel = bell(mid / 0.013) * bell(side / 0.012)
+        const belly = bell((a - 0.137) / 0.087) * bell((side - 0.046) / 0.087)
+        const centre = bell(side / 0.017) * bell((a - 0.248) / 0.105)
+        const arch = bell((a - 0.323 + 0.47 * side) / 0.023) * bell((side - 0.078) / 0.07)
+        const flank = bell((side - 0.145 + 0.39 * (a - 0.117)) / 0.026) * bell((a - 0.125) / 0.063)
+        const depth =
+          fade * (0.008 * belly - 0.004 * centre - 0.005 * navel + 0.005 * arch + 0.006 * flank)
+        p.z += depth * Math.cos(theta)
+        p.y -= depth * Math.sin(theta)
+        const glaze =
+          fade * (0.059 * centre + 0.161 * navel - 0.034 * arch + 0.076 * flank - 0.023 * belly)
+        col.multiplyScalar(1 - glaze)
+        col.y *= 1 - 0.037 * flank
+        col.z *= 1 - 0.046 * flank + 0.019 * centre
+      }
       const blush = bones.some(([j]) => j === 19 || j === 20 || j === 22 || j === 23)
-        ? 0.114 * bell((p.y - 0.47) / 0.068)
+        ? 0.078 * bell((p.y - pelvis) / 0.109)
         : 0
       col.multiplyScalar(1 - shade + (front > 0 ? 0.041 : 0.023) * chest)
       col.y *= 1 - blush * 0.73

@@ -83,7 +83,7 @@ export function soundscape() {
   }
 
   function mix(camera, world) {
-    if (foley && world) {
+    if (foley && world && world.motion !== 'still') {
       local ??= orchestra(world, ctx, master, foley)
       local(camera, !muted && !document.hidden && !paused)
     }
@@ -103,7 +103,7 @@ export function soundscape() {
     const bank = (-bx * Math.cos(angle) + bz * Math.sin(angle)) / Math.max(shore, 1)
     const east = Math.min(1, Math.max(0, (x - 32) / 10))
     const time = world.uniforms.t.value
-    if (!muted && !paused && !document.hidden && t >= nextBeat)
+    if (world.motion !== 'still' && !muted && !paused && !document.hidden && t >= nextBeat)
       hoofbeats(world.mounts, camera, lastGait, time, impact)
     lastGait = time
     const levels = {

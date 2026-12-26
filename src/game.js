@@ -1,5 +1,6 @@
 import { displayProfile } from './world/resolution.js'
-import { movement } from './world/mode.js'
+import { movement, remember, modes } from './world/mode.js'
+import { worldClock } from './world/clock.js'
 import { views, entrance } from './world/map.js'
 import * as T from 'three'
 import { clamp, mix } from './paint.js'
@@ -47,7 +48,8 @@ export async function game(canvas, input, start, angle) {
   resize()
   window.addEventListener('resize', resize)
   const progress = document.querySelector('#arrival progress')
-  const stages = assemble(renderer, cpu, panels, indices, movement())
+  const initial = movement()
+  const stages = assemble(renderer, cpu, panels, indices, initial === 'still' ? 'near' : initial)
   let state = stages.next()
   while (!state.done) {
     progress.value = state.value
@@ -56,6 +58,23 @@ export async function game(canvas, input, start, angle) {
     state = stages.next()
   }
   const world = state.value
+  const clock = worldClock(world, initial)
+  const animationButton = document.querySelector('[data-do="animation"]')
+  function displayMode() {
+    canvas.dataset.motion = world.motion
+    animationButton.textContent = world.motion === 'still' ? 'Оживить мир' : 'Остановить мир'
+  }
+  function changePace(mode = world.motion === 'still' ? clock.running : 'still') {
+    if (mode !== 'still' && mode !== clock.running) return
+    clock.setStill(mode === 'still')
+    remember(mode)
+    const url = new URL(location.href)
+    url.searchParams.set('motion', mode)
+    history.replaceState(null, '', url)
+    displayMode()
+  }
+  displayMode()
+  input.onPace(changePace)
   progress.value = 18
   world.step = input.sound.step
   world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
@@ -100,6 +119,10 @@ export async function game(canvas, input, start, angle) {
     canvas.dataset.start = start
   }
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && !input.paused) {
+      e.preventDefault()
+      changePace()
+    }
     if (e.code === 'Home' && !e.repeat && !input.paused) {
       e.preventDefault()
       reset()
@@ -117,6 +140,11 @@ export async function game(canvas, input, start, angle) {
     url.searchParams.set('start', key)
     if (view) url.searchParams.set('view', view)
     else url.searchParams.delete('view')
+    if (!modes.includes(mode)) return
+    if (mode !== world.motion && (mode === 'still' || mode === clock.running)) {
+      changePace(mode)
+      url.searchParams.set('motion', mode)
+    }
     if (mode !== world.motion) {
       // Locomotion routes and the static shadow atlas depend on this mode.
       url.searchParams.set('motion', mode)
@@ -163,11 +191,8 @@ export async function game(canvas, input, start, angle) {
       previousPoint.copy(camera.position)
       previousLook.copy(camera.quaternion)
     }
-    world.uniforms.t.value = elapsed
-    for (const fn of world.animate) fn(elapsed, camera.position)
     world.detailAt?.(camera.position, elapsed)
-    input.sound.mix(camera, world)
-    world.perform(elapsed, camera.position)
+    clock.tick(dt, p, () => input.sound.mix(camera, world))
     world.draw(renderer, camera)
   }
   renderer.setAnimationLoop(frame)

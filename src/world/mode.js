@@ -1,4 +1,4 @@
-export const modes = ['near', 'posed', 'roam']
+export const modes = ['near', 'posed', 'roam', 'still']
 const pref = 'hortus.movement'
 export function movement() {
   const override = new URLSearchParams(location.search).get('motion')

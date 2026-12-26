@@ -6,7 +6,8 @@ export function wayfinding(canvas, player, clear, sound) {
   const menu = modal.querySelector('nav')
   const flight = modal.querySelector('[data-do="fly"]')
   let lock = false,
-    visit
+    visit,
+    changePace
   function close() {
     if (!modal.open) return
     modal.close()
@@ -78,11 +79,13 @@ export function wayfinding(canvas, player, clear, sound) {
     if (cmd === 'fly') player()?.toggleFlight()
     if (cmd === 'sit') player()?.toggleCrouch()
     if (cmd === 'jump') player()?.jump()
+    if (cmd === 'animation') changePace?.()
     if (cmd === 'mute') sound.toggle()
   })
   window.addEventListener('message', (e) => {
     if (!modal.open || e.source !== frame.contentWindow || e.origin !== location.origin) return
     if (e.data === 'close-chart') close()
+    if (e.data?.type === 'pace') changePace?.(e.data.mode)
     if (e.data?.type === 'visit') {
       close()
       if (visit) visit(e.data)
@@ -96,6 +99,9 @@ export function wayfinding(canvas, player, clear, sound) {
   return {
     show,
     close,
+    onPace(fn) {
+      changePace = fn
+    },
     onVisit(callback) {
       visit = callback
     },

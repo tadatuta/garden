@@ -69,7 +69,7 @@ try {
   }
   assert.equal(await page.locator('#motion input:checked').inputValue(), 'near')
   const address = page.url()
-  for (const mode of ['roam', 'posed', 'near']) {
+  for (const mode of ['roam', 'still', 'posed', 'near']) {
     await page.locator('#motion input[value="' + mode + '"]').check()
     await page.goto(address)
     assert.equal(await page.locator('#motion input:checked').inputValue(), mode)

@@ -107,13 +107,18 @@ import { movement, remember } from './mode.js'
 const explanation = {
   near: 'Люди и звери меняют позы и отходят на несколько шагов.',
   posed: 'Жесты, мимика и взгляды в исходной композиции. Кавалькада продолжает путь.',
+  still: 'Мир застыл. Можно ходить, летать и менять ракурс. Клавиша P возвращает движение.',
   roam: 'Часть обитателей навещает соседние группы и возвращается обратно.',
 }
 const choices = document.querySelector('#motion')
 function select(mode, save) {
   choices.querySelector('[value="' + mode + '"]').checked = true
   document.querySelector('#pace-note').textContent = explanation[mode]
-  if (save) remember(mode)
+  if (save) {
+    remember(mode)
+    if (window.frameElement?.id === 'walk-chart')
+      window.parent.postMessage({ type: 'pace', mode }, location.origin)
+  }
   // Keep explicit choices in the link, including on browsers without storage.
   for (const a of document.querySelectorAll('#painting a,#scenes a,#close a,header .enter')) {
     const params = new URL(a.href).searchParams

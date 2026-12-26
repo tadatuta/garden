@@ -1,3 +1,6 @@
+import { quilled } from './quilled.js'
+import { rabbitSentry } from './rabbitSentry.js'
+import { rabbitGrazer } from './rabbitGrazer.js'
 import * as T from 'three'
 import { clamp, color } from '../paint.js'
 import { Model, ink, ivory, cream, brown } from './art.js'
@@ -126,9 +129,11 @@ export function rabbits(w) {
       assign(m, ear, j < 0 ? 2 : 3)
     }
     assign(m, neck, 1)
+    const life = (seated ? rabbitSentry : rabbitGrazer)(m, x, y)
     animateModel(
       m,
-      ({ b, id, noticedAt }, t) => {
+      (actor, t, eye) => {
+        const { b, id, noticedAt } = actor
         const listen = Math.max(
           pulse((t + (seated ? 0.55 : 0)) % 12, 1, 1.41, 3.7, 4.81),
           pulse(t - (noticedAt ?? -10), 0, 0.36, 2, 3)
@@ -153,10 +158,13 @@ export function rabbits(w) {
             0.3 * flick - (seated ? 0.08 : 0.59) * listen
           )
         }
+        life.update(actor, t, eye)
       },
       {
         beast: {
           kind: 'rabbit',
+          voice: life.voice,
+          voiceCue: life.voiceCue,
           eye: y + 0.025,
           reach: x + 0.09,
           voiceJoint: 1,
@@ -164,7 +172,7 @@ export function rabbits(w) {
         },
       }
     )
-    plant(m, 1.13, seated ? -1.075 : -0.29, 0.19)
+    plant(m, 1.13, seated ? 1.55 : -0.29, 0.19)
   }
 }
 
@@ -224,9 +232,11 @@ export function porcupine(w) {
   }
   m.oval([0.846, 0.222, 0], [0.067, 0.063, 0.087], ink, [], 9)
   assign(m, head, 1)
+  const life = quilled(m)
   animateModel(
     m,
-    ({ id, b, noticedAt }, t) => {
+    (actor, t, eye) => {
+      const { id, b, noticedAt } = actor
       const alert = Math.max(
         pulse(t % 14, 1, 1.58, 3.17, 5.46),
         pulse(t - (noticedAt ?? -10), 0, 0.355, 1.78, 3.18)
@@ -248,10 +258,13 @@ export function porcupine(w) {
         0,
         -0.148 * alert + 0.029 * Math.sin(4 * t)
       )
+      life.update(actor, t, eye)
     },
     {
       beast: {
         kind: 'porcupine',
+        voice: life.voice,
+        voiceCue: life.voiceCue,
         eye: 0.335,
         reach: 0.646,
         voiceJoint: 1,

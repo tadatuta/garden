@@ -123,6 +123,13 @@ export function torsoStudy(body, k, lite) {
     p.x += d * lateral
     p.z += depth * c
     p.y -= depth * s
+    // Compression under the ischial tuberosities. Keep the centre of
+    // the saddle and the lifted thighs free of the support plane.
+    if (pose === 'sit' && p.y < 0.083 && p.z < 0.1) {
+      const seatMask = wash((0.083 - p.y) / 0.064) * wash((0.1 - p.z) / 0.061)
+      const support = 0.0014 + 0.38 * (x - 0.061) ** 2 + 0.31 * (p.z + 0.026) ** 2
+      p.y += seatMask * (support - p.y)
+    }
     // Red lake in the warm half-tones, cooler umber at the turn. These
     // marks are bound to vertices, so they cannot swim across the skin.
     col.x *= 1 - umber + light + 0.072 * rose - cool

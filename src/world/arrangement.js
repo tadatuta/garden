@@ -149,6 +149,12 @@ export function arrange(w) {
         )
       }
       point([b.body.hips, b.body.pelvis + 0.13, 0], 0.15)
+      // In profile a sitter's heel can miss the hip joint but still
+      // strike the back of the neighbouring pelvis. Use both sides
+      // of the support, including the compressed part of the seat.
+      if (b.pose === 'sit') {
+        for (const side of [-1, 1]) point([side * 0.083, b.body.pelvis - 0.034, -0.099], 0.095)
+      }
     }
     const yaw = a.o.rotation.y
     let best = Infinity,

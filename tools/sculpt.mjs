@@ -76,6 +76,52 @@ for (const [index, pose] of [
   const o = person(w, 900, 590, 1, 0, pose, index % 6, 0)
   surface(o, 24 + 2 * 16 + 2 * 20)
 }
+// Test the two supports separately. A seated figure can be floating
+// on one side even with perfectly closed, consistently wound geometry.
+for (let k = 0; k < 6; k++) {
+  const o = person(w, 900, 590, 1, 0, 'sit', k, 0)
+  const { position: p, joints } = o.geometry.attributes
+  const seat = [Infinity, Infinity]
+  for (let i = 0; i < p.count; i++) {
+    if (![1, 19, 22].includes(joints.getX(i)) || p.getZ(i) > 0.08) continue
+    const side = Number(p.getX(i) > 0)
+    seat[side] = Math.min(seat[side], p.getY(i))
+  }
+  assert(
+    seat.every((h) => h >= 0 && h < 0.002),
+    'Seated supports ' + k + ': ' + seat
+  )
+}
+// A lit plane cannot substitute for relief. Measure the two pectoral
+// contours and each gluteal volume in the neutral sitter's own frame.
+for (const k of [0, 2]) {
+  const o = person(w, 900, 590, 1, 0, 'stand', k, 0)
+  const { position: p, joints } = o.geometry.attributes
+  const { hips, pelvis, theta, yaw, dip } = o.actor.body
+  const sternum = [-Infinity, -Infinity, -Infinity]
+  const glutes = [-Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < p.count; i++) {
+    if (![1, 2, 19, 22].includes(joints.getX(i))) continue
+    const x = p.getX(i),
+      y = p.getY(i) - pelvis,
+      z = p.getZ(i)
+    const h = y * Math.cos(theta) + z * Math.sin(theta)
+    const t = Math.max(0, Math.min(1, h / (0.528 + dip * x)))
+    const u = x - hips * (1 - 1.44 * t) - 0.007 * Math.sin(6.1 * t)
+    const at = Math.abs(u) < 0.014 ? 1 : u < 0 ? 0 : 2
+    const d =
+      z * Math.cos(theta) - y * Math.sin(theta) + u * Math.sin(t * yaw) + 0.022 * Math.sin(5.31 * t)
+    if (h > 0.346 && h < 0.43) sternum[at] = Math.max(sternum[at], d)
+    if (h > -0.065 && h < 0.04) glutes[at] = Math.max(glutes[at], -d)
+  }
+  for (const section of [sternum, glutes]) {
+    assert(section.every(Number.isFinite))
+    assert(
+      Math.min(section[0], section[2]) - section[1] > 0.023,
+      'Anatomical relief ' + k + ': ' + section
+    )
+  }
+}
 for (const kind of ['horse', 'unicorn', 'ass', 'boar', 'dog', 'cat', 'stag', 'goat']) {
   const m = new Model(w, 900, 590, kind)
   animal(m, kind, 0x905333)

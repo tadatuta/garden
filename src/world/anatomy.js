@@ -82,7 +82,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       side > 0 ? saddle : saddle.slice().reverse()
     )
   }
-  function bridge(a, b) {
+  function bridge(a, b, sitting = false) {
     const n = a.length,
       k = b.length
     const delta = (i, j) => vertices[a[i % n]].p.distanceToSquared(vertices[b[j % k]].p)
@@ -95,6 +95,39 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
         best = cost
         offset = l
       }
+    }
+    // A seated thigh points forward. A straight bridge would stretch the
+    // back of the pelvis directly to the underside of the lifted thigh.
+    // Round that bend through two more arcs and flatten the load-bearing
+    // part on the seat. Leave the shared perineal seam on the saddle.
+    if (sitting) {
+      const side = Math.sign(vertices[b[0]].p.x)
+      let prev = a
+      for (const t of [1 / 3, 2 / 3]) {
+        const ring = a.map((id, i) => {
+          const q = offset + (k * i) / n,
+            j = Math.floor(q),
+            u = q - j
+          const out = mix([id, b[j % k], b[(j + 1) % k]], [1 - t, t * (1 - u), t * u])
+          const point = vertices[out].p,
+            root = vertices[id].p
+          const rear = 1 - T.MathUtils.smoothstep(root.z, -0.112, 0.104)
+          const seat = (1 - T.MathUtils.smoothstep(point.y, 0.151, 0.249)) * rear
+          const curve = 4 * t * (1 - t)
+          const drop = (0.105 + 0.016 * Math.min(1, Math.abs(root.x) * 8)) * curve * seat
+          point.y -= Math.min(drop, Math.max(0, point.y - 0.006))
+          point.z -= curve * (0.062 - 0.034 * t) * seat
+          point.x += side * curve * seat * 0.017
+          return out
+        })
+        // The arc inherits the circumferential order of the root.
+        for (let j = 0; j < n; j++) {
+          const next = (j + 1) % n
+          faces.push([prev[j], prev[next], ring[j]], [prev[next], ring[next], ring[j]])
+        }
+        prev = ring
+      }
+      a = prev
     }
     // Advance one edge at a time, avoiding thin fans at acute flexions.
     let i = 0,
@@ -117,7 +150,8 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     const start = section(g, n, cut, g.attributes.position.count / n - 1)
     bridge(
       curve ? legRoot(side, curve) : ports[port],
-      Array.from({ length: n }, (_, i) => start(cut, i))
+      Array.from({ length: n }, (_, i) => start(cut, i)),
+      !!curve && m.body?.pose === 'sit'
     )
   }
   // Loop edge stencils and even-vertex stencils on the joined cage.

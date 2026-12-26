@@ -18,15 +18,15 @@ import p113 from './p113.js'
 // Centres from the panel, allowing for the relief of the shore and the
 // archer's circuit. A separate footprint leaves room for each free arm.
 const paths = [
-  [p105, 1716, 562, 1.01, 0.81, 5],
-  [p106, 1771, 567, 0.81, 1.07, 6],
-  [p107, 1771, 533, 0.81, 0.64, 4],
-  [p108, 1410, 573, 0.79, 0.83, 5],
-  [p109, 1744, 576, 0.69, 0.86, 4],
-  [p110, 1449, 580, 1.06, 0.67, 5],
-  [p111, 1681, 529, 0.81, 1.02, 4],
+  [p105, 1709, 546, 0.91, 0.78, 5],
+  [p106, 1769, 555, 0.74, 0.89, 6],
+  [p107, 1767, 520, 0.72, 0.63, 4],
+  [p108, 1408, 570, 0.79, 0.83, 5],
+  [p109, 1732, 573, 0.69, 0.76, 4],
+  [p110, 1456, 578, 1.06, 0.67, 5],
+  [p111, 1671, 526, 0.81, 1.02, 4],
   [p112, 1400, 520, 0.51, 1.13, 5],
-  [p113, 1743, 601, 0.92, 0.62, 4],
+  [p113, 1747, 599, 0.83, 0.56, 4],
 ]
 
 const { sin, cos } = Math
@@ -121,6 +121,7 @@ export function skaters(w) {
     const stride = { feet: [{}, {}], weight: 1 }
     a.stride = stride
     a.glide = {
+      path: { u, v, rx, rz },
       period: period / steps,
       at: (((TAU - ((phase * steps + role.step) % TAU)) / TAU) * period) / steps,
     }

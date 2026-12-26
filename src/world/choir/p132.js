@@ -1,0 +1,15 @@
+export default {
+  name: 'Ловец верхней ноты',
+  build: [0.24, -0.57, -0.43, -0.22],
+  face: [-0.45, -0.67, 0.78, 0.62, 0.35, 0.19, 0.48, -0.37],
+  tones: [-0.72, 0.46, -0.78, 0.61, 0.24],
+  cloth: 0x49364e,
+  metal: 'brass',
+  cut: 'round',
+  look: 0.28,
+  pitch: -0.93,
+  brace: 0.82,
+  voice: 'sigh',
+  rate: 1.19,
+  breath: 3.14,
+}

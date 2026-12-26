@@ -1,0 +1,15 @@
+export default {
+  name: 'Согнувшийся лютневый мастер',
+  build: [0.61, 0.08, 0.66, -0.39],
+  face: [-0.19, 0.59, 0.72, 0.41, -0.16, 0.64, -0.37, -0.52],
+  tones: [-0.58, 0.32, 0.73, -0.47, -0.26],
+  cloth: 0x612e32,
+  metal: 'iron',
+  cut: 'lozenge',
+  look: 0.58,
+  pitch: 0.89,
+  brace: 0.76,
+  voice: 'groan',
+  rate: 0.81,
+  breath: 3.57,
+}

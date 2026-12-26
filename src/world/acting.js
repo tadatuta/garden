@@ -435,6 +435,28 @@ export function act(a, t, eye) {
       raise = 0.449 * rest - 0.362 * lead
       bend = -0.576 * lead
     }
+    // A single attack scatters through the rows. The dominant arm
+    // folds first and the other continues to bear weight on the ground
+    // or the spear. Do this before the normal crowd clearance limit.
+    if (a.listener && !grip && !stoop) {
+      const front = d * role.look > 0
+      const anticipation = role.glance * role.brace
+      const recoil = role.braced * (front ? 1 : 0.42)
+      if (sit) {
+        raise -= 0.31 * recoil
+        out += d * (0.08 + 0.16 * anticipation)
+        bend -= 0.5 * recoil
+      } else if (kneel) {
+        out += d * (0.175 * recoil + 0.082 * role.look)
+        raise -= 0.25 * anticipation
+        bend -= 0.53 * recoil
+      } else if (pose === 'open' || pose === 'reach') {
+        raise += 0.21 * role.pitch - 0.45 * recoil
+        out += d * (0.12 * role.look + 0.27 * anticipation)
+        bend -= 0.47 * recoil
+      }
+      turnHand += d * (0.24 * role.pitch - 0.35 * recoil)
+    }
     if (a.bearingShell) {
       // Brace at the hinge, elbows clear of the head. The weight is
       // taken up at the knees, with the original feet still planted.
@@ -483,7 +505,24 @@ export function act(a, t, eye) {
       bend = front ? -0.184 - 0.336 * role.braced : -0.117 - 0.218 * role.glance
       turnHand = d * (0.31 * accent - 0.069)
     }
-    if (a.supper && d < 0) {
+    if (a.listener && reach) {
+      // Follow the note with the free fingertips. The elbow can relax
+      // on the way down rather than stretching the shoulder on the way up.
+      const target = b[i + 2]
+      const lower = 0.062 + 0.076 * role.glance + 0.084 * role.braced
+      pivot(
+        target,
+        b[0],
+        wrist,
+        0.22 * rest,
+        -0.34 * role.look,
+        0.21 * wave,
+        0.083 * role.look + 0.047 * wave,
+        -lower,
+        0.058 * role.braced
+      )
+      plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else if (a.supper && d < 0) {
       // The palm starts above the raised knee. A gesture lifts the
       // wrist towards the candle while the supporting hand stays put.
       const emphasis = 0.75 * role.glance + 0.25 * role.lip

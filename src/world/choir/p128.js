@@ -1,0 +1,15 @@
+export default {
+  name: 'Рыжий певчий за арфой',
+  build: [0.57, 0.32, 0.46, 0.17],
+  face: [0.34, -0.17, 0.76, 0.48, 0.56, 0.69, 0.84, -0.29],
+  tones: [-0.17, 0.91, 0.68, -0.32, -0.46],
+  cloth: 0x51353d,
+  metal: 'bone',
+  cut: 'leaf',
+  look: 0.46,
+  pitch: -0.64,
+  brace: 0.79,
+  voice: 'groan',
+  rate: 0.78,
+  breath: 4.32,
+}

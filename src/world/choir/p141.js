@@ -1,0 +1,15 @@
+export default {
+  name: 'Насмешник над молчальником',
+  build: [0.41, -0.63, -0.51, -0.29],
+  face: [-0.48, -0.72, 0.85, 0.61, 0.31, 0.78, 0.54, 0.69],
+  tones: [-0.39, 0.48, -0.18, 0.56, 0.17],
+  cloth: 0x582e43,
+  metal: 'iron',
+  cut: 'round',
+  look: -0.49,
+  pitch: 0.72,
+  brace: 0.57,
+  voice: 'chuckle',
+  rate: 1.13,
+  breath: 3.37,
+}

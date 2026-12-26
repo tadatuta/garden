@@ -1,0 +1,15 @@
+export default {
+  name: 'Оглушённый у барабана',
+  build: [0.38, 0.24, -0.12, 0.56],
+  face: [0.52, 0.73, -0.36, -0.62, -0.47, 0.29, -0.64, 0.38],
+  tones: [-0.27, 0.74, 0.16, 0.36, -0.19],
+  cloth: 0x713d2f,
+  metal: 'bone',
+  cut: 'cross',
+  look: -0.72,
+  pitch: -0.58,
+  brace: 0.89,
+  voice: 'sigh',
+  rate: 0.94,
+  breath: 3.64,
+}

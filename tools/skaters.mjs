@@ -25,6 +25,20 @@ for (const cpu of [true, false]) {
   skaters(w)
   w.cast = w.cast.slice(104)
   w.scene.updateMatrixWorld()
+  // Project both paths onto the line between their centres. Check the
+  // whole ellipse, including phase coincidences beyond the sampled run.
+  for (const [i, a] of w.cast.entries()) {
+    for (const b of w.cast.slice(0, i)) {
+      const x = a.glide.path,
+        y = b.glide.path
+      const dx = X(x.u) - X(y.u),
+        dz = Z(x.v) - Z(y.v)
+      const distance = Math.hypot(dx, dz)
+      const support = (p) => Math.hypot(p.rx * dx, p.rz * dz) / distance
+      const gap = distance - support(x) - support(y)
+      assert(gap > 0.81 * (a.o.scale.y + b.o.scale.y), 'Free arms ' + a.id + '/' + b.id + ' ' + gap)
+    }
+  }
   const sources = voices(w).filter((s) => s.actor)
   assert.equal(sources.length, 18)
   const eye = new T.Vector3(X(1746), 1.8, Z(571)),

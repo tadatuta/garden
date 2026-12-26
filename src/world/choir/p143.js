@@ -1,0 +1,15 @@
+export default {
+  name: 'Сбившийся с такта альт',
+  build: [0.24, 0.48, 0.12, 0.67],
+  face: [0.76, 0.19, -0.36, -0.72, 0.12, -0.54, 0.73, 0.58],
+  tones: [-0.12, 0.93, -0.78, -0.46, -0.53],
+  cloth: 0x41482b,
+  metal: 'brass',
+  cut: 'lozenge',
+  look: -0.88,
+  pitch: -0.19,
+  brace: 0.89,
+  voice: 'sigh',
+  rate: 1.22,
+  breath: 2.91,
+}

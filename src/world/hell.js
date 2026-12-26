@@ -1,3 +1,4 @@
+import { listeners } from './choir/index.js'
 import { gurdyRider } from './gurdyRider.js'
 import { harpFigure } from './harpFigure.js'
 import { skaters } from './skaters/index.js'
@@ -250,22 +251,7 @@ function music(w) {
   // Fix both wrists to the same two courses throughout each breath.
   harpFigure(w)
   gurdyRider(w)
-  for (let i = 0; i < 29; i++) {
-    const u = w.r(1390, 1620),
-      v = w.r(660, 792)
-    if (Math.abs(u - 1540) < 32 && Math.abs(v - 758) < 31) continue
-    // Leave the soundboard and the open book clear on both detail levels.
-    const atLute = Math.abs(u - 1414) < 31 && v > 737
-    person(
-      w,
-      atLute ? 1446 + (i % 4) * 9 : u,
-      atLute ? 767 + i * 0.753 : v,
-      w.r(0.98, 1.62),
-      w.r(-3, 3),
-      ['bend', 'guard', 'sit', 'reach', 'kneel', 'open'][i % 6],
-      i % 5
-    )
-  }
+  listeners(w)
 }
 function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')

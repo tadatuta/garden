@@ -86,9 +86,9 @@ export function shell(m) {
   m.rod([0.19, 0.743, -0.068], [0.341, 0.743, -0.068], 0.044, 0.032, gold)
   placeParts(m, start, [-3.542, 7.172, 3.317], [0, 0.51, 1.57])
   for (let i = 0; i < 4; i++) {
-    const x = -1.909 + i * 0.782
+    const x = -1.88 + i * 0.843
     m.lathe(
-      [x, 7.067, 4.207],
+      [x, 7.17, 5.106],
       [
         [0.115, 0],
         [0.042, 0.036],
@@ -102,7 +102,7 @@ export function shell(m) {
       gold,
       16
     )
-    m.oval([x, 7.362, 4.207], [0.097, 0.006, 0.097], wine, [], 11)
+    m.oval([x, 7.465, 5.106], [0.097, 0.006, 0.097], wine, [], 11)
   }
 }
 export function drones(w, body) {

@@ -288,7 +288,7 @@ export function act(a, t, eye) {
   const lift =
     (a.bearingShell ? -0.194 : 0) + (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
-  const shift = steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
+  const shift = a.supper ? 0 : steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
   pivot(
     b[1],
     b[0],
@@ -457,7 +457,24 @@ export function act(a, t, eye) {
       out = out * (1 - f) + d * (open ? -1.36 : -0.014) * f
       bend = bend * (1 - f) - (0.222 + 0.098 * gesture) * f
     }
-    if ((sit && d > 0) || grip) {
+    if (a.supper && d < 0) {
+      // The palm starts above the raised knee. A gesture lifts the
+      // wrist towards the candle while the supporting hand stays put.
+      const emphasis = 0.75 * role.glance + 0.25 * role.lip
+      const target = b[i + 2]
+      pivot(
+        target,
+        b[0],
+        wrist,
+        -0.38 - 0.37 * emphasis,
+        turnHand,
+        -0.24 * d * emphasis,
+        -0.041 + 0.06 * role.look,
+        0.154 + 0.107 * emphasis + 0.027 * rest,
+        -0.087 + 0.072 * emphasis
+      )
+      plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else {

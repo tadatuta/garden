@@ -1,3 +1,4 @@
+import { supper } from './tavern/index.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color } from '../paint.js'
@@ -66,7 +67,7 @@ function ears(w) {
   const o = f.place(0.067, 0, 0, 4.28)
   w.animate.push((t) => (o.position.y = 4.28 + 0.195 * Math.sin(0.65 * t)))
 }
-function tavern(w) {
+export function tavern(w) {
   const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')
   for (const j of [-1, 1]) {
     // Uneven splinters and veins run down both white trunks.
@@ -127,20 +128,11 @@ function tavern(w) {
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
   shell(m)
   pilgrim(w)
-  for (let i = 0; i < 6; i++) {
-    const x = -2.12 + i * 0.62
-    m.rod([x, 7.019, 4.001], [x, 7.261, 4.001], 0.052, 0.041, cream)
-    m.luminous(m.oval([x, 7.328, 4.001], [0.063, 0.126, 0.059], 0xffbe37))
-  }
-  m.box([-0.65, 7, 4.079], [4, 0.12, 0.672], brown)
-  m.box([-0.632, 6.375, 3.802], [3.597, 0.18, 0.621], brown)
-  for (const d of [-1, 1])
-    m.rod([-0.65 + d * 1.591, 6.311, 3.856], [-0.65 + d * 1.591, 6.954, 4.041], 0.099, 0.083, brown)
+  supper(w, m)
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
   m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
   m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
   drones(w, m.place(0.95, 0, 0, 0))
-  for (let i = 0; i < 4; i++) person(w, 1528 + i * 9, 554, 1.114, 0.4 - i * 0.22, 'sit', i, 6.121)
   for (let i = 0; i < 10; i++) {
     const a = (i * 2 * Math.PI) / 10
     const dancer = person(

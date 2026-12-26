@@ -1,0 +1,15 @@
+export default {
+  name: 'Рыжий пересмешник',
+  build: [0.56, -0.61, -0.52, -0.29],
+  face: [-0.43, -0.54, 0.72, 0.66, 0.24, 0.73, 0.47, 0.35],
+  tones: [-0.18, 0.91, 0.38, -0.32, -0.58],
+  cloth: 0x834320,
+  metal: 'brass',
+  cut: 'lozenge',
+  look: 0.84,
+  pitch: -0.17,
+  brace: 0.29,
+  voice: 'chuckle',
+  rate: 0.89,
+  breath: 4.3,
+}

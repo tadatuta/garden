@@ -347,6 +347,21 @@ export function light(w, panels) {
      float city=1.-smoothstep(-47.,-12.,wp.z);
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     // The two short tallow flames are in front of the faces. Their
+     // reflected amber also washes the cups and the umber half-shell.
+     vec3 alcove=wp-vec3(51.48,7.11,-3.08);
+     if(dot(alcove,alcove)<8.41){
+       float amber=0.;
+       for(int k=0;k<2;k++){
+         float i=float(k);
+         vec3 ray=vec3(-.706+i*1.482,.058-.081*i,.022-.052*i)-alcove;
+         float d2=dot(ray,ray);
+         float wick=.96+.085*cos(time*8.1+i)+.05*sin(time*4.27);
+         amber+=wick*(.16+max(.0,dot(n,ray)*inversesqrt(.001+d2)))/(.42+d2);
+       }
+       amber*=1.-smoothstep(3.61,8.41,dot(alcove,alcove));
+       light+=vec3(.81,.417,.155)*amber;
+     }
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
      #ifdef COVE
        // The scan carries fine brush marks and painted midtones. Keep the

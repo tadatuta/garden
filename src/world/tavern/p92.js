@@ -1,0 +1,15 @@
+export default {
+  name: 'Румянощёкий балагур',
+  build: [0.32, 0.49, 0.38, 0.24],
+  face: [0.47, 0.28, 0.53, -0.46, -0.27, 0.14, 0.89, -0.41],
+  tones: [-0.56, 0.34, -0.42, -0.5, -0.73],
+  cloth: 0x792f28,
+  metal: 'brass',
+  cut: 'leaf',
+  look: 0.78,
+  pitch: -0.31,
+  brace: 0.2,
+  voice: 'chuckle',
+  rate: 1.14,
+  breath: 3.21,
+}

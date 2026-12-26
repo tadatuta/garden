@@ -1,0 +1,15 @@
+export default {
+  name: 'Седой у огня',
+  build: [0.86, 0.19, 0.54, -0.18],
+  face: [0.32, 0.74, -0.21, 0.18, 0.63, 0.48, -0.38, -0.56],
+  tones: [0.72, -0.28, 0.58, 0.31, 0.16],
+  cloth: 0x38413b,
+  metal: 'iron',
+  cut: 'cross',
+  look: -0.68,
+  pitch: 0.54,
+  brace: 0.47,
+  voice: 'sigh',
+  rate: 0.76,
+  breath: 4.86,
+}

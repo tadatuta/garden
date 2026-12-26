@@ -42,7 +42,16 @@ const riders = w.cast
   .filter((a) => a.seat)
   .map((a) => {
     const g = a.mount.o.geometry
-    if (!envelopes.has(g)) envelopes.set(g, surfaceSampler(g, 0.42, 2.71))
+    if (!envelopes.has(g)) {
+      // A windblown mane has two different silhouettes. Project the
+      // right and left sides separately instead of assuming symmetry.
+      const opposite = new T.BufferGeometry()
+        .setIndex(g.index)
+        .setAttribute('position', g.attributes.position.clone())
+        .scale(1, 1, -1)
+      envelopes.set(g, [surfaceSampler(g, 0.42, 2.71), surfaceSampler(opposite, 0.42, 2.71)])
+      opposite.dispose()
+    }
     const { position: p, joints: j } = a.o.geometry.attributes
     const points = []
     for (let i = 0; i < p.count; i++) {
@@ -77,7 +86,7 @@ for (let f = 0; f < 48; f++) {
       // Between withers and head the neck has its own twist.
       if (q.x > 0.531 && id < 19) q.copy(v).applyMatrix4(neck)
       if (Math.abs(q.z) > 0.57 || q.y > 2.71) continue
-      const depth = side(q.x, q.y, -Infinity) - Math.abs(q.z)
+      const depth = side[q.z < 0 ? 1 : 0](q.x, q.y, -Infinity) - Math.abs(q.z)
       tests++
       if (depth > 0.005 && depth > (overlaps.get(a.id)?.depth ?? 0)) {
         overlaps.set(a.id, { joint: id, t, depth, at: q.toArray(), name: a.o.name })

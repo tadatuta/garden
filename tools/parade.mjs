@@ -26,10 +26,10 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 8)
+race(w, 0, 10)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 10)
+assert.equal(people.length, 12)
 const [cherry, mallow, sloe] = people.slice(5)
 assert.equal(mallow.mount, sloe.mount)
 assert.equal(mallow.mount.beast.kind, 'boar')
@@ -70,11 +70,25 @@ let cries = 0
 const carrier = people[2]
 const fish = carrier.o.getObjectByName('Тёмный линь')
 assert(fish)
+const silk = people[10]
+const pike = silk.o.getObjectByName('Серебряная щука')
+assert(pike)
+const loads = [
+  [carrier, fish],
+  [silk, pike],
+]
+let slaps = 0
 let snaps = 0
 w.cue = (name, at) => {
   if (name === 'peacock') {
     assert.equal(at.parent, peacock)
     cries++
+    return
+  }
+  if (name === 'pike') {
+    assert.equal(at.parent, pike.getObjectByName('Хвост щуки'))
+    assert(at.parent.rotation.y > 0.22)
+    slaps++
     return
   }
   assert.equal(name, 'tench')
@@ -84,7 +98,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 19)
+assert.equal(sounds.length, 23)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -142,17 +156,26 @@ for (let i = 0; i <= 540; i++) {
     vec2.copy(vec).applyMatrix4(joints[parent])
     assert(vec.applyMatrix4(joints[tip]).distanceTo(vec2) < 0.00001, 'Detached cherry stalk')
   }
-  const { face } = carrier.body
-  vec
-    .set(0, 1.13 * face.h, -0.065 * face.h)
-    .applyMatrix4(face.frame)
-    .applyMatrix4(carrier.b[face.slot])
-  assert(vec.distanceTo(fish.position) < 0.0001)
-  for (const arm of carrier.body.arms) {
-    vec.fromArray(arm.wrist).applyMatrix4(carrier.b[arm.id + 2])
-    vec2.fromArray(arm.shoulder).applyMatrix4(carrier.b[2])
-    assert(vec.distanceTo(vec2) < 0.632, 'Arm extended beyond reach')
+  for (const [carrier, fish] of loads) {
+    const { face } = carrier.body
+    vec
+      .set(0, 1.13 * face.h, -0.065 * face.h)
+      .applyMatrix4(face.frame)
+      .applyMatrix4(carrier.b[face.slot])
+    assert(vec.distanceTo(fish.position) < 0.0001)
+    for (const arm of carrier.body.arms) {
+      vec.fromArray(arm.wrist).applyMatrix4(carrier.b[arm.id + 2])
+      vec2.fromArray(arm.shoulder).applyMatrix4(carrier.b[2])
+      assert(vec.distanceTo(vec2) < 0.632, 'Arm extended beyond reach')
+    }
   }
+  for (const a of people)
+    for (const { thigh, ankle } of a.body.legs) {
+      vec.fromArray(ankle).applyMatrix4(a.b[thigh + 1])
+      vec2.fromArray(ankle).applyMatrix4(a.b[thigh + 2])
+      assert(vec.distanceTo(vec2) < 0.00001, 'ankle detached')
+      assert(vec2.applyMatrix4(a.o.matrix).y > 0.45, 'foot below belly')
+    }
   ivoryFeet()
   blueFeet()
   if (i % 3 !== 0) continue
@@ -176,3 +199,4 @@ console.log(
 for (const stat of stats) assert(stat.low >= 0 && stat.high < 0.014)
 assert.equal(snaps, 3)
 assert.equal(cries, 2)
+assert.equal(slaps, 2)

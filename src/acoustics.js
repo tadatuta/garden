@@ -63,6 +63,7 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
   player: ['sigh', 8.2, 0.123, 0.76],

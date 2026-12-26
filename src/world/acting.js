@@ -88,7 +88,7 @@ function segment(m, start, end, from, to) {
 }
 const plantedEnd = new T.Vector3(),
   plantedStart = new T.Vector3()
-function plant(b, i, p, mid, q, parent, target) {
+function plant(b, i, p, mid, q, parent, target, elbowDirection) {
   root.fromArray(p)
   bend.fromArray(mid)
   tip.fromArray(q)
@@ -102,7 +102,10 @@ function plant(b, i, p, mid, q, parent, target) {
   const projection = (a * a - c * c + d * d) / (2 * d)
   const depth = Math.sqrt(Math.max(0.00004, a * a - projection * projection))
   pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
-  if (i === 19 || i === 22) {
+  if (elbowDirection) {
+    pole.fromArray(elbowDirection)
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  } else if (i === 19 || i === 22) {
     pole.set(0, 0, 1)
     pole.addScaledVector(axis, -axis.z).normalize()
   }
@@ -379,8 +382,20 @@ export function act(a, t, eye) {
     else b[thigh + 2].identity()
     if (ride || kneel || sit || swim) {
       b[thigh].copy(b[1])
-      pivot(b[thigh + 1], b[1], knee, ride ? 0.086 * Math.sin(gait + d) : 0, 0, 0)
-      b[thigh + 2].copy(b[thigh + 1])
+      if (a.seat) {
+        // Bareback riders have no stirrups. The lower leg swings under
+        // the supported knee and the foot trails the shin by part of a beat.
+        const step = a.mount.gaitWeight ?? 1
+        const angle = gait + d * 0.74 + 0.37 * phase
+        const flex = 0.068 * step * Math.sin(angle)
+        const point = 0.277 + 0.133 * random(id, 82 + d) - 0.53 * a.seatPitch
+        const drop = point + 0.054 * step * Math.sin(angle - 0.83) + 0.013 * breath
+        pivot(b[thigh + 1], b[1], knee, flex, 0, d * 0.019 * step * Math.cos(angle))
+        pivot(b[thigh + 2], b[thigh + 1], ankle, drop, d * 0.105, -d * 0.049)
+      } else {
+        pivot(b[thigh + 1], b[1], knee, ride ? 0.086 * Math.sin(gait + d) : 0, 0, 0)
+        b[thigh + 2].copy(b[thigh + 1])
+      }
     } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
   }
   for (const { shoulder, elbow, wrist, id: i, finger, knuckle, d } of arms) {
@@ -550,7 +565,7 @@ export function act(a, t, eye) {
     } else if (a.carry) {
       const target = b[i + 2]
       a.carry(d, wrist, target)
-      plant(b, i, shoulder, elbow, wrist, b[2], target)
+      plant(b, i, shoulder, elbow, wrist, b[2], target, a.elbowDirection?.[d])
     } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()
       if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)

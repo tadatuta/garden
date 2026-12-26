@@ -1,7 +1,11 @@
 import { Matrix4 } from 'three'
 import { bay, react as huff } from './bay.js'
 import { bearer } from './bearer.js'
-import { bear } from './balance.js'
+import { carryFish } from './balance.js'
+import { tench } from './tench.js'
+import { pike } from './pike.js'
+import { charcoal, react as neighLow } from './charcoal.js'
+import { silk } from './silk.js'
 import { ivorySteed, react as neigh } from './ivory.js'
 import { front } from './front.js'
 import { back } from './back.js'
@@ -19,6 +23,8 @@ import { keeper } from './keeper.js'
 import { peacock } from './peacock.js'
 import { ibex, react as bleat } from './ibex.js'
 import { bramble } from './bramble.js'
+import { meal, react as blow } from './meal.js'
+import { tawny } from './tawny.js'
 import { ivoryBird } from './ivoryBird.js'
 
 // Follow the actual plane of the wickerwork, including the rider's roll.
@@ -50,7 +56,13 @@ function perch(makeBird, size) {
 }
 const inner = [
   { name: 'Единорог с серебряной гривой', finish: ivorySteed, react: neigh, ahead: front, behind: back },
-  { name: 'Гнедая со звездой', finish: bay, react: huff, ahead: bearer, offering: bear },
+  {
+    name: 'Гнедая со звездой',
+    finish: bay,
+    react: huff,
+    ahead: bearer,
+    offering: carryFish(tench, 'tench', 14.2, 3.736),
+  },
   {
     name: 'Светлый осёл с крестом на спине',
     finish: dun,
@@ -69,5 +81,13 @@ const inner = [
     offering: perch(peacock, 0.7),
   },
   { name: 'Козерог с серой бородой', finish: ibex, react: bleat, ahead: bramble },
+  {
+    name: 'Вороная с белым чулком',
+    finish: charcoal,
+    react: neighLow,
+    ahead: silk,
+    offering: carryFish(pike, 'pike', 17.6, 8.8),
+  },
+  { name: 'Рыжий с мучнистой мордой', finish: meal, react: blow, ahead: tawny },
 ]
 export const train = [inner, []]

@@ -190,7 +190,9 @@ function spray(m, slot) {
 export function bramble(w, a) {
   const { b } = a
   a.o.name = 'Всадник с синей ежевикой'
-  a.o.rotation.x = 0.387
+  // Sit clear of the backward sweep of the horns, even at the crest of the call.
+  a.o.rotation.x = 0.036
+  a.o.position.x = -0.412
   // A long, slightly crooked nose above a square chin. Ash at the
   // temples, narrow eyelids and a wiry chest under powerful shoulders.
   b[27].elements.splice(0, 8, 0.68, -0.11, 0.76, 0.38, 0.21, 0.54, 0.18, -0.41)

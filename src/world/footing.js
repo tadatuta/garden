@@ -82,7 +82,9 @@ export function groundAnimals(w) {
       if (beast.kind === 'bird') {
         if (beast.eye < 0) continue
         fitPads(w.ground, o, 0.078, 0.34, 0.012)
-        const beak = beast.eye + '/' + beast.reach
+        // Hand-modelled mandibles can share a pivot with the flock but
+        // differ in length and curvature. Never reuse another bird's tip.
+        const beak = beast.portrait ?? beast.eye + '/' + beast.reach
         if (!bills.has(beak)) bills.set(beak, support(o.geometry, 3))
         beast.bill = bills.get(beak)
       } else if (beast.kind === 'rabbit' || beast.kind === 'porcupine') {

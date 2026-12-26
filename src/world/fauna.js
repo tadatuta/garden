@@ -145,7 +145,13 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
     m.oval([-0.627, 0.66, 0.068 * j], [0.334, 0.041, 0.082], wing, [0, 0, -0.04], 9)
     bind(m.shapes.at(-1), 1)
   }
-  animateModel(m, birdMotion, { beast: { reach: a, eye: b, kind: 'bird' } })
+  birdRig(m, kind)
+}
+// A portrait can supply its entire surface and keep the common wing,
+// neck and eye pivots without building a second, unused bird underneath.
+export function birdRig(m, kind) {
+  const reach = kind === 'heron' || kind === 'crane' ? 0.68 : 0.53
+  animateModel(m, birdMotion, { beast: { reach, eye: kind === 'heron' ? 1.42 : 1, kind: 'bird' } })
 }
 export function placeAnimal(w, u, v, s, yaw, kind, c) {
   const m = new Model(w, u, v, kind)

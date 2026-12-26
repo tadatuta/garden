@@ -1,3 +1,6 @@
+import { ringTail } from './pond/ringTail.js'
+import { darkHeron } from './pond/darkHeron.js'
+import { goldFan, goldFanTail } from './pond/goldFan.js'
 import { fitPads } from './footing.js'
 import { herd } from './pasture.js'
 import { macaque, rabbits, porcupine, reader, flyingFish } from './bestiary.js'
@@ -8,7 +11,7 @@ import { skinCage } from './anatomy.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
 import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
 import { X, base } from './map.js'
-import { bird, placeAnimal, flock, eye } from './fauna.js'
+import { bird, birdRig, placeAnimal, flock, eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
 import { lamina } from './botany.js'
@@ -492,18 +495,18 @@ function spires(w) {
 // the foreground. Each tail tilts in response to the wing beat.
 function pondTail(w, o, u) {
   const f = new Forms()
-  const fan = u === 121
-  const count = fan ? 8 : u === 154 ? 4 : 2
+  if (u === 121) goldFanTail(f)
+  const count = u === 121 ? 0 : u === 154 ? 4 : 2
   for (let i = 0; i < count; i++) {
     const k = (2 * i) / (count - 1) - 1
-    const length = fan ? 0.97 - 0.16 * k * k : u === 154 ? 1 - 0.24 * k * k : 1.31
+    const length = u === 154 ? 1 - 0.24 * k * k : 1.31
     const sections = [0, 0.28, 0.74, 0.91, 1].map((t) => {
-      const a = fan ? 0.93 + 0.49 * k : 0.094
-      const width = (fan ? 0.092 : 0.06) * (0.11 + Math.sin(t * Math.PI) ** 0.44)
+      const a = 0.094
+      const width = 0.06 * (0.11 + Math.sin(t * Math.PI) ** 0.44)
       return [
         -0.425 - length * t * Math.cos(a),
         0.672 + length * t * Math.sin(a) - 0.091 * t * t,
-        k * ((fan ? 0.09 : u === 154 ? 0.103 : 0.36) * t + 0.027),
+        k * ((u === 154 ? 0.103 : 0.36) * t + 0.027),
         width,
         0.013,
       ]
@@ -513,7 +516,6 @@ function pondTail(w, o, u) {
       sections,
       (_x, _y, _z, j) => {
         const band = Math.floor(j / 5)
-        if (fan) return color([brown, 0x813e21, gold, ivory, 0xb58939][band])
         return color(u === 154 ? (i % 2 ? ink : 0x223336) : band > 2 ? ink : 0x1d4b68)
       },
       5
@@ -539,7 +541,12 @@ function pondTail(w, o, u) {
     )
   }
 }
-function pondCreatures(w) {
+const shorePortraits = new Map([
+  [54, darkHeron],
+  [121, goldFan],
+  [166, ringTail],
+])
+export function pondCreatures(w) {
   const r = w.r
   for (const [u, v, s, kind, c, a] of [
     [54, 981, 1.39, 'heron', ink, 2.84],
@@ -555,14 +562,18 @@ function pondCreatures(w) {
     [332, 524, 0.9, 'crane', ivory, 0],
   ]) {
     const name = {
+      54: 'Птица с серповидным клювом',
+      166: 'Птица с полосатым пером',
       121: 'Золотистая птица у берега',
       154: 'Сорока у берега',
       312: 'Синяя птица у берега',
     }[u]
     const m = new Model(w, u, v, name ?? 'Птица у берега')
     const wingColor = u === 312 ? blue : kind === 'jay' ? ink : brown
-    bird(m, c, wingColor, kind === 'jay' ? ink : gold, kind)
-    if (kind === 'jay') {
+    const portrait = shorePortraits.get(u)
+    if (portrait) birdRig(m, kind)
+    else bird(m, c, wingColor, kind === 'jay' ? ink : gold, kind)
+    if (!portrait && kind === 'jay') {
       const cap = m.shapes[2].attributes
       const tint = color(u === 312 ? blue : ink)
       for (let i = 0; i < cap.position.count; i++) {
@@ -592,8 +603,19 @@ function pondCreatures(w) {
           )
         assign(m, wing, j < 0 ? 9 : 10)
       }
+    const life = portrait?.(m)
     const o = m.place(s, a, 0, Math.max(-0.22, base(u, v)))
-    if (name) pondTail(w, o, u)
+    if ([121, 154, 312].includes(u)) pondTail(w, o, u)
+    if (life) {
+      const { update, ...voice } = life
+      const { actor } = o,
+        move = actor.update
+      Object.assign(actor.beast, voice, { portrait: u })
+      actor.update = (a, t, eye) => {
+        move(a, t, eye)
+        update(a, t, eye)
+      }
+    }
     const { reach, eye } = o.actor.beast
     o.actor.beast.voicePoint ??= [reach + 0.156, eye - 0.02, 0]
   }

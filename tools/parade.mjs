@@ -5,6 +5,7 @@ import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { height } from '../src/world/map.js'
 import { race } from '../src/world/carousel.js'
+import { train } from '../src/world/train/index.js'
 import { perform } from '../src/world/rig.js'
 import { groundAnimals } from '../src/world/footing.js'
 import { surfaceSampler } from '../src/world/sculpt.js'
@@ -26,10 +27,11 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 12)
+race(w, 0, train[0].length)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 15)
+assert.equal(people.length, train[0].length + train[0].filter((role) => role.behind).length)
+assert(people.every((a) => a.character?.cue))
 const [cherry, mallow, sloe] = people.slice(5)
 assert.equal(mallow.mount, sloe.mount)
 assert.equal(mallow.mount.beast.kind, 'boar')
@@ -67,6 +69,9 @@ function support(fowler, bird, size) {
 const ivoryFeet = support(people[3], jay.o, 0.68)
 const fisher = w.cast.find((a) => a !== jay && a.beast?.kind === 'bird')
 assert(fisher)
+const roller = w.cast.find((a) => a.id === 226)
+assert.equal(roller.beast.kind, 'bird')
+const grainFeet = support(people[17], roller.o, 0.73)
 const divingFeet = support(people[12], fisher.o, 0.73)
 const blueFeet = support(people[8], peacock, 0.79)
 let cries = 0
@@ -101,7 +106,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 29)
+assert.equal(sounds.length, w.cast.length)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -207,6 +212,7 @@ for (let i = 0; i <= 540; i++) {
       assert(vec.distanceTo(vec2) < 0.00001, 'ankle detached')
       assert(vec2.applyMatrix4(a.o.matrix).y > 0.45, 'foot below belly')
     }
+  grainFeet()
   divingFeet()
   ivoryFeet()
   blueFeet()
@@ -221,7 +227,7 @@ for (let i = 0; i <= 540; i++) {
     for (const tip of tips) {
       vec.copy(tip).applyMatrix4(undo)
       stat.head = Math.min(stat.head, vec.lengthSq())
-      if (a.mount.beast.kind === 'goat') {
+      if (a.id === 209) {
         vec.y -= 2.387
         vec.z += 0.057
         stat.fruit = Math.min(stat.fruit, vec.lengthSq())

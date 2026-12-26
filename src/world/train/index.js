@@ -31,6 +31,13 @@ import { hazel } from './hazel.js'
 import { halcyon } from './halcyon.js'
 import { spiral, react as flare } from './spiral.js'
 import { blossom } from './blossom.js'
+import { flax, react as shy } from './flax.js'
+import { petrel } from './petrel.js'
+import { slate, react as flick } from './slate.js'
+import { fig } from './fig.js'
+import { roe, react as bark } from './roe.js'
+import { lass } from './lass.js'
+import { roller } from './roller.js'
 import { ivoryBird } from './ivoryBird.js'
 
 // Follow the actual plane of the wickerwork, including the rider's roll.
@@ -104,5 +111,8 @@ const inner = [
     offering: perch(halcyon, 0.62),
   },
   { name: 'Розовый единорог', finish: spiral, react: flare, ahead: blossom },
+  { name: 'Соловый конь со звездой', finish: flax, react: shy, ahead: petrel },
+  { name: 'Серый ослик с пёстрыми ушами', finish: slate, react: flick, ahead: fig },
+  { name: 'Рыжий самец косули', finish: roe, react: bark, ahead: lass, offering: perch(roller, 0.622) },
 ]
 export const train = [inner, []]

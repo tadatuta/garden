@@ -165,9 +165,8 @@ export function blossom(w, a) {
   a.o.name = 'Всадница с белым соцветием'
   a.o.rotation.x = 0.036
   // Long straight bridge, a narrow forehead over broad cheeks and
-  // one higher corner of the mouth. Echo the coif in the gold-edged sash.
+  // one higher corner of the mouth.
   b[27].elements.splice(0, 8, 0.52, -0.09, 0.16, 0.37, -0.38, 0.62, 0.28, -0.32)
-  b[27].elements.splice(8, 4, ...color(0x356d61).toArray(), 3)
   b[30].fromArray([
     -0.37, 0.38, 0.89, 0.19, -0.32, 0.89, -0.39, 0.68, -0.26, -0.51, -0.43, -0.63, -0.51, 0.72, -0.22,
     0.66,

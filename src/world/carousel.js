@@ -1,3 +1,10 @@
+import { bay, react as huff } from './train/bay.js'
+import { bearer } from './train/bearer.js'
+import { bear } from './train/balance.js'
+import { ivorySteed, react } from './train/ivory.js'
+import { front } from './train/front.js'
+import { back } from './train/back.js'
+import { fitRiders } from './train/seat.js'
 import { courses } from './pasture.js'
 import { terrainY } from './grove.js'
 import { gryphon, redPassenger, angler, swingLine } from './skyRiders.js'
@@ -43,7 +50,7 @@ export function carp(m, c = blue, tail = m) {
   m.oval([1.168, -0.146, 0], [0.084, 0.039, 0.101], brown)
 }
 
-function race(w, lane, total) {
+export function race(w, lane, total) {
   const { r } = w
   const { track, length: metres } = courses(w)[lane]
   const tracks = (w.tracks ??= [])
@@ -69,7 +76,9 @@ function race(w, lane, total) {
     ][i % 11]
     const tint = kind === 'unicorn' ? ivory : coats[i % 8]
     // Reuse geometry while keeping an independent gait and response per mount.
-    const key = kind + tint
+    const lead = lane === 0 && j === 0
+    const second = lane === 0 && j === 1
+    const key = lead ? 'ivory-leader' : second ? 'bay' : kind + tint
     const stable = (w.stable ??= new Map())
     const phase = r(0, TAU)
     let mount
@@ -79,7 +88,7 @@ function race(w, lane, total) {
       mount.actor = attach(w, mount, animalMotion, { beast: copy.mesh.actor.beast })
     } else {
       const m = new Model(w, 913, 450, 'Кавалькада · ' + kind)
-      animal(m, kind, tint)
+      animal(m, kind, tint, lead ? ivorySteed : second ? bay : undefined)
 
       mount = m.place()
       mount.material = w.coat
@@ -103,7 +112,28 @@ function race(w, lane, total) {
       passenger.position.set(-0.73, seat - 0.066, 0)
       group.add(passenger)
     }
-    if (i % 3 !== 0) {
+    if (lead) {
+      front(w, rider.actor)
+      back(w, passenger.actor)
+      const move = fitRiders(mount, [rider, passenger])
+      mount.name = 'Единорог с серебряной гривой'
+      mount.actor.update = (a, t, eye) => {
+        animalMotion(a, t, eye)
+        react(a, t)
+        move()
+      }
+    }
+    if (second) {
+      bearer(w, rider.actor)
+      const move = fitRiders(mount, [rider])
+      bear(w, rider)
+      mount.name = 'Гнедая со звездой'
+      mount.actor.update = (a, t, eye) => {
+        animalMotion(a, t, eye)
+        huff(a, t)
+        move()
+      }
+    } else if (i % 3 !== 0) {
       const pr = new Model(w, 913, 450, 'Дары всадников')
       if (i % 7 === 1) carp(pr)
       else if (i % 4 === 2) bird(pr, i % 8 === 2 ? ivory : teal, ink, gold, 'jay')
@@ -166,6 +196,7 @@ function race(w, lane, total) {
       group.rotation.y = yaw
       group.rotation.z =
         Math.atan2(front - back, 2 * fore) + 0.022 * Math.sin(phase + t * mount.actor.pace)
+      if (lead || second) return
       const beat = phase * 2 + t * mount.actor.pace * 2
       rider.position.y = seat + 0.044 * Math.cos(beat - 0.281)
       if (passenger) passenger.position.y = seat - 0.066 + 0.038 * Math.cos(beat - 0.49)

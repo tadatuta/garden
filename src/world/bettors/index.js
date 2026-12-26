@@ -1,3 +1,8 @@
+import { Matrix4, Quaternion, Vector3 } from 'three'
+import blind, { band } from './blind.js'
+import blue, { cowl } from './cowl.js'
+import dealer, { ruff } from './dealer.js'
+import captive, { collar } from './captive.js'
 import { person } from '../people.js'
 import { costume } from '../costume.js'
 import { toss } from './toss.js'
@@ -40,6 +45,44 @@ const seats = [
   [p187, 1616, 963, 1.27, 0.41, 'lift', 2],
   [p188, 1416, 875, 1.34, 0.91, 'bend', 3],
 ]
+// The dense row at the left edge of the board was only present in
+// the full cast. Leave the two paths around the legs of the table open.
+const rear = [
+  [blind, 1429, 914, 1.27, 0.88, 'bend', 1, band],
+  [blue, 1491, 897, 1.52, 0.53, 'kneel', 0, cowl],
+  [dealer, 1444, 902, 1.29, 1.09, 'sit', 2, ruff],
+  [captive, 1418, 895, 1.51, 0.74, 'bend', 3, collar],
+]
+function shade(a) {
+  const {
+    body: { face, arms },
+    b,
+  } = a
+  const { wrist, elbow } = arms[0]
+  const aim = new Vector3().fromArray(wrist).sub(new Vector3().fromArray(elbow)).normalize()
+  const pos = new Vector3(),
+    axis = pos.clone(),
+    shift = pos.clone()
+  const spin = new Quaternion(),
+    frame = new Matrix4()
+  a.carry = (d, p, target) => {
+    if (d > 0) {
+      target.identity()
+      return
+    }
+    frame.multiplyMatrices(b[face.slot], face.frame)
+    // The fingertips shield the eyes without crossing the cheek.
+    const brace = a.character.braced
+    pos
+      .set(-0.69, -0.77, 1.077 - 0.045 * brace)
+      .multiplyScalar(face.h)
+      .applyMatrix4(frame)
+    axis.set(0.37, 0.92, -0.095).transformDirection(frame)
+    spin.setFromUnitVectors(aim, axis)
+    shift.fromArray(p).applyQuaternion(spin)
+    target.makeRotationFromQuaternion(spin).setPosition(pos.sub(shift))
+  }
+}
 export function bettors(w, die) {
   // The old scatter and the far swimmers share a generator. Each
   // detail level rejects different candidates behind the board.
@@ -50,11 +93,13 @@ export function bettors(w, die) {
     w.r(1.08, 1.65)
     w.r(-2, 2)
   }
-  const crowd = seats.map(([role, u, v, s, angle, pose, k]) => {
+  const crowd = (w.cpu ? seats : seats.concat(rear)).map(([role, u, v, s, angle, pose, k, dress]) => {
     const o = person(w, u, v, s, angle, pose, k)
     costume(w, o, role, 21, role.cue)
     const a = o.actor
-    if (pose !== 'sit') a.bank = w.ground
+    a.bank = w.ground
+    dress?.(w, a)
+    if (role === dealer) shade(a)
     a.listener = true
     return a
   })

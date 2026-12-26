@@ -35,7 +35,7 @@ const portraits = new Map([
 
 // Profiles run from the rump to the withers. Keep a different ribcage,
 // pelvis, muzzle and stance for each family even at the middle LOD.
-export function animal(m, kind, c) {
+export function animal(m, kind, c, finish) {
   const atWater = kind === 'unicorn' && m.u === 81 && m.v === 382
   const pig = kind === 'boar',
     small = kind === 'dog' || kind === 'cat',
@@ -222,6 +222,7 @@ export function animal(m, kind, c) {
     beast.voiceCue = [15, 6.91]
     return animateModel(m, bankMotion, { beast })
   }
+  finish?.(m, beast)
   const motion = portrait ? portrait(m, beast) : animalMotion
   animateModel(m, motion, { beast, fixed: m.u > 1376 })
 }

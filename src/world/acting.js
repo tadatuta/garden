@@ -291,9 +291,11 @@ export function act(a, t, eye) {
   const rest = drift(t, id, 23, 3.619)
   const gait = a.mount ? (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase : t * 3.8 + phase
   const lift =
-    (a.bearingShell ? -0.194 : 0) + (stride?.rise ?? 0) + (ride ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
+    (a.bearingShell ? -0.194 : 0) +
+    (stride?.rise ?? 0) +
+    (ride && !a.seat ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
-  const shift = a.supper ? 0 : steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
+  const shift = a.supper || a.seat ? 0 : steady * (sit || kneel || ride ? 0.006 : 0.034) * sway
   pivot(
     b[1],
     b[0],
@@ -543,6 +545,10 @@ export function act(a, t, eye) {
         0.154 + 0.107 * emphasis + 0.027 * rest,
         -0.087 + 0.072 * emphasis
       )
+      plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else if (a.carry) {
+      const target = b[i + 2]
+      a.carry(d, wrist, target)
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()

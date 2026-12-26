@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { voices, locate } from '../src/acoustics.js'
+import { detail } from '../src/forms.js'
+import { randomSeed } from '../src/paint.js'
+import { height } from '../src/world/map.js'
+import { race } from '../src/world/carousel.js'
+import { perform } from '../src/world/rig.js'
+import { groundAnimals } from '../src/world/footing.js'
+import { surfaceSampler } from '../src/world/sculpt.js'
+
+const cpu = !process.argv.includes('--full')
+detail(cpu)
+const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+const p = ground.attributes.position
+for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+const w = {
+  cpu,
+  ground,
+  scene: new T.Scene(),
+  height,
+  animate: [],
+  mounts: [],
+  r: randomSeed(254),
+  paints: [],
+  cast: Array(190),
+  block() {},
+}
+race(w, 0, 2)
+w.cast = w.cast.slice(190)
+const people = w.cast.filter((a) => a.seat)
+assert.equal(people.length, 3)
+const carrier = people[2]
+const fish = carrier.o.getObjectByName('Тёмный линь')
+assert(fish)
+let snaps = 0
+w.cue = (name, at) => {
+  assert.equal(name, 'tench')
+  assert.equal(at.parent, fish)
+  snaps++
+}
+w.scene.updateMatrixWorld()
+groundAnimals(w)
+const sounds = voices(w).filter((s) => s.actor)
+assert.equal(sounds.length, 5)
+assert.equal(sounds[0].name, 'whinny')
+assert(sounds.every((s) => s.cue && s.event))
+console.log(people.map((a) => [a.o.name, a.seat.y]))
+function sampler(horse) {
+  const rotated = new T.BufferGeometry()
+    .setAttribute('position', horse.attributes.position.clone())
+    .setIndex(horse.index)
+  rotated.rotateX(Math.PI / 2)
+  return surfaceSampler(rotated, -0.535, 0.535)
+}
+const eye = new T.Vector3(),
+  vec = eye.clone(),
+  vec2 = eye.clone(),
+  undo = new T.Matrix4()
+const stats = people.map((a) => {
+  const { position: p, joints: j } = a.o.geometry.attributes
+  const samples = []
+  for (let i = 0; i < p.count; i++) {
+    if (![1, 19, 22].includes(j.getX(i)) || p.getY(i) > 0.09 || p.getY(i) < -0.31) continue
+    samples.push({
+      v: new T.Vector3().fromBufferAttribute(p, i),
+      b: a.b[j.getX(i)],
+      c: a.b[j.getY(i)],
+      f: j.getZ(i) / 255,
+    })
+  }
+  return { coat: sampler(a.mount.o.geometry), samples, low: Infinity, high: -Infinity }
+})
+for (let i = 0; i <= 540; i++) {
+  const t = i / 15
+  for (const update of w.animate) update(t)
+  w.scene.updateMatrixWorld()
+  eye.set(1.24, 1.82, -16.8)
+  perform(w, t, eye)
+  for (const a of w.cast)
+    assert(
+      a.b.every((mat) => mat.elements.every(Number.isFinite)),
+      a.o.name
+    )
+  for (const s of sounds) assert(locate(s, vec).distanceTo(s.actor.o.parent.position) < 6)
+  const { face } = carrier.body
+  vec
+    .set(0, 1.13 * face.h, -0.065 * face.h)
+    .applyMatrix4(face.frame)
+    .applyMatrix4(carrier.b[face.slot])
+  assert(vec.distanceTo(fish.position) < 0.0001)
+  for (const arm of carrier.body.arms) {
+    vec.fromArray(arm.wrist).applyMatrix4(carrier.b[arm.id + 2])
+    vec2.fromArray(arm.shoulder).applyMatrix4(carrier.b[2])
+    assert(vec.distanceTo(vec2) < 0.632, 'Arm extended beyond reach')
+  }
+  if (i % 3 !== 0) continue
+  for (const [index, a] of people.entries()) {
+    const stat = stats[index]
+    undo.copy(a.mount.b[1]).invert().multiply(a.o.matrix)
+    let gap = Infinity
+    for (const { v, b, c, f } of stat.samples) {
+      vec.copy(v).applyMatrix4(b).lerp(vec2.copy(v).applyMatrix4(c), f).applyMatrix4(undo)
+      if (Math.abs(vec.z) > 0.48 || vec.x > 0.38) continue
+      gap = Math.min(gap, vec.y - stat.coat(vec.x, -vec.z, -Infinity))
+    }
+    stat.low = Math.min(stat.low, gap)
+    stat.high = Math.max(stat.high, gap)
+  }
+}
+console.log(
+  'Saddle gaps, mm',
+  stats.map(({ low, high }) => [1000 * low, 1000 * high])
+)
+for (const stat of stats) assert(stat.low >= 0 && stat.high < 0.014)
+assert.equal(snaps, 3)

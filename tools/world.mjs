@@ -258,6 +258,12 @@ for (const [name, start] of Object.entries(routes)) {
     motor.clear()
   }
   assert.ok(gap() > 0.34 && Math.hypot(eye.x - start.x, eye.z - start.z) < 0.03, name)
+  if (start.flight) {
+    assert.ok(motor.flying && Math.abs(eye.y - start.y) < 0.01, name + ' portrait height')
+    motor.toggleFlight()
+    for (let j = 0; j < 160; j++) motor.tick(1 / 60)
+    assert.ok(!motor.flying && gap() > 0.293 && eye.y < start.y - 1, name + ' landing')
+  }
   const origin = eye.clone()
   if (name === 'world') {
     assert.ok(eye.y > 33)

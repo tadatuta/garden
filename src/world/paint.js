@@ -1,7 +1,7 @@
 import { coveInk, coveVertex } from '../cove/ink.js'
 import { individualVertex } from './individuality.js'
 import { localSun } from './contact.js'
-import { skin, vertexRig } from './rig.js'
+import { creationSlots, skin, vertexRig } from './rig.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { paper } from '../paint.js'
@@ -489,7 +489,7 @@ export function light(w, panels) {
   w.flesh = pigment(1)
   w.flesh.defines = { FIGURE: 1 }
   skin(w.flesh)
-  w.creationPaint = skin(pigment(0))
+  w.creationPaint = skin(pigment(0), creationSlots)
   Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
   if (cpu) {
     for (const mat of [w.coat, w.flesh, w.creationPaint]) mat.defines.LIGHTWEIGHT = 1

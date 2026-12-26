@@ -5,6 +5,9 @@ import { clamp, TAU } from '../paint.js'
 // A compact two-weight skin, shared by copies and all LODs of a sculpture.
 // Joint 0 is the fixed reference. Bones already contain the inverse bind.
 export const slots = 32
+// Three sets of facial joints, a blessing hand and a separate movement
+// for each of the bodies. Only the shared Eden mesh needs extra slots.
+export const creationSlots = slots + 3
 export function bind(g, first, second = first, weight = 0) {
   const p = g.attributes.position,
     data = new Uint8Array(3 * p.count)
@@ -30,18 +33,18 @@ export function chain(g, n, bones, rows) {
   }
   g.setAttribute('joints', attr)
 }
-export function palette() {
-  return Array.from({ length: slots }, () => new T.Matrix4())
+export function palette(length = slots) {
+  return Array.from({ length }, () => new T.Matrix4())
 }
-export function skin(material) {
-  material.defines = { ...material.defines, ARTICULATED: 1 }
-  material.uniforms.bones = { value: palette() }
+export function skin(material, count = slots) {
+  material.defines = { ...material.defines, ARTICULATED: 1, JOINT_COUNT: count }
+  material.uniforms.bones = { value: palette(count) }
   return material
 }
 export const vertexRig = `
 #ifdef ARTICULATED
  attribute vec3 joints;
- uniform mat4 bones[${slots}];
+ uniform mat4 bones[JOINT_COUNT];
  mat4 deformation(){
     mat4 a=bones[int(joints.x)];
     return a+(bones[int(joints.y)]-a)*(joints.z/255.);
@@ -85,7 +88,7 @@ export function drift(t, id, channel, duration, travel = 0.46) {
 export function attach(w, o, update, props = {}) {
   const cast = (w.cast ??= [])
   const id = cast.length + 1
-  const actor = { o, id, b: palette(), phase: random(id) * TAU, update, ...props }
+  const actor = { o, id, b: palette(props.jointCount), phase: random(id) * TAU, update, ...props }
   cast.push(actor)
   o.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return

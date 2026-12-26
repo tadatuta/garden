@@ -42,15 +42,16 @@ export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part
 }
 export function tableau(a, t) {
   const { b, faces } = a
-  // The raised hand, Adam looking up, Eve lowering her gaze.
+  // Adam has his own anchored chest and neck. Only the other two
+  // portraits need this base turn before the individual motions.
   const turn = pulse(t % 13, 1.1, 2.6, 5.7, 7.2),
     answer = pulse(t % 13, 2.61, 3.94, 7.1, 9.2)
-  for (let i = 0; i < faces.length; i++) {
+  for (let i = 0; i <= 2; i += 2) {
     const f = faces[i],
       id = 93.3 + i * 2.13,
       tilt = drift(t, id, 4, 3.1)
-    const yaw = i === 0 ? 0.205 * turn - 0.177 * answer : i === 1 ? 0.12 * answer : -0.124 * turn
-    const pitch = i === 0 ? 0.131 * turn + 0.081 * answer : i === 1 ? -0.095 * answer : 0.136 * turn
+    const yaw = i === 0 ? 0.205 * turn - 0.177 * answer : -0.124 * turn
+    const pitch = i === 0 ? 0.131 * turn + 0.081 * answer : 0.136 * turn
     pivot(
       b[f.slot],
       b[0],
@@ -58,16 +59,6 @@ export function tableau(a, t) {
       pitch + 0.043 * tilt,
       yaw + 0.041 * drift(t, id, 9, 3.3),
       0.029 * tilt
-    )
-    expression(
-      b,
-      f,
-      blink(t, id),
-      clamp(yaw * 4, -1, 1),
-      -pitch * 4,
-      0.36 * tilt,
-      i === 1 ? 0.295 * answer : 0.15 * turn,
-      0
     )
   }
 }

@@ -216,3 +216,65 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   m.shapes.unshift(result)
   return result
 }
+
+// Add one station between consecutive rows of the joined skin. Keep a
+// single index on both sides of each shoulder, elbow and folded hip.
+export function refine(g, seat, soften) {
+  const edges = new Map(),
+    { position, color } = g.attributes,
+    p = Array.from(position.array),
+    c = Array.from(color.array),
+    triangles = [],
+    src = g.index.array
+  function middle(i, j) {
+    const key = Math.min(i, j) * position.count + Math.max(i, j)
+    if (edges.has(key)) return edges.get(key)
+    const n = p.length / 3
+    for (let a = 0; a < 3; a++) {
+      p.push(0.5 * (p[3 * i + a] + p[3 * j + a]))
+      c.push(0.5 * (c[3 * i + a] + c[3 * j + a]))
+    }
+    edges.set(key, n)
+    return n
+  }
+  for (let i = 0; i < src.length; i += 3) {
+    const a = src[i],
+      b = src[i + 1],
+      d = src[i + 2]
+    const ab = middle(a, b),
+      bd = middle(b, d),
+      da = middle(d, a)
+    triangles.push(a, ab, da, ab, b, bd, da, bd, d, ab, bd, da)
+  }
+  const sum = new Float32Array(p.length),
+    count = new Uint8Array(p.length / 3)
+  for (const i of triangles) count[i]++
+  seat?.(p, count)
+  // Relax the abrupt changes of direction in the socket and hip. The
+  // open rings at wrists, ankles and neck stay on their original anchors.
+  for (let pass = 0; pass < (soften ? 12 : 3); pass++) {
+    sum.fill(0)
+    for (let k = 0; k < triangles.length; k++) {
+      const i = triangles[k] * 3,
+        j = triangles[k % 3 === 2 ? k - 2 : k + 1] * 3
+      sum[i] += p[j]
+      sum[i + 1] += p[j + 1]
+      sum[i + 2] += p[j + 2]
+    }
+    for (let i = 0; i < count.length; i++) {
+      if (count[i] < 4) continue
+      const gain = pass < 3 ? 0.62 : soften(p[i * 3 + 1])
+      if (!gain) continue
+      for (let j = 3 * i; j < 3 * i + 3; j++) p[j] += gain * (sum[j] / count[i] - p[j])
+    }
+  }
+  // Each sitter reprojects the paint and binds the finished surface.
+  g.deleteAttribute('art')
+  g.deleteAttribute('joints')
+  g.boundingBox = g.boundingSphere = null
+  g.setIndex(triangles)
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3))
+  g.setAttribute('wind', new T.BufferAttribute(new Float32Array(count.length), 1))
+  g.computeVertexNormals()
+}

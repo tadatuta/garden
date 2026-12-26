@@ -38,6 +38,24 @@ const sources = voices(w).filter((s) => s.object)
 const beasts = w.cast.filter((a) => a.beast)
 const faces = w.cast.find((a) => a.faces)
 assert.equal(faces.faces.length, 3)
+const trio = sources.filter((s) => s.actor === faces)
+assert.deepEqual(
+  trio.map((s) => s.beat),
+  [2.24, 4.12, 5.84]
+)
+assert.equal(new Set(trio.map((s) => s.pitch)).size, 3)
+for (const [i, s] of trio.entries()) {
+  assert(s.event && s.bone === faces.b[faces.faces[i].slot])
+  assert(s.point.distanceTo(new T.Vector3(...faces.faces[i].origin)) > 1)
+}
+const breaths = [32, 33, 34].map((j) => {
+  const weights = faces.o.geometry.attributes.joints
+  assert(
+    weights.array.some((q, k) => k % 3 !== 2 && q === j),
+    'unused breathing joint ' + j
+  )
+  return { j, poses: new Set() }
+})
 assert.equal(beasts.length, 52)
 assert.equal(sources.length, 61)
 const anchors = []
@@ -76,6 +94,11 @@ for (let i = 0; i <= 420; i++) {
   w.scene.updateMatrixWorld()
   assert(cat.position.distanceTo(q.set(1.398, 0.927, 0.058).applyMatrix4(cat.parent.actor.b[5])) < 1e-5)
   flick = Math.max(flick, tongue.scale.z)
+  for (const { j, poses } of breaths) {
+    const mat = faces.b[j].elements
+    assert(mat.every(Number.isFinite))
+    poses.add(mat.map((x) => x.toFixed(5)).join(','))
+  }
   hand = Math.max(hand, Math.abs(faces.b[31].elements[1]))
   for (const [index, s] of sources.entries()) {
     locate(s, q)
@@ -83,6 +106,7 @@ for (let i = 0; i <= 420; i++) {
     bounds[index].expandByPoint(q)
   }
 }
+for (const { j, poses } of breaths) assert(poses.size > 40, 'static chest ' + j)
 assert(flick > 0.95 && hand > 0.1)
 for (const [i, s] of sources.entries()) {
   const name = s.actor?.o.name || anchors.find((o) => o.voiceAnchor === s.object)?.name

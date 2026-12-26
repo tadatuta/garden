@@ -110,6 +110,50 @@ try {
         await ctx.resume()
       }
       const result = await render
+      // Listen at the three lips. Each breath follows simulation time.
+      // Hundreds of updates on a frozen pose must never retrigger one.
+      const ctx2 = new Playback(2, rate * 8, rate)
+      const speaker = new T.Group()
+      speaker.name = 'Сотворение Евы'
+      const trio = {
+        scene: new T.Scene(),
+        uniforms: { t: { value: 0 } },
+        cast: [
+          {
+            id: 1,
+            o: speaker,
+            b: Array.from({ length: 35 }, () => new T.Matrix4()),
+            faces: [2.24, 4.12, 5.84].map((breathAt, i) => ({
+              slot: 1 + i * 10,
+              origin: [i - 1, 0, -1],
+              breathAt,
+              voice: [['sigh', 'silk', 'brush'][i], 11, 0.14, 17, 1],
+            })),
+          },
+        ],
+      }
+      cam.position.set(0, 0, 0)
+      const listen = orchestra(trio, ctx2, ctx2.destination, buffer)
+      const before = events.length
+      function frame(t, enabled = true) {
+        trio.uniforms.t.value = t
+        listen(cam, enabled)
+      }
+      for (let i = 0; i < 130; i++) {
+        for (let j = 0; j < 5; j++) frame(i / 20)
+      }
+      const notes = events.splice(before)
+      if (notes.join('/') !== 'sigh/silk/brush') throw Error('breaths ' + notes)
+      // A muted cycle and an out-of-range one must not be replayed
+      // on the next enabled frame. Allow previous samples to end.
+      await ctx2.startRendering()
+      for (let i = 130; i <= 400; i++) frame(i / 20, false)
+      frame(20.05)
+      cam.position.set(100, 0, 0)
+      for (let i = 402; i <= 660; i++) frame(i / 20)
+      cam.position.set(0, 0, 0)
+      frame(33.05)
+      if (events.length !== before) throw Error('stale breath')
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

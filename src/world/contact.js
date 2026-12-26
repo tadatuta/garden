@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { individualVertex } from './individuality.js'
-import { skin, vertexRig } from './rig.js'
+import { creationSlots, skin, vertexRig } from './rig.js'
 
 // A second, texel-aligned shadow frustum around the viewer. It tracks the
 // skin matrices in the colour pass, including blinks, turns and strides.
@@ -42,9 +42,11 @@ export function localSun(w) {
       fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }',
     })
   const solid = make(),
-    flexible = skin(make())
+    flexible = skin(make()),
+    creation = skin(make(), creationSlots)
   solid.defaultAttributeValues.wind = [0]
   flexible.defaultAttributeValues.wind = [0]
+  creation.defaultAttributeValues.wind = [0]
   const depthScene = new T.Scene()
   const proxies = []
   let frameTime = -1
@@ -62,7 +64,8 @@ export function localSun(w) {
       )
         return
       const flexibleBody = o.material.defines?.ARTICULATED && o.geometry.hasAttribute('joints')
-      const proxy = new T.Mesh(o.geometry, flexibleBody ? flexible : solid)
+      const surface = flexibleBody ? (o.material.defines.CREATION ? creation : flexible) : solid
+      const proxy = new T.Mesh(o.geometry, surface)
       proxy.matrixWorldAutoUpdate = false
       proxy.matrixAutoUpdate = false
       proxy.matrixWorld = o.matrixWorld
@@ -113,6 +116,7 @@ export function localSun(w) {
     near.dispose()
     solid.dispose()
     flexible.dispose()
+    creation.dispose()
     depthScene.clear()
     proxies.length = 0
   }

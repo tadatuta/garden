@@ -153,7 +153,12 @@ export function voices(w) {
       const origin = quadruped
         ? [reach + (['dog', 'cat'].includes(kind) ? 0.37 : 0.485), eye - 0.25, 0]
         : [reach ?? 0, eye ?? 0.84, 0]
-      const profile = match(principals, o.name) || match(birds, o.name) || animals[kind] || animals.bird
+      const profile =
+        a.beast.voice ||
+        match(principals, o.name) ||
+        match(birds, o.name) ||
+        animals[kind] ||
+        animals.bird
       add(profile, o, voicePoint ?? origin, {
         actor: a,
         bone: a.b[voiceJoint ?? (quadruped ? 4 : 3)],
@@ -181,24 +186,25 @@ export function voices(w) {
             : id % 3 === 1
               ? 'laugh'
               : 'sigh'
-      const voice = eden
-        ? [
-            i === 0 ? 'sigh' : i === 1 ? 'silk' : 'brush',
-            11,
-            0.154,
-            17,
-            [0.81, 0.95, 1.18][i] || 1,
-            'silk',
-          ]
-        : [
-            greeting,
-            dark ? 8.5 : 7.6,
-            dark ? 0.121 : 0.116,
-            (dark ? 8 : 13) + random(id, 5) * 11,
-            dark ? 0.53 + random(id, 8) * 0.42 : 0.93 + random(id, 6) * 0.16,
-            swim ? 'silk' : 'brush',
-          ]
-      add(special || voice, o, face.origin, {
+      const voice = face.voice ||
+        special || [
+          greeting,
+          dark ? 8.5 : 7.6,
+          dark ? 0.121 : 0.116,
+          (dark ? 8 : 13) + random(id, 5) * 11,
+          dark ? 0.53 + random(id, 8) * 0.42 : 0.93 + random(id, 6) * 0.16,
+          swim ? 'silk' : 'brush',
+        ]
+      // The three Eden figures are merged, but voice and lips follow
+      // each portrait in its own bind frame. A breath belongs to the
+      // tableau's gesture rather than the ambient crowd timer.
+      const lip =
+        eden && face.frame
+          ? new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
+          : face.origin
+      add(voice, o, lip, {
+        beat: face.breathAt,
+        event: face.breathAt != null,
         actor: a,
         bone: a.b[face.slot],
         slot: face.slot,
@@ -289,6 +295,8 @@ export function orchestra(w, context, output, buffer) {
     envelopes.set(key, values)
     return values
   }
+  const breaths = players.filter((s) => s.beat != null)
+  let lastBreathTime
   const details = new Map(players.filter((s) => s.event && s.detail).map((s) => [s.object, s]))
   const cues = []
   w.cue = (name, object) => {
@@ -395,10 +403,28 @@ export function orchestra(w, context, output, buffer) {
       }
       pan(v, camera, now, false)
     }
+    const time = w.uniforms?.t?.value
+    const previous = lastBreathTime
+    lastBreathTime = time
     if (!enabled || context.state !== 'running') {
       cues.length = 0
       return
     }
+    // Consume missed cues while muted or out of earshot. Compare the
+    // unwrapped time to keep the last frame of each cycle continuous.
+    if (time > previous && time - previous < 0.4)
+      for (const source of breaths) {
+        const period = 13
+        const at = source.beat - 0.29
+        const cycle = Math.floor((time - at) / period)
+        if (previous >= at + cycle * period || now < source.next || playing.size >= 12) continue
+        if (locate(source, point).distanceTo(camera.position) >= source.range) continue
+        const key = source.second && (cycle + source.slot) % 3 === 0 ? source.second : source.name
+        const rate = source.pitch * (0.975 + 0.05 * random(source.slot, cycle))
+        source.actor.b.vocal ??= {}
+        play(source, camera, now, key, rate)
+        source.next = now + cuts[key][1] / rate
+      }
     for (const { name, object } of cues) {
       if (name === 'detail') {
         const source = details.get(object)

@@ -46,7 +46,7 @@ export function walker(state, camera, spawn) {
   const body = sim.createRigidBody(
     R.RigidBodyDesc.kinematicPositionBased().setTranslation(
       spawn.x,
-      ground(spawn.x, spawn.z) + 0.88,
+      spawn.flight ? spawn.y - 0.74 : ground(spawn.x, spawn.z) + 0.88,
       spawn.z
     )
   )
@@ -68,7 +68,7 @@ export function walker(state, camera, spawn) {
   const clearance = 0.87
   const floorAt = (x, z) => terrainY(floor, x, z)
   let settled = false,
-    flying = false,
+    flying = !!spawn.flight,
     crouched = false,
     jumpQueued = false,
     jumpHeld = false,
@@ -154,7 +154,8 @@ export function walker(state, camera, spawn) {
   }
   camera.rotation.order = 'YXZ'
   // A map jump can arrive after a traveller has entered the viewpoint.
-  const arrival = occupied(spawn.x, spawn.z, 0.32) ? (findLanding(spawn.x, spawn.z) ?? spawn) : spawn
+  const arrival =
+    !flying && occupied(spawn.x, spawn.z, 0.32) ? (findLanding(spawn.x, spawn.z) ?? spawn) : spawn
   if (arrival !== spawn) {
     body.setTranslation({ x: arrival.x, y: ground(arrival.x, arrival.z) + 0.88, z: arrival.z }, true)
     sim.step()

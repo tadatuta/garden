@@ -17,9 +17,10 @@ export function loadPanels() {
       'world/pigment',
       'plumage',
       'world/varnish',
+      'world/glazes',
     ].map(async (file, i) => {
       const a = await loader.loadAsync('./' + file + '.webp')
-      if (i === 3 || i === 4 || i === 6) a.wrapS = a.wrapT = T.RepeatWrapping
+      if (i === 3 || i === 4 || i >= 6) a.wrapS = a.wrapT = T.RepeatWrapping
       a.anisotropy = i < 3 ? 4 : 2
       return a
     })
@@ -58,6 +59,7 @@ export function light(w, panels) {
     oil: { value: panels?.[4] },
     plumage: { value: panels?.[5] },
     varnish: { value: panels?.[6] },
+    glazes: { value: panels?.[7] },
   })
   u.t = u.time
   const disposeSun = localSun(w)
@@ -185,7 +187,7 @@ export function light(w, panels) {
         atmosphere +
         `
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;uniform vec3 sun;
-    uniform sampler2D varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
+    uniform sampler2D glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
     uniform float soulHem;
@@ -254,6 +256,23 @@ export function light(w, panels) {
      #elif defined(COVE) || defined(COAT)
        imprint=fine.g*.68+fine.b*.32;
        raised=.00069;
+     #endif
+     #if defined(FIGURE) || defined(COAT)
+       // Paint follows the rest pose across an elbow or a moving cheek.
+       // Offset the brush by the underpainting to break the repeating tile.
+       vec3 under=tile*vec3(.83,.72,.91)+.065*oil2;
+       #ifdef LIGHTWEIGHT
+         vec3 strokeTone=texture2D(glazes,under.xy+under.z*vec2(.51,-.71)).rgb-.5;
+       #else
+         vec3 strokeTone=texture2D(glazes,under.yz+.237).rgb*weights.x
+            +texture2D(glazes,under.zx+.692).rgb*weights.y
+            +texture2D(glazes,under.xy).rgb*weights.z-.5;
+       #endif
+       #ifdef COAT
+         imprint=mix(imprint,strokeTone.b,.66);
+       #else
+         imprint=mix(imprint,mix(strokeTone.r,strokeTone.g,.5+.34*restAxis.x),.81);
+       #endif
      #endif
      // Recover the slope in world units from screen derivatives. No
      // precomputed tangents or discontinuity at a projection seam.
@@ -356,7 +375,14 @@ export function light(w, panels) {
        light*=mix(vec3(.982,.995,1.007),vec3(1.),night);
      #endif
      #ifdef FIGURE
-       tooth+=imprint*.052*detail;
+       // Pale lead-white scumbling on lit planes, a trace of umber and
+       // lake pigment underneath. Modulate the warm and cool layers separately.
+       float scumble=strokeTone.r-strokeTone.g;
+       light+=detail*scumble*mix(vec3(.029,-.016,-.045),vec3(.055,.022,-.011),lit);
+       tooth+=imprint*.164*detail;
+     #elif defined(COAT)
+       tooth+=imprint*.174*detail;
+       light+=detail*vec3(.042,.013,-.022)*strokeTone.g;
      #else
        tooth+=imprint*.123*detail;
      #endif
@@ -465,6 +491,9 @@ export function light(w, panels) {
   skin(w.flesh)
   w.creationPaint = skin(pigment(0))
   Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
+  if (cpu) {
+    for (const mat of [w.coat, w.flesh, w.creationPaint]) mat.defines.LIGHTWEIGHT = 1
+  }
   w.soul = skin(pigment(2))
   w.soul.defines.SOUL = 1
   w.tableau = skin(pigment(0))

@@ -27,6 +27,7 @@ const grid = w.ground.attributes.position
 for (let i = 0; i < grid.count; i++) grid.setY(i, height(grid.getX(i), grid.getZ(i)))
 const unicorn = placeAnimal(w, ...herd[0]).actor
 const horse = placeAnimal(w, ...herd[1]).actor
+const dark = placeAnimal(w, ...herd[2]).actor
 animals(w)
 w.scene.updateMatrixWorld()
 groundAnimals(w)
@@ -39,28 +40,34 @@ const transform = new T.Matrix4(),
   lip = new T.Vector3()
 let min = Infinity,
   when,
-  ripples = 0,
-  last = -Infinity
+  ripples = new Map()
 // Measure the separation of the rump and muzzle along the unicorn's
 // lateral axis, in bins a little smaller than a hand. Test the curled
 // tail in place of the stock horse tail removed in the finished scene.
 const cells = new Float32Array(256 * 128)
-const sip = w.drinkers.find((x) => x.actor === unicorn)
+assert.equal(w.drinkers.length, 3)
+for (const s of w.drinkers) {
+  ripples.set(s.actor, 0)
+  s.last = -Infinity
+}
 for (let i = 0; i < 275; i++) {
   const t = i * 0.2
   unicorn.update(unicorn, t, eye)
   horse.update(horse, t, eye)
+  dark.update(dark, t, eye)
   w.scene.updateMatrixWorld()
   wakes(w, t, eye)
-  if (sip.time !== last) {
-    assert.equal(sip.time, t)
-    lip.fromArray(unicorn.beast.lip).applyMatrix4(unicorn.b[4]).applyMatrix4(unicorn.o.matrixWorld)
-    assert(Math.abs(lip.y) < 0.035 && sip.point.distanceTo(lip) < 0.044, 'lip contact')
-    assert(terrainY(w.ground, lip.x, lip.z) < 0, 'dry bank')
-    assert(w.wakes.count > 0, 'missing ripple')
-    last = sip.time
-    ripples++
-  }
+  for (const sip of w.drinkers)
+    if (sip.time !== sip.last) {
+      const a = sip.actor
+      assert.equal(sip.time, t)
+      lip.fromArray(a.beast.lip).applyMatrix4(a.b[4]).applyMatrix4(a.o.matrixWorld)
+      assert(Math.abs(lip.y) < 0.035 && sip.point.distanceTo(lip) < 0.044, 'lip contact')
+      assert(terrainY(w.ground, lip.x, lip.z) < 0, 'dry bank')
+      assert(w.wakes.count > 0, 'missing ripple')
+      sip.last = sip.time
+      ripples.set(a, ripples.get(a) + 1)
+    }
   cells.fill(-Infinity)
   for (const o of [unicorn.o, ...unicorn.o.children, horse.o]) {
     const { joints: j, position: p } = o.geometry.attributes
@@ -90,6 +97,10 @@ for (let i = 0; i < 275; i++) {
     }
   }
 }
-assert(ripples >= 3, 'no swallows')
+for (const [a, n] of ripples) assert(n >= 3, a.beast.kind + ' missing swallows')
 assert(Number.isFinite(min) && min > 0.04, 'muzzle overlaps rump at ' + when + ' s, ' + min)
-console.log(cpu ? 'lite' : 'full', { minGapMetres: min * unicorn.o.scale.y, when, ripples })
+console.log(cpu ? 'lite' : 'full', {
+  minGapMetres: min * unicorn.o.scale.y,
+  when,
+  ripples: [...ripples.values()],
+})

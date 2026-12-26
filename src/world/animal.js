@@ -1,3 +1,6 @@
+import { reedStag } from './reedStag.js'
+import { bayHorse } from './bayHorse.js'
+import { darkStag } from './darkStag.js'
 import { animateModel, animalMotion } from './wildlife.js'
 import { bankMotion, flutedHorn, paleCoat, silverMane } from './unicorn.js'
 import { assign, bind, chain } from './rig.js'
@@ -5,6 +8,14 @@ import { brown, ink, ivory, cream, gold } from './art.js'
 import { skinCage } from './anatomy.js'
 import { sweep, tone, rings, placeParts, surfaceSampler } from './sculpt.js'
 import { clamp, color, TAU } from '../paint.js'
+
+// Coordinates refer to the painting. Only these individuals receive
+// the extra sculpting pass. Mounted animals share their original rig.
+const portraits = new Map([
+  ['horse/101/385', bayHorse],
+  ['stag/54/362', darkStag],
+  ['stag/104/415', reedStag],
+])
 
 // Profiles run from the rump to the withers. Keep a different ribcage,
 // pelvis, muzzle and stance for each family even at the middle LOD.
@@ -184,7 +195,9 @@ export function animal(m, kind, c) {
     beast.voiceCue = [15, 6.91]
     return animateModel(m, bankMotion, { beast })
   }
-  animateModel(m, animalMotion, { beast, fixed: m.u > 1376 })
+  const portrait = portraits.get([kind, m.u, m.v].join('/'))
+  const motion = portrait ? portrait(m, beast) : animalMotion
+  animateModel(m, motion, { beast, fixed: m.u > 1376 })
 }
 
 function limb(m, c, d, hind, h, small, pig, slim) {

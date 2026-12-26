@@ -1,3 +1,4 @@
+import { collectForms } from './solids.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { X, Z, base } from './map.js'
@@ -25,6 +26,18 @@ export class Model extends Forms {
     this.v = v
     this.name = name
     this.wing = panel(u)
+  }
+  oval(o, s, ...rest) {
+    const g = super.oval(o, s, ...rest)
+    const radius = Math.min(...s)
+    if (radius > 0.047) g.interior = { centre: o.slice(), radius: radius * 0.975 }
+    return g
+  }
+  rod(a, b, r1, r2, ...rest) {
+    const g = super.rod(a, b, r1, r2, ...rest)
+    const width = Math.min(r1, r2)
+    if (width > 0.044) g.interior = { from: a.slice(), to: b.slice(), width: width * 0.96 }
+    return g
   }
   // Texture the front of the volume with an identified rectangle of varnish.
   // Across its silhouette transition to the pigment carried by the far side.
@@ -54,6 +67,7 @@ export class Model extends Forms {
     for (const g of this.shapes)
       if (!g.hasAttribute('art'))
         g.setAttribute('art', new T.BufferAttribute(new Float32Array(3 * g.attributes.position.count), 3))
+    const solids = this.shapes.filter((g) => g.interior).map((g) => g.interior)
     const w = this.world,
       o = this.mesh(w.paints[this.wing])
     o.position.set(X(this.u), altitude, Z(this.v))
@@ -62,6 +76,7 @@ export class Model extends Forms {
     o.scale.setScalar(s)
     w.scene.add(o)
     this.onPlace?.(o)
+    collectForms(solids, o, w)
     if (r) w.block(o.position.x, o.position.z, r * s)
     return o
   }

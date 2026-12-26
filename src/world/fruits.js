@@ -137,6 +137,9 @@ export function berry(m, x, y, z, r, n = 144) {
       .lerp(color(0xf56128), 0.37 + (0.255 * (b - y)) / r)
       .multiplyScalar(mask[i])
   )
+  // The seeded skin is modelled directly, outside Model.oval. The
+  // equator and the lower lobe share a slightly dropped contact sphere.
+  g.interior = { centre: [x, y - 0.092 * r, z], radius: 0.992 * r }
   m.wash(g, [998, 898, 51, 59], 0.235)
   for (const [i, [u, v, d, a]] of seeds.entries()) {
     const size = r * (body(u, v, d) - 0.014)

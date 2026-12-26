@@ -1,0 +1,86 @@
+// Walk all named entrances. Measure finite segments in the actual
+// articulated crowd, including both ends of the hand and forearm.
+import { triptych } from '../src/world/index.js'
+import { readLevels } from '../src/world/reductions.js'
+import { views } from '../src/world/map.js'
+import { readFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
+import * as T from 'three'
+import assert from 'node:assert/strict'
+const levels = readLevels(gunzipSync(await readFile('public/world/lite.idx')))
+const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, 'roam')
+const eye = new T.Vector3(),
+  near = eye.clone(),
+  line = new T.Line3(),
+  inverse = new T.Matrix4()
+const local = eye.clone()
+let seen = 0,
+  tests = 0
+const worst = {},
+  collisions = {}
+const actors = w.cast.filter((a) => a.body?.arms)
+console.log(
+  actors.length,
+  'people',
+  w.swimmers.length,
+  'in water',
+  w.swimmers.filter((x) => x.bather.run).length,
+  'swimming'
+)
+const dt = 0.49
+for (const [key, start] of Object.entries(views)) {
+  if (key === 'world') continue
+  for (let i = 0; i < 3; i++) {
+    const t = seen++ * dt
+    eye.set(
+      start.x + 1.2 * Math.sin(i * 2.094),
+      Math.max(0, w.height(start.x, start.z)) + 1.62,
+      start.z + 1.2 * Math.cos(i * 2.094)
+    )
+    w.uniforms.time.value = t
+    for (const f of w.animate) f(t, eye)
+    w.perform(t, eye)
+    for (const a of actors) {
+      inverse.copy(a.o.matrixWorld).invert()
+      function test(ball, other, kind, r, skip) {
+        tests++
+        local.copy(ball.centre).applyMatrix4(inverse)
+        line.closestPointToPoint(local, true, near)
+        const depth = r + (ball.radius * other.size) / a.size - local.distanceTo(near)
+        if (skip && near.distanceTo(line.start) < 0.00001) return
+        if (depth > 0.005) {
+          const name = [a.id, Math.round(a.u), Math.round(a.v), a.pose, kind, other.id].join('/')
+          collisions[name] = (collisions[name] || 0) + 1
+          worst[name] = Math.max(worst[name] || 0, Math.round(depth * 1000))
+        }
+      }
+      for (const arm of a.body.arms) {
+        const { id, shoulder, elbow, wrist, knuckle } = arm
+        for (const [j, from, to, r] of [
+          [id, shoulder, elbow, 0.045],
+          [id + 1, elbow, wrist, 0.04],
+          [id + 2, wrist, knuckle, 0.032],
+        ]) {
+          line.start.fromArray(from).applyMatrix4(a.b[j])
+          line.end.fromArray(to).applyMatrix4(a.b[j])
+          for (const ball of a.shell) test(ball, a, 'self', r, j === id)
+          for (const other of a.nearBodies) {
+            for (const ball of other.shell) test(ball, other, 'body', r, false)
+            for (const ball of other.outline ?? []) test(ball, other, 'limb', r, false)
+          }
+          for (const ball of a.props ?? []) test(ball, ball, 'prop', r, false)
+        }
+      }
+    }
+  }
+}
+const rows = Object.entries(worst).sort((a, b) => b[1] - a[1])
+for (const [name, mm] of rows.slice(0, 50)) console.log(name, mm, collisions[name])
+console.log({
+  seen,
+  tests,
+  pairs: rows.length,
+  overlap: Object.values(collisions).reduce((a, b) => a + b, 0),
+})
+assert.equal(seen, 69)
+w.dispose()

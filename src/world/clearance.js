@@ -1,3 +1,4 @@
+import { props } from './solids.js'
 import { Vector3, Matrix4 } from 'three'
 
 // Skin and depth pass share the same final joint palette. Work in bind
@@ -35,6 +36,71 @@ function torso(a) {
   a.size = a.o.matrixWorld.getMaxScaleOnAxis()
 }
 
+// Each obstacle cuts a cap out of the unit sphere of possible directions.
+// The closest legal endpoint is on one cap rim or the intersection of
+// two rims. Solve both simultaneously to avoid oscillating between a
+// fruit and a ribcage. Preserve the shoulder socket and all bone lengths.
+const caps = [],
+  ideal = v(),
+  trial = v(),
+  best = v(),
+  jointLine = v(),
+  cross = v()
+function freeDirection(balls, radius, length, d) {
+  let n = 0
+  for (let i = 0; i < balls.length; i++) {
+    const ball = balls[i],
+      r = ball.radius + radius
+    to.subVectors(ball.local, root)
+    const dist = to.length()
+    if (dist >= length + r || dist < 1e-6) continue
+    const tangent = Math.sqrt(Math.max(0, dist * dist - r * r))
+    const bound = tangent > length ? (dist * dist + length * length - r * r) / (2 * length) : tangent
+    const c = (caps[n++] ??= { dir: v() })
+    c.dir.copy(to).divideScalar(dist)
+    c.bound = bound / dist
+    c.weight = i < mandatory ? 1e6 : 1e3
+  }
+  let loss = Infinity
+  const consider = (vector) => {
+    let cost = 1 - ideal.dot(vector)
+    if (cost >= loss) return
+    for (let j = 0; j < n; j++) {
+      const c = caps[j],
+        over = c.dir.dot(vector) - c.bound
+      if (over > 0) cost += over * over * c.weight
+      if (cost >= loss) return
+    }
+    loss = cost
+    best.copy(vector)
+  }
+  consider(ray)
+  for (let i = 0; i < n; i++) {
+    const { dir: u, bound: h } = caps[i]
+    if (u.dot(ideal) < h && loss < 0.0001) continue
+    trial.copy(ideal).addScaledVector(u, -ideal.dot(u))
+    if (trial.lengthSq() < 1e-10) trial.set(d, 0, 0).addScaledVector(u, -u.x * d)
+    trial.setLength(Math.sqrt(1 - h * h)).addScaledVector(u, h)
+    consider(trial)
+    for (let j = 0; j < i; j++) {
+      const { dir: w, bound: k } = caps[j]
+      const m = u.dot(w),
+        den = 1 - m * m
+      if (den < 1e-7) continue
+      jointLine
+        .copy(u)
+        .multiplyScalar((h - k * m) / den)
+        .addScaledVector(w, (k - h * m) / den)
+      const height = 1 - jointLine.lengthSq()
+      if (height < 0) continue
+      cross.crossVectors(u, w).multiplyScalar(Math.sqrt(height / den))
+      consider(trial.copy(jointLine).add(cross))
+      consider(trial.copy(jointLine).sub(cross))
+    }
+  }
+  return best
+}
+
 // Rotate the entire downstream chain about its pivot. Find the tangent
 // to the expanded torso sphere, or a grazing endpoint for a short bone.
 function avoid(a, i, from, until, radius, limit, finger, d, balls) {
@@ -45,9 +111,12 @@ function avoid(a, i, from, until, radius, limit, finger, d, balls) {
   const length = ray.length()
   if (length < 1e-6) return
   ray.divideScalar(length)
-  for (let pass = 0; pass < 3; pass++) {
+  ideal.copy(ray)
+  for (let pass = 0; pass < 2; pass++) {
+    const count = balls.length
     let touched = false
-    for (const ball of balls) {
+    for (let n = count - 1; n >= 0; n--) {
+      const ball = balls[n]
       const r = ball.radius + radius
       to.subVectors(ball.local, root)
       const distance2 = to.lengthSq()
@@ -70,7 +139,17 @@ function avoid(a, i, from, until, radius, limit, finger, d, balls) {
       ray.transformDirection(correction)
       touched = true
     }
-    if (!touched) break
+    if (!touched) return
+    if (pass === 1) {
+      const selected = freeDirection(balls, radius, length, d)
+      axis.crossVectors(ray, selected)
+      if (axis.lengthSq() < 1e-11) return
+      correction.makeRotationAxis(axis.normalize(), ray.angleTo(selected))
+      offset.copy(root).applyMatrix4(correction).negate().add(root)
+      correction.setPosition(offset)
+      for (let j = i; j <= limit; j++) b[j].premultiply(correction)
+      b[finger].premultiply(correction)
+    }
   }
 }
 // The knee may swivel around the hip–ankle line. Both feet and the
@@ -124,20 +203,52 @@ function kneeRoom({ b }, { hip, knee, ankle, thigh: i }) {
 }
 const pool = [],
   local = []
+// Sample along real bone segments, not solely at joints. Each person
+// sees the already resolved arms of the preceding partner. Rebuild the
+// outlines from scratch at each tick so that a correction never accumulates.
+function limbs(a) {
+  const outline = (a.outline ??= [])
+  let n = 0
+  function mark(j, start, finish, r, count) {
+    root.fromArray(start).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
+    end.fromArray(finish).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
+    for (let k = 1; k <= count; k++) {
+      const dst = (outline[n++] ??= { centre: v(), radius: r })
+      dst.centre.lerpVectors(root, end, k / count)
+    }
+  }
+  for (const { thigh, hip, knee, ankle } of a.body.legs) {
+    mark(thigh, hip, knee, 0.069, 4)
+    mark(thigh + 1, knee, ankle, 0.045, 4)
+  }
+  for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
+    mark(id, shoulder, elbow, 0.045, 3)
+    mark(id + 1, elbow, wrist, 0.035, 3)
+    mark(id + 2, wrist, knuckle, 0.031, 1)
+  }
+}
+function obstacle(ball, ratio, centre) {
+  const dst = (pool[local.length] ??= { local: v() })
+  dst.local.copy(ball.centre).applyMatrix4(inverse)
+  dst.radius = ball.radius * ratio
+  if (dst.local.distanceToSquared(centre) < (1.15 + dst.radius) ** 2) local.push(dst)
+}
+let mandatory = 0
 function solve(a, neighbours) {
+  mandatory = 5
   local.length = 0
   for (const ball of a.shell) local.push(ball)
-  if (neighbours.length) {
+  props(a)
+  if (neighbours.length || a.props?.length) {
     inverse.copy(a.o.matrixWorld).invert()
-    for (const other of neighbours) {
-      if (other === a) continue
-      for (const ball of other.shell) {
-        const dst = (pool[local.length] ??= { local: v() })
-        dst.local.copy(ball.centre).applyMatrix4(inverse)
-        dst.radius = (ball.radius * other.size) / a.size
-        if (dst.local.distanceToSquared(a.shell[2].local) < 1.45 ** 2) local.push(dst)
-      }
+    for (const o of neighbours) {
+      for (const ball of o.shell) obstacle(ball, o.size / a.size, a.shell[2].local)
     }
+    mandatory = local.length
+    for (const ball of a.props ?? [])
+      obstacle(ball, Math.max(1 / a.size, inverse.getMaxScaleOnAxis()), a.shell[2].local)
+    for (const o of neighbours)
+      if (o.outline) for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local)
   }
   if (local.length > 5 || a.pose === 'bend' || a.pose === 'sit')
     for (const leg of a.body.legs) kneeRoom(a, leg)
@@ -218,6 +329,7 @@ export function clearLimbs(cast, t) {
               close.push(b)
       }
     makeRoom(a, close)
+    if (close.length) limbs(a)
   }
   for (const a of cast) {
     if (!a.shell || a.last !== t) continue
@@ -231,5 +343,6 @@ export function clearLimbs(cast, t) {
     }
     a.room = room
     solve(a, neighbours)
+    if (neighbours.length) limbs(a)
   }
 }

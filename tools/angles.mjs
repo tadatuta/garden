@@ -1,0 +1,183 @@
+// Multi-angle contact inspection. Render the actual skinned geometry and
+// poses in a cropped neighbourhood. Exclude reflected duplicates, fog
+// particles in the distance and the full-screen grade from these proofs.
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import sharp from 'sharp'
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+const positions = {
+  creation: [230, 830, 3.6, 15],
+  animals: [148, 342, 2.6, 14],
+  source: [217, 539, 5, 13],
+  horizon: [294, 164, 9, 19],
+  rivers: [907, 313, 7, 20],
+  crystal: [610, 322, 8, 18],
+  fire: [1545, 216, 4, 17],
+  treeman: [1551, 524, 6, 21],
+  music: [1510, 757, 3, 17],
+  throne: [1718, 835, 4.8, 12],
+  dice: [1512, 930, 2, 12],
+  circle: [910, 449, 0.65, 9],
+  spiral: [1227, 460, 2.31, 8],
+  mussel: [729, 746, 2.45, 8],
+  egg: [898, 689, 2.4, 9],
+  dew: [574, 773, 2.6, 9],
+  rookery: [563, 656, 2.3, 10],
+  fruit: [718, 624, 0.98, 6.3],
+  amber: [1077, 745, 3.4, 11],
+  nightbird: [1268, 745, 3, 9],
+  strawberry: [1021, 948, 1.55, 6.7],
+  cave: [1304, 955, 1.31, 4.1],
+  blue: [855, 877, 2.2, 8],
+}
+const root = process.argv[2] || process.cwd()
+const dir = process.argv[3] || 'research/angles'
+await mkdir(dir, { recursive: true })
+const server = await createServer({
+  root,
+  configFile: false,
+  server: { port: 0, host: '127.0.0.1', hmr: false },
+  logLevel: 'error',
+  optimizeDeps: { entries: ['src/world/index.js'] },
+})
+await server.listen()
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text().slice(0, 400))
+      console.log(errors.at(-1))
+    }
+  })
+  page.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.log(e.message)
+  })
+  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }))
+  await page.goto(server.resolvedUrls.local[0] + 'START.txt')
+  await page.evaluate(async () => {
+    const T = await import('/node_modules/three/build/three.module.js')
+    const { triptych } = await import('/src/world/index.js')
+    const { X, Z, base, views } = await import('/src/world/map.js')
+    const { loadLevels } = await import('/src/world/reductions.js')
+    const { loadPanels } = await import('/src/world/paint.js')
+    const r = new T.WebGLRenderer({ preserveDrawingBuffer: true })
+    r.setSize(448, 300)
+    const [panels, levels] = await Promise.all([loadPanels(), loadLevels(true)])
+    const w = triptych({ render() {}, setRenderTarget() {} }, true, panels, levels, 'roam')
+    // Preserve all joint, shape and normal transformations. Neutral
+    // raking light makes an elbow clipping through a sleeve easier to see.
+    for (const material of [...w.paints, w.flesh, w.coat, w.creationPaint, w.tableau, w.covePaint]) {
+      material.fragmentShader = `
+      varying vec3 tint,norm,wp,uvInk;
+      uniform vec3 sink;
+      void main(){
+        if(uvInk.z<-.5 && uvInk.z> -1.5 && distance(wp.xz,sink.xy)<sink.z) discard;
+        vec3 n=normalize(norm);
+        float lit=.56+.61*max(0.,dot(n,normalize(vec3(.6,.9,.5))));
+        gl_FragColor=vec4(sqrt(max(vec3(0.),tint*lit)),1.);
+      }`
+    }
+    const c = new T.PerspectiveCamera(53, 448 / 300, 0.28, 180)
+    c.layers.set(1)
+    w.water.material = new T.MeshBasicMaterial({ color: 0x397383, opacity: 0.73, transparent: true })
+    w.water.onBeforeRender = () => {}
+    const origin = new T.Vector3()
+    r.setClearColor(0x828785)
+    let frame = 0
+    window.probe = (name, [u, v, h, d], angle, lift) => {
+      const t = name === 'throne' ? [11.63, 15.9, 22][frame++ % 3] : frame++ * 0.714
+      const target = new T.Vector3(X(u), Math.max(0, base(u, v)) + h, Z(v))
+      // Keep the three cave cameras inside the mouth. A reverse shot from
+      // outside the rock or the fruit would photograph its opaque back.
+      if (name === 'cave') {
+        angle = angle === 0 ? 0 : angle > 0 ? 0.85 : -0.91
+        angle -= views[name].yaw
+        lift = 0.04
+      }
+      if (name === 'fire') {
+        angle *= 0.51
+        lift += 0.25
+      }
+      const yaw = views[name].yaw + angle
+      c.position
+        .set(d * Math.cos(lift) * Math.sin(yaw), d * Math.sin(lift), d * Math.cos(lift) * Math.cos(yaw))
+        .add(target)
+      c.lookAt(target)
+      w.uniforms.time.value = t
+      for (const update of w.animate) update(t, c.position)
+      w.perform(t, c.position)
+      w.detailAt(c.position, t)
+      w.scene.updateMatrixWorld()
+      w.scene.traverse((o) => {
+        if (!o.geometry) return
+        o.layers.disable(1)
+        if (o.isPoints || (o.isInstancedMesh && o !== w.wakes && !o.name.includes('Брызги'))) return
+        const g = o.geometry
+        if (!g.boundingSphere) g.computeBoundingSphere()
+        const s = g.boundingSphere
+        origin.copy(s.center).applyMatrix4(o.matrixWorld)
+        const size = s.radius * o.matrixWorld.getMaxScaleOnAxis()
+        if (
+          o === w.water ||
+          o === w.wakes ||
+          g.attributes.position === w.ground.attributes.position ||
+          (g.attributes.position.count === w.ground.attributes.position.count &&
+            o.material === w.paint) ||
+          (size < 49 && origin.distanceTo(target) < size + d * 0.62)
+        )
+          o.layers.enable(1)
+      })
+      r.render(w.scene, c)
+      return r.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]
+    }
+  }, null)
+  console.log('Loaded')
+  const names = process.argv.length > 4 ? process.argv.slice(4) : Object.keys(positions)
+  const rows = []
+  for (const name of names) {
+    const files = []
+    for (const [i, [angle, lift]] of [
+      [0, 0.13],
+      [1.43, 0.36],
+      [-2.35, 0.59],
+    ].entries()) {
+      const bytes = Buffer.from(
+        await page.evaluate((args) => window.probe(...args), [name, positions[name], angle, lift]),
+        'base64'
+      )
+      await writeFile(dir + '/' + name + i + '.jpg', bytes)
+      files.push({ input: bytes, left: 448 * i, top: 0 })
+    }
+    const row = await sharp({ create: { width: 1344, height: 300, channels: 3, background: 'black' } })
+      .composite(files)
+      .jpeg({ quality: 90 })
+      .toBuffer()
+    await writeFile(dir + '/' + name + '.jpg', row)
+    rows.push(row)
+    console.log(name)
+  }
+  for (let i = 0; i < rows.length; i += 6) {
+    const group = rows.slice(i, i + 6)
+    await sharp({ create: { width: 1344, height: 300 * group.length, channels: 3, background: 'black' } })
+      .composite(group.map((input, j) => ({ input, left: 0, top: j * 300 })))
+      .png()
+      .toBuffer()
+      .then((b) =>
+        sharp(b)
+          .resize(960)
+          .jpeg({ quality: 91 })
+          .toFile(dir + '/sheet' + i + '.jpg')
+      )
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  await server.close()
+}

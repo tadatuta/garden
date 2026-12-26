@@ -1,8 +1,10 @@
+import { captiveBody } from './abyss/captive.js'
+import { flight, soar } from './abyss/fan.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
-import { TAU, color } from '../paint.js'
+import { TAU, color, fb, randomSeed } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
 import { attach, assign, bind, pivot, pulse } from './rig.js'
 
@@ -326,130 +328,6 @@ function feed(b, pose) {
   }
   pivot(b[21], b[0], [-1.849, 9.27, 1.343], 0, 0, carry, 0.283 * bill, 0, -0.17 * bill)
 }
-function captive(f) {
-  const skin = 0xecc9a0
-  const first = f.shapes.length
-  // The torso disappears between the jaws. The legs extend over the
-  // blue gauntlet with the heels lifted and the toes pointing down.
-  sweep(
-    f,
-    [
-      [-0.577, 0.07, 0.129, 0.136],
-      [-0.938, -0.025, 0.188, 0.273, 0.306],
-      [-1.283, 0.028, 0.198, 0.263, 0.314],
-      [-1.58, 0.101, 0.183, 0.21, 0.249],
-      [-1.872, 0.137, 0.177, 0.242, 0.277],
-      [-2.058, 0.094, 0.167, 0.255, 0.32],
-      [-2.19, 0.012, 0.138, 0.167, 0.237],
-    ],
-    skin,
-    24
-  )
-  follow(f.shapes[first], limbs[0])
-  for (const d of [-1, 1]) {
-    const start = f.shapes.length
-    const z = 0.181 + d * 0.197,
-      h = 0.066 * d
-    sweep(
-      f,
-      [
-        [-1.933, 0.111, z, 0.129],
-        [-2.076, 0.092, z, 0.201],
-        [-2.25, -0.072, z, 0.183],
-        [-2.546, -0.244 + h, z, 0.149],
-        [-2.722, -0.289 + h, z, 0.137],
-        [-2.838, -0.272 + h, z, 0.122],
-        [-3.105, -0.186 + h, z, 0.13],
-        [-3.484, -0.133 + h, z, 0.091],
-        [-3.746, -0.078 + h, z, 0.074],
-        [-3.821, -0.059 + h, z, 0.093],
-        [-3.897, -0.112 + h, z, 0.087],
-        [-4.013, -0.257 + h, z, 0.063, 0.093],
-        [-4.049, -0.344 + h, z, 0.029, 0.091],
-      ],
-      skin,
-      21
-    )
-    for (let i = -2; i <= 2; i++)
-      f.oval(
-        [-4.043, -0.337 + h + 0.006 * i, z + 0.033 * i],
-        [0.042, 0.06, 0.021],
-        skin,
-        [0, 0, -0.356],
-        10
-      )
-    for (const g of f.shapes.slice(start)) follow(g, limbs[d < 0 ? 0 : 1])
-    f.curl(
-      [
-        [-0.36, -0.26, 0.462 * d],
-        [-0.754, -0.423, 0.394 * d],
-        [-1.274, -0.683, 0.32 * d],
-        [-1.543, -0.855, 0.207 * d],
-      ],
-      [0.184, 0.136, 0.069, 0.004],
-      0x3d3425,
-      17,
-      9
-    )
-    f.curl(
-      [
-        [0.581, 1.251, 0.873 * d - 0.097],
-        [0.784, 0.408, 0.828 * d],
-        [0.584, -0.182, 0.699 * d],
-        [-0.25, -0.705, 0.642 * d],
-        [-0.917, -0.791, 0.251 * d],
-        [-1.181, -0.664, 0],
-      ],
-      [0.044, 0.046, 0.04, 0.039, 0.043, 0.025],
-      0x342f20,
-      32,
-      9
-    )
-  }
-  const flock = []
-  // Interrupted fan of small black silhouettes, modelled on both sides.
-  for (const [x, y, z, roll, s] of [
-    [-2.016, 0.387, 0.373, -0.48, 0.61],
-    [-2.459, 0.624, 0.184, 0.29, 0.89],
-    [-3.189, 0.876, 0.389, -0.034, 1.11],
-    [-3.947, 0.776, -0.056, 0.474, 0.84],
-    [-3.641, 1.499, -0.263, -0.537, 1.04],
-  ]) {
-    const slot = 1 + flock.length * 3
-    flock.push({ point: [x, y, z], slot, roll })
-    const j = f.shapes.length
-    const soot = 0x151314
-    f.oval([0, 0, 0], [0.176, 0.076, 0.078], soot, [], 12)
-    f.oval([-0.147, 0.065, 0], [0.073, 0.071, 0.065], soot, [], 10)
-    f.rod([-0.185, 0.064, 0], [-0.296, 0.049, 0], 0.029, 0.001, soot)
-    for (const d of [-1, 1]) {
-      f.rod([0.087, 0, 0], [0.371, 0.059, 0.078 * d], 0.052, 0.003, soot)
-      const wing = f.shapes.length
-      for (let i = 0; i < 5; i++)
-        f.curl(
-          [
-            [-0.074, 0, 0],
-            [0.035 * i - 0.128, 0.119, 0.201 * d],
-            [0.037 * i - 0.14, 0.215, 0.318 * d],
-            [0.071 * i - 0.153, 0.346 - i * 0.026, 0.532 * d],
-          ],
-          [0.053, 0.069, 0.045, 0.002],
-          soot,
-          9,
-          6
-        )
-      assign(f, wing, slot + (d < 0 ? 1 : 2))
-    }
-    assign(f, j, slot)
-    for (const g of f.shapes.slice(j))
-      g.scale(s, s, s)
-        .rotateX(roll + 0.53)
-        .rotateZ(roll)
-        .translate(x, y, z)
-  }
-  return flock
-}
-
 // The clutch in the left gauntlet follows the bill on the way up,
 // empty on the way down. Keep the right hand and the long seat cloth fixed.
 function feedArms(w, m) {
@@ -460,160 +338,345 @@ function feedArms(w, m) {
   // This is part of the prince, sharing his palette and acoustic source.
   return chair
 }
-function head(w, u, v, y, chair) {
-  const f = new Model(w, u, v, 'Птицеголовый князь · взгляд')
-  const bone = 0xd4b986
-  // Skull, hooked bill and the split underneath the mandible.
-  sweep(
-    f,
-    [
-      [-1.75, -0.11, 0.131, 0.012, 0.015],
-      [-1.54, 0.079, 0.115, 0.113, 0.095],
-      [-1.26, 0.159, 0.091, 0.212, 0.196],
-      [-0.87, 0.149, 0.06, 0.271, 0.26],
-      [-0.602, 0.209, 0.021, 0.452, 0.458],
-      [-0.259, 0.316, 0, 0.649, 0.593],
-      [0.104, 0.356, 0, 0.746, 0.679],
-      [0.49, 0.443, 0, 0.572, 0.58],
-      [0.74, 0.43, 0, 0.183, 0.293],
-      [0.779, 0.452, 0, 0.015, 0.01],
-    ],
-    bone,
-    36
-  )
-  const lowerBill = f.curl(
-    [
-      [-1.686, -0.028, 0.157],
-      [-1.468, 0.044, 0.125],
-      [-1.179, 0.011, 0.113],
-      [-0.843, -0.116, 0.119],
-      [-0.535, -0.108, 0.107],
-    ],
-    [0.014, 0.058, 0.118, 0.163, 0.235],
-    0xac804c,
-    22,
-    11
-  )
-  bind(lowerBill, 19)
-  for (const side of [-1, 1]) {
-    const p = (x, y, z) => [x, y, side * z]
-    f.curl(
-      [
-        p(-1.709, -0.034, 0.092),
-        p(-1.409, 0.06, 0.172),
-        p(-1.082, 0.016, 0.239),
-        p(-0.683, -0.082, 0.358),
-      ],
-      [0.016, 0.024, 0.037, 0.011],
-      brown,
-      16,
-      7
-    )
-    bind(f.shapes.at(-1), 19)
-    f.oval(p(-0.99, 0.201, 0.256), [0.134, 0.037, 0.023], brown, [0, 0, 0.16], 13)
-    for (let i = 0; i < 24; i++) {
-      const a = (TAU * i) / 24,
-        q = Math.sin(a),
-        k = Math.cos(a)
+// A thin keratin shell over the palate. Each pair of edges follows the
+// same gape, leaving a hollow between the jaws even at the hinge.
+function bill(f) {
+  // x, seam, depth centre, span, culmen, undercut
+  const profile = [
+    [-1.775, 0.114, 0.177, 0.009, 0.009, 0.002],
+    [-1.715, 0.137, 0.172, 0.174, 0.092, 0.064],
+    [-1.59, 0.142, 0.167, 0.285, 0.198, 0.142],
+    [-1.444, 0.132, 0.15, 0.333, 0.268, 0.188],
+    [-1.258, 0.114, 0.123, 0.353, 0.319, 0.204],
+    [-1.054, 0.084, 0.093, 0.361, 0.364, 0.225],
+    [-0.864, 0.049, 0.084, 0.396, 0.406, 0.271],
+    [-0.679, -0.009, 0.067, 0.425, 0.483, 0.308],
+    [-0.42, -0.08, 0.053, 0.412, 0.556, 0.336],
+  ]
+  for (const upper of [true, false]) {
+    const first = f.shapes.length
+    const surface = (j, a) => {
+      const [x, y, z, w, h, d] = profile[j]
+      const rim = w * Math.cos(a)
+      const rise = Math.sin(a)
+      const arch = rise > 0 ? rise : -rise * 0.56
+      return upper
+        ? [x, y + h * arch, z + rim]
+        : [x + 0.075 * Math.abs(x + 0.42), y - 0.029 - d * arch, z + 0.97 * rim]
+    }
+    const sides = 40
+    rings(f, profile.length, sides, surface, (x, y, z, i) => {
+      const q = Math.sin((TAU * (i % sides)) / sides)
+      if (q < 0) return color(0x572b24).lerp(color(0x1f1418), -q)
+      return color(upper ? 0xd2a862 : 0xa87645)
+        .lerp(color(upper ? ivory : 0xe7c285), q * 0.93)
+        .lerp(color(0x674530), T.MathUtils.smoothstep(-x, 1.46, 1.81))
+        .multiplyScalar(0.97 + 0.052 * Math.sin(63 * x + 31 * y + 32 * z))
+    })
+    for (const side of [-1, 1]) {
+      const stroke = (a, dye, width) => {
+        const points = profile.map((_, j) => surface(j, side > 0 ? a : Math.PI - a))
+        f.curl(
+          points,
+          points.map((_, j) => width * Math.min(j * 0.5 + 0.09, 1)),
+          dye,
+          24,
+          6
+        )
+      }
+      stroke(0, 0x48291b, 0.014)
+      stroke(0.133, 0xf5d790, 0.009)
+      if (upper) {
+        stroke(0.823, 0xf3d8a6, 0.008)
+        const nostril = [-1.044, 0.223, 0.093 + side * 0.332]
+        const tilt = [-0.412 * side, -0.107 * side, 0.013]
+        f.oval(nostril, [0.124, 0.046, 0.024], 0xb07d46, tilt, 21)
+        f.oval([nostril[0], 0.23, nostril[2] + 0.017 * side], [0.098, 0.025, 0.018], ink, tilt, 18)
+      }
+    }
+    if (!upper) {
       f.curl(
         [
-          p(-0.209 + q * 0.351, 0.466 + k * 0.297, 0.472),
-          p(-0.258 + q * 0.442, 0.434 + k * 0.442, 0.451),
-          p(-0.446 + q * 0.591, 0.327 + k * 0.546, 0.396),
-          p(-0.716 + q * 0.698, 0.27 + k * 0.66, 0.291),
+          [-0.442, -0.133, 0.071],
+          [-0.78, -0.135, 0.093],
+          [-1.133, -0.055, 0.107],
+          [-1.39, 0.032, 0.129],
         ],
-        [0.036, 0.059, 0.036, 0.002],
-        i % 3 ? ivory : 0x957f57,
-        12,
-        6
+        [0.161, 0.113, 0.067, 0.004],
+        0x893d33,
+        18,
+        10
       )
+      assign(f, first, 19)
     }
-    const eye = f.shapes.length
-    f.ring(p(-0.154, 0.447, 0.627), 0.292, 0.065, 0x82552d, [0, 0, 0], 36)
-    f.oval(p(-0.154, 0.447, 0.667), [0.268, 0.276, 0.132], ink, [], 32)
-    f.ring(p(-0.154, 0.447, 0.762), 0.177, 0.018, 0x654721, [0, 0, 0], 28)
-    f.oval(p(-0.201, 0.522, 0.801), [0.049, 0.054, 0.021], ivory, [], 13)
-    assign(f, eye, 20)
   }
-  // Blackened, tilted cooking pot with two eyelets and a thick rolled rim.
-  const start = f.shapes.length
-  const iron = (x, y, z) =>
-    color(0x413a2a).multiplyScalar(
-      0.941 + 0.108 * Math.sin(y * 18) + 0.087 * Math.sin(z * 21) + 0.48 * Math.max(0, z)
-    )
-  f.lathe(
-    [0, 0, 0],
-    [
-      [0.82, 0],
-      [0.887, 0.061],
-      [0.894, 0.147],
-      [0.811, 0.204],
-      [0.866, 0.422],
-      [0.837, 0.814],
-      [0.721, 1.134],
-      [0.534, 1.304],
-      [0.214, 1.411],
-      [0.005, 1.436],
-    ],
-    iron,
-    66
+}
+
+// The inner edge of each eyelid closes over a dark cornea. The outer
+// skin is sewn to a fixed socket, so the cheek retains its volume.
+function princeEye(f, side) {
+  const rim = [
+    [0.001, 0.824, 0x161415, 1],
+    [0.119, 0.814, 0x1b1918, 1],
+    [0.151, 0.802, 0x251f1b, 1],
+    [0.162, 0.798, 0x58432b, 1],
+    [0.186, 0.784, 0x473728, 1],
+    [0.227, 0.751, 0x201e1b, 1],
+    [0.266, 0.711, 0x100f10, 1],
+    [0.273, 0.724, 0x503321, 1],
+    [0.287, 0.721, 0xc7975d, 0.84],
+    [0.307, 0.694, 0x9b6c3a, 0.55],
+    [0.316, 0.679, 0x442c21, 0.29],
+    [0.342, 0.668, 0xc4a272, 0],
+    [0.397, 0.556, 0xe0c79d, 0],
+    [0.432, 0.321, 0x9d7c56, 0],
+  ]
+  const n = 60
+  const disc = rings(
+    f,
+    rim.length,
+    n,
+    (j, a) => {
+      const [r, z] = rim[j]
+      const q = Math.cos(a)
+      return [-0.157 + r * q, 0.447 + r * (0.975 - 0.085 * q) * Math.sin(a), side * (z + 0.054 * r * q)]
+    },
+    (x, y, z, i) => {
+      const j = Math.floor(i / n)
+      const glint = j >= 3 && j <= 5 ? 0.25 * Math.sin(i * 2.41) + 0.08 * Math.cos(i * 5.66) : 0
+      return color(rim[j][2]).multiplyScalar(1 + glint - 0.48 * (y - 0.447))
+    }
   )
-  for (const h of [0.067, 0.201]) f.ring([0, h, 0], h < 0.1 ? 0.883 : 0.818, 0.038, 0x736142)
+  bind(disc, 0, 20, (_x, _y, _z, i) => rim[Math.floor(i / n)][3])
+  const first = f.shapes.length
+  f.oval(
+    [-0.236, 0.552, 0.807 * side],
+    [0.036, 0.026, 0.012],
+    ivory,
+    [-0.24 * side, -0.12 * side, 0.46],
+    14
+  )
+  f.oval([-0.182, 0.582, 0.808 * side], [0.011, 0.009, 0.006], cream, [], 10)
+  f.curl(
+    [
+      [-0.069, 0.315, 0.811 * side],
+      [-0.039, 0.331, 0.807 * side],
+      [-0.018, 0.353, 0.802 * side],
+    ],
+    [0.001, 0.009, 0.001],
+    0x947759,
+    9,
+    5
+  )
+  assign(f, first, 20)
+}
+
+function plumage(f, side) {
+  const p = (x, y, z) => [x, y, z * side]
+  const rand = randomSeed(1573 + side)
+  // A broad rachis and two shaded vanes. Only the unsupported ends
+  // catch the tremor beneath the bill.
+  function plume(path, dye, width) {
+    const tint = color(dye).multiplyScalar(rand(0.86, 1.065))
+    const g = sweep(
+      f,
+      path.map((point, i) => [
+        ...point,
+        width * [0.51, 1, 0.65, 0.021][i],
+        width * [0.37, 0.51, 0.26, 0.015][i],
+      ]),
+      (_x, _y, _z, i) =>
+        tint.clone().multiplyScalar([1.12, 1, 0.78, 0.89, 0.96, 0.89, 0.77, 0.91][i % 8]),
+      8
+    )
+    bind(g, 0, 31, (_x, _y, _z, i) => [0, 0.04, 0.43, 0.91][Math.floor(i / 8)])
+  }
+  // White cheek fan, swept forward into a ragged fringe under the eye.
+  for (let i = 0; i < 39; i++) {
+    const a = 0.64 + (3.98 * i) / 38 + rand(-0.024, 0.024)
+    const u = Math.cos(a),
+      v = Math.sin(a),
+      r = rand(0.61, 0.793)
+    plume(
+      [
+        p(-0.157 + 0.313 * u, 0.447 - 0.318 * v, 0.608),
+        p(-0.196 + 0.414 * u, 0.419 - 0.397 * v, 0.6 + 0.033 * u),
+        p(-0.273 + 0.489 * u, 0.351 - 0.485 * v, 0.521 + 0.068 * u),
+        p(-0.44 + r * u, 0.258 - 0.84 * r * v + rand(-0.06, 0.06), 0.344 + 0.107 * u + rand(0, 0.086)),
+      ],
+      i % 7 === 0 ? 0xa18057 : i % 3 === 0 ? cream : ivory,
+      rand(0.033, 0.063)
+    )
+  }
+  // The cap casts a band of umber above the pale brow.
+  for (let i = 0; i < 24; i++) {
+    const t = i / 23
+    const z = 0.538 * t
+    plume(
+      [
+        p(0.032, 0.957 - 0.258 * t, z),
+        p(-0.323, 1.057 - 0.269 * t, z + 0.048),
+        p(-0.644, 1.063 - 0.335 * t, z + 0.061),
+        p(rand(-1.25, -0.847), rand(0.91, 1.129) - 0.473 * t, z + 0.023),
+      ],
+      t > 0.81 ? cream : i % 3 ? 0x463b2b : 0x91764d,
+      rand(0.036, 0.065)
+    )
+  }
+}
+
+// Hammered, soot-darkened kettle. The scraped cross catches the same
+// ochre light as the rolled lip, with green oxide beneath the eyelets.
+function kettle(f) {
+  const start = f.shapes.length
+  const iron = (x, y, z) => {
+    const stain = fb(6 * x + 2 * z, 5 * y)
+    const spot = Math.exp(-13 * ((x + 0.282) ** 2 + (y - 0.766) ** 2)) * Math.abs(z)
+    const scratch = Math.min(
+      1,
+      0.82 * Math.exp(-1590 * (x + 0.282) ** 2) + 0.54 * Math.exp(-1750 * (y - 0.753) ** 2)
+    )
+    return color(0x312d21)
+      .lerp(color(0x667264), 0.24 + 0.25 * stain)
+      .lerp(color(0xffdc80), spot * (0.78 + scratch))
+      .multiplyScalar(0.78 + 0.154 * stain + 0.13 * Math.sin(y * 43 + stain) + 0.234 * Math.abs(z))
+  }
+  const profile = [
+    [0.71, 0.246],
+    [0.738, 0.03],
+    [0.821, 0],
+    [0.887, 0.061],
+    [0.894, 0.147],
+    [0.811, 0.204],
+  ]
+  for (let i = 0; i <= 35; i++) {
+    const a = ((Math.PI / 2) * i) / 35
+    const y = 0.206 + 1.219 * Math.sin(a)
+    profile.push([0.005 + (0.813 + 0.103 * Math.sin(2 * a)) * Math.cos(a), y])
+  }
+  f.lathe([0, 0, 0], profile, iron, 96)
+  for (const [h, r, s, dye] of [
+    [0.051, 0.878, 0.031, 0x897344],
+    [0.113, 0.887, 0.014, 0x473722],
+    [0.193, 0.823, 0.024, 0x9e8654],
+    [0.261, 0.826, 0.012, 0x615237],
+  ])
+    f.ring([0, h, 0], r, s, dye, undefined, 66)
   f.lathe(
     [0, 1.377, 0],
     [
       [0.162, 0],
+      [0.154, 0.067],
       [0.091, 0.114],
       [0.155, 0.189],
       [0.118, 0.275],
       [0, 0.292],
     ],
-    brass
+    iron
   )
+  f.ring([0, 1.563, 0], 0.145, 0.013, 0xb5985f)
   for (const sign of [-1, 1]) {
-    f.ring([0, 0.633, 0.873 * sign], 0.144, 0.041, 0x98835e, [0, 0, 0])
+    f.oval([0, 0.468, 0.844 * sign], [0.126, 0.145, 0.052], 0x645637, [], 18)
+    f.ring([0, 0.452, 0.917 * sign], 0.104, 0.027, 0xa48c55, [0, Math.PI / 2, 0], 22)
     for (let j = -2; j <= 2; j++)
       f.oval(
-        [j * 0.201, 0.282, sign * Math.sqrt(0.82 ** 2 - (j * 0.201) ** 2)],
-        [0.041, 0.045, 0.043],
-        0x99805c,
+        [j * 0.201, 0.326, sign * Math.sqrt(0.837 ** 2 - (j * 0.201) ** 2)],
+        [0.032, 0.036, 0.032],
+        0xaf9563,
         [],
-        9
+        10
       )
   }
   for (const g of f.shapes.slice(start)) g.rotateZ(-0.681).translate(0.209, 0.762, -0.097)
-  const flock = captive(f)
+  // The bail passes through the eyes and under the chin.
+  for (const side of [-1, 1]) {
+    f.curl(
+      [
+        [0.492, 1.115, 0.916 * side - 0.097],
+        [0.784, 0.408, 0.847 * side - 0.066],
+        [0.584, -0.182, 0.699 * side],
+        [-0.25, -0.705, 0.642 * side],
+        [-0.917, -0.791, 0.251 * side],
+        [-1.181, -0.664, 0],
+      ],
+      [0.044, 0.046, 0.04, 0.039, 0.043, 0.025],
+      (x, y, z) => color(0x484127).multiplyScalar(1 + 0.24 * Math.cos(28 * x - 9 * y + 3 * z)),
+      32,
+      9
+    )
+  }
+}
+function head(w, u, v, y, chair) {
+  const f = new Model(w, u, v, 'Птицеголовый князь · взгляд')
+  f.oval(
+    [-0.043, 0.36, 0],
+    [0.847, 0.743, 0.681],
+    (x, y, z) =>
+      color(0xe5ce9f)
+        .lerp(color(0x594530), T.MathUtils.smoothstep(y + 0.084 * x, 0.559, 0.947))
+        .multiplyScalar(0.951 + 0.115 * fb(9 * x + 2 * z, 7 * y)),
+    [0, 0, 0.091],
+    42
+  )
+  bill(f)
+  for (const side of [-1, 1]) {
+    const pouch = f.curl(
+      [
+        [-0.272, 0.07, 0.31 * side],
+        [-0.462, -0.211, 0.387 * side],
+        [-0.754, -0.391, 0.368 * side],
+        [-1.056, -0.467, 0.351 * side],
+        [-1.274, -0.683, 0.32 * side],
+        [-1.543, -0.855, 0.207 * side],
+      ],
+      [0.086, 0.157, 0.125, 0.078, 0.051, 0.004],
+      (x, y, z) =>
+        color(0x4e3928).lerp(color(0x927043), 0.33 + 0.167 * Math.cos(49 * x - 16 * y + 13 * z)),
+      19,
+      12
+    )
+    bind(pouch, 0, 31, (x) => T.MathUtils.smoothstep(-x, 0.351, 1.26))
+    plumage(f, side)
+    princeEye(f, side)
+  }
+  kettle(f)
+  captiveBody(f, { follow, limbs })
+  const flock = flight(f)
   assign(f, 0, 0)
   const o = f.place(1, 0, 0, y + 10.341)
   o.position.x -= 1.06
   o.position.z += 0.28
   o.material = w.tableau
   w.judgement.head = o
-  const actor = attach(w, o, ({ b }) => {
-    const { flutter, t, jaw } = w.judgement.pose
-    pivot(b[19], b[0], [-0.591, -0.084, 0.07], 0, 0, 0.312 * jaw)
-    const closed = 0.78 * (pulse(t, 7.61, 7.83, 8.08, 8.71) + pulse(t, 23.26, 23.49, 23.57, 24.08))
-    b[20].makeScale(1, 1 - closed, 1).setPosition(0, 0.447 * closed, 0)
-    const orbit = TAU * T.MathUtils.smootherstep(t, 4, 28)
-    const fan = 1.08 + 0.071 * Math.sin(2.11 * t)
-
-    for (const { point, slot, roll } of flock) {
-      const beat = flutter * Math.sin((6.58 + roll) * t + slot * 1.743)
+  const actor = attach(
+    w,
+    o,
+    ({ b }) => {
+      const { flutter, t, jaw } = w.judgement.pose
+      pivot(b[19], b[0], [-0.591, -0.084, 0.07], 0, 0, 0.312 * jaw)
+      const closed =
+        0.988 *
+        (pulse(t, 7.61, 7.83, 8.08, 8.54) +
+          pulse(t, 12.26, 12.36, 12.419, 12.647) +
+          pulse(t, 18.4, 18.51, 18.55, 18.75) +
+          pulse(t, 23.26, 23.49, 23.57, 24.08))
+      b[20].makeScale(1, 1 - closed, 1).setPosition(0, 0.419 * closed, 0)
+      const gulp = pulse(t, 8.18, 8.64, 8.76, 9.59)
+      const shudder = flutter * Math.sin(t * 13.26) + 0.54 * gulp * Math.sin(t * 22)
       pivot(
-        b[slot],
+        b[31],
         b[0],
-        point,
-        0.11 * beat,
-        roll * 0.203 * flutter,
-        -0.107 * flutter,
-        -0.341 * flutter - fan * (1 - Math.cos(orbit)),
-        0.379 * flutter + 0.073 * beat + (1.01 + roll * 0.64) * (1 - Math.cos(orbit)),
-        roll * 0.481 * flutter + 1.042 * Math.sin(orbit)
+        [-0.411, 0.176, 0],
+        0.069 * shudder,
+        0,
+        0.054 * jaw + 0.019 * shudder,
+        0.063 * gulp,
+        -0.125 * gulp
       )
-      pivot(b[slot + 1], b[slot], point, 0.61 * beat)
-      pivot(b[slot + 2], b[slot], point, -0.61 * beat)
-    }
-  })
+      soar(b, flock, w.judgement.pose)
+    },
+    { flock }
+  )
   chair.onBeforeRender = o.onBeforeRender
   w.judgement.arm = actor.b[21]
   w.judgement.heel = actor.b[30]

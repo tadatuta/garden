@@ -35,7 +35,20 @@ assert.equal(shell.material.depthWrite, false)
 assert.equal(coins.length, 3)
 const cast = w.cast.filter((a) => parts.includes(a.o))
 const ensemble = [lower, upper, left, right, hood]
-const breaths = voices(w).filter((s) => ensemble.includes(s.object))
+const sounds3d = voices(w)
+const principal = cast.find((a) => a.o === head)
+const flock = principal.flock
+assert.equal(flock.length, 5)
+const calls = sounds3d.filter((s) => s.object === head)
+assert.equal(calls.length, 8)
+const flight = flock.map(({ slot, point, bird }) => {
+  const source = calls.find((s) => s.bone === principal.b[slot])
+  assert(source && source.cue[1] === bird.voice[3])
+  return { source, point: new T.Vector3(...point), slot, p: new T.Vector3(), spread: 0 }
+})
+const span = new T.Vector3(),
+  breast = new T.Vector3()
+const breaths = sounds3d.filter((s) => ensemble.includes(s.object))
 assert.equal(breaths.length, ensemble.length)
 assert.equal(new Set(breaths.map((s) => s.cue?.[1])).size, ensemble.length)
 const atLip = new T.Vector3(),
@@ -63,6 +76,19 @@ function frame(t) {
   for (const fn of w.animate) fn(t)
   for (const actor of cast) actor.update(actor, t)
   w.scene.updateMatrixWorld()
+  for (const [i, flier] of flight.entries()) {
+    const { point, slot, p, source } = flier
+    const b = principal.b
+    p.copy(point).applyMatrix4(b[slot])
+    for (const back of flight.slice(0, i)) assert(p.distanceTo(back.p) > 0.37, 'Space between the birds')
+    for (const side of [1, 2]) {
+      const joint = b[slot + side]
+      assert(span.copy(point).applyMatrix4(joint).distanceTo(p) < 0.00001)
+      const wing = span.set(0, 0, 1).transformDirection(joint)
+      flier.spread = Math.max(flier.spread, wing.angleTo(breast.set(0, 0, 1).transformDirection(b[slot])))
+    }
+    assert(locate(source, span).distanceTo(breast.copy(p).applyMatrix4(head.matrixWorld)) < 0.0001)
+  }
   for (const sound of breaths) {
     const face = sound.actor.face ?? sound.actor.faces[0]
     const lip = atLip
@@ -114,6 +140,7 @@ for (let k = 0; k <= period * 60; k++) {
   assert(Math.abs(top - shell.position.y - 6.31 * shell.scale.y) < 1e-8)
   assert(Math.abs(w.uniforms.soulHem.value + 3.19 - shell.position.y - 3.19 * shell.scale.y) < 1e-8)
 }
+assert(flight.every((f) => f.spread > 0.5))
 assert.deepEqual(
   hits.map((h) => h.k),
   [...flights, ...flights].map((f) => f.k)

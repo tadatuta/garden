@@ -185,7 +185,17 @@ export function voices(w) {
     }
     const special = match(principals, o.name)
     if (special && o.name.includes('князь')) {
-      add(special, o, [-0.97, 0, 0], { actor: a })
+      // The five birds are rigged inside the head mesh. Their sources
+      // follow the breast, not the prince or the tips of the wings.
+      const call = (profile, joint, p, at) =>
+        add(profile, o, p, { actor: a, bone: a.b[joint], cue: [32, at], event: true })
+      call(special, 19, [-1.38, -0.109, 0.142], 5.5)
+      call(['chain', 12, 0.082, 32, 0.816], 0, [0.17, 0.96, 0.17], 7.69)
+      call(['brush', 9, 0.102, 32, 0.77], 30, [-4.019, -0.218, 0.377], 24.74)
+      for (const { slot, point, bird } of a.flock ?? []) {
+        const [key, gain, pitch, at] = bird.voice
+        call([key, 10.2, gain, 32, pitch], slot, point, at)
+      }
       continue
     }
     const faces = a.faces || [a.body?.face || a.face].filter(Boolean)

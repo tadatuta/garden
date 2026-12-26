@@ -168,7 +168,10 @@ export const closeUps = {
     macaque: portraitView('На спине слона', 160, 356, 144, 333.6, 5.87, -0.21, 148, 333),
     elephant: vantage('В роще слона', 236, 359, 173, 331, 0.174),
   },
-  strawberry: { portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055) },
+  strawberry: {
+    portrait: vantage('В тени земляники', 1013, 956, 1021.6, 947.9, 0.055),
+    behind: vantage('За земляникой', 1091, 942, 1061, 936, 0.104),
+  },
   cave: { portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21) },
   horizon: {
     flock: vantage('У птичьего вихря', 186, 264, 102, 205, 0.63),

@@ -1,4 +1,4 @@
-// Check the skinned crease on a folded hip, including faces which no
+// Check the folds at the hip and knee, including faces which no
 // other character can approach. The crowd test uses joint envelopes
 // and cannot see a fold turning back through its neighbouring triangles.
 import * as T from 'three'
@@ -44,7 +44,7 @@ for (let k = 0; k < 6; k++) {
   const { position: p, joints: j } = g.attributes
   const pts = new Map(),
     faces = []
-  const valid = (i) => [1, 2, 19, 22].includes(j.getX(i)) && p.getY(i) > 0.5 && p.getY(i) < 1.073
+  const valid = (i) => [1, 2, 19, 20, 22, 23].includes(j.getX(i)) && p.getY(i) > 0.17 && p.getY(i) < 1.305
   const at = (i) => {
     if (!pts.has(i)) pts.set(i, v())
     return pts.get(i)

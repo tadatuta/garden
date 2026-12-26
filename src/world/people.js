@@ -72,6 +72,29 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
         tint.getZ(i) * (1 - shade - rose)
       )
   }
+  if (!arm && m.body.pose === 'bend') {
+    // In the loaded leg the thigh and calf turn through nearly 80°.
+    // Space the three inside rows along the short arc between the
+    // hamstrings and calf. Leave the longer arc over the patella alone.
+    for (let i = 0; i < n; i++) {
+      const back = -Math.cos((2 * Math.PI * i) / n)
+      const mask = T.MathUtils.smoothstep(back, 0.03, 0.74)
+      if (!mask) continue
+      const upper = 5 * n + i,
+        lower = 9 * n + i
+      const tendon = bell((back - 0.68) / 0.2)
+      for (let j = 6; j <= 8; j++) {
+        const v = j * n + i
+        const t = (j - 5) * 0.25
+        const y = T.MathUtils.lerp(p.getY(upper), p.getY(lower), t)
+        p.setY(v, T.MathUtils.lerp(p.getY(v), y, mask))
+        p.setZ(v, p.getZ(v) - mask * (0.006 * tendon + (j === 7 ? 0.002 : 0.005)))
+        // Two lighter tendons flank a narrow warm half-tone in the hollow.
+        const tone = mask * (0.066 * tendon - (j === 7 ? 0.052 : 0.012) * back)
+        tint.setXYZ(v, tint.getX(v) * (1 + tone), tint.getY(v) * (1 + tone), tint.getZ(v) * (1 + tone))
+      }
+    }
+  }
 }
 
 function leg(m, c, hip, knee, ankle, kneel, d, guard, build) {

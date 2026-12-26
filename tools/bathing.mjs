@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { person } from '../src/world/people.js'
+import { perform } from '../src/world/rig.js'
+import { bathers, swim, wakes } from '../src/world/swimming.js'
+detail(true)
+const w = {
+  cpu: true,
+  scene: new T.Scene(),
+  paints: [],
+  blocks: [],
+  block() {},
+  height() {
+    return -0.48
+  },
+}
+for (const [i, pose] of ['swim', 'open', 'stand', 'reach', 'lift'].entries())
+  person(w, 530 + 143 * i, 307, 0.88 + 0.075 * i, 0.3 * i, pose, i % 4, -0.89)
+w.cast[1].crown = new T.Group()
+const eye = new T.Vector3(-5, 1.6, -19)
+const v = new T.Vector3(),
+  u = v.clone()
+for (const mode of ['posed', 'near', 'roam']) {
+  bathers(w, mode)
+  assert.equal(w.swimmers.length, 5)
+  let high = -Infinity,
+    low = Infinity,
+    cranial = Infinity,
+    drift = 0
+  for (let i = 0; i < 270; i++) {
+    const t = i * 0.075
+    swim(w, t, eye)
+    w.scene.updateMatrixWorld()
+    perform(w, t, eye)
+    wakes(w, t, eye)
+    for (const a of w.swimmers) {
+      const { b, body, o, bather: s } = a
+      assert(b.every((m) => m.elements.every(Number.isFinite)))
+      const d = u.copy(s.home).setY(o.position.y).distanceTo(o.position)
+      assert(d <= s.radius + 0.0001)
+      if (a.crown) assert(d < 0.1)
+      drift = Math.max(drift, d)
+      cranial = Math.min(
+        cranial,
+        v.fromArray(body.face.origin).applyMatrix4(b[3]).applyMatrix4(o.matrixWorld).y
+      )
+      for (const { id, elbow, wrist } of body.arms) {
+        assert(
+          v
+            .fromArray(elbow)
+            .applyMatrix4(b[id])
+            .distanceTo(u.fromArray(elbow).applyMatrix4(b[id + 1])) < 0.00001
+        )
+        const h = v
+          .fromArray(wrist)
+          .applyMatrix4(b[id + 1])
+          .applyMatrix4(o.matrixWorld).y
+        high = Math.max(high, h)
+        low = Math.min(low, h)
+      }
+    }
+  }
+  console.log(mode, { high, low, cranial, drift })
+  assert(high < 0.035 && low > -0.23 && cranial > 0.18)
+  assert(mode === 'roam' ? drift > 1 : drift < 0.1)
+  w.scene.remove(w.wakes)
+}

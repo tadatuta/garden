@@ -103,7 +103,7 @@ function wakeTexture(w) {
   }
   const center = new T.Vector3()
   for (const actor of w.cast ?? []) {
-    if (!actor.body) continue
+    if (!actor.body || actor.bather) continue
     center.setFromMatrixPosition(actor.o.matrixWorld)
     if (center.y >= -0.12) continue
     const a = (center.x + 40) * res - 0.5,

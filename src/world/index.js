@@ -1,3 +1,4 @@
+import { bathers, swim, wakes } from './swimming.js'
 import { scenes } from './scenes/index.js'
 import { slopes } from './slopes.js'
 import { routes, travel } from './walk.js'
@@ -76,6 +77,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   w.scene.updateMatrixWorld()
   yield 12
   conversations(w)
+  bathers(w, mode)
   routes(w, mode)
   yield 13
   distanceDetail(w, cache)
@@ -85,15 +87,19 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   for (const group of w.mounts) group.visible = false
   for (const a of w.walkers) a.o.visible = false
   yield 15
+  for (const a of w.swimmers) a.o.visible = false
   w.bake(renderer)
+  for (const a of w.swimmers) a.o.visible = true
   for (const a of w.walkers) a.o.visible = true
   for (const group of w.mounts) group.visible = true
   yield 16
   meadow(w)
   w.perform = (t, eye) => {
+    swim(w, t, eye)
     travel(w, t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    wakes(w, t, eye)
   }
   yield 17
   optics(w)

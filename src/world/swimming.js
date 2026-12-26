@@ -1,0 +1,200 @@
+import * as T from 'three'
+import { pivot, random } from './rig.js'
+
+const tau = 2 * Math.PI
+const { smoothstep } = T.MathUtils
+const at = new T.Vector3(),
+  dir = at.clone(),
+  old = at.clone(),
+  origin = at.clone(),
+  shift = at.clone(),
+  q = new T.Quaternion()
+
+// Swim lanes are inscribed in disjoint discs. The stem of a fruit, a
+// neighbour, or the bank can turn an excursion into treading water.
+export function bathers(w, mode) {
+  const group = (w.swimmers = w.cast.filter(
+    (a) =>
+      a.body?.arms &&
+      a.o.parent === w.scene &&
+      a.u > 430 &&
+      a.u < 1376 &&
+      a.o.position.y < -0.3 &&
+      ((a.v >= 296 && a.v <= 326) ||
+        (a.v >= 429 && a.v <= 469) ||
+        (a.u >= 688 && a.u <= 754 && a.v >= 617 && a.v <= 631))
+  ))
+  for (const a of group) {
+    const { position: p, scale: s } = a.o
+    let room = 3.3
+    for (const b of group)
+      if (b !== a) room = Math.min(room, p.distanceTo(at.copy(b.o.position).setY(p.y)) * 0.5)
+    for (const [x, z, r] of w.blocks) room = Math.min(room, Math.hypot(x - p.x, z - p.z) - r)
+    for (let i = 0; i < 12; i++)
+      for (let d = 0.2; d < room; d += 0.21)
+        if (w.height(p.x + d * Math.sin((i * tau) / 12), p.z + d * Math.cos((i * tau) / 12)) > -0.13) {
+          room = d
+          break
+        }
+    const open = mode === 'roam' && !a.crown
+    const lane = Math.max(0, room - 1.03 * s.y)
+    const radius = mode === 'posed' ? 0 : Math.min(open ? 2.2 : 0.074, lane)
+    const reach = smoothstep(room / s.y, 0.32, 1.19)
+    a.bather = {
+      home: p.clone(),
+      yaw: a.o.rotation.y,
+      period: 2.52 + 1.51 * random(a.id, 73),
+      travel: 0,
+      radius,
+      reach,
+      effort: open ? 0.36 + 0.64 * reach : mode === 'near' ? 0.29 : 0.08,
+      open,
+      run: open && radius > 0.32,
+      ripples: [new T.Vector3(), new T.Vector3()],
+    }
+  }
+  if (!group.length) return
+  // One draw call. Rings stay at the point of entry as the swimmer glides away.
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec2 p;varying float amp;
+   void main(){p=uv-.5;amp=instanceMatrix[1].y;
+   gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 p;varying float amp;
+   void main(){float r=length(p)+.014*sin(32.*p.x)*cos(p.y*51.);
+    float crest=1.-smoothstep(.006,.026,abs(r-.428));
+    crest+=.38*(1.-smoothstep(.003,.022,abs(r-.343)));
+    gl_FragColor=vec4(.82,.91,.78,crest*amp*(.43+.21*sin(p.y*20.)));
+    #include <colorspace_fragment>
+   }`,
+  })
+  const rings = (w.wakes = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    material,
+    group.length * 2
+  ))
+  rings.name = 'Волны от ладоней'
+  rings.frustumCulled = false
+  rings.count = 0
+  w.scene.add(rings)
+}
+export function swim(w, t, eye) {
+  for (const a of w.swimmers) {
+    const {
+      o,
+      phase,
+      body: { theta },
+      bather: s,
+    } = a
+    const dt = Math.min(0.25, t - (s.last ?? t))
+    s.last = t
+    const gap = eye.distanceToSquared(at.copy(o.position).setY(eye.y))
+    s.travel += dt * smoothstep(gap, 0.75, 2.9)
+    const beat = (s.beat = (t * tau) / s.period + phase)
+    // Pull lifts the chin. Heels draw up before the faster kick and glide.
+    const pull = (s.pull = 0.5 - 0.5 * Math.cos(beat))
+    const k = (s.kick = (0.5 - 0.5 * Math.cos(beat - 0.63)) ** 2)
+    const excursion = (s.travel / (s.period * (3.6 + 2.7 * s.radius))) * tau
+    const angle = s.yaw + excursion - 0.044 * Math.sin(beat - 1.43)
+    const yaw = s.run ? angle : s.yaw + 0.096 * Math.sin(beat * 0.51)
+    const tilt = (s.tilt = 0.16 + (0.76 - 0.23 * pull) * s.effort - theta)
+    const height =
+      0.119 +
+      0.092 * pull * s.effort +
+      0.02 * Math.sin(0.5 * beat) -
+      a.body.pelvis -
+      0.49 * Math.cos(theta + tilt)
+    o.position.set(
+      s.home.x + s.radius * Math.cos(angle),
+      height * o.scale.y,
+      s.home.z - s.radius * Math.sin(angle)
+    )
+    o.rotation.y = yaw
+  }
+}
+// Orient a bind segment from an already solved joint, preserving its
+// exact length. Water depth constrains the vertical component of each bone.
+function paddle(m, start, end, from, angle, depth) {
+  origin.fromArray(start)
+  old.fromArray(end).sub(origin)
+  const l = old.length(),
+    dy = T.MathUtils.clamp(depth - from.y, -l * 0.94, l * 0.94),
+    span = Math.sqrt(l * l - dy * dy)
+  dir.set(Math.sin(angle) * span, dy, Math.cos(angle) * span)
+  q.setFromUnitVectors(old.normalize(), shift.copy(dir).normalize())
+  m.makeRotationFromQuaternion(q)
+  m.setPosition(shift.copy(origin).applyMatrix4(m).negate().add(from))
+  from.add(dir)
+}
+export function stroke(a) {
+  const {
+    b,
+    body: { arms, legs },
+    bather: s,
+    o,
+  } = a
+  const level = -o.position.y / o.scale.y
+  for (const { d, id: i, finger, shoulder, elbow, wrist, knuckle } of arms) {
+    const f = s.beat + (1 - s.effort) * d * 0.68
+    const sweep = (1 - Math.cos(f)) * 0.5,
+      recover = Math.sin(f)
+    const power = s.reach * 0.86 + 0.14
+    const down = 0.044 + 0.059 * sweep + 0.021 * recover
+    at.fromArray(shoulder).applyMatrix4(b[2])
+    paddle(
+      b[i],
+      shoulder,
+      elbow,
+      at,
+      d * (0.13 + power * (0.25 + 1.85 * sweep + 0.26 * recover)),
+      level - down
+    )
+    paddle(
+      b[i + 1],
+      elbow,
+      wrist,
+      at,
+      d * (-0.31 + power * (0.79 * recover - 0.38 * sweep)),
+      level - 0.031 - 0.068 * sweep
+    )
+    pivot(b[i + 2], b[i + 1], wrist, 0.069 + 0.19 * sweep, d * recover * 0.23, d * 0.12)
+    pivot(b[finger], b[i + 2], knuckle, 0.099, 0, -0.12 * d)
+  }
+  for (const { d, thigh: i, hip, knee, ankle } of legs) {
+    const fold = s.kick,
+      thrust = s.effort
+    pivot(b[i], b[1], hip, 0.18 + thrust * (1.02 - 0.78 * fold), 0, d * (0.08 + 0.31 * fold) * thrust)
+    pivot(b[i + 1], b[i], knee, 0.19 + thrust * (0.16 + 1.11 * fold), d * 0.25 * fold, 0)
+    pivot(b[i + 2], b[i + 1], ankle, 0.38 - 0.29 * fold, -d * 0.33 * fold, 0)
+  }
+}
+const matrix = new T.Matrix4()
+export function wakes(w, t, eye) {
+  if (!w.wakes) return
+  let n = 0
+  for (const a of w.swimmers) {
+    const s = a.bather
+    for (const { d, wrist, id } of a.body.arms) {
+      const p = s.ripples[d === -1 ? 0 : 1]
+      const beat = (s.beat + d * (1 - s.effort) * 0.68) / tau
+      const lap = Math.floor(beat)
+      if (p.lap !== lap) {
+        p.fromArray(wrist)
+          .applyMatrix4(a.b[id + 1])
+          .applyMatrix4(a.o.matrixWorld)
+        p.y = 0.009
+        if (d > 0 && p.lap !== undefined && p.distanceToSquared(eye) < 36)
+          w.pitSound?.(p.x, p.z, 'paddle')
+        p.lap = lap
+      }
+      const f = (beat - lap) * 1.37
+      if (f >= 1 || p.distanceToSquared(eye) > 36 ** 2) continue
+      const span = (0.11 + f * 0.92) * a.o.scale.y
+      matrix.makeScale(span, (1 - f) ** 2 * (0.44 + 0.56 * s.effort), span * 0.89).setPosition(p)
+      w.wakes.setMatrixAt(n++, matrix)
+    }
+  }
+  w.wakes.count = n
+  w.wakes.instanceMatrix.needsUpdate = true
+}

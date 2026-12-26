@@ -1,3 +1,4 @@
+import { stroke } from './swimming.js'
 import * as T from 'three'
 import { clamp } from '../paint.js'
 import { blink, pivot, random, pulse, drift } from './rig.js'
@@ -260,7 +261,7 @@ export function act(a, t, eye) {
     swim = pose === 'swim',
     held = pose === 'lift' || pose === 'guard' || a.carrier,
     stride = a.stride
-  const steady = a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
+  const steady = a.bather ? 0.18 : a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
   const look = sight(a, t, eye)
   const breath = Math.sin(
     t * (1.172 + 0.784 * random(id, 2)) + phase + 0.291 * Math.sin(0.381 * t + phase)
@@ -285,6 +286,7 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    (a.bather?.tilt ?? 0) +
     (a.bearingShell ? 0.472 : 0) +
     steady *
       (stoop ? 0.173 * rest : ride ? 0.071 * Math.sin(gait) : swim ? 0.12 * breath : 0.067 * rest) +
@@ -297,7 +299,11 @@ export function act(a, t, eye) {
     b[3],
     b[2],
     [x, y - 0.108, z - 0.018],
-    look.pitch - face.angles[0] - bow * 0.61 - (a.bearingShell ? 0.62 : 0) + look.agree * 0.184,
+    look.pitch -
+      face.angles[0] -
+      bow * (a.bather ? 0.94 : 0.61) -
+      (a.bearingShell ? 0.62 : 0) +
+      look.agree * 0.184,
     look.yaw - face.angles[1] - turn,
     tilt
   )
@@ -321,6 +327,7 @@ export function act(a, t, eye) {
       .applyMatrix4(b[3])
       .applyMatrix4(a.o.matrixWorld)
   }
+  if (a.bather) return stroke(a)
   for (const { hip, knee, ankle, thigh, d } of legs) {
     const foot = stride?.feet[d < 0 ? 0 : 1]
     if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, foot.x, foot.y, foot.z)

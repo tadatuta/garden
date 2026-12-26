@@ -22,6 +22,7 @@ export function walker(state, camera, spawn) {
     const collider = sim.createCollider(R.ColliderDesc.cylinder(height / 2, radius))
     crowd.push({ o, collider, offset, radius, lift: height / 2 })
   }
+  for (const a of state.swimmers ?? []) protect(a.o, 0.31 * a.o.scale.y, 1.97 * a.o.scale.y)
   for (const a of state.walkers ?? []) protect(a.o, a.radius, 1.82 * a.o.scale.y)
   for (const o of state.mounts ?? []) {
     const s = o.scale.x

@@ -16,12 +16,14 @@ import { prince } from './prince.js'
 import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { treeFace } from './tavern/treeFace.js'
 import { vault } from './tavern/vault.js'
-import { assign, bind } from './rig.js'
 import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
 import { person } from './people.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
-import { animal } from './fauna.js'
+import { wimple } from './wagers/wimple.js'
+import { debtor } from './wagers/debtor.js'
+import { inkwell } from './wagers/ink.js'
+import { charter } from './wagers/charter.js'
 const ash = 0xbaa886,
   steel = 0x797c73
 function ears(w) {
@@ -481,52 +483,10 @@ function gaming(w) {
         die.rotation.y = t * 0.19
       })
   }
-  const pig = new Model(w, 1742, 949, 'Свинья в белом покрывале')
-  animal(pig, 'boar', 0xd49073)
-  // Leave the muzzle and eyes exposed. The front of the wimple turns
-  // with the head while the far end hangs over the shoulders.
-  const veil = pig.shapes.length
-  pig.oval([0.953, 1.427, 0], [0.315, 0.17, 0.375], ivory, [0, 0, 0.26], 24)
-  assign(pig, veil, 4)
-  for (const side of [-1, 1]) {
-    for (let j = 0; j < 10; j++) {
-      const a = j / 9,
-        z = side * (0.301 + 0.057 * Math.sin(j * 1.46))
-      const cloth = pig.curl(
-        [
-          [1.067 - 0.28 * a, 1.509, side * 0.088],
-          [1.021 - 0.326 * a, 1.411, z],
-          [1.015 - 0.51 * a, 1.173, z * 1.52],
-          [0.972 - 0.65 * a, 0.753, z * 1.67],
-          [0.953 - 0.741 * a, 0.551 - 0.063 * Math.cos(j * 1.26), z * 1.83],
-        ],
-        [0.078, 0.089, 0.086, 0.08, 0.059],
-        j < 2 || j > 7 ? ivory : ink,
-        16,
-        7
-      )
-      bind(cloth, 2, 4, (_, y) => Math.min(1, y - 0.473))
-    }
-  }
-  const paper = pig.shapes.length
-  pig.box([0, 0, 0], [1.12, 0.044, 0.72], cream)
-  for (let i = 0; i < 6; i++) {
-    pig.rod(
-      [-0.462, 0.024, -0.258 + 0.076 * i],
-      [0.36 + 0.095 * Math.sin(i), 0.024, -0.258 + 0.076 * i],
-      0.005,
-      0.004,
-      brown,
-      5
-    )
-  }
-  for (const x of [-0.31, 0.37]) {
-    pig.oval([x, 0.036, 0.26], [0.076, 0.022, 0.074], coral, [], 16)
-    pig.ring([x, 0.052, 0.26], 0.047, 0.008, 0x7f2820, undefined, 15)
-  }
-  placeParts(pig, paper, [1.6, 0.64, -0.64], [-0.11, 0, 0.08])
-  pig.place(1.47, 3.39, 1)
-  person(w, 1703, 955, 1.88, 0.93, 'sit', 1)
+  wimple(w)
+  debtor(w)
+  inkwell(w)
+  charter(w)
   for (let i = 0; i < 24; i++) {
     const u = w.r(1391, 1661),
       v = w.r(838, 974)

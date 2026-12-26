@@ -28,6 +28,13 @@ for (let frame = 0; frame < 144; frame++) {
   for (const a of w.cast) {
     for (const m of a.b) assert(m.elements.every(Number.isFinite))
     for (const { id, elbow, wrist, knuckle, shoulder } of a.body.arms) {
+      // A neighbour must see the anchored socket even when this arm
+      // cannot turn any farther. Test the actual pose in world space.
+      const socket = u.fromArray(shoulder).applyMatrix4(a.b[id]).applyMatrix4(a.o.matrixWorld)
+      assert(
+        a.outline.some((ball) => ball.centre.distanceToSquared(socket) < 1e-10),
+        'unprotected shoulder'
+      )
       for (const [i, start, end, r] of [
         [id, shoulder, elbow, 0.049],
         [id + 1, elbow, wrist, 0.044],

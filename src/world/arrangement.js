@@ -50,9 +50,10 @@ export function arrange(w) {
       a.o.rotation.y = 5.37
       relocate(a, p.x - 0.32, p.z + 0.44)
     }
-    if (u === 897 && v === 708) relocate(a, p.x - 0.13, p.z + 0.34)
+    if (u === 897 && v === 708) a.o.rotation.y = -0.22
+    if (u === 899 && v === 716) relocate(a, p.x + 0.18, p.z + 0.35)
     if (u === 1009 && v === 659) a.o.rotation.y = 0.37
-    if (Math.round(u) === 796 && Math.round(v) === 804) a.o.rotation.y += 0.19
+    if (Math.round(u) === 796 && Math.round(v) === 804) a.o.rotation.y += 0.31
     if (Math.round(u) === 1153 && Math.round(v) === 805) a.o.rotation.y += 0.21
     if (u === 1057 && v === 772) {
       a.o.rotation.y = -0.91
@@ -69,6 +70,8 @@ export function arrange(w) {
     if (Math.round(u) === 723 && Math.round(v) === 875) relocate(a, p.x - 0.42, p.z - 0.27)
     if (Math.round(u) === 1303 && Math.round(v) === 836) relocate(a, p.x + 0.38, p.z + 0.31)
     if (Math.round(u) === 825 && Math.round(v) === 809) a.o.rotation.y -= 0.54
+    // Allow the arm its full reach behind the fruit bearer.
+    if (Math.round(u) === 955 && Math.round(v) === 903) relocate(a, p.x - 0.29, p.z - 0.06)
     if (v === 764 && u >= 1065 && u <= 1087 && a.pose === 'sit')
       relocate(a, p.x, Z(745) + 3.02 - (0.14 * Math.abs(u - 1076)) / 11, p.y)
     if (v >= 772 && v <= 784 && [1057, 1068, 1079].includes(u) && a.pose === 'reach')
@@ -118,7 +121,7 @@ export function arrange(w) {
   // Swivel the seated figure about the hips only if a shin or ankle
   // overlaps another figure at rest. Keep the smallest clear angle.
   for (const a of stable) {
-    if (a.pose !== 'sit') continue
+    if (a.pose !== 'sit' || (a.u === 897 && a.v === 708)) continue
     const scale = a.o.scale.y,
       v = new Vector3(),
       nearby = []

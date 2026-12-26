@@ -8,7 +8,9 @@ import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 const levels = readLevels(gunzipSync(await readFile('public/world/lite.idx')))
-const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, 'roam')
+const mode = process.argv[2] ?? 'roam'
+assert.ok(['near', 'roam', 'posed'].includes(mode))
+const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, mode)
 const eye = new T.Vector3(),
   near = eye.clone(),
   line = new T.Line3(),
@@ -93,6 +95,7 @@ for (const [key, start] of Object.entries(views)) {
 const rows = Object.entries(worst).sort((a, b) => b[1] - a[1])
 for (const [name, mm] of rows.slice(0, 50)) console.log(name, mm, collisions[name])
 console.log({
+  mode,
   seen,
   tests,
   pairs: rows.length,
@@ -100,3 +103,4 @@ console.log({
 })
 assert.equal(seen, 69)
 w.dispose()
+assert.equal(rows.length, 0, 'limbs overlap a body, a neighbour or a solid prop')

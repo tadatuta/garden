@@ -209,10 +209,10 @@ const pool = [],
 function limbs(a) {
   const outline = (a.outline ??= [])
   let n = 0
-  function mark(j, start, finish, r, count) {
+  function mark(j, start, finish, r, count, first = 1) {
     root.fromArray(start).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
     end.fromArray(finish).applyMatrix4(a.b[j]).applyMatrix4(a.o.matrixWorld)
-    for (let k = 1; k <= count; k++) {
+    for (let k = first; k <= count; k++) {
       const dst = (outline[n++] ??= { centre: v(), radius: r })
       dst.centre.lerpVectors(root, end, k / count)
     }
@@ -222,15 +222,17 @@ function limbs(a) {
     mark(thigh + 1, knee, ankle, 0.045, 4)
   }
   for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
-    mark(id, shoulder, elbow, 0.045, 3)
-    mark(id + 1, elbow, wrist, 0.035, 3)
+    // Include the shoulder itself. A hand can otherwise slip behind the
+    // first upper-arm sample and pin the joint from the inside.
+    mark(id, shoulder, elbow, 0.045, 4, 0)
+    mark(id + 1, elbow, wrist, 0.035, 4)
     mark(id + 2, wrist, knuckle, 0.031, 1)
   }
 }
-function obstacle(ball, ratio, centre) {
+function obstacle(ball, ratio, centre, padding = 0) {
   const dst = (pool[local.length] ??= { local: v() })
   dst.local.copy(ball.centre).applyMatrix4(inverse)
-  dst.radius = ball.radius * ratio
+  dst.radius = (ball.radius + padding) * ratio
   if (dst.local.distanceToSquared(centre) < (1.15 + dst.radius) ** 2) local.push(dst)
 }
 let mandatory = 0
@@ -248,7 +250,9 @@ function solve(a, neighbours, refine = false) {
     for (const ball of a.props ?? [])
       obstacle(ball, Math.max(1 / a.size, inverse.getMaxScaleOnAxis()), a.shell[2].local)
     for (const o of neighbours)
-      if (o.outline) for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local)
+      // Leave space between adjacent probes on the shin and wrist.
+      if (o.outline)
+        for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local, 0.012)
   }
   if (!refine && (local.length > 5 || a.pose === 'bend' || a.pose === 'sit'))
     for (const leg of a.body.legs) kneeRoom(a, leg)

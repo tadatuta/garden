@@ -6,7 +6,7 @@ import { longtail, react as whinny } from './longtail.js'
 import { ochre, react as flick } from './ochre.js'
 
 import { lift as join } from './lift.js'
-const formation = { outside: 0.755, span: 1.51, scale: 0.688, tail: 2.983, join }
+const formation = { count: 3, outside: 0.755, span: 1.51, scale: 0.688, tail: 2.983, join }
 const together = { formation, order: 5, kind: 'horse' }
 export const trio = [
   {

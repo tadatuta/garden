@@ -4,7 +4,7 @@ import { surfaceSampler } from '../sculpt.js'
 // The riders are bareback. Measure the animal under both thighs and
 // the pelvis, which occupy very different heights at the withers and rump.
 // Rotate a copy of the points, not the rendered skinned mesh.
-export function fitRiders(mount, people) {
+export function fitRiders(mount, people, contact) {
   const g = mount.geometry
   const rotated = new BufferGeometry()
     .setAttribute('position', g.attributes.position.clone())
@@ -49,6 +49,10 @@ export function fitRiders(mount, people) {
       rest = Math.max(rest, y - point.y)
     }
     o.position.y = rest + 0.004
+    if (contact) {
+      o.updateMatrix()
+      contact(o, mount, coat)
+    }
     if (o === people[0] && !o.actor.carry) brace(o.actor)
     o.actor.seat = o.position.clone()
     // Let the neck compensate for a forward riding posture, especially

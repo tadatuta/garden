@@ -52,9 +52,9 @@ function clearings() {
   return areas
 }
 
-// Only the outer course carries three abreast. Include the flanking
+// The outer course carries up to four abreast. Include the flanking
 // chestnut and the end of the fish when reserving trees and undergrowth.
-export const outerMargin = 2.69
+export const outerMargin = 3.06
 
 export function courses(w) {
   return (w.courses ??= [0, 1].map((lane) => {
@@ -69,13 +69,20 @@ export function courses(w) {
     // and the rock below the fountain in the north. Preserve the original
     // sample order and the timing of the portraits.
     const edge = X(913 + (226 + lane * 42))
-    for (const p of track) {
-      p.x -= (lane ? 1.081 : 0.615) * Math.exp(-0.51 * (edge - p.x))
-      if (p.z < Z(420))
-        p.z += (lane ? 0.424 : 0.52) * (1 - T.MathUtils.smoothstep(Math.abs(p.x - X(907)), 1.37, 7.24))
-      p.y = terrainY(w.ground, p.x, p.z)
+    // Four abreast need another half metre at the two narrow points.
+    // Only their line cuts inside. Keep the three bearers on the slope
+    // where their arms and the common load have already been fitted.
+    const broad = lane ? track.map((p) => p.clone()) : null
+    function bend(path, east, north) {
+      for (const p of path) {
+        p.x -= east * Math.exp(-0.51 * (edge - p.x))
+        if (p.z < Z(420)) p.z += north * (1 - T.MathUtils.smoothstep(Math.abs(p.x - X(907)), 1.37, 7.24))
+        p.y = terrainY(w.ground, p.x, p.z)
+      }
     }
-    return { track, length }
+    bend(track, lane ? 1.081 : 0.983, lane ? 0.424 : 1.01)
+    if (broad) bend(broad, 1.473, 0.875)
+    return { track, broad, length }
   }))
 }
 
@@ -89,8 +96,12 @@ export function plantSite(w, x, z, s) {
   const fits = (u, v) => {
     if (ground.some(([a, b, d]) => (a - u) ** 2 + (b - v) ** 2 < (d + r) ** 2)) return false
     if (Math.abs(u - X(913)) > 25 + r || Math.abs(v - Z(450)) > 14 + r) return true
-    return courses(w).every(({ track }, lane) =>
-      track.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > ((lane ? outerMargin : 1.84) + r) ** 2)
+    return courses(w).every(({ track, broad }, lane) =>
+      [track, broad].every(
+        (path) =>
+          !path ||
+          path.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > ((lane ? outerMargin : 1.84) + r) ** 2)
+      )
     )
   }
   const add = (x, z) => {
@@ -126,6 +137,7 @@ export function grazingGround(w) {
   for (const area of w.pastures ?? []) reserve(...area)
   for (const [lane, track] of (w.tracks ?? []).entries())
     for (const p of track) reserve(p.x, p.z, lane ? outerMargin : 1.84)
+  for (const p of w.courses?.[1]?.broad ?? []) reserve(p.x, p.z, outerMargin)
   for (const a of w.cast ?? []) {
     if (!a.beast || a.pace || a.o.parent !== w.scene) continue
     const { x, z } = a.o.position

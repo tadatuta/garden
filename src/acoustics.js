@@ -113,7 +113,8 @@ export function hoofbeats(groups, camera, prev, now, strike) {
   if (!(now > prev) || now - prev > 0.26) return
   let best = 14,
     actor,
-    index
+    index,
+    landing
   for (const group of groups) {
     const a = group.children[0].actor
     const d = group.position.distanceTo(camera.position)
@@ -122,7 +123,12 @@ export function hoofbeats(groups, camera, prev, now, strike) {
     if (a.rideTime != null) a.lastBeatTime = beatTime
     if (d >= best) continue
     const k = Math.floor((a.pace * beatTime + a.phase) / Math.PI)
-    if (k === Math.floor((a.pace * lastBeat + a.phase) / Math.PI)) continue
+    // When the line pauses the white animal strikes the ground with
+    // both forefeet on the way down. There is no diagonal trot then.
+    const down = a.beast.rearing?.(prev) > 0 && a.beast.rearing(now) === 0
+    if (!down && (a.settle?.(now) > 0.85 || k === Math.floor((a.pace * lastBeat + a.phase) / Math.PI)))
+      continue
+    landing = down
     actor = a
     index = k
     best = d
@@ -130,12 +136,12 @@ export function hoofbeats(groups, camera, prev, now, strike) {
   if (!actor) return
   actor.o.updateWorldMatrix(true, false)
   for (const { x, z, hind, d } of actor.beast.feet) {
-    if ((hind === d > 0) !== Boolean(index % 2)) continue
-    hoof.set(x + actor.length * 0.5, 0, z).applyMatrix4(actor.o.matrixWorld)
+    if (landing ? hind : (hind === d > 0) !== Boolean(index % 2)) continue
+    hoof.set(x + (landing ? 0 : actor.length * 0.5), 0, z).applyMatrix4(actor.o.matrixWorld)
     const { gain, side } = bearing(camera, hoof, 14)
     if (gain > 0.012) {
       const foot = actor.beast.step?.[hind ? 'hind' : 'front'] ?? actor.beast.kind
-      strike(gain, side, hind ? 0.038 : 0, foot)
+      strike(gain, side, (landing ? d > 0 : hind) ? 0.038 : 0, foot)
     }
   }
 }

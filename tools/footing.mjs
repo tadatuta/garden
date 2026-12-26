@@ -60,7 +60,8 @@ function checkPath(path, radius) {
     }
   }
 }
-for (const [lane, track] of w.tracks.entries()) checkPath(track, lane ? 2.58 : 1.64)
+for (const [lane, track] of w.tracks.entries()) checkPath(track, lane ? 2.94 : 1.64)
+checkPath(w.courses[1].broad, 2.94)
 for (const { o } of w.litter) checkPath([o.position, o.position], o.scale.y * 0.64)
 for (const a of animals) {
   if (a.pace) continue

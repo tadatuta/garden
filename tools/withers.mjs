@@ -68,7 +68,8 @@ const riders = w.cast
     return { a, side: envelopes.get(g), points }
   })
 assert.equal(w.mounts.length, 55)
-assert.equal(riders.length, 64)
+assert.equal(riders.length, 63)
+for (const g of w.mounts.slice(31, 35)) assert.equal(g.children.filter((o) => o.actor?.seat).length, 1)
 assert(riders.every(({ a }) => a.body.feminine === false))
 let tests = 0
 const overlaps = new Map()

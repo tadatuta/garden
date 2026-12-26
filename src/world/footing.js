@@ -156,6 +156,16 @@ export function clearHead(a, snout) {
 function slope(g, x, z, u, v) {
   return terrainY(g, x + u, z + v) - terrainY(g, x - u, z - v)
 }
+export function clearForefoot(a, { i, sole }) {
+  if (!a.ground) return
+  const lift = -gap(a, i + 2, sole)
+  if (lift > 0) raiseLeg(a, i, lift)
+}
+function raiseLeg(a, i, lift) {
+  rise(a, i + 2, lift)
+  rise(a, i + 1, lift * 0.61)
+  rise(a, i, lift * 0.19)
+}
 export function plantHoof(a, foot, dx, up) {
   const { i, x, z, centre } = foot
   const { b, ground: g } = a
@@ -175,7 +185,5 @@ export function plantHoof(a, foot, dx, up) {
   // Correct the lowest point of the actual tilted rim, including across
   // triangle boundaries. Keep the swing height above that same surface.
   const lift = up * a.o.matrixWorld.getMaxScaleOnAxis() - gap(a, i + 2, foot.sole)
-  rise(a, i + 2, lift)
-  rise(a, i + 1, lift * 0.61)
-  rise(a, i, lift * 0.19)
+  raiseLeg(a, i, lift)
 }

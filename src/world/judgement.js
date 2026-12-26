@@ -1,3 +1,10 @@
+import { vanity } from './abyss/vanity.js'
+import { mirror } from './abyss/mirror.js'
+import w152 from './abyss/w152.js'
+import w153 from './abyss/w153.js'
+import w154 from './abyss/w154.js'
+import w155 from './abyss/w155.js'
+import w156 from './abyss/w156.js'
 import { hooded } from './abyss/hood.js'
 import { lower } from './abyss/lower.js'
 import { upper as suspended } from './abyss/upper.js'
@@ -8,8 +15,8 @@ import { Model, ink, gold, cream } from './art.js'
 import { color } from '../paint.js'
 import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
-import { hand, person } from './people.js'
-import { assign, bind, attach, blink, drift, pivot } from './rig.js'
+import { hand } from './people.js'
+import { assign, bind, attach, blink, drift, pivot, pulse } from './rig.js'
 import { stageAt, play, waterline } from './cycle.js'
 import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
@@ -306,7 +313,7 @@ function pit(w, u, v) {
   m.place()
 }
 // Arcs at the hem are rolled back over the cheeks, leaving a dark lining.
-function cowl(m, p, k, angles, size, dye = 0xa48450) {
+function cowl(m, p, k, angles, size, dye = 0xa48450, role) {
   const start = m.shapes.length
   const hood = [
     [0.02, 0.21, 0.08],
@@ -338,7 +345,18 @@ function cowl(m, p, k, angles, size, dye = 0xa48450) {
     (x, y, z) => color(dye).multiplyScalar(0.68 + 0.21 * Math.cos(8 * x + 1.3 * y) + 0.21 * z)
   )
   placeParts(m, start, p, angles, [size, size, size])
-  portrait(m, p, k, angles, { size, skin: 0xd2b37e, wig: 0x392e21, length: 0.31 })
+  if (role) {
+    const ornament = m.shapes.length
+    role.ornament(m)
+    placeParts(m, ornament, p, angles, [size, size, size])
+  }
+  portrait(m, p, k, angles, {
+    size,
+    skin: role?.skin ?? 0xd2b37e,
+    wig: role?.wig ?? 0x392e21,
+    length: role?.length ?? 0.31,
+    beard: role?.beard,
+  })
 }
 function staticHeads(m) {
   for (const g of m.shapes) g.deleteAttribute('joints')
@@ -395,96 +413,10 @@ function coins(w, u, v) {
     return m.place()
   })
 }
-function mirror(w, u, v) {
-  const m = new Model(w, u, v, 'Демон с выпуклым зеркалом')
-  const green = (x, y, z) =>
-    color(0x656111).multiplyScalar(0.9 + 0.09 * Math.cos(32 * z + 7 * y) + 0.21 * Math.sin(3 * x + 2 * y))
-  // A green, legged mirror with bifurcated twigs for fingers.
-  const x = -4.317,
-    y = 1.349,
-    z = 1.21
-  limb(
-    m,
-    [
-      [x - 0.187, 0.679, z - 0.36, 0.216],
-      [x - 0.137, 0.916, z - 0.159, 0.437],
-      [x, 1.293, z, 0.535],
-      [x + 0.055, 1.489, z, 0.471],
-      [x + 0.026, 1.72, z - 0.062, 0.351],
-      [x - 0.073, 1.884, z - 0.152, 0.05],
-    ],
-    green
-  )
-  for (const d of [-1, 1]) {
-    const b = z + d * 0.388
-    limb(
-      m,
-      [
-        [x - 0.171, 1.413, z + d * 0.213, 0.226],
-        [x - 0.351, 1.211, b, 0.213],
-        [x - 0.474, 0.658, b, 0.156],
-        [x - 0.419, 0.327, b, 0.163],
-        [x - 0.356, 0.172, b, 0.146],
-        [x - 0.104, 0.113, b + 0.122, 0.116],
-        [x + 0.363, 0.108, b + 0.221, 0.089],
-        [x + 0.851, 0.083, b + 0.392, 0.026],
-      ],
-      green
-    )
-    for (let i = -1; i <= 1; i++) {
-      const f = b + 0.349 + i * 0.237
-      m.curl(
-        [
-          [x + 0.446, 0.115, b + 0.248],
-          [x + 0.694, 0.125, f],
-          [x + 1.112, 0.097, f + 0.186 * i],
-          [x + 1.42, 0.08, f + 0.212 * i],
-          [x + 1.738, 0.121, f + 0.286 * i],
-        ],
-        [0.046, 0.046, 0.032, 0.02, 0.002],
-        0x462c18,
-        26,
-        7
-      )
-      for (const t of [1, -1])
-        m.curl(
-          [
-            [x + 1.08, 0.097, f + 0.17 * i],
-            [x + 1.25, 0.15, f + 0.145 * i + 0.133 * t],
-            [x + 1.541, 0.161, f + 0.229 * t],
-          ],
-          [0.016, 0.012, 0.002],
-          ink,
-          11,
-          5
-        )
-    }
-  }
-  const start = m.shapes.length
-  m.oval(
-    [0, 0, 0],
-    [0.426, 0.458, 0.235],
-    (x, y, z) => color(0x14181a).lerp(color(0xc89259), 0.83 * Math.exp(-15 * (x * x + (y - 0.28) ** 2))),
-    [],
-    39
-  )
-  for (const r of [0.406, 0.437, 0.457])
-    m.ring([0, 0, 0.039], r, 0.023, r < 0.435 ? cream : gold, [0, 0, 0], 56)
-  portrait(m, [0.021, -0.065, 0.192], 2, [0.19, -0.14, 0.161], {
-    size: 0.148,
-    skin: 0xa66440,
-    wig: 0x291108,
-    length: 1.42,
-  })
-  m.oval([-0.211, 0.203, 0.176], [0.061, 0.036, 0.031], cream, [0, 0, 0.53], 12)
-  placeParts(m, start, [x + 0.237, y, z + 0.276], [0.022, 0.86, -0.085])
-  staticHeads(m)
-  w.block(X(u) + x, Z(v) + z, 0.638)
-}
-
 function pavilion(w, u, v) {
-  mirror(w, u, v)
-  person(w, u - 33, v + 6, 1.63, -0.895, 'sit', 2)
+  mirror(w, u, v, { limb, skin, staticHeads })
+  vanity(w, u, v)
+  const roles = [w152, w153, w154, w155, w156]
   const m = new Model(w, u, v, 'Багряный полог и соглядатаи')
   // Gathered canopy with an opening in the right flank.
   for (const side of [-1, 1]) {
@@ -533,7 +465,13 @@ function pavilion(w, u, v) {
     [2.916, 3.331, -0.465, -0.24],
     [3.293, 2.815, -0.076, 0.31],
   ].entries()) {
-    const shade = i % 2 ? 0x443525 : 0xb3884c
+    const role = roles[i],
+      {
+        shade,
+        glance: [side, up],
+        at,
+        shock,
+      } = role
     limb(
       m,
       [
@@ -548,8 +486,8 @@ function pavilion(w, u, v) {
     )
     // Each watcher has a separate gaze and breath. The folds behind
     // them stay on the frame of the pavilion, clear of the moving heads.
-    const hood = new Model(w, u, v, 'Соглядатай у полога')
-    cowl(hood, [x, y, z], i, [0.331, -0.42, tilt], 0.201, shade)
+    const hood = new Model(w, u, v, role.name)
+    cowl(hood, [x, y, z], role.profile, [0.331, -0.42, tilt], 0.201, shade, role)
     if (i >= 3)
       arm(
         m,
@@ -573,23 +511,45 @@ function pavilion(w, u, v) {
           9
         )
     const face = hood.faces[0]
+    face.voice = role.voice
+    face.breathPeriod = role.voice[3]
+    face.breathAt = role.at
     assign(hood, 0, face.slot)
     const o = hood.place()
     o.material = w.flesh
     attach(
       w,
       o,
-      ({ b, id }, t) => {
-        const watch = drift(t, id, 7, 4.01)
+      ({ b, id }) => {
+        // Eyes lead the head into a common event, then linger as the
+        // hood turns back. Clamp small idle motions to the acting window.
+        const { t } = w.judgement.pose
+        const active = pulse(t, 4, 5.5, 26.5, 28)
+        const glance = active * pulse(t, at - 1.48, at - 0.71, at + 0.71, at + 2.16)
+        const turn = active * pulse(t, at - 1.17, at - 0.11, at + 1.1, at + 3.2)
+        const flinch = shock * pulse(t, at - 0.35, at + 0.08, at + 0.19, at + 1.06)
+        const watch = drift(t, id, 7, 4.01) * active
         pivot(
           b[face.slot],
           b[0],
           [x, y - 0.156, z],
-          0.053 * watch,
-          -0.093 * watch,
-          0.031 * Math.sin(t + i)
+          0.031 * watch - 0.193 * up * turn - 0.095 * flinch,
+          -0.056 * watch + 0.228 * side * turn,
+          0.026 * active * Math.sin(t + i) + 0.053 * side * flinch,
+          0.01 * turn,
+          0.011 * flinch,
+          0.018 * turn
         )
-        expression(b, face, blink(t, id), -0.56 + 0.34 * watch, -0.53, 0.4 * watch, -0.47, 0.08)
+        expression(
+          b,
+          face,
+          Math.max(active * blink(t, id), flinch * 0.67),
+          -0.45 + 0.13 * watch + 0.54 * glance * side,
+          -0.45 + 0.62 * glance * up,
+          0.19 * watch + 0.21 * turn - 0.58 * flinch,
+          -0.47 + 0.12 * turn,
+          0.058 + role.lip * (0.48 * turn + 0.5 * flinch)
+        )
       },
       { face, u, v }
     )

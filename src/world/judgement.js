@@ -559,8 +559,8 @@ function penitents(w, u, v) {
   )
   for (const d of [-1, 1]) {
     const a = [1.438 + 0.305 * d, 1.519, -0.617],
-      b = [d < 0 ? 0.813 : 2.207, 1.273, -0.189],
-      c = [1.932, 1.453, -0.145]
+      b = d < 0 ? [0.813, 1.273, -0.189] : [2.196, 1.622, -0.419],
+      c = [1.932, 1.487, -0.145]
     const sleeve = m.shapes.length
     if (d < 0) {
       // Palm cupped over the hairline, fingers disappearing into the curls.
@@ -601,49 +601,70 @@ function penitents(w, u, v) {
       limb(m, [
         [...a, 0.068],
         [...b, 0.065],
-        [2.135, 1.391, -0.19, 0.061],
-        [...c, 0.045],
-        [1.853, 1.439, -0.101, 0.066],
-        [1.794, 1.426, -0.084, 0.024],
+        [2.172, 1.582, -0.338, 0.07],
+        [2.067, 1.534, -0.232, 0.059],
+        [...c, 0.044],
+        [1.851, 1.445, -0.126, 0.041, 0.069],
+        [1.79, 1.426, -0.115, 0.022, 0.061],
       ])
-      bind(
-        m.shapes[sleeve],
-        0,
-        14,
-        (x, y) => T.MathUtils.smoothstep(y, 1.295, 1.436) * (1 - T.MathUtils.smoothstep(x, 2.02, 2.17))
-      )
-      for (let j = 0; j < 4; j++)
+      // Anchor the elbow above the far shoulder. Only the distal forearm
+      // inherits the bend of the back, independently of the moving head.
+      bind(m.shapes[sleeve], 0, 14, (x, y, z) => T.MathUtils.smoothstep(z, -0.39, -0.215))
+      // Drape the finger pads along the changing curvature of the scapula.
+      for (const [j, h, tip] of [
+        [0, 1.399, 1.679],
+        [1, 1.393, 1.653],
+        [2, 1.382, 1.666],
+        [3, 1.369, 1.706],
+      ]) {
+        const z = -0.164 + 0.036 * j
         m.curl(
           [
-            [1.825, 1.441, -0.156 + 0.027 * j],
-            [1.736, 1.42, -0.166 + 0.032 * j],
-            [1.696, 1.372, -0.157 + 0.036 * j],
-            [1.68, 1.347, -0.146 + 0.041 * j],
+            [1.826, 1.436, z],
+            [1.778, h + 0.035, z],
+            [tip + 0.035, h + 0.017, z + 0.003 * j],
+            [tip, h + 0.004, z + 0.006 * j],
           ],
-          [0.019, 0.016, 0.015, 0.009],
+          [0.017, 0.016, 0.014, 0.008],
           skin,
           9,
           6
         )
+      }
+      m.curl(
+        [
+          [1.89, 1.457, -0.166],
+          [1.845, 1.45, -0.207],
+          [1.794, 1.423, -0.228],
+        ],
+        [0.025, 0.021, 0.011],
+        skin
+      )
       assign(m, sleeve + 1, 14)
     }
+    const mid = a.map((value, i) => (value + b[i]) * 0.5)
+    mid[1] += 0.034
     limb(
       m,
       [
         [...a, 0.133],
-        [(a[0] + b[0]) * 0.5, 1.411, -0.451, 0.128],
+        [...mid, 0.128],
         [...b, 0.106],
       ],
       ochre
     )
-    for (let j = 0; j < 3; j++)
-      m.curl(
-        [a, [a[0] + 0.14 * d, 1.472 + j * 0.019, -0.347], [b[0] - 0.065 * d, 1.358 + j * 0.017, -0.193]],
-        [0.014, 0.022, 0.006],
-        0xc9a455,
-        11,
-        5
+    // Woven piping follows the two different sleeve axes to the cuff.
+    const dir = new T.Vector3(...b).sub(new T.Vector3(...a)).normalize()
+    const u = new T.Vector3(0, 1, 0).cross(dir).normalize()
+    if (u.z < 0) u.negate()
+    const v = new T.Vector3().crossVectors(dir, u)
+    for (const angle of [-0.37, 0, 0.37]) {
+      const offset = u.clone().multiplyScalar(Math.cos(angle)).addScaledVector(v, Math.sin(angle))
+      const path = [a, mid, b].map((p, i) =>
+        new T.Vector3(...p).addScaledVector(offset, [0.131, 0.127, 0.105][i]).toArray()
       )
+      m.curl(path, [0.008, 0.011, 0.007], 0xc9a455, 13, 6)
+    }
   }
   cowl(m, [1.37, 1.729, -0.454], 1, [0.536, -0.428, 0.417], 0.225)
   const captor = m.faces[0]

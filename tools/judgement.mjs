@@ -85,6 +85,7 @@ for (let k = 0; k <= period * 60; k++) {
     assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
     assert(joints(left)[13].elements.some((x, i) => x !== joints(left)[0].elements[i]))
     same(joints(right)[3].elements, joints(hood)[13].elements)
+    same(joints(right)[13].elements, joints(hood)[14].elements)
   }
   if (t === 16) assert(lower.position.y < reference - 1.79 && jet.count > 8)
   if (t === 19) assert(!lower.visible)
@@ -133,6 +134,41 @@ for (const { s, p, vy, life } of flow.tracks) {
   assert(life > 0)
   if (vy < 0) assert(mouthAt(s, face).distanceTo(p) < 1e-6)
 }
+// Probe the back in its own frame. Its surface and the five fingers
+// inherit the same rigid motion, while the elbow stays with the helper.
+const back = new T.Mesh(right.geometry.clone(), new T.MeshBasicMaterial({ side: T.DoubleSide }))
+const pos = back.geometry.attributes.position
+const index = back.geometry.index.array
+const dorsal = []
+for (let i = 0; i < index.length; i += 3) {
+  const j = index[i]
+  if (pos.getY(j) > 1.24 && pos.getX(j) > 1.49 && pos.getX(j) < 2.34)
+    dorsal.push(j, index[i + 1], index[i + 2])
+}
+back.geometry.setIndex(dorsal)
+const ray = new T.Raycaster()
+const pads = [0, 1, 2, 3, 4].map(() => Infinity)
+const hand = hood.geometry.attributes
+const down = new T.Vector3(0, -1, 0)
+const point = new T.Vector3()
+for (let i = 0; i < hand.position.count; i++) {
+  if (hand.joints.getX(i) !== 14) continue
+  point.fromBufferAttribute(hand.position, i)
+  if (point.x < 1.55 || point.x > 1.93) continue
+  const y = point.y
+  ray.set(point.setY(2), down)
+  const hit = ray.intersectObject(back, false)[0]
+  if (!hit) continue
+  const finger = point.z < -0.187 ? 4 : Math.max(0, Math.min(3, Math.round((point.z + 0.164) / 0.036)))
+  pads[finger] = Math.min(pads[finger], y - hit.point.y)
+}
+console.log(
+  'Finger pad gaps, mm',
+  pads.map((g) => Math.round(g * 1000))
+)
+assert(pads.every((g) => Math.abs(g) < 0.013))
+back.geometry.dispose()
+back.material.dispose()
 const middle = frame(11.58)
 frame(25)
 same(frame(11.58), middle)

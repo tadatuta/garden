@@ -1,3 +1,7 @@
+import { paleBoar } from './paleBoar.js'
+import { woodDog } from './woodDog.js'
+import { huntingCat } from './huntingCat.js'
+import { marshDog } from './marshDog.js'
 import { shadowCat } from './shadowCat.js'
 import { orchardDog } from './orchardDog.js'
 import { hillBoar } from './hillBoar.js'
@@ -16,6 +20,10 @@ import { clamp, color, TAU } from '../paint.js'
 // Coordinates refer to the painting. Only these individuals receive
 // the extra sculpting pass. Mounted animals share their original rig.
 const portraits = new Map([
+  ['boar/382/550', paleBoar],
+  ['dog/78/345', woodDog],
+  ['cat/59/865', huntingCat],
+  ['dog/178/935', marshDog],
   ['cat/339/263', shadowCat],
   ['dog/274/373', orchardDog],
   ['boar/392/278', hillBoar],
@@ -38,6 +46,20 @@ export function animal(m, kind, c) {
     h = pig ? 1 : small ? 0.765 : 1.29
   const reach = pig ? 1.012 : small ? 1.097 : equine ? 1.138 : 1.045
   const eye = h + (small ? 0.371 : pig ? 0.163 : stag ? 0.973 : 0.866)
+  const feet = [-1, 1].flatMap((d, side) =>
+    [false, true].map((hind, leg) => ({
+      i: 12 + 3 * (2 * side + leg),
+      d,
+      hind,
+      x: hind ? -0.696 : 0.669,
+      z: d * 0.262,
+    }))
+  )
+  const beast = { h, reach, eye, kind, feet }
+  const portrait = portraits.get([kind, m.u, m.v].join('/'))
+  // Neither of these bodies shares the stock quadruped surface.
+  if (portrait === paleBoar || portrait === shadowCat)
+    return animateModel(m, portrait(m, beast), { beast })
   const coat = color(c),
     light = color(ivory),
     umber = color(0x402817)
@@ -85,15 +107,13 @@ export function animal(m, kind, c) {
     [0, 1, 0]
   )
   chain(body, 24, [1, 2, 3], [0.469, 0.689, 0.943])
-  const feet = [],
-    parts = [],
+  const parts = [],
     openings = []
   for (const side of [-1, 1]) {
     for (const hind of [false, true]) {
       const hip = m.shapes.length
       limb(m, c, side, hind, h, small, pig, stag || goat || atWater)
-      const i = 12 + 3 * feet.length
-      feet.push({ i, d: side, hind, x: hind ? -0.696 : 0.669, z: side * 0.262 })
+      const { i } = feet[parts.length]
       chain(m.shapes[hip], 16, [1, i, i + 1, i + 2], [0.025, 0.294, 0.553, 0.89])
       assign(m, hip + 1, i + 2)
       parts.push({ g: m.shapes[hip], n: 16, cut: hind ? 4 : 5, port: openings.length })
@@ -195,7 +215,6 @@ export function animal(m, kind, c) {
   tail(m, c, h, small, pig, equine)
   for (const g of m.shapes.slice(root))
     bind(g, 10, 11, (x, y) => clamp((-x - 1.202) * 2.7 + Math.abs(y - h) * 0.694))
-  const beast = { h, reach, eye, kind, feet }
   if (atWater) {
     beast.lip = [1.784, 1.839, 0.055]
     beast.voice = ['huff', 9.3, 0.127, 12.7, 0.91, 'whinny']
@@ -203,7 +222,6 @@ export function animal(m, kind, c) {
     beast.voiceCue = [15, 6.91]
     return animateModel(m, bankMotion, { beast })
   }
-  const portrait = portraits.get([kind, m.u, m.v].join('/'))
   const motion = portrait ? portrait(m, beast) : animalMotion
   animateModel(m, motion, { beast, fixed: m.u > 1376 })
 }

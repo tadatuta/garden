@@ -7,6 +7,7 @@ import { randomSeed } from '../src/paint.js'
 import { land } from '../src/world/land.js'
 import { height } from '../src/world/map.js'
 import { eden } from '../src/world/eden.js'
+import { litter } from '../src/world/litter.js'
 import { carousel } from '../src/world/carousel.js'
 import { routes, travel } from '../src/world/walk.js'
 import { terrainY } from '../src/world/grove.js'
@@ -32,6 +33,7 @@ const w = {
 land(w)
 eden(w)
 carousel(w)
+litter(w)
 w.scene.updateMatrixWorld()
 routes(w, 'roam')
 slopes(w)
@@ -59,6 +61,7 @@ function checkPath(path, radius) {
   }
 }
 for (const track of w.tracks) checkPath(track, 1.64)
+for (const { o } of w.litter) checkPath([o.position, o.position], o.scale.y * 0.64)
 for (const a of animals) {
   if (a.pace) continue
   const radius = 1.8 * a.o.scale.y

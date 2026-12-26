@@ -1,3 +1,4 @@
+import { seat, drape } from './seat.js'
 import { adam } from './adam.js'
 import { eve } from './eve.js'
 import { creator } from './creator.js'
@@ -25,7 +26,7 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
     hero: true,
   })
 }
-function vestment(f) {
+function vestment(f, scale) {
   const silk = 0xe09b80,
     rose = 0xbe5f4f,
     flax = 0xf6c59b,
@@ -52,7 +53,7 @@ function vestment(f) {
       (0.54 + 1.33 * t)
     )
   }
-  const hem = (t, a) => {
+  const fold = (t, a) => {
     const { x, y, z: r } = path.getPointAt(t),
       k = pleat(a, t)
     const pull = 6.3 * Math.sin(2 * a + 0.3) + 2.4 * Math.cos(5 * a)
@@ -62,6 +63,7 @@ function vestment(f) {
       (r + 1.38 * k) * Math.cos(a) + 0.87
     )
   }
+  const hem = drape(f, fold, scale)
   const gown = rings(
     f,
     93,
@@ -140,18 +142,20 @@ function vestment(f) {
 }
 export function creation(w) {
   const f = new Study(w, 230, 830, 'Сотворение Евы', 232, 835)
-  vestment(f)
+  const s = 0.044
+  vestment(f, s)
   head(f, 229, 660, 4, 11.4, 14.7, 0x715020, 29)
   const blessCreator = creator(f, 0, f.faces[0])
   const adamStart = f.shapes.length
   sitter(f, false, skin)
   head(f, 133, 723, 2, 10.34, 12.1, 0x745426, 18, 1)
   const raiseAdam = adam(f, adamStart, f.faces[1])
+  seat(f, adamStart, s, false)
   const eveStart = f.shapes.length
   sitter(f, true, 0xf0d7b5)
   head(f, 315, 689, 3, 10.81, 13.38, 0xb2853d, 72, -1)
   const bowEve = eve(f, eveStart, f.faces[2])
-  const s = 0.044
+  seat(f, eveStart, s, true)
   assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
   o.material = w.creationPaint

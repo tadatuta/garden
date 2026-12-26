@@ -1,0 +1,90 @@
+import { MathUtils } from 'three'
+import { X, Z, base } from './map.js'
+import { terrainY } from './grove.js'
+
+const ease = MathUtils.smoothstep
+
+// The painter gives the two sitters separate ground planes. Fit the skin,
+// digits and joined cuffs as a unit, while keeping the upper bodies in
+// the shared wrist contact frame. Dimensions here are in the study atlas.
+export function seat(f, start, s, kneeling) {
+  const ground = f.world.ground
+  if (!ground) return
+  const x0 = X(f.u),
+    z0 = Z(f.v),
+    level = base(f.u, f.v)
+  // The joined surface is prepended by skinCage. Hands and feet follow
+  // the shapes that were already present when the sitter was started.
+  const parts = [f.shapes[0], ...f.shapes.slice(start + 1)]
+  function lower(g, i) {
+    const p = g.attributes.position
+    const x = p.getX(i) + f.ox,
+      y = f.oy - p.getY(i),
+      z = p.getZ(i)
+    if (y < 756) return
+    const along = kneeling ? ease(x, 324, 340) : ease(x, 173, 207)
+    const near = kneeling ? ease(z, -6, -2) : ease(z, 0, 4)
+    const heel = kneeling ? ease(z, -6, -2) : ease(z, 1, 6)
+    const palm = kneeling ? 0 : 1 - ease(x, 124, 140)
+    const fade = ease(y, 756, kneeling ? 792 : 789)
+    const primary = (1 - along) * (1 - palm) * fade
+    const ankle = along * fade
+    return [primary * (1 - near), primary * near, ankle * (1 - heel), ankle * heel, palm * fade]
+  }
+  const corrections = [-Infinity, -Infinity, -Infinity, -Infinity, -Infinity]
+  for (const g of parts) {
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const weights = lower(g, i)
+      if (!weights) continue
+      const k = weights.findIndex((w) => w > 0.991)
+      if (k < 0) continue
+      const floor = terrainY(ground, x0 + p.getX(i) * s, z0 + p.getZ(i) * s)
+      const delta = (floor - level - 0.001) / s - p.getY(i)
+      corrections[k] = Math.max(corrections[k], delta)
+    }
+  }
+  for (const g of parts) {
+    const p = g.attributes.position
+    let moved = false
+    for (let i = 0; i < p.count; i++) {
+      const weights = lower(g, i)
+      if (!weights) continue
+      let dy = 0
+      for (let j = 0; j < 5; j++) if (Number.isFinite(corrections[j])) dy += weights[j] * corrections[j]
+      if (dy !== 0) {
+        p.setY(i, p.getY(i) + dy)
+        moved = true
+      }
+    }
+    if (moved) g.computeVertexNormals()
+  }
+}
+
+// Lift the cloth on the side that falls over Adam's insteps. Both
+// embroidered bands are sewn on the same surface as the hem.
+export function drape(f, fold, s) {
+  const ground = f.world.ground
+  if (!ground) return fold
+  const x0 = X(f.u),
+    z0 = Z(f.v),
+    level = base(f.u, f.v)
+  function gather(p, w) {
+    const amount = w * ease(-p[0], 0, 29)
+    p[0] += 9.4 * amount
+    p[2] -= 6.6 * amount * ease(p[2], -13, 13)
+    return p
+  }
+  return (t, a) => {
+    const p = fold(t, a)
+    if (t < 0.75) return p
+    const w = ease(t, 0.75, 1)
+    gather(p, w)
+    const [x, y, z] = gather(fold(1, a), 1)
+    const bed = (terrainY(ground, x0 + x * s, z0 + z * s) - level) / s
+    const foot = ease(-x, 3, 21) * (1 - ease(Math.abs(z - 4), 16, 25))
+    const lift = 1 + 1.2 * Math.sin(a * 3.5) ** 2
+    p[1] += (bed + lift + 16 * foot - y) * w
+    return p
+  }
+}

@@ -547,6 +547,13 @@ export function act(a, t, eye) {
       pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)
       pivot(b[i + 2], b[i + 1], wrist, -0.208 * gesture, turnHand, 0.234 * d * wave)
     }
-    pivot(b[finger], b[i + 2], knuckle, 0, 0, -d * (0.087 + 0.158 * lead + wave * 0.074))
+    pivot(
+      b[finger],
+      b[i + 2],
+      knuckle,
+      0,
+      0,
+      -d * (0.087 + 0.158 * lead + wave * 0.074 + (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
+    )
   }
 }

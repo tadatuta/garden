@@ -75,6 +75,9 @@ export function costume(w, o, role, period, at) {
   o.name = role.name
   b[27].elements.splice(0, 4, ...role.build)
   b[27].elements.splice(8, 4, ...color(role.cloth).toArray(), 2)
+  const motif = role.trim ?? ['round', 'lozenge', 'cross', 'leaf'].indexOf(role.cut)
+  const edge = role.thread ?? metals[role.metal][0]
+  b[27].elements.splice(12, 4, ...color(edge).toArray(), 1 + motif)
   b[30].elements.splice(0, 8, ...role.face)
   const [light, warm, shadow, pallor, cool] = role.tones
   b[30].elements.splice(12, 4, light, warm, light, shadow)

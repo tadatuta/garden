@@ -94,6 +94,7 @@ function trunk(m, skin) {
   )
   bind(torso, 0, 2, (_, y) => smoothstep(y, 3.37, 4.018))
   for (const { shoulder } of hands) join(torso, shoulder, [0.19, 0.18, 0.17])
+  join(torso, [-0.149, 3.233, 0.095], [0.566, 0.428, 0.478])
 }
 
 function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, tips }) {
@@ -196,6 +197,11 @@ function fallingLegs(m, legs) {
       const ankle = bell(y - 1.338, 0.042) * bell(x + 0.133, 0.04)
       p.setX(i, p.getX(i) + 0.021 * knee + 0.013 * shin - 0.024 * calf + 0.012 * thigh)
       p.setZ(i, p.getZ(i) + 0.012 * ankle * Math.sign(z + 0.086))
+      // Tuck the two exposed rims inside the rotating pelvic section.
+      // The taper ends above the knees, retaining both water contacts.
+      const hip = smoothstep(p.getY(i), 3.004, 3.54)
+      p.setX(i, p.getX(i) * (1 - hip * 0.93) - 0.122 * hip)
+      p.setZ(i, p.getZ(i) * (1 - hip * 0.93) + 0.164 * hip)
       const warm = 0.28 * bell(y - 2.37, 0.114) + 0.26 * ankle + 0.16 * bell(y - 1.115, 0.119)
       const light =
         (d < 0 ? 1.018 : 0.84) +
@@ -212,7 +218,10 @@ function fallingLegs(m, legs) {
         c.getZ(i) * light * (1 - warm * 0.6)
       )
     }
-    if (g.type !== 'TubeGeometry') g.computeVertexNormals()
+    if (g.type !== 'TubeGeometry') {
+      g.computeVertexNormals()
+      join(g, [-0.149, 3.233, 0.095], [0.566, 0.428, 0.478])
+    }
   }
   for (const d of [-1, 1]) {
     const start = m.shapes.length

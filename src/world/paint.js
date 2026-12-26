@@ -131,6 +131,10 @@ export function light(w, panels) {
         coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
+      #if defined(FIGURE) && defined(ARTICULATED)
+        varying vec4 embroidery;
+      #endif
+
       #ifdef FLIGHT
         attribute vec2 stroke;
         mat2 bend(float angle){
@@ -182,9 +186,16 @@ export function light(w, panels) {
        vec3 len2=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
        wp=p.xyz;norm=axes*(normal/max(len2,vec3(.00000001)));uvInk=art;
        #if defined(FIGURE) && defined(ARTICULATED)
-         if(bones[31][3].w<0. && bones[27][2].w>1.5 && art.z==0.){
+         embroidery=vec4(0.);
+         if(bones[31][3].w<0. && bones[27][2].w>1.5 && bones[27][2].w<2.5 && art.z==0.){
             float j=joints.x;
-            if(j==1.||j==2.||j==13.||j==16.||j==19.||j==22.)uvInk.z=-.38;
+            if(j==1.||j==2.||j==13.||j==16.||j==19.||j==22.) {
+              uvInk.z=-.38;
+              vec4 spine=bones[31][2];
+              float h=cos(spine.z)*(position.y-spine.x)+sin(spine.z)*position.z-position.x*bones[31][3].z;
+              uvInk.xy=vec2(position.x-spine.y+.47*position.z,h);
+              if(j==1.||j==2.)embroidery=bones[27][3];
+            }
          }
        #endif
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
@@ -192,7 +203,11 @@ export function light(w, panels) {
       fragmentShader:
         atmosphere +
         `
-    varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;uniform vec3 sun;
+    varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
+      #if defined(FIGURE) && defined(ARTICULATED)
+        varying vec4 embroidery;
+      #endif
+      uniform vec3 sun;
     uniform sampler2D glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
@@ -408,6 +423,41 @@ export function light(w, panels) {
        tooth+=imprint*.123*detail;
      #endif
      #ifdef FIGURE
+       #ifdef ARTICULATED
+       // The weave moves with the ribs. Filter the narrow silk threads
+       // independently so that the braid survives without sparkling.
+       float mantleMask=1.-smoothstep(.012,.051,abs(uvInk.z+.38));
+       vec2 materialUV=uvInk.xy;
+       float weaveWidth=length(fwidth(materialUV));
+       if(mantleMask>.01 && detail>.01) {
+         float warp=sin(96.*materialUV.x+7.*materialUV.y+2.4*mark.b);
+         float weft=cos(342.*materialUV.y+warp*.65)*sin(388.*materialUV.x);
+         float nap=texture2D(oil,coord*vec2(2.17,.7)).r-.5;
+         float closeThread=1.-smoothstep(.002,.011,weaveWidth);
+         tooth+=mantleMask*detail*(.09*warp+.38*nap+.15*weft*closeThread);
+         light+=mantleMask*detail*vec3(.116,.089,.064)*edge*(.91+.49*nap);
+         if(embroidery.w>.45) {
+           // Bone, pewter and gold. A woven band follows the waist,
+           // the second traces the turn at the foot of the neck.
+           float axis=materialUV.x;
+           float y=materialUV.y;
+           float centre=min(abs(y-.187-.004*warp),abs(y-.532+.026*cos(11.*axis)));
+           float aa=clamp(.76*weaveWidth,.0007,.009);
+           float width=.022;
+           float rim=1.-smoothstep(.001,.001+aa,abs(centre-width));
+           float u=abs(fract(20.*axis)-.5);
+           float v=centre/.018;
+           float emblem=abs(v-.23-.16*sin(119.*axis));
+           if(embroidery.w>1.5)emblem=abs(v+u*1.84-.91);
+           if(embroidery.w>2.5)emblem=abs(v-.45);
+           if(embroidery.w>3.5)emblem=length(vec2(u*1.6,v*.8))-.14;
+           float stitch=1.-smoothstep(.07,.12+aa*34.,emblem);
+           float braid=.79*rim+.73*stitch*(1.-smoothstep(.009,.023,weaveWidth));
+           tint0=mix(tint0,embroidery.rgb*(.89+.14*warp+.16*weft*closeThread),
+             clamp(braid*detail*mantleMask,0.,1.));
+         }
+       }
+       #endif
        // Near the fire the amber light grazes the shoulders. A weaker
        // blue bounce from the water separates the shadow side of a face.
        float coals=night*(1.-smoothstep(-33.,-19.,wp.z));

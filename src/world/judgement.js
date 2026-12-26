@@ -555,6 +555,13 @@ function pavilion(w, u, v) {
     )
   }
   staticHeads(m)
+  // The robes of the five heads reach the floor, across the rear aisle.
+  for (const [x, z] of [
+    [2.68, -1.59],
+    [3.31, -1.12],
+    [3.79, -0.67],
+  ])
+    w.block(X(u) + x, Z(v) + z, 0.602)
   for (const d of [-1, 1])
     for (const [x, z] of [
       [2.681, -2.461],

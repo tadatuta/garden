@@ -1,3 +1,4 @@
+import { retinue } from './retinue/index.js'
 import { listeners } from './choir/index.js'
 import { gurdyRider } from './gurdyRider.js'
 import { harpFigure } from './harpFigure.js'
@@ -151,16 +152,7 @@ export function king(w) {
   const u = 1718,
     v = 835
   prince(w, u, v)
-  for (let i = 0; i < 12; i++)
-    person(
-      w,
-      i % 2 ? 1792 + w.r(-6, 8) : 1624 + w.r(-16, 13),
-      748 + i * 5,
-      1.43,
-      w.r(-2, 2),
-      ['sit', 'kneel', 'guard'][i % 3],
-      i % 4
-    )
+  retinue(w)
 }
 
 export function instruments(w) {

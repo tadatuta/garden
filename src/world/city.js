@@ -1,3 +1,4 @@
+import { fugitives } from './embers/index.js'
 import { costume } from './costume.js'
 import { procession } from './procession/index.js'
 import { pennon } from './procession/pennon.js'
@@ -223,12 +224,7 @@ export function city(w) {
       if (i % 2 === 0) blaze(w, u + 8, v + 11, r(0.65, 1.84))
     }
   bridge(w)
-  for (let i = 0; i < 26; i++) {
-    const u = r(1396, 1793),
-      v = r(259, 358)
-    if (Math.abs(u - 1580) < 36) continue
-    person(w, u, v, r(0.69, 1.22), r(-2, 2), ['guard', 'guard', 'bend', 'kneel'][i % 4], i % 3 ? 5 : 1)
-  }
+  fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
   w.after.push(() => {
     sparks(w)

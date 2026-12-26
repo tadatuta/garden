@@ -1,0 +1,15 @@
+export default {
+  name: 'Гончарка с пеплом на щеках',
+  build: [0.31, 0.37, 0.72, 0.18],
+  face: [0.59, -0.49, 0.91, -0.42, -0.63, 0.16, 0.74, -0.58],
+  tones: [-0.79, 0.44, -0.95, 0.87, 0.78],
+  cloth: 0x613b32,
+  metal: 'iron',
+  cut: 'lozenge',
+  look: 0.82,
+  pitch: 0.68,
+  brace: 0.97,
+  voice: 'sigh',
+  rate: 1.21,
+  breath: 2.73,
+}

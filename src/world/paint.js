@@ -181,6 +181,12 @@ export function light(w, panels) {
        mat3 axes=mat3(transform);
        vec3 len2=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
        wp=p.xyz;norm=axes*(normal/max(len2,vec3(.00000001)));uvInk=art;
+       #if defined(FIGURE) && defined(ARTICULATED)
+         if(bones[31][3].w<0. && bones[27][2].w>1.5 && art.z==0.){
+            float j=joints.x;
+            if(j==1.||j==2.||j==13.||j==16.||j==19.||j==22.)uvInk.z=-.38;
+         }
+       #endif
        lightCoord=(sm*p).xyz*.5+.5;gl_Position=projectionMatrix*viewMatrix*p;
       }`,
       fragmentShader:
@@ -385,6 +391,25 @@ export function light(w, panels) {
        light+=detail*vec3(.042,.013,-.022)*strokeTone.g;
      #else
        tooth+=imprint*.123*detail;
+     #endif
+     #ifdef FIGURE
+       // Near the fire the amber light grazes the shoulders. A weaker
+       // blue bounce from the water separates the shadow side of a face.
+       float coals=night*(1.-smoothstep(-33.,-19.,wp.z));
+       if(coals>.0){
+         float mantle=1.-smoothstep(.01,.053,abs(uvInk.z+.38));
+         float rim=edge*edge;
+         float glow=.42+.49*max(.0,dot(n,normalize(vec3(-.58,.34,.41))));
+         light+=coals*(vec3(.47,.253,.082)*glow*flames+vec3(.101,.115,.144)*(.65-n.y*.35));
+         light+=coals*rim*flames*vec3(.81,.367,.134);
+         if(mantle>.0){
+           vec2 warp=coord*vec2(31.,13.);
+           float pleat=sin(warp.x+.9*sin(warp.y+2.*mark.b)+streak*.57);
+           float nap=texture2D(oil,coord*vec2(3.17,.77)).r-.5;
+           tooth+=mantle*detail*(.11*pleat+.31*nap);
+           light+=mantle*vec3(.31,.24,.189)*rim*(.84+nap);
+         }
+       }
      #endif
      vec3 c=tint0*light*(1.+tooth)+.026*streak;
      // Broad cool reflection of the vault, interrupted by the warm

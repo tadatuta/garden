@@ -1,0 +1,15 @@
+export default {
+  name: 'Прачка в тени откоса',
+  build: [0.54, 0.67, 0.46, 0.81],
+  face: [0.72, -0.34, 0.56, -0.63, -0.48, 0.21, 0.44, -0.26],
+  tones: [-0.83, -0.22, -0.96, 0.58, 0.72],
+  cloth: 0x282a39,
+  metal: 'bone',
+  cut: 'round',
+  look: 0.32,
+  pitch: 0.93,
+  brace: 0.88,
+  voice: 'sigh',
+  rate: 0.91,
+  breath: 3.32,
+}

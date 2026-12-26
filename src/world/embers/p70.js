@@ -1,0 +1,15 @@
+export default {
+  name: 'Седой страж у костра',
+  build: [0.76, 0.43, 0.84, 0.63],
+  face: [0.18, 0.82, 0.56, -0.36, 0.65, 0.79, -0.51, 0.37],
+  tones: [0.53, -0.74, 0.71, 0.25, 0.48],
+  cloth: 0x304346,
+  metal: 'brass',
+  cut: 'lozenge',
+  look: -0.42,
+  pitch: 0.74,
+  brace: 0.24,
+  voice: 'chain',
+  rate: 0.71,
+  breath: 5.18,
+}

@@ -1,0 +1,15 @@
+export default {
+  name: 'Солевар у обрыва',
+  build: [0.76, -0.41, 0.54, -0.37],
+  face: [-0.46, 0.19, 0.82, 0.61, 0.47, 0.73, -0.38, 0.35],
+  tones: [0.64, -0.56, 0.52, 0.28, 0.43],
+  cloth: 0x354340,
+  metal: 'bone',
+  cut: 'lozenge',
+  look: -0.48,
+  pitch: 0.86,
+  brace: 0.79,
+  voice: 'groan',
+  rate: 0.84,
+  breath: 4.72,
+}

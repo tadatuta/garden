@@ -1,0 +1,15 @@
+export default {
+  name: 'Рыжий копейщик',
+  build: [0.17, -0.63, 0.27, -0.34],
+  face: [-0.61, -0.48, 0.73, 0.84, 0.32, 0.57, 0.16, -0.54],
+  tones: [-0.24, 0.92, -0.64, 0.47, -0.18],
+  cloth: 0x562e28,
+  metal: 'iron',
+  cut: 'leaf',
+  look: 0.58,
+  pitch: 0.69,
+  brace: 0.73,
+  voice: 'chain',
+  rate: 1.18,
+  breath: 3.06,
+}

@@ -370,6 +370,7 @@ function poseFeet(w, a, amount, t) {
       y: clamp(sole.y - leg.ankle[1] + flight * 0.127, -0.086, 0.213) * amount,
       z: clamp(sole.z - leg.ankle[2], -0.405, 0.405) * amount,
       pitch: amount * flight * Math.cos(s * Math.PI) * 0.375,
+      lift: amount * flight * 0.127,
     })
   }
   a.stride = {

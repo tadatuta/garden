@@ -1,0 +1,15 @@
+export default {
+  name: 'Ястреб с багрового склона',
+  build: [0.58, -0.44, 0.39, -0.22],
+  face: [-0.48, -0.19, 0.87, 0.67, 0.71, 0.94, -0.63, -0.32],
+  tones: [-0.74, -0.48, 0.69, 0.54, 0.41],
+  cloth: 0x303942,
+  metal: 'brass',
+  cut: 'lozenge',
+  look: -0.34,
+  pitch: 0.91,
+  brace: 0.19,
+  voice: 'chain',
+  rate: 0.87,
+  breath: 4.86,
+}

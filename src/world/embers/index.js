@@ -1,0 +1,74 @@
+import { person } from '../people.js'
+import { costume } from '../costume.js'
+import p69 from './p69.js'
+import p70 from './p70.js'
+import p71 from './p71.js'
+import p72 from './p72.js'
+import p73 from './p73.js'
+import p74 from './p74.js'
+import p75 from './p75.js'
+import p76 from './p76.js'
+import p77 from './p77.js'
+import p78 from './p78.js'
+import p79 from './p79.js'
+import p80 from './p80.js'
+import p81 from './p81.js'
+import p82 from './p82.js'
+import p83 from './p83.js'
+import p84 from './p84.js'
+import p85 from './p85.js'
+import p86 from './p86.js'
+import p87 from './p87.js'
+import p88 from './p88.js'
+import p89 from './p89.js'
+const slope = [
+  p69,
+  p70,
+  p71,
+  p72,
+  p73,
+  p74,
+  p75,
+  p76,
+  p77,
+  p78,
+  p79,
+  p80,
+  p81,
+  p82,
+  p83,
+  p84,
+  p85,
+  p86,
+  p87,
+  p88,
+  p89,
+]
+
+export function fugitives(w) {
+  let n = 0
+  for (let i = 0; i < 26; i++) {
+    let u = w.r(1396, 1793),
+      v = w.r(259, 358)
+    if (Math.abs(u - 1580) < 36) continue
+    const s = w.r(0.69, 1.22)
+    let yaw = w.r(-2, 2)
+    // Keep the ends of both pikes outside the neighbour's shoulders.
+    if (n === 15) {
+      u = 1728.32
+      v = 322.2
+      yaw = -1.21
+    }
+    if (n === 20) {
+      u = 1728.13
+      v = 333.8
+      yaw = -1.97
+    }
+    // A glance uphill meets the second guard at the fork.
+    if (n === 8) yaw = 1.64
+    const o = person(w, u, v, s, yaw, ['guard', 'guard', 'bend', 'kneel'][i % 4], i % 3 ? 5 : 1)
+    costume(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
+    o.actor.bank = w.ground
+    n++
+  }
+}

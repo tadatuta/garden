@@ -1,0 +1,15 @@
+export default {
+  name: 'Сыч на краю ущелья',
+  build: [0.64, 0.27, 0.72, 0.14],
+  face: [0.84, -0.31, 0.63, -0.48, 0.43, 0.91, -0.76, 0.29],
+  tones: [-0.37, -0.62, 0.81, 0.72, 0.36],
+  cloth: 0x333b2d,
+  metal: 'brass',
+  cut: 'leaf',
+  look: -0.93,
+  pitch: 0.12,
+  brace: 0.14,
+  voice: 'chain',
+  rate: 0.76,
+  breath: 5.32,
+}

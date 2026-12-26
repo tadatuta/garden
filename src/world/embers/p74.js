@@ -1,0 +1,15 @@
+export default {
+  name: 'Чёрный страж брода',
+  build: [0.46, 0.18, 0.61, 0.92],
+  face: [-0.32, 0.68, 0.39, 0.53, 0.84, 0.95, -0.62, -0.47],
+  tones: [-0.94, -0.48, 0.83, 0.36, 0.57],
+  cloth: 0x222c35,
+  metal: 'brass',
+  cut: 'cross',
+  look: -0.81,
+  pitch: 0.39,
+  brace: 0.32,
+  voice: 'chain',
+  rate: 0.87,
+  breath: 4.36,
+}

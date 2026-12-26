@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { randomSeed } from '../src/paint.js'
+import { height, X, Z } from '../src/world/map.js'
+import { terrainY } from '../src/world/grove.js'
+import { fugitives } from '../src/world/embers/index.js'
+import { perform } from '../src/world/rig.js'
+import { routes, travel } from '../src/world/walk.js'
+import { arrange } from '../src/world/arrangement.js'
+import { voices } from '../src/acoustics.js'
+
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const w = {
+    cpu,
+    scene: new T.Scene(),
+    r: randomSeed(2143019306),
+    blocks: [],
+    block(...b) {
+      this.blocks.push(b)
+    },
+    height,
+    paints: [],
+    cast: Array(68),
+    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+  }
+  const pos = w.ground.attributes.position
+  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
+  for (let i = 0; i < 15; i++) w.r()
+  fugitives(w)
+  w.cast = w.cast.slice(68)
+  arrange(w)
+  w.scene.updateMatrixWorld()
+  routes(w, cpu ? 'roam' : 'near')
+  const sound = voices(w).filter((s) => s.actor)
+  assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)
+  assert.equal(new Set(sound.map((s) => s.cue[1])).size, 21)
+  const eye = new T.Vector3(),
+    p = new T.Vector3(),
+    m = new T.Matrix4()
+  const soles = w.cast.flatMap((a) =>
+    a.body.legs.map(({ thigh, d }) => {
+      const { position, joints } = a.o.geometry.attributes,
+        points = []
+      for (let j = 0; j < position.count; j++) {
+        if (joints.getX(j) === thigh + 2) points.push(new T.Vector3().fromBufferAttribute(position, j))
+      }
+      assert(points.length)
+      return { a, d, bone: a.b[thigh + 2], points }
+    })
+  )
+  let low = 10,
+    high = -10,
+    maxFoot = 0,
+    firm = 0,
+    swings = 0
+  for (let frame = 0; frame <= 400; frame++) {
+    const t = frame * 0.088
+    eye.set(X(1650) + 9 * Math.cos(t * 0.31), 2, Z(307) + 3 * Math.sin(t * 0.541))
+    travel(w, t, eye)
+    w.scene.updateMatrixWorld()
+    perform(w, t, eye)
+    for (const { a, bone, points, d } of soles) {
+      let gap = Infinity
+      m.multiplyMatrices(a.o.matrixWorld, bone)
+      for (const v of points) {
+        p.copy(v).applyMatrix4(m)
+        gap = Math.min(gap, p.y - terrainY(w.ground, p.x, p.z))
+      }
+      const lift = a.stride?.feet?.[d < 0 ? 0 : 1]?.lift || 0
+      if (lift > 0) swings++
+      else firm++
+      maxFoot = Math.max(maxFoot, lift)
+      const delta = gap - lift * a.o.scale.y
+      low = Math.min(low, delta)
+      high = Math.max(high, delta)
+    }
+  }
+  console.log(w.motion, w.walkers.length, firm, swings, maxFoot, low, high)
+  assert(swings > 0 && maxFoot > 0.1)
+  assert(low >= -0.0001 && high <= 0.0011)
+}

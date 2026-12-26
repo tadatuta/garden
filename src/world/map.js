@@ -74,6 +74,8 @@ function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, ancho
 }
 export const closeUps = {
   fire: {
+    watch: vantage('У двух копейщиков', 1710, 339, 1728, 328, -0.154),
+    scribe: vantage('В отблесках костра', 1751, 288, 1770, 271, -0.236),
     bridge: portraitView('Процессия на мосту', 1499, 266, 1515, 225, 3.41, -0.145, 1518, 225),
     ensign: portraitView('Под чёрным знаменем', 1536, 239, 1550, 225, 3.03, 0.045, 1518, 225),
   },

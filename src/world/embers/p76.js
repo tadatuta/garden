@@ -1,0 +1,15 @@
+export default {
+  name: 'Седой у омута',
+  build: [0.81, -0.54, 0.09, -0.48],
+  face: [-0.39, -0.61, 0.76, 0.58, 0.51, 0.84, -0.31, 0.29],
+  tones: [0.71, -0.42, 0.37, 0.62, 0.35],
+  cloth: 0x343f3b,
+  metal: 'bone',
+  cut: 'leaf',
+  look: -0.37,
+  pitch: 0.88,
+  brace: 0.46,
+  voice: 'sigh',
+  rate: 0.79,
+  breath: 5.12,
+}

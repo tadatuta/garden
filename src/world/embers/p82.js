@@ -1,0 +1,15 @@
+export default {
+  name: 'Волчий оскал у моста',
+  build: [0.48, -0.34, 0.78, 0.09],
+  face: [0.61, 0.88, 0.76, -0.19, -0.36, 0.83, 0.69, -0.71],
+  tones: [0.26, 0.61, 0.74, -0.24, 0.32],
+  cloth: 0x382935,
+  metal: 'iron',
+  cut: 'cross',
+  look: 0.68,
+  pitch: -0.33,
+  brace: 0.27,
+  voice: 'chain',
+  rate: 0.93,
+  breath: 4.17,
+}

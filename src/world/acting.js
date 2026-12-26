@@ -1,3 +1,4 @@
+import { seatFoot } from './embers/ground.js'
 import { cuts } from '../foley.js'
 import { stroke } from './swimming.js'
 import * as T from 'three'
@@ -301,6 +302,7 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    (role && stoop ? -0.236 + 0.38 * role.brace - 0.101 * role.build[1] : 0) +
     steady * (role?.braced ?? 0) * 0.136 +
     (a.bather?.tilt ?? 0) +
     (a.bearingShell ? 0.472 : 0) +
@@ -344,8 +346,24 @@ export function act(a, t, eye) {
       .applyMatrix4(a.o.matrixWorld)
   }
   if (a.bather) return stroke(a)
-  for (const { hip, knee, ankle, thigh, d } of legs) {
+  for (const leg of legs) {
+    const { hip, knee, ankle, thigh, d } = leg
     const foot = stride?.feet[d < 0 ? 0 : 1]
+    if (a.bank) {
+      const rise = seatFoot(a, leg, foot)
+      if (kneel) {
+        root.fromArray(hip)
+        bend.fromArray(knee)
+        tip.fromArray(ankle)
+        plantedStart.copy(root).applyMatrix4(b[1])
+        joint.copy(bend)
+        joint.y += rise
+        plantedEnd.copy(tip).applyMatrix4(b[thigh + 2])
+        segment(b[thigh], root, bend, plantedStart, joint)
+        segment(b[thigh + 1], bend, tip, joint, plantedEnd)
+      } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
+      continue
+    }
     if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, foot.x, foot.y, foot.z)
     else b[thigh + 2].identity()
     if (ride || kneel || sit || swim) {
@@ -358,7 +376,7 @@ export function act(a, t, eye) {
     const gesture = drift(t, id, 45 + d, 3.725 + d * 0.763, 0.432),
       which = random(id, 9) > 0.5 ? 1 : -1
     const reach = pose === 'reach' && d > 0,
-      grip = held || reach
+      grip = (held && !(role && pose === 'guard' && d < 0)) || reach
     const phrase = look.swing * (which === d ? 1 : 0.219)
     const lead = clamp((gesture + 0.21) * 0.73 + 0.92 * phrase, 0, 1)
     const wave = Math.sin(t * (1.757 + 0.471 * random(id, 8)) + phase + d * 1.515)
@@ -372,6 +390,12 @@ export function act(a, t, eye) {
       out = 0
       bend = 0
       turnHand = 0.031 * wave
+    } else if (role && pose === 'guard') {
+      // The left hand is free while the other stays wrapped around the haft.
+      raise = 0.064 + 0.18 * role.look - 0.125 * gesture
+      out = d * (0.079 + 0.077 * role.brace)
+      bend = -0.28 - 0.38 * lead - 0.43 * role.braced
+      turnHand = d * (0.26 * role.pitch + 0.181 * wave)
     } else if (ride) {
       raise = 0.098 * wave
       out = 0.064 * d * gesture
@@ -393,6 +417,16 @@ export function act(a, t, eye) {
       raise = 0.371 * gesture - 0.157 * phrase - (role?.braced ?? 0) * (d > 0 ? 0.248 : 0.107)
       out = d * (0.198 + 0.127 * rest)
       bend = -0.422 * lead
+      if (role) {
+        // Some reach with an open hand, others draw one wrist up under
+        // the ribs. Let the opposite arm act as a counterweight.
+        const near = d * role.look > 0
+        const tension = near ? 0.29 + 0.61 * role.brace + 0.1 * role.braced : 0.06
+        bend -= tension * (0.69 + 0.48 * role.build[0])
+        raise += 0.22 * role.pitch - 0.16 * tension
+        turnHand += d * (0.38 * tension + 0.15 * role.look)
+        out += d * (0.045 * role.build[1] + 0.063 * role.glance)
+      }
     } else if (pose === 'open' || pose === 'reach') {
       out = d * (0.594 * gesture + 0.265 * phrase - 0.11)
       raise = 0.449 * rest - 0.362 * lead

@@ -88,7 +88,7 @@ function segment(m, start, end, from, to) {
 }
 const plantedEnd = new T.Vector3(),
   plantedStart = new T.Vector3()
-function plant(b, i, p, mid, q, parent, target, elbowDirection) {
+export function plant(b, i, p, mid, q, parent, target, elbowDirection) {
   root.fromArray(p)
   bend.fromArray(mid)
   tip.fromArray(q)

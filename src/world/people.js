@@ -592,7 +592,9 @@ export function person(
     o = m.place()
     o.geometry.sitter = { ...m.body, face: m.faces[0] }
     o.material = w.flesh
-    cache.set(key, o)
+    // A portrait may replace its own geometry and joint frames. Cache an
+    // independent mesh before the first rider is fitted to the animal.
+    cache.set(key, pose === 'ride' ? o.clone(false) : o)
   }
   const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional })
   individuality(actor)

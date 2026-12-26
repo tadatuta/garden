@@ -60,7 +60,7 @@ function checkPath(path, radius) {
     }
   }
 }
-for (const track of w.tracks) checkPath(track, 1.64)
+for (const [lane, track] of w.tracks.entries()) checkPath(track, lane ? 2.58 : 1.64)
 for (const { o } of w.litter) checkPath([o.position, o.position], o.scale.y * 0.64)
 for (const a of animals) {
   if (a.pace) continue
@@ -76,8 +76,11 @@ assert(clearance >= 0, 'tree clearance ' + clearance)
 const p = new T.Vector3(),
   q = new T.Vector3(),
   eye = new T.Vector3(0, 10, -110)
-// The two rabbits and the porcupine keep both sides planted.
-const small = w.cast.filter((a) => ['rabbit', 'porcupine'].includes(a.beast?.kind))
+// Only the two rabbits in Eden and the porcupine stand on terrain.
+// The hare on the blue fish is supported by a curved moving surface.
+const small = w.cast.filter(
+  (a) => a.o.parent === w.scene && ['rabbit', 'porcupine'].includes(a.beast?.kind)
+)
 assert.equal(small.length, 3)
 for (const { o } of small) {
   const { position } = o.geometry.attributes

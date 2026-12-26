@@ -144,6 +144,7 @@ export function race(w, lane, total) {
   const tracks = (w.tracks ??= [])
   tracks.push(track)
   const riders = []
+  const abreast = new Map()
   const n = track.length - 1
   const coats = [0x463c32, 0x845437, 0xeee0bd, 0xb9aa91, 0xc79261, 0x43382d, 0xeee6d3, 0x6d5240]
   for (let j = 0; j < total; j++) {
@@ -155,7 +156,7 @@ export function race(w, lane, total) {
       ['unicorn', 'horse', 'ass', 'stag', 'horse', 'boar', 'horse', 'goat', 'horse', 'horse', 'stag'][
         i % 11
       ]
-    const tint = kind === 'unicorn' ? ivory : coats[i % 8]
+    const tint = portrait?.tint ?? (kind === 'unicorn' ? ivory : coats[i % 8])
     // Reuse geometry while keeping an independent gait and response per mount.
     const key = kind + tint
     const stable = (w.stable ??= new Map())
@@ -173,10 +174,14 @@ export function race(w, lane, total) {
       mount.material = w.coat
       if (!portrait?.finish) stable.set(key, { mesh: mount, phase })
     }
-    const s = r(0.73, 0.88),
+    const size = r(0.73, 0.88)
+    const formation = portrait?.formation
+    const s = formation?.scale ?? size,
       seat = kind === 'boar' ? 1.45 : 1.77
     mount.actor.phase = phase
-    mount.actor.pace = 3.78 + 0.466 * Math.cos(phase * 3.718)
+    mount.actor.pace = formation
+      ? 4.18 + 0.22 * portrait.side + 0.094 * Math.cos(phase)
+      : 3.78 + 0.466 * Math.cos(phase * 3.718)
     mount.actor.length = (metres * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
     mount.position.set(0, 0, 0)
     group.add(mount)
@@ -192,7 +197,12 @@ export function race(w, lane, total) {
     group.scale.setScalar(s)
     w.scene.add(group)
     w.mounts.push(group)
-    const start = ((portrait?.order ?? j) + 0.53 + lane * 0.34 + r(-0.026, 0.026)) / total
+    // Keep every random draw, including that of the two flanking horses.
+    const spot = ((portrait?.order ?? j) + 0.53 + lane * 0.34 + r(-0.026, 0.026)) / total
+    const row = abreast.get(formation)
+    const start = row?.start ?? spot
+    const offset = formation ? formation.outside + portrait.side * formation.span * s : 0
+    const stride = mount.actor.length
     const place = (t) => {
       const a = ((start + t * 0.0107) % 1) * n,
         k = Math.floor(a),
@@ -205,6 +215,19 @@ export function race(w, lane, total) {
       const dx = (q.x - prev.x) * (1 - f) + (next.x - p.x) * f
       const dz = (q.z - prev.z) * (1 - f) + (next.z - p.z) * f
       const yaw = Math.atan2(-dz, dx)
+      if (formation) {
+        // Parallel curves have different arc lengths. Adapt each stride
+        // to the curvature while all three share the same angular motion.
+        group.position.x += Math.sin(yaw) * offset
+        group.position.z += Math.cos(yaw) * offset
+        const tx = next.x - q.x,
+          tz = next.z - q.z,
+          sx = p.x - prev.x,
+          sz = p.z - prev.z
+        const curvature = (Math.atan2(sz * tx - sx * tz, sx * tx + sz * tz) * n) / (2 * metres)
+        const along = (0.5 * n * Math.hypot(dx, dz)) / metres
+        mount.actor.length = stride * (along + offset * curvature)
+      }
       const { x, z } = group.position
       const fore = 0.68 * s
       const u = Math.cos(yaw) * fore,
@@ -217,9 +240,20 @@ export function race(w, lane, total) {
         Math.atan2(front - back, 2 * fore) + 0.022 * Math.sin(phase + t * mount.actor.pace)
     }
     place(0)
-    riders.push({ start, place, group, actor: mount.actor, time: 0 })
+    const member = { group, actor: mount.actor, place }
+    if (row) row.members.push(member)
+    else {
+      const leader = { start, group, members: [member], time: 0, formation }
+      riders.push(leader)
+      if (formation) abreast.set(formation, leader)
+    }
+  }
+  for (const [formation, row] of abreast) {
+    if (row.members.length === 3) formation.join(w, row.members)
+    for (const { group } of row.members) group.formation = row.group.uuid
   }
   riders.sort((a, b) => a.start - b.start)
+  const count = riders.length
   // Keep an unwrapped clock per rider. A horse can wait for the visitor
   // while the others use the remaining space behind it, including at the seam.
   let previous = 0
@@ -230,37 +264,51 @@ export function race(w, lane, total) {
     if (!eye || dt <= 0 || dt > 0.26) {
       for (const rider of riders) {
         rider.time = time
-        rider.actor.rideTime = undefined
-        rider.actor.gaitWeight = 1
-        rider.place(time)
+        for (const member of rider.members) {
+          member.actor.rideTime = undefined
+          member.actor.gaitWeight = 1
+          member.place(time)
+        }
       }
       return
     }
     for (const rider of riders) {
-      const { position: p, rotation, scale } = rider.group
-      const dx = eye.x - p.x,
-        dz = eye.z - p.z
-      const c = Math.cos(rotation.y),
-        s = Math.sin(rotation.y)
-      const front = dx * c - dz * s
-      const side = Math.abs(dx * s + dz * c)
-      const blocked = front > 0 && side < 0.87 && eye.y < p.y + 3.9
-      const room = front - 1.79 * scale.x - 0.38
-      rider.next = rider.time + dt * (blocked ? T.MathUtils.smoothstep(room, 0, 0.81) : 1)
+      let rate = 1
+      for (const { group } of rider.members) {
+        const { position: p, rotation, scale } = group
+        const dx = eye.x - p.x,
+          dz = eye.z - p.z
+        const c = Math.cos(rotation.y),
+          s = Math.sin(rotation.y)
+        const front = dx * c - dz * s
+        const lateral = dx * s + dz * c
+        const side = Math.abs(lateral)
+        const flank =
+          rider.formation &&
+          (lateral < 0 ? group === rider.members[0].group : group === rider.members.at(-1).group)
+        const blocked = front > 0 && side < (flank ? 1.385 : 0.87) && eye.y < p.y + 3.9
+        const room = front - 1.79 * scale.x - 0.38
+        if (blocked) rate = Math.min(rate, T.MathUtils.smoothstep(room, 0, 0.81))
+      }
+      rider.next = rider.time + dt * rate
     }
     // A second pass propagates a queue that straddles the end of the lap.
-    for (let j = 2 * total - 1; j >= 0; j--) {
-      const me = riders[j % total],
-        lead = riders[(j + 1) % total]
-      const gap = lead.start - me.start + (j % total === total - 1 ? 1 : 0)
-      const clearance = 1.84 * me.group.scale.x + 1.62 * lead.group.scale.x + 0.08
+    for (let j = 2 * count - 1; j >= 0; j--) {
+      const me = riders[j % count],
+        lead = riders[(j + 1) % count]
+      const gap = lead.start - me.start + (j % count === count - 1 ? 1 : 0)
+      const clearance =
+        1.84 * me.group.scale.x + (lead.formation?.tail ?? 1.62) * lead.group.scale.x + 0.08
       me.next = Math.max(me.time, Math.min(me.next, lead.next + (gap - clearance / metres) / speed))
     }
     for (const r of riders) {
       const amount = (r.next - r.time) / dt
-      r.actor.gaitWeight = T.MathUtils.lerp(r.actor.gaitWeight ?? 1, amount, 1 - Math.exp(-9 * dt))
-      r.actor.rideTime = r.time = r.next
-      r.place(r.time)
+      r.time = r.next
+      for (const { actor, place } of r.members) {
+        actor.gaitWeight = T.MathUtils.lerp(actor.gaitWeight ?? 1, amount, 1 - Math.exp(-9 * dt))
+        actor.rideTime = r.time
+        place(r.time)
+      }
     }
   })
 }

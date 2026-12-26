@@ -1,3 +1,4 @@
+import { clearHead } from '../footing.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -563,4 +564,7 @@ export function react(a, t) {
     0.245 * Math.sin(t * 1.56 + phase - 1.13) + 0.155 * draw,
     -0.089 * rumble + 0.076 * Math.sin(t * 2.1 + phase)
   )
+  // The expressive tail overrides the generic swish and needs its
+  // own final ground check at the tip of the dark brush.
+  clearHead(a)
 }

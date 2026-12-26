@@ -428,10 +428,10 @@ export function react(a, t) {
     0.34 * sweep,
     0.114 * root - 0.32 * grunt
   )
-  clearHead(a)
   const flare = 0.026 * breath + 0.088 * sniff + 0.119 * grunt
   b[nose]
     .makeScale(1, 1 + flare, 1 + flare)
     .setPosition(0.009 * sniff, -pad[1] * flare + 0.009 * grunt, 0.008 * sweep)
     .premultiply(b[4])
+  clearHead(a, nose)
 }

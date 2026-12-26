@@ -128,7 +128,7 @@ function rise(a, bone, metres) {
   b[13] += t * e[5]
   b[14] += t * e[9]
 }
-export function clearHead(a) {
+export function clearHead(a, snout) {
   if (!a.ground) return
   const { muzzle, jaw, bill, tail } = a.beast
   if (bill) {
@@ -140,11 +140,15 @@ export function clearHead(a) {
     }
     return
   }
-  const lift = 0.016 - Math.min(gap(a, 4, muzzle), gap(a, 5, jaw))
+  // A rooting boar can touch the slope with its independently flared
+  // snout even when both the skull and the lower jaw clear the soil.
+  const nose = snout == null ? Infinity : gap(a, snout, (a.beast.snout ??= support(a.o.geometry, snout)))
+  const lift = 0.016 - Math.min(gap(a, 4, muzzle), gap(a, 5, jaw), nose)
   if (lift > 0) {
     rise(a, 2, 0.38 * lift)
     rise(a, 3, 0.83 * lift)
     for (let i = 4; i <= 9; i++) rise(a, i, lift)
+    if (snout != null) rise(a, snout, lift)
   }
   const swish = 0.049 - gap(a, 11, tail)
   if (swish > 0) rise(a, 11, swish)

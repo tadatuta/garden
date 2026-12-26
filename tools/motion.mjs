@@ -151,7 +151,8 @@ for (let i = 1; i <= 160; i++) {
     for (let k = 0; k < j; k++) {
       const b = w.mounts[k]
       const gap = Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)
-      assert.ok(gap > 1.95, 'rider overlap ' + j + '/' + k)
+      const row = a.formation && a.formation === b.formation
+      assert.ok(gap > (row ? 1.03887 : 1.95), 'rider overlap ' + j + '/' + k)
     }
     assert.ok(
       blocks.every(([x, z, r]) => (x - a.position.x) ** 2 + (z - a.position.z) ** 2 > (r + 0.65) ** 2),

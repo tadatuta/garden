@@ -1,4 +1,4 @@
-import { reachRadius } from './pasture.js'
+import { reachRadius, outerMargin } from './pasture.js'
 import { groundAnimals } from './footing.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
@@ -61,10 +61,10 @@ function obstacles(w) {
   ])
     shapes.push({ x, z, r })
   // Keep both riding lanes clear even when a walker stops to look around.
-  for (const track of w.tracks ?? [])
+  for (const [lane, track] of (w.tracks ?? []).entries())
     for (let i = 0; i < track.length; i += 3) {
       const { x, z } = track[i]
-      shapes.push({ x, z, r: 0.88 })
+      shapes.push({ x, z, r: lane ? outerMargin - 0.14 : 0.88 })
     }
   return shapes
 }

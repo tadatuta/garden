@@ -52,6 +52,10 @@ function clearings() {
   return areas
 }
 
+// Only the outer course carries three abreast. Include the flanking
+// chestnut and the end of the fish when reserving trees and undergrowth.
+export const outerMargin = 2.69
+
 export function courses(w) {
   return (w.courses ??= [0, 1].map((lane) => {
     const ellipse = []
@@ -61,7 +65,16 @@ export function courses(w) {
     const curve = new T.CatmullRomCurve3(ellipse, true)
     const track = curve.getSpacedPoints(572)
     const length = curve.getLength()
-    for (const p of track) p.y = terrainY(w.ground, p.x, p.z)
+    // Ease the two lines together past the shell bearers in the east
+    // and the rock below the fountain in the north. Preserve the original
+    // sample order and the timing of the portraits.
+    const edge = X(913 + (226 + lane * 42))
+    for (const p of track) {
+      p.x -= (lane ? 1.081 : 0.615) * Math.exp(-0.51 * (edge - p.x))
+      if (p.z < Z(420))
+        p.z += (lane ? 0.424 : 0.52) * (1 - T.MathUtils.smoothstep(Math.abs(p.x - X(907)), 1.37, 7.24))
+      p.y = terrainY(w.ground, p.x, p.z)
+    }
     return { track, length }
   }))
 }
@@ -75,9 +88,9 @@ export function plantSite(w, x, z, s) {
   const r = 2.68 * s + 0.08
   const fits = (u, v) => {
     if (ground.some(([a, b, d]) => (a - u) ** 2 + (b - v) ** 2 < (d + r) ** 2)) return false
-    if (Math.abs(u - X(913)) > 24 + r || Math.abs(v - Z(450)) > 13 + r) return true
-    return courses(w).every(({ track }) =>
-      track.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > (1.84 + r) ** 2)
+    if (Math.abs(u - X(913)) > 25 + r || Math.abs(v - Z(450)) > 14 + r) return true
+    return courses(w).every(({ track }, lane) =>
+      track.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > ((lane ? outerMargin : 1.84) + r) ** 2)
     )
   }
   const add = (x, z) => {
@@ -111,7 +124,8 @@ export function grazingGround(w) {
     grid.get(key).push({ x, z, r })
   }
   for (const area of w.pastures ?? []) reserve(...area)
-  for (const track of w.tracks ?? []) for (const p of track) reserve(p.x, p.z, 1.84)
+  for (const [lane, track] of (w.tracks ?? []).entries())
+    for (const p of track) reserve(p.x, p.z, lane ? outerMargin : 1.84)
   for (const a of w.cast ?? []) {
     if (!a.beast || a.pace || a.o.parent !== w.scene) continue
     const { x, z } = a.o.position

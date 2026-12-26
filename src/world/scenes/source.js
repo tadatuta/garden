@@ -1,177 +1,499 @@
+import { MathUtils, Object3D } from 'three'
 import { Model } from '../art.js'
-import { sweep } from '../sculpt.js'
-import { color, clamp } from '../../paint.js'
+import { assign, bind, blink, chain, drift, palette, pivot, pulse, random } from '../rig.js'
+import { rings, sweep } from '../sculpt.js'
+import { color, clamp, mix } from '../../paint.js'
 import { cuts } from '../../foley.js'
 
-// A black bird and two trailing quills are visible on the right spur.
-// The unseen side, the grip of the feet and the call are interpretations.
-export default function (w) {
-  const model = (name) => new Model(w, 216, 546, name)
-  const m = model('Длиннохвостая птица на выступе источника')
-  const blue = (x, y, z) =>
-    color(0x16151d).lerp(color(0x286376), clamp(0.21 + 0.6 * y - 0.35 * x + 0.1 * Math.sin(29 * z)))
+// A dark bird on the right spur, with two pinheads above the crown
+// and two long bronze quills. The far wing, foothold and song are inferred.
+const sides = [-1, 1]
+const smooth = MathUtils.smoothstep
+const ink = 0x101017,
+  pearl = 0xf3ebc9,
+  lapis = 0x14506a
+const shoulder = [0.127, 0.627, 0]
+const nape = [0.172, 1.118, 0]
+const hinge = [-0.019, 1.179, 0]
+const rump = [0.083, 0.215, 0]
+
+// Keep a round, straight length at the end of the spur. The toes and
+// opposing hind claws follow the same section, even on the lighter mesh.
+const radius = 0.074
+const perch = (x, h = 0, z = 0) => [x + 0.196116 * h, 0.026 - 0.2 * (x + 0.445) + 0.980581 * h, z]
+function branch(m) {
   const shell = (x, y, z) =>
     color(0xa64c41).lerp(color(0xf8c29e), clamp(0.67 + 0.41 * y + 0.16 * Math.sin(19 * z)))
-  const ink = 0x15151a,
-    horn = 0x69432c
-  // Coordinates relative to the tips of the toes. The spur roots in the globe.
   const base = [-2.99, -0.83, -0.21]
-  const spur = m.curl(
-    [base, [-2.19, -0.46, -0.08], [-1.03, 0.024, 0], [-0.35, 0.01, 0], [0.12, -0.19, 0]],
-    [0.24, 0.2, 0.13, 0.09, 0.002],
+  const spur = sweep(
+    m,
+    [
+      [...base, 0.24],
+      [-2.5, -0.607, -0.133, 0.225],
+      [-2.19, -0.46, -0.08, 0.2],
+      [-1.86, -0.294, -0.048, 0.165],
+      [-1.53, -0.138, -0.022, 0.149],
+      [-1.26, -0.026, -0.01, 0.129],
+      [-1.03, 0.024, 0, 0.115],
+      [-0.81, 0.054, 0, 0.101],
+      [-0.635, 0.053, 0, 0.093],
+      [...perch(-0.514), 0.083],
+      [...perch(-0.445), radius],
+      [...perch(-0.095), radius],
+      [...perch(-0.066), 0.067],
+      [-0.038, -0.094, 0, 0.039],
+      [-0.027, -0.138, 0, 0.017],
+      [-0.032, -0.17, 0, 0.002],
+    ],
     shell,
-    32,
-    12
+    m.world.cpu ? 12 : 24
   )
   m.wash(spur, [247, 484, 31, 13], 0.31)
   for (let i = 0; i < 3; i++) {
     const z = 0.11 * i
     m.curl(
-      [base, [-2.14, -0.46, z], [-1.56, -0.23 * i, z], [-1.24 + 0.49 * i, 0.44 - 0.52 * i, z]],
+      [base, [-2.14, -0.46, z], [-1.56, -0.23 * i, z], [-1.24 + 0.435 * i, 0.44 - 0.52 * i, z]],
       [0.19, 0.15, 0.084, 0.002],
       shell,
       17,
       9
     )
   }
-  for (const d of [-1, 1]) {
-    const z = d * 0.082
-    m.curl(
-      [
-        [0.05, 0.37, z],
-        [0.069, 0.21, z],
-        [-0.235, 0.078, z],
-        [-0.29, 0.064, z],
-      ],
-      [0.043, 0.03, 0.019, 0.014],
-      horn,
-      12
-    )
-    for (const k of [-1, 0, 1]) {
-      const b = z + 0.043 * k
-      m.curl(
-        [
-          [-0.25, 0.079, z],
-          [-0.35, 0.079, b],
-          [-0.4, 0.025, b],
-          [-0.36, -0.043, b],
-        ],
-        [0.017, 0.014, 0.011, 0.002],
-        horn,
-        9,
-        5
-      )
-    }
-  }
-  const body = sweep(
+}
+
+function grip(m, d) {
+  const x = -0.25 + 0.078 * d,
+    z = d * 0.094
+  const leg = sweep(
     m,
     [
-      [0.13, 0.055, 0, 0.005],
-      [0.084, 0.19, 0, 0.185, 0.15],
-      [0.035, 0.4, 0, 0.252, 0.219],
-      [0.062, 0.62, 0, 0.228, 0.21],
-      [0.16, 0.91, 0, 0.125],
-      [0.178, 1.065, 0, 0.1],
-      [0.14, 1.16, 0, 0.014],
+      [-0.046, 0.353, z * 0.79, 0.067],
+      [0.012, 0.269, z, 0.049],
+      [0.022, 0.204, z, 0.023],
+      [0.016, 0.18, z, 0.026],
+      [-0.027, 0.157, z * 0.91, 0.018],
+      [x * 0.73, 0.104 - 0.023 * d, z * 0.46, 0.014],
+      [...perch(x, radius + 0.016), 0.021],
     ],
-    blue,
-    28
+    (x, y, z, i) => color(y > 0.21 ? 0x211f1c : i % 8 < 3 ? 0x855b35 : 0x493421),
+    8
   )
-  m.wash(body, [279, 475, 6, 17], 0.56)
-  for (const d of [-1, 1]) {
-    m.oval([0.075, 0.45, d * 0.152], [0.196, 0.358, 0.087], blue, [0, 0, 0.22], 18)
-    for (let k = 0; k < 7; k++) {
-      const x = 0.042 * k - 0.083,
-        z = d * (0.244 - 0.006 * (k - 3) ** 2)
-      sweep(
-        m,
-        [
-          [x, 0.57, z * 0.94, 0.009],
-          [x, 0.43, z, 0.052, 0.017],
-          [x + 0.087, 0.18, z * 0.79, 0.041, 0.014],
-          [x + 0.127, 0.01 - 0.041 * k, z * 0.49, 0.001],
-        ],
-        k % 2 ? blue : 0x182331,
-        9
-      )
+  bind(leg, 0, 1, (_, y) => smooth(y, 0.19, 0.334))
+  m.oval(perch(x, radius + 0.015), [0.029, 0.02, 0.024], 0x634429, [], 10)
+  for (const k of [-1, 0, 1, 2]) {
+    const hind = k === 2
+    const claw = (theta, r) => {
+      const angle = theta * (hind ? -d : d)
+      const reach = radius + r * 0.82
+      const spread = (hind ? 0.032 : -0.034 + 0.041 * k) * smooth(theta, 0, 1.24)
+      return [...perch(x + spread, reach * Math.cos(angle), reach * Math.sin(angle)), r]
+    }
+    const length = hind ? 2.38 : 2.18 - 0.34 * Math.abs(k)
+    sweep(
+      m,
+      [
+        claw(0, 0.015),
+        claw(0.37, 0.013),
+        claw(0.68, 0.012),
+        claw(1.02, 0.011),
+        claw(1.34, 0.01),
+        claw(length - 0.24, 0.007),
+        claw(length, 0.001),
+      ],
+      (_, y, z, i) => color(i > 28 ? ink : i % 6 < 2 ? 0xa17546 : 0x64452c),
+      6,
+      [1, 0, 0]
+    )
+  }
+}
+
+// One contour runs through the warm black breast, arched throat and skull.
+// The narrowing just below the bill carries the head through a turn.
+function breast(m) {
+  const rows = [
+    [0.06, 0.082, 0.101, 0.014],
+    [0.088, 0.01, 0.191, 0.091],
+    [0.135, -0.096, 0.232, 0.136],
+    [0.208, -0.177, 0.268, 0.175],
+    [0.319, -0.206, 0.306, 0.198],
+    [0.433, -0.169, 0.317, 0.19],
+    [0.534, -0.094, 0.313, 0.171],
+    [0.641, -0.014, 0.305, 0.145],
+    [0.743, 0.07, 0.312, 0.116],
+    [0.816, 0.13, 0.32, 0.098],
+    [0.889, 0.157, 0.322, 0.083],
+    [0.965, 0.166, 0.311, 0.074],
+    [1.024, 0.145, 0.291, 0.073],
+    [1.077, 0.105, 0.256, 0.073],
+    [1.118, 0.036, 0.203, 0.082],
+    [1.146, -0.012, 0.173, 0.089],
+    [1.181, -0.053, 0.147, 0.09],
+    [1.21, -0.048, 0.12, 0.078],
+    [1.239, -0.019, 0.088, 0.053],
+    [1.25, 0.026, 0.044, 0.006],
+  ]
+  const n = m.world.cpu ? 20 : 32
+  const body = rings(
+    m,
+    rows.length,
+    n,
+    (j, a) => {
+      const [y, l, r, width] = rows[j]
+      const ripple = 0.0035 * Math.cos(10 * a + 0.76 * j) * pulse(y, 0.06, 0.22, 0.87, 1.13)
+      return [mix(l, r, 0.5 + 0.5 * Math.sin(a)), y + ripple, (width + ripple) * Math.cos(a)]
+    },
+    (x, y, z, i) =>
+      color(0x10151b)
+        .lerp(color(0x563926), smooth(x - y * 0.081, 0.111, 0.312))
+        .lerp(color(lapis), pulse(y, 0.584, 0.873, 1.021, 1.198) * (0.84 - 0.21 * Math.sin(31 * z)))
+        .lerp(color(ink), smooth(y, 1.128, 1.246))
+        .multiplyScalar(0.89 + 0.26 * random(i, 33))
+  )
+  m.wash(body, [279, 471.73, 6.52, 15.3], 0.21)
+  chain(body, n, [1, 2, 3], [0.336, 0.58, 0.79])
+}
+
+// Wrap the layers of feathers over the folded shoulder. The small silver
+// crescents in the panel are the turned edges of the shorter coverts.
+function wing(m, d) {
+  const start = m.shapes.length
+  const n = m.world.cpu ? 6 : 10
+  sweep(
+    m,
+    [
+      [0.143, 0.686, 0.096 * d, 0.037, 0.023],
+      [0.125, 0.587, 0.126 * d, 0.117, 0.072],
+      [0.089, 0.467, 0.138 * d, 0.181, 0.094],
+      [0.053, 0.332, 0.143 * d, 0.211, 0.11],
+      [0.012, 0.164, 0.143 * d, 0.206, 0.099],
+      [-0.036, 0.015, 0.147 * d, 0.164, 0.071],
+      [-0.081, -0.253, 0.156 * d, 0.099, 0.043],
+      [-0.159, -0.491, 0.153 * d, 0.012, 0.011],
+    ],
+    (x, y) => color(ink).lerp(color(0x153040), smooth(y, 0.061, 0.645)),
+    m.world.cpu ? 12 : 18
+  )
+  function vane(k, top, bottom, span, layer) {
+    const flight = layer === 0
+    const silver = flight ? k >= 5 : k === 1 || k === 2 || (k === 3 && layer % 2 === 0)
+    const blue = color(0x235272),
+      pale = color(0xe6e2be)
+    const u0 = flight ? (k - 3) * 0.289 : (k - 2) * 0.382 + 0.04 * (layer % 2)
+    const stations = flight ? [0, 0.15, 0.37, 0.61, 0.8, 0.944, 1] : [0, 0.34, 0.69, 0.918, 0.95, 1]
+    const widths = flight ? [0.64, 0.91, 1, 0.97, 0.53, 0.189, 0.017] : [0.54, 0.91, 1, 0.91, 0.76, 0.012]
+    rings(
+      m,
+      stations.length,
+      n,
+      (j, a) => {
+        const t = stations[j]
+        const y = mix(top, bottom, t)
+        const arc = Math.sqrt(smooth(y, -0.91, 0.15))
+        const crown = smooth(y, 0.27, 0.716)
+        const w = 0.251 * (0.16 + 0.84 * arc) * (1 - 0.73 * crown)
+        const taper = widths[j]
+        const u = u0 * (0.83 + 0.17 * t) - d * Math.sin(a) * span * taper
+        const x = 0.009 + 0.218 * y - 0.042 * (1 - arc) + u * w + 0.015 * Math.sin(Math.PI * t) * u0
+        const z =
+          0.132 +
+          0.021 * arc -
+          0.061 * crown +
+          (0.032 + 0.093 * arc - 0.042 * crown) * (1 - u * u) +
+          0.009 * layer +
+          0.014 * taper * Math.cos(a) -
+          0.036 * (1 - smooth(t, 0, 0.42)) -
+          0.136 * smooth(y, 0.52, 0.688)
+        return [x, y + (flight ? 0 : 0.036 * t * taper * Math.sin(a) ** 2), d * z]
+      },
+      (x, y, z, i) => {
+        const row = Math.floor(i / n)
+        const a = i % n
+        const shine = a === 0 || a === 1 ? 1 : 0
+        const tint = color(ink)
+          .lerp(blue, clamp((0.34 + y) * 0.68 - 0.091 * Math.abs(k - 2)))
+          .multiplyScalar(0.77 + 0.35 * random(k, layer) + 0.29 * shine)
+        const end = stations.length - 1
+        if (flight && row > 1 && row < 5 && shine && k === 5) return tint.lerp(pale, 0.43)
+        if (row === end - 1 && Math.cos((a * 2 * Math.PI) / n) > -0.1)
+          return tint.lerp(pale, (silver ? 0.77 : 0.12) * (0.56 + 0.44 * shine))
+        return tint
+      }
+    )
+  }
+  for (let k = 0; k < 7; k++) vane(k, 0.539 - 0.016 * k, -0.856 + 0.069 * k, 0.202, 0)
+  for (let j = 1; j <= 5; j++) {
+    for (let k = 0; k < 5; k++) {
+      const y = -0.202 + j * 0.141 + 0.039 * Math.sin(k * 1.17) - 0.024 * k + 0.026 * random(k, j)
+      vane(k, Math.min(0.69, y + 0.264), y, 0.244, j)
     }
   }
+  assign(m, start, d < 0 ? 6 : 7)
+}
+
+// Only two olive shafts emerge below the overlapping black points.
+// Their thin ends bow back under the fountain at slightly different heights.
+function train(m, d) {
+  const tuft = m.shapes.length
+  // The saddle continues over the roots of the quills on the unseen back.
+  for (let k = 0; k < 3; k++) {
+    const z = (0.023 + 0.041 * k) * d
+    const x = 0.32 - 0.017 * k * k
+    sweep(
+      m,
+      [
+        [x - 0.08, 0.59, z, 0.009, 0.016],
+        [x - 0.012, 0.463, z, 0.018, 0.044],
+        [x, 0.339, z, 0.021, 0.043],
+        [x - 0.016, 0.186, z, 0.019, 0.039],
+        [x - 0.018, 0.017, z, 0.014, 0.032],
+        [x - 0.079, -0.186 - 0.071 * k, z, 0.002, 0.006],
+      ],
+      (x, y, z, i) => color(i % 8 === 6 ? 0x563821 : 0x221a19).lerp(color(ink), smooth(-y, -0.31, 0.154)),
+      8
+    )
+  }
+  for (let k = 0; k < 3; k++) {
+    const x = 0.062 * k
+    sweep(
+      m,
+      [
+        [0.072 + x, 0.266, d * 0.083, 0.046, 0.025],
+        [0.061 + x, 0.112, d * 0.109, 0.061, 0.034],
+        [0.024 + x * 1.27, -0.094, d * 0.119, 0.056, 0.031],
+        [-0.044 + x * 1.39, -0.343 + 0.047 * k, d * 0.101, 0.035, 0.02],
+        [-0.157 + x * 1.56, -0.677 + 0.096 * k, d * 0.054, 0.002],
+      ],
+      (x, y, z, i) => color(i % 8 === 0 ? 0x363727 : ink),
+      8
+    )
+  }
+  assign(m, tuft, 8)
+  const n = m.world.cpu ? 8 : 12
+  const shaft = sweep(
+    m,
+    [0, 0.069, 0.185, 0.272, 0.36, 0.46, 0.58, 0.694, 0.78, 0.864, 0.94, 0.98, 1].map((t) => {
+      const s = smooth(t, 0.175, 0.586)
+      const width = 0.076 - 0.058 * s - 0.017 * smooth(t, 0.807, 1)
+      return [
+        0.156 - 0.132 * smooth(t, 0.05, 0.27) + 0.038 * Math.sin(t * 4.1) - 0.218 * t ** 5 + d * 0.049,
+        0.172 - (3.405 + 0.121 * d) * t,
+        d * (0.034 + 0.048 * t),
+        t === 0 ? 0.017 : width,
+        width * 0.29,
+      ]
+    }),
+    (x, y, z, i) => {
+      const shaft = i % n === 0 || i % n === n / 2
+      return color(d < 0 ? 0x74632b : 0x5e411e)
+        .lerp(color(0x211c15), smooth(y, -0.761, 0.079))
+        .lerp(color(0xb59053), 0.29 * smooth(-y, 1.6, 3.38))
+        .multiplyScalar(shaft ? 1.42 : 0.81)
+    },
+    n
+  )
+  bind(shaft, 8, d < 0 ? 9 : 10, (_, y) => smooth(-y, 0.773, 2.719))
+}
+
+function crown(m, d) {
+  const crest = m.shapes.length
+  const tip = [0.271 + 0.027 * d, 1.431 - 0.019 * d, d * 0.045]
+  m.curl(
+    [
+      [0.003, 1.232, d * 0.014],
+      [0.102, 1.302 - d * 0.014, d * 0.026],
+      [0.195, 1.363 - d * 0.027, d * 0.031],
+      tip,
+    ],
+    [0.006, 0.004, 0.003, 0.005],
+    ink,
+    11,
+    6
+  )
+  m.oval(tip, [0.026, 0.014, 0.012], 0x2a2a22, [0, 0, 0.65], 9)
+  assign(m, crest, 11)
+  const face = m.shapes.length
+  m.curl(
+    [
+      [-0.055, 1.191, d * 0.039],
+      [-0.018, 1.182, d * 0.073],
+      [0.023, 1.177, d * 0.09],
+      [0.046, 1.175, d * 0.091],
+    ],
+    [0.002, 0.004, 0.009, 0.004],
+    pearl,
+    9,
+    6
+  )
+  m.curl(
+    [
+      [0.051, 1.177, d * 0.089],
+      [0.093, 1.151, d * 0.087],
+      [0.156, 1.113, d * 0.074],
+      [0.201, 1.061, d * 0.067],
+    ],
+    [0.001, 0.008, 0.009, 0.001],
+    0x227087,
+    10,
+    6
+  )
+  const eye = m.shapes.length
+  m.oval([0.032, 1.201, d * 0.081], [0.03, 0.026, 0.013], ink, [], 13)
+  m.oval([0.032, 1.202, d * 0.089], [0.021, 0.02, 0.009], 0xab773a, [], 12)
+  m.oval([0.029, 1.203, d * 0.095], [0.014, 0.015, 0.007], 0x09080b, [], 11)
+  m.oval([0.023, 1.21, d * 0.101], [0.004, 0.004, 0.002], pearl, [], 7)
+  assign(m, eye, 5)
+  assign(m, face, 3)
+}
+
+function bill(m) {
+  const upper = m.shapes.length
+  sweep(
+    m,
+    [
+      [-0.014, 1.197, 0, 0.025, 0.057],
+      [-0.062, 1.2, 0, 0.023, 0.047],
+      [-0.131, 1.198, 0, 0.019, 0.032],
+      [-0.205, 1.192, 0, 0.012, 0.018],
+      [-0.26, 1.18, 0, 0.007, 0.009],
+      [-0.283, 1.165, 0, 0.001],
+    ],
+    (x, y, z, i) => color(i % 12 === 3 ? 0x78694c : 0x242426),
+    12
+  )
+  for (const d of sides)
+    m.oval([-0.085, 1.204, d * 0.043], [0.019, 0.005, 0.005], ink, [0, -d * 0.22, 0.039], 8)
+  assign(m, upper, 3)
+  const lower = m.shapes.length
+  sweep(
+    m,
+    [
+      [-0.006, 1.163, 0, 0.019, 0.055],
+      [-0.058, 1.167, 0, 0.015, 0.047],
+      [-0.135, 1.17, 0, 0.011, 0.031],
+      [-0.192, 1.173, 0, 0.008, 0.018],
+      [-0.252, 1.174, 0, 0.001],
+    ],
+    (x, y, z, i) => color(i % 12 === 3 ? 0x803931 : ink),
+    12
+  )
+  assign(m, lower, 4)
+}
+
+const period = 17.3,
+  at = 6.3,
+  rate = 1.096
+function pose(b, t, phase) {
+  const j = (phase - at) * 20 * rate,
+    envelope = cuts.warble[2],
+    k = Math.floor(j)
+  const call = mix(envelope[k] || 0, envelope[k + 1] || 0, j - k)
+  const breath = Math.sin(t * 3.97)
+  const sing = pulse(phase, at - 0.73, at, at + 2.57, at + 3.02)
+  // After the last note, lean over the spur towards the reply from below.
+  const listen = pulse(phase, 9.43, 10.01, 11.28, 12.64)
+  const look = drift(t, 278, 17, 1.639, 0.187)
+  const turn = (1 - 0.84 * sing) * (1 - 0.78 * listen) * look + 0.46 * listen
+  const nod = drift(t, 278, 18, 1.214, 0.321)
+  pivot(
+    b[1],
+    b[0],
+    rump,
+    0,
+    0.042 * turn,
+    0.071 * listen - 0.047 * sing,
+    0,
+    0.007 * breath + 0.017 * sing
+  )
+  pivot(
+    b[2],
+    b[1],
+    shoulder,
+    0,
+    0.186 * turn,
+    0.176 * listen - 0.047 * sing + 0.029 * nod,
+    0,
+    0.017 * call
+  )
+  pivot(
+    b[3],
+    b[2],
+    nape,
+    0.137 * nod,
+    0.658 * turn,
+    0.309 * listen - 0.158 * sing - 0.115 * call + 0.083 * nod
+  )
+  pivot(b[4], b[3], hinge, 0, 0, 0.415 * call)
+  const shut = 0.975 * blink(t, 278)
+  b[5]
+    .makeScale(1, 1 - shut, 1)
+    .setPosition(0, 1.201 * shut, 0)
+    .premultiply(b[3])
+  pivot(b[11], b[3], [0.003, 1.232, 0], 0.07 * turn, 0, 0.12 * sing + 0.061 * Math.sin(5.2 * t))
+  const stretch = pulse(phase, 2.4, 2.96, 3.19, 4.34)
+  pivot(
+    b[8],
+    b[1],
+    rump,
+    0.031 * Math.sin(1.71 * t),
+    0.059 * turn,
+    -0.042 * listen + 0.043 * stretch + 0.019 * Math.sin(t * 1.32)
+  )
+  for (const d of sides) {
+    const flare =
+      0.023 + 0.012 * breath + 0.056 * sing + stretch * (0.118 + 0.053 * Math.sin(12.7 * t + d * 0.42))
+    pivot(b[d < 0 ? 6 : 7], b[1], [0.116, 0.62, d * 0.13], -d * flare, 0, 0.041 * stretch)
+    pivot(
+      b[d < 0 ? 9 : 10],
+      b[8],
+      [0, -1.416, 0],
+      0.044 * Math.sin(1.71 * t - 1.01 + d * 0.34),
+      0,
+      0.051 * Math.sin(1.32 * t - 0.88 + d * 0.11) - 0.044 * stretch
+    )
+  }
+}
+
+export default function (w) {
+  const m = new Model(w, 216, 546, 'Длиннохвостая птица на выступе источника')
+  branch(m)
+  breast(m)
+  for (const d of sides) {
+    grip(m, d)
+    wing(m, d)
+    train(m, d)
+    crown(m, d)
+  }
+  bill(m)
+  assign(m, 0, 0)
   const bird = m.place(1.07, 0, 0, 4.65 * 1.07)
   bird.position.x += 5.06 * 1.07
   bird.position.z += 0.96 * 1.07
-  function mount(part, parent, ...p) {
-    const mesh = part.place()
-    parent.add(mesh)
-    mesh.position.set(...p)
-    return mesh
+  // Scene details follow the scene clock, including missed sound cues.
+  // Share the same skin palette for the colour and live shadow passes.
+  const b = palette()
+  bird.material = w.tableau
+  bird.onBeforeRender = (_r, _s, _c, _g, material) => {
+    if (!material.defines?.ARTICULATED) return
+    material.uniforms.bones.value = b
+    material.uniformsNeedUpdate = true
   }
-  const fan = model('Ниспадающие перья')
-  for (let i = -3; i <= 3; i++) {
-    const length = Math.abs(i) === 1 ? 3.47 + 0.12 * i : 1.86 - 0.26 * Math.abs(i)
-    const z = 0.036 * i,
-      x = 0.046 * i
-    sweep(
-      fan,
-      [
-        [0, 0.08, z, 0.04],
-        [0.104 + x, -0.37, z, 0.069, 0.024],
-        [0.083 + x, -length * 0.69, 2 * z, 0.034, 0.01],
-        [-0.02 + x, -length, 3 * z, 0.001],
-      ],
-      i % 2 ? ink : 0x293539,
-      10
-    )
-  }
-  const tail = mount(fan, bird, 0.114, 0.214, 0)
-  const skull = model('Голова длиннохвостой птицы')
-  skull.oval([-0.055, 0.076, 0], [0.177, 0.136, 0.133], blue, [0, 0, -0.23], 22)
-  for (const d of [-1, 1]) {
-    skull.oval([-0.127, 0.092, d * 0.122], [0.036, 0.036, 0.012], 0xbd8844, [], 12)
-    skull.oval([-0.13, 0.092, d * 0.132], [0.027, 0.027, 0.011], ink, [], 12)
-    skull.oval([-0.14, 0.103, d * 0.14], [0.009, 0.009, 0.005], 0xffefd2, [], 8)
-  }
-  skull.curl(
-    [
-      [-0.16, 0.076, 0],
-      [-0.279, 0.079, 0],
-      [-0.456, 0.019, 0],
-    ],
-    [0.056, 0.034, 0.001],
-    horn,
-    15
-  )
-  const head = mount(skull, bird, 0.142, 1.028, 0)
-  const lower = model('Подклювье')
-  lower.curl(
-    [
-      [0, 0, 0],
-      [-0.1, 0.008, 0],
-      [-0.243, -0.01, 0],
-    ],
-    [0.037, 0.022, 0.001],
-    ink,
-    12
-  )
-  const beak = mount(lower, head, -0.19, 0.028, 0)
-  const rate = 1.12
+  const head = new Object3D()
+  head.name = 'Голова длиннохвостой птицы'
+  bird.add(head)
+  head.matrixAutoUpdate = false
   head.userData.foley = {
-    profile: ['warble', 16, 0.23, 13, rate],
-    point: [-0.24, 0.04, 0],
+    profile: ['warble', 14.8, 0.193, 13, rate],
+    point: [-0.139, 1.175, 0],
     event: true,
   }
-  let previous = 0
+  let previous
   w.animate.push((t) => {
-    const phase = (t + 11) % 17.3
-    if (phase < previous && phase < 0.25) w.cue?.('detail', head)
-    previous = phase
-    const j = phase * 20 * rate,
-      envelope = cuts.warble[2],
-      k = Math.floor(j)
-    const call = (envelope[k] || 0) * (1 - j + k) + (envelope[k + 1] || 0) * (j - k)
-    beak.rotation.z = 0.31 * call
-    head.rotation.z = 0.083 * Math.sin(2.1 * t) - 0.16 * call
-    head.rotation.y = 0.32 * Math.tanh(2 * Math.sin(1.17 * t))
-    tail.rotation.x = 0.044 * Math.sin(1.54 * t) + 0.017 * Math.sin(2.31 * t)
-    tail.rotation.z = 0.026 * Math.sin(1.31 * t - 0.7)
+    const phase = t % period
+    pose(b, t, phase)
+    head.matrix.copy(b[3])
+    head.matrixWorldNeedsUpdate = true
+    const cue = Math.floor(t / period) * period + at
+    if (previous < cue && t >= cue && t - previous < 0.4) w.cue?.('detail', head)
+    previous = t
   })
 }

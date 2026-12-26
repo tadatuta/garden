@@ -1,15 +1,12 @@
 export default {
-  name: 'Белокурый страж лютни',
+  name: 'Белокурый певчий у лютни',
   build: [0.16, -0.29, -0.38, 0.19],
   face: [-0.38, -0.72, 0.42, 0.51, -0.46, 0.14, -0.58, 0.32],
   tones: [0.84, 0.48, -0.91, 0.63, 0.27],
-  cloth: 0x34525a,
-  metal: 'iron',
-  cut: 'round',
   look: 0.73,
   pitch: 0.46,
   brace: 0.91,
-  voice: 'silk',
+  voice: 'sigh',
   rate: 1.18,
   breath: 3.07,
 }

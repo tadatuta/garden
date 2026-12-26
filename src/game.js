@@ -110,8 +110,8 @@ export async function game(canvas, input, start, angle) {
     }
   }
   const reset = () => {
-    player?.dispose()
-    player = walker(world, camera, spawnPoint)
+    if (player) player.arrive(spawnPoint)
+    else player = walker(world, camera, spawnPoint)
     input.bind(player)
     framing = start === 'world' ? 1 : 0
     previousPoint.copy(camera.position)

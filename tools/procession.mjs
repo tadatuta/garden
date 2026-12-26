@@ -32,7 +32,10 @@ for (const cpu of [true, false]) {
   assert.equal(new Set(w.cast.map((a) => a.o.name)).size, 15)
   assert.equal(new Set(sounds.map((s) => s.cue?.[1])).size, 15)
   const rests = w.cast.map((a) => {
-    assert.equal(a.o.children.length, 1)
+    const armed = a.pose === 'guard'
+    assert.equal(a.o.children.length, Number(armed))
+    assert.equal(a.b[27].elements[11] > 1.5, armed)
+    assert.equal(!!a.character.pin, armed)
     const s = sounds.find((s) => s.actor === a)
     const vocal = !!cuts[s.name][2].length
     assert(s.event && s.bone === a.b[vocal ? 3 : 2])

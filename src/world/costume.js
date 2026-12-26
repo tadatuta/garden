@@ -68,21 +68,31 @@ function clasp(w, a, point) {
   a.o.add(pin)
 }
 
-// The pose mesh is cached. Only change the palette of this particular actor.
-export function costume(w, o, role, period, at) {
+// Facial features and movement belong to the person even in the
+// absence of a costume. Leave both cloth channels at their natural
+// defaults so the skin, anatomical shading and outlines stay intact.
+export function penitent(w, o, role, period, at) {
   const a = o.actor,
     b = a.b
   o.name = role.name
   b[27].elements.splice(0, 4, ...role.build)
-  b[27].elements.splice(8, 4, ...color(role.cloth).toArray(), 2)
-  const motif = role.trim ?? ['round', 'lozenge', 'cross', 'leaf'].indexOf(role.cut)
-  const edge = role.thread ?? metals[role.metal][0]
-  b[27].elements.splice(12, 4, ...color(edge).toArray(), 1 + motif)
   b[30].elements.splice(0, 8, ...role.face)
   const [light, warm, shadow, pallor, cool] = role.tones
   b[30].elements.splice(12, 4, light, warm, light, shadow)
   b[31].elements.splice(4, 3, pallor, cool, shadow)
+  a.character = { ...role, cue: [period, at] }
+}
+
+// Reserve the sewn trim and pin for clothed figures, e.g. the pikemen.
+export function costume(w, o, role, period, at) {
+  penitent(w, o, role, period, at)
+  const a = o.actor,
+    b = a.b
+  b[27].elements.splice(8, 4, ...color(role.cloth).toArray(), 2)
+  const motif = role.trim ?? ['round', 'lozenge', 'cross', 'leaf'].indexOf(role.cut)
+  const edge = role.thread ?? metals[role.metal][0]
+  b[27].elements.splice(12, 4, ...color(edge).toArray(), 1 + motif)
   const point = pin(a)
-  a.character = { ...role, cue: [period, at], pin: point.p.toArray() }
+  a.character.pin = point.p.toArray()
   clasp(w, a, point)
 }

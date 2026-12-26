@@ -1,5 +1,5 @@
 import { person } from '../people.js'
-import { costume } from '../costume.js'
+import { penitent } from '../costume.js'
 import p158 from './p158.js'
 import p159 from './p159.js'
 import p160 from './p160.js'
@@ -34,8 +34,8 @@ export function retinue(w) {
     // Keep the old two samples per observer for the card table.
     w.r(0, 1)
     w.r(0, 1)
-    const o = person(w, u, v, 1.43, angle, ['sit', 'kneel', 'guard'][i % 3], i % 4)
-    costume(w, o, role, 32, role.cue)
+    const o = person(w, u, v, 1.43, angle, ['sit', 'kneel', 'stand'][i % 3], i % 4)
+    penitent(w, o, role, 32, role.cue)
     const a = o.actor
     if (a.pose !== 'sit') a.bank = w.ground
     a.listener = true

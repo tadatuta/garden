@@ -1,4 +1,4 @@
-import { costume } from './costume.js'
+import { penitent } from './costume.js'
 import p189 from './skaters/p189.js'
 import p190 from './skaters/p190.js'
 import { Group } from 'three'
@@ -94,9 +94,8 @@ export function frozenLake(w) {
       0.372 * s
     )
     const role = u === 1668 ? p189 : p190
-    costume(w, rider, role, 15.31, u === 1668 ? 4.28 : 8.54)
+    penitent(w, rider, role, 15.31, u === 1668 ? 4.28 : 8.54)
     rider.actor.sled = true
-    rider.actor.b[27].elements[11] = 3
     // Let the blade run a little in its own groove. Rider and runner
     // share the displacement and stay inside the original collision hull.
     w.animate.push((t) => {

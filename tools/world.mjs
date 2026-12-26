@@ -134,6 +134,29 @@ for (const a of w.cast) {
     a.o.name
   )
 }
+// A distinct face and voice should never give an infernal sinner
+// the pikemen's shirt, helmet, pin, weapon or clinking sound.
+const crowd = w.cast.filter((a) => a.character?.build && a.u > 1376)
+const sentries = crowd.filter((a) => a.pose === 'guard')
+const condemned = crowd.filter((a) => a.pose !== 'guard')
+assert.equal(sentries.length, 15)
+assert.equal(condemned.length, cpu ? 98 : 102)
+for (const a of crowd) {
+  const armed = a.pose === 'guard'
+  if (armed) assert(a.v < 360, a.o.name)
+  assert.equal(a.b[27].elements[11] > 1.5, armed, a.o.name)
+  assert.equal(!!a.character.pin, armed, a.o.name)
+  assert.equal(
+    a.o.children.some((o) => o.name.startsWith('Застёжка')),
+    armed,
+    a.o.name
+  )
+  if (!armed) {
+    assert(!['silk', 'chain'].includes(a.character.voice), a.o.name)
+    assert(!('cloth' in a.character), a.o.name)
+  }
+}
+console.log(condemned.length, 'penitents and', sentries.length, 'pikemen')
 console.log(w.cast.length, 'actors,', sources.length, 'spatial sources')
 for (const s of sources) {
   assert(cuts[s.name] && (!s.second || cuts[s.second]), s.name)
@@ -247,9 +270,11 @@ for (const [name, variants] of Object.entries(closeUps)) {
     routes[name + '-' + angle] = point
   }
 }
+const cam = new T.PerspectiveCamera()
+let motor
 for (const [name, start] of Object.entries(routes)) {
-  const cam = new T.PerspectiveCamera()
-  const motor = walker(w, cam, start)
+  if (motor) motor.arrive(start)
+  else motor = walker(w, cam, start)
   motor.tick(0.25)
   const eye = cam.position
   const gap = () => Math.min(...w.blocks.map(([x, z, r]) => Math.hypot(x - eye.x, z - eye.z) - r))
@@ -289,8 +314,8 @@ for (const [name, start] of Object.entries(routes)) {
       .map((n) => n.toFixed(1))
       .join(' ')
   )
-  motor.dispose()
 }
+motor.dispose()
 w.dispose()
 await refresh?.save()
 console.log(Object.keys(routes).length, 'entrances and both crossings ok')

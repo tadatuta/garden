@@ -3,9 +3,6 @@ export default {
   build: [0.49, -0.32, -0.19, 0.47],
   face: [-0.36, 0.14, 0.69, 0.42, 0.58, 0.26, -0.62, 0.31],
   tones: [0.51, -0.28, -0.43, 0.64, 0.55],
-  cloth: 0x293e50,
-  metal: 'bone',
-  cut: 'cross',
   look: 0.64,
   pitch: 0.18,
   brace: 0.47,
@@ -13,7 +10,7 @@ export default {
   hand: -1,
   shrug: 0.48,
   step: 4.79,
-  voice: 'silk',
+  voice: 'sigh',
   rate: 0.81,
   breath: 4.72,
 }

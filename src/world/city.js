@@ -1,5 +1,5 @@
 import { fugitives } from './embers/index.js'
-import { costume } from './costume.js'
+import { costume, penitent } from './costume.js'
 import { procession } from './procession/index.js'
 import { pennon } from './procession/pennon.js'
 import { masonry, ashlar } from './carving.js'
@@ -174,7 +174,8 @@ export function bridge(w) {
       j % 3 === 0 ? 5 : 3,
       1.565
     )
-    costume(w, fugitive, procession[j + 7], 21.8, 1.61 + (((j + 7) * 7) % 15) * 1.27)
+    const dress = fugitive.actor.pose === 'guard' ? costume : penitent
+    dress(w, fugitive, procession[j + 7], 21.8, 1.61 + (((j + 7) * 7) % 15) * 1.27)
     if (j === 4) pennon(w, fugitive)
   }
   // A red sail in the reflection of the blaze.

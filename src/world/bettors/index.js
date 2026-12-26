@@ -1,10 +1,10 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import blind, { band } from './blind.js'
-import blue, { cowl } from './cowl.js'
-import dealer, { ruff } from './dealer.js'
-import captive, { collar } from './captive.js'
+import listener from './listener.js'
+import witness from './witness.js'
+import dealer from './dealer.js'
+import captive from './captive.js'
 import { person } from '../people.js'
-import { costume } from '../costume.js'
+import { penitent } from '../costume.js'
 import { toss } from './toss.js'
 import p172 from './p172.js'
 import p173 from './p173.js'
@@ -30,7 +30,7 @@ const seats = [
   [p172, 1441, 874, 1.27, 0.64, 'sit', 1],
   [p173, 1541, 954, 1.29, -1.38, 'lift', 2],
   [p174, 1512, 870, 1.24, -0.51, 'bend', 3],
-  [p175, 1404, 942, 1.39, 0.55, 'guard', 1],
+  [p175, 1404, 942, 1.39, 0.55, 'stand', 1],
   [p176, 1593, 958, 1.22, -0.48, 'sit', 2],
   [p177, 1472, 882, 1.35, 0.626, 'lift', 3],
   [p178, 1436, 852, 1.54, 0.84, 'bend', 0],
@@ -40,7 +40,7 @@ const seats = [
   [p182, 1456, 895, 1.35, 1.27, 'kneel', 2],
   [p183, 1566, 854, 1.47, -0.75, 'lift', 1],
   [p184, 1594, 924, 1.51, 0.15, 'kneel', 3],
-  [p185, 1423, 838, 1.38, 0.17, 'guard', 0],
+  [p185, 1423, 838, 1.38, 0.17, 'stand', 0],
   [p186, 1511, 890, 1.35, 0.66, 'sit', 1],
   [p187, 1616, 963, 1.27, 0.41, 'lift', 2],
   [p188, 1416, 875, 1.34, 0.91, 'bend', 3],
@@ -48,10 +48,10 @@ const seats = [
 // The dense row at the left edge of the board was only present in
 // the full cast. Leave the two paths around the legs of the table open.
 const rear = [
-  [blind, 1429, 914, 1.27, 0.88, 'bend', 1, band],
-  [blue, 1491, 897, 1.52, 0.53, 'kneel', 0, cowl],
-  [dealer, 1444, 902, 1.29, 1.09, 'sit', 2, ruff],
-  [captive, 1418, 895, 1.51, 0.74, 'bend', 3, collar],
+  [listener, 1429, 914, 1.27, 0.88, 'bend', 1],
+  [witness, 1491, 897, 1.52, 0.53, 'kneel', 0],
+  [dealer, 1444, 902, 1.29, 1.09, 'sit', 2],
+  [captive, 1418, 895, 1.51, 0.74, 'bend', 3],
 ]
 function shade(a) {
   const {
@@ -93,12 +93,11 @@ export function bettors(w, die) {
     w.r(1.08, 1.65)
     w.r(-2, 2)
   }
-  const crowd = (w.cpu ? seats : seats.concat(rear)).map(([role, u, v, s, angle, pose, k, dress]) => {
+  const crowd = (w.cpu ? seats : seats.concat(rear)).map(([role, u, v, s, angle, pose, k]) => {
     const o = person(w, u, v, s, angle, pose, k)
-    costume(w, o, role, 21, role.cue)
+    penitent(w, o, role, 21, role.cue)
     const a = o.actor
     a.bank = w.ground
-    dress?.(w, a)
     if (role === dealer) shade(a)
     a.listener = true
     return a

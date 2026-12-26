@@ -2,7 +2,7 @@ import { Model } from '../art.js'
 import { X, Z } from '../map.js'
 import { TAU, randomSeed } from '../../paint.js'
 import { assign } from '../rig.js'
-import { costume } from '../costume.js'
+import { penitent } from '../costume.js'
 import { person } from '../people.js'
 import { sweep } from '../sculpt.js'
 import p105 from './p105.js'
@@ -114,7 +114,7 @@ export function skaters(w) {
     const bent = i % 2
     const o = person(w, u, v, s, 0, bent ? 'bend' : 'stand', [0, 3, 5, 1, 4, 3, 1, 5, 4][n], s * depth)
     o.scale.setScalar(s)
-    costume(w, o, role, 21.4, 1.32 + n * 2.026)
+    penitent(w, o, role, 21.4, 1.32 + n * 2.026)
     const a = o.actor
     blades(w, a)
     const period = 7.815 + role.breath * 0.816

@@ -52,31 +52,25 @@ export function walker(state, camera, spawn) {
       const { o, offset, lift, collider } = c
       const x = o.position.x + offset * Math.cos(o.rotation.y)
       const z = o.position.z - offset * Math.sin(o.rotation.y)
-      if (x === c.x && z === c.z) continue
+      const y = o.position.y + lift
+      if (x === c.x && z === c.z && y === c.y) continue
+      c.y = y
       c.x = x
       c.z = z
-      collider.setTranslation({ x, y: o.position.y + lift, z })
+      collider.setTranslation({ x, y, z })
       moved = true
     }
     return moved
   }
-  syncCrowd()
-  const body = sim.createRigidBody(
-    R.RigidBodyDesc.kinematicPositionBased().setTranslation(
-      spawn.x,
-      spawn.flight ? spawn.y - 0.74 : ground(spawn.x, spawn.z) + 0.88,
-      spawn.z
-    )
-  )
+  const body = sim.createRigidBody(R.RigidBodyDesc.kinematicPositionBased())
   const hull = sim.createCollider(R.ColliderDesc.capsule(0.54, 0.31), body)
   const motor = sim.createCharacterController(0.02)
   motor.enableSnapToGround(0.27)
   motor.setMaxSlopeClimbAngle(0.83)
   motor.setMinSlopeSlideAngle(0.92)
-  sim.step()
   const step = 1 / 60
-  let yaw = spawn.yaw ?? 0,
-    pitch = spawn.pitch ?? 0.086,
+  let yaw,
+    pitch,
     vx = 0,
     vz = 0,
     vy = 0,
@@ -86,7 +80,7 @@ export function walker(state, camera, spawn) {
   const clearance = 0.87
   const floorAt = (x, z) => terrainY(floor, x, z)
   let settled = false,
-    flying = !!spawn.flight,
+    flying = false,
     crouched = false,
     jumpQueued = false,
     jumpHeld = false,
@@ -171,14 +165,35 @@ export function walker(state, camera, spawn) {
     pitch = clamp(pitch - dy, -1.48, 1.48)
   }
   camera.rotation.order = 'YXZ'
-  // A map jump can arrive after a traveller has entered the viewpoint.
-  const arrival =
-    !flying && occupied(spawn.x, spawn.z, 0.32) ? (findLanding(spawn.x, spawn.z) ?? spawn) : spawn
-  if (arrival !== spawn) {
-    body.setTranslation({ x: arrival.x, y: ground(arrival.x, arrival.z) + 0.88, z: arrival.z }, true)
-    sim.step()
+  function clear() {
+    keys.clear()
+    jumpQueued = jumpHeld = false
+    vx = vz = stick.x = stick.y = 0
   }
-  camera.position.set(arrival.x, spawn.y ?? ground(arrival.x, arrival.z) + 1.61, arrival.z)
+  // Map jumps and Home keep the same terrain and the same simulation.
+  // Re-read all actors before selecting a free landing. Discard every
+  // part of the old journey, including partial steps and pending landings.
+  function arrive(point) {
+    clear()
+    landing = undefined
+    crouchLock = grounded = settled = false
+    crouch(false)
+    vy = mileage = balance = 0
+    flying = !!point.flight
+    yaw = point.yaw ?? 0
+    pitch = point.pitch ?? 0.086
+    syncCrowd()
+    const { x, z } =
+      !flying && occupied(point.x, point.z, 0.32) ? (findLanding(point.x, point.z) ?? point) : point
+    const floorY = ground(x, z)
+    const target = { x, y: flying ? point.y - 0.74 : floorY + 0.88, z }
+    body.setTranslation(target, true)
+    body.setNextKinematicTranslation(target)
+    sim.step()
+    camera.position.set(x, point.y ?? floorY + 1.61, z)
+    camera.rotation.set(pitch, yaw, 0)
+  }
+  arrive(spawn)
   function tick(dt) {
     // Refresh Rapier’s query index before the first motor substep.
     if (syncCrowd()) {
@@ -268,11 +283,8 @@ export function walker(state, camera, spawn) {
     stick,
     turn,
     tick,
-    clear() {
-      keys.clear()
-      jumpQueued = jumpHeld = false
-      vx = vz = stick.x = stick.y = 0
-    },
+    clear,
+    arrive,
     dispose() {
       sim.free()
     },

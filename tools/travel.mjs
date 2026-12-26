@@ -88,3 +88,39 @@ const arrival = walker({ ...world, walkers: [{ o: guest, radius: 0.61 }] }, cam,
 arrival.tick(0.1)
 assert.ok(Math.hypot(cam.position.x, cam.position.z) > 1)
 arrival.dispose()
+
+// Mixing map flights, crouching and a sprint must match a fresh entrance.
+const shared = { ...world, walkers: [{ o: guest, radius: 0.61 }] }
+const next = new T.PerspectiveCamera()
+const reused = walker(shared, cam, { x: 0, z: 6 })
+for (let cycle = 0; cycle < 6; cycle++) {
+  guest.position.x = cycle % 2 ? 0 : 5
+  reused.toggleCrouch()
+  reused.keys.add('KeyW')
+  reused.stick.x = 0.6
+  reused.tick(0.35)
+  if (cycle % 2 === 0) {
+    reused.toggleFlight()
+    reused.toggleFlight()
+    reused.tick(0.019)
+  }
+  const spot =
+    cycle % 3 === 1
+      ? { x: 2, y: 6, z: 6, flight: true, yaw: 0.6, pitch: -0.23 }
+      : { x: 0, z: 0, yaw: 0.3 }
+  reused.arrive(spot)
+  const fresh = walker(shared, next, spot)
+  assert.equal(reused.keys.size, 0)
+  assert(!reused.crouched && !reused.stick.x && !reused.stick.y)
+  for (let f = 0; f < 90; f++) {
+    if (f === 20) for (const motor of [fresh, reused]) motor.keys.add('KeyS')
+    for (const motor of [fresh, reused]) motor.tick(1 / 60)
+    assert.equal(reused.grounded, fresh.grounded)
+    assert.equal(reused.flying, fresh.flying)
+    assert(cam.position.distanceTo(next.position) < 0.0001)
+    assert(cam.quaternion.angleTo(next.quaternion) < 0.0001)
+  }
+  fresh.dispose()
+}
+reused.dispose()
+console.log('Repeated map arrivals agree with fresh physics worlds')

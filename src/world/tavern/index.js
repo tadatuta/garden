@@ -1,6 +1,6 @@
 import { Model, brown, cream, gold, ink } from '../art.js'
 import { person } from '../people.js'
-import { costume } from '../costume.js'
+import { penitent } from '../costume.js'
 import { X, Z } from '../map.js'
 import { color } from '../../paint.js'
 import p90 from './p90.js'
@@ -87,6 +87,6 @@ export function supper(w, m) {
     o.position.x = X(1551) + 0.95 * x
     o.position.z = Z(524) + 0.95 * 4.006
     o.actor.supper = i + 1
-    costume(w, o, guests[i], 19.34, [1.26, 4.13, 7.53, 11.62][i])
+    penitent(w, o, guests[i], 19.34, [1.26, 4.13, 7.53, 11.62][i])
   }
 }

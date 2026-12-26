@@ -1,5 +1,6 @@
+import { randomSeed } from '../../paint.js'
 import { person } from '../people.js'
-import { costume } from '../costume.js'
+import { costume, penitent } from '../costume.js'
 import p69 from './p69.js'
 import p70 from './p70.js'
 import p71 from './p71.js'
@@ -46,13 +47,25 @@ const slope = [
 ]
 
 export function fugitives(w) {
+  // Reserve the old scatter's draws for subsequent scenes. Earlier
+  // landscape passes consume different amounts of noise at each LOD.
+  for (let i = 0; i < 26; i++) {
+    const sample = w.r(1396, 1793)
+    w.r(259, 358)
+    if (Math.abs(sample - 1580) < 36) continue
+    w.r(0.69, 1.22)
+    w.r(-2, 2)
+  }
+  // Both versions must place the same 21 people, with each spear
+  // belonging to its own sentry on the hillside.
+  const place = randomSeed(524002119)
   let n = 0
   for (let i = 0; i < 26; i++) {
-    let u = w.r(1396, 1793),
-      v = w.r(259, 358)
+    let u = place(1396, 1793),
+      v = place(259, 358)
     if (Math.abs(u - 1580) < 36) continue
-    const s = w.r(0.69, 1.22)
-    let yaw = w.r(-2, 2)
+    const s = place(0.69, 1.22)
+    let yaw = place(-2, 2)
     // Keep the ends of both pikes outside the neighbour's shoulders.
     if (n === 15) {
       u = 1728.32
@@ -67,7 +80,8 @@ export function fugitives(w) {
     // A glance uphill meets the second guard at the fork.
     if (n === 8) yaw = 1.64
     const o = person(w, u, v, s, yaw, ['guard', 'guard', 'bend', 'kneel'][i % 4], i % 3 ? 5 : 1)
-    costume(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
+    const dress = o.actor.pose === 'guard' ? costume : penitent
+    dress(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
     o.actor.bank = w.ground
     n++
   }

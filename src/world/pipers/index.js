@@ -1,6 +1,6 @@
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
-import { costume } from '../costume.js'
+import { penitent } from '../costume.js'
 import { person } from '../people.js'
 import { pulse, pivot, assign, attach } from '../rig.js'
 import { TAU } from '../../paint.js'
@@ -94,11 +94,10 @@ export function circleOfPipes(w) {
       [3, 1, 4, 0, 5][i],
       floor
     )
-    costume(w, second, role, 23.71, 3.27 + i * 4.43)
+    penitent(w, second, role, 23.71, 3.27 + i * 4.43)
     second.scale.setScalar(second.scale.y)
     const dancer = second.actor
     dancer.dance = true
-    dancer.b[27].elements[11] = 3
     const stride = { weight: 1, feet: [{}, {}] }
     dancer.stride = stride
     for (const [j, o] of [first, second].entries()) {

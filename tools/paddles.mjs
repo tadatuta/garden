@@ -20,6 +20,7 @@ for (const cpu of [true, false]) {
   }
   pondCreatures(w)
   w.scene.updateMatrixWorld()
+  w.cast = w.cast.filter((a) => a.beast?.portrait && a.beast.paddle)
   bathers(w, 'near')
   assert.equal(w.swimmers.length, 0)
   assert.equal(w.paddles.length, 4)

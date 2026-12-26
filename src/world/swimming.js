@@ -156,6 +156,11 @@ export function bathers(w, mode) {
         last: -1,
       }))
     }))
+  // A single, smaller ring as each animal splashes back down.
+  for (const actor of w.cast) {
+    if (!actor.beast?.skip) continue
+    paddles.push({ actor, ...actor.beast.skip, source: new T.Vector3(), hit: new T.Vector3(), last: -1 })
+  }
   const trails = (w.trails = w.cast
     .filter((a) => a.beast?.fin)
     .map((actor) => ({
@@ -330,7 +335,7 @@ export function wakes(w, t, eye) {
     if (!contact) sip.raised = false
     const age = (t - sip.time) / 1.24
     if (age < 0 || age >= 1 || p.distanceToSquared(eye) > 24 ** 2) continue
-    const diameter = 0.092 + age * (1.16 - 0.23 * age)
+    const diameter = (0.092 + age * (1.16 - 0.23 * age)) * (a.beast.kind === 'duck' ? 0.56 : 1)
     matrix.makeScale(diameter, 0.82 * (1 - age) ** 2, diameter * 0.93).setPosition(p)
     w.wakes.setMatrixAt(n++, matrix)
   }
@@ -346,9 +351,11 @@ export function wakes(w, t, eye) {
       hit.copy(source).applyMatrix4(actor.b[1]).applyMatrix4(actor.o.matrixWorld)
       hit.y = 0.006
       stroke.last = lap
-      if (age < 0.09 && hit.distanceToSquared(eye) < 16) w.pitSound?.(hit.x, hit.z, 'web')
+      if (age < 0.09 && hit.distanceToSquared(eye) < 16)
+        w.pitSound?.(hit.x, hit.z, stroke.scale ? 'fin' : 'web')
     }
-    const size = (0.19 + age * (1.51 - 0.28 * age)) * actor.o.scale.y
+    const size =
+      (0.19 + age * (1.51 - 0.28 * age)) * (stroke.scale ? 0.32 * stroke.scale : actor.o.scale.y)
     matrix.makeScale(size, 0.68 * (1 - age) ** 2, size * 0.94).setPosition(hit)
     w.wakes.setMatrixAt(n++, matrix)
   }

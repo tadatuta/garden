@@ -554,6 +554,25 @@ export function light(w, panels) {
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
  float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
  c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ // Two sandbars catch the light under the white waders. Across
+ // the channel the dark reeds cast an olive reflection into the blue.
+ if(wp.x < -59. && wp.z < -8.){
+   vec2 delta=wp.xz-vec2(-68.92,-16.79);
+   float fade=(1.-smoothstep(.67,1.,length(delta/vec2(9.1,7.4))));
+   vec2 shoal=wave*.14+pigment.xy*.12;
+   vec2 bars=delta+shoal;
+   float gold=min(length((bars-vec2(-2.,.46))/vec2(1.8,.78)),
+                  length((bars-vec2(.8,1.88))/vec2(2.1,.64)));
+   vec3 azure=mix(vec3(.047,.171,.262),vec3(.142,.36,.448),.54+wave.x);
+   vec3 sand=vec3(.63,.53,.323)+.14*pigment.zzx;
+   vec3 tint=mix(azure,sand,.73*(1.-smoothstep(.38,1.21,gold)));
+   tint+=vec3(.216,.185,.132)*smoothstep(.79,1.,1.-abs(gold-.7)+.2*wave.y);
+   c=mix(c,mix(tint,ref,.128+.44*pow(1.-facing,2.))+.22*lightStroke+.26*foam,.81*fade);
+   vec2 bed=wp.xz-vec2(-64.08,-13.08)+shoal;
+   float reed=min(length((bed-vec2(-.25,-1.46))/vec2(2.86,.89)),
+                  length((bed-vec2(.52,1.06))/vec2(2.25,1.)));
+   c=mix(c,c*.35+vec3(.13,.108,.024)+.09*pigment.x,.88*(1.-smoothstep(.63,1.12,reed)));
+ }
  // The lower pool of the left wing is black at the near edge.
  // Leave the far bank in warm ochre and break up its reflection with
  // the same moving brush strokes that carry the rest of the water.

@@ -1,3 +1,4 @@
+import { marsh } from './marsh/index.js'
 import { swan } from './pond/swan.js'
 import { springIvory } from './pond/springIvory.js'
 import { springInk } from './pond/springInk.js'
@@ -18,9 +19,9 @@ import { animateModel, alert } from './wildlife.js'
 import * as T from 'three'
 import { skinCage } from './anatomy.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
-import { Model, transplant, ink, gold, brown, cream, ivory, teal, blue } from './art.js'
+import { Model, transplant, ink, brown, cream, ivory, teal, blue } from './art.js'
 import { X, base } from './map.js'
-import { bird, birdRig, placeAnimal, flock, eye } from './fauna.js'
+import { birdRig, placeAnimal, flock, eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 import { giraffe } from '../wings.js'
 import { lamina } from './botany.js'
@@ -593,14 +594,9 @@ export function pondCreatures(w) {
   }
   reader(w)
   flyingFish(w)
-  for (let i = 0; i < 22; i++) {
-    const u = r(24, 105),
-      v = r(420, 482)
-    const f = new Model(w, u, v, 'Белые болотные птицы')
-    bird(f, ivory, 0xa9aca2, gold, 'heron')
-    const o = f.place(r(0.3, 0.57), r(0, TAU), 0, Math.max(-0.05, base(u, v)))
-    o.actor.beast.voicePoint ??= [0.836, 1.4, 0]
-  }
+  // Preserve the original stream for every figure downstream of the pool.
+  for (let i = 0; i < 22 * 4; i++) r()
+  marsh(w)
 }
 // Retain the painted neck and mane of the standing sculpture. A bend
 // through the long neck carries the skull, including its independent turn.

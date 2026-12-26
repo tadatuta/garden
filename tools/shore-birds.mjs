@@ -27,7 +27,7 @@ for (const cpu of [true, false]) {
   w.scene.updateMatrixWorld()
   groundAnimals(w)
   w.cast = w.cast.slice(18)
-  const birds = w.cast.filter((a) => a.beast.kind === 'bird')
+  const birds = w.cast.filter((a) => a.beast.kind === 'bird' && !a.beast.wader)
   const sources = voices(w).filter((s) => s.actor)
   const eye = new T.Vector3(),
     p = eye.clone(),

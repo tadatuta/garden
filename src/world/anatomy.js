@@ -64,12 +64,13 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     return get
   }
   const at = section(source, columns, first, last, openings)
-  const ports = openings.map(([x, y, w, h]) => [
+  const rim = (at, [x, y, w, h]) => [
     ...Array.from({ length: w }, (_, i) => at(y, x + i)),
     ...Array.from({ length: h }, (_, i) => at(y + i, x + w)),
     ...Array.from({ length: w }, (_, i) => at(y + h, x + w - i)),
     ...Array.from({ length: h }, (_, i) => at(y + h - i, x)),
-  ])
+  ]
+  const ports = openings.map((opening) => rim(at, opening))
   // The innermost arc is shared by the two legs, including the saddle
   // between them. Each of the other arcs runs around half the pelvis.
   let saddle
@@ -147,12 +148,38 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   for (const part of limbs) {
     const { g, n, cut, port, side, curve } = part
     omitted.add(g)
-    const start = section(g, n, cut, g.attributes.position.count / n - 1)
+    const last = part.foot ? 12 : g.attributes.position.count / n - 1
+    const start = section(g, n, cut, last)
     bridge(
       curve ? legRoot(side, curve) : ports[port],
       Array.from({ length: n }, (_, i) => start(cut, i)),
       !!curve && m.body?.pose === 'sit'
     )
+    if (part.foot) {
+      // Cut an opening around the instep. The entire ankle, heel and
+      // ball of the foot share one skin with the shin. In a kneel the
+      // leg runs straight into the heel through its posterior ring.
+      const { foot, kneel } = part
+      const width = foot.attributes.position.count / 14
+      const edge = Math.round(width * 0.212)
+      const hole = [width - edge, 2, 2 * edge, 5]
+      const sole = section(foot, width, kneel ? 4 : 0, 13, kneel ? [] : [hole])
+      omitted.add(foot)
+      const circle = (row) => Array.from({ length: width }, (_, i) => sole(row, i))
+      const close = (ring) => {
+        const centre = mix(
+          ring,
+          ring.map(() => 1 / width)
+        )
+        for (let i = 0; i < width; i++) faces.push([ring[i], ring[(i + 1) % width], centre])
+      }
+      if (!kneel) close(circle(0).reverse())
+      close(circle(13))
+      bridge(
+        Array.from({ length: n }, (_, i) => start(last, i)),
+        kneel ? circle(4) : rim(sole, hole).reverse()
+      )
+    }
   }
   // Loop edge stencils and even-vertex stencils on the joined cage.
   const neighbours = vertices.map(() => new Set()),

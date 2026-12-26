@@ -104,7 +104,7 @@ function plant(b, i, p, mid, q, parent, target, elbowDirection) {
   pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
   if (elbowDirection) {
     pole.fromArray(elbowDirection)
-    pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+    pole.addScaledVector(axis, -pole.dot(axis)).normalize()
   } else if (i === 19 || i === 22) {
     pole.set(0, 0, 1)
     pole.addScaledVector(axis, -axis.z).normalize()
@@ -580,6 +580,27 @@ export function act(a, t, eye) {
       const target = b[i + 2]
       a.carry(d, wrist, target)
       plant(b, i, shoulder, elbow, wrist, b[2], target, a.elbowDirection?.[d])
+    } else if (sit && d < 0 && !grip) {
+      // Rest the palm on the moving kneecap. A completely free wrist
+      // would cut through the raised leg on the return from a gesture.
+      const hand = b[i + 2]
+      const accent = (role?.braced ?? 0) + 0.25 * (role?.glance ?? 0)
+      const lift = Math.min(1, 1.2 * lead + 0.68 * accent)
+      const leg = legs[0]
+      v1.fromArray(leg.knee).applyMatrix4(b[leg.thigh])
+      v1.sub(v2.fromArray(leg.knee))
+      pivot(
+        hand,
+        b[0],
+        wrist,
+        -0.49 * lift,
+        0.28 + 0.22 * lift,
+        -0.035 + 0.24 * lift,
+        v1.x - 0.021 * lift,
+        v1.y - 0.01 + 0.133 * lift,
+        v1.z + 0.025 * lift
+      )
+      plant(b, i, shoulder, elbow, wrist, b[2], hand)
     } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()
       if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)
@@ -602,6 +623,13 @@ export function act(a, t, eye) {
       pivot(b[i], b[2], shoulder, raise, turnHand * 0.331, out)
       pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)
       pivot(b[i + 2], b[i + 1], wrist, -0.208 * gesture, turnHand, 0.234 * d * wave)
+    }
+    if (sit && d < 0 && !grip && !a.carry && !a.supper) {
+      // The fingers follow the round front of the knee and straighten
+      // when the hand lifts. The thumb remains alongside the kneecap.
+      const curl = 0.42 * (1 - 0.76 * lead) + 0.032 * wave
+      pivot(b[finger], b[i + 2], knuckle, curl, 0, -0.59 * curl)
+      continue
     }
     pivot(
       b[finger],

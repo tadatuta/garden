@@ -301,14 +301,14 @@ export function light(w, panels) {
        // Skin studies from the two sitters on the Eden panel. The
        // network of fissures, tonal scumble and red/ochre variation
        // are separate channels. Follow the resting surface at joints.
-       vec3 skinUV=objectPoint*vec3(2.82,2.39,2.68);
+       vec3 skinUV=objectPoint*vec3(3.72,3.16,3.53);
        vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
          +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
          +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
        float flesh=smoothstep(.048,.217,tint.r)*(1.-smoothstep(.008,.132,tint.b-tint.r));
        // Remove the fabric weave only on exposed skin.
        flesh*=smoothstep(.036,.11,abs(uvInk.z+.38));
-       imprint=mix(imprint,distemper.r,.58*flesh);
+       imprint=mix(imprint,distemper.r,.45*flesh);
      #endif
      // Recover the slope in world units from screen derivatives. No
      // precomputed tangents or discontinuity at a projection seam.
@@ -435,7 +435,7 @@ export function light(w, panels) {
        // Let the pale planes stay cool and the hollows catch red lake.
        float fineMask=detail*flesh;
        float crack=max(0.,-distemper.r-.105);
-       tooth=mix(tooth,.089*imprint+.111*distemper.g+.033*streak-.51*crack,fineMask);
+       tooth=mix(tooth,.074*imprint+.116*distemper.g+.031*streak-.32*crack,fineMask);
        light+=fineMask*(vec3(.076,.009,-.068)*distemper.b+vec3(.031,.022,.011)*distemper.g);
        light*=mix(vec3(1.),vec3(.964,.994,.957),fineMask*(1.-night));
      #elif defined(COAT)

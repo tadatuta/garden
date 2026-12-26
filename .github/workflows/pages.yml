@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node tools/sculpt.mjs
+      - run: node tools/palms.mjs
+      - run: node tools/palms.mjs --full
       - run: node tools/travel.mjs
       - run: node tools/motion.mjs
       - run: npm run build

@@ -149,7 +149,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
     c,
     bent,
     bent ? 0.2 : open ? 1.54 : 0.75,
-    open ? 0.56 : pose === 'kneel' ? 0.23 : -0.07
+    open ? 0.56 : pose === 'kneel' ? 0.23 : pose === 'sit' && d < 0 ? 1.48 : -0.07
   )
 }
 function sculpt(m, pose, k, feminine) {
@@ -321,7 +321,15 @@ function sculpt(m, pose, k, feminine) {
     chain(m.shapes[legRoot], 16, [thigh, thigh + 1, thigh + 2], [0.367, 0.556, 0.985])
     assign(m, legRoot + 1, thigh + 2)
     m.body.legs.push({ hip, knee, ankle, thigh, d })
-    limbs.push({ g: m.shapes[legRoot], n: 16, cut: 3, side: d, curve: saddle })
+    limbs.push({
+      g: m.shapes[legRoot],
+      foot: m.shapes[legRoot + 1],
+      kneel,
+      n: 16,
+      cut: 3,
+      side: d,
+      curve: saddle,
+    })
     const shoulder = point(d * 0.166 * build[0], 0.491, 0),
       [x, y, z] = shoulder
     let elbow = [x + d * 0.064, y - 0.303, z - 0.039 - d * turn * 0.054],
@@ -333,8 +341,8 @@ function sculpt(m, pose, k, feminine) {
       elbow = [d * 0.258, y - 0.258, z + 0.139]
       wrist = [d * 0.119, y - 0.193 + d * 0.034, z + 0.39]
     } else if (sit) {
-      elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.247, 0.491, 0.178]
-      wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.104, 0.428, 0.407]
+      elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.354, 0.547, 0.151]
+      wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.227, 0.567, 0.381]
     } else if (guard && d > 0) {
       elbow = [0.288, y - 0.304, 0.029]
       wrist = [0.313, y - 0.206, 0.247]

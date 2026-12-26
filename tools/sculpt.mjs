@@ -1,6 +1,6 @@
 // Check continuity of the joined skins independently of the camera.
 // Internal shared edges must have two opposite windings. Only the
-// boundaries tucked under a head, hands and feet may be open.
+// boundaries tucked under a head, hands or hooves may be open.
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { person } from '../src/world/people.js'
@@ -74,7 +74,7 @@ for (const [index, pose] of [
   'guard',
 ].entries()) {
   const o = person(w, 900, 590, 1, 0, pose, index % 6, 0)
-  surface(o, 24 + 2 * 16 + 2 * 20)
+  surface(o, 24 + 2 * 20)
 }
 // Test the two supports separately. A seated figure can be floating
 // on one side even with perfectly closed, consistently wound geometry.

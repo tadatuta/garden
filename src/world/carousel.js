@@ -56,22 +56,14 @@ export function race(w, lane, total) {
   for (let j = 0; j < total; j++) {
     const group = new T.Group(),
       i = j + lane * 3
-    const kind = [
-      'unicorn',
-      'horse',
-      'ass',
-      'stag',
-      'horse',
-      'boar',
-      'horse',
-      'goat',
-      'horse',
-      'horse',
-      'stag',
-    ][i % 11]
+    const portrait = train[lane][j]
+    const kind =
+      portrait?.kind ??
+      ['unicorn', 'horse', 'ass', 'stag', 'horse', 'boar', 'horse', 'goat', 'horse', 'horse', 'stag'][
+        i % 11
+      ]
     const tint = kind === 'unicorn' ? ivory : coats[i % 8]
     // Reuse geometry while keeping an independent gait and response per mount.
-    const portrait = train[lane][j]
     const key = kind + tint
     const stable = (w.stable ??= new Map())
     const phase = r(0, TAU)
@@ -114,7 +106,7 @@ export function race(w, lane, total) {
     rider.position.set(-0.11, seat, 0)
     group.add(rider)
     let passenger
-    if (i % 5 === 0) {
+    if (i % 5 === 0 || portrait?.behind) {
       passenger = person(
         w,
         913,
@@ -126,7 +118,8 @@ export function race(w, lane, total) {
         0,
         -0.22,
         0,
-        false
+        false,
+        i % 5 !== 0
       )
       passenger.actor.mount = mount.actor
       passenger.position.set(-0.73, seat - 0.066, 0)
@@ -192,7 +185,7 @@ export function race(w, lane, total) {
     group.scale.setScalar(s)
     w.scene.add(group)
     w.mounts.push(group)
-    const start = (j + 0.53 + lane * 0.34 + r(-0.026, 0.026)) / total
+    const start = ((portrait?.order ?? j) + 0.53 + lane * 0.34 + r(-0.026, 0.026)) / total
     const place = (t) => {
       const a = ((start + t * 0.0107) % 1) * n,
         k = Math.floor(a),
@@ -219,6 +212,7 @@ export function race(w, lane, total) {
     place(0)
     riders.push({ start, place, group, actor: mount.actor, time: 0 })
   }
+  riders.sort((a, b) => a.start - b.start)
   // Keep an unwrapped clock per rider. A horse can wait for the visitor
   // while the others use the remaining space behind it, including at the seam.
   let previous = 0

@@ -132,7 +132,10 @@ export function hoofbeats(groups, camera, prev, now, strike) {
     if ((hind === d > 0) !== Boolean(index % 2)) continue
     hoof.set(x + actor.length * 0.5, 0, z).applyMatrix4(actor.o.matrixWorld)
     const { gain, side } = bearing(camera, hoof, 14)
-    if (gain > 0.012) strike(gain, side, hind ? 0.038 : 0, actor.beast.kind)
+    if (gain > 0.012) {
+      const foot = actor.beast.step?.[hind ? 'hind' : 'front'] ?? actor.beast.kind
+      strike(gain, side, hind ? 0.038 : 0, foot)
+    }
   }
 }
 export function voices(w) {

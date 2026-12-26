@@ -155,6 +155,65 @@ const horns = people
     assert(tips.length > 0)
     return { a, tips, head: Infinity, fruit: Infinity }
   })
+const holder = people.find((a) => a.tailGrip)
+const pilot = people.find((a) => a.pillion?.additional)
+assert(holder && pilot)
+assert.equal(holder.id, 246, 'Do not shift later portraits when adding a passenger')
+assert.equal(new Set(w.cast.map((a) => a.id)).size, w.cast.length)
+const tail = holder.o.parent.getObjectByName('Хвост с петлёй в ладони')
+const stalk = pilot.o.parent.getObjectByName('Усик с поникшей кистью')
+const bell = pilot.o.parent.getObjectByName('Пять лепестков над двумя всадниками')
+const { position: plume, joints: feather } = holder.mount.o.geometry.attributes
+const feelers = []
+for (let k = 0; k < plume.count; k++) {
+  if (feather.getX(k) !== 4 || ![6, 7].includes(feather.getY(k))) continue
+  if (plume.getY(k) < holder.mount.beast.eye + 0.123) continue
+  feelers.push([new T.Vector3().fromBufferAttribute(plume, k), feather.getY(k), feather.getZ(k) / 255])
+}
+assert(feelers.length)
+let clearance = Infinity,
+  opening = 0,
+  contact = 0
+function offerings() {
+  const p = tail.geometry.attributes.position
+  const row = cpu ? 9 : 14
+  const at = (cpu ? 5 : 8) * 7 * row
+  vec.set(0, 0, 0)
+  for (let k = at; k < at + row; k++) vec.add(vec2.fromBufferAttribute(p, k))
+  vec2.copy(holder.tailGrip).applyMatrix4(holder.b[15]).applyMatrix4(holder.o.matrix)
+  contact = Math.max(contact, vec.multiplyScalar(1 / row).distanceTo(vec2))
+  undo.multiplyMatrices(holder.o.matrix, holder.b[holder.body.face.slot]).multiply(holder.b[28]).invert()
+  for (const [point, bone, weight] of feelers) {
+    vec
+      .copy(point)
+      .applyMatrix4(holder.mount.b[4])
+      .lerp(vec2.copy(point).applyMatrix4(holder.mount.b[bone]), weight)
+      .applyMatrix4(undo)
+    clearance = Math.min(clearance, vec.length())
+  }
+  bell.updateMatrix()
+  for (const a of [pilot, pilot.pillion]) {
+    undo.copy(bell.matrix).invert().multiply(a.o.matrix)
+    for (const { wrist, elbow, knuckle, id } of a.body.arms) {
+      vec
+        .fromArray(wrist)
+        .applyMatrix4(a.b[id + 1])
+        .applyMatrix4(undo)
+      vec2.fromArray(elbow).applyMatrix4(a.b[id]).applyMatrix4(undo)
+      // Project the forearm to the narrowest ring, allowing for its radius.
+      vec.lerp(vec2, T.MathUtils.clamp(vec.y / (vec.y - vec2.y), 0, 1))
+      opening = Math.max(opening, Math.hypot(vec.x / 0.62, vec.z / 0.394))
+      if (a === pilot.pillion)
+        assert(
+          vec
+            .fromArray(knuckle)
+            .applyMatrix4(a.b[id + 2])
+            .applyMatrix4(a.o.matrix)
+            .distanceTo(stalk.position) < 0.119
+        )
+    }
+  }
+}
 const exchanges = new Set()
 const noticed = new Set()
 const guide = people[0]
@@ -170,6 +229,7 @@ for (let i = 0; i <= 540; i++) {
       .applyMatrix4(guide.o.matrixWorld)
   else eye.set(1.24, 1.82, -16.8)
   perform(w, t, eye)
+  offerings()
   for (const a of people) {
     if (a.listening > 0.8) exchanges.add(a)
     if (a.noticedAt !== undefined) noticed.add(a)
@@ -252,6 +312,10 @@ console.log(
   stats.map(({ low, high }) => [1000 * low, 1000 * high])
 )
 for (const stat of stats) assert(stat.low >= 0 && stat.high < 0.014)
+console.log('Feather clearance, wrist offset, grip error', clearance, opening, contact)
+assert(clearance > 1, 'Feather touched face')
+assert(opening < 1, 'Forearm touches the petals')
+assert(contact < 0.00001, 'Tail left the hand')
 assert.equal(snaps, 3)
 assert.equal(cries, 2)
 assert.equal(slaps, 2)

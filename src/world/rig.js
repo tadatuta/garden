@@ -87,7 +87,10 @@ export function drift(t, id, channel, duration, travel = 0.46) {
 }
 export function attach(w, o, update, props = {}) {
   const cast = (w.cast ??= [])
-  const id = cast.length + 1
+  // Additional figures must not reseed later portraits, sounds or gestures.
+  const extra = w.additionalActors ?? 0
+  const id = props.additional ? 10001 + extra : cast.length + 1 - extra
+  if (props.additional) w.additionalActors = extra + 1
   const actor = { o, id, b: palette(props.jointCount), phase: random(id) * TAU, update, ...props }
   cast.push(actor)
   o.onBeforeRender = (_r, _s, _c, _g, material) => {
@@ -140,6 +143,7 @@ export function perform(w, t, eye) {
     const d = (d2[12] - eye.x) ** 2 + (d2[14] - eye.z) ** 2
     if (
       !(a.beast?.feet && (a.pace || a.route)) &&
+      !a.trackMount &&
       d > 35 * 35 &&
       t >= a.last &&
       t - a.last < (d > 6400 ? 0.22 : 0.084)
@@ -149,4 +153,7 @@ export function perform(w, t, eye) {
     a.update(a, t, eye, d)
   }
   clearLimbs(w.cast ?? [], t)
+  // A neighbouring elbow can redirect a wrist at the last step. Finish
+  // shared props only after both poses have reached their final positions.
+  if (w.afterHands) for (const follow of w.afterHands) follow(t)
 }

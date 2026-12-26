@@ -1,3 +1,10 @@
+import { milk, react as milkReact } from './milk.js'
+import { petal } from './petal.js'
+import { bud } from './bud.js'
+import { flower } from './flower.js'
+import { chimera, react as chimeraReact } from './chimera.js'
+import { loop } from './loop.js'
+import { trail } from './trail.js'
 import { fork, react as forkReact } from './fork.js'
 import { stoop } from './stoop.js'
 import { copper, react as copperReact } from './copper.js'
@@ -155,7 +162,29 @@ const inner = [
     finish: fork,
     react: forkReact,
     ahead: stoop,
+    order: 22,
     riderKind: 0,
+  },
+  {
+    name: 'Белая лошадь под красным цветком',
+    kind: 'horse',
+    order: 23,
+    finish: milk,
+    react: milkReact,
+    ahead: petal,
+    behind: bud,
+    riderKind: 0,
+    passengerKind: 4,
+    offering: flower,
+  },
+  {
+    name: 'Зверь с головой хищной птицы',
+    order: 21,
+    finish: chimera,
+    react: chimeraReact,
+    ahead: loop,
+    riderKind: 0,
+    offering: trail,
   },
 ]
 export const train = [inner, []]

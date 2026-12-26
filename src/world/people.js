@@ -575,7 +575,8 @@ export function person(
   y = base(u, v),
   tilt = 0,
   lean = 0,
-  feminine = k === 0 || k === 2
+  feminine = k === 0 || k === 2,
+  additional = false
 ) {
   const cache = (w.poses ??= new Map()),
     key = pose + k + (feminine ? 'f' : 'm')
@@ -593,7 +594,7 @@ export function person(
     o.material = w.flesh
     cache.set(key, o)
   }
-  const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k })
+  const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional })
   individuality(actor)
   o.actor = actor
   o.position.set(X(u), y, Z(v))

@@ -62,6 +62,8 @@ export function soundscape() {
     nextBeat = 0
   function impact(level, side, offset, kind) {
     const heavy = kind === 'horse' || kind === 'unicorn'
+    const padded = kind === 'paw',
+      claw = kind === 'talon'
     const hit = ctx.createBufferSource(),
       filter = ctx.createBiquadFilter(),
       gain = ctx.createGain(),
@@ -70,12 +72,15 @@ export function soundscape() {
     hit.buffer = noise
     hit.playbackRate.value = (heavy ? 0.76 : 1.03) + Math.random() * 0.18
     filter.type = 'lowpass'
-    filter.Q.value = 5
-    filter.frequency.setValueAtTime(690 + Math.random() * 320, start)
-    filter.frequency.exponentialRampToValueAtTime(112, start + 0.074)
+    filter.Q.value = padded ? 1.8 : claw ? 3.4 : 5
+    filter.frequency.setValueAtTime((padded ? 342 : claw ? 1674 : 690) + Math.random() * 320, start)
+    filter.frequency.exponentialRampToValueAtTime(112, start + (claw ? 0.036 : 0.074))
     gain.gain.setValueAtTime(0.0001, start)
-    gain.gain.exponentialRampToValueAtTime(0.0001 + (heavy ? 0.078 : 0.055) * level, start + 0.006)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.117)
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001 + (padded ? 0.04 : claw ? 0.037 : heavy ? 0.078 : 0.055) * level,
+      start + (padded ? 0.015 : 0.006)
+    )
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + (claw ? 0.066 : 0.117))
     pan.pan.value = side
     hit.connect(filter).connect(gain).connect(pan).connect(master)
     hit.start(start)

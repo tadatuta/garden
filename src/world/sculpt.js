@@ -106,9 +106,35 @@ export function surfaceSampler(g, low, high, axis = 2) {
     const det = s * v - t * u
     if (Math.abs(det) > 1e-10) triangles.push({ a, b, c, s, t, u, v, det })
   }
+  // Lids, eyebrows and lips each query the same narrow strip hundreds
+  // of times. Keep both sides of each fold, in their original order.
+  // Clamp the lookup rather than clipping the strip: the last row of
+  // triangles also covers points just outside [low, high].
+  const columns = Math.min(48, 1 + Math.floor(Math.sqrt(triangles.length / 2)))
+  const rows = Math.min(12, Math.ceil(columns / 3))
+  let left = Infinity,
+    right = -Infinity
+  for (const { a, b, c } of triangles) {
+    left = Math.min(left, p[a + x], p[b + x], p[c + x])
+    right = Math.max(right, p[a + x], p[b + x], p[c + x])
+  }
+  const scaleX = columns / (right - left || 1),
+    scaleY = rows / (high - low || 1)
+  const column = (p) => Math.max(0, Math.min(columns - 1, Math.floor((p - left) * scaleX)))
+  const row = (p) => Math.max(0, Math.min(rows - 1, Math.floor((p - low) * scaleY)))
+  const cells = Array.from({ length: rows * columns }, () => [])
+  for (const tri of triangles) {
+    const { a, b, c } = tri
+    const x0 = column(Math.min(p[a + x], p[b + x], p[c + x]))
+    const x1 = column(Math.max(p[a + x], p[b + x], p[c + x]))
+    const y0 = row(Math.min(p[a + 1], p[b + 1], p[c + 1]))
+    const y1 = row(Math.max(p[a + 1], p[b + 1], p[c + 1]))
+    for (let i = y0; i <= y1; i++) for (let j = x0; j <= x1; j++) cells[i * columns + j].push(tri)
+  }
+  if (!triangles.length) return (_x, _y, fallback) => fallback
   return (px, y, fallback) => {
     let best = -Infinity
-    for (const { a, b, c, s, t, u, v, det } of triangles) {
+    for (const { a, b, c, s, t, u, v, det } of cells[row(y) * columns + column(px)]) {
       const dx = px - p[a + x],
         dy = y - p[a + 1]
       const l = (v * dx - t * dy) / det

@@ -1,3 +1,4 @@
+import { taper } from './taper.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, TAU } from './paint.js'
@@ -81,20 +82,11 @@ export class Forms {
     segments = sides(segments)
     n = sides(n)
     const path = new T.CatmullRomCurve3(points.map(v))
-    const geo = new T.TubeGeometry(path, segments, 1, n)
-    const p = geo.attributes.position
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments,
-        k = t * (radii.length - 1),
+    const geo = taper(path, segments, n, (t) => {
+      const k = t * (radii.length - 1),
         a = Math.floor(k)
-      const center = path.getPointAt(t),
-        r = T.MathUtils.lerp(radii[a], radii[Math.min(a + 1, radii.length - 1)], k - a)
-      for (let j = 0; j <= n; j++) {
-        const index = i * (n + 1) + j
-        const pt = new T.Vector3().fromBufferAttribute(p, index).lerp(center, 1 - r)
-        p.setXYZ(index, ...pt)
-      }
-    }
+      return T.MathUtils.lerp(radii[a], radii[Math.min(a + 1, radii.length - 1)], k - a)
+    })
     return this.ink(geo, c, w)
   }
   box(o, s, c, rot = [0, 0, 0]) {

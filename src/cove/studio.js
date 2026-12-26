@@ -1,3 +1,4 @@
+import { taper } from '../taper.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color, mix } from '../paint.js'
@@ -130,20 +131,13 @@ export class Studio {
   hose(nodes, radii, c, n = 7) {
     const curve = new T.CatmullRomCurve3(nodes.map((p) => point(...p)))
     const count = Math.max(5, 3 * nodes.length)
-    const geo = new T.TubeGeometry(curve, count, 1, n),
-      p = geo.attributes.position
     const stops = curve.points.map((pt, i) => [i, (radii[i] * nodes[i][2]) / focal])
-    const v = new T.Vector3()
-    for (let k = 0; k <= count; k++) {
-      const t = k / count,
-        centre = curve.getPointAt(t)
-      const r = sample(stops, curve.getUtoTmapping(t) * (nodes.length - 1))[1]
-      for (let j = 0; j <= n; j++) {
-        const i = k * (n + 1) + j
-        v.fromBufferAttribute(p, i).lerp(centre, 1 - r)
-        p.setXYZ(i, ...v)
-      }
-    }
+    const geo = taper(
+      curve,
+      count,
+      n,
+      (t) => sample(stops, curve.getUtoTmapping(t) * (nodes.length - 1))[1]
+    )
     return this.apply(geo, c)
   }
   finish(anchor, animate) {

@@ -1,3 +1,6 @@
+import { lion, react as lionReact } from './lion.js'
+import { fisher } from './fisher.js'
+import { catchFish } from './catch.js'
 import { milk, react as milkReact } from './milk.js'
 import { petal } from './petal.js'
 import { bud } from './bud.js'
@@ -187,4 +190,15 @@ const inner = [
     offering: trail,
   },
 ]
-export const train = [inner, []]
+const outer = [
+  {
+    name: 'Золотистый лев с тёмной гривой',
+    kind: 'horse',
+    finish: lion,
+    react: lionReact,
+    ahead: fisher,
+    riderKind: 0,
+    offering: catchFish,
+  },
+]
+export const train = [inner, outer]

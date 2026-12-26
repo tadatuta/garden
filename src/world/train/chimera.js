@@ -587,6 +587,8 @@ export function chimera(m, beast) {
   head(m)
   beast.eye = eye
   beast.reach = reach
+  beast.kind = 'chimera'
+  beast.bounds = [[-1.347, 0.137, 0.293, 2.29]]
   beast.step = { front: 'talon', hind: 'paw' }
   beast.voice = ['crow', 13.1, 0.205, 18.85, 0.794]
   beast.voiceCue = [18.85, 11.37]

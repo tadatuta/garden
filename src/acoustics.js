@@ -63,6 +63,7 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  herring: ['brush', 8.5, 0.155, 1.168],
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
@@ -140,11 +141,16 @@ export function hoofbeats(groups, camera, prev, now, strike) {
 }
 export function voices(w) {
   const list = [],
+    additional = [],
     known = new Set()
   function add(profile, object, point, props = {}) {
     const [name, range, gain, rest, pitch, second] = profile
-    const id = list.length + 1
-    list.push({
+    // Give later additions their own variation seeds. Inserting the
+    // passenger in the middle would retune every following voice.
+    const extra = props.actor?.additional
+    const bank = extra ? additional : list
+    const id = (extra ? 10001 : 1) + bank.length
+    bank.push({
       id,
       object,
       point: new T.Vector3(...point),
@@ -315,7 +321,7 @@ export function voices(w) {
     const { voice, voiceCue, voiceJoint, voicePoint } = passenger
     add(voice, a.o, voicePoint, { actor: a, bone: a.b[voiceJoint], event: true, cue: voiceCue })
   }
-  return list
+  return list.concat(additional)
 }
 // Audio is scheduled against the sound device clock. Animation may skip
 // frames. The mouth samples the envelope at the actual playback position.

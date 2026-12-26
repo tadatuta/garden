@@ -63,6 +63,10 @@ export function flower(w, rider, group) {
     b = a.pillion
   // Keep both sets of hands in the moving barrel frame at distant LODs.
   a.trackMount = b.trackMount = true
+  a.mount.beast.bounds = [
+    [-0.64, 0, 0.718, 3.25],
+    [-0.165, 0, 0.67, 3.45],
+  ]
   const m = new Model(w, 860, 498, 'Пять лепестков над двумя всадниками')
   for (let j = 0; j < 5; j++) fan(m, j, w.cpu ? 21 : 34, w.cpu ? 32 : 56)
   const centre = new Vector3(-0.389, a.seat.y + 1.305, 0)

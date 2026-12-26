@@ -18,9 +18,9 @@ export function walker(state, camera, spawn) {
   // Follow the moving figures as well as the original static sculpture.
   // Offset the horse's head and hindquarters along its own forward axis.
   const crowd = []
-  function protect(o, radius, height, offset = 0) {
+  function protect(o, radius, height, offset = 0, side = 0) {
     const collider = sim.createCollider(R.ColliderDesc.cylinder(height / 2, radius))
-    crowd.push({ o, collider, offset, radius, lift: height / 2 })
+    crowd.push({ o, collider, offset, side, radius, lift: height / 2 })
   }
   // Use short overlapping cylinders along the breast instead of making
   // each feather an obstacle. Feet can pass below a raised flight feather.
@@ -45,13 +45,19 @@ export function walker(state, camera, spawn) {
   for (const o of state.mounts ?? []) {
     const s = o.scale.x
     for (const x of [-0.78, 0, 0.77, 1.34]) protect(o, (x > 1 ? 0.37 : 0.5) * s, 3.9 * s, x * s)
+    // The rider carries the fish to one side of the lion. Keep the
+    // opposite flank open while the whole group rounds the bend.
+    for (const [forward, side, radius, height] of o.children[0]?.actor?.beast?.bounds ?? [])
+      protect(o, radius * s, height * s, forward * s, side * s)
   }
   function syncCrowd() {
     let moved = false
     for (const c of crowd) {
-      const { o, offset, lift, collider } = c
-      const x = o.position.x + offset * Math.cos(o.rotation.y)
-      const z = o.position.z - offset * Math.sin(o.rotation.y)
+      const { o, offset, side, lift, collider } = c
+      const cos = Math.cos(o.rotation.y),
+        sin = Math.sin(o.rotation.y)
+      const x = o.position.x + offset * cos + side * sin
+      const z = o.position.z - offset * sin + side * cos
       const y = o.position.y + lift
       if (x === c.x && z === c.z && y === c.y) continue
       c.y = y

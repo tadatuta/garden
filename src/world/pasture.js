@@ -33,7 +33,7 @@ export function reachRadius(kind) {
   // Include the turn of the neck while grazing, antlers, horn and the
   // end of the moving tail. A short camera cylinder cannot cover these.
   if (kind === 'unicorn') return 3.34
-  if (kind === 'stag' || kind === 'horse') return 2.51
+  if (kind === 'stag' || kind === 'horse' || kind === 'lion' || kind === 'chimera') return 2.51
   if (kind === 'boar') return 1.89
   return 2.07
 }

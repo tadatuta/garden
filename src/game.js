@@ -35,9 +35,9 @@ export async function game(canvas, input, start, angle) {
       framing
     )
   }
-  let stillFrame = false
+  let presented = false
   function resize() {
-    stillFrame = false
+    presented = false
     camera.aspect = innerWidth / innerHeight
     camera.fov = focalAngle()
     camera.updateProjectionMatrix()
@@ -190,7 +190,7 @@ export async function game(canvas, input, start, angle) {
     }
     if (
       world.motion === 'still' &&
-      stillFrame &&
+      presented &&
       stillPoint.distanceToSquared(p) < 1e-10 &&
       stillLook.equals(camera.quaternion) &&
       stillFov === camera.fov
@@ -198,7 +198,7 @@ export async function game(canvas, input, start, angle) {
       input.sound.mix(camera, world)
       return
     }
-    stillFrame = world.motion === 'still'
+    presented = true
     stillPoint.copy(p)
     stillLook.copy(camera.quaternion)
     stillFov = camera.fov
@@ -207,7 +207,7 @@ export async function game(canvas, input, start, angle) {
         previousPoint.distanceToSquared(camera.position) > 0.001 ||
         previousLook.angleTo(camera.quaternion) > 0.002
       resting = moved ? 0 : resting + dt
-      const scale = stillFrame || elapsed <= 0.05 || resting > 0.34 ? fullScale : fastScale
+      const scale = world.motion === 'still' || elapsed <= 0.05 || resting > 0.34 ? fullScale : fastScale
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale)
       previousPoint.copy(camera.position)
       previousLook.copy(camera.quaternion)

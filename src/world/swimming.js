@@ -31,8 +31,12 @@ export function bathers(w, mode) {
       size = a.o.scale.y
     const clear = (x, z) =>
       !w.blocks.some(([u, v, r]) => (u - x) ** 2 + (v - z) ** 2 < (r + 0.49 * size) ** 2)
-    if (clear(p.x, p.z) && w.height(p.x, p.z) < -0.12) continue
-    outer: for (let i = 1; i < 46; i++)
+    const packed = group.some(
+      (b) =>
+        b !== a && Math.hypot(p.x - b.o.position.x, p.z - b.o.position.z) < 0.44 * (size + b.o.scale.y)
+    )
+    if (!packed && clear(p.x, p.z) && w.height(p.x, p.z) < -0.12) continue
+    outer: for (let i = 1; i < 82; i++)
       for (let j = 0; j < 48; j++) {
         const angle = (tau * j) / 48
         const x = p.x + 0.17 * i * Math.sin(angle),
@@ -41,7 +45,9 @@ export function bathers(w, mode) {
         if (
           group.some(
             (b) =>
-              b !== a && Math.hypot(x - b.o.position.x, z - b.o.position.z) < 0.73 * (size + b.o.scale.y)
+              b !== a &&
+              Math.hypot(x - b.o.position.x, z - b.o.position.z) <
+                (i < 17 ? 0.61 : 0.49) * (size + b.o.scale.y)
           )
         )
           continue

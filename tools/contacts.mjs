@@ -54,6 +54,22 @@ for (const [key, start] of Object.entries(views)) {
           worst[name] = Math.max(worst[name] || 0, Math.round(depth * 1000))
         }
       }
+      for (const { thigh, hip, knee, ankle } of a.body.legs) {
+        for (const [j, from, to, r] of [
+          [thigh, hip, knee, 0.059],
+          [thigh + 1, knee, ankle, 0.043],
+        ]) {
+          line.start.fromArray(from).applyMatrix4(a.b[j])
+          line.end.fromArray(to).applyMatrix4(a.b[j])
+          // The top of the thigh shares its socket with the pelvis.
+          for (let k = 2; k < 5; k++) test(a.shell[k], a, 'leg/self', r, false)
+          for (const other of a.nearBodies) {
+            for (const ball of other.shell) test(ball, other, 'leg/body', r, false)
+            for (const ball of other.outline ?? []) test(ball, other, 'leg/limb', r, false)
+          }
+          for (const ball of a.props ?? []) test(ball, ball, 'leg/prop', r, false)
+        }
+      }
       for (const arm of a.body.arms) {
         const { id, shoulder, elbow, wrist, knuckle } = arm
         for (const [j, from, to, r] of [

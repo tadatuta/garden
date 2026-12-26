@@ -234,7 +234,7 @@ function obstacle(ball, ratio, centre) {
   if (dst.local.distanceToSquared(centre) < (1.15 + dst.radius) ** 2) local.push(dst)
 }
 let mandatory = 0
-function solve(a, neighbours) {
+function solve(a, neighbours, refine = false) {
   mandatory = 5
   local.length = 0
   for (const ball of a.shell) local.push(ball)
@@ -250,7 +250,7 @@ function solve(a, neighbours) {
     for (const o of neighbours)
       if (o.outline) for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local)
   }
-  if (local.length > 5 || a.pose === 'bend' || a.pose === 'sit')
+  if (!refine && (local.length > 5 || a.pose === 'bend' || a.pose === 'sit'))
     for (const leg of a.body.legs) kneeRoom(a, leg)
   for (const { id: i, shoulder, elbow, wrist, knuckle, finger, d } of a.body.arms) {
     const last = i + 2
@@ -344,5 +344,20 @@ export function clearLimbs(cast, t) {
     a.room = room
     solve(a, neighbours)
     if (neighbours.length) limbs(a)
+  }
+  // A later neighbour can move into an already resolved arm when their
+  // elbow is pinned. Reconcile the shared boundary in reverse order.
+  for (let i = cast.length - 1; i >= 0; i--) {
+    const a = cast[i]
+    if (a.last !== t || !a.nearBodies?.length) continue
+    const centre = a.shell[2].centre
+    if (
+      !a.nearBodies.some(
+        (b) => b.shell[2].centre.distanceToSquared(centre) < (0.83 * (a.size + b.size)) ** 2
+      )
+    )
+      continue
+    solve(a, a.nearBodies, true)
+    limbs(a)
   }
 }

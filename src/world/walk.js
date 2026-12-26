@@ -29,6 +29,15 @@ function obstacles(w) {
       }
       continue
     }
+    // A walker clears the extended legs, not just the centre of the seat.
+    if (a.pose === 'sit' && a.body?.legs) {
+      a.o.updateMatrix()
+      for (const leg of a.body.legs)
+        for (const p of [leg.knee, leg.ankle]) {
+          const { x, z } = new T.Vector3(...p).applyMatrix4(a.o.matrix)
+          shapes.push({ x, z, r: 0.135 * a.o.scale.y })
+        }
+    }
     const shape = shapes[a.collider]
     if (!shape) continue
     shape.r = Math.max(
@@ -40,7 +49,17 @@ function obstacles(w) {
   }
   // The grotto admits seated figures but its vault is too low to walk
   // through. Preserve the visitor's entrance and route tall guests around it.
-  shapes.push({ x: 32.4, z: 41.88, r: 4.26 })
+  shapes.push({ x: 32.4, z: 41.88, r: 5.69 })
+  // Convex outer walls and a berry carried above the visitor's eye.
+  // The small physical stem can be approached on foot. Route crowds
+  // around the wider upper section.
+  for (const [x, z, r] of [
+    [-3.6, 34.44, 2.81],
+    [-22.32, 40.68, 3.03],
+    [3.92, 30.96, 1.46],
+    [-19.2, 30.12, 1.4],
+  ])
+    shapes.push({ x, z, r })
   // Keep both riding lanes clear even when a walker stops to look around.
   for (const track of w.tracks ?? [])
     for (let i = 0; i < track.length; i += 3) {
@@ -269,6 +288,21 @@ export function routes(w, mode) {
     for (const leg of alternatives) {
       leg.count = Math.max(2, Math.round(leg.span / (animal ? 1.182 * s : 0.429 * s)))
       leg.duration = leg.count * (animal ? 1.018 : 0.611)
+      if (far && leg.span > 4) {
+        // A guest delayed by a long crossing can use the clear first
+        // strides of this same validated path and try the visit later.
+        const n = Math.min(leg.points.length - 1, Math.ceil(10 * s))
+        const span = (leg.span * n) / (leg.points.length - 1)
+        const count = Math.max(2, Math.round((leg.count * span) / leg.span))
+        leg.shortWalk = {
+          points: leg.points.slice(0, n + 1),
+          span,
+          count,
+          duration: count * (animal ? 1.018 : 0.611),
+          host: undefined,
+          turnTo: undefined,
+        }
+      }
     }
     a.route = {
       ...path,
@@ -278,6 +312,7 @@ export function routes(w, mode) {
       origin: a.o.position.clone(),
     }
     a.clock = 0
+    a.queued = 0
     a.wait = 0.875 + random(a.id, 42) * (far ? 7.3 : 12.25)
     a.stride = null
     w.walkers.push(a)
@@ -365,7 +400,11 @@ function crossing(w, a) {
     if (a === b) continue
     const room = a.radius + b.radius + 0.018
     // All potential routes already clear every home position.
-    if (!b.clock && !(b.route.n % 2)) continue
+    if (!b.clock && !(b.route.n % 2)) {
+      // A waiting visitor gets the next turn at a busy intersection.
+      if (!b.queued || b.queued > w.lastWalk - 4) continue
+      if (a.queued && b.queued >= a.queued) continue
+    }
     if (overlap(a, b, room)) return true
   }
   return false
@@ -392,14 +431,18 @@ function walk(w, a, dt, eye) {
   if (speed < 0.01 && a.clock < align) return
   if (a.clock === 0) {
     if (crossing(w, a)) {
+      a.queued ||= w.lastWalk
       // Try another destination on the next beat rather than repeatedly
       // attempting the same blocked path.
       const idx = path.alternatives.findIndex((leg) => leg.points === path.points)
-      Object.assign(path, path.alternatives[(idx + 1) % path.alternatives.length])
+      const next = path.alternatives[(idx + 1) % path.alternatives.length]
+      const delayed = w.lastWalk - a.queued > 4.1 && next.shortWalk
+      Object.assign(path, delayed || next)
       a.wait = 0.44 + 0.31 * random(a.id, path.n + 7)
       return
     }
   }
+  a.queued = 0
   const turning = Math.min(dt, Math.max(0, align - a.clock))
   a.clock += turning + (dt - turning) * (a.clock < align + path.duration ? speed : 1)
   const elapsed = a.clock - align

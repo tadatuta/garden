@@ -148,7 +148,7 @@ export function voices(w) {
   for (const a of w.cast) {
     const o = a.o
     if (a.beast) {
-      const { reach, eye, kind, voicePoint, voiceJoint } = a.beast
+      const { reach, eye, kind, voicePoint, voiceJoint, voiceCue } = a.beast
       const quadruped = ['horse', 'unicorn', 'stag', 'ass', 'dog', 'cat', 'boar', 'goat'].includes(kind)
       const origin = quadruped
         ? [reach + (['dog', 'cat'].includes(kind) ? 0.37 : 0.485), eye - 0.25, 0]
@@ -161,6 +161,8 @@ export function voices(w) {
         animals.bird
       add(profile, o, voicePoint ?? origin, {
         actor: a,
+        event: !!voiceCue,
+        cue: voiceCue,
         bone: a.b[voiceJoint ?? (quadruped ? 4 : 3)],
         crowd: !!a.pace,
       })
@@ -203,7 +205,7 @@ export function voices(w) {
           ? new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
           : face.origin
       add(voice, o, lip, {
-        beat: face.breathAt,
+        cue: face.breathAt == null ? null : [13, face.breathAt - 0.29],
         event: face.breathAt != null,
         actor: a,
         bone: a.b[face.slot],
@@ -295,8 +297,8 @@ export function orchestra(w, context, output, buffer) {
     envelopes.set(key, values)
     return values
   }
-  const breaths = players.filter((s) => s.beat != null)
-  let lastBreathTime
+  const timed = players.filter((s) => s.cue)
+  let lastTime
   const details = new Map(players.filter((s) => s.event && s.detail).map((s) => [s.object, s]))
   const cues = []
   w.cue = (name, object) => {
@@ -404,8 +406,8 @@ export function orchestra(w, context, output, buffer) {
       pan(v, camera, now, false)
     }
     const time = w.uniforms?.t?.value
-    const previous = lastBreathTime
-    lastBreathTime = time
+    const previous = lastTime
+    lastTime = time
     if (!enabled || context.state !== 'running') {
       cues.length = 0
       return
@@ -413,15 +415,16 @@ export function orchestra(w, context, output, buffer) {
     // Consume missed cues while muted or out of earshot. Compare the
     // unwrapped time to keep the last frame of each cycle continuous.
     if (time > previous && time - previous < 0.4)
-      for (const source of breaths) {
-        const period = 13
-        const at = source.beat - 0.29
+      for (const source of timed) {
+        const [period, at] = source.cue
         const cycle = Math.floor((time - at) / period)
         if (previous >= at + cycle * period || now < source.next || playing.size >= 12) continue
         if (locate(source, point).distanceTo(camera.position) >= source.range) continue
-        const key = source.second && (cycle + source.slot) % 3 === 0 ? source.second : source.name
-        const rate = source.pitch * (0.975 + 0.05 * random(source.slot, cycle))
-        source.actor.b.vocal ??= {}
+        const seed = source.slot ?? source.actor.id
+        const variation = source.slot != null ? (cycle + seed) % 3 === 0 : cycle % 3 === 1
+        const key = source.second && variation ? source.second : source.name
+        const rate = source.pitch * (0.975 + 0.05 * random(seed, cycle))
+        if (source.slot != null) source.actor.b.vocal ??= {}
         play(source, camera, now, key, rate)
         source.next = now + cuts[key][1] / rate
       }

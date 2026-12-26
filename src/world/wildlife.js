@@ -7,7 +7,7 @@ const focus = new T.Vector3(),
 export function animateModel(m, update, spec) {
   m.beforeMerge = () => assign(m, 0, 0)
   m.onPlace = (o) => {
-    o.material = update === elephantMotion ? m.world.tableau : m.world.coat
+    o.material = spec.beast?.kind === 'elephant' ? m.world.tableau : m.world.coat
     o.actor = attach(m.world, o, update, spec)
   }
 }
@@ -186,44 +186,4 @@ export function birdMotion(a, t, eye) {
     .setPosition(0, (y + 0.039) * 0.937 * shut, 0)
     .premultiply(b[3])
   clearHead(a)
-}
-export function elephantMotion(a, t, eye) {
-  const {
-    b,
-    id,
-    beast: { trunk },
-  } = a
-  const turn = 0.26 * drift(t, id, 42, 6.1) + 0.318 * alert(a, t, eye)
-  const u = t % 15.267,
-    curl = pulse(u, 1.804, 5.1, 7.375, 10.31)
-  pivot(b[1], b[0], [0, 2.2, 0], 0, 0, 0, 0, 0.039 * Math.sin(t * 1.061), 0)
-  pivot(b[2], b[1], [1.281, 2.829, 0], 0.068 * drift(t, id, 23, 6), turn, -0.08 + 0.131 * curl)
-  for (const d of [-1, 1]) {
-    const fan = pulse((t + 0.067 * d) % 7.19, 0.221, 0.998, 2.85, 3.71)
-    pivot(
-      b[d < 0 ? 3 : 4],
-      b[2],
-      [1.743, 3.119, 0.993 * d],
-      0.187 * fan * d,
-      d * fan * (0.318 + 0.301 * Math.sin(4.173 * t + d * 0.21)),
-      0.043 * fan
-    )
-  }
-  const close = blink(t * 0.7, id)
-  b[5]
-    .makeScale(1, 1 - 0.89 * close, 1)
-    .setPosition(0, 3.118 * 0.89 * close, 0)
-    .premultiply(b[2])
-  for (let j = 0; j < trunk.length; j++) {
-    const f = j / trunk.length
-    pivot(
-      b[6 + j],
-      b[j === 0 ? 2 : 5 + j],
-      trunk[j],
-      0.044 * Math.sin(t * 1.6 - f * 3.7),
-      0.033 * Math.sin(t * 1.34 - f * 2),
-      0.054 * Math.sin(t * 1.742 - f * 4.25) + curl * (f < 0.52 ? 0.154 : 0.218)
-    )
-  }
-  pivot(b[23], b[1], [-1.92, 2.776, 0], 0.398 * Math.sin(t * 1.8), 0, 0.12 * Math.cos(t * 1.315))
 }

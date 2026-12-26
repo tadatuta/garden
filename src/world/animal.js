@@ -1,4 +1,5 @@
 import { animateModel, animalMotion } from './wildlife.js'
+import { bankMotion, flutedHorn, paleCoat, silverMane } from './unicorn.js'
 import { assign, bind, chain } from './rig.js'
 import { brown, ink, ivory, cream, gold } from './art.js'
 import { skinCage } from './anatomy.js'
@@ -8,6 +9,7 @@ import { clamp, color, TAU } from '../paint.js'
 // Profiles run from the rump to the withers. Keep a different ribcage,
 // pelvis, muzzle and stance for each family even at the middle LOD.
 export function animal(m, kind, c) {
+  const atWater = kind === 'unicorn' && m.u === 81 && m.v === 382
   const pig = kind === 'boar',
     small = kind === 'dog' || kind === 'cat',
     cat = kind === 'cat',
@@ -30,7 +32,8 @@ export function animal(m, kind, c) {
       .lerp(umber, 0.21 * t * t)
       .multiplyScalar(0.987 + 0.065 * Math.cos(x * 8))
   }
-  const barrel = cat ? 0.625 : small ? 0.69 : pig ? 1.02 : stag ? 0.849 : goat ? 0.928 : 1
+  const horseWidth = atWater ? 0.864 : 1
+  const barrel = cat ? 0.625 : small ? 0.69 : pig ? 1.02 : stag ? 0.849 : goat ? 0.928 : horseWidth
   const flanks = [
     [-1.113, 0, 0.04, 0.053],
     [-1.068, 0.017, 0.203, 0.235],
@@ -69,7 +72,7 @@ export function animal(m, kind, c) {
   for (const side of [-1, 1]) {
     for (const hind of [false, true]) {
       const hip = m.shapes.length
-      limb(m, c, side, hind, h, small, pig, stag || goat)
+      limb(m, c, side, hind, h, small, pig, stag || goat || atWater)
       const i = 12 + 3 * feet.length
       feet.push({ i, d: side, hind, x: hind ? -0.696 : 0.669, z: side * 0.262 })
       chain(m.shapes[hip], 16, [1, i, i + 1, i + 2], [0.025, 0.294, 0.553, 0.89])
@@ -120,6 +123,7 @@ export function animal(m, kind, c) {
       col.multiplyScalar(1 - 0.13 * girth - 0.092 * spine + 0.055 * mottle * plane)
       col.lerp({ x: 0.92, y: 0.819, z: 0.658 }, 0.19 * under)
     }
+    if (atWater) paleCoat(p, col)
     if (stag) {
       const spot = Math.sin(38 * x + 2 * Math.sin(16 * y)) * Math.cos(41 * y + x * 11)
       col.lerp({ x: 0.935, y: 0.854, z: 0.68 }, clamp((spot - 0.408) * 2.08) * plane * 0.82)
@@ -152,24 +156,34 @@ export function animal(m, kind, c) {
     for (const g of m.shapes.slice(bib)) bind(g, 2, 3, (_, y) => clamp((y - h - 0.151) * 1.52))
   }
   const begin = m.shapes.length
-  muzzle(m, kind, c, small, pig, cat, stag, goat)
+  muzzle(m, kind, c, small, pig, cat, stag, goat, atWater)
   const scale = cat ? 0.921 : small ? 0.893 : stag ? 0.826 : goat ? 0.88 : 1
   placeParts(
     m,
     begin,
     [reach, eye, 0],
     [0, cat ? -0.19 : stag ? 0.227 : -0.086, pig ? 0.36 : cat ? 0.216 : stag ? 0.084 : 0],
-    [scale, scale, scale]
+    atWater ? [1, 0.915, 0.816] : [scale, scale, scale]
   )
   assign(m, begin, 4)
   const hair = m.shapes.length
-  if (equine || pig) crest(m, kind, c, h, reach, eye, pig)
-  for (const g of m.shapes.slice(hair)) bind(g, 2, 4, (x, y) => clamp((x + y - h - 0.929) * 1.012))
+  if (atWater) silverMane(m)
+  else if (equine || pig) {
+    crest(m, kind, c, h, reach, eye, pig)
+    for (const g of m.shapes.slice(hair)) bind(g, 2, 4, (x, y) => clamp((x + y - h - 0.929) * 1.012))
+  }
   const root = m.shapes.length
   tail(m, c, h, small, pig, equine)
   for (const g of m.shapes.slice(root))
     bind(g, 10, 11, (x, y) => clamp((-x - 1.202) * 2.7 + Math.abs(y - h) * 0.694))
   const beast = { h, reach, eye, kind, feet }
+  if (atWater) {
+    beast.lip = [1.784, 1.839, 0.055]
+    beast.voice = ['huff', 9.3, 0.127, 12.7, 0.91, 'whinny']
+    beast.voiceJoint = 4
+    beast.voiceCue = [15, 6.91]
+    return animateModel(m, bankMotion, { beast })
+  }
   animateModel(m, animalMotion, { beast, fixed: m.u > 1376 })
 }
 
@@ -267,7 +281,7 @@ function limb(m, c, d, hind, h, small, pig, slim) {
     }
   }
 }
-function muzzle(m, kind, c, small, pig, cat, stag, goat) {
+function muzzle(m, kind, c, small, pig, cat, stag, goat, atWater) {
   const equine = ['unicorn', 'horse', 'ass'].includes(kind)
   const length = cat ? 0.501 : small ? 0.805 : pig ? 0.864 : stag ? 0.83 : goat ? 0.91 : 1
   const planes = [
@@ -307,7 +321,10 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
     ]),
     (x, y, z) =>
       color(c)
-        .lerp(color(small || stag ? ink : 0x47352c), clamp((x / length - 0.388) * 4.85) * 0.89)
+        .lerp(
+          color(small || stag ? ink : atWater ? 0x696055 : 0x47352c),
+          clamp((x / length - 0.388) * 4.85) * 0.89
+        )
         .lerp(
           color(cream),
           clamp(1 - Math.abs(z) * 13) * clamp((x - 0.04) * 6) * clamp((y + 0.324) * 5) * 0.75
@@ -636,7 +653,8 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat) {
         10,
         5
       )
-  if (kind === 'unicorn') {
+  if (atWater) flutedHorn(m)
+  else if (kind === 'unicorn') {
     // Flutes follow the twist of a single taper, visible in silhouette.
     rings(
       m,

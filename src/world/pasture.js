@@ -29,8 +29,16 @@ export function reachRadius(kind) {
   if (kind === 'boar') return 1.89
   return 2.07
 }
+// The painted heads overlap. Unfold the white animal 77 cm toward the
+// near bank, perpendicular to its spine. Keep the atlas identity for cues.
+export function bankPosition(u, v) {
+  return u === 81 && v === 382 ? [76, 387.5] : [u, v]
+}
 function clearings() {
-  const areas = herd.map(([u, v, s, , kind]) => [X(u), Z(v), s * reachRadius(kind)])
+  const areas = herd.map(([u, v, s, , kind]) => {
+    const [a, b] = bankPosition(u, v)
+    return [X(a), Z(b), s * reachRadius(kind)]
+  })
   areas.push([X(148), Z(333), 5.38], [X(336), Z(404), 4.29], [X(332), Z(308), 2.16])
   return areas
 }

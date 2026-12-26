@@ -135,7 +135,15 @@ export function bathers(w, mode) {
         }
       }
     }
-  if (!group.length) return
+  const drinkers = (w.drinkers = w.cast
+    .filter((a) => a.beast?.lip)
+    .map((actor) => ({
+      actor,
+      point: new T.Vector3(),
+      raised: false,
+      time: -Infinity,
+    })))
+  if (!group.length && !drinkers.length) return
   // One draw call. Rings stay at the point of entry as the swimmer glides away.
   const material = new T.ShaderMaterial({
     transparent: true,
@@ -154,9 +162,9 @@ export function bathers(w, mode) {
   const rings = (w.wakes = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     material,
-    group.length * 2
+    group.length * 2 + drinkers.length
   ))
-  rings.name = 'Волны от ладоней'
+  rings.name = 'Круги на воде'
   rings.frustumCulled = false
   rings.count = 0
   w.scene.add(rings)
@@ -278,6 +286,26 @@ export function wakes(w, t, eye) {
       matrix.makeScale(span, (1 - f) ** 2 * (0.44 + 0.56 * s.effort), span * 0.89).setPosition(p)
       w.wakes.setMatrixAt(n++, matrix)
     }
+  }
+  // At the pool a swallow leaves a ring where the wet lip touched.
+  // Latch the point in world space, even if the head turns mid-ripple.
+  for (const sip of w.drinkers ?? []) {
+    const { actor: a, point: p } = sip
+    const contact = !a.stride && a.beast.sip > 0.26
+    if (contact && !sip.raised) {
+      at.fromArray(a.beast.lip).applyMatrix4(a.b[4]).applyMatrix4(a.o.matrixWorld)
+      if (Math.abs(at.y) < 0.035) {
+        p.copy(at).setY(0.008)
+        sip.time = t
+        sip.raised = true
+      }
+    }
+    if (!contact) sip.raised = false
+    const age = (t - sip.time) / 1.24
+    if (age < 0 || age >= 1 || p.distanceToSquared(eye) > 24 ** 2) continue
+    const diameter = 0.092 + age * (1.16 - 0.23 * age)
+    matrix.makeScale(diameter, 0.82 * (1 - age) ** 2, diameter * 0.93).setPosition(p)
+    w.wakes.setMatrixAt(n++, matrix)
   }
   w.wakes.count = n
   w.wakes.instanceMatrix.needsUpdate = true

@@ -6,6 +6,7 @@ import { point, project, waterline } from '../src/cove/studio.js'
 import { gunzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
 import { readLevels } from '../src/world/reductions.js'
+import { levelCache } from './level-cache.mjs'
 import { triptych } from '../src/world/index.js'
 import { views, closeUps, entrance } from '../src/world/map.js'
 import { ready, walker } from '../src/walker.js'
@@ -13,14 +14,17 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 await ready
 const cpu = !process.argv.includes('--full')
-const cache = process.argv.includes('--fresh')
-  ? undefined
-  : readLevels(gunzipSync(await readFile('public/world/' + (cpu ? 'lite' : 'full') + '.idx')))
+const refresh = process.argv.includes('--update') ? await levelCache(cpu) : null
+const cache =
+  refresh?.cache ??
+  (process.argv.includes('--fresh')
+    ? undefined
+    : readLevels(gunzipSync(await readFile('public/world/' + (cpu ? 'lite' : 'full') + '.idx'))))
 const size = cache?.size
 console.time('Assemble world')
 const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 console.timeEnd('Assemble world')
-assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
+if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function checkGarden(w) {
   const plants = w.scene.getObjectByName('Растительность склонов')
   assert.equal(plants.children.length, 7)
@@ -288,4 +292,5 @@ for (const [name, start] of Object.entries(routes)) {
   motor.dispose()
 }
 w.dispose()
+await refresh?.save()
 console.log(Object.keys(routes).length, 'entrances and both crossings ok')

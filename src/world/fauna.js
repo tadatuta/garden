@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { X, Z } from './map.js'
+import { bankPosition } from './pasture.js'
 import { animateModel, birdMotion } from './wildlife.js'
 import { bind, assign, chain } from './rig.js'
 import { animal } from './animal.js'
@@ -149,6 +150,7 @@ export function bird(m, c, wing = c, bill = gold, kind = 'heron') {
 export function placeAnimal(w, u, v, s, yaw, kind, c) {
   const m = new Model(w, u, v, kind)
   animal(m, kind, c)
+  ;[m.u, m.v] = bankPosition(u, v)
   const o = m.place(s, yaw, 0.66)
   o.material = w.coat
   o.actor.u = u

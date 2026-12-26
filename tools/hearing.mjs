@@ -133,6 +133,23 @@ try {
         ],
       }
       cam.position.set(0, 0, 0)
+      for (const [kind, at, name] of [
+        ['elephant', 4.7, 'trumpet'],
+        ['macaque', 6.35, 'croak'],
+      ]) {
+        trio.cast.push({
+          id: trio.cast.length + 1,
+          o: new T.Group(),
+          b: [new T.Matrix4()],
+          beast: {
+            kind,
+            voiceJoint: 0,
+            voicePoint: [1, 0, -1],
+            voiceCue: [15.267, at],
+            voice: [name, 11, 0.14, 14, 1],
+          },
+        })
+      }
       const listen = orchestra(trio, ctx2, ctx2.destination, buffer)
       const before = events.length
       function frame(t, enabled = true) {
@@ -143,16 +160,16 @@ try {
         for (let j = 0; j < 5; j++) frame(i / 20)
       }
       const notes = events.splice(before)
-      if (notes.join('/') !== 'sigh/silk/brush') throw Error('breaths ' + notes)
+      if (notes.join('/') !== 'sigh/silk/trumpet/brush/croak') throw Error('breaths ' + notes)
       // A muted cycle and an out-of-range one must not be replayed
       // on the next enabled frame. Allow previous samples to end.
       await ctx2.startRendering()
-      for (let i = 130; i <= 400; i++) frame(i / 20, false)
-      frame(20.05)
+      for (let i = 130; i <= 460; i++) frame(i / 20, false)
+      frame(23.05)
       cam.position.set(100, 0, 0)
-      for (let i = 402; i <= 660; i++) frame(i / 20)
+      for (let i = 462; i <= 760; i++) frame(i / 20)
       cam.position.set(0, 0, 0)
-      frame(33.05)
+      frame(38.05)
       if (events.length !== before) throw Error('stale breath')
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>

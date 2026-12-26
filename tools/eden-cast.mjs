@@ -40,7 +40,7 @@ const faces = w.cast.find((a) => a.faces)
 assert.equal(faces.faces.length, 3)
 const trio = sources.filter((s) => s.actor === faces)
 assert.deepEqual(
-  trio.map((s) => s.beat),
+  trio.map((s) => +(s.cue[1] + 0.29).toFixed(2)),
   [2.24, 4.12, 5.84]
 )
 assert.equal(new Set(trio.map((s) => s.pitch)).size, 3)

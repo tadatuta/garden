@@ -254,6 +254,14 @@ export function voices(w) {
   fixed(['dice', 24, 0.34, 10.16, 1.02], 1483, 947, 1.3, 1)
   fixed(['creak', 26, 0.21, 12.2, 0.69], 1563, 524, 5.1, 2.6)
   fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
+  // A small animal may ride on another rig. Register it last to keep
+  // the existing IDs (and thus the variation of each voice) unchanged.
+  for (const a of w.cast) {
+    const passenger = a.beast?.passenger
+    if (!passenger) continue
+    const { voice, voiceCue, voiceJoint, voicePoint } = passenger
+    add(voice, a.o, voicePoint, { actor: a, bone: a.b[voiceJoint], event: true, cue: voiceCue })
+  }
   return list
 }
 // Audio is scheduled against the sound device clock. Animation may skip

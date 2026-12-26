@@ -1,3 +1,8 @@
+import { frogHunter } from './pond/frogHunter.js'
+import { caughtFrog } from './pond/caughtFrog.js'
+import { magpie } from './pond/magpie.js'
+import { twinNecks } from './pond/twinNecks.js'
+import { blueFork, blueForkTail } from './pond/blueFork.js'
 import { ringTail } from './pond/ringTail.js'
 import { darkHeron } from './pond/darkHeron.js'
 import { goldFan, goldFanTail } from './pond/goldFan.js'
@@ -493,34 +498,23 @@ function spires(w) {
 }
 // The fan, magpie streamers and blue fork have different outlines in
 // the foreground. Each tail tilts in response to the wing beat.
-function pondTail(w, o, u) {
-  const f = new Forms()
-  if (u === 121) goldFanTail(f)
-  const count = u === 121 ? 0 : u === 154 ? 4 : 2
-  for (let i = 0; i < count; i++) {
-    const k = (2 * i) / (count - 1) - 1
-    const length = u === 154 ? 1 - 0.24 * k * k : 1.31
-    const sections = [0, 0.28, 0.74, 0.91, 1].map((t) => {
-      const a = 0.094
-      const width = 0.06 * (0.11 + Math.sin(t * Math.PI) ** 0.44)
-      return [
-        -0.425 - length * t * Math.cos(a),
-        0.672 + length * t * Math.sin(a) - 0.091 * t * t,
-        k * ((u === 154 ? 0.103 : 0.36) * t + 0.027),
-        width,
-        0.013,
-      ]
-    })
-    sweep(
-      f,
-      sections,
-      (_x, _y, _z, j) => {
-        const band = Math.floor(j / 5)
-        return color(u === 154 ? (i % 2 ? ink : 0x223336) : band > 2 ? ink : 0x1d4b68)
-      },
-      5
-    )
+function streamers(f) {
+  for (let i = 0; i < 4; i++) {
+    const k = (2 * i) / 3 - 1
+    const length = 1 - 0.24 * k * k
+    const sections = [0, 0.28, 0.74, 0.91, 1].map((t) => [
+      -0.425 - length * t * Math.cos(0.094),
+      0.672 + length * t * Math.sin(0.094) - 0.091 * t * t,
+      k * (0.103 * t + 0.027),
+      0.06 * (0.11 + Math.sin(t * Math.PI) ** 0.44),
+      0.013,
+    ])
+    sweep(f, sections, i % 2 ? ink : 0x223336, 5)
   }
+}
+function pondTail(w, o, draw) {
+  const f = new Forms()
+  draw(f)
   const tail = f.mesh(w.coat)
   tail.name = 'Рулевые перья'
   bind(tail.geometry, 11)
@@ -541,71 +535,48 @@ function pondTail(w, o, u) {
     )
   }
 }
-const shorePortraits = new Map([
-  [54, darkHeron],
-  [121, goldFan],
-  [166, ringTail],
-])
+// Two animals, one skeleton. The frog holds its place under the upper
+// tooth while the bird opens its lower jaw. Each has a separate throat.
+function hunterAndFrog(m) {
+  const hunter = frogHunter(m)
+  const frog = caughtFrog(m)
+  return {
+    ...hunter,
+    passenger: {
+      voice: ['croak', 3.4, 0.057, 16.42, 1.69],
+      voiceCue: [16.42, 10.91],
+      voicePoint: [0.576, 1.1, 0],
+      voiceJoint: 21,
+    },
+    update(a, t, eye) {
+      hunter.update(a, t, eye)
+      frog(a, t, eye)
+    },
+  }
+}
 export function pondCreatures(w) {
   const r = w.r
-  for (const [u, v, s, kind, c, a] of [
-    [54, 981, 1.39, 'heron', ink, 2.84],
-    [121, 981, 1.04, 'crane', 0xaa7127, 3],
-    [166, 986, 0.84, 'heron', gold, 0],
-    [196, 902, 1.47, 'crane', 0x9c6e42, 0.33],
-    [154, 876, 1, 'jay', ivory, -0.25],
-    [312, 896, 1.1, 'jay', cream, 2.82],
-    [378, 886, 0.92, 'crane', ink, -2.93],
-    [197, 586, 0.68, 'crane', blue, 0],
-    [135, 577, 0.9, 'heron', cream, 2.5],
-    [306, 504, 0.83, 'heron', ink, 2.9],
-    [332, 524, 0.9, 'crane', ivory, 0],
+  // Keep the cast in order. The roots follow feet on the atlas, not the
+  // midpoint of the wings, and neighbouring animals keep their phases.
+  for (const [u, v, s, yaw, kind, name, portrait, tail, c] of [
+    [54, 981, 1.39, 2.84, 'heron', 'Птица с серповидным клювом', darkHeron],
+    [121, 981, 1.04, 3, 'crane', 'Золотистая птица у берега', goldFan, goldFanTail],
+    [166, 986, 0.84, 0, 'heron', 'Птица с полосатым пером', ringTail],
+    [259, 891, 1.47, -0.73, 'crane', 'Трёхголовая птица у берега', twinNecks],
+    [163.5, 879.6, 1, -0.25, 'jay', 'Сорока у берега', magpie, streamers],
+    [338, 895, 1.1, -0.21, 'jay', 'Синяя птица у берега', blueFork, blueForkTail],
+    [389.55, 890.07, 1.04, -2.93, 'crane', 'Зубастая птица с лягушкой', hunterAndFrog],
+    [197, 586, 0.68, 0, 'crane', null, null, null, blue],
+    [135, 577, 0.9, 2.5, 'heron', null, null, null, cream],
+    [306, 504, 0.83, 2.9, 'heron', null, null, null, ink],
+    [332, 524, 0.9, 0, 'crane', null, null, null, ivory],
   ]) {
-    const name = {
-      54: 'Птица с серповидным клювом',
-      166: 'Птица с полосатым пером',
-      121: 'Золотистая птица у берега',
-      154: 'Сорока у берега',
-      312: 'Синяя птица у берега',
-    }[u]
     const m = new Model(w, u, v, name ?? 'Птица у берега')
-    const wingColor = u === 312 ? blue : kind === 'jay' ? ink : brown
-    const portrait = shorePortraits.get(u)
     if (portrait) birdRig(m, kind)
-    else bird(m, c, wingColor, kind === 'jay' ? ink : gold, kind)
-    if (!portrait && kind === 'jay') {
-      const cap = m.shapes[2].attributes
-      const tint = color(u === 312 ? blue : ink)
-      for (let i = 0; i < cap.position.count; i++) {
-        if (cap.position.getY(i) > 0.963) cap.color.setXYZ(i, tint.r, tint.g, tint.b)
-      }
-    }
-    if (u === 196)
-      for (const j of [-1, 1]) {
-        const wing = m.shapes.length
-        m.curl(
-          [
-            [0.18, 0.74, 0],
-            [0.21, 1.03, 0.49 * j],
-            [0.26, 1.74, 1.12 * j],
-            [0.43, 2.24, 1.92 * j],
-          ],
-          [0.216, 0.254, 0.16, 0.014],
-          brown
-        )
-        for (let k = 0; k < 10; k++)
-          m.oval(
-            [0.17, 1 + k * 0.108, (0.86 + 0.12 * k) * j],
-            [0.092, 0.033, 0.58],
-            k % 2 ? gold : brown,
-            [j * 0.47, 0, 0],
-            9
-          )
-        assign(m, wing, j < 0 ? 9 : 10)
-      }
+    else bird(m, c, brown, gold, kind)
     const life = portrait?.(m)
-    const o = m.place(s, a, 0, Math.max(-0.22, base(u, v)))
-    if ([121, 154, 312].includes(u)) pondTail(w, o, u)
+    const o = m.place(s, yaw, 0, Math.max(-0.22, base(u, v)))
+    if (tail) pondTail(w, o, tail)
     if (life) {
       const { update, ...voice } = life
       const { actor } = o,

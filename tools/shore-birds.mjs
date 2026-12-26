@@ -33,7 +33,7 @@ for (const cpu of [true, false]) {
     p = eye.clone(),
     q = p.clone()
   const portraits = birds.filter((a) => a.beast.portrait)
-  assert(portraits.length >= 3)
+  assert(portraits.length >= 7)
   assert.equal(new Set(portraits.map((a) => a.beast.bill)).size, portraits.length)
   for (const a of birds) {
     const { o, b, beast } = a
@@ -44,6 +44,9 @@ for (const cpu of [true, false]) {
       dv = Math.round(V(o.position.z))
     if (!beast.portrait) continue
     assert(source.event && source.cue[0] === beast.voice[3])
+    // In bind coordinates the frog is held by the upper tooth. Neither
+    // the separate jaw opening nor the lagging hind legs may move the grip.
+    const grip = beast.passenger && new T.Vector3(384 * 0.00162, 695 * 0.00162, 0)
     const volume = new T.Box3(),
       toe = [1, 1]
     let low = Infinity,
@@ -56,6 +59,11 @@ for (const cpu of [true, false]) {
         a.noticedAt = t
       }
       a.update(a, t, eye)
+      if (grip) {
+        p.copy(grip).applyMatrix4(b[3])
+        q.copy(grip).applyMatrix4(b[20])
+        assert(p.distanceTo(q) < 1e-5, 'frog lost contact')
+      }
       volume.expandByPoint(locate(source, p))
       for (const m of b) assert(m.elements.every(Number.isFinite))
       for (let i = 0; i < v.count; i++) {

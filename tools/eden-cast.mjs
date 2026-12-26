@@ -57,7 +57,19 @@ const breaths = [32, 33, 34].map((j) => {
   return { j, poses: new Set() }
 })
 assert.equal(beasts.length, 52)
-assert.equal(sources.length, 61)
+assert.equal(sources.length, 62)
+const hunter = beasts.find((a) => a.beast.passenger)
+const pair = sources.filter((s) => s.actor === hunter)
+assert.equal(pair.length, 2)
+assert.deepEqual(
+  pair.map((s) => s.cue),
+  [
+    [16.42, 5.7],
+    [16.42, 10.91],
+  ]
+)
+assert.equal(pair[1].bone, hunter.b[21])
+assert.equal(pair[1].name, 'croak')
 const anchors = []
 w.scene.traverse((o) => {
   if (!o.voiceAnchor) return

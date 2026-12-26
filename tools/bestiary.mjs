@@ -29,7 +29,7 @@ for (const cpu of [true, false]) {
   const actors = w.cast.filter((a) =>
     ['macaque', 'rabbit', 'porcupine', 'reader', 'flyingFish', 'elephant'].includes(a.beast?.kind)
   )
-  const crane = w.cast.find((a) => a.o.name === 'Птица у берега' && a.o.position.x === X(196))
+  const crane = w.cast.find((a) => a.o.name === 'Трёхголовая птица у берега' && a.o.position.x === X(259))
   assert.equal(actors.length, 7)
   assert(crane)
   const j = crane.o.geometry.attributes.joints

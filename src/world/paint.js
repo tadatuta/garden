@@ -554,6 +554,23 @@ export function light(w, panels) {
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
  float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
  c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ // The lower pool of the left wing is black at the near edge.
+ // Leave the far bank in warm ochre and break up its reflection with
+ // the same moving brush strokes that carry the rest of the water.
+ vec2 pool=(wp.xz-vec2(-47.76,44.04))/vec2(11.2,6.24);
+ if(dot(pool,pool)<1.69){
+   float gleam=pow(1.-facing,2.3);
+   float farBank=1.-smoothstep(-.96,-.29,pool.y+.11*wave.y-.046*pool.x);
+   float fleck=clamp(.57+.46*wave.y+.39*pigment.z,0.,1.);
+   vec3 black=mix(vec3(.008,.009,.012),vec3(.043,.034,.026),fleck);
+   vec3 amber=mix(vec3(.109,.043,.019),vec3(.442,.224,.062),fleck);
+   vec3 bed=mix(black,amber,farBank);
+   vec3 sky=ref*(vec3(.33,.36,.38)+farBank*vec3(.59,.36,.10));
+   vec3 dark=mix(bed,sky,.087+.37*gleam);
+   dark+=vec3(.52,.415,.213)*(.069*line+.24*lightStroke+.26*foam);
+   dark+=vec3(.79,.63,.42)*pow(flash,234.)*.51;
+   c=mix(c,dark,1.-smoothstep(1.14,1.3,length(pool)));
+ }
  // Ice takes a fixed imprint of the oil texture, with only the world
  // behind it moving. The distant city moat remains open water.
  float ice=night*smoothstep(-24.,-19.,wp.z)*(1.-smoothstep(5.,11.,wp.z));

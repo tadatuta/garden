@@ -25,6 +25,16 @@ export function walker(state, camera, spawn) {
   // Use short overlapping cylinders along the breast instead of making
   // each feather an obstacle. Feet can pass below a raised flight feather.
   for (const { beast, o } of state.cast ?? []) {
+    // The high hooked fin in front of the book breaks the surface
+    // nearly three metres from the reader. Leave room at the elbow.
+    if (beast?.kind === 'reader') {
+      const s = o.scale.y
+      for (const x of [-0.85, -1.45, -2.01]) protect(o, 0.315 * s, (x < -1 ? 0.64 : 0.73) * s, x * s)
+    }
+    if (beast?.kind === 'flyingFish') {
+      const s = o.scale.y
+      for (const x of [-0.39, -0.064]) protect(o, 0.295 * s, 0.85 * s, x * s)
+    }
     if (!beast?.chestSize) continue
     const s = o.scale.y * beast.chestSize
     for (const d of [-1, 1]) protect(o, 0.345 * s, 1.17 * s, d * 0.224 * s)

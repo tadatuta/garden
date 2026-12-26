@@ -156,7 +156,16 @@ export function bathers(w, mode) {
         last: -1,
       }))
     }))
-  if (!group.length && !drinkers.length && !paddles.length) return
+  const trails = (w.trails = w.cast
+    .filter((a) => a.beast?.fin)
+    .map((actor) => ({
+      actor,
+      hit: new T.Vector3(),
+      time: -Infinity,
+      side: 0,
+      edge: null,
+    })))
+  if (!group.length && !drinkers.length && !paddles.length && !trails.length) return
   // One draw call. Rings stay at the point of entry as the swimmer glides away.
   const material = new T.ShaderMaterial({
     transparent: true,
@@ -175,7 +184,7 @@ export function bathers(w, mode) {
   const rings = (w.wakes = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     material,
-    group.length * 2 + drinkers.length + paddles.length
+    group.length * 2 + drinkers.length + paddles.length + trails.length
   ))
   rings.name = 'Круги на воде'
   rings.frustumCulled = false
@@ -341,6 +350,40 @@ export function wakes(w, t, eye) {
     }
     const size = (0.19 + age * (1.51 - 0.28 * age)) * actor.o.scale.y
     matrix.makeScale(size, 0.68 * (1 - age) ** 2, size * 0.94).setPosition(hit)
+    w.wakes.setMatrixAt(n++, matrix)
+  }
+  // Only a change in the direction of the caudal fin pushes a fresh
+  // ridge outwards. Measure it in body space, separately from head turns.
+  for (const trail of w.trails) {
+    const { actor: a, hit } = trail
+    const { tip, bone, width } = a.beast.fin
+    if (eye.distanceToSquared(a.o.position) > 22 ** 2) {
+      trail.side = 0
+      trail.edge = null
+      continue
+    }
+    at.fromArray(tip).applyMatrix4(a.b[bone])
+    if (!trail.side) {
+      if (trail.edge == null) trail.edge = at.z
+      if (Math.abs(at.z - trail.edge) < 0.012) continue
+      trail.side = Math.sign(at.z - trail.edge)
+    }
+    const delta = (at.z - trail.edge) * trail.side
+    if (delta > 0) trail.edge = at.z
+    if (delta < -0.012) {
+      trail.side *= -1
+      trail.edge = at.z
+      at.applyMatrix4(a.o.matrixWorld)
+      if (t > trail.time + 0.64 && Math.abs(at.y) < 0.29 && Math.abs(trail.edge) > 0.067) {
+        hit.copy(at).setY(0.008)
+        trail.time = t
+        if (hit.distanceToSquared(eye) < 16) w.pitSound?.(hit.x, hit.z, 'fin')
+      }
+    }
+    const age = (t - trail.time) / 1.06
+    if (age < 0 || age >= 1) continue
+    const span = (0.17 + age * (1.43 - 0.33 * age)) * width * a.o.scale.y
+    matrix.makeScale(span, 0.59 * (1 - age) ** 2, span * 0.82).setPosition(hit)
     w.wakes.setMatrixAt(n++, matrix)
   }
   w.wakes.count = n

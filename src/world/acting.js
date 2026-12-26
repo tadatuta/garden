@@ -343,7 +343,7 @@ export function act(a, t, eye) {
   pivot(
     b[3],
     b[2],
-    [x, y - 0.108, z - 0.018],
+    a.body.neck ?? [x, y - 0.108, z - 0.018],
     look.pitch -
       face.angles[0] -
       0.84 * (a.seatPitch ?? 0) -

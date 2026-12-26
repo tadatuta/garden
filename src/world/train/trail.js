@@ -34,18 +34,7 @@ export function trail(w, rider, group) {
         .lerp(umber, 0.37 * Math.exp(-(((u - 4.5) / 1.2) ** 2)))
     }
   )
-  const o = m.place(1, 0, 0, 0)
-  o.position.set(0, 0, 0)
-  group.add(o)
-  // Model.place may merge the geometry even if there is just one shape.
-  const mesh = o.geometry
-  const { position: p, normal: normal } = mesh.attributes
-  p.setUsage(DynamicDrawUsage)
-  normal.setUsage(DynamicDrawUsage)
-  mesh.boundingSphere = new Sphere(new Vector3(-1.1, 2, 0), 1.6)
-  const tangent = new Vector3(),
-    v = new Vector3(),
-    u = new Vector3()
+  const sweep = sweeper(m, group, curve, path, n, sides)
   function trace(t) {
     const pace = (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase
     const sway = (a.mount.gaitWeight ?? 1) * 0.074 * Math.sin(pace - 0.76)
@@ -67,6 +56,27 @@ export function trail(w, rider, group) {
     offset(11, 0.145, 0.265)
     offset(12, 0.047, 0.192)
     offset(13, 0.079, 0.124)
+    sweep()
+  }
+  ;(w.afterHands ??= []).push(trace)
+  trace(0)
+}
+
+// Parallel transport avoids flipping the colour bands on vertical sections.
+export function sweeper(m, group, curve, path, n, sides, radius) {
+  const o = m.place(1, 0, 0, 0)
+  o.position.set(0, 0, 0)
+  group.add(o)
+  // Model.place may merge the geometry even if there is just one shape.
+  const mesh = o.geometry
+  const { position: p, normal: normal } = mesh.attributes
+  p.setUsage(DynamicDrawUsage)
+  normal.setUsage(DynamicDrawUsage)
+  mesh.boundingSphere = new Sphere(new Vector3(-1.63, 2, 0), 1.92)
+  const tangent = new Vector3(),
+    v = new Vector3(),
+    u = new Vector3()
+  return () => {
     for (let j = 0; j < path.length; j++) curve.getPoint(j / (path.length - 1), path[j])
     u.set(0, 0, 1)
     for (let j = 0; j < path.length; j++) {
@@ -74,8 +84,10 @@ export function trail(w, rider, group) {
       v.crossVectors(tangent, u).normalize()
       u.crossVectors(v, tangent)
       const s = j / n
-      const tuft = Math.exp(-(((s - 4.29) / 0.91) ** 2))
-      const r = 0.0166 + 0.028 * Math.exp(-1.77 * s) + tuft * 0.033 - 0.014 * Math.max(0, (s - 9) * 0.25)
+      const tuft = radius ? 0 : Math.exp(-(((s - 4.29) / 0.91) ** 2))
+      const r = radius
+        ? radius(s)
+        : 0.0166 + 0.028 * Math.exp(-1.77 * s) + tuft * 0.033 - 0.014 * Math.max(0, (s - 9) * 0.25)
       const centre = path[j]
       for (let i = 0; i < sides; i++) {
         const theta = (i * TAU) / sides
@@ -93,6 +105,4 @@ export function trail(w, rider, group) {
     p.needsUpdate = true
     mesh.computeVertexNormals()
   }
-  ;(w.afterHands ??= []).push(trace)
-  trace(0)
 }

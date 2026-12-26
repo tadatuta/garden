@@ -1,3 +1,8 @@
+import { storks } from './storks.js'
+import { rosy, react as snuffle } from './rosy.js'
+import { banded } from './banded.js'
+import { spotted, react as spottedReact } from './spotted.js'
+import { arch } from './arch.js'
 import { lion, react as lionReact } from './lion.js'
 import { fisher } from './fisher.js'
 import { catchFish } from './catch.js'
@@ -199,6 +204,21 @@ const outer = [
     ahead: fisher,
     riderKind: 0,
     offering: catchFish,
+  },
+  {
+    name: 'Пятнистый зверь с длинными ушами',
+    finish: spotted,
+    react: spottedReact,
+    ahead: arch,
+    offering: banded,
+    riderKind: 1,
+  },
+  {
+    name: 'Розовый зверь с двумя аистами',
+    kind: 'boar',
+    finish: rosy,
+    react: snuffle,
+    perches: storks,
   },
 ]
 export const train = [inner, outer]

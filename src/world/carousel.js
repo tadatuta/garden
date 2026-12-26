@@ -45,6 +45,99 @@ export function carp(m, c = blue, tail = m) {
   m.oval([1.168, -0.146, 0], [0.084, 0.039, 0.101], brown)
 }
 
+function passengers(w, portrait, group, mount, seat, i) {
+  // The cavalcade of men encircles the women in the pond. The
+  // palette and facial profile are independent of the torso.
+  const rider = person(
+    w,
+    913,
+    450,
+    1.31,
+    1.571,
+    'ride',
+    portrait?.riderKind ?? (i % 6 === 3 ? 3 : i % 3),
+    0,
+    (i % 4) * 0.129,
+    0,
+    false
+  )
+  rider.actor.mount = mount.actor
+  rider.position.set(-0.11, seat, 0)
+  group.add(rider)
+  let passenger
+  if (i % 5 === 0 || portrait?.behind) {
+    passenger = person(
+      w,
+      913,
+      450,
+      1.07,
+      1.57,
+      'ride',
+      portrait?.passengerKind ?? i % 3,
+      0,
+      -0.22,
+      0,
+      false,
+      i % 5 !== 0
+    )
+    passenger.actor.mount = mount.actor
+    passenger.position.set(-0.73, seat - 0.066, 0)
+    group.add(passenger)
+  }
+  portrait?.ahead?.(w, rider.actor)
+  if (passenger) portrait?.behind?.(w, passenger.actor)
+  // Only empty-handed leaders and passengers can safely turn to look
+  // aside. The fish and birds stay balanced on a much steadier head.
+  rider.actor.freeLook = i % 3 === 0 && !portrait?.offering
+  if (passenger) {
+    passenger.actor.freeLook = true
+    if (rider.actor.character && passenger.actor.character) {
+      rider.actor.pillion = passenger.actor
+      passenger.actor.pilot = rider.actor
+    }
+  }
+  const move = fitRiders(mount, passenger ? [rider, passenger] : [rider])
+  if (portrait?.offering) portrait.offering(w, rider, group)
+  else if (!portrait && i % 3 !== 0) {
+    const pr = new Model(w, 913, 450, 'Дары всадников')
+    if (i % 7 === 1) carp(pr)
+    else if (i % 4 === 2) bird(pr, i % 8 === 2 ? ivory : teal, ink, gold, 'jay')
+    else {
+      pr.oval([0, 0, 0], [0.356, 0.32, 0.34], i % 2 ? coral : 0x392331)
+      pr.curl(
+        [
+          [0, 0.26, 0],
+          [-0.077, 0.637, 0],
+          [0.147, 0.92, 0.06],
+        ],
+        [0.038, 0.023, 0.008],
+        brown
+      )
+      for (const d of [-1, 1])
+        pr.oval([d * 0.187, 0.74, 0.02], [0.214, 0.069, 0.034], 0x586125, [0.3, 0, d * 0.31], 8)
+    }
+    const o = pr.place(0.81)
+    // Fish, fruit and perched birds rest on the rider's crown. Use the
+    // current head pose in the shared mount frame, even on a banked turn.
+    const lift = 0.81 * (i % 7 === 1 ? 0.434 : i % 4 === 2 ? -0.013 : 0.32)
+    const { face } = rider.actor.body
+    const crown = new T.Vector3(0, face.h * 0.96, 0).applyMatrix4(face.frame)
+    const balance = (a) => {
+      o.position.copy(crown).applyMatrix4(a.b[face.slot]).applyMatrix4(rider.matrix)
+      o.position.y += lift
+    }
+    const act = rider.actor.update
+    rider.actor.update = (a, ...args) => {
+      act(a, ...args)
+      balance(a)
+    }
+    rider.updateMatrix()
+    balance(rider.actor)
+    group.add(o)
+  }
+  return move
+}
+
 export function race(w, lane, total) {
   const { r } = w
   const { track, length: metres } = courses(w)[lane]
@@ -87,100 +180,14 @@ export function race(w, lane, total) {
     mount.actor.length = (metres * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
     mount.position.set(0, 0, 0)
     group.add(mount)
-    // The cavalcade of men encircles the women in the pond. The
-    // palette and facial profile are independent of the torso.
-    const rider = person(
-      w,
-      913,
-      450,
-      1.31,
-      1.571,
-      'ride',
-      portrait?.riderKind ?? (i % 6 === 3 ? 3 : i % 3),
-      0,
-      (i % 4) * 0.129,
-      0,
-      false
-    )
-    rider.actor.mount = mount.actor
-    rider.position.set(-0.11, seat, 0)
-    group.add(rider)
-    let passenger
-    if (i % 5 === 0 || portrait?.behind) {
-      passenger = person(
-        w,
-        913,
-        450,
-        1.07,
-        1.57,
-        'ride',
-        portrait?.passengerKind ?? i % 3,
-        0,
-        -0.22,
-        0,
-        false,
-        i % 5 !== 0
-      )
-      passenger.actor.mount = mount.actor
-      passenger.position.set(-0.73, seat - 0.066, 0)
-      group.add(passenger)
-    }
     if (portrait?.name) mount.name = portrait.name
-    portrait?.ahead?.(w, rider.actor)
-    if (passenger) portrait?.behind?.(w, passenger.actor)
-    // Only empty-handed leaders and passengers can safely turn to look
-    // aside. The fish and birds stay balanced on a much steadier head.
-    rider.actor.freeLook = i % 3 === 0 && !portrait?.offering
-    if (passenger) {
-      passenger.actor.freeLook = true
-      if (rider.actor.character && passenger.actor.character) {
-        rider.actor.pillion = passenger.actor
-        passenger.actor.pilot = rider.actor
-      }
-    }
-    const move = fitRiders(mount, passenger ? [rider, passenger] : [rider])
+    const move = portrait?.perches
+      ? portrait.perches(w, mount, group)
+      : passengers(w, portrait, group, mount, seat, i)
     mount.actor.update = (a, t, eye) => {
       animalMotion(a, t, eye)
       portrait?.react?.(a, t)
       move()
-    }
-    if (portrait?.offering) portrait.offering(w, rider, group)
-    else if (!portrait && i % 3 !== 0) {
-      const pr = new Model(w, 913, 450, 'Дары всадников')
-      if (i % 7 === 1) carp(pr)
-      else if (i % 4 === 2) bird(pr, i % 8 === 2 ? ivory : teal, ink, gold, 'jay')
-      else {
-        pr.oval([0, 0, 0], [0.356, 0.32, 0.34], i % 2 ? coral : 0x392331)
-        pr.curl(
-          [
-            [0, 0.26, 0],
-            [-0.077, 0.637, 0],
-            [0.147, 0.92, 0.06],
-          ],
-          [0.038, 0.023, 0.008],
-          brown
-        )
-        for (const d of [-1, 1])
-          pr.oval([d * 0.187, 0.74, 0.02], [0.214, 0.069, 0.034], 0x586125, [0.3, 0, d * 0.31], 8)
-      }
-      const o = pr.place(0.81)
-      // Fish, fruit and perched birds rest on the rider's crown. Use the
-      // current head pose in the shared mount frame, even on a banked turn.
-      const lift = 0.81 * (i % 7 === 1 ? 0.434 : i % 4 === 2 ? -0.013 : 0.32)
-      const { face } = rider.actor.body
-      const crown = new T.Vector3(0, face.h * 0.96, 0).applyMatrix4(face.frame)
-      const balance = (a) => {
-        o.position.copy(crown).applyMatrix4(a.b[face.slot]).applyMatrix4(rider.matrix)
-        o.position.y += lift
-      }
-      const act = rider.actor.update
-      rider.actor.update = (a, ...args) => {
-        act(a, ...args)
-        balance(a)
-      }
-      rider.updateMatrix()
-      balance(rider.actor)
-      group.add(o)
     }
     group.scale.setScalar(s)
     w.scene.add(group)

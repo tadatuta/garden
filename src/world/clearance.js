@@ -29,9 +29,9 @@ function torso(a) {
     if (i === 4) ball.local.fromArray(face.origin).applyMatrix4(a.b[3])
     else {
       const h = core[i][0]
-      ball.local
-        .set(hips * (1 - h * 2.7), pelvis + h * Math.cos(theta), h * Math.sin(theta) - 0.011)
-        .applyMatrix4(a.b[i < 2 ? 1 : 2])
+      ball.local.set(hips * (1 - h * 2.7), pelvis + h * Math.cos(theta), h * Math.sin(theta) - 0.011)
+      if (a.body.spineFrames) ball.local.applyMatrix4(a.body.spineFrames[i])
+      ball.local.applyMatrix4(a.b[i < 2 ? 1 : 2])
     }
     ball.radius = i === 4 ? face.h * 0.83 : core[i][1]
     ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
@@ -61,13 +61,13 @@ function torso(a) {
       ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
       continue
     }
-    ball.local
-      .set(
-        x * Math.cos(t * a.body.yaw) + hips * (1 - 1.44 * t) + 0.007 * Math.sin(6.1 * t),
-        pelvis + y * Math.cos(theta) - z * Math.sin(theta),
-        y * Math.sin(theta) + z * Math.cos(theta)
-      )
-      .applyMatrix4(a.b[upper ? 2 : 1])
+    ball.local.set(
+      x * Math.cos(t * a.body.yaw) + hips * (1 - 1.44 * t) + 0.007 * Math.sin(6.1 * t),
+      pelvis + y * Math.cos(theta) - z * Math.sin(theta),
+      y * Math.sin(theta) + z * Math.cos(theta)
+    )
+    if (upper && a.body.spineFrames) ball.local.applyMatrix4(a.body.spineFrames[i])
+    ball.local.applyMatrix4(a.b[upper ? 2 : 1])
     ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
   }
   a.size = a.o.matrixWorld.getMaxScaleOnAxis()

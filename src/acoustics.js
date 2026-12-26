@@ -325,6 +325,30 @@ export function voices(w) {
 }
 // Audio is scheduled against the sound device clock. Animation may skip
 // frames. The mouth samples the envelope at the actual playback position.
+// A stork closes both bills in a short, dry roll. Keep the impacts on
+// the jaw clock, independent of the pitch of the breath underneath.
+export function billClatter(context, marks) {
+  const hz = context.sampleRate
+  const buffer = context.createBuffer(1, Math.ceil((marks.at(-1) + 0.062) * hz), hz)
+  const pcm = buffer.getChannelData(0)
+  for (const [i, at] of marks.entries()) {
+    const start = Math.round(at * hz)
+    const weight = 1.3 + 0.33 * Math.sin(i * 2.49)
+    const tone = 2 * Math.PI * (1270 + 136 * random(i, 11))
+    let previous = 0
+    for (let j = 0; j < 0.057 * hz; j++) {
+      const t = j / hz,
+        noise = random(j, i + 1) - 0.5
+      const strike = (noise - previous) * Math.exp(-t * 911)
+      const snap =
+        Math.sin(t * tone) * Math.exp(-t * 144) + 0.64 * Math.sin(t * tone * 2.128) * Math.exp(-t * 307)
+      pcm[start + j] = weight * (0.243 * strike + 0.278 * snap)
+      previous = noise
+    }
+  }
+  return buffer
+}
+
 export function orchestra(w, context, output, buffer) {
   const players = voices(w),
     playing = new Set(),
@@ -400,6 +424,7 @@ export function orchestra(w, context, output, buffer) {
     set(ear.pan, mix.side)
     set(filter.frequency, mix.cutoff)
   }
+  let clatter
   function play(source, camera, now, key, rate) {
     const filter = context.createBiquadFilter(),
       gain = context.createGain(),
@@ -444,6 +469,15 @@ export function orchestra(w, context, output, buffer) {
       } else fade.connect(filter)
       sample.start(now, offset, duration)
       sample.stop(voice.end + 0.01)
+      const marks = source.actor?.beast?.clacks
+      if (marks) {
+        clatter ??= billClatter(context, marks)
+        const bill = context.createBufferSource()
+        bill.buffer = clatter
+        bill.connect(filter)
+        bill.start(now)
+        voice.end = Math.max(voice.end, now + clatter.duration)
+      }
     }
     playing.add(voice)
   }

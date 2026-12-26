@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from 'three'
-import { color } from '../../paint.js'
+import { color, fb } from '../../paint.js'
 import { portrait } from '../portrait.js'
 import { expression } from '../acting.js'
 import { assign, bind, pivot, pulse } from '../rig.js'
@@ -8,6 +8,19 @@ import { period } from '../cycle.js'
 
 const { smoothstep } = MathUtils
 const bell = (x, w) => Math.exp(-((x / w) ** 2))
+const ochre = color(0xb36543)
+const umber = color(0x785544)
+const ivory = color(0xffe5b6)
+// Long strokes in the figure's own frame, so that the pigment travels
+// with the skin. Leave the blue cast to the translucent shell.
+function glaze(base, x, y, z, flush, shadow, light) {
+  const stroke = fb(11 * x + 5 * y - 7 * z, 3 * y + 4 * z)
+  return base
+    .lerp(ochre, flush)
+    .lerp(umber, shadow)
+    .lerp(ivory, light)
+    .multiplyScalar(1 + 0.041 * stroke)
+}
 const neck = [0.318, 4.277, 0.667]
 const hands = [
   {
@@ -66,22 +79,47 @@ function trunk(m, skin) {
       const u = Math.sin(a) * w,
         q = Math.abs(u),
         f = Math.cos(a)
-      const chest = bell(q - 0.148, 0.107) * bell(y - 4.004, 0.084)
+      const chest = bell(q - 0.145, 0.118) * bell(y - 4.006 - 0.18 * (q - 0.14), 0.096)
+      const underarm = bell(q - 0.265, 0.068) * bell(y - 4.024, 0.061)
+      const fold = bell(q - 0.151, 0.115) * bell(y - 3.927 - 0.57 * (q - 0.13) ** 2, 0.035)
       const notch = bell(q, 0.039) * bell(y - 4.097, 0.161)
       const collar = bell(y - 4.112 - 0.25 * q, 0.023) * bell(q - 0.154, 0.124)
       const rib = bell(y - 3.894 + 0.41 * q, 0.037) * bell(q - 0.116, 0.107)
       const hollow = bell(u + 0.009, 0.026) * bell(y - 3.559, 0.023)
-      const blade = bell(q - 0.148, 0.103) * bell(y - 4.023, 0.161)
+      // The raised arms pull the shoulder blades outwards. Continue
+      // their inner edges down into the two long planes beside the spine.
+      const blade = bell(q - 0.164 - 0.33 * (y - 4), 0.097) * bell(y - 4.027, 0.147)
+      const ridge = bell(q - 0.177, 0.127) * bell(y - 4.008 - 0.43 * q, 0.037)
+      const lumbar = bell(q - 0.068, 0.051) * bell(y - 3.695, 0.326)
+      const spine = bell(u, 0.037) * bell(y - 3.87, 0.447)
+      // Below the waist, turn both masses with the pelvis. The near
+      // thigh hangs a little lower than the far one.
+      const seatY = y - 3.245 - 0.164 * u
+      const seat = bell(q - 0.14, 0.116) * bell(seatY, 0.145)
+      const cleft = bell(q, 0.037) * bell(seatY, 0.119)
+      const rear = Math.max(0, -f)
+      const front = Math.max(0, f)
       const relief =
         f > 0
-          ? 0.033 * chest - 0.018 * notch + 0.017 * collar + 0.012 * rib - 0.016 * hollow
-          : 0.024 * blade - 0.016 * bell(u, 0.038)
+          ? 0.042 * chest -
+            0.008 * fold -
+            0.012 * underarm -
+            0.018 * notch +
+            0.017 * collar +
+            0.012 * rib -
+            0.016 * hollow
+          : 0.029 * blade + 0.012 * ridge + 0.013 * lumbar - 0.013 * spine + 0.043 * seat - 0.021 * cleft
+      const shadow =
+        front * (0.18 * fold + 0.2 * notch + 0.4 * hollow + 0.14 * rib) +
+        rear * (0.12 + 0.15 * spine + 0.22 * cleft) +
+        0.18 * underarm +
+        0.21 * bell(y - 4.242, 0.069)
+      const light =
+        front * (0.26 * chest + 0.36 * collar) + rear * (0.2 * blade + 0.24 * ridge + 0.16 * seat)
       tones.push(
-        1 +
-          (f > 0
-            ? f * (0.075 * chest + 0.11 * collar - 0.127 * notch - 0.28 * hollow - 0.086 * rib)
-            : -0.11 + 0.1 * blade) -
-          0.144 * bell(y - 4.242, 0.069)
+        glaze(color(skin), x + u, y, z + h * f, 0.09 * (chest + seat), shadow, light).multiplyScalar(
+          1 + 0.039 * light - 0.11 * shadow
+        )
       )
       const v = (h + relief) * f
       return [
@@ -90,7 +128,7 @@ function trunk(m, skin) {
         z + v * Math.cos(turn) - u * Math.sin(turn),
       ]
     },
-    (x, y, z, i) => color(skin).multiplyScalar(tones[i])
+    (x, y, z, i) => tones[i]
   )
   bind(torso, 0, 2, (_, y) => smoothstep(y, 3.37, 4.018))
   for (const { shoulder } of hands) join(torso, shoulder, [0.19, 0.18, 0.17])
@@ -103,11 +141,12 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
     [
       [...blend(a, b, -0.13), 0.029],
       [...a, 0.129, 0.122],
-      [...blend(a, b, 0.21), 0.122],
-      [...blend(a, b, 0.42), 0.097, 0.106],
+      [...blend(a, b, 0.16), 0.127, 0.124],
+      [...blend(a, b, 0.31), 0.106, 0.108],
+      [...blend(a, b, 0.48), 0.101, 0.107],
       [...blend(a, b, 0.76), 0.079],
-      [...blend(a, b, 0.94), 0.076],
-      [...b, 0.082],
+      [...blend(a, b, 0.92), 0.073, 0.079],
+      [...b, 0.078, 0.086],
       [...blend(b, c, 0.12), 0.086],
       [...blend(b, c, 0.28), 0.09, 0.084],
       [...blend(b, c, 0.63), 0.067, 0.059],
@@ -115,10 +154,21 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
       [...c, 0.053, 0.042],
       [...blend(b, c, 1.046), 0.033],
     ],
-    (x, y, z) =>
-      color(skin)
-        .lerp(color(0xa55135), 0.27 * bell(x - b[0], 0.129) * bell(y - b[1], 0.121))
-        .multiplyScalar(0.94 + 0.082 * Math.cos(15 * (z - b[2])))
+    (x, y, z) => {
+      const elbow = bell(Math.hypot(x - b[0], y - b[1], z - b[2]), 0.138)
+      const crease = elbow * smoothstep(d * (b[0] - x) + y - b[1], 0.013, 0.094)
+      const wrist = bell(y - c[1] + 0.055, 0.036)
+      const shoulder = bell(x - a[0], 0.169) * bell(y - a[1] - 0.092, 0.061)
+      return glaze(
+        color(skin),
+        x,
+        y,
+        z,
+        0.34 * elbow + 0.11 * wrist,
+        0.25 * crease,
+        0.32 * shoulder
+      ).multiplyScalar(0.963 + 0.054 * Math.cos(15 * (z - b[2])))
+    }
   )
   join(fore, a, [0.19, 0.18, 0.17])
   bind(fore, arm, palm, (_, y) => smoothstep(y, c[1] - 0.065, c[1] + 0.034))
@@ -179,6 +229,7 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
 // directly in the continuous leg surface. Keep the water contacts in place.
 function fallingLegs(m, legs) {
   const first = m.shapes.length
+  const pigment = color(0)
   legs(m)
   for (const g of m.shapes.slice(first)) {
     const { position: p, color: c, joints } = g.attributes
@@ -189,34 +240,52 @@ function fallingLegs(m, legs) {
       const x = p.getX(i) - baseX,
         y = p.getY(i) - 0.041 * d,
         z = p.getZ(i) - baseZ
-      const knee = bell(y - 2.402, 0.106) * bell(z, 0.086) * smoothstep(x, 0.21, 0.308)
-      const shin =
-        bell(y - 1.91, 0.34) * bell(z + 0.054, 0.044) * smoothstep(x - 0.32 * (y - 1.78), 0.014, 0.09)
-      const calf = bell(y - 2.065 + 0.49 * d * z, 0.191) * (1 - smoothstep(x, -0.021, 0.076))
-      const thigh = bell(y - 2.89, 0.24) * bell(z - d * 0.053, 0.13)
-      const ankle = bell(y - 1.338, 0.042) * bell(x + 0.133, 0.04)
-      p.setX(i, p.getX(i) + 0.021 * knee + 0.013 * shin - 0.024 * calf + 0.012 * thigh)
-      p.setZ(i, p.getZ(i) + 0.012 * ankle * Math.sign(z + 0.086))
+      // Follow the oblique shin. Positive medial points towards the
+      // other leg on both sides, independent of the bend of the knee.
+      const sag = x - 0.34 * (y - 1.78)
+      const medial = d * (z + 0.087 * (1 - smoothstep(y, 1.47, 2.37)))
+      const front = smoothstep(sag, 0.005, 0.084)
+      const back = 1 - smoothstep(sag, -0.067, 0.008)
+      const knee = bell(y - 2.402, 0.084) * bell(z, 0.077) * smoothstep(x, 0.21, 0.308)
+      const hollow = bell(y - 2.334 + 0.14 * medial, 0.054) * back
+      const shin = bell(y - 1.91, 0.34) * bell(medial - 0.014, 0.043) * front
+      const calf =
+        back *
+        (bell(medial - 0.061, 0.075) * bell(y - 2.012, 0.184) +
+          0.81 * bell(medial + 0.064, 0.082) * bell(y - 2.091, 0.149))
+      const heelCord = back * bell(y - 1.521, 0.149) * bell(medial, 0.039)
+      const thigh = bell(y - 2.861, 0.227) * bell(z + d * 0.061, 0.127)
+      const inner = bell(y - 2.542, 0.115) * bell(medial - 0.097, 0.057) * smoothstep(x, 0.126, 0.24)
+      const ankle = bell(y - 1.338 - 0.19 * medial, 0.043) * bell(x + 0.133, 0.041)
+      const sculpt = smoothstep(y, 1.208, 1.277) * (1 - smoothstep(y, 2.99, 3.17))
+      const depth =
+        0.023 * knee +
+        0.013 * shin -
+        0.024 * calf +
+        0.009 * hollow -
+        0.01 * heelCord +
+        0.012 * thigh +
+        0.009 * inner
+      const width = 0.012 * ankle + 0.009 * calf - 0.006 * hollow
+      p.setX(i, p.getX(i) + sculpt * depth)
+      p.setZ(i, p.getZ(i) + d * sculpt * (0.011 * inner + width * Math.tanh(23 * medial)))
       // Tuck the two exposed rims inside the rotating pelvic section.
       // The taper ends above the knees, retaining both water contacts.
       const hip = smoothstep(p.getY(i), 3.004, 3.54)
       p.setX(i, p.getX(i) * (1 - hip * 0.93) - 0.122 * hip)
       p.setZ(i, p.getZ(i) * (1 - hip * 0.93) + 0.164 * hip)
       const warm = 0.28 * bell(y - 2.37, 0.114) + 0.26 * ankle + 0.16 * bell(y - 1.115, 0.119)
-      const light =
-        (d < 0 ? 1.018 : 0.84) +
-        0.108 * shin +
-        0.119 * knee +
-        0.061 * thigh -
-        0.135 * calf -
-        0.12 * bell(y - 3.16, 0.106) +
-        0.025 * Math.cos(49 * z + 13 * x - 6 * y)
-      c.setXYZ(
-        i,
-        c.getX(i) * light,
-        c.getY(i) * light * (1 - warm * 0.47),
-        c.getZ(i) * light * (1 - warm * 0.6)
+      const shadow =
+        0.26 * hollow +
+        0.17 * calf +
+        0.21 * bell(y - 3.16, 0.106) +
+        0.19 * smoothstep(medial, 0.052, 0.139) * smoothstep(y, 2.22, 2.75)
+      const light = 0.37 * shin + 0.35 * knee + 0.18 * thigh + 0.21 * inner + 0.13 * heelCord
+      pigment.fromBufferAttribute(c, i)
+      glaze(pigment, x, y, z, warm, shadow, light).multiplyScalar(
+        (d < 0 ? 1.018 : 0.84) + 0.124 * light - 0.1 * shadow
       )
+      c.setXYZ(i, pigment.r, pigment.g, pigment.b)
     }
     if (g.type !== 'TubeGeometry') {
       g.computeVertexNormals()

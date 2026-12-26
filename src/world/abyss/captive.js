@@ -1,10 +1,12 @@
-import { TAU, clamp, color } from '../../paint.js'
+import { TAU, clamp, color, fb } from '../../paint.js'
 import { rings, join } from '../sculpt.js'
 import { digit } from '../extremities.js'
 
 const skin = 0xeac89f
 const ochre = color(0x9d6246)
 const flush = color(0xc87b59)
+const chalk = color(0xf9e8c9)
+const umber = color(0x735044)
 const bell = (x, radius) => Math.exp(-((x / radius) ** 2))
 
 // The figure is prone, with the near hip rolled up. Work across the spine
@@ -26,10 +28,12 @@ function sections(f, profile, section, paint) {
     sides,
     (j, a) => section(rows[j], Math.sin(a), Math.cos(a)),
     (x, y, z, i) => {
-      const a = (i * TAU) / sides
-      return paint(x, y, z, Math.sin(a), Math.cos(a)).multiplyScalar(
-        1 + 0.016 * Math.sin(38 * x + 13 * y + 21 * z) + 0.009 * Math.cos(53 * y - 7 * x)
-      )
+      const a = ((i % sides) * TAU) / sides
+      // Keep the wash in bind space, continuous across overlapping sections.
+      const wash = fb(4.2 * x - 1.8 * y, 8.3 * y + 6.2 * z)
+      return paint(x, y, z, Math.sin(a), Math.cos(a))
+        .lerp(wash > 0 ? chalk : ochre, 0.112 * Math.abs(wash))
+        .multiplyScalar(1 + 0.014 * Math.sin(38 * x + 13 * y + 21 * z) + 0.009 * Math.cos(53 * y - 7 * x))
     }
   )
 }
@@ -55,17 +59,35 @@ function trunk(f) {
     ],
     ([x, y, z, h, w], up, side) => {
       const q = w * side
-      const blades = bell(Math.abs(q) - 0.18, 0.098) * bell(x + 1.106, 0.215)
-      const spine = bell(q, 0.04)
+      const across = Math.abs(q)
+      const blades = bell(across - 0.18 - 0.21 * (x + 1.106), 0.098) * bell(x + 1.106, 0.215)
+      const lumbar = bell(across - 0.078, 0.055) * bell(x + 1.45, 0.28)
+      const crest = bell(across - 0.206, 0.073) * bell(x + 1.817, 0.112)
+      const hip = bell(x + 2.036, 0.151)
+      const seat = hip * bell(across - 0.146, 0.092)
+      const spine = bell(q, 0.04 + 0.013 * hip)
       const roll = 0.195 * bell(x + 2.05, 0.49)
-      return [x, y + q * roll + up * h + Math.max(0, up) * (0.025 * blades - 0.018 * spine), z + q]
+      const relief =
+        0.025 * blades + 0.012 * lumbar + 0.015 * crest + 0.03 * seat - (0.018 + 0.021 * hip) * spine
+      return [x, y + q * roll + up * h + clamp(up) * relief, z + q]
     },
     (x, y, z, up, side) => {
       const shade = 0.41 * clamp((x + 1.7) * 1.32) + 0.15 * Math.max(0, -up)
-      const groove = 0.13 * bell(side, 0.145) * Math.max(0, up)
-      return color(skin).lerp(ochre, shade + groove)
+      const hip = bell(x + 2.036, 0.151)
+      const groove = (0.097 + 0.17 * hip) * bell(side, 0.145) * clamp(up)
+      const light = bell(Math.abs(side) - 0.56, 0.34) * clamp(up)
+      return color(skin)
+        .lerp(chalk, light * (0.23 + 0.17 * hip))
+        .lerp(ochre, shade)
+        .lerp(umber, groove)
     }
   )
+}
+
+// Follow the turn from the raised hip into the thigh, fading the fold
+// before it reaches the outside of the leg.
+function thighFold(x, up, outer) {
+  return bell(x + 2.229 - 0.046 * outer, 0.037) * clamp(up) * clamp(0.74 - outer)
 }
 
 function leg(f, d, z, h) {
@@ -77,12 +99,14 @@ function leg(f, d, z, h) {
       [-2.047, 0.094, 0.231, 0.194],
       [-2.134, 0.045, 0.23, 0.202],
       [-2.211, -0.027, 0.21, 0.195],
+      [-2.252, -0.064, 0.206, 0.192],
       [-2.311, -0.113, 0.204, 0.189],
       [-2.42, -0.199, 0.185, 0.172],
       [-2.546, -0.244, 0.161, 0.151],
       [-2.643, -0.276, 0.139, 0.134],
       [-2.705, -0.291, 0.135, 0.129],
       [-2.754, -0.289, 0.137, 0.131],
+      [-2.784, -0.287, 0.133, 0.126],
       [-2.819, -0.282, 0.124, 0.118],
       [-2.893, -0.263, 0.114, 0.108],
       [-3.013, -0.219, 0.124, 0.119],
@@ -92,6 +116,7 @@ function leg(f, d, z, h) {
       [-3.484, -0.133, 0.091, 0.08],
       [-3.64, -0.101, 0.077, 0.069],
       [-3.746, -0.078, 0.074, 0.065],
+      [-3.783, -0.066, 0.083, 0.071],
       [-3.821, -0.059, 0.093, 0.077],
       [-3.884, -0.058, 0.081, 0.067],
       [-3.934, -0.064, 0.041, 0.037],
@@ -100,23 +125,40 @@ function leg(f, d, z, h) {
     ([x, y, r, w], up, side) => {
       const outer = side * d
       const roll = clamp((-x - 1.847) / 0.413)
-      const cap = bell(x + 2.754, 0.072) * bell(side, 0.58)
+      const seat = bell(x + 2.108, 0.102) * bell(outer + 0.17, 0.67)
+      const hamstrings = bell(x + 2.429, 0.202) * bell(Math.abs(outer) - 0.49, 0.33)
+      const thigh = bell(x + 2.445 - 0.099 * outer, 0.173) * bell(up + 0.37, 0.43)
+      const cap = bell(x + 2.754, 0.068) * bell(outer - 0.06, 0.53)
+      const condyle = bell(x + 2.724 - 0.016 * outer, 0.053) * bell(up + 0.14, 0.41)
+      const hollow = bell(x + 2.768, 0.049) * bell(outer, 0.55)
       const shin = bell(x + 3.23, 0.365) * bell(outer + 0.19, 0.26)
       const calf = bell(x + 3.146 + outer * 0.045, 0.161)
       const ankle = bell(x + 3.785 + outer * 0.021, 0.043)
-      const relief = up < 0 ? 0.018 * cap + 0.011 * shin : 0.015 * calf * (1 - outer)
-      return [
-        x,
-        y + h * roll + up * (r + relief),
-        z - d * 0.034 * (1 - roll) + side * (w + 0.015 * ankle * side ** 2),
-      ]
+      const tendon = bell(x + 3.605, 0.153) * bell(outer, 0.39)
+      const relief =
+        up < 0
+          ? 0.022 * cap + 0.011 * shin + 0.008 * thigh
+          : 0.019 * seat -
+            0.016 * thighFold(x, up, outer) +
+            0.013 * hamstrings -
+            0.015 * hollow +
+            0.015 * calf * (1 - outer) +
+            0.009 * tendon
+      const width = w + 0.012 * thigh + 0.01 * condyle + 0.015 * ankle * side ** 2
+      return [x, y + h * roll + up * (r + relief), z - d * 0.034 * (1 - roll) + side * width]
     },
     (x, y, z, up, side) => {
-      const joint = 0.284 * bell(x + 2.749, 0.099) + 0.22 * bell(x + 3.82, 0.093)
-      const shade = 0.23 * clamp(-side * d) * bell(x + 2.22, 0.517) + 0.13 * clamp(-up)
+      const outer = side * d
+      const knee = bell(x + 2.749, 0.099)
+      const joint = 0.284 * knee + 0.22 * bell(x + 3.82, 0.093)
+      const shade = 0.23 * clamp(-outer) * bell(x + 2.22, 0.517) + 0.13 * clamp(-up)
+      const fold = 0.23 * thighFold(x, up, outer) + 0.14 * knee * clamp(up)
+      const light = bell(up - 0.49, 0.33) * clamp(outer) * (1 - knee)
       return color(skin)
+        .lerp(chalk, 0.37 * light)
         .lerp(flush, joint)
         .lerp(ochre, shade + (d < 0 ? 0.093 : 0))
+        .lerp(umber, fold)
     }
   )
 }
@@ -142,10 +184,22 @@ function foot(f, d, z, h) {
     ],
     ([x, y, r, w], sole, side) => {
       const arch = bell(y + 0.177, 0.067) * clamp(0.53 - side * d)
-      return [x - r * sole + 0.026 * arch * clamp(sole), y + h, z + w * side]
+      const heel = bell(y + 0.073, 0.045) * clamp(sole)
+      const instep = bell(y + 0.206, 0.074) * bell(side * d + 0.22, 0.55)
+      return [
+        x - r * sole + 0.026 * arch * clamp(sole) - 0.009 * heel + 0.009 * instep * clamp(-sole),
+        y + h,
+        z + (w + 0.008 * heel) * side,
+      ]
     },
-    (x, y, z, sole) =>
-      color(skin).lerp(flush, 0.11 + 0.234 * clamp(sole) + 0.137 * bell(y - h + 0.31, 0.057))
+    (x, y, z, sole, side) => {
+      const heel = bell(y - h + 0.073, 0.055)
+      const ball = bell(y - h + 0.31, 0.057)
+      const arch = bell(y - h + 0.177, 0.067) * clamp(0.53 - side * d)
+      return color(skin)
+        .lerp(flush, 0.11 + 0.14 * clamp(sole) + 0.13 * heel + 0.16 * ball)
+        .lerp(ochre, 0.15 * arch + (d < 0 ? 0.093 : 0))
+    }
   )
   for (const [i, [offset, radius, length]] of [
     [-0.068, 0.032, 0.121],

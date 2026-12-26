@@ -1,53 +1,130 @@
 import { MathUtils, Vector3 } from 'three'
-import { color } from '../../paint.js'
+import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
+import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { heaveAt, heaves, period } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z, base } from '../map.js'
 import { portrait } from '../portrait.js'
 import { assign, attach, bind, chain, pivot, pulse } from '../rig.js'
-import { join } from '../sculpt.js'
+import { join, rings } from '../sculpt.js'
 
 const { smoothstep } = MathUtils
 const bell = (x, width) => Math.exp(-((x / width) ** 2))
 
-function torso(m, limb, skin) {
-  // Retain the dorsal profile under the helper's palm. Model the lower
-  // ribs and the slack belly on the underside of that same surface.
-  const back = limb(
+// The axis of the trunk turns through almost a right angle. At each
+// station the first radius points towards the back, the second across
+// the shoulders. Roll both axes with the turn of the bowed head.
+const stations = [
+  [2.37, 1.115, -0.25, 0.211, 0.083, 0, 0, 0, -0.37],
+  [2.364, 1.151, -0.251, 0.213, 0.111, -0.002, 0, -0.002, -0.373],
+  [2.35, 1.184, -0.253, 0.201, 0.15, -0.005, 0, -0.006, -0.371],
+  [2.325, 1.215, -0.256, 0.18, 0.176, -0.008, 0, -0.011, -0.356],
+  [2.29, 1.237, -0.259, 0.143, 0.205, -0.012, 0, -0.016, -0.335],
+  [2.25, 1.25, -0.262, 0.097, 0.218, -0.017, 0, -0.022, -0.312],
+  [2.205, 1.257, -0.267, 0.053, 0.223, -0.022, 0, -0.028, -0.292],
+  [2.156, 1.259, -0.273, 0.012, 0.21, -0.026, -0.004, -0.033, -0.27],
+  [2.104, 1.255, -0.275, -0.02, 0.2, -0.027, -0.008, -0.037, -0.254],
+  [2.03, 1.241, -0.268, -0.045, 0.201, -0.025, -0.024, -0.039, -0.25],
+  [1.958, 1.216, -0.257, -0.06, 0.212, -0.023, -0.031, -0.042, -0.251],
+  [1.882, 1.191, -0.244, -0.062, 0.228, -0.025, -0.032, -0.043, -0.262],
+  [1.785, 1.17, -0.227, -0.065, 0.233, -0.027, -0.035, -0.044, -0.288],
+  [1.685, 1.148, -0.208, -0.073, 0.236, -0.03, -0.051, -0.053, -0.314],
+  [1.594, 1.122, -0.186, -0.081, 0.244, -0.029, -0.081, -0.064, -0.326],
+  [1.535, 1.105, -0.165, -0.087, 0.249, -0.027, -0.113, -0.074, -0.325],
+  [1.483, 1.088, -0.14, -0.099, 0.248, -0.022, -0.128, -0.079, -0.319],
+  [1.427, 1.066, -0.112, -0.112, 0.23, -0.012, -0.123, -0.075, -0.298],
+  [1.343, 1.022, -0.066, -0.11, 0.192, -0.003, -0.104, -0.063, -0.248],
+  [1.254, 0.968, -0.014, -0.089, 0.146, 0, -0.076, -0.046, -0.177],
+  [1.165, 0.914, 0.038, -0.063, 0.103, 0, -0.046, -0.028, -0.108],
+]
+
+const saddle = [
+  [2.505, 1.112, -0.25],
+  [2.432, 1.043, -0.25],
+  [2.36, 1.004, -0.25],
+  [2.282, 0.991, -0.25],
+  [2.211, 1.004, -0.25],
+]
+
+// Keep the cool, broad light on the bent back. The short strokes on
+// the compressed underside run across the longer light on the thigh.
+function modelBackAndThighs(p, c) {
+  const { x, y, z } = p
+  if (y < 0.56) return
+  const mid = z + 0.25 - 0.146 * (1 - smoothstep(x, 1.32, 1.91))
+  const side = Math.abs(mid)
+  const dorsal = smoothstep(y, 1.137, 1.335)
+  const blade = dorsal * bell(side - 0.169 + 0.3 * (x - 1.58), 0.092) * bell(x - 1.578, 0.172)
+  const spine = dorsal * bell(mid, 0.045) * bell(x - 1.853, 0.45)
+  const rib = bell(x - 1.77 - 0.45 * (y - 1.02), 0.076) * bell(y - 1.055, 0.141)
+  const waist = bell(x - 1.969, 0.138) * bell(y - 1.069, 0.139)
+  const hollow = bell(x - 1.443, 0.144) * bell(y - 0.958, 0.17)
+  const flank = bell(side - 0.237, 0.084)
+  const fold = flank * waist * (0.55 + 0.45 * Math.sin(91 * x - 58 * y))
+  const high = bell(x - 2.214, 0.18) * bell(y - 1.37, 0.111) * bell(side - 0.201, 0.121)
+  // Leave the entire pad of the helper's hand on its reference plane.
+  const palm =
+    smoothstep(x, 1.48, 1.594) *
+    (1 - smoothstep(x, 1.975, 2.061)) *
+    smoothstep(z, -0.362, -0.302) *
+    (1 - smoothstep(z, 0.016, 0.103)) *
+    dorsal
+  p.y += (1 - palm) * (0.022 * blade - 0.011 * spine) - 0.006 * palm
+  p.z += mid * (0.039 * blade + 0.071 * rib - 0.041 * waist - 0.021 * fold + 0.038 * high)
+  const rear = smoothstep(x, 2.32, 2.534)
+  const split = bell(mid, 0.046) * bell(y - 1.13, 0.172) * rear
+  const haunch = bell(side - 0.159, 0.118) * bell(y - 1.204, 0.198) * rear
+  const turn = bell(y - 1.026 - 0.21 * side, 0.046) * rear
+  p.x += 0.035 * haunch - 0.066 * split - 0.009 * turn
+  p.y += 0.023 * haunch
+  const thigh = bell(y - 0.79, 0.226) * smoothstep(y, 0.566, 0.758) * smoothstep(x, 1.913, 2.085)
+  const ridge = bell(x - 2.087 - 0.462 * (y - 0.796), 0.07) * thigh
+  const outside = bell(side - 0.321, 0.087)
+  p.z += mid * (0.047 * thigh + 0.031 * ridge)
+  p.x -= 0.012 * ridge
+  const shade =
+    0.149 * spine +
+    0.14 * hollow +
+    0.113 * waist +
+    0.111 * fold +
+    0.223 * split +
+    0.089 * turn +
+    0.111 * bell(side, 0.115) * thigh
+  const light = 0.118 * blade + 0.067 * rib + 0.141 * high + 0.085 * haunch + 0.177 * ridge * outside
+  const flesh = smoothstep(y, 0.616, 0.92)
+  const glaze =
+    -0.022 - 0.141 * flesh + 0.179 * dorsal + light - shade + 0.046 * fb(23 * x - 8 * y, 13 * y + 21 * z)
+  c.multiplyScalar(1 + smoothstep(y, 0.56, 0.67) * glaze)
+  c.x *= 1 - 0.033 * flesh
+  c.z *= 1 + 0.049 * flesh
+}
+
+function torso(m, skin, legs, floor) {
+  const back = rings(
     m,
-    [
-      [1.165, 0.914, 0.038, 0.121],
-      [1.427, 1.066, -0.112, 0.256, 0.331],
-      [1.594, 1.122, -0.187, 0.258, 0.34],
-      [1.882, 1.203, -0.243, 0.216, 0.263],
-      [2.104, 1.257, -0.275, 0.199, 0.257],
-      [2.344, 1.244, -0.265, 0.244, 0.306],
-      [2.474, 1.153, -0.259, 0.129, 0.22],
-    ],
+    stations.length,
+    24,
+    (j, a) => {
+      const [x, y, z, dx, dy, dz, tx, ty, tz] = stations[j]
+      const s = Math.sin(a),
+        c = Math.cos(a)
+      return [x + dx * c + tx * s, y + dy * c + ty * s, z + dz * c + tz * s]
+    },
     skin
   )
-  const { position: p, color: tint } = back.attributes
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i)
-    const mid = z + 0.26 - 0.15 * (1 - smoothstep(x, 1.34, 1.94))
-    const dorsal = smoothstep(y, 1.16, 1.34)
-    const groove = bell(mid, 0.047) * dorsal
-    const blade = bell(Math.abs(mid) - 0.158, 0.102) * bell(x - 1.632, 0.174) * dorsal
-    const rib = bell(x - 1.77 - 0.45 * (y - 1.02), 0.076) * bell(y - 1.055, 0.141)
-    const belly = bell(x - 1.96, 0.17) * (1 - smoothstep(y, 0.98, 1.15))
-    const hollow = bell(x - 1.443, 0.144) * bell(y - 0.958, 0.17)
-    p.setY(i, y + 0.013 * rib - 0.054 * belly)
-    p.setZ(i, z + mid * (0.064 * rib + 0.047 * belly))
-    const light = 0.815 + 0.226 * dorsal + 0.087 * blade - 0.142 * groove - 0.148 * hollow + 0.079 * rib
-    tint.setXYZ(i, tint.getX(i) * light, tint.getY(i) * light, tint.getZ(i) * (light + 0.047))
-  }
-  back.computeVertexNormals()
   bind(back, 13, 3, (x) => 1 - smoothstep(x, 1.176, 1.434))
-  return back
+  return skinCage(m, back, 24, 0, stations.length - 1, [], legs, (p, c, bones) => {
+    modelBackAndThighs(p, c)
+    // This figure's pelvic pivot is the heave joint.
+    for (const bone of bones) if (bone[0] === 1) bone[0] = 13
+    if (p.y < 0.69) {
+      const level = floor(p.x, p.z)
+      const gap = p.y - level
+      if (gap < 0.004) p.y = level + 0.004 * Math.exp((gap - 0.004) / 0.004)
+    }
+  })
 }
 
 // Heights at the contact surfaces are measured above a flat plane, then
@@ -63,7 +140,7 @@ function settle(parts, floor) {
   }
 }
 
-function kneel(m, limb, back, d, floor, skin) {
+function kneel(m, limb, d, floor, skin) {
   const z = -0.25 + d * 0.187
   const x = 2.056 - d * 0.056
   const knee = floor(x, z)
@@ -71,10 +148,7 @@ function kneel(m, limb, back, d, floor, skin) {
   const leg = limb(
     m,
     [
-      [2.32, 1.379, z, 0.066, 0.078],
-      [2.362, 1.292, z, 0.172, 0.163],
-      [2.375, 1.169, z, 0.191, 0.179],
-      [2.317, 1.013, z, 0.178, 0.169],
+      [2.317, 1.013, z, 0.18, 0.169],
       [x + 0.131, 0.744, z, 0.145, 0.141],
       [x + 0.046, knee + 0.301, z, 0.108, 0.12],
       [x, knee + 0.172, z, 0.107, 0.109],
@@ -97,18 +171,13 @@ function kneel(m, limb, back, d, floor, skin) {
         .multiplyScalar(0.91 + 0.102 * smoothstep(y, 0.41, 1.17) - 0.215 * shadow)
     }
   )
-  // Flatten the kneecap and the top of the foot where they carry weight.
+  // Shorten the inner arc where the thigh folds against the belly.
   const p = leg.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const level = floor(p.getX(i), p.getZ(i))
-    const gap = p.getY(i) - level
-    if (gap < 0.004) p.setY(i, level + 0.005 * Math.exp((gap - 0.004) / 0.005) - 0.001)
+    const y = p.getY(i)
+    p.setY(i, y - 0.137 * smoothstep(y, 0.76, 1.099) * (1 - smoothstep(p.getX(i), 2.101, 2.33)))
   }
-  leg.computeVertexNormals()
   bind(leg, 0, 13, (_, y) => smoothstep(y, 0.69, 1.125))
-  const hip = [2.319, 1.203, z]
-  join(back, hip, [0.281, 0.281, 0.242])
-  join(leg, hip, [0.281, 0.281, 0.242])
   const start = m.shapes.length
   for (let j = 0; j < 5; j++) {
     const b = z + d * (0.035 + 0.034 * j)
@@ -128,6 +197,7 @@ function kneel(m, limb, back, d, floor, skin) {
     )
   }
   settle(m.shapes.slice(start), floor)
+  return { g: leg, n: 21, cut: 0, side: -d, curve: saddle }
 }
 
 function support(m, limb, back, d, floor, skin) {
@@ -223,11 +293,9 @@ export function gluttony(w, u, v, { limb, skin }) {
     cz = Z(v),
     h = base(u, v)
   const floor = (x, z) => terrainY(w.ground, cx + x, cz + z) - h
-  const back = torso(m, limb, skin)
-  const arms = [-1, 1].map((d) => {
-    kneel(m, limb, back, d, floor, skin)
-    return support(m, limb, back, d, floor, skin)
-  })
+  const legs = [-1, 1].map((d) => kneel(m, limb, d, floor, skin))
+  const back = torso(m, skin, legs, floor)
+  const arms = [-1, 1].map((d) => support(m, limb, back, d, floor, skin))
   const jaw = m.shapes.length
   portrait(m, [1.067, 0.819, 0.124], 3, [0.574, -0.975, 0.207], {
     size: 0.216,

@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from 'three'
-import { color } from '../../paint.js'
+import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { portrait } from '../portrait.js'
@@ -10,6 +10,12 @@ const bell = (u) => Math.exp(-u * u)
 const { smoothstep } = MathUtils
 const neck = [0.286, 6.005, 0.367]
 const waist = [0.108, 6.432, -0.126]
+
+// The membrane translates the value of the underpainting into blue.
+// Carry the same broken strokes across joints in the resting pose.
+const wash = (x, y, z) => 0.044 * fb(17 * x - 5 * z, 6 * y + 9 * z)
+const umber = color(0x906752)
+const ivory = color(0xffedce)
 
 // Each transverse section turns with the bend from the ribs to the nape.
 // The exposed surface on the lit side is the back of the reaching shoulder.
@@ -45,15 +51,41 @@ function shoulders(m, skin) {
       const u = Math.sin(angle),
         v = Math.cos(angle),
         s = i / 4
-      const spine = bell(u / 0.126) * bell((s - 5) / 3.7)
-      const blade =
-        bell((Math.abs(u) - 0.49 + 0.071 * (s - 6)) / 0.282) * bell((s - 5.9 - 0.34 * u) / 1.67)
-      const tendon = bell((Math.abs(u) - 0.36) / 0.18) * bell((s - 9.1) / 1.27)
-      const relief = v > 0 ? 0.031 * blade - 0.015 * spine + 0.012 * tendon : -0.008 * spine
+      const q = Math.abs(u)
+      let relief, light, shadow
+      if (v > 0) {
+        const spine = bell(u / 0.123) * bell((s - 5.1) / 3.2)
+        const lumbar = bell((q - 0.23) / 0.164) * bell((s - 3.68) / 1.53)
+        const shoulder = s - 0.34 * u
+        const blade = bell((q - 0.49 + 0.071 * (s - 6)) / 0.282) * bell((shoulder - 5.9) / 1.67)
+        const ridge = bell((shoulder - 6.04 - q) / 0.51) * bell((q - 0.53) / 0.28)
+        const tendon = bell((q - 0.36) / 0.18) * bell((s - 9.1) / 1.27)
+        relief = 0.028 * blade + 0.009 * ridge + 0.011 * lumbar - 0.015 * spine + 0.012 * tendon
+        light = 0.33 * blade + 0.29 * ridge + 0.18 * lumbar + 0.19 * tendon
+        shadow = 0.23 * spine
+      } else {
+        // The underside is hidden by the bend. Keep the ribs shallow
+        // where the chest folds towards the suspended waist.
+        const rib = bell((s - 4.74 + 1.92 * q) / 0.54) * bell((q - 0.48) / 0.34)
+        const chest = bell((s - 5.91 - 0.36 * u) / 1.19) * bell((q - 0.425) / 0.325)
+        const sternum = bell(u / 0.133) * bell((s - 6.23) / 1.76)
+        const collar = bell((s - 7.84 + 0.94 * q) / 0.46) * bell((q - 0.41) / 0.36)
+        relief = 0.01 * rib + 0.03 * chest - 0.011 * sternum + 0.013 * collar
+        light = 0.16 * rib + 0.25 * chest + 0.36 * collar
+        shadow = 0.31 * sternum + 0.12 * bell((s - 4.83) / 0.48)
+      }
       const depth = v * (d + relief)
-      const shade = 0.99 + 3.9 * relief - 0.22 * bell((s - 9) / 1.22) - 0.18 * bell((s - 1.25) / 1.45)
-      dyes.push(color(skin).multiplyScalar(shade))
-      return [x - w * u, y + depth * Math.sin(tilt) + 0.12 * w * u, z + depth * Math.cos(tilt)]
+      const px = x - w * u,
+        py = y + depth * Math.sin(tilt) + 0.12 * w * u,
+        pz = z + depth * Math.cos(tilt)
+      const shade = 0.99 - 0.22 * bell((s - 9) / 1.22) - 0.18 * bell((s - 1.25) / 1.45)
+      dyes.push(
+        color(skin)
+          .lerp(umber, Math.abs(v) * shadow)
+          .lerp(ivory, Math.abs(v) * light)
+          .multiplyScalar(shade + wash(px, py, pz))
+      )
+      return [px, py, pz]
     },
     (_x, _y, _z, i) => dyes[i]
   )
@@ -67,23 +99,28 @@ function reachingArm(m, arm, back, a, b, c, d, size, slot) {
   const start = m.shapes.length
   arm(m, a, b, c, d, size)
   const [g, ...hand] = m.shapes.slice(start)
-  const { position: p, color: tint } = g.attributes
+  const { position: p, color: tint, normal } = g.attributes
   const forearm = new Vector3(...c).sub(new Vector3(...b)).normalize()
-  const bisector = new Vector3(...b)
-    .sub(new Vector3(...a))
-    .normalize()
-    .add(forearm)
-    .normalize()
+  const upperArm = new Vector3(...b).sub(new Vector3(...a)).normalize()
+  const bisector = upperArm.clone().add(forearm).normalize()
+  const inward = forearm.clone().sub(upperArm).normalize()
+  const n = new Vector3()
   const point = new Vector3()
   const along = (x, y, z) => point.set(x - c[0], y - c[1], z - c[2]).dot(forearm)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i)
-    const r = Math.hypot(x - b[0], y - b[1], z - b[2])
+    const r = point.set(x - b[0], y - b[1], z - b[2]).dot(bisector)
+    const bend = n.fromBufferAttribute(normal, i).dot(inward)
+    const flexor = bell((r + 0.294) / 0.157) * smoothstep(bend, -0.32, 0.84)
+    const extensor = bell((r - 0.166) / 0.124) * smoothstep(-bend, -0.56, 0.76)
+    const taper = pulse(Math.abs(r), 0.072, 0.16, 0.32, 0.455)
+    const lift = (0.011 * flexor + 0.008 * extensor) * taper
+    p.setXYZ(i, x + lift * n.x, y + lift * n.y, z + lift * n.z)
     const flush = bell(r / 0.147) + 0.44 * bell((along(x, y, z) + 0.065) / 0.039)
-    const fold = flush * smoothstep(-x * d + b[0] * d, 0, 0.078)
-    const light = 1.024 - 0.19 * fold + 0.046 * Math.sin(21 * y + 12 * z + 5 * x)
+    const fold = flush * smoothstep(bend, 0, 0.76)
+    const light = 1.024 - 0.19 * fold + 0.054 * (flexor + extensor) + wash(x, y, z)
     tint.setXYZ(
       i,
       tint.getX(i) * light,
@@ -91,6 +128,7 @@ function reachingArm(m, arm, back, a, b, c, d, size, slot) {
       tint.getZ(i) * (light - 0.16 * flush)
     )
   }
+  g.computeVertexNormals()
   join(back, a, [0.225, 0.207, 0.203], 0.65)
   join(g, a, [0.225, 0.207, 0.203])
   bind(g, slot, slot + 1, (x, y, z) =>
@@ -134,7 +172,8 @@ function likeness(m, skin) {
     v.z += 0.017 * ridge - 0.039 * hollow - 0.009 * brow
     v.multiplyScalar(face.h).applyMatrix4(face.frame)
     p.setXYZ(i, v.x, v.y, v.z)
-    const light = 1.047 + 0.098 * ridge - 0.172 * hollow - 0.16 * socket - 0.143 * brow
+    const light =
+      1.047 + 0.098 * ridge - 0.172 * hollow - 0.16 * socket - 0.143 * brow + wash(v.x, v.y, v.z)
     tint.setXYZ(i, tint.getX(i) * light, tint.getY(i) * light, tint.getZ(i) * light)
   }
   head.computeVertexNormals()

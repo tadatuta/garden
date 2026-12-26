@@ -4,6 +4,7 @@ import { MathUtils, Vector3 } from 'three'
 import { fb } from '../../paint.js'
 import { Model } from '../art.js'
 import { skinCage } from '../anatomy.js'
+import { torsoStudy } from '../torso.js'
 import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { digit, foot } from '../extremities.js'
@@ -22,6 +23,7 @@ const neck = [-0.011, 0.731, -0.128]
 function figure(m) {
   const body = (m.body = {
     pose: 'sit',
+    feminine: true,
     pelvis: 0.125,
     hips: 0,
     theta: -0.226,
@@ -64,8 +66,7 @@ function figure(m) {
         c = Math.cos(a),
         x = r * s
       const front =
-        0.031 * bell(y - 0.504, 0.052) * bell(Math.abs(s) - 0.48, 0.35) +
-        0.013 * bell(y - 0.24, 0.084) +
+        0.022 * bell(y - 0.249, 0.088) * bell(s, 0.83) +
         0.008 * bell(y - 0.612 - 0.036 * Math.abs(s), 0.016)
       const back = 0.012 * bell(y - 0.588, 0.09) * bell(Math.abs(s) - 0.52, 0.33) - 0.009 * bell(s, 0.16)
       return [
@@ -96,9 +97,11 @@ function figure(m) {
     const leg = sweep(
       m,
       [
-        [x, 0.093, 0.116, 0.1, 0.103],
-        [x, 0.098, 0.161, 0.101, 0.101],
-        [x, 0.104 + lift * 0.33, 0.207, 0.093, 0.094],
+        // The thighs nearly meet along their inner edges. Carry the extra
+        // width outwards to keep the two surfaces from crossing.
+        [x + 0.004 * d, 0.093, 0.156, 0.095, 0.1],
+        [x + 0.004 * d, 0.098, 0.183, 0.095, 0.101],
+        [x + 0.002 * d, 0.104 + lift * 0.33, 0.207, 0.091, 0.094],
         [x, 0.107 + lift * 0.66, 0.283, 0.077, 0.079],
         [x, 0.111 + lift * 0.9, 0.36, 0.062, 0.069],
         [...knee, 0.06, 0.071],
@@ -146,14 +149,15 @@ function figure(m) {
     const arm = sweep(
       m,
       [
-        row(shoulder, elbow, 0.066, 0.068, 0.069),
-        row(shoulder, elbow, 0.22, 0.062, 0.064),
-        row(shoulder, elbow, 0.41, 0.052, 0.057),
-        row(shoulder, elbow, 0.7, 0.045, 0.046),
-        row(shoulder, elbow, 0.935, 0.039),
-        [...elbow, 0.042, 0.043],
-        row(elbow, wrist, 0.14, 0.044, 0.045),
-        row(elbow, wrist, 0.3, 0.045, 0.044),
+        // Leave the armpit clear where the far arm reaches forwards.
+        row(shoulder, elbow, support ? 0.203 : 0.257, 0.057, 0.062),
+        row(shoulder, elbow, support ? 0.3 : 0.34, 0.055, 0.059),
+        row(shoulder, elbow, 0.41, 0.048, 0.053),
+        row(shoulder, elbow, 0.7, 0.041, 0.045),
+        row(shoulder, elbow, 0.935, 0.036),
+        [...elbow, 0.038, 0.041],
+        row(elbow, wrist, 0.14, 0.042, 0.045),
+        row(elbow, wrist, 0.3, 0.043, 0.042),
         row(elbow, wrist, 0.54, 0.035, 0.036),
         row(elbow, wrist, 0.78, 0.027, 0.028),
         [...wrist, 0.024, 0.021],
@@ -174,6 +178,7 @@ function figure(m) {
       d,
     })
   }
+  const study = torsoStudy(body, 2, m.world.cpu)
   const joined = skinCage(
     m,
     torso,
@@ -185,24 +190,27 @@ function figure(m) {
       [3, 8, 6, 7],
     ],
     limbs,
-    (p, c) => {
-      const x = Math.abs(p.x)
-      const seat = bell(p.y - 0.086, 0.066) * bell(p.z + 0.049, 0.125) * (1 - smoothstep(x, 0.14, 0.21))
-      p.y = Math.max(0.0001, p.y - 0.041 * seat)
-      p.z -= 0.045 * seat
-      const knee = bell(p.z - 0.403, 0.046)
-      const elbow = bell(x - 0.244, 0.038) * bell(p.y - 0.358, 0.063)
-      const joint = knee + elbow + 0.65 * bell(p.z - 0.8, 0.03)
-      const throat = bell(p.y - 0.664, 0.045) * bell(x, 0.075)
-      const shade =
-        0.177 * throat +
-        0.19 * (1 - smoothstep(p.y, 0.014, 0.143)) +
-        0.096 * bell(x - 0.151, 0.039) * bell(p.y - 0.49, 0.078)
-      const wash = 0.981 - shade + 0.058 * fb(29 * p.x + 6 * p.z, 11 * p.y - 8 * p.x)
-      c.multiplyScalar(wash)
-      c.y *= 1 - 0.099 * joint
-      c.z *= 1 - 0.134 * joint
-    }
+    (p, c, bones) => {
+      const bone = bones[0][0]
+      if (bone < 3 || bone === 19 || bone === 22) {
+        const seat =
+          bell(p.y - 0.092, 0.063) *
+          bell(p.z + 0.064, 0.123) *
+          (1 - smoothstep(Math.abs(p.x), 0.13, 0.205))
+        p.y -= 0.015 * seat
+        p.z -= 0.036 * seat
+        study.model(p, c, bones)
+        // Round the outside of each hip under the seated weight.
+        // The two bearing surfaces still meet the ground under fitPads.
+        const rim = (1 - smoothstep(p.y, 0, 0.085)) * (1 - smoothstep(p.z, -0.06, 0.122))
+        p.x *= 1 - 0.114 * rim * smoothstep(Math.abs(p.x), 0.077, 0.195)
+        p.z += 0.018 * rim * smoothstep(-p.z, 0.095, 0.174)
+        p.y = Math.max(0.0001, p.y - 0.0015 * (1 - smoothstep(p.y, 0.004, 0.02)))
+      }
+      finishFlesh(p, c, bone)
+    },
+    // Keep the short arcs where the thighs fold into the lap intact.
+    (p, bones) => (p.z < 0 || p.y > 0.211) && study.sharpen(p, bones)
   )
   // Sample the upper surface of the finished leg across the palm and
   // all five digits. Projecting after subdivision avoids floating tips.
@@ -210,6 +218,53 @@ function figure(m) {
   const thigh = surfaceSampler(top, -0.49, -0.28)
   for (const arm of body.arms) palm(m, arm, thigh)
   return body
+}
+
+function finishFlesh(p, c, bone) {
+  const x = Math.abs(p.x)
+  const throat = bell(p.y - 0.664, 0.045) * bell(x, 0.075)
+  let umber =
+    0.177 * throat +
+    0.19 * (1 - smoothstep(p.y, 0.014, 0.143)) +
+    0.096 * bell(x - 0.151, 0.039) * bell(p.y - 0.49, 0.078)
+  let rose = 0,
+    light = 0
+  // A narrow warm shadow where the abdomen meets the raised thigh.
+  const lap = bell(p.y - 0.189 + 0.15 * p.x, 0.018) * bell(p.z - 0.14, 0.042) * bell(x - 0.078, 0.082)
+  umber += 0.145 * lap
+  rose += 0.072 * lap
+  if (bone < 3) {
+    const front = smoothstep(p.z + 0.25 * p.y + 0.15 * p.x, 0.036, 0.109)
+    const side = bell(x - 0.121, 0.045) * bell(p.y - 0.36, 0.146)
+    // The panel has small umber touches on the breast and at the navel.
+    const tip = bell(Math.abs(p.x + 0.009) - 0.092, 0.008) * bell(p.y - 0.519, 0.007)
+    const navel = bell(p.x + 0.001, 0.009) * bell(p.y - 0.317, 0.011)
+    umber += 0.115 * side + front * (0.28 * tip + 0.22 * navel)
+    rose += 0.071 * side
+    light +=
+      front *
+      (0.088 * bell(p.y - 0.311, 0.078) * bell(p.x + 0.04, 0.061) +
+        0.104 * bell(p.y - 0.546, 0.028) * bell(x - 0.066, 0.044))
+  } else if (bone < 19) {
+    const elbow = bell(p.y - (p.x < 0 ? 0.388 : 0.327), 0.055)
+    rose += 0.136 * elbow
+    umber += 0.078 * elbow
+    light += 0.084 * bell(p.y - 0.488, 0.12) * bell(x - 0.214, 0.032)
+  } else {
+    // The light runs the length of the thighs, then breaks over the
+    // kneecaps. Follow the extra height of the lifted knee.
+    const knee = bell(p.z - 0.403, 0.046)
+    const top = smoothstep(p.y - (p.x < 0 ? 0.046 : 0), 0.108, 0.166)
+    const ridge = top * bell(x - 0.088, 0.044)
+    p.y += 0.006 * ridge * knee
+    light += ridge * (0.151 * bell(p.z - 0.26, 0.143) + 0.086 * knee)
+    rose += 0.127 * knee + 0.084 * bell(p.z - 0.8, 0.03)
+    umber += 0.184 * bell(x, 0.034) * bell(p.z - 0.185, 0.143)
+  }
+  const wash = 0.981 + light - umber + 0.058 * fb(29 * p.x + 6 * p.z, 11 * p.y - 8 * p.x)
+  c.multiplyScalar(wash)
+  c.y *= 1 - 0.73 * rose
+  c.z *= 1 - rose
 }
 
 function palm(m, { wrist: [x, y, z], id, d }, thigh) {

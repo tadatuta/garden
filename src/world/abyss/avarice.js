@@ -4,7 +4,8 @@ import { Model } from '../art.js'
 import { X, Z, base } from '../map.js'
 import { terrainY } from '../grove.js'
 import { portrait } from '../portrait.js'
-import { join, sweep } from '../sculpt.js'
+import { skinCage } from '../anatomy.js'
+import { rings, sweep } from '../sculpt.js'
 import { assign, attach, bind, pivot, pulse } from '../rig.js'
 import { expression } from '../acting.js'
 import { period, strainAt } from '../cycle.js'
@@ -13,48 +14,99 @@ const { smoothstep } = MathUtils
 const bell = (v, w) => Math.exp(-((v / w) ** 2))
 const neck = [-2.219, 0.44, -0.26]
 
-// The raised back is the broadest visible plane in the painting. Shape
-// the two shoulder blades and the hollow between them in the same skin.
-function back(m, limb, dye) {
-  const torso = limb(
+// On the folded side of the body the distance from the ribs to the
+// thigh is very short. Let each cross section follow its own two ends
+// (back, belly), with the centre of the spine and half width in Z.
+function back(m, dye) {
+  const course = [
+    [-1.133, 1.148, -1.605, 1.012, -0.218, 0.309],
+    [-1.155, 1.244, -1.615, 0.985, -0.218, 0.298],
+    [-1.242, 1.318, -1.633, 0.953, -0.219, 0.274],
+    [-1.365, 1.36, -1.669, 0.888, -0.22, 0.243],
+    [-1.509, 1.335, -1.704, 0.806, -0.223, 0.219],
+    [-1.655, 1.26, -1.743, 0.741, -0.225, 0.213],
+    [-1.787, 1.175, -1.78, 0.671, -0.226, 0.221],
+    [-1.926, 1.089, -1.817, 0.605, -0.227, 0.25],
+    [-2.077, 0.993, -1.858, 0.548, -0.234, 0.289],
+    [-2.169, 0.921, -1.9, 0.5, -0.24, 0.312],
+    [-2.235, 0.852, -1.938, 0.461, -0.247, 0.319],
+    [-2.283, 0.777, -1.981, 0.429, -0.253, 0.308],
+    [-2.302, 0.685, -2.024, 0.406, -0.256, 0.266],
+    [-2.31, 0.597, -2.069, 0.386, -0.256, 0.212],
+    [-2.311, 0.527, -2.11, 0.356, -0.254, 0.156],
+    [-2.331, 0.434, -2.165, 0.301, -0.25, 0.111],
+    [-2.34, 0.356, -2.254, 0.271, -0.25, 0.063],
+  ]
+  const torso = rings(
     m,
-    [
-      [-2.3, 0.314, -0.25, 0.063],
-      [-2.251, 0.368, -0.25, 0.109, 0.111],
-      [-2.19, 0.46, -0.256, 0.141, 0.198],
-      [-2.121, 0.573, -0.256, 0.216, 0.292],
-      [-2.037, 0.706, -0.247, 0.243, 0.31],
-      [-1.935, 0.82, -0.238, 0.221, 0.274],
-      [-1.814, 0.935, -0.227, 0.18, 0.226],
-      [-1.682, 1.031, -0.226, 0.17, 0.21],
-      [-1.553, 1.093, -0.225, 0.201, 0.24],
-      [-1.411, 1.128, -0.221, 0.223, 0.261],
-      [-1.297, 1.132, -0.217, 0.207, 0.222],
-      [-1.216, 1.112, -0.214, 0.149, 0.158],
-      [-1.164, 1.095, -0.214, 0.083, 0.099],
-      [-1.143, 1.087, -0.215, 0.003],
-    ],
+    course.length,
+    24,
+    (i, a) => {
+      const [x, y, ax, ay, z, w] = course[i]
+      const s = 0.5 - 0.5 * Math.cos(a)
+      return [x + (ax - x) * s, y + (ay - y) * s, z - w * Math.sin(a)]
+    },
     dye
   )
-  const { position: p, color: c, normal: n } = torso.attributes
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i)
-    const q = Math.abs(z + 0.226 - 0.048 * (x + 1.7))
-    const dorsal = smoothstep(n.getY(i) - n.getX(i) * 0.65, 0.02, 0.71)
-    const spine = bell(q, 0.042) * bell(x + 1.88, 0.46)
-    const blade = bell(q - 0.148 + 0.29 * (y - 0.89), 0.076) * bell(x + 2.077, 0.169)
-    const ridge = bell(q - 0.082, 0.058) * bell(x + 1.79, 0.342)
-    const relief = dorsal * (0.028 * blade - 0.018 * spine + 0.013 * ridge)
-    p.setX(i, x + relief * n.getX(i))
-    p.setY(i, y + relief * n.getY(i))
-    const gain = 0.905 + dorsal * (0.101 + 0.09 * blade - 0.14 * spine + 0.051 * ridge)
-    c.setXYZ(i, c.getX(i) * gain, c.getY(i) * gain, c.getZ(i) * gain)
-  }
-  torso.computeVertexNormals()
   bind(torso, 2, 13, (x) => smoothstep(x, -2.02, -1.51))
   return torso
+}
+
+// The chair hides most of the waist. Continue the visible sweep around
+// both hips and into the compressed inside of the bend. The centre line
+// passes through the release point used by the three coins.
+const saddle = [
+  [-1.1737, 1.09, -0.218],
+  [-1.1857, 1.043, -0.219],
+  [-1.202, 0.996, -0.219],
+  [-1.3, 0.954, -0.219],
+  [-1.403, 0.935, -0.219],
+  [-1.498, 0.949, -0.219],
+  [-1.57, 0.981, -0.219],
+]
+
+function model(p, c, bones) {
+  // The common saddle in skinCage uses the ordinary pelvis joint.
+  // This actor shares joint 13 with the point of release instead.
+  for (const b of bones) if (b[0] === 1) b[0] = 13
+  const { x, y, z } = p
+  const q = Math.abs(z + 0.218 + 0.048 * Math.max(0, -1.52 - x))
+  const shoulder = bell(x + 2.043, 0.113) * bell(y - 0.631, 0.097) * smoothstep(q, 0.13, 0.278)
+  const elbow = bell(x + 2.114, 0.049) * bell(y - 0.251, 0.047)
+  const flexor = bell(x + 1.994, 0.083) * bell(y - 0.184, 0.049) * smoothstep(q, 0.197, 0.351)
+  p.x -= 0.011 * shoulder + 0.008 * elbow
+  p.z += (z + 0.246) * (0.095 * shoulder + 0.018 * flexor)
+  const dorsal = smoothstep(y - 0.69 * (x + 1.84), 0.869, 1.08)
+  const spine = bell(q, 0.042) * bell(x + 1.88, 0.46)
+  const blade = bell(q - 0.148 + 0.29 * (y - 0.89), 0.076) * bell(x + 2.077, 0.169)
+  const ridge = bell(q - 0.082, 0.058) * bell(x + 1.79, 0.342)
+  const relief = dorsal * (0.028 * blade - 0.016 * spine + 0.013 * ridge)
+  p.x -= 0.61 * relief
+  p.y += 0.79 * relief
+  // In profile the lit patch crosses both the outer hip and the
+  // top of the leg. Keep the inside fold much shorter than that curve.
+  const crest = bell(x + 1.504 + 0.24 * q, 0.106) * bell(q - 0.163, 0.084) * smoothstep(y, 1.05, 1.224)
+  const sacrum = bell(x + 1.421, 0.124) * bell(q, 0.087) * smoothstep(y, 1.123, 1.314)
+  const seat = smoothstep(x, -1.54, -1.285) * smoothstep(y, 0.819, 1.109)
+  const hip = seat * bell(q - 0.131, 0.111)
+  const cleft = seat * bell(q, 0.031) * bell(y - 1.181, 0.115)
+  const fold = bell(y - 0.973 + 0.325 * q, 0.029) * bell(q - 0.137, 0.091) * smoothstep(x, -1.449, -1.265)
+  const flank = bell(q - 0.286, 0.097) * bell(x + 1.465, 0.143) * bell(y - 1.073, 0.178)
+  p.x += 0.04 * hip - 0.026 * cleft - 0.008 * fold
+  p.y += 0.014 * crest - 0.011 * sacrum + 0.018 * hip - 0.006 * cleft + 0.006 * fold
+  p.z += (z + 0.218) * (0.052 * flank - 0.044 * fold)
+  const light = bell(x + 1.391 - 0.24 * q, 0.19) * bell(y - 1.119, 0.136) * smoothstep(q, 0.069, 0.231)
+  const umber =
+    0.124 * dorsal * spine +
+    0.092 * sacrum +
+    0.28 * cleft +
+    0.157 * fold +
+    0.114 * bell(x + 1.67, 0.117) * bell(y - 0.863, 0.111)
+  const glaze = 1 + dorsal * (0.077 * blade + 0.048 * ridge) + 0.054 * crest + 0.045 * hip - umber
+  c.multiplyScalar(glaze + 0.067 * shoulder + 0.045 * flexor - 0.089 * elbow)
+  c.x += 0.089 * light
+  c.y += 0.112 * light
+  c.z += 0.126 * light + 0.027 * sacrum
 }
 
 // Use a common flat datum for the heel, palm and pads, then fit them to
@@ -71,37 +123,65 @@ function rest(m, start, floor) {
   }
 }
 
-function leg(m, limb, dye, d, floor, torso) {
+function leg(m, dye, d, floor) {
   const first = m.shapes.length
   const z = -0.218 + d * 0.146
-  const thigh = limb(
+  // Turn the section gradually under the seat. At the knee its long
+  // axis follows the bend before the calf runs back towards the heel.
+  const course = [
+    [-1.126, 1.052, -1.558, 0.931, 0.151],
+    [-1.159, 0.986, -1.6, 0.862, 0.149],
+    [-1.23, 0.933, -1.642, 0.801, 0.146],
+    [-1.309, 0.881, -1.703, 0.754, 0.137],
+    [-1.4, 0.817, -1.748, 0.682, 0.129],
+    [-1.487, 0.726, -1.789, 0.615, 0.119],
+    [-1.557, 0.627, -1.815, 0.559, 0.107],
+    [-1.606, 0.536, -1.834, 0.499, 0.104],
+    [-1.622, 0.474, -1.831, 0.445, 0.102],
+    [-1.611, 0.431, -1.798, 0.391, 0.09],
+    [-1.591, 0.391, -1.763, 0.344, 0.088],
+    [-1.541, 0.335, -1.736, 0.288, 0.096],
+    [-1.538, 0.271, -1.708, 0.234, 0.082],
+    [-1.55, 0.219, -1.695, 0.202, 0.065],
+    [-1.566, 0.143, -1.678, 0.143, 0.053],
+    [-1.564, 0.107, -1.69, 0.099, 0.059],
+    [-1.589, 0.076, -1.687, 0.056, 0.046],
+    [-1.627, 0.049, -1.663, 0.039, 0.018],
+  ]
+  const thigh = rings(
     m,
-    [
-      [-1.104, 1.142, z, 0.005],
-      [-1.134, 1.143, z, 0.093, 0.084],
-      [-1.19, 1.133, z, 0.149, 0.133],
-      [-1.3, 1.102, z, 0.189, 0.165],
-      [-1.423, 1.012, z, 0.177, 0.157],
-      [-1.527, 0.884, z, 0.16, 0.145],
-      [-1.628, 0.736, z, 0.136, 0.124],
-      [-1.696, 0.592, z, 0.107, 0.101],
-      [-1.724, 0.501, z, 0.107, 0.103],
-      [-1.717, 0.439, z, 0.096, 0.094],
-      [-1.678, 0.37, z, 0.095, 0.09],
-      [-1.637, 0.302, z, 0.098, 0.091],
-      [-1.621, 0.222, z, 0.077, 0.068],
-      [-1.622, 0.143, z, 0.055, 0.053],
-      [-1.627, 0.103, z, 0.06, 0.059],
-      [-1.638, 0.066, z, 0.05, 0.046],
-      [-1.645, 0.044, z, 0.018],
-    ],
+    course.length,
+    20,
+    (i, a) => {
+      const [x, y, ax, ay, w] = course[i]
+      const s = 0.5 + 0.5 * Math.sin(a)
+      const spread = 0.01 * (1 - smoothstep(i, 0, 4))
+      const outside = d * Math.cos(a)
+      const knee = bell(i - 7.31, 0.91)
+      const cap = knee * bell(s - 1, 0.17)
+      const calf = bell(i - 11.22 + 0.31 * outside, 1.179) * bell(s - 0.13, 0.291)
+      const tendon = bell(i - 12.68, 1.17) * bell(s - 1, 0.095)
+      const inner = bell(i - 5.83, 1.24) * bell(outside + 0.714, 0.355) * s
+      const outer = bell(i - 3.72, 1.83) * bell(outside - 0.764, 0.453)
+      const gain =
+        1 +
+        0.093 * inner +
+        0.082 * outer +
+        0.091 * calf +
+        0.068 * tendon +
+        0.095 * cap -
+        0.082 * knee * bell(s, 0.21)
+      const t = 0.5 + (s - 0.5) * gain
+      // Drop the inner arc below the common saddle before it narrows.
+      const inside = 0.103 * smoothstep(-outside, 0.01, 1) * (1 - smoothstep(i, -1, 3))
+      return [x + (ax - x) * t, y + (ay - y) * t - inside, z + d * spread + w * Math.cos(a) * gain]
+    },
     dye
   )
-  for (const g of [thigh, torso]) join(g, [-1.335, 1.09, z], [0.358, 0.292, 0.232], 0.67)
   bind(thigh, 0, 13, (_, y) => smoothstep(y, 0.429, 0.953))
 
   // The ball and heel take the weight. The inner arch clears the bank.
-  const foot = sweep(
+  sweep(
     m,
     [
       [-1.566, 0.059, z, 0.007, 0.01],
@@ -118,7 +198,6 @@ function leg(m, limb, dye, d, floor, torso) {
     dye,
     24
   )
-  for (const g of [thigh, foot]) join(g, [-1.634, 0.088, z], [0.102, 0.102, 0.083])
   for (const [j, side] of [-0.064, -0.027, 0.006, 0.036, 0.063].entries()) {
     const r = [0.021, 0.018, 0.016, 0.0145, 0.013][j]
     const end = [-1.919, -1.917, -1.904, -1.892, -1.88][j]
@@ -139,32 +218,33 @@ function leg(m, limb, dye, d, floor, torso) {
     m.oval([end + 0.015, r * 1.86, s + d * 0.004], [r * 0.59, 0.003, r * 0.57], 0xf1cea4, [0, 0, 0.18], 9)
   }
   rest(m, first, floor)
+  return { g: thigh, n: 20, cut: 0, side: -d, curve: saddle }
 }
 
-function support(m, limb, dye, d, floor, torso) {
+function support(m, dye, d, floor) {
   const first = m.shapes.length
-  const shoulder = [-2.029, 0.611, -0.234 + d * 0.221]
   const z = -0.261 + d * 0.333
   const elbow = -0.228 + d * 0.35
-  const forearm = limb(
+  const forearm = sweep(
     m,
     [
-      [-2.019, 0.696, shoulder[2], 0.035],
-      [...shoulder, 0.105, 0.101],
-      [-2.041, 0.523, shoulder[2] + d * 0.054, 0.093],
+      [-2.048, 0.442, -0.249 + d * 0.326, 0.089, 0.078],
       [-2.067, 0.388, elbow - d * 0.032, 0.074, 0.07],
+      [-2.079, 0.322, elbow - d * 0.011, 0.063],
       [-2.082, 0.283, elbow, 0.058],
       [-2.077, 0.244, elbow, 0.06],
+      [-2.063, 0.224, elbow, 0.064],
       [-2.04, 0.206, elbow, 0.065],
       [-1.991, 0.175, elbow, 0.067, 0.059],
+      [-1.945, 0.145, (z + elbow) / 2, 0.058, 0.053],
       [-1.901, 0.117, z, 0.047],
       [-1.831, 0.064, z, 0.035, 0.04],
       [-1.788, 0.041, z, 0.034, 0.037],
       [-1.764, 0.034, z, 0.027, 0.039],
     ],
-    dye
+    dye,
+    16
   )
-  for (const g of [torso, forearm]) join(g, shoulder, [0.174, 0.164, 0.166])
   bind(forearm, 0, 2, (_, y) => smoothstep(y, 0.19, 0.52))
   sweep(
     m,
@@ -214,9 +294,10 @@ function support(m, limb, dye, d, floor, torso) {
     9
   )
   rest(m, first, floor)
+  return { g: forearm, n: 16, cut: 0, port: d < 0 ? 0 : 1 }
 }
 
-export function avarice(w, u, v, { limb, skin }) {
+export function avarice(w, u, v, { skin }) {
   const m = new Model(w, u, v, 'У края ямы · скупость')
   const x0 = X(u),
     z0 = Z(v),
@@ -227,15 +308,36 @@ export function avarice(w, u, v, { limb, skin }) {
       bell(y - 0.493, 0.091) * bell(x + 1.74, 0.11) + bell(y - 0.244, 0.081) * bell(x + 2.102, 0.091)
     const shadow = 1 - smoothstep(y, 0.018, 0.27)
     const scumble = fb(16 * z + 7 * x, 6 * y - 2 * x)
+    const turn = bell(y - 1.094, 0.313) * smoothstep(x, -1.816, -1.329)
+    const shade = bell(z + 0.218, 0.115) * (1 - smoothstep(y, 0.56, 1.067))
+    const calf = bell(x + 1.596, 0.097) * bell(y - 0.367, 0.149)
     return color(skin)
+      .lerp(color(0xbcac95), 0.39 + 0.16 * turn)
+      .lerp(color(0x78533d), 0.32 * shade)
       .lerp(color(0xb46749), 0.29 * joint + 0.17 * shadow)
-      .multiplyScalar(0.969 - 0.118 * shadow + 0.079 * scumble)
+      .multiplyScalar(0.948 - 0.118 * shadow + 0.083 * calf + 0.079 * scumble)
   }
-  const torso = back(m, limb, dye)
+  const torso = back(m, dye)
+  const parts = []
   for (const d of [-1, 1]) {
-    leg(m, limb, dye, d, floor, torso)
-    support(m, limb, dye, d, floor, torso)
+    parts.push(leg(m, dye, d, floor), support(m, dye, d, floor))
   }
+  // Let the same subdivision pass soften the two shoulder sockets.
+  m.body = { arms: [-1, 1].map((d) => ({ shoulder: [-2.029, 0.611, -0.234 + d * 0.264] })) }
+  skinCage(
+    m,
+    torso,
+    24,
+    0,
+    16,
+    [
+      [5, 9, 5, 3],
+      [14, 9, 5, 3],
+    ],
+    parts,
+    model,
+    (p) => p.y > 0.9 && p.x > -1.78
+  )
   const head = m.shapes.length
   portrait(m, [-2.35, 0.254, -0.24], 4, [0.461, -2.02, -0.26], { size: 0.193, length: 0.57, skin })
   const face = m.faces[0]

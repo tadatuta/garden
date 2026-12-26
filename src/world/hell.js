@@ -17,7 +17,7 @@ import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { treeFace } from './tavern/treeFace.js'
 import { vault } from './tavern/vault.js'
 import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
-import { person } from './people.js'
+import { bettors } from './bettors/index.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
 import { wimple } from './wagers/wimple.js'
@@ -469,6 +469,7 @@ function folio(b) {
 function gaming(w) {
   diceTable(w)
   huntingCall(w, huntsman(w))
+  let thrown
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],
     [1574, 941, 0, 1.12],
@@ -476,23 +477,16 @@ function gaming(w) {
   ]) {
     const d = new Model(w, u, v, 'Игральная кость')
     carvedDie(d)
-    const die = d.place(s, 0.4, h ? 0 : 0.6, base(u, v) + h)
-    if (h)
-      w.animate.push((t) => {
-        die.rotation.z = 0.23 * Math.sin(t)
-        die.rotation.y = t * 0.19
-      })
+    if (h) {
+      for (const g of d.shapes) g.translate(0, -0.5, 0)
+      thrown = d.place(s, 0.4, 0, base(u, v) + h)
+    } else d.place(s, 0.4, 0.6)
   }
   wimple(w)
   debtor(w)
   inkwell(w)
   charter(w)
-  for (let i = 0; i < 24; i++) {
-    const u = w.r(1391, 1661),
-      v = w.r(838, 974)
-    if (Math.abs(u - 1483) < 54 && v > 904) continue
-    person(w, u, v, w.r(1.08, 1.65), w.r(-2, 2), ['guard', 'sit', 'lift', 'bend', 'kneel'][i % 5], i % 4)
-  }
+  bettors(w, thrown)
   for (let j = 0; j < 8; j++) {
     const u = w.r(1402, 1500),
       v = w.r(966, 997)

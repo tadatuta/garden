@@ -105,6 +105,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
     travel(w, t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    w.throwDie?.(t)
     wakes(w, t, eye)
   }
   yield 17

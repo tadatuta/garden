@@ -277,6 +277,11 @@ export function act(a, t, eye) {
   const role = a.character
   if (role) flinch(a, t)
   const look = sight(a, t, eye)
+  const load = a.burden?.(t)
+  if (load) {
+    look.pitch -= 0.24 + 0.31 * load.track
+    look.vertical += 0.24 * load.track
+  }
   const breath = Math.sin(
     t * (role ? (2 * Math.PI) / role.breath : 1.172 + 0.784 * random(id, 2)) +
       phase +
@@ -541,6 +546,21 @@ export function act(a, t, eye) {
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()
+      if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)
+      else if (pose === 'lift' && role) {
+        const draw = 0.085 * role.braced + 0.025 * (1 + d * wave)
+        pivot(
+          target,
+          b[0],
+          wrist,
+          0.31 * role.pitch,
+          turnHand,
+          0.16 * d * role.look,
+          d * draw,
+          -draw,
+          0.08 * role.glance
+        )
+      }
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else {
       pivot(b[i], b[2], shoulder, raise, turnHand * 0.331, out)

@@ -63,6 +63,7 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  catch: ['dice', 19, 0.19, 0.857],
   ink: ['chain', 7.6, 0.082, 1.425],
   horn: ['reed', 21, 0.206, 1.326],
   drum: ['drum', 28, 0.41, 0.91],
@@ -291,7 +292,6 @@ export function voices(w) {
   instrument('wheel', ['wheel', 31, 0.23, 4.06, 0.466], 0.56)
   instrument('reed', ['reed', 30, 0.217, 9.82, 0.644], 2.98)
   instrument('bagpipe', ['reed', 33, 0.193, 12.47, 0.413, 'wheel'], 1.32)
-  fixed(['dice', 24, 0.34, 10.16, 1.02], 1483, 947, 1.3, 1)
   fixed(['creak', 26, 0.21, 12.2, 0.69], 1563, 524, 5.1, 2.6)
   fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
   // A small animal may ride on another rig. Register it last to keep

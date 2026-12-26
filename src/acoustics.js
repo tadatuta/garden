@@ -147,6 +147,11 @@ export function voices(w) {
   }
   for (const a of w.cast) {
     const o = a.o
+    if (a.masque) {
+      const { voice, rate, origin, cue, joint } = a.masque
+      add([voice, 10, 0.159, cue[0], rate], o, origin, { cue, event: true, actor: a, bone: a.b[joint] })
+      continue
+    }
     if (a.beast) {
       const { reach, eye, kind, voicePoint, voiceJoint, voiceCue } = a.beast
       const quadruped = ['horse', 'unicorn', 'stag', 'ass', 'dog', 'cat', 'boar', 'goat'].includes(kind)

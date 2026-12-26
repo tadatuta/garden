@@ -302,6 +302,7 @@ export function act(a, t, eye) {
   )
   const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
   const bow =
+    (a.dance ? role.lean + 0.056 * Math.sin(2 * Math.PI * a.beat) : 0) +
     (role && stoop ? -0.236 + 0.38 * role.brace - 0.101 * role.build[1] : 0) +
     steady * (role?.braced ?? 0) * 0.136 +
     (a.bather?.tilt ?? 0) +
@@ -364,7 +365,7 @@ export function act(a, t, eye) {
       } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
       continue
     }
-    if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, 0, 0, foot.x, foot.y, foot.z)
+    if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, foot.yaw ?? 0, 0, foot.x, foot.y, foot.z)
     else b[thigh + 2].identity()
     if (ride || kneel || sit || swim) {
       b[thigh].copy(b[1])
@@ -456,6 +457,14 @@ export function act(a, t, eye) {
         (open ? 0.78 * f : 0.14 * f)
       out = out * (1 - f) + d * (open ? -1.36 : -0.014) * f
       bend = bend * (1 - f) - (0.222 + 0.098 * gesture) * f
+    }
+    if (a.dance) {
+      const front = d === role.hand
+      const accent = Math.sin(a.beat * Math.PI + 0.58 * d)
+      raise = front ? -0.561 - 0.456 * role.glance - 0.215 * accent : 0.18 + 0.217 * accent
+      out = d * (0.15 + role.shrug * (0.72 + 0.24 * accent))
+      bend = front ? -0.184 - 0.336 * role.braced : -0.117 - 0.218 * role.glance
+      turnHand = d * (0.31 * accent - 0.069)
     }
     if (a.supper && d < 0) {
       // The palm starts above the raised knee. A gesture lifts the

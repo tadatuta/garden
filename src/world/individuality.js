@@ -95,7 +95,7 @@ export const individualVertex = `
       float dz=fit*(ribs*(.123*shape.x+.086*build.y)*z+
         gut*(.019*shape.y+.02*build.y+.011*build.x)*smoothstep(.02,.103,z));
       float width=.119*waist*shape.z+.077*ribs*shape.w+.112*waist*build.y;
-      if(bones[27][2].w>1.5 && bone>0.){
+      if(bones[27][2].w>1.5 && bones[27][2].w<2.5 && bone>0.){
         // Folds converge at the belt. Keep the neck and arms free.
         float fold=sin(62.*p.x+8.*h+2.*sin(17.*h+p.x*6.));
         float hem=smoothstep(.01,.14,.56-h);
@@ -135,6 +135,19 @@ export const individualVertex = `
       float j=joints.x;
       bool torso=j==1.||j==2.;
       bool sleeve=j==13.||j==16.;
+      if(bones[27][2].w>2.5){
+        // Narrow painted sash on the human partner, from the clasp to
+        // the opposite hip. The colour belongs to this guest alone.
+        if(torso){
+          vec4 spine=bones[31][2];
+          float h=cos(spine.z)*(position.y-spine.x)+sin(spine.z)*position.z;
+          float band=abs(position.x-spine.y+.571*(h-.294));
+          float gold=1.-smoothstep(.003,.012,abs(band-.044));
+          vec3 ribbon=mix(bones[27][2].rgb,vec3(.84,.611,.323),gold*.86);
+          return mix(c,ribbon,(1.-smoothstep(.046,.064,band))*smoothstep(.002,.087,h));
+        }
+        return c;
+      }
       if(torso||sleeve||j==19.||j==22.){
         vec4 spine=bones[31][2];
         float y=position.y-spine.x;

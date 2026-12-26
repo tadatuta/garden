@@ -1,3 +1,4 @@
+import { circleOfPipes } from './pipers/index.js'
 import { supper } from './tavern/index.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -133,52 +134,7 @@ export function tavern(w) {
   m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
   m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
   drones(w, m.place(0.95, 0, 0, 0))
-  for (let i = 0; i < 10; i++) {
-    const a = (i * 2 * Math.PI) / 10
-    const dancer = person(
-      w,
-      1563 + 57 * Math.sin(a),
-      524 + 39 * Math.cos(a),
-      0.87,
-      a + 1.5,
-      i % 2 ? 'open' : 'guard',
-      i % 4,
-      11.14
-    )
-    // Opposite feet alternate around the pipes on the platter.
-    const stride = { weight: 1, feet: [{}, {}] }
-    dancer.actor.stride = stride
-    // The flared chanter touches the platter inside the brass ridge.
-    const radius = 5.96
-    function dance(t) {
-      const angle = a + 0.0986 * t,
-        step = t * 1.747 + i * 0.443
-      dancer.position.set(
-        X(1551) + 0.95 + radius * Math.sin(angle),
-        11.14,
-        Z(524) + radius * Math.cos(angle)
-      )
-      dancer.rotation.y = angle + Math.PI / 2
-      const phase = Math.PI * step
-      stride.swing = Math.cos(phase) * 0.21
-      stride.rise = -0.034 - 0.013 * Math.cos(2 * phase)
-      stride.shift = -0.032 * Math.sin(phase)
-      stride.twist = 0.095 * Math.cos(phase)
-      stride.chest = -0.123 * Math.cos(phase)
-      for (let j = 0; j < 2; j++) {
-        const f = (step + j) % 2,
-          foot = stride.feet[j]
-        const air = Math.max(0, f - 1),
-          lift = Math.sin(Math.PI * air)
-        foot.x = 0
-        foot.y = 0.117 * lift
-        foot.pitch = lift * 0.29
-        foot.z = 0.386 * (0.5 - f + 2 * air * air * (3 - 2 * air))
-      }
-    }
-    dance(0)
-    w.animate.push(dance)
-  }
+  circleOfPipes(w)
   // One volume from the nape to the eyelids. Keep the crown tucked
   // beneath the disk and let the eyes follow the procession at its foot.
   const face = new Model(w, 1596, 549, 'Лицо человека-дерева')

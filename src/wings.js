@@ -306,7 +306,7 @@ export function treeMan(world) {
     [0.81, 0.54, 0.171, 0.117],
     rose
   )
-  f.rod([-1.73, 15.84, 0.12], [-3.58, 11.39, 3.37], 0.171, 0.441, 0x68452c)
+  f.rod([-1.73, 15.84, 0.12], [-3.33, 11.39, 3.17], 0.171, 0.441, 0x68452c)
   const body = f.mesh(world.paint)
   body.position.z = -9
   world.scene.add(body)

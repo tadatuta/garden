@@ -9,9 +9,9 @@ import { frozenLake } from './ice.js'
 import { cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
 import { prince } from './prince.js'
 import { crank, strings, stringsAndKeys, rose } from './instruments.js'
-import { portrait } from './portrait.js'
-import { assign, attach, bind, blink, drift, pivot } from './rig.js'
-import { expression } from './acting.js'
+import { treeFace } from './tavern/treeFace.js'
+import { vault } from './tavern/vault.js'
+import { assign, bind } from './rig.js'
 import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
 import { person } from './people.js'
 import { X, Z, base } from './map.js'
@@ -128,6 +128,7 @@ export function tavern(w) {
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
   shell(m)
+  vault(m)
   pilgrim(w)
   supper(w, m)
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
@@ -135,37 +136,7 @@ export function tavern(w) {
   m.oval([-2.87, 14.01, 0.041], [0.29, 0.31, 0.05], coral)
   drones(w, m.place(0.95, 0, 0, 0))
   circleOfPipes(w)
-  // One volume from the nape to the eyelids. Keep the crown tucked
-  // beneath the disk and let the eyes follow the procession at its foot.
-  const face = new Model(w, 1596, 549, 'Лицо человека-дерева')
-  portrait(face, [0, 0, 0], 1, [0.19, -0.11, -0.058], {
-    hero: true,
-    size: 1.73,
-    skin: 0xe2d4b4,
-    wig: 0x594637,
-    length: 0.94,
-  })
-  // On the right panel the mouth and lids take the ivory of the shell.
-  for (const g of face.shapes) {
-    const c = g.attributes.color
-    for (let i = 0; i < c.count; i++) {
-      const y = 0.3 * c.getX(i) + 0.57 * c.getY(i) + 0.13 * c.getZ(i)
-      c.setXYZ(i, 0.34 * c.getX(i) + 0.71 * y, 0.34 * c.getY(i) + 0.67 * y, 0.34 * c.getZ(i) + 0.586 * y)
-    }
-  }
-  const head = face.place(1, 0, 0, 9.64)
-  head.material = w.flesh
-  attach(
-    w,
-    head,
-    (actor, t) => {
-      const f = actor.faces[0],
-        look = drift(t, 674, 0, 5.73)
-      pivot(actor.b[f.slot], actor.b[0], [0, 0.76, 0], 0.018 * Math.sin(0.63 * t), 0.044 * look, 0)
-      expression(actor.b, f, blink(t * 0.72, 674), 0.52 * look, -0.42, 0.16 * look, -0.16, 0.014)
-    },
-    { faces: face.faces }
-  )
+  treeFace(w)
   for (let i = 0; i < 20; i++) {
     const u = w.r(1390, 1790),
       v = w.r(489, 614)

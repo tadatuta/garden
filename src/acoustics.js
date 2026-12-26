@@ -220,7 +220,7 @@ export function voices(w) {
       // each portrait in its own bind frame. A breath belongs to the
       // tableau's gesture rather than the ambient crowd timer.
       const lip =
-        eden && face.frame
+        (eden || face.breathAt != null) && face.frame
           ? new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
           : face.origin
       add(voice, o, lip, {

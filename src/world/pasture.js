@@ -21,6 +21,14 @@ export const herd = [
   [382, 550, 0.51, 0.19, 'boar', ivory],
 ]
 
+// Five much smaller silhouettes below the sow, each with room to turn.
+export const litterSites = [
+  [379, 299, 0.96, 2.94],
+  [394, 300, 0.94, 2.97],
+  [397, 309, 0.9, 2.8],
+  [424, 282, 0.82, 3.23],
+  [412, 294, 0.87, 3.12],
+]
 export function reachRadius(kind) {
   // Include the turn of the neck while grazing, antlers, horn and the
   // end of the moving tail. A short camera cylinder cannot cover these.
@@ -39,6 +47,7 @@ function clearings() {
     const [a, b] = bankPosition(u, v)
     return [X(a), Z(b), s * reachRadius(kind)]
   })
+  for (const [u, v, s] of litterSites) areas.push([X(u), Z(v), s * 0.64])
   areas.push([X(148), Z(333), 5.38], [X(336), Z(404), 4.29], [X(332), Z(308), 2.16])
   return areas
 }

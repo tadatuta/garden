@@ -1,3 +1,4 @@
+import { litter } from './litter.js'
 import { arrange } from './arrangement.js'
 import { solidField } from './solids.js'
 import { bathers, swim, wakes } from './swimming.js'
@@ -76,6 +77,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   w.cove = local.rookery
   w.scene.updateMatrixWorld()
   for (const build of Object.values(scenes)) build(w)
+  litter(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   yield 12

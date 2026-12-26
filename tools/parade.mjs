@@ -26,10 +26,21 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 2)
+race(w, 0, 4)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 3)
+assert.equal(people.length, 5)
+const fowler = people[3]
+const jay = w.cast.find((a) => a.beast?.kind === 'bird')
+assert(jay)
+const plumage = jay.o.geometry.attributes.position
+const toes = []
+for (let i = 0; i < plumage.count; i++)
+  if (plumage.getY(i) < 0.0002) toes.push(new T.Vector3().fromBufferAttribute(plumage, i))
+assert(toes.length > 3)
+const perch = new T.Matrix4()
+const radius = 0.68 * fowler.body.face.h
+
 const carrier = people[2]
 const fish = carrier.o.getObjectByName('Тёмный линь')
 assert(fish)
@@ -42,7 +53,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 5)
+assert.equal(sounds.length, 10)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -50,7 +61,12 @@ function sampler(horse) {
   const rotated = new T.BufferGeometry()
     .setAttribute('position', horse.attributes.position.clone())
     .setIndex(horse.index)
-  rotated.rotateX(Math.PI / 2)
+  const support = []
+  const all = horse.index.array
+  for (let i = 0; i < all.length; i += 3) {
+    if (horse.attributes.position.getY(all[i]) < 1.99) support.push(all[i], all[i + 1], all[i + 2])
+  }
+  rotated.setIndex(support).rotateX(Math.PI / 2)
   return surfaceSampler(rotated, -0.535, 0.535)
 }
 const eye = new T.Vector3(),
@@ -93,6 +109,17 @@ for (let i = 0; i <= 540; i++) {
     vec.fromArray(arm.wrist).applyMatrix4(carrier.b[arm.id + 2])
     vec2.fromArray(arm.shoulder).applyMatrix4(carrier.b[2])
     assert(vec.distanceTo(vec2) < 0.632, 'Arm extended beyond reach')
+  }
+  const head = fowler.body.face
+  perch
+    .multiplyMatrices(fowler.o.matrix, fowler.b[head.slot])
+    .multiply(head.frame)
+    .invert()
+    .multiply(jay.o.matrix)
+  for (const foot of toes) {
+    vec.copy(foot).applyMatrix4(perch)
+    assert(Math.abs(vec.y - 1.19 * head.h) < 0.00016, 'Detached foot')
+    assert(Math.hypot(vec.x, vec.z + 0.057 * head.h) < radius, 'Foot outside the rush ring')
   }
   if (i % 3 !== 0) continue
   for (const [index, a] of people.entries()) {

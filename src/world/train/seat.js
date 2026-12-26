@@ -51,6 +51,9 @@ export function fitRiders(mount, people) {
     o.position.y = rest + 0.004
     if (o === people[0] && !o.actor.carry) brace(o.actor)
     o.actor.seat = o.position.clone()
+    // Let the neck compensate for a forward riding posture, especially
+    // when the rider balances a live bird on a reed mat.
+    o.actor.seatPitch = o.rotation.x
     o.actor.lean = o.quaternion.clone()
     o.updateMatrix()
   }
@@ -78,17 +81,20 @@ function brace(a) {
   const hands = a.body.arms.map(({ wrist, elbow }) =>
     new Vector3().fromArray(wrist).sub(new Vector3().fromArray(elbow)).normalize()
   )
+  // Deeply inclined riders pass further down the neck. Let the
+  // two hands separate as the shoulders move forward.
+  const width = 0.242 + 0.119 * Math.max(0, a.o.rotation.x)
   a.carry = (d, wrist, target) => {
     const gait = a.mount.phase + (a.mount.rideTime ?? 0) * a.mount.pace
     const spring = Math.sin(gait + 0.73 * d)
     const weight = a.character?.braced ?? 0
-    aim.set(-0.14 * d, -0.263 + 0.1 * spring, 1).normalize()
+    aim.set(0.019 * d, -0.263 + 0.1 * spring, 1).normalize()
     turn.setFromUnitVectors(hands[d < 0 ? 0 : 1], aim)
     offset.fromArray(wrist).applyQuaternion(turn)
     aim.set(
-      d * (0.238 + 0.009 * spring),
+      d * (width + 0.009 * spring),
       0.345 + 0.023 * spring + 0.039 * weight,
-      0.373 + 0.023 * d - 0.026 * weight
+      0.373 + 0.013 * d - 0.026 * weight
     )
     target.makeRotationFromQuaternion(turn).setPosition(aim.sub(offset))
   }

@@ -329,6 +329,7 @@ export function act(a, t, eye) {
     [x, y - 0.108, z - 0.018],
     look.pitch -
       face.angles[0] -
+      0.84 * (a.seatPitch ?? 0) -
       bow * (a.bather ? 0.94 : 0.61) -
       (a.bearingShell ? 0.62 : 0) +
       look.agree * 0.184,

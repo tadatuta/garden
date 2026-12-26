@@ -10,6 +10,11 @@ const flat = (x, z) => new T.Vector3(x, 0, z)
 const forward = (a) => (a.beast ? Math.PI / 2 : 0)
 // Walking envelopes include shoulders and the sweep of a turning head or
 // haunch. Static camera blockers alone are too small for this purpose.
+// Only the free-standing guards on the dry shore patrol. The figures
+// on the bridge share its height and choreography.
+function patrol(a) {
+  return a.pose === 'guard' && a.u > 1376 && a.v > 258 && a.v < 359
+}
 function walkingRadius(a) {
   return a.o.scale.y * (a.beast ? 1.8 : 0.3)
 }
@@ -28,11 +33,14 @@ function obstacles(w) {
     if (!shape) continue
     shape.r = Math.max(
       shape.r,
-      a.beast || a.pose === 'stand' || a.pose === 'open'
+      a.beast || patrol(a) || a.pose === 'stand' || a.pose === 'open'
         ? walkingRadius(a) + 0.019
         : a.o.scale.y * (a.pose === 'sit' ? 0.31 : 0.25)
     )
   }
+  // The grotto admits seated figures but its vault is too low to walk
+  // through. Preserve the visitor's entrance and route tall guests around it.
+  shapes.push({ x: 32.4, z: 41.88, r: 4.26 })
   // Keep both riding lanes clear even when a walker stops to look around.
   for (const track of w.tracks ?? [])
     for (let i = 0; i < track.length; i += 3) {
@@ -115,7 +123,13 @@ function paths(w, shapes) {
   const seats = new Map()
   if (w.motion === 'roam')
     for (const host of w.cast) {
-      if (!host.body || host.collider == null || ['open', 'stand', 'ride'].includes(host.pose)) continue
+      if (
+        !host.body ||
+        host.collider == null ||
+        patrol(host) ||
+        ['open', 'stand', 'ride'].includes(host.pose)
+      )
+        continue
       const centre = host.o.position
       for (const side of [-0.72, 0.22, 0.78, -0.24]) {
         const angle = host.o.rotation.y + side
@@ -137,7 +151,8 @@ function paths(w, shapes) {
     solid[x0] = 0
     const length = far
       ? 9.8 + 11.3 * random(a.id, 35 + 4 * variant)
-      : (a.beast ? 1.72 : 1.029 * a.o.scale.y) * (0.846 + 0.52 * random(a.id, 66 + 4 * variant))
+      : (a.beast ? 1.72 : patrol(a) ? 1.65 : 1.029 * a.o.scale.y) *
+        (0.846 + 0.52 * random(a.id, 66 + 4 * variant))
     const facing = a.restAngle + forward(a)
     const goal = far
       ? Math.PI * 2 * random(a.id, 14 + 4 * variant)
@@ -228,9 +243,14 @@ export function routes(w, mode) {
     moving = new Set()
   for (const a of w.cast) {
     const animal = a.beast && a.u && a.v && a.beast.kind !== 'bird'
-    if (!animal && (!a.body || !['open', 'stand'].includes(a.pose) || a.carrier || a.crown)) continue
+    if (
+      !animal &&
+      !patrol(a) &&
+      (!a.body || !['open', 'stand'].includes(a.pose) || a.carrier || a.crown || a.bather)
+    )
+      continue
     if (a.collider == null || Math.abs(a.o.rotation.x) + Math.abs(a.o.rotation.z) > 0.02) continue
-    if (a.v > 974 || (a.u > 1376 && a.pose !== 'stand')) continue
+    if (a.v > 974 || (a.u > 1376 && a.pose !== 'stand' && !patrol(a))) continue
     a.home = flat(a.o.position.x, a.o.position.z)
     a.radius = walkingRadius(a)
     a.restAngle = a.o.rotation.y

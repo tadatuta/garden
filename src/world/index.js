@@ -1,3 +1,4 @@
+import { arrange } from './arrangement.js'
 import { solidField } from './solids.js'
 import { bathers, swim, wakes } from './swimming.js'
 import { scenes } from './scenes/index.js'
@@ -75,6 +76,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   w.cove = local.rookery
   w.scene.updateMatrixWorld()
   for (const build of Object.values(scenes)) build(w)
+  arrange(w)
   w.scene.updateMatrixWorld()
   yield 12
   solidField(w)

@@ -30,7 +30,17 @@ for (const mode of ['posed', 'near', 'roam']) {
     drift = 0
   for (let i = 0; i < 270; i++) {
     const t = i * 0.075
+    const previous = w.swimmers.map((a) => a.o.position.clone())
     swim(w, t, eye)
+    if (i)
+      for (const [j, a] of w.swimmers.entries()) {
+        if (!a.bather.run) continue
+        const step = a.o.position.clone().sub(previous[j])
+        assert(
+          step.x * Math.sin(a.o.rotation.y) + step.z * Math.cos(a.o.rotation.y) > 0,
+          'backwards glide'
+        )
+      }
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
     wakes(w, t, eye)

@@ -24,6 +24,31 @@ export function bathers(w, mode) {
         (a.v >= 429 && a.v <= 469) ||
         (a.u >= 688 && a.u <= 754 && a.v >= 617 && a.v <= 631))
   ))
+  // The large spiked bulb actually occupies the water at the painted
+  // coordinates. Move only obstructed starts, to the closest free water.
+  for (const a of group) {
+    const p = a.o.position,
+      size = a.o.scale.y
+    const clear = (x, z) =>
+      !w.blocks.some(([u, v, r]) => (u - x) ** 2 + (v - z) ** 2 < (r + 0.49 * size) ** 2)
+    if (clear(p.x, p.z) && w.height(p.x, p.z) < -0.12) continue
+    outer: for (let i = 1; i < 46; i++)
+      for (let j = 0; j < 48; j++) {
+        const angle = (tau * j) / 48
+        const x = p.x + 0.17 * i * Math.sin(angle),
+          z = p.z + 0.17 * i * Math.cos(angle)
+        if (w.height(x, z) > -0.22 || !clear(x, z)) continue
+        if (
+          group.some(
+            (b) =>
+              b !== a && Math.hypot(x - b.o.position.x, z - b.o.position.z) < 0.73 * (size + b.o.scale.y)
+          )
+        )
+          continue
+        p.set(x, p.y, z)
+        break outer
+      }
+  }
   for (const a of group) {
     const { position: p, scale: s } = a.o
     let room = 3.3
@@ -53,6 +78,57 @@ export function bathers(w, mode) {
       ripples: [new T.Vector3(), new T.Vector3()],
     }
   }
+  // A guest near one shore may have an entire empty bay on the other
+  // side. Fit an offset circle tangent to the starting position. Reserve
+  // the entire lane before considering the next swimmer, including turns.
+  if (mode === 'roam')
+    for (const a of group) {
+      const s = a.bather,
+        scale = a.o.scale.y
+      if (!s.open || s.run || s.reach < 0.22) continue
+      const p = a.o.position
+      const nearby = w.blocks.filter(([x, z, r]) => Math.hypot(x - p.x, z - p.z) < r + 5)
+      search: for (const radius of [1.39, 1.07, 0.83, 0.61, 0.44]) {
+        for (let k = 0; k < 16; k++) {
+          const yaw = s.yaw + (Math.ceil(k / 2) * (k % 2 ? 1 : -1) * tau) / 16
+          const x = p.x - radius * Math.cos(yaw),
+            z = p.z + radius * Math.sin(yaw)
+          if (
+            group.some((b) => {
+              if (b === a) return false
+              const t = b.bather
+              const min = radius + t.radius + 0.67 * (scale + b.o.scale.y)
+              return (x - t.home.x) ** 2 + (z - t.home.z) ** 2 < min * min
+            })
+          )
+            continue
+          if (
+            nearby.some(([bx, bz, r]) => (x - bx) ** 2 + (z - bz) ** 2 < (radius + 0.91 * scale + r) ** 2)
+          )
+            continue
+          let clear = true
+          for (let j = 0; j < 20; j++) {
+            const turn = (j * tau) / 20
+            const dx = x + radius * Math.cos(turn),
+              dz = z - radius * Math.sin(turn)
+            if (
+              w.height(dx, dz) > -0.18 ||
+              w.height(dx + 0.68 * scale * Math.sin(turn), dz + 0.68 * scale * Math.cos(turn)) > -0.13
+            ) {
+              clear = false
+              break
+            }
+          }
+          if (!clear) continue
+          s.home.set(x, p.y, z)
+          s.radius = radius
+          s.yaw = yaw
+          s.run = true
+          s.effort = Math.max(0.73, s.effort)
+          break search
+        }
+      }
+    }
   if (!group.length) return
   // One draw call. Rings stay at the point of entry as the swimmer glides away.
   const material = new T.ShaderMaterial({
@@ -90,13 +166,15 @@ export function swim(w, t, eye) {
     const dt = Math.min(0.25, t - (s.last ?? t))
     s.last = t
     const gap = eye.distanceToSquared(at.copy(o.position).setY(eye.y))
-    s.travel += dt * smoothstep(gap, 0.75, 2.9)
     const beat = (s.beat = (t * tau) / s.period + phase)
     // Pull lifts the chin. Heels draw up before the faster kick and glide.
     const pull = (s.pull = 0.5 - 0.5 * Math.cos(beat))
-    const k = (s.kick = (0.5 - 0.5 * Math.cos(beat - 0.63)) ** 2)
+    s.kick = (0.5 - 0.5 * Math.cos(beat - 0.63)) ** 2
+    // Positive local Z is the chest direction. Advance on the kick,
+    // then coast; never reverse during a recovery or a turn.
+    s.travel += dt * smoothstep(gap, 0.75, 2.9) * (0.79 + 0.56 * s.kick)
     const excursion = (s.travel / (s.period * (3.6 + 2.7 * s.radius))) * tau
-    const angle = s.yaw + excursion - 0.044 * Math.sin(beat - 1.43)
+    const angle = s.yaw - excursion
     const yaw = s.run ? angle : s.yaw + 0.096 * Math.sin(beat * 0.51)
     const tilt = (s.tilt = 0.16 + (0.76 - 0.23 * pull) * s.effort - theta)
     const height =

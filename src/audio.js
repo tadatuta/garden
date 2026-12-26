@@ -157,6 +157,66 @@ export function soundscape() {
     decay(filter, 0.164, 0.286)
     bubble.start(start + 0.016)
   }
+  // Each onset comes from the simulation. Noise is shaped only once the
+  // listener is within range, even when dozens of people are swimming.
+  const sprays = {
+    // delay, low/high sweep in Hz, amplitude, decay, resonance
+    retch: [
+      [0, 226, 94, 0.28, 2],
+      [0.093, 650, 247, 0.115, 1],
+      [0.21, 362, 132, 0.16, 3],
+    ],
+    pour: [
+      [0, 1350, 382, 0.12, 0.68],
+      [0.07, 281, 1710, 0.092, 3.8],
+      [0.16, 730, 180, 0.11, 0.9],
+    ],
+    plunge: [
+      [0, 975, 124, 0.22, 0.5],
+      [0.057, 2200, 640, 0.15, 0.9],
+      [0.16, 231, 747, 0.23, 2.9],
+      [0.288, 289, 824, 0.091, 6],
+    ],
+    gulp: [
+      [0, 376, 117, 0.3, 4.2],
+      [0.116, 115, 268, 0.31, 2.9],
+    ],
+    paddle: [
+      [0, 1560, 448, 0.047, 0.83],
+      [0.085, 624, 1540, 0.041, 1.9],
+    ],
+  }
+  function water(camera, x, z, kind) {
+    if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
+    const dx = x - camera.position.x,
+      dz = z - camera.position.z
+    const d = Math.hypot(dx, dz, camera.position.y)
+    const range = kind === 'paddle' ? 6 : 15
+    if (d >= range || !sprays[kind]) return
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)
+    pan.connect(master)
+    const now = ctx.currentTime,
+      rate = 0.88 + Math.random() * 0.17
+    for (const [offset, from, to, peak, q] of sprays[kind]) {
+      const src = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter(),
+        gain = ctx.createGain()
+      const t = now + offset,
+        end = t + 0.27 / rate
+      src.buffer = noise
+      src.playbackRate.value = rate
+      filter.type = 'bandpass'
+      filter.Q.value = q
+      filter.frequency.setValueAtTime(rate * from, t)
+      filter.frequency.exponentialRampToValueAtTime(rate * to, end)
+      gain.gain.setValueAtTime(0.00001, t)
+      gain.gain.exponentialRampToValueAtTime(0.00001 + peak * (1 - d / range) ** 1.63, t + 0.019)
+      gain.gain.exponentialRampToValueAtTime(0.00001, end)
+      src.connect(filter).connect(gain).connect(pan)
+      src.start(t)
+    }
+  }
   function step(wet) {
     if (!ctx || muted) return
     const src = ctx.createBufferSource(),
@@ -189,6 +249,7 @@ export function soundscape() {
     },
     mix,
     ducat,
+    water,
     step,
     toggle() {
       muted = !muted

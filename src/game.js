@@ -78,6 +78,7 @@ export async function game(canvas, input, start, angle) {
   progress.value = 18
   world.step = input.sound.step
   world.cycle = new URLSearchParams(location.search).get('cycle') === '1'
+  world.pitSound = (x, z, kind) => input.sound.water(camera, x, z, kind)
   world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)
   cacheReflection(world)
   let player

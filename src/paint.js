@@ -5,7 +5,17 @@ const noise = new ImprovedNoise()
 export const TAU = Math.PI * 2
 export const mix = (a, b, t) => a + (b - a) * t
 export const clamp = (x, l = 0, h = 1) => Math.min(h, Math.max(l, x))
-export const color = (hex) => new T.Color(hex).convertLinearToSRGB()
+// Every channel of a painted swatch is an eight-bit sample. Cache the
+// exact Three.js transfer curve, including its rounding, but return a fresh
+// mutable colour to each brush. Colour objects and CSS strings still work.
+const pigment = Float64Array.from(
+  { length: 256 },
+  (_, i) => new T.Color(i * 0x010101).convertLinearToSRGB().r
+)
+export function color(hex) {
+  if (!Number.isInteger(hex) || hex < 0 || hex > 0xffffff) return new T.Color(hex).convertLinearToSRGB()
+  return new T.Color(pigment[hex >>> 16], pigment[(hex >>> 8) & 255], pigment[hex & 255])
+}
 export const fb = (x, z) =>
   noise.noise(x, z, 3) + 0.5 * noise.noise(x * 2, z * 2, 11) + 0.25 * noise.noise(x * 4, z * 4, 7)
 export function randomSeed(seed) {

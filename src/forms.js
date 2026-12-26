@@ -1,6 +1,7 @@
+import { StrokePath } from './strokePath.js'
 import { taper } from './taper.js'
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, TAU } from './paint.js'
 
 let lite = false
@@ -21,6 +22,44 @@ function sphere(n) {
     spheres.set(n, template)
   }
   return new T.BufferGeometry().copy(template)
+}
+// Indexed, ungrouped sculpture parts are already in one coordinate frame.
+// Copy directly into the final index buffer instead of accumulating a JS
+// array of every triangle and copying it again. Leave general meshes to
+// the library, including interleaved data and morph targets.
+function joinParts(parts) {
+  const names = Object.keys(parts[0].attributes)
+  const arrays = names.map(() => [])
+  let count = 0,
+    vertices = 0
+  for (const g of parts) {
+    if (
+      !g.index ||
+      g.index.isInterleavedBufferAttribute ||
+      Object.keys(g.morphAttributes).length ||
+      Object.keys(g.attributes).length !== names.length
+    )
+      return mergeGeometries(parts)
+    for (let i = 0; i < names.length; i++) {
+      const a = g.attributes[names[i]]
+      if (!a || a.isInterleavedBufferAttribute) return mergeGeometries(parts)
+      arrays[i].push(a)
+    }
+    count += g.index.count
+    vertices += g.attributes.position.count
+  }
+  const merged = new T.BufferGeometry()
+  const indices = vertices > 65535 ? new Uint32Array(count) : new Uint16Array(count)
+  let offset = 0,
+    at = 0
+  for (const g of parts) {
+    const src = g.index.array
+    for (let i = 0; i < src.length; i++) indices[at++] = src[i] + offset
+    offset += g.attributes.position.count
+  }
+  merged.setIndex(new T.BufferAttribute(indices, 1))
+  for (let i = 0; i < names.length; i++) merged.setAttribute(names[i], mergeAttributes(arrays[i]))
+  return merged
 }
 export class Forms {
   shapes = []
@@ -81,7 +120,7 @@ export class Forms {
   curl(points, radii, c, segments = 18, n = 7, w = 0) {
     segments = sides(segments)
     n = sides(n)
-    const path = new T.CatmullRomCurve3(points.map(v))
+    const path = new StrokePath(points.map(v))
     const geo = taper(path, segments, n, (t) => {
       const k = t * (radii.length - 1),
         a = Math.floor(k)
@@ -100,7 +139,7 @@ export class Forms {
     )
   }
   mesh(material) {
-    const g = mergeGeometries(this.shapes)
+    const g = joinParts(this.shapes)
     this.shapes.length = 0
     return new T.Mesh(g, material)
   }

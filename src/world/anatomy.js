@@ -83,7 +83,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       side > 0 ? saddle : saddle.slice().reverse()
     )
   }
-  function bridge(a, b, sitting = false) {
+  function bridge(a, b, posture) {
     const n = a.length,
       k = b.length
     const delta = (i, j) => vertices[a[i % n]].p.distanceToSquared(vertices[b[j % k]].p)
@@ -101,10 +101,11 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     // back of the pelvis directly to the underside of the lifted thigh.
     // Round that bend through two more arcs and flatten the load-bearing
     // part on the seat. Leave the shared perineal seam on the saddle.
-    if (sitting) {
+    const flexed = posture === 'bend'
+    if (posture === 'sit' || flexed) {
       const side = Math.sign(vertices[b[0]].p.x)
       let prev = a
-      for (const t of [1 / 3, 2 / 3]) {
+      for (const t of flexed ? [0.16, 0.34, 0.53, 0.73, 0.88] : [1 / 3, 2 / 3]) {
         const ring = a.map((id, i) => {
           const q = offset + (k * i) / n,
             j = Math.floor(q),
@@ -112,6 +113,21 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
           const out = mix([id, b[j % k], b[(j + 1) % k]], [1 - t, t * (1 - u), t * u])
           const point = vertices[out].p,
             root = vertices[id].p
+          if (flexed) {
+            // In a forward bend, the line from the sacrum to the back
+            // of the thigh is a long arc. Its maximum lies behind the
+            // hip socket. Keep the inner seam and the front crease short.
+            const { pelvis, theta, feminine } = m.body
+            const rear = (root.y - pelvis) * Math.sin(theta) - root.z * Math.cos(theta)
+            const depth = T.MathUtils.smoothstep(rear, 0.008, 0.129)
+            const arc = 4 * t * (1 - t) * depth
+            const x = Math.abs(point.x)
+            const curve = Math.exp(-(((x - 0.087) / 0.092) ** 2))
+            point.z -= arc * (0.038 + (feminine ? 0.058 : 0.05) * curve)
+            point.x += side * arc * 0.008 * T.MathUtils.smoothstep(x, 0.006, 0.129)
+            point.y += arc * (0.014 - 0.032 * t)
+            return out
+          }
           const rear = 1 - T.MathUtils.smoothstep(root.z, -0.112, 0.104)
           const seat = (1 - T.MathUtils.smoothstep(point.y, 0.151, 0.249)) * rear
           const curve = 4 * t * (1 - t)
@@ -153,7 +169,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     bridge(
       curve ? legRoot(side, curve) : ports[port],
       Array.from({ length: n }, (_, i) => start(cut, i)),
-      !!curve && m.body?.pose === 'sit'
+      curve && m.body?.pose
     )
     if (part.foot) {
       // Cut an opening around the instep. The entire ankle, heel and
@@ -197,6 +213,33 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       if (!edges.has(id)) edges.set(id, [a, b, c])
       else edges.get(id).push(c)
     }
+  if (m.body?.pose === 'bend') {
+    // The thigh and the underside of the belly meet at an acute angle.
+    // Redistribute stations on that inside arc before subdivision.
+    const inner = []
+    for (let i = 0; i < vertices.length; i++) {
+      const { p, b } = vertices[i]
+      if (!neighbours[i].size || ![1, 2, 19, 22].includes(b[0][0])) continue
+      const h = p.y - m.body.pelvis
+      const front = T.MathUtils.smoothstep(p.z, -0.065, 0.078)
+      const influence = 1 - T.MathUtils.smoothstep(Math.abs(h + 0.047), 0.061, 0.149)
+      if (front * influence > 0)
+        inner.push({
+          p,
+          delta: new T.Vector3(),
+          adj: [...neighbours[i]].map((id) => vertices[id].p),
+          gain: 0.61 * front * influence,
+        })
+    }
+    for (let step = 0; step < 8; step++) {
+      for (const { delta, adj } of inner) {
+        delta.set(0, 0, 0)
+        for (const point of adj) delta.add(point)
+        delta.divideScalar(adj.length)
+      }
+      for (const { p, delta, gain } of inner) p.lerp(delta, gain)
+    }
+  }
   const base = vertices.length
   for (const [i, adj] of neighbours.entries()) {
     if (!adj.size) {
@@ -274,14 +317,20 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   // highlights. Preserve the shared indices and the original rig weights.
   if (m.body?.arms) {
     const caps = new Map()
+    const flex = m.body.pose === 'bend'
+    const limit = flex ? 0.177 : 0.146
     for (let i = 0; i < size; i++) {
       const { p } = vertices[i + base]
       for (const {
         shoulder: [x, y, z],
       } of m.body.arms) {
         const t = Math.hypot(p.x - x, p.y - y, p.z - z)
-        if (t < 0.146) {
-          caps.set(i, { p, neighbors: [], gain: 0.74 * (1 - T.MathUtils.smoothstep(t, 0.071, 0.146)) })
+        if (t < limit) {
+          caps.set(i, {
+            p,
+            neighbors: [],
+            gain: 0.74 * (1 - T.MathUtils.smoothstep(t, flex ? 0.093 : 0.071, limit)),
+          })
           break
         }
       }
@@ -291,7 +340,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
         const cap = caps.get(index[i + j])
         if (cap) cap.neighbors.push(vertices[base + index[i + ((j + 1) % 3)]].p)
       }
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < (flex ? 6 : 3); pass++) {
       for (const cap of caps.values()) {
         const sum = new T.Vector3()
         for (const n of cap.neighbors) sum.add(n)
@@ -303,6 +352,21 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   }
   for (let i = 0; i < size; i++) {
     const { p, c, b } = vertices[i + base]
+    if (m.body?.pose === 'bend' && (b[0][0] === 1 || b[0][0] === 19 || b[0][0] === 22)) {
+      // On the inside of the bend the short arc lies almost horizontal.
+      // Assign its blend by height so a moving thigh cannot double it back.
+      const h = p.y - m.body.pelvis
+      if (p.z > -0.036 && h > -0.237 && h < 0.04) {
+        const thigh = p.x < 0 ? 19 : 22
+        const f = T.MathUtils.smoothstep(p.z, -0.036, 0.059)
+        const weight =
+          (1 - T.MathUtils.smoothstep(h, -0.227, 0.009)) * T.MathUtils.smoothstep(Math.abs(p.x), 0, 0.064)
+        const prev = b[0][0] === thigh ? b[0][1] : b[1]?.[0] === thigh ? b[1][1] : 0
+        const amount = prev + f * (weight - prev)
+        b[0] = amount > 0.5 ? [thigh, amount] : [1, 1 - amount]
+        b[1] = amount > 0.5 ? [1, 1 - amount] : [thigh, amount]
+      }
+    }
     finish?.(p, c, b)
     p.toArray(pos, 3 * i)
     c.toArray(col, 3 * i)

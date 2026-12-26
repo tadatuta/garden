@@ -135,6 +135,7 @@ export function light(w, panels) {
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
+        varying vec2 flexion;
       #endif
 
       #ifdef FLIGHT
@@ -189,6 +190,16 @@ export function light(w, panels) {
        wp=p.xyz;norm=axes*(normal/max(len2,vec3(.00000001)));uvInk=art;
        #if defined(FIGURE) && defined(ARTICULATED)
          embroidery=vec4(0.);
+         flexion=vec2(0.);
+         // Local paint scale follows the sitter, including on enlarged
+         // foreground figures. Only the backs of the bent hips and thighs
+         // use the extra paint sample from the group with black birds.
+         if(bones[31][3].w<0. && bones[31][2].z>.8) {
+            float h=position.y-bones[31][2].x;
+            float waist=smoothstep(-.39,-.21,h)*(1.-smoothstep(.21,.46,h));
+            float rear=1.-smoothstep(-.021,.171,position.z-.46*h);
+            flexion=vec2(waist*rear,1./length(modelMatrix[1].xyz));
+         }
          if(bones[31][3].w<0. && bones[27][2].w>1.5 && bones[27][2].w<2.5 && art.z==0.){
             float j=joints.x;
             if(j==1.||j==2.||j==13.||j==16.||j==19.||j==22.) {
@@ -208,6 +219,7 @@ export function light(w, panels) {
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
+        varying vec2 flexion;
       #endif
       uniform vec3 sun;
     uniform sampler2D incarnate,glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
@@ -305,6 +317,15 @@ export function light(w, panels) {
        vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
          +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
          +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
+       if (flexion.y>0.) {
+          // Blend pigment, not coordinates. The scales remain fixed
+          // through the transition at the waist and down the legs.
+          vec3 bentUV=objectPoint*flexion.y*vec3(1.56,1.41,1.48);
+          float grain=texture2D(incarnate,bentUV.xy+.11).a*weights.z
+             +texture2D(incarnate,bentUV.zy+.33).a*weights.x
+             +texture2D(incarnate,bentUV.xz+.71).a*weights.y-.502;
+          distemper.r=mix(distemper.r,grain,.89*flexion.x);
+       }
        float flesh=smoothstep(.048,.217,tint.r)*(1.-smoothstep(.008,.132,tint.b-tint.r));
        // Remove the fabric weave only on exposed skin.
        flesh*=smoothstep(.036,.11,abs(uvInk.z+.38));

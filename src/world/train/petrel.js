@@ -174,7 +174,7 @@ function tresses(w, a) {
 
 export function petrel(w, a) {
   const { b, mount } = a
-  a.o.name = 'Всадница с пёстрым пером в косе'
+  a.o.name = 'Всадник с пёстрым пером в косе'
   // Heart-shaped face, winged brows, long straight bridge and a narrow
   // asymmetric mouth. Darken the chestnut hair and lift the loose ends.
   b[27].elements.splice(0, 8, 0.33, -0.16, -0.23, 0.29, 0.67, -0.46, 0.21, -0.38)

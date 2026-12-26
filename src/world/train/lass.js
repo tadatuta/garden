@@ -116,7 +116,7 @@ function wheat(m) {
 
 export function lass(w, a) {
   const { b } = a
-  a.o.name = 'Всадница с лазурной птицей'
+  a.o.name = 'Всадник с лазурной птицей'
   a.o.rotation.x = 0.031
   // A long bridge, low outer brows, heavy lids and a small pursed mouth.
   // Keep both the height and width of the crown unchanged in the shader.

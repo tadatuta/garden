@@ -134,7 +134,7 @@ function garland(m) {
 
 export function fawn(w, a) {
   const { b } = a
-  a.o.name = 'Всадница с зимородком'
+  a.o.name = 'Всадник с зимородком'
   // Sit upright between the branching antlers and the second rider.
   a.o.rotation.x = 0.046
   // Rounded cheeks above a tapering jaw, a short upturned nose,

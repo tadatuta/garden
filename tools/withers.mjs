@@ -69,6 +69,7 @@ const riders = w.cast
   })
 assert.equal(w.mounts.length, 55)
 assert.equal(riders.length, 66)
+assert(riders.every(({ a }) => a.body.feminine === false))
 let tests = 0
 const overlaps = new Map()
 for (let f = 0; f < 48; f++) {

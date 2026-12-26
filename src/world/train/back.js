@@ -93,7 +93,7 @@ export function back(w, a) {
     0.32, -0.73, 0.8, 0.37, 0.48, -0.28, 0.52, 0.66, -0.16, 0.69, -0.43, 0.48, -0.25, 0.94, -0.42, 0.28,
   ])
   b[31].elements.splice(0, 7, 0.37, -0.48, -0.55, 0.41, -0.38, -0.62, 0.45)
-  a.o.name = 'Всадница с вишнями'
+  a.o.name = 'Всадник с вишнями'
   // Lift her chin towards the shoulder he turns over, then answer his chuckle.
   a.character = {
     name: a.o.name,

@@ -102,7 +102,7 @@ function perch(w, a) {
 }
 
 export function fowler(w, a) {
-  a.o.name = 'Всадница с белой птицей'
+  a.o.name = 'Всадник с белой птицей'
   const { b } = a
   // High cheeks, a fine chin, wide-set eyes and long honey-brown waves.
   // Keep both vertical shape weights neutral so the perch remains level.

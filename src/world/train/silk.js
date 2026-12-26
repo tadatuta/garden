@@ -84,7 +84,7 @@ function temple(m, slot) {
 }
 
 export function silk(w, a) {
-  a.o.name = 'Всадница с серебристой щукой'
+  a.o.name = 'Всадник с серебристой щукой'
   const { b } = a
   // Strong shoulders, narrow cheeks, a high bridge and a full lower face.
   // Leave the crown height and tilt neutral under the fish.

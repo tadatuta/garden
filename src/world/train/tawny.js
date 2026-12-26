@@ -1,12 +1,9 @@
-import { BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three'
-import { color, TAU } from '../../paint.js'
-import { Model } from '../art.js'
-import { assign, bind, pivot } from '../rig.js'
+import { Matrix4, Quaternion, Vector3 } from 'three'
+import { color } from '../../paint.js'
+import { hairStudy } from './hairStudy.js'
+import { bind, pivot } from '../rig.js'
 
-function temple(w, a) {
-  const m = new Model(w, a.u, a.v, 'Кудри и золотая серьга с бирюзой')
-  const { slot } = a.body.face
-
+function temple(m, slot) {
   // A row of tight coils breaks the edge of the crop, sweeping from
   // the parting down the left temple. Sink the roots into the scalp.
   for (let j = 0; j < 10; j++) {
@@ -34,52 +31,6 @@ function temple(w, a) {
     )
     bind(coil, slot, 2)
   }
-
-  // Two wires twist round each other, meeting in the pierced lobe.
-  // Leave the inside of the hoop open above the blue glass bead.
-  const pin = [-0.708, -0.212, -0.035]
-  m.oval(pin, [0.041, 0.041, 0.039], 0xe5b65d, [], 12)
-  for (const d of [-1, 1]) {
-    const wire = Array.from({ length: 73 }, (_, i) => {
-      const t = (TAU * i) / 72
-      const r = 0.105 + d * 0.009 * Math.cos(7 * t)
-      const u = r * Math.sin(t)
-      return [
-        pin[0] - 0.052 * (1 - Math.cos(t)) + 0.29 * u + d * 0.009 * Math.sin(7 * t),
-        pin[1] + 1.25 * (r * Math.cos(t) - 0.105),
-        pin[2] + u,
-      ]
-    })
-    m.curl(wire, [0.011, 0.013, 0.011], d < 0 ? 0xaa6729 : 0xf4cb76, 83, 6)
-  }
-  const stone = [-0.812, -0.475, -0.035]
-  for (const d of [-1, 1]) {
-    m.oval(
-      [stone[0] + d * 0.017, stone[1] + 0.019, stone[2] + d * 0.063],
-      [0.029, 0.031, 0.027],
-      0xd48f34,
-      [],
-      10
-    )
-  }
-  m.oval(
-    stone,
-    [0.055, 0.068, 0.056],
-    (x, y, z) =>
-      color(0x143a41).lerp(color(0x55ac9b), 0.48 + 6 * (y - stone[1]) + 0.08 * Math.sin(z * 114)),
-    [],
-    16
-  )
-  m.oval([-0.85, -0.445, -0.009], [0.011, 0.014, 0.012], 0xffefd0, [], 8)
-  assign(m, 0, slot)
-  const ornament = m.mesh(w.flesh)
-  const g = ornament.geometry.applyMatrix4(a.b[28])
-  const art = new BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)
-  for (let i = 0; i < art.count; i++) art.setZ(i, -0.25)
-  g.setAttribute('art', art)
-  ornament.name = m.name
-  ornament.onBeforeRender = a.o.onBeforeRender
-  a.o.add(ornament)
 }
 
 function greeting(a) {
@@ -126,7 +77,7 @@ function greeting(a) {
 
 export function tawny(w, a) {
   const { b } = a
-  a.o.name = 'Всадник с бирюзовой серьгой'
+  a.o.name = 'Всадник с раскрытой ладонью'
   // The windblown mane fans out behind the poll. The rider leaves
   // space for those locks by opening his inside elbow to the side.
   a.elbowDirection = { 1: [0.87, -0.87, 0.026] }
@@ -151,6 +102,6 @@ export function tawny(w, a) {
     clutch: 0.71,
     breath: 4.19,
   }
-  temple(w, a)
+  hairStudy(w, a, 'Завитки у виска', temple)
   greeting(a)
 }

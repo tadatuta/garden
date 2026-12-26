@@ -152,7 +152,7 @@ function rowan(m) {
 }
 
 export function mallow(w, a) {
-  a.o.name = 'Всадница с гроздью рябины'
+  a.o.name = 'Всадник с гроздью рябины'
   const { b } = a
   // A long narrow face, low brows, a prominent bridge, a broad mouth
   // drawn up a little on one side and loose russet hair.

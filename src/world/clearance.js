@@ -53,6 +53,14 @@ function torso(a) {
     const y = h + t * x * a.body.dip
     ball.radius = upper ? (a.body.feminine ? 0.071 : 0.068) : 0.084
     ball.hip = !upper
+    if (!upper && a.pose === 'bend') {
+      // The loaded thighs hang beneath the inclined spine. Follow the
+      // pelvis itself, not the full angle of the shoulder girdle.
+      ball.radius = 0.096
+      ball.local.set(x + hips, pelvis + 0.029, -0.081).applyMatrix4(a.b[1])
+      ball.centre.copy(ball.local).applyMatrix4(a.o.matrixWorld)
+      continue
+    }
     ball.local
       .set(
         x * Math.cos(t * a.body.yaw) + hips * (1 - 1.44 * t) + 0.007 * Math.sin(6.1 * t),

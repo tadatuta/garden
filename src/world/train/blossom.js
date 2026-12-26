@@ -162,7 +162,7 @@ function reply(a) {
 
 export function blossom(w, a) {
   const { b } = a
-  a.o.name = 'Всадница с белым соцветием'
+  a.o.name = 'Всадник с белым соцветием'
   a.o.rotation.x = 0.036
   // Long straight bridge, a narrow forehead over broad cheeks and
   // one higher corner of the mouth.

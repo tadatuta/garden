@@ -68,6 +68,53 @@ for (let channel = 0; channel < 3; channel++) {
   )
   console.log(channel, mean, sd)
 }
-await sharp(bytes, { raw: { width: n, height: n, channels: 3 } })
+// A smaller, closer network of fissures on the bent figure under
+// the jackdaws. Keep the paint grain, discard the actual silhouette.
+// Two periods fit beside the larger Eden samples in the alpha channel.
+const step = n / 2,
+  overlap = 24,
+  w = step + overlap
+const original = await sharp('research/bosch.jpg', { limitInputPixels: 880000000, sequentialRead: true })
+  .extract({
+    left: Math.round((width * 1311.4) / 1800) - w / 2,
+    top: Math.round((height * 445.2) / 1024) - w / 2,
+    width: w,
+    height: w,
+  })
+  .greyscale()
+  .raw()
+  .toBuffer()
+const smoothPaint = async (r) =>
+  sharp(original, { raw: { width: w, height: w, channels: 1 } })
+    .blur(r)
+    .greyscale()
+    .raw()
+    .toBuffer()
+const fine = await smoothPaint(2.1),
+  wide = await smoothPaint(12)
+const marks = []
+function grain(x, y) {
+  const i = x + y * w
+  return original[i] - fine[i] + 0.37 * (fine[i] - wide[i])
+}
+function tile(p, f) {
+  if (p >= overlap) return f(p)
+  const a = smooth(p / overlap)
+  return f(p) * a + f(p + step) * (1 - a)
+}
+for (let y = 0; y < step; y++)
+  for (let x = 0; x < step; x++) marks.push(tile(y, (j) => tile(x, (i) => grain(i, j))))
+const avg = marks.reduce((s, v) => s + v, 0) / marks.length
+const deviation = Math.sqrt(marks.reduce((s, v) => s + (v - avg) ** 2, 0) / marks.length)
+assert(deviation > 1)
+const rgba = Buffer.alloc(n * n * 4)
+for (let i = 0; i < n * n; i++) {
+  bytes.copy(rgba, i * 4, i * 3, i * 3 + 3)
+  const sample = marks[(Math.floor(i / n) % step) * step + (i % step)]
+  // Keep alpha away from zero to preserve RGB through browser decode.
+  rgba[i * 4 + 3] = Math.round(128 + 96 * Math.tanh((sample - avg) / (2.05 * deviation)))
+}
+console.log('fold', avg, deviation)
+await sharp(rgba, { raw: { width: n, height: n, channels: 4 } })
   .webp({ lossless: true, effort: 5 })
   .toFile('public/world/skin.webp')

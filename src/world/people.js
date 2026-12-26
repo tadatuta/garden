@@ -86,8 +86,8 @@ function leg(m, c, hip, knee, ankle, kneel, d, guard, build) {
       row(hip, knee, -0.22, 0.026, 0.043),
       row(hip, knee, -0.13, 0.077, 0.084),
       row(hip, knee, 0.036, 0.099, 0.113),
-      row(hip, knee, 0.233, 0.101, 0.112),
-      row(hip, knee, 0.415, 0.096, 0.103, 0.008 * d, 0.011),
+      row(hip, knee, 0.233, 0.101, 0.112, m.body.pose === 'bend' ? 0.012 * d : 0),
+      row(hip, knee, 0.415, 0.096, 0.103, (m.body.pose === 'bend' ? 0.016 : 0.008) * d, 0.011),
       row(hip, knee, 0.71, 0.069, 0.074, -0.004 * d, 0.012),
       row(hip, knee, 0.91, 0.062, 0.068),
       [x, y, z, 0.061, 0.067],
@@ -193,6 +193,14 @@ function sculpt(m, pose, k, feminine) {
     [1.026, 1.043, 1.047, 1.01, 1.022],
     [0.954, 0.944, 0.891, 0.912, 0.979],
   ][k]
+  if (ride && !feminine && (k === 0 || k === 2)) {
+    // Narrow waists under a flat, longer ribcage. Retain the same
+    // saddle, thigh profile and palm contacts on each mount.
+    build[0] = k === 0 ? 1.019 : 1.042
+    build[1] = k === 0 ? 0.961 : 0.981
+    build[2] = k === 0 ? 0.951 : 0.982
+    build[4] = k === 0 ? 0.987 : 1.019
+  }
   if (feminine && (k === 1 || k === 3)) {
     build[0] = 0.946
     build[1] = 1.046
@@ -262,7 +270,21 @@ function sculpt(m, pose, k, feminine) {
     suit
   )
   const columns = trunk.attributes.position.count / course.length
-  chain(trunk, columns, [1, 2, 3], [0.21, 0.816, 1.105])
+  if (stoop) {
+    // The rows crowd together along the clavicle. Bind by physical
+    // height so the ribs turn with the shoulders, clear of the chin.
+    const joints = new T.BufferAttribute(new Uint8Array(course.length * columns * 3), 3)
+    for (let row = 0; row < course.length; row++) {
+      const h = course[row][0]
+      const neck = h >= 0.546
+      const weight = neck
+        ? T.MathUtils.smoothstep(h, 0.546, 0.731)
+        : T.MathUtils.smoothstep(h, 0.061, 0.346)
+      for (let i = 0; i < columns; i++)
+        joints.setXYZ(row * columns + i, neck ? 2 : 1, neck ? 3 : 2, Math.round(255 * weight))
+    }
+    trunk.setAttribute('joints', joints)
+  } else chain(trunk, columns, [1, 2, 3], [0.21, 0.816, 1.105])
   const head = point(0, 0.747, 0.037)
   const saddle = [
     [0, -0.002, 0.122],
@@ -294,7 +316,17 @@ function sculpt(m, pose, k, feminine) {
       yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
       dip + 0.04 * turn,
     ],
-    { guard, length: feminine && (k === 1 || k === 3) ? 1.74 : undefined }
+    {
+      guard,
+      length:
+        ride && !feminine && (k === 0 || k === 2)
+          ? k === 0
+            ? 0.82
+            : 0.66
+          : feminine && (k === 1 || k === 3)
+            ? 1.74
+            : undefined,
+    }
   )
   for (const d of [-1, 1]) {
     const hip = [d * 0.092 + hips, pelvis, 0],

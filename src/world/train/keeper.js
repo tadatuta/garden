@@ -143,7 +143,7 @@ function wicker(m) {
 }
 
 export function keeper(w, a) {
-  a.o.name = 'Всадница с павлином'
+  a.o.name = 'Всадник с павлином'
   const { b } = a
   // An angular jaw, narrow cheeks, a long bridge and close-set eyes.
   // Leave the vertical stretch and cant neutral for the level footrest.

@@ -131,7 +131,7 @@ function blackthorn(m) {
 
 export function sloe(w, a) {
   const { b } = a
-  a.o.name = 'Всадница с тёрном в волосах'
+  a.o.name = 'Всадник с тёрном в волосах'
   // A broad oval face, finely arched brows, a short bridge and a
   // rounded jaw. Narrow rib cage, full waist, lean forearms.
   b[27].elements.splice(0, 8, 0.56, 0.12, -0.64, 0.23, 0.34, 0.46, -0.55, -0.39)

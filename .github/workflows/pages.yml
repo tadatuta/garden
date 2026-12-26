@@ -28,6 +28,8 @@ jobs:
       - run: node tools/sculpt.mjs
       - run: node tools/palms.mjs
       - run: node tools/palms.mjs --full
+      - run: node tools/flexion.mjs
+      - run: node tools/flexion.mjs --full
       - run: node tools/travel.mjs
       - run: node tools/motion.mjs
       - run: npm run build

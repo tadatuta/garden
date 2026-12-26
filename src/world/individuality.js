@@ -115,6 +115,10 @@ export const individualVertex = `
         float spread=arm?build.z:build.w;
         float radius=arm?.006:.008;
         float mask=segment<.5?.72+.28*w:1.-smoothstep(.07,.85,w);
+        // Avoid a discontinuity where a flexed thigh changes its
+        // dominant joint from pelvis to femur.
+        if (!arm && bones[31][2].z>.8)
+          mask*=1.-smoothstep(-.245,-.09,p.y-bones[31][2].x);
         p+=normal*radius*mask*(.79*build.y+.63*spread);
       }
     }

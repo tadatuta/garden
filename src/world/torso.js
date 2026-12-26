@@ -33,6 +33,7 @@ export function torsoStudy(body, k, lite) {
     if (j !== 1 && j !== 2 && j !== 19 && j !== 22) return false
     local(p)
     const x = Math.abs(dx)
+    if (bent && p.y > pelvis - 0.224 && p.y < pelvis + 0.257 && p.z < 0.062 && x < 0.207) return true
     if (z > 0.04 && h > 0.29 && h < 0.485 && x < 0.16) return true
     if (z < -0.047 && h > -0.192 && h < 0.123 && x < 0.184) return true
     if (lite) return false
@@ -84,7 +85,67 @@ export function torsoStudy(body, k, lite) {
       }
       cool += 0.072 * outer
     }
-    if (z < -0.02 && h < 0.212) {
+    if (bent && z < -0.026 && h > 0.084 && h < 0.534) {
+      // Long planes to either side of the spine. Widen the two
+      // ridges towards the ribs, then blend into the shoulder blades.
+      const fade = wash((-z - 0.026) / 0.062) * wash((h - 0.084) / 0.075) * wash((0.534 - h) / 0.065)
+      const ridge = bell((x - 0.021 - 0.089 * h) / 0.026) * bell((h - 0.244) / 0.147)
+      const furrow = bell(dx / 0.014) * bell((h - 0.243) / 0.12)
+      const blade = bell((x - 0.11 + 0.18 * (0.436 - h)) / 0.043) * bell((h - 0.431 - d * 0.012) / 0.068)
+      const waist = bell((x - 0.106) / 0.042) * bell((h - 0.26) / 0.087)
+      depth -= fade * (0.006 * ridge - 0.0026 * furrow + 0.008 * blade - 0.003 * waist)
+      light += fade * (0.066 * ridge + 0.078 * blade)
+      umber += fade * (0.102 * furrow + 0.055 * waist)
+      cool += fade * (0.026 * furrow + 0.046 * waist)
+    }
+    if (bent && h < 0.324) {
+      // On the bend the iliac crest tilts less than the thorax. Find
+      // the hamstrings in the frame of the loaded thighs, not that
+      // of the spine. They descend on either side of the sacrum.
+      const y = p.y - pelvis
+      const u = (x - 0.086) / 0.078
+      const front = p.z - 0.39 * y
+      const mask =
+        wash((0.034 - front) / 0.109) *
+        wash((0.232 - x) / 0.055) *
+        wash((0.282 - y) / 0.09) *
+        wash((y + 0.229) / 0.079)
+      if (mask > 0) {
+        const r = y - 0.029 + d * 0.003
+        const cleft = bell(dx / (0.015 + Math.max(0, -r) * 0.047)) * bell((r + 0.005) / 0.084)
+        const mass = bell(u) * bell(r / 0.108)
+        const foldHeight = r + 0.109 - 0.023 * u * u + 0.014 * u
+        const fold = bell(foldHeight / 0.016) * bell((u + 0.14) / 0.87)
+        const hollow = bell((x - 0.052) / 0.018) * bell((y - 0.15) / 0.023)
+        const wedge = bell(dx / 0.054) * bell((y - 0.13) / 0.057)
+        const crest = bell((y - 0.157 + 0.38 * (x - 0.045)) / 0.035) * bell((x - 0.093) / 0.077)
+        const side = bell((x - 0.158) / 0.051) * bell((r + 0.007) / 0.12)
+        const tendon = bell((x - 0.098) / 0.053) * bell((y + 0.146) / 0.071)
+        const curvature =
+          0.016 * mass -
+          0.022 * cleft -
+          0.006 * wedge -
+          0.0075 * fold -
+          0.0035 * hollow +
+          0.007 * crest +
+          0.0045 * tendon
+        p.z -= mask * curvature
+        p.y += mask * (0.0038 * mass + 0.005 * crest)
+        lateral += mask * ((feminine ? 0.008 : 0.004) * side + 0.0038 * mass)
+        // Long warm half tones, a narrow umber turn underneath, and a
+        // broken lead-white stroke on the plane facing the sky.
+        const stroke = bell((u - 0.19) / 0.71) * bell((r - 0.031 + 0.013 * u) / 0.062)
+        umber += mask * (0.29 * cleft + 0.165 * fold + 0.087 * wedge + 0.093 * hollow)
+        // The 15 px samples from the group at (1311,445) run from
+        // pale lead white (185,173,140) to ochre (145,118,79).
+        const shade = wash((0.031 - r + 0.025 * u) / 0.117) * bell(u / 1.23) * bell((r + 0.064) / 0.104)
+        rose += mask * (0.029 * mass + 0.048 * fold + 0.021 * side)
+        col.y *= 1 - 0.048 * mask * shade
+        col.z *= 1 - 0.125 * mask * shade
+        light += mask * (0.114 * stroke + 0.067 * crest + 0.037 * tendon)
+        cool += mask * (0.046 * side + 0.055 * wedge + 0.046 * tendon)
+      }
+    } else if (z < -0.02 && h < 0.212) {
       // Carry the gluteal mass across the socket onto the upper leg.
       // Seated figures spread sideways without lowering their contact patch.
       const v = h + (seated ? 0.012 : 0.032) + 0.029 * (x - 0.08) * d

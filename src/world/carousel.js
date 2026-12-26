@@ -95,13 +95,39 @@ export function race(w, lane, total) {
     mount.actor.length = (metres * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
     mount.position.set(0, 0, 0)
     group.add(mount)
-    const rider = person(w, 913, 450, 1.31, 1.571, 'ride', i % 6 === 3 ? 3 : i % 3, 0, (i % 4) * 0.129)
+    // The cavalcade of men encircles the women in the pond. The
+    // palette and facial profile are independent of the torso.
+    const rider = person(
+      w,
+      913,
+      450,
+      1.31,
+      1.571,
+      'ride',
+      i % 6 === 3 ? 3 : i % 3,
+      0,
+      (i % 4) * 0.129,
+      0,
+      false
+    )
     rider.actor.mount = mount.actor
     rider.position.set(-0.11, seat, 0)
     group.add(rider)
     let passenger
     if (i % 5 === 0) {
-      passenger = person(w, 913, 450, 1.07, 1.57, 'ride', i % 3, 0, -0.22)
+      passenger = person(
+        w,
+        913,
+        450,
+        1.07,
+        1.57,
+        'ride',
+        portrait?.passengerKind ?? i % 3,
+        0,
+        -0.22,
+        0,
+        false
+      )
       passenger.actor.mount = mount.actor
       passenger.position.set(-0.73, seat - 0.066, 0)
       group.add(passenger)

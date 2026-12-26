@@ -1,3 +1,14 @@
+import { roan, react as roanReact } from './roan.js'
+import { russet } from './russet.js'
+import { razor, react as razorReact } from './razor.js'
+import { damson } from './damson.js'
+import { clay, react as clayReact } from './clay.js'
+import { pome } from './pome.js'
+import { crag, react as cragReact } from './crag.js'
+import { bent } from './bent.js'
+import { chalk, react as chalkReact } from './chalk.js'
+import { sway } from './sway.js'
+import { topaz } from './topaz.js'
 import { Matrix4 } from 'three'
 import { bay, react as huff } from './bay.js'
 import { bearer } from './bearer.js'
@@ -114,5 +125,17 @@ const inner = [
   { name: 'Соловый конь со звездой', finish: flax, react: shy, ahead: petrel },
   { name: 'Серый ослик с пёстрыми ушами', finish: slate, react: flick, ahead: fig },
   { name: 'Рыжий самец косули', finish: roe, react: bark, ahead: lass, offering: perch(roller, 0.622) },
+  {
+    name: 'Чалая лошадь',
+    finish: roan,
+    react: roanReact,
+    ahead: russet,
+    behind: topaz,
+    passengerKind: 3,
+  },
+  { name: 'Чёрный кабан', finish: razor, react: razorReact, ahead: damson },
+  { name: 'Рыжая лошадь с проточиной', finish: clay, react: clayReact, ahead: pome },
+  { name: 'Светлый козёл', finish: crag, react: cragReact, ahead: bent },
+  { name: 'Серая лошадь со склонённой головой', finish: chalk, react: chalkReact, ahead: sway },
 ]
 export const train = [inner, []]

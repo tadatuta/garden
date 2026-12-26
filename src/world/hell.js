@@ -1,3 +1,5 @@
+import { gurdyRider } from './gurdyRider.js'
+import { harpFigure } from './harpFigure.js'
 import { skaters } from './skaters/index.js'
 import { circleOfPipes } from './pipers/index.js'
 import { supper } from './tavern/index.js'
@@ -245,11 +247,9 @@ export function instruments(w) {
 
 function music(w) {
   instruments(w)
-  // Bind the player's feet to the slope of the harp's forepillar.
-  const musician = person(w, 1465, 733, 2.33, 0.13, 'lift', 1, base(1459, 729) + 3.41, 0, -0.198)
-  musician.position.x = X(1459) - 0.09
-  musician.position.z = Z(729) + 0.202
-  person(w, 1542, 758, 1.64, 0, 'sit', 1, base(1540, 758) + 10.36)
+  // Fix both wrists to the same two courses throughout each breath.
+  harpFigure(w)
+  gurdyRider(w)
   for (let i = 0; i < 29; i++) {
     const u = w.r(1390, 1620),
       v = w.r(660, 792)

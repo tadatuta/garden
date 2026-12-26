@@ -234,7 +234,7 @@ export function voices(w) {
           ? new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
           : face.origin
       add(voice, o, lip, {
-        cue: face.breathAt == null ? null : [13, face.breathAt - 0.29],
+        cue: face.breathAt == null ? null : [face.breathPeriod ?? 13, face.breathAt - 0.29],
         event: face.breathAt != null,
         actor: a,
         bone: a.b[face.slot],

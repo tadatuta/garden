@@ -218,7 +218,21 @@ function sight(a, t, eye) {
   const down = pitch + 0.191 * drift(t, id, 5, 2.62)
   const role = a.character
   const alert = role ? (0.21 + 0.79 * role.glance) * (1 - weight) : 0
-  const desired = look + (h - look) * weight + (role?.look ?? 0) * alert * 0.79
+  let desired = look + (h - look) * weight + (role?.look ?? 0) * alert * 0.79
+  const companion = a.pillion ?? a.pilot
+  if (companion) {
+    // A passenger can see the leading rider. The leader can only turn
+    // partway towards the answering voice. Read the cue directly, so the
+    // delay does not depend on which of the two rigs was animated first.
+    const [period, at] = companion.character.cue
+    const until = ((t - at + period + 1) % period) - 1
+    const sign = Math.sign((a.pilot ?? a).character.look) || 1
+    const response = pulse(until, 0.086, 0.437, 1.02, 1.985) * (1 - attention)
+    const target = a.pilot ? sign * 0.173 : sign * (a.freeLook ? 1.07 : 0.584)
+    desired += (target - desired) * response * 0.84
+    agree += response * 0.64
+    a.listening = response
+  }
   const elevation = down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
   // Eye saccades precede the slower head. Relax to a new fixation
   // rather than immediately returning to the bind angle.

@@ -106,7 +106,13 @@ export function perform(w, t, eye) {
     let best = 5.96,
       watcher
     for (const a of w.cast || []) {
-      if ((!a.body && !a.beast) || a.pace || a.pose === 'ride' || t - (a.noticedAt ?? -50) < 15) continue
+      if (
+        (!a.body && !a.beast) ||
+        a.pace ||
+        (a.pose === 'ride' && !a.freeLook) ||
+        t - (a.noticedAt ?? -50) < 15
+      )
+        continue
       target
         .fromArray(a.body ? a.body.face.origin : [a.beast.reach, a.beast.eye, 0])
         .applyMatrix4(a.o.matrixWorld)
@@ -117,7 +123,7 @@ export function perform(w, t, eye) {
         .set(a.beast ? 1 : 0, 0, a.beast ? 0 : 1)
         .transformDirection(a.o.matrixWorld)
         .dot(target.normalize())
-      if (forward < 0.29) continue
+      if (forward < (a.freeLook ? 0.49 : 0.29)) continue
       const score = distance + 0.84 * (1 - forward) + random(a.id, Math.floor(t)) * 0.47
       if (score < best) {
         watcher = a

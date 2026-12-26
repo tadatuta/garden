@@ -25,6 +25,12 @@ import { ibex, react as bleat } from './ibex.js'
 import { bramble } from './bramble.js'
 import { meal, react as blow } from './meal.js'
 import { tawny } from './tawny.js'
+import { fallow, react as answer } from './fallow.js'
+import { fawn } from './fawn.js'
+import { hazel } from './hazel.js'
+import { halcyon } from './halcyon.js'
+import { spiral, react as flare } from './spiral.js'
+import { blossom } from './blossom.js'
 import { ivoryBird } from './ivoryBird.js'
 
 // Follow the actual plane of the wickerwork, including the rider's roll.
@@ -89,5 +95,14 @@ const inner = [
     offering: carryFish(pike, 'pike', 17.6, 8.8),
   },
   { name: 'Рыжий с мучнистой мордой', finish: meal, react: blow, ahead: tawny },
+  {
+    name: 'Пятнистая лань с лопатообразными рогами',
+    finish: fallow,
+    react: answer,
+    ahead: fawn,
+    behind: hazel,
+    offering: perch(halcyon, 0.62),
+  },
+  { name: 'Розовый единорог', finish: spiral, react: flare, ahead: blossom },
 ]
 export const train = [inner, []]

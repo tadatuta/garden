@@ -26,10 +26,10 @@ const w = {
   cast: Array(190),
   block() {},
 }
-race(w, 0, 10)
+race(w, 0, 12)
 w.cast = w.cast.slice(190)
 const people = w.cast.filter((a) => a.seat)
-assert.equal(people.length, 12)
+assert.equal(people.length, 15)
 const [cherry, mallow, sloe] = people.slice(5)
 assert.equal(mallow.mount, sloe.mount)
 assert.equal(mallow.mount.beast.kind, 'boar')
@@ -65,6 +65,9 @@ function support(fowler, bird, size) {
   }
 }
 const ivoryFeet = support(people[3], jay.o, 0.68)
+const fisher = w.cast.find((a) => a !== jay && a.beast?.kind === 'bird')
+assert(fisher)
+const divingFeet = support(people[12], fisher.o, 0.73)
 const blueFeet = support(people[8], peacock, 0.79)
 let cries = 0
 const carrier = people[2]
@@ -98,7 +101,7 @@ w.cue = (name, at) => {
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const sounds = voices(w).filter((s) => s.actor)
-assert.equal(sounds.length, 23)
+assert.equal(sounds.length, 29)
 assert.equal(sounds[0].name, 'whinny')
 assert(sounds.every((s) => s.cue && s.event))
 console.log(people.map((a) => [a.o.name, a.seat.y]))
@@ -132,12 +135,40 @@ const stats = people.map((a) => {
   }
   return { coat: sampler(a.mount.o.geometry), samples, low: Infinity, high: -Infinity }
 })
+// The lateral coat envelope stops short of the antlers. Sample high
+// points in the animated head frame of every horned mount, including
+// the backward sweep of the goat's horns next to the blackberry.
+const horns = people
+  .filter((a) => ['goat', 'stag', 'unicorn'].includes(a.mount.beast.kind))
+  .map((a) => {
+    const { position: p, joints: j } = a.mount.o.geometry.attributes
+    const tips = []
+    for (let i = 0; i < p.count; i++) {
+      if (j.getX(i) === 4 && p.getY(i) > a.mount.beast.eye + 0.071)
+        tips.push(new T.Vector3().fromBufferAttribute(p, i))
+    }
+    assert(tips.length > 0)
+    return { a, tips, head: Infinity, fruit: Infinity }
+  })
+const exchanges = new Set()
+const noticed = new Set()
+const guide = people[0]
 for (let i = 0; i <= 540; i++) {
   const t = i / 15
   for (const update of w.animate) update(t)
   w.scene.updateMatrixWorld()
-  eye.set(1.24, 1.82, -16.8)
+  // Cross the lead rider’s sightline once and then allow the gaze to return.
+  if (t < 2)
+    eye
+      .fromArray(guide.body.face.origin)
+      .add(vec.set(0.54, -0.28, 0.61))
+      .applyMatrix4(guide.o.matrixWorld)
+  else eye.set(1.24, 1.82, -16.8)
   perform(w, t, eye)
+  for (const a of people) {
+    if (a.listening > 0.8) exchanges.add(a)
+    if (a.noticedAt !== undefined) noticed.add(a)
+  }
   for (const a of w.cast)
     assert(
       a.b.every((mat) => mat.elements.every(Number.isFinite)),
@@ -176,9 +207,27 @@ for (let i = 0; i <= 540; i++) {
       assert(vec.distanceTo(vec2) < 0.00001, 'ankle detached')
       assert(vec2.applyMatrix4(a.o.matrix).y > 0.45, 'foot below belly')
     }
+  divingFeet()
   ivoryFeet()
   blueFeet()
   if (i % 3 !== 0) continue
+  for (const stat of horns) {
+    const { a, tips } = stat
+    undo
+      .multiplyMatrices(a.o.matrix, a.b[a.body.face.slot])
+      .multiply(a.b[28])
+      .invert()
+      .multiply(a.mount.b[4])
+    for (const tip of tips) {
+      vec.copy(tip).applyMatrix4(undo)
+      stat.head = Math.min(stat.head, vec.lengthSq())
+      if (a.mount.beast.kind === 'goat') {
+        vec.y -= 2.387
+        vec.z += 0.057
+        stat.fruit = Math.min(stat.fruit, vec.lengthSq())
+      }
+    }
+  }
   for (const [index, a] of people.entries()) {
     const stat = stats[index]
     undo.copy(a.mount.b[1]).invert().multiply(a.o.matrix)
@@ -200,3 +249,17 @@ for (const stat of stats) assert(stat.low >= 0 && stat.high < 0.014)
 assert.equal(snaps, 3)
 assert.equal(cries, 2)
 assert.equal(slaps, 2)
+
+const paired = people.filter((a) => a.pilot || a.pillion)
+assert(paired.length > 0 && paired.every((a) => exchanges.has(a)), 'Missing response in a pair')
+assert(noticed.has(guide), 'No glance at the visitor')
+assert(
+  [...noticed].every((a) => a.freeLook),
+  'Rider turned under a heavy offering'
+)
+console.log(exchanges.size, 'listening riders,', noticed.size, 'riders acknowledged the visitor')
+for (const { a, head, fruit } of horns) {
+  console.log(a.o.name, 'horn clearance in head radii', Math.sqrt(head), Math.sqrt(fruit))
+  assert(head > 1, 'Horn touched forehead of ' + a.o.name)
+  assert(fruit > 1.48 ** 2, 'Horn touched berry')
+}

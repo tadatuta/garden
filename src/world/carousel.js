@@ -109,6 +109,16 @@ export function race(w, lane, total) {
     if (portrait?.name) mount.name = portrait.name
     portrait?.ahead?.(w, rider.actor)
     if (passenger) portrait?.behind?.(w, passenger.actor)
+    // Only empty-handed leaders and passengers can safely turn to look
+    // aside. The fish and birds stay balanced on a much steadier head.
+    rider.actor.freeLook = i % 3 === 0 && !portrait?.offering
+    if (passenger) {
+      passenger.actor.freeLook = true
+      if (rider.actor.character && passenger.actor.character) {
+        rider.actor.pillion = passenger.actor
+        passenger.actor.pilot = rider.actor
+      }
+    }
     const move = fitRiders(mount, passenger ? [rider, passenger] : [rider])
     mount.actor.update = (a, t, eye) => {
       animalMotion(a, t, eye)

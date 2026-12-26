@@ -102,7 +102,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     // Round that bend through two more arcs and flatten the load-bearing
     // part on the seat. Leave the shared perineal seam on the saddle.
     const flexed = posture === 'bend'
-    if (posture === 'sit' || flexed) {
+    if (posture === 'sit' || posture === 'ride' || flexed) {
       const side = Math.sign(vertices[b[0]].p.x)
       let prev = a
       for (const t of flexed ? [0.16, 0.34, 0.53, 0.73, 0.88] : [1 / 3, 2 / 3]) {
@@ -129,6 +129,16 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
             return out
           }
           const rear = 1 - T.MathUtils.smoothstep(root.z, -0.112, 0.104)
+          if (posture === 'ride') {
+            // A bareback seat bears on a convex surface. Roll down
+            // behind the femur without flattening the inner saddle.
+            const outside = T.MathUtils.smoothstep(Math.abs(root.x), 0.003, 0.084)
+            const roll = 4 * t * (1 - t) * outside * rear
+            point.y -= 0.049 * roll
+            point.z -= (0.032 - 0.017 * t) * roll
+            point.x += side * 0.012 * roll
+            return out
+          }
           const seat = (1 - T.MathUtils.smoothstep(point.y, 0.151, 0.249)) * rear
           const curve = 4 * t * (1 - t)
           const drop = (0.105 + 0.016 * Math.min(1, Math.abs(root.x) * 8)) * curve * seat

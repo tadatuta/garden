@@ -104,7 +104,7 @@ export function race(w, lane, total) {
       1.31,
       1.571,
       'ride',
-      i % 6 === 3 ? 3 : i % 3,
+      portrait?.riderKind ?? (i % 6 === 3 ? 3 : i % 3),
       0,
       (i % 4) * 0.129,
       0,

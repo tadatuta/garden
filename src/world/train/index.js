@@ -1,3 +1,8 @@
+import { fork, react as forkReact } from './fork.js'
+import { stoop } from './stoop.js'
+import { copper, react as copperReact } from './copper.js'
+import { branch } from './branch.js'
+import { listener } from './listener.js'
 import { roan, react as roanReact } from './roan.js'
 import { russet } from './russet.js'
 import { razor, react as razorReact } from './razor.js'
@@ -137,5 +142,20 @@ const inner = [
   { name: 'Рыжая лошадь с проточиной', finish: clay, react: clayReact, ahead: pome },
   { name: 'Светлый козёл', finish: crag, react: cragReact, ahead: bent },
   { name: 'Серая лошадь со склонённой головой', finish: chalk, react: chalkReact, ahead: sway },
+  {
+    name: 'Светлогривая рыжая лошадь',
+    finish: copper,
+    react: copperReact,
+    ahead: branch,
+    behind: listener,
+    passengerKind: 1,
+  },
+  {
+    name: 'Олень с тонкими ветвистыми рогами',
+    finish: fork,
+    react: forkReact,
+    ahead: stoop,
+    riderKind: 0,
+  },
 ]
 export const train = [inner, []]

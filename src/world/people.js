@@ -293,7 +293,7 @@ function sculpt(m, pose, k, feminine) {
     suit
   )
   const columns = trunk.attributes.position.count / course.length
-  if (stoop) {
+  if (stoop || ride) {
     // The rows crowd together along the clavicle. Bind by physical
     // height so the ribs turn with the shoulders, clear of the chin.
     const joints = new T.BufferAttribute(new Uint8Array(course.length * columns * 3), 3)
@@ -416,7 +416,17 @@ function sculpt(m, pose, k, feminine) {
     const id = d < 0 ? 13 : 16
     const hand = id + 2,
       finger = d < 0 ? 25 : 26
-    chain(m.shapes[root], 20, [id, id + 1, hand], [0.37, 0.586, 1.06])
+    // The elbow is at row 9 and the wrist at 14. They have distinct
+    // flexion zones. Rotating the forearm from the middle of the biceps
+    // puts a second bend in a straightened arm, especially in profile.
+    const armSkin = m.shapes[root]
+    const weights = new T.BufferAttribute(new Uint8Array(armSkin.attributes.position.count * 3), 3)
+    for (let v = 0; v < weights.count; v++) {
+      const ring = Math.floor(v / 20)
+      if (ring <= 11) weights.setXYZ(v, id, id + 1, 255 * T.MathUtils.smoothstep(ring, 7.54, 10.46))
+      else weights.setXYZ(v, id + 1, hand, 255 * T.MathUtils.smoothstep(ring, 12.76, 15))
+    }
+    armSkin.setAttribute('joints', weights)
     const knuckle = new T.Vector3(...wrist).lerp(new T.Vector3(...elbow), -0.276)
     for (const g of m.shapes.slice(root + 1))
       bind(g, hand, finger, (x, y, z) =>

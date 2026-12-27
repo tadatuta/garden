@@ -1,3 +1,4 @@
+import { grey } from './procession/grey.js'
 import { vanguard } from './procession/vanguard.js'
 import { westBank } from './procession/westBank.js'
 import { fugitives } from './embers/index.js'
@@ -202,6 +203,9 @@ const bridgeStudies = [
   },
 ]
 
+// Preserve the original random draws and actor IDs. The rear row
+// follows the edge opposite both mounted groups.
+const rearRow = [-3.62, -4.92, -3.92, null, null, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75]
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)
@@ -210,13 +214,11 @@ export function bridge(w) {
   for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
   let ahead
   for (let j = -7; j <= 7; j++) {
-    // Keep the same random draw per figure. Leave the near edge of
-    // the first span for the rider and his companion.
     const stagger = w.r(-3, 3)
     const fugitive = person(
       w,
       1518 + j * 8.46,
-      225 + (j < -4 ? [-3.62, -4.92, -3.92][j + 7] : stagger),
+      225 + (rearRow[j + 7] ?? stagger),
       0.64,
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',
@@ -282,6 +284,7 @@ export function city(w) {
   bridge(w)
   westBank(w)
   vanguard(w)
+  grey(w)
   fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
   w.after.push(() => {

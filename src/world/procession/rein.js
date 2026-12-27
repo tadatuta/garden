@@ -7,8 +7,8 @@ import { rings } from '../sculpt.js'
 // The back of the animal and the closed hand are both in shadow.
 // Run just one narrow leather line along the hidden cheek. Bend it
 // around the shoulder and solve the sag for a fixed length of leather.
-export function farRein(w, root, bit, fist) {
-  const clasp = new Model(w, 1460, 214, 'Петля у угла рта')
+export function farRein(w, root, bit, fist, length = 0.758, u = 1462) {
+  const clasp = new Model(w, u - 2, 214, 'Петля у угла рта')
   clasp.rod([0, 0, 0.017], [0, 0, -0.012], 0.006, 0.008, 0x32221b, 10)
   clasp.ring([0, 0, -0.012], 0.014, 0.003, 0x8c6742, [0, 0, 0], 22)
   const buckle = mount(clasp, bit, [0, 0, 0])
@@ -40,7 +40,7 @@ export function farRein(w, root, bit, fist) {
       hi = 0.216
     for (let k = 0; k < 10; k++) {
       const mid = (lo + hi) * 0.5
-      if (fit(mid) > 0.758) hi = mid
+      if (fit(mid) > length) hi = mid
       else lo = mid
     }
     return fit((lo + hi) * 0.5)
@@ -56,7 +56,7 @@ export function farRein(w, root, bit, fist) {
       .addScaledVector(width, 0.0073 * Math.sin(a))
       .addScaledVector(depth, 0.0031 * Math.cos(a))
   settle()
-  const m = new Model(w, 1462, 215, 'Повод дальней руки')
+  const m = new Model(w, u, 215, 'Повод дальней руки')
   rings(
     m,
     count,

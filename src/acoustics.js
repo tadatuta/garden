@@ -64,6 +64,12 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  argentBreath: ['grunt', 6.4, 0.082, 0.81, [1.131, 0.433]],
+  vambrace: ['chain', 5.1, 0.056, 0.868, [1.823, 0.284]],
+  bitRing: ['chain', 4.7, 0.062, 1.594, [0.592, 0.254]],
+  greyBreath: ['huff', 7.9, 0.128, 0.644, [0.184, 0.563]],
+  amberTouch: ['brush', 4.1, 0.057, 1.04, [0.626, 0.268]],
+  amberBreath: ['sigh', 5.6, 0.077, 1.237, [0.055, 0.792]],
   fingerCall: ['groan', 7.4, 0.094, 1.21, [0.14, 0.613]],
   shortBray: ['bellow', 8.5, 0.122, 1.53, [0.478, 0.731]],
   silverCuff: ['brush', 4.3, 0.041, 1.591, [0.982, 0.296]],

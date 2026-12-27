@@ -245,17 +245,17 @@ export function ringer(w, o) {
     release = pulse(local, 0.59, 1.04, 1.21, 2.22)
     return {
       fix: 0.93 * pulse(local, -2.17, -0.64, 0.38, 1.59),
-      incline: -0.044 * breath + 0.06 * strain + 0.028 * release,
+      incline: -0.044 * breath + 0.033 * strain + 0.012 * release,
       yaw: -0.051 * strain + 0.038 * release,
-      pitch: -0.066 * breath + 0.079 * strain + 0.041 * release,
+      pitch: -0.066 * breath + 0.069 * strain + 0.029 * release,
       tilt: -0.049 * strain + 0.03 * release,
       brow: 0.29 * breath - 0.26 * strain,
-      smile: -0.28 * strain - 0.11 * release,
+      smile: -0.238 * strain - 0.081 * release,
       squint: 0.22 * strain + 0.09 * level,
       breath: 0.38 * breath - 0.36 * strain,
       part: 0.063 * breath,
-      blink: 0.7 * pulse(elapsed, 0.42, 0.57, 0.64, 0.8),
-      rightCurl: 0.28 * strain - 0.11 * release,
+      blink: 0.67 * pulse(elapsed, 0.185, 0.61, 0.65, 1.065),
+      rightCurl: 0.238 * strain - 0.11 * release,
     }
   }
 }

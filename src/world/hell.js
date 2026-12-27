@@ -1,3 +1,4 @@
+import { behind } from './wagers/behind.js'
 import { reedWood } from './reedWood.js'
 import { luteKeeper } from './luteKeeper.js'
 import { luteCinder } from './luteCinder.js'
@@ -312,7 +313,7 @@ export function captives(w, rider = w.liraRider) {
     actor.breathSource = { anchor, name, cue, pitch, gain }
   }
 }
-function diceTable(w) {
+export function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')
   // Along-grain scumbling and the dark rubbed area around the cheek.
   // Sample in board space, before tipping the whole table.
@@ -398,8 +399,9 @@ function diceTable(w) {
   score(-3.61, 0.59, -2.34, 0.812, 0.005)
   score(-2.32, 0.812, -1.97, 0.9, 0.004)
   placeParts(m, 0, [0, 1.56, 0], [0.34, 0, 0.27])
-  m.place(1, 0.11, 1.5)
+  const table = m.place(1, 0.11, 1.5)
   for (const d of [-1, 1]) w.block(X(1483) + 2.745 * d, Z(936) - 0.4 * d, 1.251)
+  return table
 }
 const faces = [
   [[0, 0]],
@@ -589,7 +591,7 @@ function exhale(w, name, actor, period, at) {
   })
 }
 export function gaming(w) {
-  diceTable(w)
+  behind(w, diceTable(w))
   const player = fallen(w)
   const beast = shield(w)
   exhale(w, 'player', player, 21, 3.17)

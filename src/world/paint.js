@@ -50,6 +50,7 @@ export function light(w, panels) {
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
+    candle: { value: new T.Vector4(0, -50, 0, 0) },
     processionLights: { value: [new T.Vector3(0, -50, 0), new T.Vector3(0, -50, 0)] },
     sink: { value: new T.Vector3() },
     grain: { value: paper() },
@@ -247,6 +248,7 @@ export function light(w, panels) {
     uniform float soulHem;
     uniform vec3 sink;
     uniform vec3 processionLights[2];
+    uniform vec4 candle;
     uniform sampler2D nearShadow;
     uniform mat4 localMatrix;
     // Filtered depth comparison. The blocker distance broadens the penumbra
@@ -425,6 +427,24 @@ export function light(w, panels) {
      float city=1.-smoothstep(-47.,-12.,wp.z);
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     // Warm glints on the jug, the low bevel and the faces behind it.
+     // The wick follows the hand and wax. Its fourth component is the
+     // live strength, locked to simulation time even when the camera moves.
+     vec3 taper=candle.xyz-wp;
+     float range2=dot(taper,taper);
+     if(range2<12.25){
+       vec3 ray=taper*inversesqrt(max(range2,.0001));
+       float directWax=max(0.,dot(n,ray));
+       float roll=(1.-smoothstep(2.25,6.25,range2))/(.87+1.47*range2);
+       float reflected=pow(max(dot(reflect(-ray,n),view),0.),22.)*directWax;
+       vec3 warm=vec3(1.,.552,.219)*candle.w*roll;
+       // Light reflected by the oak reaches the gambler and the white
+       // hood without blowing out the fingers next to the flame.
+       float wash=1.-smoothstep(1.25,12.25,range2);
+       light+=vec3(.271,.183,.098)*wash*(.62+.38*n.z);
+       light+=warm*(.173+.926*directWax+.18*max(0.,-n.y));
+       tint0+=vec3(1.,.846,.471)*.125*reflected*candle.w/(.48+range2);
+     }
      // The bank beneath the mirror has a diagonal edge of warm ochre.
      // Keep the legs in its shadow and pick out the ivory faces and mail.
      vec3 pack=wp-vec3(57.52,.91,36.12);

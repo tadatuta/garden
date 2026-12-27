@@ -97,7 +97,13 @@ export function crownDie(w, crown) {
     placeParts(m, start, [0, 0, 0], [rx, ry, 0])
   }
   const size = 0.344
-  const die = mount(m, crown, [0, size * 0.5, 0])
+  // Seat the bottom face on the highest lock. The two mesh densities
+  // sample slightly different extrema. The crown cancels the head scale.
+  const hair = crown.parent.geometry.attributes.position
+  let crest = -Infinity
+  for (let i = 0; i < hair.count; i++) crest = Math.max(crest, hair.getY(i))
+  const lift = (crest - crown.position.y) / crown.scale.y
+  const die = mount(m, crown, [0, size * 0.504 + lift, 0])
   die.rotation.y = -0.744
   die.scale.setScalar(size)
   return die

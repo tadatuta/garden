@@ -68,6 +68,15 @@ const events = {
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
+  // At the overturned table the dry lick of the wick carries only a
+  // few metres. The pottery has its own quick, slightly hollow decay.
+  wick: ['brush', 4.9, 0.053, 2.08, [0.158, 0.185]],
+  pitcher: ['stoneware', 8.4, 0.165, 1],
+  lament: ['sigh', 9.2, 0.153, 1.23, [0.104, 0.99]],
+  stifle: ['grunt', 7.8, 0.117, 0.926, [1.19, 0.485]],
+  knuckle: ['brush', 6.4, 0.062, 0.89, [0.82, 0.576]],
+  yelp: ['croak', 8.6, 0.103, 1.649, [0.106, 0.469]],
+  hood: ['silk', 6.1, 0.088, 1.28, [0.043, 0.51]],
   // Two beasts on opposite sides of the fallen man. Use the dry first
   // scrape of the links and a lower, longer ring for the overlapping plates.
   ruff: ['huff', 7.15, 0.109, 0.83, [0.198, 0.439]],
@@ -567,6 +576,12 @@ export function orchestra(w, context, output, buffer) {
     [3917, 0.049, 0.89],
     [5638, 0.044, 0.41],
   ]
+  const stoneware = [
+    [394, 0.128, 0.162],
+    [1088, 0.213, 0.308],
+    [1604, 0.078, 0.187],
+    [2679, 0.047, 0.091],
+  ]
   function ring(bus, t, modes) {
     for (const [hz, amp, tail] of modes) {
       const osc = context.createOscillator(),
@@ -600,7 +615,10 @@ export function orchestra(w, context, output, buffer) {
     filter.connect(gain).connect(ear).connect(output)
     pan(voice, camera, now, true)
     if (point.x > 38) ear.connect(sustain)
-    if (key === 'triangle' || key === 'handbell') {
+    if (key === 'stoneware') {
+      ring(filter, now, stoneware)
+      voice.end = now + 0.34
+    } else if (key === 'triangle' || key === 'handbell') {
       ring(filter, now, key === 'triangle' ? steel : bronze)
       voice.end = now + 1.5
     } else {

@@ -298,7 +298,11 @@ function footing(form, sides, stations, side) {
   // Keep the heel and ball against the deck with distinct toe pads.
   const position = leg.attributes.position
   for (let i = 0; i < position.count; i++) {
-    if (position.getY(i) < 0.002) position.setY(i, 0.002)
+    // Untwist the lateral edge after the ankle turns. The outer
+    // metatarsal should descend to the base of the little toe.
+    const ball = side > 0 ? clamp((-position.getX(i) - 0.068) / 0.06) : 0
+    const roll = Math.max(0, position.getZ(i) - z + 0.004)
+    position.setY(i, Math.max(0.002, position.getY(i) - 0.39 * roll * ball))
   }
   leg.computeVertexNormals()
   join(leg, [0.136, 0.337, side * 0.054], [0.151, 0.126, 0.135], 0.87)

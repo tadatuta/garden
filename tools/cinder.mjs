@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { mounted, position, parts, joints } from './mounted.mjs'
+import { partition, surface } from './mesh-contact.mjs'
 import { cinder } from '../src/world/procession/cinder.js'
 import { grey } from '../src/world/procession/grey.js'
 
@@ -16,6 +17,32 @@ const { cpu, w, root, walker, seat, feet, ears, pose, events, error } = mounted(
     ['copperPalm', walker.hand],
   ]
 )
+// The immobile feet are merged for drawing. Separate the rings of the
+// foot and each subsequent toe and nail to catch any floating detail.
+for (const marker of walker.feet) {
+  const foot = marker.parent
+  const mesh = surface(foot)
+  mesh.skin()
+  const components = []
+  let last = -1
+  const indices = foot.geometry.index.array
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2]
+    if (Math.min(a, b, c) > last) components.push({ tris: [], skin() {} })
+    components.at(-1).tris.push(mesh.tris[i / 3])
+    last = Math.max(last, a, b, c)
+  }
+  assert.equal(components.length, 11, marker.name)
+  for (const p of components) p.hit = partition(p)
+  const sole = components[0]
+  for (let i = 1; i < components.length; i += 2) {
+    const toe = components[i]
+    assert(sole.hit(toe), [marker.name, 'toe', (i + 1) / 2])
+    assert(toe.hit(components[i + 1]), [marker.name, 'nail', (i + 1) / 2])
+  }
+}
 const group = parts(root)
 const west = grey(w)
 pose(0, true)

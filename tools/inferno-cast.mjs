@@ -87,9 +87,14 @@ for (const [key, name] of [
   frame(0.4)
   assert(node.matrixWorld.equals(original), name)
 }
-for (const t of [2, 2.17, 9, 14.16, 102, 0]) frame(t)
+// Compare rest to the raised bell, then sample the next call at exactly
+// the same phase. Its position must repeat at the twelve-second seam.
+frame(0)
+const lowered = w.resonators.horn.getWorldPosition(new Vector3())
+for (const t of [2, 2.17, 9, 14.17, 102, 0]) frame(t)
 assert.equal(events.length, 2)
-assert(events[0].distanceTo(events[1]) > 0.02)
+assert(events[0].distanceTo(lowered) > 0.02)
+assert(events[0].distanceTo(events[1]) < 1e-6)
 console.log('Five instrument anchors, reversed bearings, fixed string ends and two horn calls')
 
 // Close foley follows the bell, the loaded string and the moving weight.

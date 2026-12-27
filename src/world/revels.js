@@ -777,7 +777,7 @@ export function huntsman(w) {
   const eyes = [-1, 1].map((d) => {
     const e = part('Янтарный глаз зайца')
     const eye = [d * 0.196, eyeY, eyeZ]
-    const bearing = d * 1.04
+    const bearing = d * 0.983
     // In the recessed orbit, only the shallow corneal dome stands out.
     e.oval(
       [0, 0, 0.014],
@@ -786,12 +786,16 @@ export function huntsman(w) {
         const r = Math.hypot(x * 0.91, y)
         const fibre = 0.12 * Math.cos(22 * Math.atan2(y, x)) + 0.065 * Math.sin(185 * r)
         const amber = Math.max(0, 1 - ((r - 0.039) / 0.021) ** 2)
-        return color(0x170f0b).lerp(color(0xa16a31), amber * (0.85 + fibre - 5 * y))
+        const corner = Math.exp(-(((r - 0.058) / 0.0048) ** 2)) * (0.4 + Math.abs(x) * 9)
+        return color(0x170f0b)
+          .lerp(color(0xc88438), amber * (0.85 + fibre - 5 * y))
+          .lerp(color(0xf4dfb4), corner)
       },
       [],
       w.cpu ? 24 : 36
     )
-    e.oval([d * 0.015, 0.019, 0.044], [0.007, 0.009, 0.0025], 0xe3d5b4, [0, 0, -0.36], 10)
+    e.oval([0, 0, 0.045], [0.022, 0.025, 0.004], 0x100a07, [], 16)
+    e.oval([d * 0.015, 0.019, 0.046], [0.007, 0.009, 0.0025], 0xfff5d7, [0, 0, -0.36], 10)
     const globe = mount(e, head, eye)
     globe.position.applyAxisAngle(new Vector3(0, 1, 0), turn)
     globe.rotation.set(-0.14, turn + bearing, -0.076 * d, 'YXZ')

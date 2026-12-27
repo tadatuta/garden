@@ -76,6 +76,7 @@ const start = new T.Vector3(-1.729, 2.619, 0.664),
 const axis = new T.Line3(start, end)
 const origin = prisoner.position
 assert(axis.closestPointToPoint(origin, true, v).distanceTo(origin) < 0.001)
+assert.equal(prisoner.parent, hunter)
 const floor = prisoner.geometry.attributes.position
 const knob = new T.Vector3(0, -0.16, -0.101)
 let brush = 0,
@@ -107,16 +108,29 @@ for (let i = 0; i <= 1050; i++) {
   wrist = Math.max(wrist, cuff.distanceTo(point.copy(knob).applyMatrix4(paw.matrixWorld)))
   if (i > 0 && i % 300 === 0) for (const o of short) assert(same(poses.get(o), o.matrixWorld), o.name)
   if (i > 0 && i % 525 === 0) for (const o of long) assert(same(poses.get(o), o.matrixWorld), o.name)
-  if (i <= 300 && i % 5 === 0)
+  if (i <= 300 && i % 5 === 0) {
+    const heels = [Infinity, Infinity]
     for (let k = 0; k < floor.count; k++) {
-      if (floor.getY(k) < 1.59) continue
+      if (floor.getY(k) < 1.59 && floor.getY(k) > 0.31) continue
       point.fromBufferAttribute(floor, k)
       v.copy(point)
         .applyMatrix4(bones[joints.getX(k)])
         .lerp(point.applyMatrix4(bones[joints.getY(k)]), joints.getZ(k) / 255)
-        .applyMatrix4(prisoner.matrixWorld)
+      if (floor.getY(k) <= 0.31) {
+        v.applyMatrix4(prisoner.matrix)
+        const side = Number(floor.getX(k) > 0)
+        const separation = axis.closestPointToPoint(v, true, point).distanceTo(v)
+        heels[side] = Math.min(heels[side], separation)
+        continue
+      }
+      v.applyMatrix4(prisoner.matrixWorld)
       low = Math.min(low, v.y - terrainY(ground, v.x, v.z))
     }
+    // The shaft tapers from 26 to 34 mm. Each foot should just graze the
+    // wood at the mounting point, including during the strongest recoil.
+    const radius = 0.026 + 0.008 * axis.closestPointToPointParameter(origin, true)
+    for (const distance of heels) assert(distance >= radius && distance < radius + 0.003)
+  }
 }
 const expected = { player: 2, mouse: 4, badge: 2, pip: 2, horn: 4, hunted: 4, sling: 8, singe: 7 }
 for (const [key, count] of Object.entries(expected))

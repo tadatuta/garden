@@ -9,8 +9,8 @@ export function sparks(w, prisoner) {
   const g = new BufferGeometry()
   const seeds = []
   for (const [j, mark] of [2.31, 2.49, 9.72, 11.84].entries()) {
-    for (let i = 0; i < (w.cpu ? 24 : 44); i++) {
-      const id = i + j * 45
+    for (let i = 0; i < (w.cpu ? 36 : 56); i++) {
+      const id = i + j * 57
       seeds.push(mark + 0.17 * random(id, 137), random(id, 28), i % 3 === 0 ? 1 : 0)
     }
   }
@@ -39,7 +39,7 @@ export function sparks(w, prisoner) {
         p.x+=.053*sin(spin+age*7.)*life*(1.-spark);
         vec4 eye=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*eye;
-        float r=mix(.071+.258*life,.011+.021*seed,spark);
+        float r=mix(.088+.344*life,.032+.065*seed,spark);
         gl_PointSize=clamp(r*height*projectionMatrix[1][1]/max(.001,-2.*eye.z),1.,124.);
         if(life>=1.)gl_Position=vec4(2.,2.,2.,1.);
         mark=vec3(life,spark,spin);
@@ -50,11 +50,13 @@ export function sparks(w, prisoner) {
         vec2 p=2.*gl_PointCoord-1.;
         p.x+=.127*sin(6.*p.y+mark.z);
         float life=mark.x;
+        // The short incandescent marks break into cooler, thin strokes.
+        p.y = mix(p.y, (p.y+.46*p.x)*2.85,mark.y);
         float edge=1.-smoothstep(.04,1.,dot(p,p));
         float a=edge*smoothstep(.0,.068,life)*(1.-smoothstep(.16,1.,life));
-        vec3 soot=mix(vec3(.39,.145,.044),vec3(.057,.033,.024),smoothstep(.03,.22,life));
+        vec3 soot=mix(vec3(.96,.242,.036),vec3(.057,.033,.024),smoothstep(.018,.131,life));
         vec3 gold=mix(vec3(1.,.915,.624),vec3(.85,.21,.048),life);
-        gl_FragColor=vec4(mix(soot,gold,mark.y),a*mix(.139,.99,mark.y));
+        gl_FragColor=vec4(mix(soot,gold,mark.y),a*mix(.254,.99,mark.y));
       }`,
   })
   const trail = new Points(g, material)

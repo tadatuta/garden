@@ -391,6 +391,19 @@ export function voices(w) {
       cue: [period, 6.43],
     })
   }
+  // Keep new close sounds after all the older voices and their variation seeds.
+  const pendant = w.resonators?.cupPendant
+  if (pendant)
+    add(['chain', 5.8, 0.056, 12.83, 1.64], pendant, [0, 0, 0], { event: true, cue: [12.83, 5.6] })
+  const mouth = w.scene.getObjectByName('Лицо в раструбе')
+  if (mouth)
+    add(['huff', 6.1, 0.079, 9, 1.27], mouth, [0.006, -0.112, 0.111], { event: true, cue: [9, 3.17] })
+  const grip = w.resonators?.harp
+  if (grip?.press)
+    add(['creak', 5.2, 0.049, 11.9, 1.33], grip.parent, [-0.049, 7.55, 0.044], {
+      event: true,
+      cue: [11.9, 0.78],
+    })
   return list.concat(additional)
 }
 // Audio is scheduled against the sound device clock. Animation may skip

@@ -208,26 +208,77 @@ export function harp(w) {
 }
 
 export function stringsAndKeys(m) {
-  // Narrow inlaid borders and separate brass ends of the key tangents.
-  for (const side of [-1, 1]) {
-    for (const dx of [10.1, 11.6])
-      m.rod(
-        m.p(1541 + side * dx, 593, 23),
-        m.p(1541 + side * dx, 725, 23),
-        0.72,
-        0.72,
-        dx < 11 ? brown : edge
-      )
-    for (let j = 0; j < 16; j++) {
-      const y = 618 + 5.84 * j
-      m.rod(m.p(1541 + side * 10, y, 20), m.p(1541 + side * 19, y, 21), 0.69, 0.83, patina, 8)
-      m.box(m.p(1541 + side * 19, y, 21), [3.53, 2.52, 4.5], j % 4 ? ivory : ink, [0, 0.24 * side, 0])
-    }
-    for (let j = 0; j < 4; j++) {
-      const y = 582 + 8 * j
-      m.rod(m.p(1540 + side * 17, y), m.p(1540 + side * 38, y, 2), 1.05, 1.24, brown)
-      m.oval(m.p(1540 + side * 39, y, 2), [3.7, 2, 3], ink, [0, 0, 0.81 * side])
-    }
+  // The keyboard runs down the left of a closed key chest. The two
+  // right-hand openings frame the arms and the upper left holds the coif.
+  const pear = (x, y, z) =>
+    color(0xe1aa69).multiplyScalar(
+      0.95 +
+        0.087 * Math.sin(x * 1.1 + y * 0.13 + Math.sin(0.26 * y)) +
+        0.051 * Math.cos(x * 2.8 - z * 1.3)
+    )
+  const panel = (x, y, z, w, h, d, paint) => {
+    m.box(m.p(x, y, z), [w, h, d], paint)
+    m.rod(
+      m.p(x - w * 0.5, y + h * 0.5, z + d * 0.5),
+      m.p(x + w * 0.5, y + h * 0.5, z + d * 0.5),
+      0.26,
+      0.26,
+      patina
+    )
+    m.rod(
+      m.p(x - w * 0.5, y - h * 0.5, z + d * 0.5),
+      m.p(x + w * 0.5, y - h * 0.5, z + d * 0.5),
+      0.28,
+      0.28,
+      edge
+    )
+  }
+  // A shallow curved wheel cover, with the channel and strings visible
+  // above it. Keep the bottom edge above the hood and the upper arm.
+  for (let j = -3; j <= 3; j++) {
+    const x = 1541 + j * 1.02
+    m.rod(m.p(x, 580, 16), m.p(x, 614, 22), 0.125, 0.125, ivory, 6)
+    m.oval(m.p(x, 583 + Math.abs(j), 17), [0.36, 0.59, 0.62], brown)
+  }
+  panel(1541, 600, 19.4, 36, 16.2, 11, pear)
+  for (const d of [-1, 1]) {
+    m.rod(m.p(1541 + d * 17, 592, 25), m.p(1541 + d * 17, 608, 25), 0.65, 0.64, patina)
+    m.rod(m.p(1541 + d * 16, 592, 25), m.p(1541 + d * 16, 608, 25), 0.25, 0.25, edge)
+  }
+  // Strips of changing width catch the firelight on the bowed lid.
+  for (let i = -8; i <= 8; i++) {
+    const a = i * 0.081
+    m.box(m.p(1541 + 25 * Math.sin(a), 600, 5 + 22 * Math.cos(a)), [2.22, 16.2, 2], pear, [0, a, 0])
+  }
+  // Carve both arm openings into the right stile. The moving elbows
+  // clear even the front lip, where the key box is deepest.
+  m.box(m.p(1538, 666.5, 19.5), [11.4, 117, 10.1], pear)
+  for (const [top, base] of [
+    [608, 620],
+    [628.2, 640.6],
+    [649.4, 725],
+  ]) {
+    panel(1546.7, (top + base) / 2, 19.5, 6, base - top, 10.1, pear)
+    m.rod(m.p(1549.4, top, 24.5), m.p(1549.4, base, 24.5), 0.35, 0.31, patina)
+    m.rod(m.p(1548.84, top, 24.5), m.p(1548.84, base, 24.5), 0.19, 0.18, edge)
+  }
+  m.rod(m.p(1532.61, 608, 24.5), m.p(1532.61, 725, 24.5), 0.35, 0.31, patina)
+  m.rod(m.p(1533.17, 608, 24.5), m.p(1533.17, 725, 24.5), 0.19, 0.18, edge)
+  for (const d of [-1, 1]) {
+    for (const y of [612, 637, 690, 721])
+      m.oval(m.p(1541 + d * 6.75, y, 24.56), [0.43, 0.43, 0.14], brown)
+  }
+  for (const [x, y, rx, ry] of [
+    [1524, 626.4, 7.2, 6.6],
+    [1549, 624.2, 6, 4.1],
+    [1549, 645, 6, 4.25],
+  ])
+    m.oval(m.p(x, y, 17.8), [rx, ry, 1.39], 0x301d13, [], 28)
+  for (let j = 0; j < 11; j++) {
+    const y = 636 + 6.71 * j
+    m.rod(m.p(1524, y, 21), m.p(1533, y, 21), 1.03, 1.04, patina, 8)
+    panel(1527.9, y, 21.5, 8.46, 5.61, 5.4, j % 3 === 0 ? 0xce9659 : 0xd6a365)
+    m.rod(m.p(1524, y - 2.46, 24.12), m.p(1524, y + 2.46, 24.12), 0.36, 0.34, edge)
   }
   for (const r of [9, 13.4, 16.4])
     m.ring(m.p(1543, 747, 10), r, 1.08, r === 13.4 ? patina : edge, [0, 0, 0])

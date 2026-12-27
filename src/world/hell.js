@@ -185,15 +185,17 @@ export function instruments(w) {
       [715, 1527, 1558, 12],
       [742, 1531, 1557, 7],
     ],
-    0xc58c53
+    // The atlas also contains the player and the triangle. Keep the
+    // board independent so no second silhouette stays painted behind it.
+    (x, y, z) =>
+      color(0xeab16f).multiplyScalar(
+        0.92 +
+          0.078 * Math.sin(x * 1.93 + 0.073 * y + 0.6 * Math.sin(0.57 * z)) +
+          0.043 * Math.cos(3 * x + 0.71 * y)
+      ),
+    0
   )
   m.egg(1543, 747, 1, 19, 16, 9, 0xdeaa67)
-  m.box(m.p(1541, 659, 18), [19, 132, 11], 0xba8349)
-  m.egg(1542, 612, 26, 18, 18, 7, 0xca945b)
-  for (let k = 0; k < 23; k++) {
-    if (k < 12) m.box(m.p(1534, 631 + 6 * k, 24), [9, 2.7, 4], k % 4 ? cream : brown)
-    m.rod(m.p(1538 + k * 0.43, 577, 25), m.p(1538 + k * 0.43, 731, 25), 0.119, 0.119, ivory, 5)
-  }
   for (const i of [-1, 1]) {
     m.line(
       [

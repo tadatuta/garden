@@ -1,14 +1,14 @@
-import { BufferGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
+import { BufferGeometry, Color, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { cuts } from '../foley.js'
 import { expression } from './acting.js'
 import { Model, gold, ink } from './art.js'
-import { mount } from './chorus.js'
+import { mount, resonator } from './chorus.js'
 import { base, X, Z } from './map.js'
 import { person } from './people.js'
 import { blink, drift, pivot, pulse, random } from './rig.js'
 
 const rim = 0.062
-const grip = new Vector3(-0.209, 0.938, 0.16)
+const grip = new Vector3(-0.215, 0.938, 0.17)
 const vesselOffset = new Vector3(0.078, 0.018, 0)
 const gilt = 0xffd578
 function fittings(w, o) {
@@ -27,12 +27,12 @@ function fittings(w, o) {
     m.oval(path[i], [0.014, 0.014, 0.014], gilt, [], 10)
   }
   m.rod(path[0], [-0.088, 0.106, 0.221], 0.032, 0.02, gold)
-  m.rod([-0.291, 0.912, 0.14], [-0.291, 1.038, 0.14], 0.017, 0.017, ink)
+  m.rod([-0.291, 0.912, 0.14], [-0.291, 1.038, 0.14], 0.015, 0.015, ink)
   mount(m, o, [0, 0, 0])
 
   // Hammered bowl with a rolled lip and a small weight hanging from the rim.
   const cup = new Model(w, 1542, 758, 'Золотая чаша с подвеской')
-  cup.lathe(
+  const shell = cup.lathe(
     [0, 0, 0],
     [
       [0, 0],
@@ -46,17 +46,41 @@ function fittings(w, o) {
       [0.041, 0.023],
       [0, 0.017],
     ],
-    gold,
+    (x, y, z) =>
+      new Color(0x9c642b).lerp(
+        new Color(0xeebe65),
+        0.3 + 0.27 * Math.sin(23 * x + 34 * z) + 0.08 * Math.cos(480 * y + 170 * x)
+      ),
     28
   )
   cup.ring([0, 0.079, 0], 0.091, 0.006, gilt)
   cup.ring([0, 0.046, 0], 0.079, 0.0026, 0x834e29)
-  cup.oval([0, 0.059, 0], [0.075, 0.003, 0.075], 0x56271b, [], 24)
+  cup.oval([0, 0.018, 0], [0.037, 0.002, 0.037], 0x704321, [], 24)
+  const surface = shell.attributes.position
+  for (let i = 0; i < surface.count; i++) {
+    const x = surface.getX(i),
+      y = surface.getY(i),
+      z = surface.getZ(i)
+    const t = Math.atan2(z, x)
+    const hammer = 1 + 0.016 * Math.sin(t * 9 + 53 * y) + 0.01 * Math.cos(t * 14 - 34 * y)
+    surface.setXYZ(i, x * hammer, y, z * hammer)
+  }
+  shell.computeVertexNormals()
   const bowl = mount(cup, o, [0, 0, 0])
+  const eye = new Model(w, 1542, 758, 'Ушко чаши')
+  eye.ring([0, 0, 0], 0.005, 0.0018, gold, [0, 0, 0], 10)
+  mount(eye, bowl, [0.093, 0.079, 0])
   const cord = new Model(w, 1542, 758, 'Подвеска чаши')
-  cord.rod([0, 0, 0], [0, -0.169, 0], 0.002, 0.002, gilt, 6)
-  cord.oval([0, -0.179, 0], [0.015, 0.021, 0.015], gold, [], 11)
-  return [bowl, mount(cord, bowl, [0.093, 0.079, 0])]
+  for (let i = 0; i < 12; i++) {
+    const link = cord.ring([0, 0, 0], 0.0051, 0.0013, i % 2 ? 0xa66e38 : gilt, [0, 0, 0], 10)
+    link.scale(0.73, 1.43, 1).rotateY(((i % 2) * Math.PI) / 2 + 0.14 * Math.sin(i * 2))
+    link.translate(0, -0.008 - 0.0138 * i, 0)
+  }
+  cord.oval([0, -0.179, 0], [0.014, 0.016, 0.008], gold, [], 11)
+  cord.ring([0, -0.179, 0.006], 0.008, 0.0014, gilt, [0, 0, 0], 10)
+  const chain = mount(cord, bowl, [0.093, 0.079, 0])
+  resonator(w, 'cupPendant', chain, [0, -0.179, 0])
+  return [bowl, chain]
 }
 
 // Keep the turn of the ribs out of the shoulder seam. Constrain the
@@ -65,7 +89,7 @@ function reweight(o, arms) {
   const source = o.geometry
   const g = new BufferGeometry().setIndex(source.index)
   for (const [name, attr] of Object.entries(source.attributes))
-    g.setAttribute(name, name === 'joints' ? attr.clone() : attr)
+    g.setAttribute(name, ['joints', 'position', 'color'].includes(name) ? attr.clone() : attr)
   g.sitter = source.sitter
   o.geometry = g
   const { position: p, joints: j } = g.attributes
@@ -104,10 +128,51 @@ function reweight(o, arms) {
       const f = v.dot(axis)
       const h = f < 0 ? v.dot(upper) : f
       if (f < 0.116) j.setXYZ(i, id, id + 1, Math.round(255 * MathUtils.smoothstep(h, -0.063, 0.069)))
-      else
-        j.setXYZ(i, id + 1, id + 2, Math.round(255 * MathUtils.smoothstep(f - length, -0.038, 0.012)))
+      else j.setXYZ(i, id + 1, id + 2, Math.round(255 * MathUtils.smoothstep(f - length, -0.038, 0.012)))
     }
   }
+  const { face } = o.actor.body
+  const tint = g.attributes.color
+  const rgb = new Color(),
+    shadow = new Color(0x281c16),
+    hollow = new Color(0x130d0a)
+  const bell = (x) => Math.exp(-x * x)
+  const adjusted = []
+  for (let i = 0; i < j.count; i++) {
+    const bone = j.getX(i),
+      next = j.getY(i)
+    if (bone <= 2 && next <= 2) {
+      const h = p.getY(i) - o.actor.body.pelvis
+      const waist = bell((h - 0.207) / 0.073)
+      const front = p.getZ(i) - h * Math.sin(o.actor.body.theta)
+      p.setX(i, p.getX(i) * (1 - 0.08 * waist))
+      p.setZ(i, p.getZ(i) - 0.011 * waist * MathUtils.smoothstep(front, 0.045, 0.16))
+      adjusted.push(i)
+      continue
+    }
+    if (bone < face.slot || bone > face.slot + 6 || next > face.slot + 6) continue
+    v.fromBufferAttribute(p, i).applyMatrix4(face.inverse).divideScalar(face.h)
+    if (v.z < 0.26) continue
+    const x = Math.abs(v.x)
+    const orbit = bell((x - 0.263) / 0.159) * bell((v.y - 0.035) / 0.111)
+    const cheek = bell((x - 0.407) / 0.113) * bell((v.y + 0.32) / 0.134)
+    const socket = bone === face.slot + 1
+    const iris = bone === face.slot + 2 || bone === face.slot + 3
+    v.z -= socket ? 0.068 * orbit : iris ? 0.16 : 0.103 * orbit + 0.041 * cheek
+    if (socket) v.y = 0.035 + (v.y - 0.035) * 1.12
+    v.multiplyScalar(face.h).applyMatrix4(face.frame)
+    p.setXYZ(i, ...v)
+    rgb
+      .fromBufferAttribute(tint, i)
+      .lerp(socket || iris ? hollow : shadow, socket || iris ? 0.99 : 0.89 * orbit + 0.18 * cheek)
+    tint.setXYZ(i, rgb.r, rgb.g, rgb.b)
+    adjusted.push(i)
+  }
+  g.deleteAttribute('normal')
+  g.computeVertexNormals()
+  const normal = source.attributes.normal.clone()
+  for (const i of adjusted) normal.setXYZ(i, ...v.fromBufferAttribute(g.attributes.normal, i))
+  g.setAttribute('normal', normal)
 }
 
 // Map the open and the planted hand frames in extremities.js onto the
@@ -128,10 +193,12 @@ function armPose(b, arm, along, normal, pole) {
   inner
     .addScaledVector(axis, -inner.dot(axis))
     .normalize()
-    .applyAxisAngle(axis, -0.07 * d)
+    .applyAxisAngle(axis, d < 0 ? -1.48 : -0.07)
   const v = new Vector3(),
     q = new Quaternion()
   const hinge = new Vector3().crossVectors(along, normal)
+  const bindHinge = new Vector3().crossVectors(axis, inner)
+  const knuckle = w.clone().addScaledVector(axis, 0.082)
   const hand = new Matrix4()
     .makeBasis(v.crossVectors(axis, inner), axis, inner)
     .invert()
@@ -163,9 +230,10 @@ function armPose(b, arm, along, normal, pole) {
     aim(b[id], s, upper, shoulder, elbow, b[2])
     aim(b[id + 1], e, lower, elbow, target, b[id])
     b[id + 2].copy(hand).setPosition(v.copy(w).applyMatrix4(hand).negate().add(target))
-    const knuckle = line.copy(target).addScaledVector(along, 0.082)
-    const fingers = b[finger].makeRotationAxis(hinge, curl)
-    fingers.setPosition(v.copy(knuckle).applyMatrix4(fingers).negate().add(knuckle)).multiply(b[id + 2])
+    const fingers = b[finger].makeRotationAxis(bindHinge, curl)
+    fingers
+      .setPosition(v.copy(knuckle).applyMatrix4(fingers).negate().add(knuckle))
+      .premultiply(b[id + 2])
   }
 }
 
@@ -197,6 +265,15 @@ export function gurdyRider(w) {
     hips = [0, pelvis, 0],
     neck = [face.origin[0], face.origin[1] - 0.098, face.origin[2] - 0.023]
   const lean = new Matrix4()
+  const wrist = new Vector3(...arms[1].wrist)
+  const handInverse = new Matrix4(),
+    handDelta = new Matrix4()
+  const heldCup = new Vector3(),
+    cupTilt = new Quaternion(),
+    swing = new Quaternion()
+  const across = new Vector3(0, 0, 1),
+    forward = new Vector3(1, 0, 0)
+  const sway = new Quaternion()
   // Narrow temples, heavy lids and hollow cheeks below a high brow.
   b[27].elements.splice(0, 6, 0.61, -0.29, -0.42, -0.15, -0.48, 0.89)
   b[30].elements.splice(0, 8, -0.37, -0.26, -0.74, 0.44, 0.29, 0.71, -0.26, -0.56)
@@ -227,22 +304,29 @@ export function gurdyRider(w) {
       0,
       0.005 * breath
     ).premultiply(pivot(lean, b[0], hips, 0, 0, -0.734 + 0.024 * plead))
-    pivot(b[3], b[2], neck, 0.17 - 0.18 * plead, 0.48 + 0.12 * turn, 0.43 + 0.04 * breath)
+    pivot(b[3], b[2], neck, 0.095 - 0.13 * plead, 0.41 + 0.09 * turn, 0.46 + 0.036 * breath)
     expression(
       b,
       face,
-      Math.max(blink(t, id), 0.42 + 0.34 * plead),
-      0.2 * turn,
-      -0.49,
-      0.27 * plead - 0.38,
+      0.34 * blink(t, id) + 0.091 * plead,
+      0,
+      0,
+      0.36 * plead - 0.31,
       -0.54,
-      role.lip
+      0.13 + role.lip,
+      0.053,
+      -0.13
     )
-    handle(grip, 1.17 + 0.07 * plead)
+    handle(grip, 1.19 + 0.07 * plead)
     rest.set(0.731 + 0.014 * plead, 0.171 + 0.078 * plead + 0.006 * breath, 0.046 + 0.025 * plead)
-    offer(rest, 0.13)
-    bowl.position.copy(rest).add(vesselOffset)
-    cord.rotation.z = 0.048 * Math.sin(3.26 * t) + 0.16 * (plead - pulse(beat, -0.45, 0.61, 1.22, 2.62))
+    offer(rest, 0.21 + 0.09 * plead)
+    handInverse.copy(b[18]).invert()
+    heldCup.copy(rest).add(vesselOffset).applyMatrix4(handInverse)
+    cupTilt.setFromAxisAngle(across, 0.03 + 0.075 * pulse(beat, -0.43, 0.27, 0.54, 1.08))
+    const settle = Math.max(0, beat - 0.31)
+    const rebound = 0.17 * Math.exp(-2.2 * settle) * Math.sin(11.9 * settle)
+    swing.setFromAxisAngle(across, 0.033 * Math.sin(3.26 * t) + rebound)
+    swing.multiply(sway.setFromAxisAngle(forward, 0.024 * Math.sin(2.74 * t) - 0.28 * rebound))
     for (const { hip, knee, ankle, thigh, d } of legs) {
       const near = d < 0
       pivot(b[thigh], b[1], hip, near ? 0.632 : 0.271, near ? -0.046 : -0.012)
@@ -255,6 +339,17 @@ export function gurdyRider(w) {
         0.08 * d
       )
     }
+    followBowl()
   }
+  function followBowl() {
+    bowl.position.copy(heldCup).applyMatrix4(b[18])
+    bowl.quaternion
+      .setFromRotationMatrix(handDelta.multiplyMatrices(b[18], handInverse))
+      .multiply(cupTilt)
+    cord.quaternion.copy(bowl.quaternion).invert().multiply(swing)
+  }
+  ;(w.afterHands ??= []).push((t) => {
+    if (o.actor.last === t) followBowl()
+  })
   return o
 }

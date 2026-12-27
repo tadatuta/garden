@@ -2,17 +2,12 @@
 // beater follows its own hand and the tongue stays attached to the mouth.
 import { CylinderGeometry, Object3D, Vector3 } from 'three'
 import { color } from '../paint.js'
-import { Model, brown, cream, gold, ink, ivory } from './art.js'
+import { Model, cream, gold } from './art.js'
 import { base } from './map.js'
-import { portrait } from './portrait.js'
-import { hand } from './people.js'
 import { rings, sweep, placeParts } from './sculpt.js'
-import { assign, attach, blink, drift, pulse } from './rig.js'
-import { expression } from './acting.js'
+import { pulse } from './rig.js'
 
-const iron = 0x574942,
-  pewter = 0xc2b79b,
-  lake = 0x8c3229
+const lake = 0x8c3229
 const velvet = (x, y, z) =>
   color(0xe8998b).multiplyScalar(
     0.74 + 0.32 * y + 0.19 * Math.sin(23 * x - 3 * y + 8 * z) + 0.06 * Math.sin(89 * z - 5 * x + y)
@@ -478,8 +473,7 @@ export function drumShell(m) {
   }
 }
 
-// A rolled, open bell instead of a capped cone. The pale hand inside
-// clears the rim as it rises, and folds back into the throat of the horn.
+// The elbow rests over the open lip while the five fingers gather and extend.
 export function shawm(m) {
   const first = m.shapes.length
   m.lathe(
@@ -526,49 +520,191 @@ export function shawm(m) {
   }
   const angles = [-0.029, 0, -0.617]
   placeParts(m, first, [4.15, 7.41, 0.18], angles)
-  const w = m.world,
-    arm = new Model(w, m.u, m.v, 'Рука в раструбе шалмея')
-  const elbow = [0.056, 0.51, -0.027],
-    wrist = [0.197, 1.237, -0.018]
+  const w = m.world
+  const part = (name) => new Model(w, m.u, m.v, name)
+  const bell = new Object3D()
+  // Attach to the drum at the same local point as the acoustic source.
+  bell.position.set(4.15, 7.41, 0.18)
+  bell.rotation.set(...angles, 'YXZ')
+  const place = m.onPlace
+  m.onPlace = (parent) => {
+    place?.(parent)
+    parent.add(bell)
+  }
+
+  const skin = (x, y, z) =>
+    color(0xd2c8a2)
+      .lerp(color(0x8d7060), 0.16 + 0.14 * Math.cos(13 * x + 5 * z - 2 * y))
+      .multiplyScalar(0.94 + 0.12 * Math.sin(18 * z + 6 * x) + 0.046 * Math.sin(94 * x - 36 * y + 18 * z))
+  const arm = part('Рука в раструбе шалмея')
+  const wrist = [0.271, 0.951, 0.041]
   sweep(
     arm,
     [
-      [0, -0.412, 0, 0.193],
-      [0.04, 0.207, 0, 0.159],
-      [...elbow, 0.123],
-      [0.079, 0.683, -0.021, 0.141],
-      [...wrist, 0.078],
+      [-0.49, -0.63, -0.24, 0.123, 0.104],
+      [-0.405, -0.43, -0.196, 0.147, 0.115],
+      [-0.308, -0.24, -0.153, 0.138, 0.113],
+      [-0.127, -0.097, -0.072, 0.113, 0.091],
+      [0, 0, 0, 0.107, 0.09],
+      [0.048, 0.169, 0.026, 0.138, 0.098],
+      [0.113, 0.362, 0.043, 0.134, 0.105],
+      [0.169, 0.562, 0.049, 0.111, 0.088],
+      [0.225, 0.766, 0.049, 0.083, 0.068],
+      [...wrist, 0.067, 0.054],
     ],
-    0xeec5a0,
-    14
+    skin,
+    w.cpu ? 12 : 22
   )
-  const start = arm.shapes.length
-  hand(arm, elbow, wrist, -1, 0xf2cca7, false, 1.81)
-  for (const g of arm.shapes.slice(start))
-    g.translate(...wrist.map((v) => -v))
-      .scale(2.89, 2.89, 2.89)
-      .rotateY(1.13)
-      .translate(...wrist)
-  const palm = arm.place(1.14, 0.31)
-  palm.geometry.translate(0, -0.55, 0)
-  const tip = palm.position
-    .clone()
-    .set(4.15, 7.41, 0.18)
-    .multiplyScalar(1.14)
-    .applyEuler(palm.rotation)
-    .add(palm.position)
-  w.animate.push((t) => {
-    const cry = w.resonators?.reed?.vibration ?? 0
-    const reach = 0.84 * pulse(t % 9, 0, 3.5, 5.19, 8.79) + 0.16 * cry
-    palm.rotation.set(
-      -0.029 + 0.14 * Math.sin(0.86 * t) + 0.082 * cry,
-      0.31,
-      -0.617 + 0.193 * Math.cos(t * 1.31),
-      'YXZ'
-    )
-    palm.position
-      .set(0, reach - 0.686, 0)
-      .applyEuler(palm.rotation)
-      .add(tip)
+  const reach = mount(arm, bell, [0.646, 0.064, 0.382])
+
+  const handForm = part('Кисть над раструбом шалмея')
+  sweep(
+    handForm,
+    [
+      [0, -0.027, 0, 0.065, 0.052],
+      [-0.002, 0.056, 0, 0.079, 0.055],
+      [-0.012, 0.125, 0.003, 0.104, 0.057],
+      [-0.004, 0.191, 0.008, 0.112, 0.053],
+      [0.006, 0.24, 0.003, 0.097, 0.041],
+      [0.004, 0.272, 0.002, 0.052, 0.023],
+      [0.004, 0.28, 0.002, 0.001, 0.001],
+    ],
+    skin,
+    w.cpu ? 12 : 22
+  )
+  handForm.oval([-0.065, 0.119, 0.033], [0.053, 0.092, 0.034], skin, [0, 0, -0.15])
+  handForm.curl(
+    [
+      [-0.083, 0.168, 0.061],
+      [-0.04, 0.141, 0.064],
+      [0.009, 0.077, 0.052],
+    ],
+    [0.002, 0.004, 0.001],
+    0x9f876d,
+    10
+  )
+  handForm.curl(
+    [
+      [-0.055, 0.208, 0.059],
+      [0.007, 0.191, 0.063],
+      [0.069, 0.162, 0.053],
+    ],
+    [0.002, 0.003, 0.001],
+    0x9f876d,
+    10
+  )
+  const palm = mount(handForm, reach, wrist)
+
+  const digits = [
+    { root: [-0.083, 0.121, 0.021], fan: 0.96, width: 0.035, lengths: [0.105, 0.101, 0.075] },
+    { root: [-0.078, 0.229, 0.012], fan: 0.16, width: 0.029, lengths: [0.118, 0.086, 0.066] },
+    { root: [-0.022, 0.254, 0.009], fan: -0.055, width: 0.028, lengths: [0.132, 0.086, 0.073] },
+    { root: [0.036, 0.245, 0.007], fan: -0.23, width: 0.026, lengths: [0.119, 0.075, 0.066] },
+    { root: [0.087, 0.213, 0.003], fan: -0.43, width: 0.022, lengths: [0.084, 0.059, 0.054] },
+  ].map(({ root, fan, width, lengths }, finger) => {
+    let parent = palm
+    const joints = lengths.map((length, joint) => {
+      const phalanx = part(
+        joint === 0
+          ? ['Большой палец', 'Указательный палец', 'Средний палец', 'Безымянный палец', 'Мизинец'][
+              finger
+            ]
+          : 'Фаланга'
+      )
+      const r = width * (1 - 0.16 * joint)
+      sweep(
+        phalanx,
+        [
+          [0, -0.022, 0, r * 0.67, r * 0.68],
+          [0, 0.004, 0, r, r * 0.82],
+          [0, length * 0.48, 0, r * 0.89, r * 0.8],
+          [0, length - 0.003, 0, r * 0.75, r * 0.7],
+          [0, length + 0.012, 0, 0.001, 0.001],
+        ],
+        skin,
+        w.cpu ? 8 : 12
+      )
+      if (joint === 2)
+        phalanx.oval(
+          [0, length * 0.71, -r * 0.65],
+          [r * 0.62, length * 0.24, r * 0.19],
+          0xd7c7a9,
+          undefined,
+          12
+        )
+      const node = mount(phalanx, parent, joint === 0 ? root : [0, lengths[joint - 1], 0])
+      parent = node
+      return node
+    })
+    return { fan, joints }
   })
+
+  const face = part('Лицо в раструбе')
+  face.oval([0, 0.016, -0.032], [0.148, 0.215, 0.133], 0x29251c)
+  face.oval([0, -0.034, 0.029], [0.118, 0.16, 0.091], 0x77513b)
+  face.oval([0, -0.017, 0.119], [0.029, 0.06, 0.034], 0xb28761, [0.21, 0, -0.11])
+  face.oval([0.006, -0.112, 0.111], [0.054, 0.027, 0.015], 0x371b16, [0, 0, -0.17])
+  for (const d of [-1, 1]) {
+    face.oval([d * 0.058, 0.026, 0.109], [0.04, 0.017, 0.018], 0x372a1f, [0, 0, d * 0.26])
+    face.oval([d * 0.051, 0.026, 0.124], [0.015, 0.006, 0.006], 0xae9774)
+    face.oval([d * 0.074, -0.045, 0.103], [0.031, 0.033, 0.021], 0x986648)
+  }
+  const head = mount(face, bell, [-0.194, -0.096, 0.18])
+
+  const veil = (shader) => {
+    shader.vertexShader =
+      'varying vec3 wispNormal;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n wispNormal = normalMatrix * position;'
+      )
+    shader.fragmentShader =
+      'varying vec3 wispNormal;\n' +
+      shader.fragmentShader.replace(
+        '#include <alphatest_fragment>',
+        'diffuseColor.a *= pow(max(0.0, normalize(wispNormal).z), 2.5);\n#include <alphatest_fragment>'
+      )
+  }
+  const mistWorld = { ...w, paints: [] }
+  const wisps = Array.from({ length: w.cpu ? 4 : 6 }, () => {
+    const mist = new Model(mistWorld, m.u, m.v, 'Дымок над раструбом')
+    mist.oval([0, 0, 0], [1, 1, 1], 0xb4b8a7, undefined, 16)
+    const wisp = mount(mist, bell, [0, 0, 0])
+    wisp.material.transparent = true
+    wisp.material.depthWrite = false
+    wisp.material.vertexColors = true
+    wisp.material.onBeforeCompile = veil
+    return wisp
+  })
+
+  function animate(t) {
+    const cry = w.resonators?.reed?.vibration ?? 0
+    const effort = pulse(t % 9, 0, 3.5, 5.19, 8.79)
+    // The elbow bears on the lip while the wrist leads the reach. The
+    // ring and little fingers close first as the hand gathers itself.
+    reach.rotation.set(0.035 * Math.sin(t * 1.22) - 0.048 * cry, 0, 0.13 - 0.21 * effort - 0.058 * cry)
+    palm.rotation.set(0.16 - 0.26 * effort - 0.15 * cry, 0.11 * Math.sin(t * 0.9), -0.89 - 0.13 * effort)
+    for (const [finger, { fan, joints }] of digits.entries()) {
+      const opening = 0.45 + 0.42 * effort + 0.13 * cry
+      const curl = (1 - opening) * (0.57 + 0.095 * finger)
+      const tremor = (0.013 + 0.03 * cry) * Math.sin(t * 10.3 - finger * 0.67)
+      joints[0].rotation.set(curl * 0.66 + tremor, 0, fan * (0.73 + 0.27 * opening))
+      joints[1].rotation.x = curl * 1.32 + tremor
+      joints[2].rotation.x = curl * 0.91 + tremor * 0.6
+    }
+    head.rotation.set(-0.48 - 0.11 * effort, 0.17 + 0.09 * cry, 0.21)
+    wisps.forEach((wisp, i) => {
+      const age = (t * 0.79 + i / wisps.length) % 1
+      wisp.position.set(
+        -0.32 - 0.16 * age + 0.12 * Math.sin(6 * age + 0.5 * i) * age,
+        0.035 + 0.9 * age,
+        0.072 - 0.22 * age
+      )
+      wisp.scale.set(0.026 + 0.2 * age, 0.055 + 0.12 * age, 0.023 + 0.17 * age)
+      wisp.rotation.z = -0.37 - 0.8 * age
+      wisp.material.opacity = (0.16 + 0.065 * cry) * pulse(age, 0, 0.132, 0.36, 1)
+    })
+  }
+  animate(0)
+  w.animate.push(animate)
 }

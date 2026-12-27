@@ -425,6 +425,17 @@ export function light(w, panels) {
      float city=1.-smoothstep(-47.,-12.,wp.z);
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     // Reflected colour of the ivory drumhead and the two maple cases.
+     // Local pools taper off before the ice and leave the skyline black.
+     if(wp.x>40. && wp.x<64. && wp.z>12. && wp.z<26. && wp.y>1.){
+       vec3 harp=(wp-vec3(44.9,7.36,16.65))*vec3(.93,.66,1.13);
+       vec3 wheel=(wp-vec3(51.3,9.7,21.33))*vec3(.93,.57,1.07);
+       vec3 skin=wp-vec3(55.83,2.66,21.38);
+       float maple=max(1.-smoothstep(2.,15.,dot(harp,harp)),1.-smoothstep(3.,18.,dot(wheel,wheel)));
+       float drum=1.-smoothstep(1.,6.8,dot(skin,skin));
+       light+=vec3(.31,.183,.081)*maple*(.67+.34*n.z-.21*n.x);
+       light+=vec3(.149,.194,.239)*drum*(.7+.31*n.z-.19*n.y);
+     }
      // Two moving flames, shared by the ivory, the masks and the
      // uncovered figures. Keep the pool of light on the upper plate.
      if(wp.y>11.12 && wp.y<16.6 && abs(wp.x-53.03)<8.2 && abs(wp.z+7.92)<8.2){

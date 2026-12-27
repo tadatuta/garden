@@ -698,6 +698,10 @@ export function light(w, panels) {
        vec3 reflected=c*mix(low,.54+.48*high,front);
        reflected+=tint0*returnLight*vec3(.81,.79,.56);
        reflected+=rim*high*stroke*(.054+.049*front)*vec3(1.,.79,.45)*flames;
+       // On the near lip only the warm paint catches the reflection.
+       // The two short strokes remain in the stone as the light flickers.
+       float lip=smoothstep(.92,.99,span.z)*(1.-smoothstep(.0,.05,span.y));
+       reflected+=lip*bright*tint0*vec3(.95,.79,.42)*(.76+.22*stroke+.26*flames);
        reflected-=.61*max(reflected-vec3(.81),vec3(0.));
        c=mix(c,reflected,mask);
      }
@@ -827,6 +831,15 @@ export function light(w, panels) {
        vec2 striae=(wp+view*distanceOnRay).xy;
        float ember=texture2D(grain,striae*vec2(.116,.18)-time*vec2(.007,.021)).b;
        c=mix(c,vec3(.747,.504,.236),glow*(.52+.36*ember));
+       // Amber smoke behind the last rider. Fade out from either side
+       // of the layer so that the reverse view keeps its dark foreground.
+       vec3 east=(wp-vec3(53.73,2.44,-46.25))*scale;
+       float along=-dot(east,ray)/dot(ray,ray);
+       vec3 perp=east+ray*along;
+       float mist=smoothstep(-.84,1.18,along)*smoothstep(-.84,1.18,d-along)
+                 *exp(-dot(perp,perp))*(1.-smoothstep(-44.6,-42.,wp.z));
+       mist*=1.-smoothstep(-29.,-21.,cameraPosition.z);
+       c=mix(c,vec3(.428,.219,.094),mist*(.58+.2*ember));
      }
      gl_FragColor=vec4(mix(c,haze,far),1.);
     }`,

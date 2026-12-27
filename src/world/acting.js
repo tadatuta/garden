@@ -23,16 +23,16 @@ export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part
   const squeeze = (1 - blinkAmount) * narrow
   const closed = blinkAmount + squeeze,
     centre = eyeline - 0.017
-  move(1, 0, 0, -0.049 * blinkAmount, 1 - 0.977 * closed, centre)
+  move(1, 0, 0.018 * squeeze, -0.049 * blinkAmount - 0.026 * squeeze, 1 - 0.977 * closed, centre)
   const u = 0.052 * lookX * (1 - closed),
     v = 0.029 * lookY * (1 - closed)
   for (const d of [-1, 1]) {
     move(
       d < 0 ? 2 : 3,
       u,
-      v,
-      -0.025 * lookX * d * (1 - closed) - 0.083 * blinkAmount - 0.007 * Math.abs(lookX),
-      1 - 0.977 * closed,
+      v + 0.003 * squeeze,
+      -0.025 * lookX * d * (1 - closed) - 0.083 * blinkAmount - 0.026 * squeeze - 0.007 * Math.abs(lookX),
+      1 - 0.977 * blinkAmount - 0.21 * squeeze,
       centre
     )
   }

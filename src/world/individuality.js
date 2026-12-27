@@ -78,6 +78,21 @@ export const individualVertex = `
       float hollow=1.-smoothstep(.035,.21,abs(y+.356));
       float chinPad=(1.-smoothstep(.02,.162,abs(y+.70)))*(1.-smoothstep(.03,.29,x));
       a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
+      // Recover the lip motion in units of head height, removing the
+      // head turn first. Sample each corner on its own side of the face.
+      // The chin travels with the lower lip and the cheek rises towards
+      // the eye, leaving the actual lid, lip contours and hair independent.
+      if(bone==3. && hair==0. && front>0.){
+        vec3 up=mat3(bones[3])*bones[28][1].xyz;
+        vec3 axis=up/max(dot(up,up),.00001);
+        vec4 corner=bones[28][3]+clamp(a.x,-.22,.22)*bones[28][0];
+        float lift=clamp(dot(((bones[10]-bones[3])*corner).xyz,axis),-.046,.054);
+        float drop=clamp(dot(bones[11][3].xyz-bones[3][3].xyz,axis),-.045,0.);
+        float lower=smoothstep(.515,.706,-y)*(1.-smoothstep(.24,.59,x));
+        float pad=arch*(.64*malar+.36*hollow);
+        a.y+=front*(.91*drop*lower+.54*lift*pad);
+        a.z+=front*(.22*drop*lower+.33*lift*pad);
+      }
       a.z+=front*age*(.028*nose-.021*cheeks+.018*jaw);
       a.x+=.022*nose*detail.w+.031*hair*cap*bones[30][2].x;
       a.y+=.51*locks*bones[30][2].y*smoothstep(.32,1.15,-y);

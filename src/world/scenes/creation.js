@@ -25,7 +25,10 @@ export default function (w) {
   }
   function point(u, t, inside = 0) {
     const tuck = clamp(t / 0.17)
-    const bottom = 831 + 3 * Math.sin(6 * u) - 55 * u ** 1.25
+    // Pick up the corner above Adam’s toes with the lower gown.
+    // The lining and both seams use the same lifted edge.
+    const pickup = 9.2 * (1 - clamp(u / 0.26)) ** 2
+    const bottom = 831 + 3 * Math.sin(6 * u) - 55 * u ** 1.25 - pickup
     const y = mix(745 - 23 * u, bottom, t) + 1.1 * t * fold(u, t)
     const radius = 17.7 + 0.067 * (y - 722) + 1.4 * clamp((y - 784) / 36)
     const azimuth = mix(-0.66 + 0.39 * t, 0.99 + 0.73 * t, u) + 0.063 * Math.sin(t * 6)

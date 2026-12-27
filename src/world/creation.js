@@ -49,6 +49,33 @@ function respond(b, { slot, frame, h }, amount, horizontal, vertical, brow) {
   )
   shiftFeature(b[slot + 6], 0, 0.054 * brow * h * amount, -0.005 * brow * h * amount)
 }
+// One portrait at a time can notice a visitor in the quiet part of
+// the cycle. Work in the moving face frame, including its painted tilt.
+const visitor = new T.Vector3(),
+  glance = new T.Matrix4()
+function notice(actor, t, eye) {
+  const phase = t % 13
+  if (!eye || phase <= 9.38 || phase >= 12.48) return
+  const { b, faces, o } = actor
+  const face = faces[Math.floor(t / 13) % faces.length]
+  const { slot, frame } = face
+  faceFrame.multiplyMatrices(b[slot], frame)
+  visitor.copy(eye).applyMatrix4(glance.multiplyMatrices(o.matrixWorld, faceFrame).invert())
+  const distance = visitor.length()
+  const weight =
+    (1 - T.MathUtils.smoothstep(distance * o.scale.x, 2, 4.4)) *
+    T.MathUtils.smoothstep(visitor.z / Math.max(distance, 1), 0.28, 0.73)
+  if (!weight) return
+  visitor.normalize()
+  const eyes = weight * pulse(phase, 9.38, 9.74, 10.64, 11.67)
+  respond(b, face, eyes, 0.72 * visitor.x, 0.6 * visitor.y, 0.14)
+  const nod = weight * pulse(phase, 9.65, 10.42, 10.77, 12.48)
+  if (!nod) return
+  glance.makeRotationFromEuler(glanceAngles.set(-0.052 * nod * visitor.y, 0.08 * nod * visitor.x, 0))
+  glance.premultiply(faceFrame).multiply(faceFrame.invert())
+  for (let j = slot; j < slot + 10; j++) b[j].premultiply(glance)
+}
+const glanceAngles = new T.Euler()
 function vestment(f, scale) {
   const silk = 0xe09b80,
     rose = 0xbe5f4f,
@@ -186,7 +213,7 @@ export function creation(w) {
   attach(
     w,
     o,
-    (actor, t) => {
+    (actor, t, eye) => {
       tableau(actor, t)
       const { b, faces } = actor
       const phase = t % 13
@@ -203,6 +230,7 @@ export function creation(w) {
       respond(b, faces[1], pulse(adamLook, 0, 0.46, 1.43, 2.16), 0.27, -0.17, 0.24)
       respond(b, faces[2], pulse(eveLook, 0, 0.48, 1.03, 1.64), -0.33, 0.31, 0.17)
       respond(b, faces[0], pulse(creatorLook, 0, 0.39, 0.79, 1.64), 0.55, 0.13, -0.15)
+      notice(actor, t, eye)
     },
     { faces: f.faces, jointCount: creationSlots }
   )

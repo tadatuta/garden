@@ -203,32 +203,19 @@ const bridgeStudies = [
 
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
-  for (let j = -1; j <= 1; j++) {
-    const x = j * 3.6
-    m.box([x, 1.4, 0], [3.63, 0.33, 1.81], coal)
-    for (const p of [-1, 1]) {
-      ashlar(m, x, p)
-      m.box([x + p * 1.67, 0.36, 0], [0.44, 2.76, 1.95], coal)
-      m.curl(
-        [
-          [x - 1.69, -0.25, 0.83 * p],
-          [x - 1.31, 0.68, 0.83 * p],
-          [x, 1.18, 0.83 * p],
-          [x + 1.31, 0.68, 0.83 * p],
-          [x + 1.69, -0.25, 0.83 * p],
-        ],
-        [0.24, 0.28, 0.2, 0.28, 0.24],
-        ink
-      )
-    }
-  }
+  ashlar(m)
   m.place(1, 0, 0, 0)
+  // Even the crown of the low opening is below standing eye height.
+  for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
   let ahead
   for (let j = -7; j <= 7; j++) {
+    // Keep the same random draw per figure. Leave the near edge of
+    // the first span for the rider and his companion.
+    const stagger = w.r(-3, 3)
     const fugitive = person(
       w,
       1518 + j * 8.46,
-      225 + w.r(-3, 3),
+      225 + (j < -4 ? [-3.62, -4.92, -3.92][j + 7] : stagger),
       0.64,
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',

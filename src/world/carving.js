@@ -666,37 +666,105 @@ export function masonry(m, b, d, h, tower) {
     m.rod([0, h + 1.12 * b, -d - 0.251], [0, h + 1.12 * b, d + 0.251], 0.098, 0.098, iron)
   }
 }
-export function ashlar(m, x, side) {
-  for (let i = 0; i < 15; i++) {
-    // Individual voussoirs with a deeper keystone at the crown.
-    const a = (i * Math.PI) / 15 + 0.009,
-      b = ((i + 1) * Math.PI) / 15 - 0.009
-    const shape = new T.Shape()
-    const corner = (t, r) => [Math.cos(t) * (1.677 + r), Math.sin(t) * (1.372 + r)]
-    shape.moveTo(...corner(a, -0.175))
-    shape.lineTo(...corner(a, i === 7 ? 0.21 : 0.121))
-    shape.lineTo(...corner(b, i === 7 ? 0.21 : 0.121))
-    shape.lineTo(...corner(b, -0.175))
-    shape.closePath()
-    relief(
-      m,
-      shape,
-      i === 7 ? 0.232 : 0.176,
-      [x, -0.208, 1.012 * side],
-      0,
-      i % 3 ? 0x493131 : 0x31242b,
-      0.009
-    )
+// One dark bridge in the right panel. The silvery edge only catches
+// the light on the right-hand return, near the waterline.
+export function ashlar(m) {
+  const arch = new T.Shape()
+  arch.moveTo(-5.415, -0.55)
+  arch.lineTo(-5.415, 1.516)
+  arch.lineTo(5.415, 1.516)
+  arch.lineTo(5.415, -0.55)
+  arch.lineTo(1.5, -0.55)
+  arch.absellipse(0, 0, 1.5, 1.078, 0, Math.PI, false)
+  arch.lineTo(-1.5, -0.55)
+  arch.closePath()
+  relief(
+    m,
+    arch,
+    1.818,
+    [0, 0, 0],
+    0,
+    (x, y, z) => {
+      const wet = clamp(0.9 - y * 2.8)
+      const inner = clamp((0.953 - Math.abs(z)) * 2) * clamp(1.82 - Math.abs(x))
+      return color(0x1f1a19).lerp(color(0x683320), inner * 0.66 + wet * 0.19)
+    },
+    0.002
+  )
+  // A single flat wearing course under every foot, with recessed joints
+  // on the outside faces only. The bottom row continues below the water.
+  const slab = new T.BoxGeometry(10.83, 0.066, 1.846, 92, 1, 14).translate(0, 1.532, 0)
+  m.ink(slab, (x, y, z) => {
+    const grain = Math.sin(19 * x - 21 * z + 1.3 * Math.cos(24 * z)) + 0.67 * Math.cos(31 * z + 5 * x)
+    const wear = Math.exp(-3.8 * z * z)
+    return color(0x382d29).multiplyScalar(0.67 + 0.36 * wear + 0.079 * grain)
+  })
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 17; i++) {
+      const a = (i * Math.PI) / 17 + 0.004,
+        b = ((i + 1) * Math.PI) / 17 - 0.004
+      const stone = new T.Shape()
+      const corner = (t, r) => [Math.cos(t) * (1.48 + r), Math.sin(t) * (1.055 + r)]
+      const outer = i === 8 ? 0.291 : 0.209 + 0.015 * Math.cos(i * 21)
+      stone.moveTo(...corner(a, 0))
+      stone.lineTo(...corner(a, outer))
+      stone.lineTo(...corner(b, outer))
+      stone.lineTo(...corner(b, 0))
+      stone.closePath()
+      const rim = i < 6 ? 0.88 - i * 0.14 : i === 16 ? 0.21 : 0
+      relief(
+        m,
+        stone,
+        0.099,
+        [0, 0, 0.932 * sign],
+        0,
+        (x, y, z) => {
+          const r = Math.hypot(x / 1.48, y / 1.055)
+          const glint = clamp(1.1 - (r - 1) * 8.3) * rim
+          return color(i % 3 ? 0x362c27 : 0x433433).lerp(color(0xffebb1), Math.sqrt(glint))
+        },
+        0.007
+      )
+    }
+    for (let row = 0; row < 6; row++) {
+      const y = 1.244 - 0.29 * row
+      const start = row === 0 ? 1.047 : row === 1 ? 1.435 : 1.694
+      for (const side of [-1, 1]) {
+        const n = 6 + (row % 2)
+        const seam = (i) =>
+          start +
+          ((5.411 - start) * i) / n +
+          (i === 0 || i === n ? 0 : 0.085 * Math.sin(51 * row + 25 * i))
+        for (let i = 0; i < n; i++) {
+          const a = seam(i),
+            b = seam(i + 1)
+          const hue = color([0x302420, 0x2b2420, 0x251d1d, 0x362824][(row * 3 + i) % 4])
+          const face = 0.928 + 0.012 * Math.sin(i * 41 + row * 32)
+          m.box([side * (a + b) * 0.5, y, sign * face], [b - a - 0.009, 0.282, 0.071], (x, h, z) =>
+            hue
+              .clone()
+              .multiplyScalar(0.76 + 0.15 * Math.sin(x * 76 + h * 29 + z) + 0.24 * clamp(h - 0.13))
+          )
+          if ((i + row * 2) % 3 === 1) {
+            const x = side * (a + 0.076)
+            m.curl(
+              [
+                [x, y + 0.114, sign * (face + 0.036)],
+                [x + side * 0.05, y + 0.12, sign * (face + 0.038)],
+                [x + side * 0.114, y + 0.125, sign * (face + 0.035)],
+              ],
+              [0.002, 0.008, 0.001],
+              row === 4 ? 0xaf7737 : 0x5b4533,
+              6,
+              5
+            )
+          }
+        }
+      }
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = (i - 8.5) * 0.601
+      m.box([x, 1.47, sign * 0.94], [0.593, 0.178, 0.131], mottled(i % 5 ? 0x382c29 : 0x43332a))
+    }
   }
-  m.box([x, 1.547, side * 0.983], [3.6, 0.116, 0.181], 0x533430)
-  for (let i = -3; i <= 3; i++)
-    m.rod(
-      [x + i * 0.512, 1.569, side * 0.963],
-      [x + i * 0.512, 2.028, side * 0.963],
-      0.051,
-      0.037,
-      0x251f22,
-      7
-    )
-  m.rod([x - 1.811, 2.028, side * 0.963], [x + 1.811, 2.028, side * 0.963], 0.052, 0.052, 0x6f3922)
 }

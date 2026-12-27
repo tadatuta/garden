@@ -943,6 +943,20 @@ export function light(w, panels) {
    dark+=vec3(.79,.63,.42)*pow(flash,234.)*.51;
    c=mix(c,dark,1.-smoothstep(1.14,1.3,length(pool)));
  }
+ // Low copper reflection under the single span. Thin, broken touches
+ // stretch across the moving water beneath the illuminated right jamb.
+ vec2 arch=wp.xz-vec2(49.44,-43.8);
+ if(abs(arch.x)<8. && abs(arch.y)<5.){
+   float stroke=texture2D(grain,wp.xz*vec2(.213,2.64)+.18*wave+time*vec2(.009,-.081)).b;
+   float shimmer=clamp(.54+.44*wave.x+.37*pigment.z+.51*(stroke-.5),0.,1.);
+   float aperture=1.-smoothstep(.66,1.58,abs(arch.x+.12*wave.x));
+   float tip=1.-smoothstep(.03,.38,abs(arch.x-1.425+.126*wave.y));
+   float edge=(1.-smoothstep(4.,8.,abs(arch.x)))*(1.-smoothstep(1.,5.,abs(arch.y)));
+   vec3 bank=mix(vec3(.117,.047,.022),vec3(.332,.122,.047),shimmer);
+   bank+=vec3(.218,.116,.049)*aperture+ref*vec3(.44,.32,.19);
+   bank+=vec3(.76,.535,.223)*tip*smoothstep(.47,.82,shimmer+.21*wave.y);
+   c=mix(c,bank,.81*edge);
+ }
  // Ice takes a fixed imprint of the oil texture, with only the world
  // behind it moving. The distant city moat remains open water.
  float ice=night*smoothstep(-24.,-19.,wp.z)*(1.-smoothstep(5.,11.,wp.z));

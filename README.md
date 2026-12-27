@@ -48,6 +48,8 @@
 
 [За верхним краем стола](./?start=dice&view=candle) женщина держит [свечу и кувшин](./?start=dice&view=pitcher) в одной руке. Посмотрите, как [кость на голове](./?start=dice&view=ivory) наклоняется вместе с ней. Слева [игрок прячет лицо](./?start=dice&view=stoop), а на плечах у него сидит [зверёк в пятнистом колпаке](./?start=dice&view=stoat).
 
+Ещё левее [птица с золотистым клювом](./?start=dice&view=bill) держит [доску с тремя костями](./?start=dice&view=tables). Между синими руками виден [глаз под шлемом](./?start=dice&view=helm). Зайдите [сзади](./?start=dice&view=finial), чтобы увидеть, кто следит за бросками.
+
 На склоне под зеркалом [двое зверей](./?start=dice&view=hounds) склонились над человеком. С одного бока видны [кольца на шерсти](./?start=dice&view=rings), с другого — [щиток с шипом](./?start=dice&view=crest). У [изголовья](./?start=dice&view=breath) слышно, как человек пытается перевести дыхание.
 
 У [должника](./?start=dice&view=resist) можно разглядеть [документ с печатями](./?start=dice&view=seals) и [забрало чернильщика](./?start=dice&view=visor). За свиньёй стоит [гонец с письмами](./?start=dice&view=dispatch). На его плече [крошечный спутник](./?start=dice&view=rider).

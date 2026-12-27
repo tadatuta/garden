@@ -8,6 +8,7 @@ import { cuts } from '../src/foley.js'
 import { garden } from '../src/world/garden.js'
 import { carousel } from '../src/world/carousel.js'
 import { fruits } from '../src/world/fruits.js'
+import { perform } from '../src/world/rig.js'
 import { conversations } from '../src/world/acting.js'
 import { birds } from '../src/cove/birds.js'
 import { figures } from '../src/cove/figures.js'
@@ -85,7 +86,17 @@ function audit(build) {
         o.name
       )
     ) {
-      moving.push({ o, angle: 0, rest: o.quaternion.clone() })
+      // A flexible tail deforms in the mount's frame. A perched bird
+      // rotates its head while its feet keep the object transform fixed.
+      const positions = o.geometry?.attributes.position
+      const flexible = positions?.usage === T.DynamicDrawUsage
+      moving.push({
+        o,
+        angle: 0,
+        rest: o.quaternion.clone(),
+        vertices: flexible ? positions.array.slice() : null,
+        displacement: 0,
+      })
     }
   })
   const find = (name) => w.scene.getObjectByName(name)
@@ -112,7 +123,7 @@ function audit(build) {
     const t = frame / 15
     for (const animate of w.animate) animate(t, camera.position)
     w.scene.updateMatrixWorld()
-    for (const a of w.cast) a.update(a, t, camera.position)
+    perform(w, t, camera.position)
     w.scene.updateMatrixWorld()
     for (const s of sources) {
       locate(s, location)
@@ -123,8 +134,20 @@ function audit(build) {
         assert.ok(bearing(camera, new T.Vector3(s.range + 1, 0, 0), s.range).gain === 0)
       } else if (start.get(s).distanceTo(location) > 0.0001) changed.add(s)
     }
-    for (const sample of moving)
-      sample.angle = Math.max(sample.angle, sample.rest.angleTo(sample.o.quaternion))
+    for (const sample of moving) {
+      const { o, vertices } = sample
+      if (vertices) {
+        const points = o.geometry.attributes.position.array
+        if (!frame) vertices.set(points)
+        for (let i = 0; i < points.length; i++)
+          sample.displacement = Math.max(sample.displacement, Math.abs(vertices[i] - points[i]))
+      }
+      const turn = o.actor?.beast?.voiceJoint
+      const rotation =
+        turn == null ? o.quaternion : new T.Quaternion().setFromRotationMatrix(o.actor.b[turn])
+      if (!frame) sample.rest.copy(rotation)
+      sample.angle = Math.max(sample.angle, sample.rest.angleTo(rotation))
+    }
     if (lids.length && lids.every((o) => o.visible && o.scale.y > 0.92)) blink = true
     if (stem) {
       const expected = point(1255, 704, 9.19)
@@ -145,7 +168,7 @@ function audit(build) {
       assert.ok(offset.distanceTo(offsets.get(gift)) < 1e-6)
     }
   }
-  for (const { o, angle } of moving) assert.ok(angle > 0.02, o.name)
+  for (const { o, angle, displacement } of moving) assert.ok(angle > 0.02 || displacement > 0.02, o.name)
   if (build === bay) assert.ok(lids.length === 2 && blink)
   for (const s of sources) if (!s.object.isInstancedMesh) assert.ok(changed.has(s), s.object.name)
   console.log(build.name, {

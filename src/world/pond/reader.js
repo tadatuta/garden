@@ -7,6 +7,7 @@ import { rings, sweep } from '../sculpt.js'
 import { animateModel } from '../wildlife.js'
 
 const sides = [-1, 1]
+const elbows = [13, 14]
 const soot = color(0x111316),
   slate = color(0x454844),
   pewter = color(0xa6a38a),
@@ -380,6 +381,8 @@ function book(m) {
 
 function arm(m, d) {
   const z = d * 0.241
+  const elbow = elbows[d > 0 ? 1 : 0]
+  const ivory = color(0xd0c6a4)
   const skin = (x, y, z, i) =>
     shadow.clone().lerp(pewter, 0.28 + 0.137 * Math.sin(12 * x - 7 * y) + 0.14 * random(i, 6))
 
@@ -419,18 +422,37 @@ function arm(m, d) {
       const prev = path[i - 1] ?? path[i]
       const next = path[i + 1] ?? folio(0.134, z, -0.139)
       const angle = Math.atan2(next[1] - prev[1], next[0] - prev[0])
-      const step = r * Math.sin(a)
-      return [x + step * Math.sin(angle), y - step * Math.cos(angle), v + width * Math.cos(a)]
+      const flexors = pulse(i, 4, 6, 7, 9)
+      const tendon = pulse(i, 6, 8, 9, 10)
+      const across = d * Math.cos(a)
+      const ridge = Math.max(0, Math.cos(a - (Math.PI / 2 - d * 0.38))) ** 6
+      const step = (r + 0.006 * tendon * ridge) * Math.sin(a)
+      return [
+        x + step * Math.sin(angle),
+        y - step * Math.cos(angle),
+        v + (width + 0.009 * flexors * Math.max(0, across)) * Math.cos(a),
+      ]
     },
     (x, y, z, i) => {
-      const gleam = Math.max(0, Math.sin((TAU * i) / n)) ** 4
-      const spark = 0.5 + 0.5 * Math.cos(136 * z + 10 * y)
+      const row = Math.floor(i / n)
+      const a = (TAU * (i % n)) / n
+      const lit = Math.max(0, Math.sin(a + d * 0.31))
+      const ridge = Math.max(0, Math.cos(a - (Math.PI / 2 - d * 0.38))) ** 6
+      const exposed = pulse(row, 2, 5, 8, 11)
+      const stroke = 0.86 + 0.14 * Math.cos(117 * z + 16 * y)
       return skin(x, y, z, i)
-        .lerp(pewter, gleam * (0.58 + 0.29 * spark))
-        .multiplyScalar(0.76 + 0.42 * gleam)
+        .lerp(pewter, 0.46 * lit ** 2)
+        .lerp(ivory, 0.63 * exposed * ridge * stroke)
+        .multiplyScalar(0.7 + 0.39 * lit)
     }
   )
-  bind(limb, 5, 4, (x, y, z, i) => 1 - smooth(y, 0.229, 0.479) * (1 - smooth(i / n, 4, 6)))
+  bind(limb, 5, elbow, (x, y, z, i) =>
+    1 - smooth(y, 0.229, 0.479) * (1 - smooth(Math.floor(i / n), 4, 6))
+  )
+  // Let the elbow yield slightly while the wrist and both hands follow the binding.
+  const joints = limb.attributes.joints
+  for (let i = 6 * n; i < joints.count; i++)
+    joints.setXYZ(i, elbow, 4, Math.round(255 * smooth(Math.floor(i / n), 6, 10)))
   // The four fingers support the underside of the board at h = -0.074.
   const digits = m.shapes.length
   for (let i = 0; i < 4; i++) {
@@ -503,10 +525,12 @@ export function reader(w) {
       // Brief fixations along a line followed by a fast return to the margin.
       const line = t / 1.37,
         f = line - Math.floor(line)
+      const hesitation = 2 * random(Math.floor(line) + id, 76) - 1
+      const progress = f + 0.13 * hesitation * Math.sin(Math.PI * f)
       const read = [-0.11, -0.041, 0.032, 0.119, 0.22]
-      const step = Math.floor(f * 4)
-      const track = mix(read[step], read[step + 1], smooth(4 * f - step, 0.08, 0.47))
-      const scan = mix(track, -0.11, smooth(f, 0.9, 1))
+      const step = Math.min(3, Math.floor(progress * 4))
+      const track = mix(read[step], read[step + 1], smooth(4 * progress - step, 0.08, 0.47))
+      const scan = mix(track, -0.11, smooth(progress, 0.9, 1))
       const page = Math.cos((TAU * line) / 18)
       const tilt = drift(t, id, 24, 2.69)
       pivot(
@@ -542,6 +566,12 @@ export function reader(w) {
         0.03 * page,
         0.057 * look - 0.035 * breath
       )
+      for (const [i, joint] of elbows.entries()) {
+        const side = sides[i]
+        const settle = (t + phase + i * 0.71) % (4.23 + 1.18 * i)
+        const shift = pulse(settle, 0.38, 0.72, 0.93, 1.53)
+        b[joint].makeTranslation(0, 0.004 * shift, side * 0.006 * shift).premultiply(b[4])
+      }
       pivot(b[3], b[1], [-0.638, -0.113, 0], 0, 0.121 * Math.sin(1.57 * t), 0.011 * Math.cos(1.413 * t))
       pivot(
         b[7],

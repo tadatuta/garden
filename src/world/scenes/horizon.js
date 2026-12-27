@@ -48,10 +48,13 @@ export default function horizon(w) {
     horn,
     (_x, y, _z, i) => {
       const a = (2 * Math.PI * (i % hornSides)) / hornSides
-      const grain = 0.065 * Math.cos(5 * a + 0.7 * (y - 5.5)) + 0.04 * Math.cos(8 * a)
+      const flank = 0.5 + 0.5 * Math.cos(a - 0.7)
+      const flutes = Math.cos(4 * a + 0.42 * (y - 5.5))
+      const ridge = Math.max(0, flutes) ** 2
       const rim = clamp((y - 7.02) / 0.45)
-      const pigment = clamp(0.14 + 0.12 * Math.sin(a) + grain + 0.62 * rim)
-      return color(0x102e45).lerp(color(0x87a4a1), pigment)
+      return color(0x102e45)
+        .lerp(color(0x426e81), clamp(0.16 + 0.43 * flank + 0.27 * ridge - 0.1 * Math.max(0, -flutes)))
+        .lerp(color(0x98afac), rim * (0.52 + 0.3 * flank))
     },
     hornSides
   )
@@ -70,19 +73,22 @@ export default function horizon(w) {
 
   const grove = new Model(w, 366, 184, 'Рощица на синей скале')
   const rand = randomSeed(38613)
+  const litLeaves = color(0x648881),
+    leafTips = color(0xb5bb88)
   const crowns = [
-    [-1.85, 2.14, 0.27],
-    [-0.61, 2.84, -0.62],
-    [0.5, 2.65, 0.07],
-    [1.21, 1.85, -0.38],
-    [-0.38, 1.83, 0.68],
+    [-1.85, 2.14, 0.27, 0.083],
+    [-0.61, 2.84, -0.62, 0.062],
+    [0.5, 2.65, 0.07, 0.091],
+    [1.21, 1.85, -0.38, 0.074],
+    [-0.38, 1.83, 0.68, 0.054],
   ]
-  for (const [x, y, z] of crowns) {
+  for (const [x, y, z, bend] of crowns) {
+    const first = grove.shapes.length
     const fork = [0.75 * x, 1.13, z * 0.68]
     grove.curl([[x * 0.64, -0.45, z * 0.5], fork, [x, y, z]], [0.135, 0.067, 0.022], 0x233d39, 10)
     for (const k of [-1, 1]) grove.rod(fork, [x + 0.57 * k, y, z], 0.054, 0.016, 0x254742, 6)
     const dye = (u, v, d) =>
-      color(0x143944).lerp(color(0x708f85), 0.34 + 0.31 * (v - y) + 0.21 * (d - z) - 0.1 * (u - x))
+      color(0x163947).lerp(litLeaves, clamp(0.3 + 0.37 * (v - y) + 0.16 * (d - z) - 0.19 * (u - x)))
     const canopy = grove.oval([x, y, z], [1.05, 1.04, 0.87], dye, [0, 0, 0.3 * x], 13)
     grove.wash(canopy, [362 + 4 * x, 103 - 4 * y, 14, 16], 0.54)
     for (let i = 0; i < 39; i++) {
@@ -91,21 +97,27 @@ export default function horizon(w) {
         r = Math.sqrt(1 - b * b)
       const u = r * Math.sin(a),
         d = r * Math.cos(a)
+      const glint = clamp(0.22 + 0.44 * b + 0.2 * d - 0.23 * u) * (0.55 + 0.45 * Math.cos(2.3 * a))
       grove.oval(
         [x + u, y + b, z + 0.84 * d],
         [rand(0.14, 0.31), rand(0.09, 0.21), 0.2],
-        dye,
+        (px, py, pz) => dye(px, py, pz).lerp(leafTips, glint * clamp((py - y - b) * 5 + 0.29)),
         [0, a, 0.3 * u],
         6
       )
+    }
+    // The shader's gust sweeps through world space. Give each crown its own
+    // flex, with the same weight on branch and leaf vertices at each height.
+    for (let i = first; i < grove.shapes.length; i++) {
+      const { position, wind } = grove.shapes[i].attributes
+      for (let j = 0; j < position.count; j++) {
+        const height = clamp((position.getY(j) - 0.25) / (y + 0.8))
+        wind.setX(j, bend * height * height)
+      }
     }
   }
   const tree = grove.place()
   ledge.add(tree)
   tree.position.set(-0.26, 7.23, 2.28)
   tree.userData.foley = { profile: ['brush', 21, 0.094, 21, 0.81, 'silk'], point: [0, 2.15, 0] }
-  w.animate.push((t) => {
-    tree.rotation.z = 0.018 * Math.sin(1.36 * t) + 0.009 * Math.sin(2.18 * t + 0.8)
-    tree.rotation.x = 0.012 * Math.sin(1.72 * t)
-  })
 }

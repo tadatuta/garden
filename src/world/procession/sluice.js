@@ -100,10 +100,14 @@ export function sluice(w) {
   const width = right - left,
     mid = (left + right) / 2
   m.box([mid, 0.53, 0], [width - 0.09, 1.988, 1.73], 0x1b1819)
+  // Keep the mortar joints away from the six weight-bearing pads.
+  const course = [left, -1.713, -1.071, -0.037, 0.502, 1.154, 1.769, right]
   for (let k = 0; k < 6; k++) {
-    const n = 6 + (k % 2)
+    const n = k ? 6 + (k % 2) : course.length - 1
     const seam = (i) =>
-      left + (width * i) / n + (i === 0 || i === n ? 0 : 0.116 * Math.sin(i * 53 + k * 14))
+      k === 0
+        ? course[i]
+        : left + (width * i) / n + (i === 0 || i === n ? 0 : 0.116 * Math.sin(i * 53 + k * 14))
     for (let i = 0; i < n; i++) {
       const a = seam(i),
         b = seam(i + 1)

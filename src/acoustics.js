@@ -66,6 +66,11 @@ const principals = [
 const events = {
   millAxle: ['creak', 9.4, 0.13, 0.742, [0.19, 1.264]],
   millBlade: ['sluice', 7.6, 0.087, 1],
+  pullCord: ['brush', 4.6, 0.057, 1.63, [0.23, 0.268]],
+  pullBreath: ['huff', 5.1, 0.086, 1.395, [0.114, 0.51]],
+  poleBreath: ['grunt', 6.8, 0.083, 0.935, [0.537, 0.55]],
+  tailSnort: ['huff', 8.3, 0.114, 0.702, [0.07, 0.592]],
+  poleSlip: ['creak', 4.9, 0.053, 1.513, [1.66, 0.419]],
   herring: ['brush', 8.5, 0.155, 1.168],
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],

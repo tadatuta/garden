@@ -1,8 +1,8 @@
 import { MathUtils } from 'three'
 import { clamp, mix } from '../paint.js'
 
-// A map visit and Home both start a fresh shot. Only the five studies
-// of the rear row use the narrow lens. Looking around preserves it.
+// A map visit and Home both start a fresh shot. Close studies use a
+// narrow lens. Looking around preserves it.
 export function framing(start, point) {
   let weight = point.portraitAngle != null || start === 'world' ? 1 : 0
   function angle(aspect) {

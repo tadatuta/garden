@@ -72,11 +72,15 @@ export function view(key, ...args) {
 function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, anchorV = 830) {
   return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(anchorU, anchorV) + elevation }
 }
-function study(degrees, name, u, v, to, at, height, pitch) {
-  return { ...portraitView(name, u, v, to, at, height, pitch, 1483, 936), portraitAngle: degrees }
+function study(degrees, name, u, v, to, at, height, pitch, anchorU = 1483, anchorV = 936) {
+  return { ...portraitView(name, u, v, to, at, height, pitch, anchorU, anchorV), portraitAngle: degrees }
 }
 export const closeUps = {
   fire: {
+    wheel: study(29, 'Перед мельничным колесом', 1406, 301, 1406, 225, 4.46, -0.188, 1518, 225),
+    pole: study(31, 'Всадник с длинным шестом', 1400, 245, 1421, 225, 3.14, -0.03, 1518, 225),
+    tail: study(35, 'За хребтом зверя', 1441, 203, 1423, 225, 4.084, -0.414, 1518, 225),
+    puller: study(29, 'У нижней спицы', 1397, 241, 1401, 225, 3.1, -0.359, 1518, 225),
     watch: vantage('У двух копейщиков', 1710, 339, 1728, 328, -0.154),
     scribe: vantage('В отблесках костра', 1751, 288, 1770, 271, -0.236),
     bridge: portraitView('Процессия на мосту', 1499, 266, 1515, 225, 3.41, -0.145, 1518, 225),

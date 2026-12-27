@@ -2,12 +2,16 @@ import assert from 'node:assert/strict'
 import { framing } from '../src/world/framing.js'
 import { closeUps } from '../src/world/map.js'
 
-const studies = Object.values(closeUps.dice).filter((p) => p.portraitAngle)
-assert.equal(studies.length, 5)
+const studies = Object.entries(closeUps).flatMap(([key, group]) =>
+  Object.values(group)
+    .filter((point) => point.portraitAngle)
+    .map((point) => [key, point])
+)
+assert(studies.length >= 9)
 for (const aspect of [16 / 9, 4 / 3, 9 / 16]) {
   const normal = aspect < 1 ? 81 : 62
-  for (const point of studies) {
-    const lens = framing('dice', point)
+  for (const [key, point] of studies) {
+    const lens = framing(key, point)
     const opening = lens.angle(aspect)
     assert(opening > 0 && opening < normal)
     lens.move({ ...point, yaw: point.yaw + 1 }, 1 / 60)
@@ -21,7 +25,7 @@ for (const aspect of [16 / 9, 4 / 3, 9 / 16]) {
     }
     lens.move(point, 1)
     assert.equal(lens.angle(aspect), normal)
-    assert.equal(framing('dice', point).angle(aspect), opening)
+    assert.equal(framing(key, point).angle(aspect), opening)
   }
   const shot = framing('dice', closeUps.dice.skewer)
   assert.equal(shot.angle(aspect), normal)

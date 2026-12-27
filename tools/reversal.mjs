@@ -54,6 +54,13 @@ const keys = new Map([
   ['hunted', prisoner.name],
   ['singe', trail.name],
   ['sling', hunter.name],
+  ['ink', 'Чернильница'],
+  ['wimple', 'Должник · отказ от подписи'],
+  ['visor', 'Забрало чернильщика'],
+  ['vellum', 'Нижняя печать'],
+  ['messenger', 'Лицо гонца'],
+  ['seal', 'Письмо в ладони'],
+  ['gulp', 'Горло спутника гонца'],
 ])
 const hits = []
 let now = 0
@@ -61,8 +68,11 @@ w.cue = (key, object, emitter) => {
   if (!keys.has(key)) return
   const origin = emitter?.object ?? object
   assert.equal(emitter || object === trail ? origin.name : origin.parent.name, keys.get(key))
-  if (emitter) point.copy(emitter.point).applyMatrix4(origin.matrixWorld)
-  else origin.getWorldPosition(point)
+  if (emitter) {
+    point.copy(emitter.point)
+    if (emitter.bone) point.applyMatrix4(emitter.bone)
+    point.applyMatrix4(origin.matrixWorld)
+  } else origin.getWorldPosition(point)
   assert(Number.isFinite(point.lengthSq()) && point.y > 0)
   hits.push([key, now])
 }
@@ -91,6 +101,16 @@ frame(0)
 const same = (a, b) => a.elements.every((x, i) => Math.abs(x - b.elements[i]) < 1e-6)
 const short = [paw, sleeve, trail, prisoner, w.resonators.horn, w.resonators.hunted]
 const long = [badge, nose, whisker, plume, w.resonators.player]
+for (const name of [
+  'Лицо гонца',
+  'Письмо в ладони',
+  'Горло спутника гонца',
+  'Нижняя печать',
+  'Верхняя печать',
+  'Стопа на крюке',
+  'Кисть на шнуре',
+])
+  long.push(named(name))
 const poses = new Map([...short, ...long].map((o) => [o, startPos(o)]))
 for (let i = 0; i <= 1050; i++) {
   frame(i / 25)
@@ -132,7 +152,23 @@ for (let i = 0; i <= 1050; i++) {
     for (const distance of heels) assert(distance >= radius && distance < radius + 0.003)
   }
 }
-const expected = { player: 2, mouse: 4, badge: 2, pip: 2, horn: 4, hunted: 4, sling: 8, singe: 7 }
+const expected = {
+  player: 2,
+  mouse: 4,
+  badge: 2,
+  pip: 2,
+  horn: 4,
+  hunted: 4,
+  sling: 8,
+  singe: 7,
+  ink: 4,
+  wimple: 4,
+  visor: 4,
+  vellum: 4,
+  messenger: 2,
+  seal: 4,
+  gulp: 2,
+}
 for (const [key, count] of Object.entries(expected))
   assert.equal(hits.filter(([k]) => k === key).length, count, key)
 const total = hits.length

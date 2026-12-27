@@ -5,7 +5,7 @@ import { setHair } from '../procession/portrait.js'
 import { kneePads } from '../retinue/ground.js'
 import { pulse } from '../rig.js'
 
-export default {
+const role = {
   name: 'Прачка в тени откоса',
   build: [0.46, -0.12, 0.15, 0.15],
   face: [0.22, -0.39, 0.41, -0.38, -0.25, 0.21, 0.12, -0.23],
@@ -17,6 +17,8 @@ export default {
   rate: 0.91,
   breath: 3.32,
 }
+
+export default role
 
 const { euclideanModulo, smoothstep } = MathUtils
 const blend = (x, y, sx, sy) => Math.exp(-((x / sx) ** 2) - (y / sy) ** 2)
@@ -31,7 +33,7 @@ const [ , sighLength, contour] = cuts.sigh
 
 // Match the spatial player's 180 ms fade in the original sample's time.
 const sigh = contour.map((level, i) =>
-  level * MathUtils.clamp((sighLength - i / 20) / (0.18 * 0.91), 0, 1)
+  level * MathUtils.clamp((sighLength - i / 20) / (0.18 * role.rate), 0, 1)
 )
 
 function portrait(a, bone, p, pigment, dye) {
@@ -58,21 +60,26 @@ function portrait(a, bone, p, pigment, dye) {
     const angle = Math.atan2(x, z + 0.073)
     const forward = Math.cos(angle)
     const spread = Math.sin(angle)
-    const flow = Math.sin(23 * angle + 6.4 * y + 1.21 * Math.sin(2.4 * angle + 2.8 * y))
-    const rim = 0.157 + 0.255 * forward + 0.046 * spread + 0.016 * flow
-    const ear = smoothstep(side, 0.596, 0.73) * (1 - smoothstep(y, 0.07, 0.28))
-    const cover = smoothstep(y - rim, -0.049, 0.024) * (1 - ear)
+    const radius = smoothstep(Math.hypot(x, z + 0.073), 0.15, 0.49)
+    const sweep = angle + 0.34 * Math.sin(angle - 0.77) * (1.08 - y)
+    const locks = radius * Math.sin(26 * sweep + 4.8 * y + 0.73 * Math.sin(7 * sweep))
+    const temple = blend(Math.abs(spread) - 0.64, forward - 0.74, 0.32, 0.35)
+    const point = blend(spread + 0.15, forward - 1, 0.29, 0.22)
+    const rim = 0.12 + 0.299 * forward + 0.14 * temple - 0.12 * point + 0.053 * spread + 0.022 * locks
+    const ear = smoothstep(side, 0.619, 0.752) * (1 - smoothstep(y, 0.045, 0.239))
+    const cover = smoothstep(y - rim, -0.065, 0.038) * (1 - ear)
     const crown = smoothstep(y, 0.53, 0.87)
-    const gather = (1 - smoothstep(z, -0.31, -0.14)) * blend(x + 0.097, y + 0.24, 0.34, 0.29)
-    const part = blend(x + 0.141 + 0.12 * (y - 0.55), y - 0.65, 0.033, 0.28)
-    dye.copy(sepia)
-      .lerp(hairLight, 0.16 + 0.14 * brush + 0.08 * flow + 0.056 * crown)
-      .lerp(ash, 0.35 * part)
+    const gather = (1 - smoothstep(z, -0.47, -0.24)) * blend(x + 0.103, y + 0.122, 0.26, 0.244)
+    const part = blend(x + 0.131 + 0.18 * (y - 0.55), y - 0.645, 0.021, 0.25)
+    dye
+      .copy(sepia)
+      .lerp(hairLight, 0.12 + 0.215 * brush + 0.067 * locks + 0.056 * crown)
+      .lerp(ash, 0.22 * part * radius)
     pigment.lerp(dye, cover)
-    const lift = cover * (0.027 + 0.011 * flow + 0.006 * crown)
+    const lift = cover * radius * (0.017 + 0.007 * locks)
     p.x += lift * spread
-    p.y += 0.021 * crown
-    p.z += lift * forward - 0.14 * gather * cover
+    p.y += 0.019 * crown - 0.045 * gather * cover
+    p.z += lift * forward - 0.23 * gather * cover
   }
   p.applyMatrix4(a.b[28])
 }
@@ -131,6 +138,51 @@ function limb(body, bone, p, pigment) {
   }
 }
 
+function fairArms(a, g) {
+  const { position, joints } = g.attributes
+  const points = new Map()
+  const p = new Vector3()
+  for (const { id, shoulder, elbow } of a.body.arms) {
+    const socket = new Vector3().fromArray(shoulder)
+    const hinge = new Vector3().fromArray(elbow)
+    for (let i = 0; i < position.count; i++) {
+      const j = joints.getX(i)
+      if (j !== 2 && j !== id && j !== id + 1) continue
+      p.fromBufferAttribute(position, i)
+      const neck = p.distanceTo(socket)
+      const bend = j === 2 ? Infinity : p.distanceTo(hinge)
+      const gain = Math.max(
+        0.64 * (1 - smoothstep(neck, 0.043, 0.114)),
+        0.57 * (1 - smoothstep(bend, 0.037, 0.073))
+      )
+      if (gain > 0) points.set(i, { gain, sum: new Vector3(), adjacent: new Set() })
+    }
+  }
+  for (let i = 0; i < g.index.count; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const point = points.get(g.index.getX(i + j))
+      if (point) {
+        point.adjacent.add(g.index.getX(i + (j + 1) % 3))
+        point.adjacent.add(g.index.getX(i + (j + 2) % 3))
+      }
+    }
+  }
+  // Fair the inside of the two bends before opening the longer arm.
+  // The ring near the wrist and the edge of the clavicle stay in place.
+  for (let pass = 0; pass < 5; pass++) {
+    for (const point of points.values()) {
+      point.sum.setScalar(0)
+      for (const i of point.adjacent) point.sum.add(p.fromBufferAttribute(position, i))
+      if (point.adjacent.size) point.sum.divideScalar(point.adjacent.size)
+    }
+    for (const [i, point] of points) {
+      if (!point.adjacent.size) continue
+      p.fromBufferAttribute(position, i).lerp(point.sum, point.gain)
+      position.setXYZ(i, p.x, p.y, p.z)
+    }
+  }
+}
+
 function model(a) {
   const g = a.o.geometry.clone()
   const { position, joints, color: pigment } = g.attributes
@@ -151,6 +203,7 @@ function model(a) {
     position.setXYZ(i, p.x, p.y, p.z)
     pigment.setXYZ(i, tint.r, tint.g, tint.b)
   }
+  fairArms(a, g)
   setHair(a, g)
 }
 
@@ -186,7 +239,7 @@ export function hollow(w, o, guard) {
   let release = 0
   a.carry = (side, wrist, target) => {
     if (side < 0) {
-      seat.set(-0.284 + 0.013 * release, 0.054 + 0.028 * reach, 0.402 + 0.083 * reach)
+      seat.set(-0.285 + 0.013 * release, 0.081 + 0.027 * reach, 0.397 + 0.077 * reach)
       aim.set(-0.112, -0.67 + 0.29 * reach, 0.75)
     } else {
       seat.set(0.23 + 0.035 * catchBreath, 0.213 + 0.084 * catchBreath, 0.34 - 0.033 * release)
@@ -205,9 +258,9 @@ export function hollow(w, o, guard) {
   a.study = (t) => {
     const beat = euclideanModulo(t - at + 3, period) - 3
     const listen = pulse(beat, -1.82, -0.89, 0.27, 1.94)
-    const intake = pulse(beat, -0.85, -0.31, -0.05, 0.22)
+    const intake = pulse(beat, -0.85, -0.31, -0.05, 0.47)
     const airtime = sighLength / character.rate
-    release = pulse(beat, 0.04, 0.34, 0.9 * airtime, airtime + 0.54)
+    release = pulse(beat, 0.08, 0.61, 0.9 * airtime, airtime + 0.54)
     const lower = pulse(beat, 0.72, 1.53, 1.89, 2.76)
     catchBreath = pulse(beat, -1.03, -0.31, 0.27, 1.29)
     reach = pulse(beat, 0.37, 1.22, 1.63, 2.58)

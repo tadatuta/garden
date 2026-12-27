@@ -259,7 +259,7 @@ export function finish(w, a) {
     cue.breath += 0.31 * intake - 0.27 * sigh
     cue.brow += 0.13 * glance - 0.091 * sigh
     cue.squint += 0.041 + 0.087 * sigh
-    cue.blink = Math.max(cue.blink, 0.68 * pulse(d, 0.49, 0.565, 0.59, 0.728))
+    cue.blink = Math.max(cue.blink, 0.68 * pulse(d, 0.471, 0.57, 0.59, 0.728))
     cue.smile += 0.071 * answer - 0.024 * sigh
     cue.part = Math.max(cue.part, 0.038 + 0.17 * sigh)
     return cue

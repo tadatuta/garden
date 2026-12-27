@@ -20,12 +20,56 @@ export function stoop(a) {
   for (let i = 0; i < p.count; i++) {
     const u = j.getX(i),
       v = j.getY(i)
+    // At the armhole a vertex has only two influences. Subdivision
+    // can retain the pelvis instead of the chest as the arm's partner.
+    // Keep the deltoid weight, but carry its other end with the ribs.
+    if (u === 1 && (v === 13 || v === 16)) j.setX(i, 2)
+    if (v === 1 && (u === 13 || u === 16)) j.setY(i, 2)
     if (u < 1 || u > 2 || v < 1 || v > 3) continue
     const h = (p.getY(i) - pelvis) * Math.cos(theta) + p.getZ(i) * Math.sin(theta) - p.getX(i) * dip
-    if (h < 0.04 || h > 0.55) continue
+    if (h < 0.04 || (h > 0.55 && v === 3)) continue
     j.setXYZ(i, 1, 2, Math.round(255 * MathUtils.smoothstep(h, 0.045, 0.341)))
   }
+  softenShoulders(a.body, g, j)
   g.setAttribute('joints', j)
+}
+
+// A nearly straight arm can roll away from the back when the wrist
+// reaches for a neighbour. Spread the skin weights along the actual
+// triangles of the deltoid, never across the gap under the arm.
+function softenShoulders(body, g, j) {
+  const p = g.attributes.position
+  const caps = new Map()
+  const strength = new Float32Array(p.count)
+  for (let i = 0; i < p.count; i++) {
+    const u = j.getX(i),
+      v = j.getY(i)
+    const {
+      id,
+      shoulder: [x, y, z],
+    } = body.arms[p.getX(i) < 0 ? 0 : 1]
+    if (u === id) strength[i] = v === 2 ? 255 - j.getZ(i) : 255
+    else if (v === id) strength[i] = j.getZ(i)
+    else if (!(u === 1 && v === 2 && j.getZ(i) > 238)) continue
+    const d = Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - z)
+    if (d < 0.186) caps.set(i, { id, adj: [], gain: 0.82 * (1 - MathUtils.smoothstep(d, 0.13, 0.186)) })
+  }
+  const index = g.index.array
+  for (let i = 0; i < index.length; i += 3)
+    for (let k = 0; k < 3; k++) caps.get(index[i + k])?.adj.push(index[i + ((k + 1) % 3)])
+  for (let pass = 0; pass < 12; pass++) {
+    for (const [i, c] of caps) {
+      let sum = 0
+      for (const n of c.adj) sum += strength[n]
+      c.next = c.adj.length ? MathUtils.lerp(strength[i], sum / c.adj.length, c.gain) : strength[i]
+    }
+    for (const [i, c] of caps) strength[i] = c.next
+  }
+  for (const [i, { id }] of caps) {
+    const amount = Math.round(strength[i])
+    if (amount > 127) j.setXYZ(i, id, 2, 255 - amount)
+    else j.setXYZ(i, 2, id, amount)
+  }
 }
 
 // The grip on the rim stays in the board's frame while the cheek

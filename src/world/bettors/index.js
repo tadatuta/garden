@@ -197,7 +197,7 @@ export function bettors(w, die, root) {
   behindPalm(w, group.get(p181))
   turnEar(w, group.get(p178))
   leaning(w, group.get(p172))
-  if (w.flesh) stoop(group.get(p172))
+  if (w.flesh) for (const role of [p172, p178, p181]) stoop(group.get(role))
   reachDown(w, root, group.get(p172), group.get(p188))
   toss(w, die, catcher, thrower)
   return crowd

@@ -418,9 +418,9 @@ function hands(a, m) {
       const move = Math.sin(t * 1.69 + n * 1.96 + a.phase)
       const follow = ask * (n ? 0.71 : 1)
       at.set(
-        n ? -0.032 - 0.018 * follow : -0.356 - 0.018 * follow,
+        n ? 0.006 - 0.012 * follow : -0.356 - 0.018 * follow,
         n ? 1.909 + 0.025 * follow - 0.009 * release : 1.557 + 0.012 * follow - 0.012 * release,
-        n ? 0.248 + 0.013 * release : 0.18 + 0.023 * release
+        n ? 0.268 + 0.013 * release : 0.18 + 0.023 * release
       ).applyMatrix4(a.b[2])
       along.set(n ? 0.202 : -0.119, 1, (n ? 0.07 : 0.19) + 0.064 * move).normalize()
       front.set(n ? -0.094 : 0.191, n ? 0.065 : 0.014, 1).normalize()

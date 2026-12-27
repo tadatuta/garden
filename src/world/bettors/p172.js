@@ -266,7 +266,7 @@ export function finish(w, a) {
     cue.brow += -0.11 + 0.21 * notice - 0.07 * release
     cue.smile -= 0.13 + 0.053 * release
     cue.squint += 0.075 + 0.068 * notice
-    cue.blink = Math.max(cue.blink, 0.83 * pulse(beat, 0.49, 0.57, 0.62, 0.76))
+    cue.blink = Math.max(cue.blink, 0.83 * pulse(beat, 0.463, 0.579, 0.612, 0.76))
     cue.breath += 0.21 * draw - 0.28 * release
     cue.part = Math.max(cue.part, 0.025 + 0.2 * release)
     cue.incline += 0.012 * draw - 0.018 * settle

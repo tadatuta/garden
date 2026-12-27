@@ -264,14 +264,20 @@ export function stroke(a) {
   if (s.gesture) {
     const [x, y, z] = face.origin
     const head = face.slot
-    at.fromArray(a.body.neck ?? [x, y - 0.108, z - 0.018]).applyMatrix4(b[2]).toArray(neck)
+    at.fromArray(a.body.neck ?? [x, y - 0.108, z - 0.018])
+      .applyMatrix4(b[2])
+      .toArray(neck)
     // The chin lifts just after the shoulders load. The face and its
     // expression joints follow the same rotation about the base of the neck.
     const breath = 0.5 - 0.5 * Math.cos(s.beat - 0.28)
     const pitch = (0.031 - 0.092 * breath) * (0.46 + 0.36 * s.effort + 0.18 * s.gesture)
     pivot(nod, identity, neck, pitch, 0, s.gesture * 0.018 * Math.sin(s.beat))
     for (let i = head; i <= head + 9; i++) b[i].premultiply(nod)
-    if (a.crown) a.crown.position.set(x, y + 0.124, z).applyMatrix4(b[head]).applyMatrix4(o.matrixWorld)
+    if (a.crown)
+      a.crown.position
+        .set(x, y + 0.124, z)
+        .applyMatrix4(b[head])
+        .applyMatrix4(o.matrixWorld)
   }
   for (const { d, id: i, finger, shoulder, elbow, wrist, knuckle } of arms) {
     const f = armBeat(s, d)

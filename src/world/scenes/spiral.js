@@ -35,7 +35,11 @@ export default function spiral(w) {
     const top = y + (i ? 0.49 : 0.43)
     const skin = color(i < 2 ? 0xc3845e : 0xd6a26f)
     const shadow = color(i < 2 ? 0x87523d : 0x9c6242)
-    const shade = (light) => skin.clone().lerp(shadow, clamp(-light)).lerp(skinLight, clamp(light, 0, 0.58))
+    const shade = (light) =>
+      skin
+        .clone()
+        .lerp(shadow, clamp(-light))
+        .lerp(skinLight, clamp(light, 0, 0.58))
     const leg = new Model(w, 1227, 460, 'Ступня у края раковины')
     const thighProfile = [
       [hip, top, z, 0.148, 0.14],

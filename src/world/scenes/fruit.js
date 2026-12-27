@@ -25,7 +25,12 @@ export default function (w) {
   swimmer(2, (t) => {
     const wait = pulse(t, 3.42, 4.29, 5.03, 6.15)
     const release = pulse(t, 4.81, 5.41, 5.93, 7.23)
-    return { pitch: -0.032 * wait, brow: 0.16 * wait, smile: 0.1 * release, breath: 0.22 * wait - 0.16 * release }
+    return {
+      pitch: -0.032 * wait,
+      brow: 0.16 * wait,
+      smile: 0.1 * release,
+      breath: 0.22 * wait - 0.16 * release,
+    }
   })
 
   // Behind the blackberry, a brow and two hands rise from a blue shell.

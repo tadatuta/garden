@@ -22,14 +22,17 @@ export function paleCoat(p, col) {
   const throat = neck * bell((x - 1.07 + 0.21 * (y - 1.72)) / 0.104) * bell((y - 1.71) / 0.225)
   const sheen = 0.049 * Math.sin(21 * y + 9 * x + Math.cos(11 * z)) * Math.cos(15 * x - 7 * z)
   const wet = clamp((0.77 - y) * 4)
-  p.z += Math.sign(z) * side * (0.009 * ribs + 0.025 * blade + 0.015 * croup - 0.02 * flank - 0.012 * stifle)
+  p.z +=
+    Math.sign(z) * side * (0.009 * ribs + 0.025 * blade + 0.015 * croup - 0.02 * flank - 0.012 * stifle)
   p.z *= 1 - 0.14 * neck
   p.x -= 0.119 * bell((x - 1.16) / 0.206) * bell((y - 1.54) / 0.297) + 0.018 * throat
   p.y += 0.054 * bell((x + 0.29) / 0.27) * bell((y - 0.97) / 0.22)
   col.lerp({ x: 0.993, y: 0.981, z: 0.894 }, 0.45)
   col.lerp({ x: 0.44, y: 0.504, z: 0.49 }, 0.36 * clamp((1.36 - y) * 2.8) + wet * 0.23)
   col.lerp({ x: 0.71, y: 0.735, z: 0.584 }, side * (0.29 * throat + 0.18 * stifle))
-  col.multiplyScalar(0.974 + side * (sheen + 0.043 * ribs + 0.092 * blade + 0.089 * croup - 0.174 * flank))
+  col.multiplyScalar(
+    0.974 + side * (sheen + 0.043 * ribs + 0.092 * blade + 0.089 * croup - 0.174 * flank)
+  )
 }
 
 // A narrow, helical groove cuts through the broad ivory ridge. Tighten
@@ -136,12 +139,7 @@ export function bankMotion(a, t, eye) {
     a.beast.sip = 0
     return animalMotion(a, t, eye)
   }
-  const {
-    id,
-    b,
-    phase,
-    beast,
-  } = a
+  const { id, b, phase, beast } = a
   const { h, reach, eye: y, feet } = beast
   const u = t % 15
   const attention = alert(a, t, eye)

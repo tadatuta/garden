@@ -161,7 +161,13 @@ function gaze(m, g, d) {
         y = -0.027 - (0.047 + 0.012 * j) * sin(PI * t) + 0.009 * t + 0.004 * d
       return [x, y, sample(x, y, 0.611) + 0.001]
     })
-    const crease = m.curl(line, [0.0002, 0.002, 0.003, 0.001, 0.0001], j === 1 ? 0xeadfc3 : 0xbfaf98, 20, 5)
+    const crease = m.curl(
+      line,
+      [0.0002, 0.002, 0.003, 0.001, 0.0001],
+      j === 1 ? 0xeadfc3 : 0xbfaf98,
+      20,
+      5
+    )
     bind(crease, 1, d > 0 ? nearLid : lowerLid, (x) => (0.31 - 0.09 * j) * bell((abs(x) - 0.278) / 0.103))
   }
   for (let j = 0; j < 8; j++) {

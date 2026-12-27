@@ -33,7 +33,9 @@ export default function (w) {
         const outward = (d * x - 2.07) * Math.sin(a) + z * Math.cos(a)
         const sweepLight = clamp(0.19 + 0.94 * (y - 8.48) + 0.61 * outward + 0.26 * z)
         const lip = clamp((y - 8.86) * 2.5)
-        return color(0x546b72).lerp(color(0xe4d6aa), sweepLight).lerp(color(0xffebc4), lip * 0.39)
+        return color(0x546b72)
+          .lerp(color(0xe4d6aa), sweepLight)
+          .lerp(color(0xffebc4), lip * 0.39)
       }
       const shell = sweep(
         m,

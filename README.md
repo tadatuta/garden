@@ -10,6 +10,8 @@
 
 [Детали всех 23 сцен](docs/studies.md) · Входы с остановленным временем и фрагменты оригинала для сравнения.
 
+[На колючей дуге](https://tadatuta.github.io/garden/?start=crystal&view=balance) · [Анатомия, фактура кожи и мимика](docs/figures.md)
+
 ## Проверка персонажей
 
 Подробности моделирования, движения и звука собраны в трёх отчётах. [Рай](docs/eden-cast.md) · [Сад](docs/garden-cast.md) · [Ад](docs/inferno-cast.md). Для повторной проверки запустите по отдельности `node tools/eden-cast.mjs`, `node tools/garden-cast.mjs` и `node tools/inferno-cast.mjs`.

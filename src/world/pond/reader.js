@@ -446,8 +446,11 @@ function arm(m, d) {
         .multiplyScalar(0.7 + 0.39 * lit)
     }
   )
-  bind(limb, 5, elbow, (x, y, z, i) =>
-    1 - smooth(y, 0.229, 0.479) * (1 - smooth(Math.floor(i / n), 4, 6))
+  bind(
+    limb,
+    5,
+    elbow,
+    (x, y, z, i) => 1 - smooth(y, 0.229, 0.479) * (1 - smooth(Math.floor(i / n), 4, 6))
   )
   // Let the elbow yield slightly while the wrist and both hands follow the binding.
   const joints = limb.attributes.joints

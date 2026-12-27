@@ -152,7 +152,13 @@ function figure(f, g, face) {
       i,
       p.getX(i) - sin(a) * reliefDepth - cos(a) * slim + round * n.getX(i) + contour - sin(angle) * lift,
       p.getY(i) + 3.12 * neck + round * n.getY(i),
-      z + cos(a) * reliefDepth - sin(a) * slim + 2.87 * neck + round * n.getZ(i) + cos(angle) * lift + 0.37 * forearm
+      z +
+        cos(a) * reliefDepth -
+        sin(a) * slim +
+        2.87 * neck +
+        round * n.getZ(i) +
+        cos(angle) * lift +
+        0.37 * forearm
     )
 
     // Translucent earth beneath bone, pale ridges and reflected green at
@@ -169,7 +175,10 @@ function figure(f, g, face) {
     dye
       .lerp(
         chalk,
-        0.12 + front * (0.31 * collar + 0.17 * throat) + plane * (0.23 * rib + 0.32 * belly) + 0.24 * forearm
+        0.12 +
+          front * (0.31 * collar + 0.17 * throat) +
+          plane * (0.23 * rib + 0.32 * belly) +
+          0.24 * forearm
       )
       .lerp(
         earth,
@@ -177,7 +186,10 @@ function figure(f, g, face) {
       )
       .lerp(ochre, 0.38 * blush + 0.19 * under + 0.1 * waist * flank)
       .lerp(rose, 0.22 * joints + 0.18 * knee)
-      .lerp(halfLight, 0.27 * flank + 0.12 * trunk * hip * smoothstep(-forward, 1, 9) + 0.15 * shoulderBlade)
+      .lerp(
+        halfLight,
+        0.27 * flank + 0.12 * trunk * hip * smoothstep(-forward, 1, 9) + 0.15 * shoulderBlade
+      )
       .lerp(reflected, 0.15 * smoothstep(-depth, 3, 12) + 0.21 * underside + 0.12 * spine)
       .multiplyScalar(
         1 + stroke + 0.046 * (plane * rib + front * (collar + throat)) + 0.045 * knee + 0.051 * round

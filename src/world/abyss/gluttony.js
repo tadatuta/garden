@@ -99,7 +99,12 @@ function modelBackAndThighs(p, c) {
     0.111 * bell(side, 0.115) * thigh +
     0.138 * undercut
   const light =
-    0.118 * blade + 0.067 * rib + 0.141 * high + 0.085 * haunch + 0.177 * ridge * outside + 0.097 * outerThigh
+    0.118 * blade +
+    0.067 * rib +
+    0.141 * high +
+    0.085 * haunch +
+    0.177 * ridge * outside +
+    0.097 * outerThigh
   const flesh = smoothstep(y, 0.616, 0.92)
   const glaze =
     -0.022 - 0.141 * flesh + 0.179 * dorsal + light - shade + 0.046 * fb(23 * x - 8 * y, 13 * y + 21 * z)

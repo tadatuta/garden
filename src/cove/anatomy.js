@@ -222,15 +222,12 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
       if (tip > 0) freeTips.push({ i, tip })
     }
   // Point the palm into the painted plane and rotate about the wrist.
-  g.translate(0, -1, 0)
-    .scale(length, width, width)
-    .rotateX(roll)
-    .rotateZ(angle)
-    .rotateX(perch.pitch)
+  g.translate(0, -1, 0).scale(length, width, width).rotateX(roll).rotateZ(angle).rotateX(perch.pitch)
   if (freeTips.length) {
     const xAxis = new T.Vector3(1, 0, 0),
       zAxis = new T.Vector3(0, 0, 1)
-    const turned = (v) => v.applyAxisAngle(xAxis, roll).applyAxisAngle(zAxis, angle).applyAxisAngle(xAxis, perch.pitch)
+    const turned = (v) =>
+      v.applyAxisAngle(xAxis, roll).applyAxisAngle(zAxis, angle).applyAxisAngle(xAxis, perch.pitch)
     const along = turned(xAxis.clone())
     const inward = turned(zAxis.clone().multiplyScalar(0.008 * width))
     for (const tip of freeTips) {
@@ -253,7 +250,10 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
       for (const { i, tip, position: rest, normal: n, slope } of freeTips) {
         next.copy(rest).addScaledVector(inward, flex * tip * tip)
         position.setXYZ(i, next.x, next.y, next.z)
-        next.copy(n).addScaledVector(along, -flex * slope).normalize()
+        next
+          .copy(n)
+          .addScaledVector(along, -flex * slope)
+          .normalize()
         normal.setXYZ(i, next.x, next.y, next.z)
       }
       position.needsUpdate = normal.needsUpdate = true

@@ -30,7 +30,6 @@ function checkGarden(w) {
   const arch = w.scene.getObjectByName('Полый розовый дворец')
   const close = closeUps.crystal.balance
   assert(acrobat && arch && close.flight)
-  w.detailAt(new T.Vector3(close.x, close.y, close.z), 0)
   const down = new T.Vector3(0, -1, 0)
   for (const { ankle, thigh } of acrobat.body.legs) {
     const foot = new T.Vector3(...ankle).applyMatrix4(acrobat.o.matrixWorld)

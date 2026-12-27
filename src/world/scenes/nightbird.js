@@ -23,7 +23,13 @@ export default function (w) {
   study(w, 1274, 747, (t) => {
     const up = wingBeat(t, 0.89, 1.54, 2.23, 3.06)
     const across = wingBeat(t, 2.86, 3.4, 3.8, 4.53)
-    return { pitch: -0.038 * up, yaw: -0.04 * across, brow: 0.1 * up, smile: 0.08 * across, breath: 0.15 * across }
+    return {
+      pitch: -0.038 * up,
+      yaw: -0.04 * across,
+      brow: 0.1 * up,
+      smile: 0.08 * across,
+      breath: 0.15 * across,
+    }
   })
   study(w, 1259, 742, (t) => ({
     brow: 0.11 * wingBeat(t, 1.26, 1.89, 2.43, 3.18),

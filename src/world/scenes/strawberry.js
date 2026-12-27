@@ -93,7 +93,12 @@ export default function (w) {
   study(w, 1058, 933, (t) => {
     const reply = beat(t, 4.6, 5.35, 6.25, 7.5)
     const lower = beat(t, 6.65, 7.45, 8.05, 9.3)
-    return { yaw: 0.045 * reply, pitch: 0.032 * lower - 0.027 * reply, brow: 0.16 * reply, breath: 0.17 * lower }
+    return {
+      yaw: 0.045 * reply,
+      pitch: 0.032 * lower - 0.027 * reply,
+      brow: 0.16 * reply,
+      breath: 0.17 * lower,
+    }
   })
   study(w, 1020, 950, (t) => {
     // Keep the headdress clear of the fruit during the exchange.

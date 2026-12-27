@@ -65,6 +65,7 @@ const reactions = new Map([
       return {
         yaw: 0.09 * flight,
         pitch: -0.064 * flight + 0.048 * after,
+        fix: 0.52 * flight,
         smile: -0.17 * after,
         breath: 0.25 * after,
       }
@@ -75,7 +76,14 @@ const reactions = new Map([
     (t) => {
       const brace = pulse(t, -0.68, -0.36, 0.04, 0.43)
       const release = pulse(t, 0.18, 0.47, 0.72, 1.36)
-      return { brow: -0.25 * brace, smile: 0.16 * release, breath: 0.23 * release - 0.19 * brace }
+      const track = pulse(t, -0.95, -0.48, 0.04, 0.56)
+      return {
+        fix: 0.32 * track,
+        squint: 0.11 * track,
+        brow: -0.25 * brace,
+        smile: 0.16 * release,
+        breath: 0.23 * release - 0.19 * brace,
+      }
     },
   ],
   [
@@ -83,15 +91,26 @@ const reactions = new Map([
     (t) => {
       const wince = pulse(t, 0.09, 0.34, 0.49, 1.04)
       const breath = pulse(t, 0.61, 0.98, 1.24, 1.89)
-      return { pitch: 0.039 * wince, brow: -0.24 * wince, smile: -0.19 * wince, breath: 0.32 * breath }
+      return {
+        pitch: 0.039 * wince,
+        fix: 0.43 * pulse(t, 0.09, 0.59, 0.92, 1.57),
+        brow: -0.24 * wince,
+        smile: -0.19 * wince,
+        breath: 0.32 * breath,
+      }
     },
   ],
   [
     p177,
     (t) => {
       const send = pulse(t, -1.94, -1.61, -1.42, -0.96)
-      const watch = pulse(t, -0.9, -0.49, 0.12, 0.76)
-      return { brow: 0.21 * watch, smile: -0.18 * send, breath: 0.24 * send - 0.15 * watch }
+      const watch = pulse(t, -0.98, -0.49, 0.12, 0.76)
+      return {
+        fix: 0.38 * watch,
+        brow: 0.21 * watch,
+        smile: -0.18 * send,
+        breath: 0.24 * send - 0.15 * watch,
+      }
     },
   ],
 ])
@@ -147,6 +166,10 @@ export function bettors(w, die) {
     a.listener = true
     return a
   })
-  toss(w, die, crowd[1], crowd[5])
+  const [watcher, catcher, onlooker, , , thrower] = crowd
+  // The second throw goes from the left bank to the right. Read the catcher after the landing.
+  for (const a of [watcher, catcher, thrower]) a.focusTarget = die
+  onlooker.focusTarget = catcher
+  toss(w, die, catcher, thrower)
   return crowd
 }

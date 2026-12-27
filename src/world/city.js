@@ -149,6 +149,7 @@ const bridgeStudies = [
     const forward = pulse(t, 17.79, 18.14, 18.56, 19.35)
     const release = pulse(t, 18.32, 18.64, 18.92, 19.77)
     return {
+      fix: 0.31 * pulse(t, 17.58, 18.14, 18.56, 19.35),
       pitch: -0.064 * forward,
       brow: 0.14 * forward,
       smile: -0.1 * forward,
@@ -159,6 +160,7 @@ const bridgeStudies = [
     const listen = pulse(t, 16.94, 17.28, 17.83, 18.61)
     const inhale = pulse(t, 17.54, 17.87, 18.06, 18.55)
     return {
+      fix: 0.32 * pulse(t, 16.76, 17.28, 17.83, 18.61),
       yaw: 0.104 * listen,
       tilt: -0.036 * listen,
       brow: 0.18 * listen,
@@ -170,6 +172,8 @@ const bridgeStudies = [
     const brace = pulse(t, 16.15, 16.69, 17.12, 18.06)
     const inhale = pulse(t, 16.24, 16.62, 16.77, 17.16)
     return {
+      fix: 0.35 * brace,
+      squint: 0.15 * brace,
       pitch: 0.089 * brace,
       brow: -0.2 * brace,
       smile: -0.24 * brace,
@@ -200,6 +204,8 @@ export function bridge(w) {
     }
   }
   m.place(1, 0, 0, 0)
+  const gazePoint = new T.Vector3()
+  let ahead
   for (let j = -7; j <= 7; j++) {
     const fugitive = person(
       w,
@@ -214,7 +220,18 @@ export function bridge(w) {
     const dress = fugitive.actor.pose === 'guard' ? costume : penitent
     dress(w, fugitive, procession[j + 7], bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
     const react = bridgeStudies[j + 3]
-    if (react) fugitive.actor.study = (t) => react(t % bridgePeriod)
+    if (react) {
+      const leader = ahead
+      const { face } = leader.body
+      fugitive.actor.study = (t) => react(t % bridgePeriod)
+      // The person ahead has already updated, including the movement of the head.
+      fugitive.actor.focusTarget = () =>
+        gazePoint
+          .fromArray(face.origin)
+          .applyMatrix4(leader.b[face.slot])
+          .applyMatrix4(leader.o.matrixWorld)
+    }
+    ahead = fugitive.actor
     if (j === 4) pennon(w, fugitive)
   }
   // A red sail in the reflection of the blaze.

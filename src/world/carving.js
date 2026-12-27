@@ -666,6 +666,31 @@ export function masonry(m, b, d, h, tower) {
     m.rod([0, h + 1.12 * b, -d - 0.251], [0, h + 1.12 * b, d + 0.251], 0.098, 0.098, iron)
   }
 }
+// Two connected touches of yellow on the lip below the last rider.
+// Keep the light in the chipped stone, including around its upper edge.
+function firelitCap(m, x, i) {
+  const nx = m.world.cpu ? 24 : 48
+  const block = new T.BoxGeometry(0.593, 0.178, 0.131, nx, nx / 3, 4).translate(x, 1.47, 0.94)
+  const rock = mottled(0x382c29)
+  const yellow = color(0xffe693),
+    rust = color(0xcd7735)
+  const patch = (a, b) => Math.exp(-a * a - b * b)
+  m.ink(block, (u, y, z) => {
+    const chip = Math.sin(127 * u + 49 * y) * Math.cos(184 * y - 51 * z)
+    const v = y + 0.009 * chip
+    const fleck =
+      i === 14
+        ? patch((u - 3.23) / 0.048, (v - 1.511) / 0.029) + patch((u - 3.295) / 0.04, (v - 1.518) / 0.049)
+        : 0.41 * patch((u - 5.253) / 0.024, (v - 1.427) / 0.081) +
+          0.19 * patch((u - 5.064) / 0.043, (v - 1.499) / 0.029)
+    const glow = clamp((1 + chip * 0.31) * fleck * clamp((z - 0.92) * 16))
+    return rock(u, y, z)
+      .lerp(rust, Math.sqrt(glow))
+      .lerp(yellow, clamp(glow * 1.7))
+      .multiplyScalar(1 + glow * 0.43)
+  })
+}
+
 // One dark bridge in the right panel. The silvery edge only catches
 // the light on the right-hand return, near the waterline.
 export function ashlar(m) {
@@ -764,7 +789,8 @@ export function ashlar(m) {
     }
     for (let i = 0; i < 18; i++) {
       const x = (i - 8.5) * 0.601
-      m.box([x, 1.47, sign * 0.94], [0.593, 0.178, 0.131], mottled(i % 5 ? 0x382c29 : 0x43332a))
+      if (sign > 0 && (i === 14 || i === 17)) firelitCap(m, x, i)
+      else m.box([x, 1.47, sign * 0.94], [0.593, 0.178, 0.131], mottled(i % 5 ? 0x382c29 : 0x43332a))
     }
   }
 }

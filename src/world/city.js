@@ -205,8 +205,10 @@ const bridgeStudies = [
 ]
 
 // Preserve the original random draws and actor IDs. The rear row
-// follows the edge opposite both mounted groups.
-const rearRow = [-3.62, -4.92, -3.92, -4.92, -5.14, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75]
+// follows the far edge of the deck behind the mounted groups.
+const rearRow = [
+  -3.62, -4.92, -3.92, -4.92, -5.14, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75, -4.21, -5.02, -3.88, -4.78,
+]
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)
@@ -215,11 +217,11 @@ export function bridge(w) {
   for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
   let ahead
   for (let j = -7; j <= 7; j++) {
-    const stagger = w.r(-3, 3)
+    w.r(-3, 3)
     const fugitive = person(
       w,
       1518 + j * 8.46,
-      225 + (rearRow[j + 7] ?? stagger),
+      225 + rearRow[j + 7],
       0.64,
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',

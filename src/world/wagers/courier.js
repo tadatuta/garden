@@ -1,20 +1,32 @@
-import { TAU, clamp, color } from '../../paint.js'
+import { passenger } from './passenger.js'
+import { Euler, Matrix4, Vector3 } from 'three'
+import { TAU, clamp, color, mix } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model, ink, ivory } from '../art.js'
 import { mount } from '../chorus.js'
 import { digit } from '../extremities.js'
+import { ribbon } from '../eyes.js'
 import { fitPads } from '../footing.js'
 import { portrait } from '../portrait.js'
-import { blink, palette, pulse } from '../rig.js'
-import { placeParts, rings, sweep } from '../sculpt.js'
+import { assign, bind, blink, palette, pulse } from '../rig.js'
+import { placeParts, rings, surfaceSampler, sweep } from '../sculpt.js'
 
 const skin = 0xe5bd92,
   madder = 0x973e37
-const { sin, cos } = Math
-const rose = (x, y, z) =>
-  color(0xd67a6e)
-    .lerp(color(0xffc2ad), clamp(0.24 + 0.53 * x + 0.16 * z))
-    .multiplyScalar(0.68 + 0.12 * y + 0.054 * sin(48 * x + 6 * y - 29 * z) + 0.025 * cos(83 * y + 52 * z))
+const { sin, cos, exp, PI } = Math
+const bell = (x, w) => exp(-((x / w) ** 2))
+const rose = (x, y, z) => {
+  const shoulder = bell(x - 0.39, 0.33) * bell(y - 2.36, 0.82)
+  const light = clamp(0.43 + 0.39 * x + 0.2 * z + 0.34 * shoulder)
+  const brush = sin(42 * x + 7 * y - 31 * z) * cos(17 * x - 11 * y)
+  return color(0xc1675b)
+    .lerp(color(0xf2bbad), light)
+    .multiplyScalar(0.78 + 0.091 * y + 0.042 * brush + 0.021 * cos(79 * y + 53 * z))
+}
+const forearm = (x, y, z) =>
+  color(skin)
+    .lerp(color(0x87664b), clamp(0.29 - 0.85 * z + 0.31 * bell(y - 2.59, 0.158)))
+    .multiplyScalar(0.91 + 0.063 * sin(26 * x - 16 * y + 17 * z) + 0.019 * sin(104 * y + 29 * z))
 
 // The broad folds break up near the hem and gather under the raised arm.
 function gown(m) {
@@ -45,9 +57,10 @@ function gown(m) {
       f = cos(a),
       gather = clamp((y - 1.64) * 1.25)
     const t = a - 0.19 * sin(1.74 * y + a) + 0.22 * gather * f
+    const broad = sin(5 * t + 1.35 * y - 0.55 * cos(3 * a))
     const flute =
-      (0.037 - 0.026 * gather) *
-      (0.72 * sin(9 * t) + 0.48 * cos(15 * t + 0.71 * y) + 0.25 * sin(21 * t + y))
+      (0.041 - 0.032 * gather) * (0.76 * broad + 0.33 * broad ** 3 + 0.25 * cos(11 * t + y)) +
+      0.025 * gather * sin(12 * t + 13 * y) * bell(y - 2.43 + 0.13 * s, 0.24)
     return [
       s * (r + flute) - 0.048 * gather,
       y - 0.074 * s * gather + 0.11 * flute + 0.025 * sin(5 * a) * clamp(1 - y),
@@ -58,8 +71,8 @@ function gown(m) {
   for (const j of [1, 2, 17])
     m.curl(
       Array.from({ length: n + 1 }, (_, i) => seam(j, (i * TAU) / n)),
-      [j === 17 ? 0.015 : 0.007],
-      j === 1 ? madder : 0xffbb99,
+      [j === 17 ? 0.009 : 0.006],
+      j === 1 ? madder : j === 17 ? 0x713b34 : 0xe4a28e,
       n,
       6
     )
@@ -98,104 +111,88 @@ function gown(m) {
   }
 }
 
-// A black, squat little passenger astride the striped vessel on his shoulder.
-function passenger(m) {
-  const first = m.shapes.length
-  m.lathe(
-    [0, 0, 0],
-    [
-      [0, -0.14],
-      [0.047, -0.128],
-      [0.078, -0.084],
-      [0.087, -0.018],
-      [0.074, 0.054],
-      [0.049, 0.091],
-      [0.046, 0.116],
-      [0, 0.115],
-    ],
-    0xf3d896,
-    24
-  )
-  for (const [r, y] of [
-    [0.052, -0.121],
-    [0.087, -0.033],
-    [0.087, -0.018],
-    [0.048, 0.102],
-  ])
-    m.ring([0, y, 0], r, 0.009, ink, undefined, 24)
-  const tar = 0x201c18
-  m.oval([0.01, 0.133, -0.01], [0.075, 0.064, 0.069], tar, [], 20)
-  m.oval([-0.034, 0.172, 0.05], [0.063, 0.04, 0.062], tar, [0, -0.55, 0], 18)
-  for (const d of [-1, 1]) {
-    const x = d * 0.041 - 0.046
-    m.oval([x, 0.196, 0.07 + d * 0.02], [0.019, 0.02, 0.019], 0x46322c, [], 12)
-    m.oval([x - 0.007, 0.199, 0.083 + d * 0.02], [0.008, 0.008, 0.007], 0xd49d48, [], 10)
-    m.curl(
-      [
-        [0.024 * d, 0.141, 0.02],
-        [0.076 * d, 0.139, 0.055],
-        [0.052 * d, 0.085, 0.071],
-        [0.033 * d, 0.081, 0.084],
-      ],
-      [0.019, 0.013, 0.011, 0.003],
-      tar,
-      10,
-      7
-    )
-    m.curl(
-      [
-        [0.012, 0.143, -0.033],
-        [0.081 * d, 0.146, -0.032],
-        [0.095 * d, 0.094, 0.026],
-        [0.114 * d, 0.076, -0.021],
-      ],
-      [0.026, 0.028, 0.016, 0.002],
-      tar,
-      10,
-      7
-    )
-  }
-  placeParts(m, first, [0.305, 2.531, 0.291], [0.032, -0.217, -0.225])
+// Letter-space coordinates also guide the opposing fingers and the thumb.
+const overhead = { center: [-0.068, 3.466, 0.116], angle: [-1.139, 0.054, 0.049], half: [0.484, 0.32] }
+const held = { center: [-0.09, 2.251, 0.479], angle: [-0.631, 0.157, -0.053], half: [0.183, 0.155] }
+function letterPoint({ center, angle }) {
+  const frame = new Matrix4().makeRotationFromEuler(new Euler(...angle, 'YXZ')).setPosition(...center)
+  const v = new Vector3()
+  return (x, y, z) => v.set(x, y, z).applyMatrix4(frame).toArray()
 }
+const above = letterPoint(overhead),
+  below = letterPoint(held)
+const sealPoint = [0.017, 0.086, 0.035]
 
-// Model the folded edges and wax in the plane of the sheet. The large
-// seal wraps over the edge so the press is visible from below as well.
 function letter(m, high) {
+  const pose = high ? overhead : held
   const start = m.shapes.length
-  const x = high ? 0.484 : 0.183,
-    y = high ? 0.32 : 0.155
-  m.box([0, 0, 0], [2 * x, 2 * y, 0.014], ivory)
-  m.box([0, -0.003, -0.011], [2 * x - 0.009, 2 * y - 0.006, 0.007], 0xe7cb9c)
-  const cx = high ? x - 0.059 : 0.017,
-    cy = high ? 0.031 : 0.08,
-    r = high ? 0.077 : 0.05
-  for (const side of [-1, 1]) {
+  const [x, y] = pose.half
+  const cockle = (u, v) => 0.005 * cos(8 * u - 5 * v) + 0.006 * u * v
+  const corners = (u, v) => 1 - 0.048 * Math.abs(u * v) ** 8
+  const paper = (u, v, layer) => [x * u * corners(u, v), y * v * corners(u, v), cockle(u, v) + layer]
+  const fiber = (x, y, z) =>
+    color(z > 0 ? ivory : 0xeee0c3).multiplyScalar(
+      0.97 + 0.018 * cos(31 * x + 25 * y) + 0.013 * sin(114 * x - 37 * y)
+    )
+  const n = m.world.cpu ? 12 : 20
+  for (const side of [-1, 1]) ribbon(m, n, 8, (u, v) => paper(u, side * (1 - 2 * v), side * 0.006), fiber)
+  const edges = [(t) => [-1, t], (t) => [t, 1], (t) => [1, -t], (t) => [-t, -1]]
+  for (const edge of edges) {
+    ribbon(m, n, 2, (t, v) => paper(...edge(-t), 0.006 - 0.016 * v), 0xc7ae85)
     m.curl(
-      [
-        [side * x, y, 0.007],
-        [side * x * 0.58, 0.44 * y, 0.009],
-        [0, -0.18 * y, 0.009],
-      ],
-      [0.002, 0.004, 0.003],
-      0xbda579,
-      9,
+      Array.from({ length: 9 }, (_, i) => paper(...edge(i / 4 - 1), -0.005)),
+      [0.0025],
+      0xf3dfb8,
+      n,
       5
     )
-    if (!high && side < 0) continue
-    const z = side * 0.016
-    m.oval([cx, cy, z], [r, r * 0.963, 0.017], 0xb93920, [], 22)
-    m.ring([cx, cy, z + side * 0.012], r * 0.75, 0.005, 0xdd6139, [0, 0, 0], 24)
-    for (const sign of [-1, 1])
-      m.oval(
-        [cx + 0.185 * r * sign, cy, z + side * 0.017],
-        [r * 0.14, r * 0.43, 0.004],
-        0x892c1e,
-        [0, 0, 0.43 * sign],
-        10
-      )
   }
-  if (high) placeParts(m, start, [-0.068, 3.466, 0.116], [-1.139, 0.054, 0.049])
-  else placeParts(m, start, [-0.09, 2.251, 0.479], [-0.631, 0.157, -0.053])
+  // The upper flap lies over the two folded corners, with a dark line at its free edge.
+  const apex = high ? -0.18 : -0.3
+  const fold = (u) => apex + (1 - apex) * Math.abs(u) ** 0.91
+  ribbon(m, n, 6, (u, v) => paper(u, mix(1, fold(u), v), 0.011 + 0.003 * sin(PI * v)), 0xf5e9cf)
+  for (const d of [-1, 1]) {
+    for (const [u, v, tip] of [
+      [d, 1, apex],
+      [d, -1, apex + 0.025],
+    ]) {
+      m.curl(
+        Array.from({ length: 7 }, (_, i) => {
+          const t = i / 6
+          return paper(u * (1 - t), mix(v, tip, t), v > 0 ? 0.011 : 0.007)
+        }),
+        [0.001, 0.003, 0.001],
+        0xbba585,
+        n,
+        5
+      )
+    }
+  }
+  const [cx, cy] = high ? [x - 0.059, 0.031] : sealPoint
+  const r = high ? 0.074 : 0.049
+  for (const side of high ? [-1, 1] : [1]) {
+    const z = side * 0.017
+    m.oval([cx, cy, z], [r, r * 0.96, 0.014], 0xb93620, [], 24)
+    const rim = Array.from({ length: 29 }, (_, i) => {
+      const a = (i * TAU) / 28,
+        radius = r * (0.83 + 0.054 * sin(5 * a) + 0.025 * cos(9 * a))
+      return [cx + radius * sin(a), cy + 0.96 * radius * cos(a), z + side * (0.009 + 0.002 * cos(3 * a))]
+    })
+    m.curl(rim, [0.0035], 0xd4572e, 36, 6)
+    m.curl(
+      [
+        [cx - 0.34 * r, cy - 0.25 * r, z + side * 0.012],
+        [cx - 0.08 * r, cy + 0.34 * r, z + side * 0.014],
+        [cx + 0.32 * r, cy + 0.22 * r, z + side * 0.013],
+        [cx + 0.19 * r, cy - 0.3 * r, z + side * 0.014],
+      ],
+      [0.001, 0.004, 0.004, 0.001],
+      0x862a1b,
+      15,
+      5
+    )
+  }
+  placeParts(m, start, pose.center, pose.angle)
 }
 
 function raised(m) {
@@ -217,8 +214,8 @@ function raised(m) {
       [-0.49, 3.345, 0.17, 0.036, 0.085],
       [-0.445, 3.365, 0.171, 0.016, 0.068],
     ],
-    skin,
-    20
+    forearm,
+    m.world.cpu ? 12 : 22
   )
   sweep(
     m,
@@ -232,25 +229,22 @@ function raised(m) {
     rose,
     24
   )
+  // The fingers press on the underside. The thumb hooks around the left edge.
   for (let j = 0; j < 4; j++) {
-    const z = 0.111 + 0.039 * j,
-      reach = [0.163, 0.177, 0.154, 0.128][j]
+    const u = [-0.249, -0.219, -0.23, -0.259][j]
+    const v = [0.003, -0.027, -0.057, -0.083][j]
     digit(
       m,
-      (t) => [
-        -0.481 + reach * t,
-        3.349 - 0.462 * (z - 0.17) * t + (0.073 - 0.005 * j) * sin(t * 2.02),
-        z + 0.005 * t * j,
-      ],
-      0.023 - 0.001 * j,
+      (t) => above(mix(-0.407, u, t), v + 0.008 * sin(PI * t), -0.107 + 0.083 * sin(1.63 * t)),
+      0.022 - 0.001 * j,
       skin,
-      [0.23, -1, 0]
+      [0, -1, 0]
     )
   }
   digit(
     m,
-    (t) => [-0.568 - 0.023 * sin(3.6 * t), 3.282 + 0.191 * t, 0.139 - 0.029 * t],
-    0.029,
+    (t) => above(-0.505 - 0.036 * sin(PI * t) + 0.041 * t ** 5, -0.038 + 0.102 * t, -0.143 + 0.165 * t),
+    0.027,
     skin,
     [-1, 0, 0]
   )
@@ -271,16 +265,23 @@ function offer(m) {
     [0.418, 2.238, 0.286, 0.129, 0.129],
     [0.429, 2.262, 0.26, 0.031, 0.038],
   ]
-  rings(
-    m,
-    rows.length,
-    44,
-    (j, a) => {
-      const [x, y, z, r, d] = rows[j],
-        fold = 1 + 0.073 * cos(6 * a + 1.9 * y) + 0.027 * sin(12 * a - y)
-      return [x + r * sin(a) * fold, y - 0.032 * cos(a), z + d * cos(a) * fold]
-    },
-    (x, y, z, i) => (i % 44 >= 35 && i % 44 <= 37 ? color(madder) : rose(x, y, z))
+  const sides = m.world.cpu ? 32 : 56
+  const cuff = (j, a) => {
+    const [x, y, z, r, d] = rows[j]
+    const roll = clamp((y - 1.68) * 1.62)
+    const fold = 1 + 0.092 * cos(5 * a + 2.2 * y) + 0.052 * sin(9 * a - 2 * y) * roll
+    return [x + r * sin(a) * fold, y - 0.062 * cos(a) * roll, z + d * cos(a) * fold]
+  }
+  rings(m, rows.length, sides, cuff, (x, y, z, i) => {
+    const turn = clamp((Math.floor(i / sides) - 6) / 3)
+    return rose(x, y, z).lerp(color(madder), turn * (0.48 + 0.2 * sin(((i % sides) * TAU) / sides)))
+  })
+  m.curl(
+    Array.from({ length: sides + 1 }, (_, i) => cuff(7, (i * TAU) / sides)),
+    [0.009],
+    0xe6a491,
+    sides,
+    6
   )
   sweep(
     m,
@@ -297,54 +298,227 @@ function offer(m) {
     18,
     [0, -1, 0]
   )
+  // Index pad bears the back. The remaining fingers turn under the lower fold.
   for (let j = 0; j < 4; j++) {
-    const reach = [0.173, 0.187, 0.17, 0.135][j]
+    const y = [-0.129, -0.158, -0.175, -0.194][j]
+    const z = [-0.024, -0.025, 0.008, 0.044][j]
     digit(
       m,
-      (t) => [
-        -0.017 - reach * t,
-        2.085 + 0.013 * sin(3.21 * t) + (j === 1 ? 0.022 : 0.048) * t * t,
-        0.517 + j * 0.04 + 0.012 * sin(t * 2.43),
-      ],
-      0.023 - 0.001 * j,
+      (t) =>
+        below(
+          mix(0.075 - 0.005 * j, [-0.112, -0.13, -0.119, -0.087][j], t),
+          mix(-0.159 - 0.023 * j, y, t) - 0.008 * sin(PI * t),
+          mix(-0.058 + 0.031 * j, z, sin(1.62 * t))
+        ),
+      0.022 - 0.001 * j,
       skin,
       [0, -1, 0]
     )
   }
   digit(
     m,
-    (t) => [0.113 - 0.09 * t, 2.077 + 0.163 * t, 0.579 + 0.024 * sin(t * 2.9) - 0.094 * t * t],
-    0.031,
+    (t) =>
+      below(0.195 - 0.077 * t + 0.014 * sin(PI * t), -0.204 + 0.187 * t, 0.018 + 0.023 * sin(2.6 * t)),
+    0.03,
     skin,
     [0, 0, 1]
   )
   letter(m, false)
 }
 
+function locks(m) {
+  const umber = 0x30211a
+  const cap = (a, t, lift = 0) => {
+    const front = Math.max(0, cos(a)),
+      back = Math.max(0, -cos(a))
+    const edge = 0.25 + 0.44 * front - 0.94 * back - 0.18 * bell(a - 1.32, 0.52) + 0.075 * sin(5 * a)
+    const arc = t * Math.acos(clamp((edge - 0.15) / 0.91, -1, 1))
+    const drift = a + 0.16 * sin(3 * t + 2 * a) * sin(PI * t)
+    const curl = sin(11 * a - 6 * t + 0.8 * sin(5 * a))
+    const r = sin(arc),
+      swell = lift + 0.022 * curl * r
+    return [
+      (0.76 + swell) * r * sin(drift),
+      0.15 + (0.91 + 0.5 * swell) * cos(arc),
+      -0.062 + (0.88 + swell) * r * cos(drift),
+    ]
+  }
+  const n = m.world.cpu ? 54 : 84,
+    rows = m.world.cpu ? 18 : 26
+  const hair = (x, y, z) =>
+    color(umber).multiplyScalar(0.97 + 0.18 * sin(17 * x + 9 * y - 6 * z) + 0.12 * cos(23 * z - 6 * y))
+  rings(
+    m,
+    rows,
+    n,
+    (j, a) => cap(a > PI ? a - TAU : a, Math.min(1, (rows - 1 - j) / (rows - 2)), j ? 0 : -0.042),
+    hair
+  )
+  // Nested waves over the crown, with smaller hooked ends around the temples and nape.
+  const count = m.world.cpu ? 26 : 43
+  for (let i = 0; i < count; i++) {
+    const a = -PI + (TAU * (i + 0.24 * sin(i * 2.37))) / count
+    const phase = sin(i * 4.63)
+    const front = Math.max(0, cos(a))
+    const length = 0.29 + 0.19 * front + 0.08 * phase
+    const path = (t, strand) =>
+      cap(
+        a + (0.19 + phase * 0.055) * sin(t * 7.3 + 0.9 * front) * t + strand,
+        0.65 - 0.26 * front + length * t + 0.114 * sin(t * TAU) * t,
+        0.026 + 0.041 * sin(PI * t) + 0.033 * t + strand * 0.58
+      )
+    m.curl(
+      Array.from({ length: 16 }, (_, j) => path(j / 15, 0)),
+      [0.004, 0.041, 0.067, 0.058, 0.039, 0.004],
+      color(umber).multiplyScalar(0.94 + 0.21 * phase),
+      23,
+      8
+    )
+    for (const strand of m.world.cpu ? [0.039] : [0.029, 0.059])
+      m.curl(
+        Array.from({ length: 13 }, (_, j) => path(j / 12, strand)),
+        [0.001, 0.009, 0.013, 0.008, 0.001],
+        color(0x4b3325).multiplyScalar(0.92 + 0.17 * phase),
+        21,
+        6
+      )
+  }
+  for (const d of [-1, 1])
+    for (let i = 0; i < 7; i++) {
+      const a = d * (0.42 + i * 0.347)
+      const drop = 0.022 + i * 0.01
+      const loop = (t, strand) => {
+        const curl = 6.7 * t + i * 0.46
+        const p = cap(
+          a + d * (0.13 * sin(curl) * t + strand),
+          0.82 + drop * t + 0.24 * t - 0.1 * cos(curl) * t,
+          0.027 + 0.072 * t + strand
+        )
+        p[1] -= drop * t
+        return p
+      }
+      for (const strand of [0, 0.031])
+        m.curl(
+          Array.from({ length: 15 }, (_, j) => loop(j / 14, strand)),
+          strand ? [0.001, 0.009, 0.008, 0.002] : [0.009, 0.039, 0.043, 0.025, 0.004],
+          strand ? 0x4b3224 : 0x30211a,
+          20,
+          7
+        )
+    }
+}
+
+function mouth(m, slot, surface) {
+  const span = 0.207
+  const at = (t) => {
+    const x = span * t + 0.005
+    const bow = (1 - t * t) ** 0.7
+    const mid = -0.522 + 0.026 * t
+    return [x, mid + 0.044 * bow, mid - 0.075 * bow, bow]
+  }
+  const width = m.world.cpu ? 19 : 30
+  // The interior spans both lips and travels with the lower jaw.
+  const hollow = ribbon(
+    m,
+    width,
+    8,
+    (t, v) => {
+      const [x, hi, lo, bow] = at(t)
+      const y = mix(hi, lo, v)
+      return [x, y, surface(x, y, 0.66) + 0.007 - 0.062 * bow * sin(PI * v)]
+    },
+    (x, y) => color(0x45241b).lerp(color(0x79382b), 0.45 * bell(y + 0.561, 0.055) * bell(x, 0.16))
+  )
+  bind(hollow, slot, slot + 8, (_, y, __, i) => (y < -0.38 ? Math.floor(i / (width + 1)) / 8 : 0))
+  for (const upper of [true, false]) {
+    const lip = ribbon(
+      m,
+      width,
+      5,
+      (t, row) => {
+        const v = upper ? 1 - row : row
+        const [x, hi, lo, bow] = at(t)
+        const edge = upper ? hi : lo
+        const y = edge + bow * v * (upper ? 0.051 : -0.094)
+        const z = surface(x, edge, 0.66) + 0.007
+        return [x, y, mix(z, surface(x, y, z) - 0.005, v) + 0.036 * bow * sin(PI * v)]
+      },
+      (x, y, z, i) => {
+        const row = Math.floor(i / (width + 1)) / 5
+        const v = upper ? 1 - row : row
+        return color(upper ? 0x824335 : 0xb8795b).lerp(color(skin), v ** 1.62)
+      }
+    )
+    bind(lip, upper ? slot : slot + 8, slot, (_, y, __, i) =>
+      upper ? 0 : 0.68 * (Math.floor(i / (width + 1)) / 5) ** 3
+    )
+  }
+  // A short glimpse of the upper teeth, shaded under the raised lip.
+  ribbon(
+    m,
+    14,
+    3,
+    (t, v) => {
+      const [x, hi] = at(t * 0.64)
+      const y = hi - 0.037 * v * (1 - 0.84 * t ** 2)
+      return [x, y, surface(x, hi, 0.66) + 0.004 - 0.024 * v]
+    },
+    (x, y, z) => color(0xc1a783).multiplyScalar(0.93 + 0.056 * cos(134 * x) + 0.041 * sin(14 * y + 8 * z))
+  )
+}
+
 function likeness(m) {
-  portrait(m, [0.004, 0.171, 0.027], 5, [0.212, -0.593, 0.063], {
-    skin,
-    wig: 0x35221a,
-    size: 0.269,
-    length: 0.96,
+  const origin = [0.004, 0.171, 0.027],
+    size = 0.269,
+    angles = [0.212, -0.593, 0.063]
+  const scale = [size * 1.014, size, size]
+  portrait(m, origin, 5, angles, { skin, wig: 0x30211a, size, length: 0.96 })
+  const { slot, inverse, frame } = m.faces[0]
+  // Keep the portrait's eyelids and brow rig. Replace the stock hair and mouth in the same bind frame.
+  m.shapes = m.shapes.filter((g) => {
+    const joints = g.attributes.joints,
+      next = joints.getY(0)
+    return next !== 2 && next !== slot + 7
   })
-  // Long nose, pinched cheeks, raised inner eyebrows and a drooping mouth.
-  const bell = (x, w) => Math.exp(-((x / w) ** 2))
+  const local = new Matrix4()
+    .makeScale(...scale)
+    .invert()
+    .multiply(inverse)
+  const [face] = m.shapes
+  const p = new Vector3()
   for (const g of m.shapes) {
-    const p = g.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i) - 0.171,
-        z = p.getZ(i) - 0.027
-      const u = Math.abs(0.829 * x + 0.559 * z),
-        front = clamp((0.829 * z - 0.559 * x - 0.05) * 9)
-      const bridge = front * 0.034 * bell(u, 0.029) * bell(y + 0.093, 0.033)
-      const brow = front * 0.019 * bell(u - 0.034, 0.041) * bell(y - 0.023, 0.021)
-      const lips = front * 0.012 * bell(u - 0.069, 0.029) * bell(y + 0.164, 0.031)
-      p.setXYZ(i, x - 0.56 * bridge, y + 0.171 + brow - lips - 0.28 * bridge, z + 0.027 + 0.829 * bridge)
+    g.applyMatrix4(local)
+    const pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i)
+      const { x, y, z } = p
+      const front = clamp((z - 0.25) * 3.5)
+      const bridge = front * 0.143 * bell(x, 0.12) * bell(y + 0.283, 0.156)
+      const cheek = front * 0.039 * bell(Math.abs(x) - 0.346, 0.117) * bell(y + 0.216, 0.147)
+      p.z += bridge + cheek
+      p.y -= 0.27 * bridge
+      pos.setXYZ(i, p.x, p.y, p.z)
     }
     g.computeVertexNormals()
   }
+  const surface = surfaceSampler(face, -0.76, -0.38)
+  const high = m.shapes.length
+  mouth(m, slot, surface)
+  const pos = face.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i)
+    const front = clamp((z - 0.3) * 3)
+    const recess = front * 0.111 * bell(x - 0.008, 0.17) * bell(y + 0.554 - 0.14 * x, 0.097)
+    pos.setZ(i, z - recess)
+  }
+  face.computeVertexNormals()
+  locks(m)
+  assign(m, high, slot)
+  const lipSource = new Vector3(0.005 * scale[0], -0.526 * size, 0.687 * size).applyMatrix4(frame)
+  placeParts(m, 0, origin, angles, scale)
+  return lipSource.toArray()
 }
 
 export function courier(w) {
@@ -365,9 +539,9 @@ export function courier(w) {
     rose,
     24
   )
-  passenger(robe)
   const body = robe.place(1, -0.48)
   if (w.ground) fitPads(w.ground, body, 0.18, 0.66, 0)
+  passenger(w, body)
   w.block(body.position.x, body.position.z, 0.51)
   const limb = (name, build, pivot) => {
     const m = part(name)
@@ -378,9 +552,12 @@ export function courier(w) {
   const arm = limb('Письмо над головой', raised, [-0.372, 2.658, 0.068])
   const sleeve = limb('Письмо в ладони', offer, [0.465, 2.073, 0.223])
   const h = part('Лицо гонца')
-  likeness(h)
+  const lipSource = likeness(h)
   const head = mount(h, body, [-0.046, 2.893, 0.097])
   head.material = w.flesh
+  head.userData.mouth = lipSource
+  const seal = below(...sealPoint).map((v, i) => v - sleeve.position.getComponent(i))
+  sleeve.userData.seal = seal
   const b = palette()
   head.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return
@@ -391,12 +568,14 @@ export function courier(w) {
     const t = time % 21,
       air = sin((5 * TAU * t) / 21)
     const start = pulse(t, 2.59, 2.97, 3.33, 4.71)
+    const check = pulse(t, 4.48, 5.13, 5.54, 6.43)
     const read = pulse(t, 6.31, 7.88, 10.76, 12.42)
     const insist = pulse(t, 13.06, 14.44, 16.81, 19.53)
+    const returnLook = pulse(t, 17.34, 18.19, 18.81, 20.24)
     head.rotation.set(
-      0.013 * air + 0.211 * read - 0.052 * start,
-      0.326 * read - 0.074 * insist,
-      0.061 * start - 0.038 * insist,
+      0.013 * air + 0.206 * read - 0.052 * start - 0.059 * check,
+      0.302 * read - 0.085 * insist - 0.091 * check + 0.083 * returnLook,
+      0.068 * start - 0.043 * insist,
       'YXZ'
     )
     arm.rotation.z = -0.012 * air - 0.096 * start - 0.045 * insist
@@ -410,11 +589,13 @@ export function courier(w) {
       b,
       h.faces[0],
       Math.max(blink(t, 938) * pulse(t, 0, 0.4, 20.5, 21), pulse(t, 2.581, 2.668, 2.711, 2.88)),
-      -0.31 + 0.797 * read,
-      -0.22 - 0.49 * read + 0.28 * start,
-      0.371 + 0.389 * start - 0.218 * read,
-      -0.51,
-      0.297 + 0.556 * start + 0.159 * insist
+      -0.34 + 0.91 * read - 0.29 * check + 0.46 * returnLook,
+      -0.16 - 0.56 * read + 0.24 * start + 0.56 * check,
+      0.39 + 0.46 * start - 0.34 * read + 0.17 * returnLook,
+      -0.44,
+      0.2 + 0.78 * start + 0.19 * insist,
+      0.105 * read,
+      -0.2 - 0.18 * start + 0.3 * returnLook
     )
   }
   move(0)

@@ -36,7 +36,7 @@ const edge = color(0xb4a182)
 const wool = color(profile.cloth)
 const rust = color(0x79503b)
 const flush = color(0xa95842)
-const hair = color(0x52392c)
+const hair = color(0x42291f)
 const metalTrim = [color(gold), color(teal)]
 const similar = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 1e-6
 const seat = 1.19
@@ -79,10 +79,11 @@ function helmet(w, a) {
       const grain = fb(23 * x - 9 * z, 19 * y + 6 * z)
       const ridge = bell(x / 0.14) * bell((y - 0.71) / 0.46)
       const scuff = bell((x + 0.36 + 0.41 * z) / 0.22) * bell((y - 0.51) / 0.27)
+      const lip = Math.floor(i / sides) === 2
       return dye
         .copy(soot)
         .lerp(iron, 0.37 + 0.53 * grain)
-        .lerp(edge, 0.21 * ridge + 0.48 * grain * scuff)
+        .lerp(edge, 0.21 * ridge + 0.48 * grain * scuff + (lip ? 0.12 + 0.24 * grain : 0))
         .multiplyScalar(i < 2 * sides ? 0.66 : 1)
     }
   )
@@ -91,7 +92,10 @@ function helmet(w, a) {
 
 function handFrame({ wrist, elbow, id }) {
   const origin = new Vector3(...wrist)
-  const length = origin.clone().sub(new Vector3(...elbow)).normalize()
+  const length = origin
+    .clone()
+    .sub(new Vector3(...elbow))
+    .normalize()
   const inward = new Vector3(-1, 0.05, 0.27)
   inward.addScaledVector(length, -length.dot(inward)).normalize()
   const axis = new Vector3().crossVectors(inward, length).normalize()
@@ -99,7 +103,8 @@ function handFrame({ wrist, elbow, id }) {
     axis,
     inward,
     joint: id + 2,
-    at: (l, v, d) => origin.clone().addScaledVector(length, l).addScaledVector(axis, v).addScaledVector(inward, d),
+    at: (l, v, d) =>
+      origin.clone().addScaledVector(length, l).addScaledVector(axis, v).addScaledVector(inward, d),
   }
 }
 
@@ -120,7 +125,9 @@ function fist(w, a, { inward, joint, at }) {
   sweep(
     m,
     rows.map(([length, level, depth, breadth, thickness]) => [
-      ...at(length, level, depth), breadth, thickness,
+      ...at(length, level, depth),
+      breadth,
+      thickness,
     ]),
     (x, y, z) => dye.copy(dusk).lerp(light, 0.33 + 0.48 * fb(x * 45 + z * 17, y * 57 - z * 12)),
     w.cpu ? 12 : 20,
@@ -129,21 +136,34 @@ function fist(w, a, { inward, joint, at }) {
   const back = inward.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const level = (1.5 - i) * 0.0187
-    digit(m, (t) => {
-      const angle = -1.88 + t * (3.62 - 0.13 * i)
-      const arc = radius + 0.006 + 0.009 * (1 - t) ** 2
-      return at(
-        palmLength + arc * Math.cos(angle),
-        level + t * (0.002 - 0.0016 * i),
-        palmDepth + arc * Math.sin(angle)
-      ).toArray()
-    }, 0.0114 - i * 0.0007, flesh, back)
+    digit(
+      m,
+      (t) => {
+        const angle = -1.88 + t * (3.62 - 0.13 * i)
+        const arc = radius + 0.006 + 0.009 * (1 - t) ** 2
+        return at(
+          palmLength + arc * Math.cos(angle),
+          level + t * (0.002 - 0.0016 * i),
+          palmDepth + arc * Math.sin(angle)
+        ).toArray()
+      },
+      0.0114 - i * 0.0007,
+      flesh,
+      back
+    )
   }
-  digit(m, (t) => at(
-    0.022 + t * (0.081 - 0.013 * t),
-    0.027 + 0.011 * Math.sin(Math.PI * t) + 0.013 * t,
-    0.002 + t * (0.038 + 0.022 * t)
-  ).toArray(), 0.0165, flesh, back)
+  digit(
+    m,
+    (t) =>
+      at(
+        0.02 + t * (0.058 - 0.004 * t),
+        0.027 + 0.011 * Math.sin(Math.PI * t) + 0.013 * t,
+        0.002 + t * (0.038 + 0.022 * t)
+      ).toArray(),
+    0.0165,
+    flesh,
+    back
+  )
   for (const g of m.shapes) bind(surface(g, 0), joint)
   return m.shapes
 }
@@ -184,18 +204,27 @@ function fit(w, a, grasp) {
       const fold = bell((side - 0.392 - 0.54 * y) / 0.045) * bell((y + 0.37) / 0.112) * front
       p.z += 0.025 * cheek - 0.08 * bridge + 0.036 * tip - 0.017 * fold
       p.y += 0.057 * tip
+      if (joint >= 4 && joint <= 6) p.z += 0.025
       if (joint === 3 && link !== 2) {
         const around = Math.atan2(x, z + 0.15)
+        const facing = Math.cos(around)
         const strand = 0.5 + 0.5 * Math.sin(31 * around + 13 * y + 1.4 * Math.cos(8 * around))
-        const nape = 0.11 + 0.62 * Math.max(0, Math.cos(around)) + 0.23 * Math.sin(around) ** 2
-        const ear = bell(Math.cos(around) / 0.35) * smoothstep(side, 0.62, 0.75) * (1 - smoothstep(y, 0.09, 0.23))
+        const sideburn = 0.21 * bell((facing - 0.41) / 0.19)
+        const nape = 0.11 + 0.56 * Math.max(0, facing) + 0.62 * Math.min(0, facing) - sideburn
+        const ear = bell(facing / 0.31) * smoothstep(side, 0.62, 0.725) * (1 - smoothstep(y, 0.09, 0.23))
         const crop = (1 - ear) * smoothstep(y - nape, -0.052 + 0.065 * strand, 0.13)
         const stubble = smoothstep(-y, 0.48, 0.78) * smoothstep(z, 0.21, 0.63)
         const dot = 0.5 + 0.5 * Math.cos(91 * x + 22 * y) * Math.sin(95 * y + 14 * z)
         dye.lerp(flush, 0.37 * cheek + 0.49 * tip)
         dye.lerp(ash, 0.21 * bags + 0.2 * fold + 0.32 * stubble * dot)
         dye.multiplyScalar(0.82 + 0.28 * grain + 0.13 * cheek)
-        dye.lerp(paint.copy(hair).lerp(soot, 0.29 + 0.44 * strand).lerp(rust, 0.22 * grain), crop)
+        dye.lerp(
+          paint
+            .copy(hair)
+            .lerp(soot, 0.29 + 0.44 * strand)
+            .lerp(rust, 0.22 * grain),
+          crop
+        )
         const lift = (0.026 + 0.027 * strand) * crop
         p.x += lift * Math.sin(around)
         p.z += lift * Math.cos(around)
@@ -207,28 +236,54 @@ function fit(w, a, grasp) {
       const d = cos * z - sin * (y - pelvis) + x * twist
       const side = Math.abs(x)
       const grain = fb(47 * x + 14 * z, 51 * h - 6 * z)
-      const collar = smoothstep(h, 0.532 + 0.27 * side, 0.588 + 0.27 * side)
-      const below = smoothstep(h, 0.19 - 0.16 * side, 0.28 - 0.16 * side)
+      const collar = smoothstep(h, 0.502 + 0.31 * side, 0.544 + 0.31 * side)
+      const beltHeight = 0.173 + 0.13 * side
+      const below = smoothstep(h, beltHeight + 0.007, beltHeight + 0.047)
       const trunk = joint <= 2
       const rim = 0.145 + 0.032 * bell((h - 0.415) / 0.15)
       const coverage = trunk ? below * (1 - collar) * (1 - smoothstep(side, rim - 0.01, rim + 0.023)) : 0
       const rib = bell(x / 0.029) * smoothstep(d, 0.022, 0.077)
-      const flange = bell((h - 0.284 - 0.36 * side) / 0.012) + 0.62 * bell((h - 0.35 - 0.23 * side) / 0.009)
+      const flange =
+        bell((h - 0.271 - 0.27 * side) / 0.029) + 0.77 * bell((h - 0.34 - 0.17 * side) / 0.022)
+      const binding = bell((h - beltHeight) / 0.03)
+      const seam = bell((side - rim + 0.019) / 0.016) * below * (1 - collar)
+      const neckband = bell((h - 0.561 - 0.12 * side) / 0.021) * smoothstep(Math.abs(d), 0.044, 0.073)
       const brush = 0.5 + 0.5 * Math.sin(138 * h + 43 * x + 1.8 * Math.sin(34 * h))
-      const steel = paint.copy(iron).lerp(soot, 0.35 + 0.43 * grain).lerp(edge, 0.3 * rib + 0.24 * flange)
-      dye.copy(wool).lerp(rust, 0.21 * grain).multiplyScalar(0.76 + 0.29 * grain + 0.13 * brush)
+      const steel = paint
+        .copy(iron)
+        .lerp(soot, 0.17 + 0.39 * grain)
+        .lerp(edge, 0.39 * rib + 0.29 * flange)
+      dye
+        .copy(wool)
+        .lerp(rust, 0.21 * grain)
+        .multiplyScalar(0.76 + 0.29 * grain + 0.13 * brush)
       dye.lerp(steel, coverage)
       if (trunk) {
-        const relief = coverage * (0.012 + 0.012 * rib + 0.0035 * flange)
+        dye.lerp(soot, 0.73 * binding).lerp(edge, 0.23 * seam + 0.21 * neckband)
+        const relief = coverage * (0.008 + 0.015 * rib + 0.006 * flange) + 0.005 * binding
         p.z += Math.sign(d) * cos * relief
         p.y += Math.sign(d) * sin * relief
         const exposed = smoothstep(h, 0.596, 0.645)
         dye.lerp(skinTone, exposed * (0.61 + 0.25 * grain))
-        art.setZ(i, -0.43 + 0.43 * exposed)
+        art.setZ(i, -0.38 + 0.205 * coverage + 0.38 * exposed)
+        art.setXY(i, x + 0.47 * d, h)
       } else art.setZ(i, -0.38)
     } else if (joint !== 15) {
       const grain = fb(52 * p.x - 13 * p.y, 38 * p.z + 49 * p.y)
-      dye.lerp(soot, 0.23 + 0.12 * grain).lerp(rust, 0.16 * grain).multiplyScalar(0.83 + grain * 0.26)
+      const arm = joint === 14 || joint === 17
+      if (arm) {
+        const [, h, z] = a.body.arms[Number(joint === 17)].wrist
+        const cuffs = bell((Math.hypot(p.y - h, p.z - z) - 0.049) / 0.017)
+        dye
+          .copy(ash)
+          .lerp(iron, 0.2 + 0.41 * grain)
+          .lerp(edge, 0.38 * cuffs)
+        art.setZ(i, -0.22)
+      } else
+        dye
+          .lerp(soot, 0.23 + 0.12 * grain)
+          .lerp(rust, 0.16 * grain)
+          .multiplyScalar(0.83 + grain * 0.26)
     }
     position.setXYZ(i, p.x, p.y, p.z)
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
@@ -242,7 +297,11 @@ function fit(w, a, grasp) {
     if (Math.min(x, y, z) >= 0) triangles.push(x, y, z)
   }
   for (const [name, old] of Object.entries(skin.attributes)) {
-    const attr = new BufferAttribute(new old.array.constructor(count * old.itemSize), old.itemSize, old.normalized)
+    const attr = new BufferAttribute(
+      new old.array.constructor(count * old.itemSize),
+      old.itemSize,
+      old.normalized
+    )
     for (let i = 0; i < keep.length; i++) if (keep[i] >= 0) attr.copyAt(keep[i], old, i)
     skin.setAttribute(name, attr)
   }
@@ -254,15 +313,30 @@ function fit(w, a, grasp) {
   geometry.computeBoundingSphere()
   a.o.geometry = geometry
   for (const part of parts) part.dispose()
+
+  const clasp = a.o.children.find((child) => child.name === 'Застёжка · ' + a.o.name)
+  const normal = new Vector3(-0.24, -sin, cos).normalize().multiplyScalar(0.018)
+  clasp.geometry.translate(...normal)
+  a.character.pin = new Vector3(...a.character.pin).add(normal).toArray()
 }
 
 function spear(w, a) {
   const m = new Model(w, a.u, a.v, 'Древко · Курносый латник за костром')
   const dye = soot.clone()
-  m.rod([0, 0.058, 0], [0, 1.995, 0], radius, 0.0155, (x, y, z) => {
-    const grain = fb(69 * x + 66 * z, 4.2 * y)
-    return dye.copy(ash).lerp(rust, 0.4 * grain).lerp(edge, 0.21 * bell((y - seat) / 0.19) * grain)
-  }, w.cpu ? 10 : 18)
+  m.rod(
+    [0, 0.058, 0],
+    [0, 1.995, 0],
+    radius,
+    0.0155,
+    (x, y, z) => {
+      const grain = fb(69 * x + 66 * z, 4.2 * y)
+      return dye
+        .copy(ash)
+        .lerp(rust, 0.4 * grain)
+        .lerp(edge, 0.21 * bell((y - seat) / 0.19) * grain)
+    },
+    w.cpu ? 10 : 18
+  )
   m.rod([0, 0, 0], [0, 0.09, 0], 0.011, 0.022, soot, 10)
   m.rod([0, 1.92, 0], [0, 2.102, 0], 0.023, 0.017, iron, 10)
   const outline = [
@@ -272,10 +346,16 @@ function spear(w, a) {
     [0.034, 2.187],
     [0.001, 2.382],
   ]
-  rings(m, outline.length, 4, (row, angle) => {
-    const [r, y] = outline[row]
-    return [r * Math.sin(angle), y, r * 0.36 * Math.cos(angle)]
-  }, (x, y, z) => dye.copy(iron).lerp(edge, 0.09 + 0.29 * smoothstep(y + x * 1.2, 2.1, 2.32)))
+  rings(
+    m,
+    outline.length,
+    4,
+    (row, angle) => {
+      const [r, y] = outline[row]
+      return [r * Math.sin(angle), y, r * 0.36 * Math.cos(angle)]
+    },
+    (x, y, z) => dye.copy(iron).lerp(edge, 0.09 + 0.29 * smoothstep(y + x * 1.2, 2.1, 2.32))
+  )
   return m.place(a.o.scale.y)
 }
 
@@ -289,7 +369,7 @@ export function mailGuard(w, o, salter) {
   a.bank = w.ground
   a.focusTarget = salter
   a.restBend = 0.041
-  a.restYaw = 0.135
+  a.restYaw = 0.069
   a.restPitch = -0.123
   a.restTilt = 0.039
 
@@ -317,15 +397,15 @@ export function mailGuard(w, o, salter) {
       fix: Math.max(0.84 * answer, 0.76 * pulse(now, -0.96, -0.18, 0.44, 1.8)),
       yaw: 0.11 * recoil - 0.074 * settle,
       pitch: -0.083 * answer + 0.093 * recoil - 0.044 * settle,
-      tilt: -0.071 * answer + 0.029 * recoil,
+      tilt: -0.064 * answer + 0.028 * recoil,
       incline: 0.044 * answer - 0.022 * recoil + 0.017 * settle,
       brow: 0.27 * answer - 0.2 * recoil,
       squint: 0.18 * answer + 0.29 * recoil,
-      blink: 0.36 * pulse(now, 0.43, 0.52, 0.58, 0.84),
+      blink: 0.25 * pulse(now, 0.31, 0.52, 0.58, 0.86),
       smile: -0.22 * recoil,
       part: 0.076 * answer,
       breath: 0.25 * recoil - 0.29 * settle,
-      leftCurl: 0.26 * recoil + 0.14 * links,
+      leftCurl: 0.157 * recoil + 0.068 * links,
     }
   }
 
@@ -350,10 +430,15 @@ export function mailGuard(w, o, salter) {
   a.carry = (d, origin, hand) => {
     if (d < 0) {
       pivot(
-        hand, b[2], origin,
+        hand,
+        b[2],
+        origin,
         -0.07 - 0.16 * answer - 0.34 * (a.stride?.swing ?? 0),
-        -0.11 + 0.23 * recoil, 0.084 + 0.12 * recoil,
-        -0.019 + 0.049 * recoil, 0.046 + 0.115 * recoil, 0.034 + 0.077 * answer
+        -0.11 + 0.23 * recoil,
+        0.084 + 0.12 * recoil,
+        -0.019 + 0.049 * recoil,
+        0.046 + 0.115 * recoil,
+        0.034 + 0.077 * answer
       )
       return
     }

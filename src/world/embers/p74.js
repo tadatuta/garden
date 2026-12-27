@@ -63,7 +63,12 @@ function hood(w, a) {
       const side = Math.sin(angle)
       const t = Math.max(0, j - 3) / (rows - 4)
       const arc = 0.5 * Math.PI * t
-      const rim = 0.1 + 0.3 * front + 0.217 * Math.max(0, front) ** 6 + 0.027 * side
+      const rim =
+        0.1 +
+        0.3 * front +
+        0.217 * Math.max(0, front) ** 6 +
+        0.027 * side -
+        0.1 * smoothstep(-front, 0.32, 0.93)
       const ridge = 0.035 * bell(side / 0.17) * Math.sin(Math.PI * t)
       const gather = Math.cos(9 * angle + 2.4 * t) * (0.022 - 0.012 * t)
       const radius = Math.cos(arc) * (([0.941, 1.01, 1.015][j] ?? 1) + gather)
@@ -75,13 +80,16 @@ function hood(w, a) {
     },
     (x, y, z, i) => {
       const angle = ((i % sides) * 2 * Math.PI) / sides
+      const row = Math.floor(i / sides)
       const grain = fb(26 * x + 4 * y, 20 * y + 9 * z)
+      const thread = 0.5 + 0.5 * Math.cos(28 * angle + 0.7 * Math.sin(13 * angle))
+      const hem = row === 2 ? 0.19 + 0.16 * thread * grain : row < 2 ? 0.08 : 0
       const seam = bell(Math.sin(angle) / 0.095) * smoothstep(y, 0.35, 0.98)
       const fire = bell((x + 0.42 + 0.33 * z) / 0.31) * bell((y - 0.61 - 0.24 * z) / 0.39)
       return dye
         .copy(black)
         .lerp(wool, 0.27 + 0.43 * grain)
-        .lerp(edge, 0.24 * fire * grain + (i < 2 * sides ? 0.14 : 0) + 0.1 * seam)
+        .lerp(edge, 0.22 * fire * grain + hem + 0.15 * seam)
     }
   )
   return finish(g, 3, -0.38).applyMatrix4(a.b[28])
@@ -137,7 +145,7 @@ function hand(w, a, { point, inner, joint }) {
         const turn = -1.59 + (3.12 - 0.12 * i) * t
         const r = 0.0264 + 0.0064 * (1 - t) ** 2 + 0.00062 * i
         return point(
-          heldLength + r * Math.cos(turn) - 0.048 * t ** 6,
+          heldLength + r * Math.cos(turn),
           row + 0.004 * t * (1 - i * 0.37),
           heldDepth + r * Math.sin(turn)
         ).toArray()
@@ -150,7 +158,11 @@ function hand(w, a, { point, inner, joint }) {
   digit(
     m,
     (t) =>
-      point(0.035 + 0.064 * t, 0.018 + 0.031 * Math.sin(2.33 * t), 0.009 + 0.062 * t ** 1.27).toArray(),
+      point(
+        0.034 + 0.065 * t - 0.03 * Math.sin(Math.PI * t),
+        0.018 + 0.031 * Math.sin(2.33 * t),
+        0.009 + 0.069 * t ** 1.27
+      ).toArray(),
     0.015,
     skin,
     back
@@ -203,7 +215,12 @@ function fit(w, a, grasp) {
       p.z += 0.032 * cheek - 0.022 * hollow - 0.021 * socket - 0.017 * cleft
       if (joint === 3) {
         const lines = 0.5 + 0.5 * Math.cos(28 * angle - 9 * y + 0.75 * Math.sin(9 * angle))
-        const hairline = 0.41 + 0.285 * front - 0.24 * bell((front - 0.22) / 0.16) + 0.065 * lines
+        const hairline =
+          0.34 +
+          0.37 * front -
+          0.3 * bell((front - 0.21) / 0.151) -
+          0.56 * smoothstep(-front, 0.1, 0.85) +
+          0.045 * lines
         const crop = smoothstep(y - hairline, -0.049, 0.051)
         const beard = smoothstep(-y, 0.44, 0.69) * smoothstep(z, 0.23, 0.57)
         const stubble = 0.57 + 0.43 * Math.sin(96 * x + 38 * y - 24 * z)
@@ -330,35 +347,39 @@ export function ford(w, o, neighbor) {
   a.elbowDirection = { '-1': [-0.82, -0.4, -0.45], 1: [0.61, -0.64, -0.46] }
   let listen = 0
   let loosen = 0
-  let catchPin = 0
+  let settle = 0
   let clink = 0
   a.study = (t) => {
     const since = t - at
     const beat = euclideanModulo(since + 1.4, period) - 1.4
-    const rate = character.rate * (0.975 + 0.05 * random(a.id, Math.floor(since / period)))
-    const sample = beat * rate
+    const cycle = Math.floor(since / period)
+    const rate = character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    // Playback begins with the first cue in the scene. Leave its
+    // previous, unheard tail out of the opening pose.
+    const sample = cycle < 0 ? -1 : beat * rate
     const response = euclideanModulo(t - neighborAt, neighborPeriod)
     const proximity = 1 - smoothstep(o.position.distanceTo(neighbor.o.position), 1.45, 2.65)
     listen = proximity * pulse(response, 0.28, 1.6, 2.68, 4.06)
     loosen = pulse(beat, -1.26, -0.3, 0.43, 2.02)
-    catchPin = pulse(sample, 2.71, 3.45, 3.83, 4.1)
+    settle = pulse(sample, 2.71, 3.45, 3.83, 4.1)
     clink =
       0.3 * pulse(sample, 0.237, 0.304, 0.348, 0.478) +
       0.44 * pulse(sample, 0.713, 0.801, 0.862, 1.01) +
       0.53 * pulse(sample, 2.03, 2.151, 2.19, 2.34) +
       pulse(sample, 3.68, 3.806, 3.853, 3.95)
     return {
-      fix: 0.82 * listen,
-      yaw: -0.057 * loosen + 0.081 * catchPin,
-      pitch: 0.027 * listen + 0.077 * loosen - 0.053 * catchPin,
-      tilt: 0.058 * listen - 0.036 * catchPin,
-      incline: 0.041 * loosen - 0.018 * catchPin,
-      brow: 0.15 * listen - 0.12 * catchPin,
-      squint: 0.065 * loosen + 0.13 * catchPin,
-      smile: -0.12 * catchPin,
+      fix: 0.98 * listen,
+      yaw: 0.145 * listen - 0.057 * loosen + 0.081 * settle,
+      pitch: 0.027 * listen + 0.077 * loosen - 0.053 * settle,
+      tilt: 0.058 * listen - 0.036 * settle,
+      incline: 0.041 * loosen - 0.018 * settle,
+      brow: 0.15 * listen - 0.12 * settle,
+      squint: 0.065 * loosen + 0.13 * settle,
+      smile: -0.12 * settle,
       blink: 0.23 * pulse(sample, 3.55, 3.77, 3.86, 4.13),
-      breath: -0.2 * loosen + 0.22 * catchPin,
+      breath: -0.2 * loosen + 0.22 * settle,
       part: 0.065 * listen,
+      leftCurl: 0.115 * settle - 0.07 * listen,
     }
   }
 
@@ -389,12 +410,12 @@ export function ford(w, o, neighbor) {
         out,
         b[2],
         wrist,
-        -0.16 - 0.29 * (a.stride?.swing ?? 0) - 0.19 * catchPin,
-        -0.035 + 0.15 * catchPin,
+        -0.16 - 0.29 * (a.stride?.swing ?? 0) - 0.19 * settle,
+        -0.035 + 0.15 * settle,
         -0.071 - 0.057 * listen,
         -0.024,
         0.009 + 0.022 * listen,
-        0.053 + 0.035 * catchPin
+        0.053 + 0.035 * settle
       )
       return
     }
@@ -405,7 +426,7 @@ export function ford(w, o, neighbor) {
       .addScaledVector(up, 0.005 * loosen)
       .sub(contact.copy(grasp.wrist).applyQuaternion(rotation))
     target.x += 0.057 + 0.026 * listen
-    target.z += 0.024 + 0.017 * catchPin
+    target.z += 0.024 + 0.017 * settle
     out.makeRotationFromQuaternion(rotation).setPosition(target)
     measure(out)
     out.elements[13] += (terrainY(a.bank, bottom.x, bottom.z) + floorGap() - bottom.y) / o.scale.y

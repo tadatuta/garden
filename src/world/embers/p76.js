@@ -32,7 +32,10 @@ const ash = color(0x685d50)
 const iron = color(0x4f4941)
 const silver = color(0xc0bbb0)
 const [, duration, contour] = cuts.sigh
-const voice = contour.map((level, i) => level * clamp((duration - i / 20) / (0.18 * profile.rate), 0, 1))
+// The playback fades its first and last samples. The same curve drives the jaw.
+const voice = contour.map((level, i) =>
+  i === 0 ? 0 : level * clamp((duration - i / 20) / (0.18 * profile.rate), 0, 1)
+)
 
 function head(p, tone, grey, bone) {
   const { x, y, z } = p
@@ -49,13 +52,18 @@ function head(p, tone, grey, bone) {
   const skin = bone === 3 || bone === 7 || bone === 8 || bone === 9 || bone === 10 || bone === 11
   if (skin) {
     p.z += 0.028 * brow + 0.042 * cheek - 0.024 * hollow + 0.025 * nose - 0.014 * cheekFold + 0.021 * chin
-    const crease = forward * falloff(x - 0.036, y - 0.292 - 0.073 * (1 - x * x), 0.416, 0.045)
+    const ridgeY = y - 0.073 * (1 - x * x) + 0.041 * x
+    const crease =
+      forward * falloff(x - 0.036, ridgeY - 0.301, 0.395, 0.031) +
+      0.64 * forward * falloff(x + 0.067, ridgeY - 0.405, 0.341, 0.026)
+    const crowFoot = forward * falloff(side - 0.485, y + 0.077 + 0.61 * (side - 0.485), 0.061, 0.036)
+    p.z -= 0.009 * crease + 0.008 * crowFoot
     tone
       .lerp(warm, 0.21 + 0.17 * grain)
       .lerp(pale, 0.26 * cheek + 0.12 * brow + 0.19 * nose + 0.19 * chin)
       .lerp(flush, 0.24 * cheek * grain + 0.15 * nose)
       .lerp(ash, 0.25 * orbit + 0.23 * hollow)
-      .multiplyScalar(1 - 0.21 * orbit - 0.18 * cheekFold - 0.16 * crease)
+      .multiplyScalar(1 - 0.21 * orbit - 0.18 * cheekFold - 0.2 * crease - 0.22 * crowFoot)
   }
   if (bone !== 3) return
 
@@ -64,18 +72,27 @@ function head(p, tone, grey, bone) {
   const front = Math.cos(angle)
   const azimuth = Math.sin(angle)
   const radius = smoothstep(Math.hypot(x, z + 0.097), 0.14, 0.64)
-  const sweep = angle + 0.31 * (y - 0.28) * Math.sin(angle - 0.46)
-  const locks = radius * (0.75 * Math.sin(29 * sweep + 7.1 * y) + 0.25 * Math.sin(48 * sweep - 2.5 * y))
+  const sweep = angle + (y - 0.28) * (0.61 + 0.54 * Math.sin(angle - 0.46))
+  const lock = 24 * sweep + 1.8 * Math.sin(5 * angle + 4 * y)
+  const flecks = fb(58 * x + 17 * z, 50 * y + 19 * z)
+  const locks = radius * (0.75 * Math.sin(lock) + 0.25 * Math.sin(1.93 * lock + flecks))
   const recession = falloff(Math.abs(angle) - 0.79, y - 0.49, 0.29, 0.35)
-  const edge = 0.32 + 0.287 * front + 0.16 * recession - 0.067 * front ** 8 + 0.033 * azimuth + 0.025 * locks
+  const edge =
+    0.32 +
+    0.287 * front +
+    0.16 * recession -
+    0.067 * front ** 8 +
+    0.033 * azimuth +
+    0.016 * locks +
+    0.032 * (flecks - 0.5)
   const ear = smoothstep(side, 0.591, 0.744) * (1 - smoothstep(y, 0.017, 0.258))
   const coverage = (1 - ear) * smoothstep(y - edge, -0.045, 0.051)
   const nape = (1 - smoothstep(front, -0.64, -0.08)) * falloff(x + 0.072, y - 0.236, 0.434, 0.214)
-  const relief = coverage * (0.01 + 0.009 * locks + 0.035 * nape)
+  const relief = coverage * (0.01 + 0.004 * locks + 0.031 * nape)
   p.x += relief * azimuth
   p.z += relief * front
   p.y += coverage * (0.024 * smoothstep(y, 0.48, 0.92) - 0.038 * nape)
-  grey.copy(iron).lerp(silver, clamp(0.38 + 0.19 * locks + 0.26 * grain + 0.16 * front, 0, 1))
+  grey.copy(iron).lerp(silver, clamp(0.44 + 0.14 * locks + 0.31 * flecks + 0.11 * front, 0, 1))
   tone.lerp(grey, coverage)
 }
 
@@ -95,8 +112,15 @@ function trunk(body, p, tone, c, s) {
   const hip = back * falloff(side - 0.116, h - 0.054 + 0.11 * x, 0.064, 0.121)
   const ribs = back * falloff(side - 0.138, h - 0.303 - 0.33 * side, 0.048, 0.089)
   const fold = front * falloff(side - 0.076, h - 0.137 + 0.17 * side, 0.079, 0.041)
-  const relief = -0.008 * ridge - 0.004 * vertebrae - 0.016 * blade + 0.009 * hollow + 0.004 * waist
-    - 0.005 * hip - 0.003 * ribs - 0.006 * fold
+  const relief =
+    -0.008 * ridge -
+    0.004 * vertebrae -
+    0.016 * blade +
+    0.009 * hollow +
+    0.004 * waist -
+    0.005 * hip -
+    0.003 * ribs -
+    0.006 * fold
   p.y -= s * relief
   p.z += c * relief
   tone
@@ -135,7 +159,9 @@ function sculpt(a) {
       const grain = fb(36 * x + 23 * z, 32 * y - 5 * z)
       const joint = arm ? body.arms[side].elbow : body.legs[side].knee
       const hinge = falloff(y - joint[1], z - joint[2], 0.082, 0.081)
-      const grime = arm ? 0.19 * Number(bone === 15 || bone === 18 || bone > 24) : 1 - smoothstep(y, 0.025, 0.16)
+      const grime = arm
+        ? 0.19 * Number(bone === 15 || bone === 18 || bone > 24)
+        : 1 - smoothstep(y, 0.025, 0.16)
       tone
         .lerp(warm, 0.11 + 0.17 * grain)
         .lerp(flush, (0.24 + 0.12 * grain) * hinge)
@@ -164,8 +190,8 @@ export function eddy(w, o) {
   a.focusTarget = new Vector3(x, waterY, (wet + dry) * 0.5)
   o.rotation.y = Math.atan2(x - o.position.x, a.focusTarget.z - o.position.z) + 0.24
   a.restBend = 0.112
-  a.restPitch = 0.045
-  a.restYaw = -0.039
+  a.restPitch = -0.027
+  a.restYaw = -0.22
   a.restTilt = 0.034
   a.pitch = 0.45
   a.yaw = -0.26
@@ -179,7 +205,9 @@ export function eddy(w, o) {
   const direction = new Vector3()
   const seat = new Vector3()
   const offset = new Vector3()
-  const grip = body.arms.map(({ wrist, knuckle }) => new Vector3(...knuckle).sub(offset.fromArray(wrist)).normalize())
+  const grip = body.arms.map(({ wrist, knuckle }) =>
+    new Vector3(...knuckle).sub(offset.fromArray(wrist)).normalize()
+  )
   let reach = 0
   let fold = 0
   let breath = 0
@@ -209,19 +237,19 @@ export function eddy(w, o) {
     reach = pulse(before, -2.63, -0.81, 0.36, 1.73)
     fold = pulse(audible, 0.18, 0.64, 1.08, 1.71)
     return {
-      fix: 0.42 + 0.53 * pulse(before, -2.86, -1.18, 1.56, 3.07),
-      incline: -0.075 * breath + 0.038 * fold,
+      fix: 0.95 * pulse(before, -2.86, -1.18, 1.56, 3.07),
+      incline: -0.043 * breath + 0.038 * fold,
       pitch: -0.043 * breath + 0.061 * fold,
       yaw: -0.044 * reach + 0.031 * fold,
       tilt: 0.044 * reach - 0.026 * fold,
       brow: 0.28 * breath - 0.18 * fold,
       smile: -0.12 * breath - 0.17 * fold,
       squint: 0.15 * reach + 0.22 * fold,
-      breath: 0.42 * breath - 0.29 * fold - 0.12 * level,
+      breath: 0.39 * breath - 0.29 * fold - 0.1 * level,
       part: 0.09 * breath,
-      blink: 0.66 * pulse(audible, 0.54, 0.66, 0.71, 0.86),
-      leftCurl: 0.09 * breath + 0.28 * fold,
-      rightCurl: -0.27 * reach + 0.08 * fold,
+      blink: 0.45 * pulse(audible, 0.47, 0.77, 0.82, 1.13),
+      leftCurl: 0.09 * breath + 0.21 * fold,
+      rightCurl: -0.23 * reach + 0.08 * fold,
     }
   }
 }

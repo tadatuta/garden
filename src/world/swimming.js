@@ -8,6 +8,9 @@ const at = new T.Vector3(),
   old = at.clone(),
   origin = at.clone(),
   shift = at.clone(),
+  neck = [0, 0, 0],
+  nod = new T.Matrix4(),
+  identity = new T.Matrix4(),
   q = new T.Quaternion()
 
 // Swim lanes are inscribed in disjoint discs. The stem of a fruit, a
@@ -75,6 +78,7 @@ export function bathers(w, mode) {
       home: p.clone(),
       yaw: a.o.rotation.y,
       period: 2.52 + 1.51 * random(a.id, 73),
+      gesture: a.u >= 803 && a.u <= 1021 && a.v >= 429 && a.v <= 469 ? 2 * random(a.id, 74) - 1 : 0,
       travel: 0,
       radius,
       reach,
@@ -246,21 +250,43 @@ function paddle(m, start, end, from, angle, depth) {
   m.setPosition(shift.copy(origin).applyMatrix4(m).negate().add(from))
   from.add(dir)
 }
+function armBeat(s, side) {
+  return s.beat + side * (1 - s.effort) * (0.68 + 0.22 * s.gesture)
+}
 export function stroke(a) {
   const {
     b,
-    body: { arms, legs },
+    body: { arms, legs, face },
     bather: s,
     o,
   } = a
   const level = -o.position.y / o.scale.y
+  if (s.gesture) {
+    const [x, y, z] = face.origin
+    const head = face.slot
+    at.fromArray(a.body.neck ?? [x, y - 0.108, z - 0.018]).applyMatrix4(b[2]).toArray(neck)
+    // The chin lifts just after the shoulders load. The face and its
+    // expression joints follow the same rotation about the base of the neck.
+    const breath = 0.5 - 0.5 * Math.cos(s.beat - 0.28)
+    const pitch = (0.031 - 0.092 * breath) * (0.46 + 0.36 * s.effort + 0.18 * s.gesture)
+    pivot(nod, identity, neck, pitch, 0, s.gesture * 0.018 * Math.sin(s.beat))
+    for (let i = head; i <= head + 9; i++) b[i].premultiply(nod)
+    if (a.crown) a.crown.position.set(x, y + 0.124, z).applyMatrix4(b[head]).applyMatrix4(o.matrixWorld)
+  }
   for (const { d, id: i, finger, shoulder, elbow, wrist, knuckle } of arms) {
-    const f = s.beat + (1 - s.effort) * d * 0.68
+    const f = armBeat(s, d)
     const sweep = (1 - Math.cos(f)) * 0.5,
       recover = Math.sin(f)
     const power = s.reach * 0.86 + 0.14
     const down = 0.044 + 0.059 * sweep + 0.021 * recover
     at.fromArray(shoulder).applyMatrix4(b[2])
+    if (s.gesture) {
+      // The shoulder blade slides over the ribs before the elbow opens.
+      // The movement stays shallow in the cluster along the bank.
+      const slide = (0.24 + 0.46 * s.reach) * (0.77 + 0.23 * d * s.gesture)
+      at.y += slide * (0.021 * sweep - 0.009 * recover)
+      at.z += slide * (0.027 * recover - 0.016 * sweep)
+    }
     paddle(
       b[i],
       shoulder,
@@ -281,11 +307,14 @@ export function stroke(a) {
     pivot(b[finger], b[i + 2], knuckle, 0.099, 0, -0.12 * d)
   }
   for (const { d, thigh: i, hip, knee, ankle } of legs) {
-    const fold = s.kick,
-      thrust = s.effort
-    pivot(b[i], b[1], hip, 0.18 + thrust * (1.02 - 0.78 * fold), 0, d * (0.08 + 0.31 * fold) * thrust)
+    const thrust = s.effort
+    const phase = s.beat - 0.63 + d * s.gesture * (0.38 - 0.24 * thrust)
+    const fold = s.gesture ? (0.5 - 0.5 * Math.cos(phase)) ** 2 : s.kick
+    const draw = s.gesture ? (0.5 - 0.5 * Math.cos(phase + 0.19)) ** 2 : fold
+    const point = s.gesture ? (0.5 - 0.5 * Math.cos(phase - 0.32)) ** 2 : fold
+    pivot(b[i], b[1], hip, 0.18 + thrust * (1.02 - 0.78 * draw), 0, d * (0.08 + 0.31 * draw) * thrust)
     pivot(b[i + 1], b[i], knee, 0.19 + thrust * (0.16 + 1.11 * fold), d * 0.25 * fold, 0)
-    pivot(b[i + 2], b[i + 1], ankle, 0.38 - 0.29 * fold, -d * 0.33 * fold, 0)
+    pivot(b[i + 2], b[i + 1], ankle, 0.38 - 0.29 * point, -d * 0.33 * fold, 0)
   }
 }
 const matrix = new T.Matrix4()
@@ -296,7 +325,7 @@ export function wakes(w, t, eye) {
     const s = a.bather
     for (const { d, wrist, id } of a.body.arms) {
       const p = s.ripples[d === -1 ? 0 : 1]
-      const beat = (s.beat + d * (1 - s.effort) * 0.68) / tau
+      const beat = armBeat(s, d) / tau
       const lap = Math.floor(beat)
       if (p.lap !== lap) {
         p.fromArray(wrist)

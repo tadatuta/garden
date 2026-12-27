@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { hand } from '../world/people.js'
+import { pulse } from '../world/rig.js'
 import { sweep } from '../world/sculpt.js'
 import { clamp } from '../paint.js'
 import { focal, perch, sheet } from './register.js'
@@ -21,7 +22,7 @@ const studies = new Map([
   [901, [697, 731, 763, -0.82, -1.33]],
   [1181, [894, 941, 990, 0.87, 0.63]],
   [1303, [894, 941, 990, -0.84, -0.68]],
-  [1233, [906, 949, 988, -0.44, -0.53]],
+  [1233, [906, 949, 988, -2.17, -2.51]],
   [1459, [888, 938, 981, -0.34, -0.97, 0.22]],
   [1380, [874, 912, 958, 1.47, 2.13]],
   [418, [561, 593, 628, 1.33, 1.69]],
@@ -64,6 +65,9 @@ export function modelTorso(g, id) {
     return
   }
   const [chest, waist, hip, shoulders, pelvis, breast = 0] = study
+  // The profile on the drake, the bowed listener and the two bathers
+  // hold one shoulder higher than the other in the painting.
+  const shoulderLift = { 475: 0.18, 901: -0.19, 1233: 0.23, 1380: -0.21 }[id] ?? 0
   const { position: p, dye, uv, normal } = g.attributes
   const sides = g.parameters.widthSegments
   const eye = new T.Vector3(perch.x, perch.y, perch.z)
@@ -92,8 +96,13 @@ export function modelTorso(g, id) {
       const fold = bump((u - 0.46) / 0.33, (breastLine - 0.275) / 0.122)
       const belly = bump(u / 0.72, (h - 0.46) / 0.57)
       const navel = bump(u / 0.112, (h - 0.22) / 0.105)
-      const blades = bump((u - 0.46) / 0.36, (t + 0.23 - 0.25 * u) / 0.56)
-      const spine = bump(u / 0.14, (t - 0.18) / 1.06)
+      const backLevel = t + shoulderLift * side
+      const bladeLine = backLevel + 0.24 - 0.39 * u
+      const blades = bump((u - 0.47) / 0.39, bladeLine / 0.53)
+      const bladeEdge = bump((u - 0.38) / 0.22, (bladeLine - 0.42) / 0.19)
+      const spine = bump(u / (0.14 + 0.038 * clamp(h)), (t - 0.18) / 1.06)
+      const loins = bump((u - 0.26 - 0.12 * clamp(h)) / 0.23, (h - 0.24) / 0.54)
+      const sacrum = bump(u / 0.28, (h - 0.7 + 0.28 * u) / 0.32)
       const seat = bump((u - 0.415) / 0.39, (h - 1.02) / 0.52)
       const cleft = bump(u / 0.139, (h - 1.17) / 0.44)
       const flank = bump((u - 0.86) / 0.33, h / 0.48)
@@ -106,7 +115,14 @@ export function modelTorso(g, id) {
         0.055 * rib +
         0.124 * belly -
         0.069 * navel
-      const back = 0.127 * blades - 0.091 * spine + 0.184 * seat - 0.154 * cleft
+      const back =
+        0.14 * blades -
+        0.043 * bladeEdge -
+        0.081 * spine +
+        0.051 * loins +
+        0.035 * sacrum +
+        0.184 * seat -
+        0.154 * cleft
       const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
       // Slide along the painted sightline. The projected contour, UV
       // registration and contacts with the hands stay at their traced x,y.
@@ -118,11 +134,14 @@ export function modelTorso(g, id) {
 
       // Chalk on the upper planes, warm earth in the narrow folds and
       // a thin green reflection on the side turned towards the water.
-      const light = facing > 0 ? collar + 0.6 * chestArc + 0.45 * belly : 0.68 * blades + 0.48 * seat
+      const light =
+        facing > 0
+          ? collar + 0.6 * chestArc + 0.45 * belly
+          : 0.83 * blades + 0.47 * loins + 0.29 * sacrum + 0.48 * seat
       const shade =
         facing > 0
           ? 0.077 * sternum + (0.049 + breast * 0.51) * fold + 0.24 * navel
-          : 0.108 * spine + 0.207 * cleft
+          : 0.108 * spine + 0.063 * bladeEdge + 0.207 * cleft
       const earth = shade * Math.abs(facing) + 0.078 * flank
       const chalk = 0.072 * light * Math.abs(facing) + 0.037 * iliac
       const reflected = 0.043 * bump((h - 1.31) / 0.49, (side + 0.52) / 0.79)
@@ -191,13 +210,55 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
   const px = d / focal
   const length = ((Math.hypot(tx - x, ty - y) + 13 * scale) * px) / 0.17
   const width = scale * px * 205
-  mesh.geometry.translate(0, -1, 0)
+  const g = mesh.geometry
+  const { position, normal } = g.attributes
+  const roll = side * (1.2 - 0.084 * open)
+  const angle = Math.atan2(y - ty, tx - x)
+  const freeTips = []
+  // These two hands are silhouetted clear of the shell above the wrists.
+  if (s.name === 'Синяя скорлупа')
+    for (let i = 0; i < position.count; i++) {
+      const tip = (position.getX(i) - 0.094) / 0.08
+      if (tip > 0) freeTips.push({ i, tip })
+    }
   // Point the palm into the painted plane and rotate about the wrist.
-  mesh.geometry
+  g.translate(0, -1, 0)
     .scale(length, width, width)
-    .rotateX(side * (1.2 - 0.084 * open))
-    .rotateZ(Math.atan2(y - ty, tx - x))
+    .rotateX(roll)
+    .rotateZ(angle)
     .rotateX(perch.pitch)
+  if (freeTips.length) {
+    const xAxis = new T.Vector3(1, 0, 0),
+      zAxis = new T.Vector3(0, 0, 1)
+    const turned = (v) => v.applyAxisAngle(xAxis, roll).applyAxisAngle(zAxis, angle).applyAxisAngle(xAxis, perch.pitch)
+    const along = turned(xAxis.clone())
+    const inward = turned(zAxis.clone().multiplyScalar(0.008 * width))
+    for (const tip of freeTips) {
+      tip.position = new T.Vector3().fromBufferAttribute(position, tip.i)
+      tip.normal = new T.Vector3().fromBufferAttribute(normal, tip.i)
+      // Transform normals by the inverse transpose of the fingertip shear.
+      tip.slope = (tip.normal.dot(inward) * 2 * tip.tip) / (0.08 * length)
+    }
+    const next = new T.Vector3()
+    const period = side < 0 ? 5.7 : 6.6
+    let last = 0
+    g.computeBoundingSphere()
+    const reach = Math.max(...freeTips.map(({ tip }) => tip * tip))
+    g.boundingSphere.radius += inward.length() * reach
+    s.world.animate.push((t) => {
+      const phase = (t + (side < 0 ? 0 : 0.64)) % period
+      const flex = pulse(phase, 1.08, 1.58, 1.79, 2.58)
+      if (flex === last) return
+      last = flex
+      for (const { i, tip, position: rest, normal: n, slope } of freeTips) {
+        next.copy(rest).addScaledVector(inward, flex * tip * tip)
+        position.setXYZ(i, next.x, next.y, next.z)
+        next.copy(n).addScaledVector(along, -flex * slope).normalize()
+        normal.setXYZ(i, next.x, next.y, next.z)
+      }
+      position.needsUpdate = normal.needsUpdate = true
+    })
+  }
   mesh.position.copy(point(x, y, d))
   mesh.name = s.name + ' · кисть'
   return mesh

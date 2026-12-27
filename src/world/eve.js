@@ -134,11 +134,25 @@ function figure(f, g, face) {
     const arm = near * (0.49 * spot((y - 717) / 5.1) + 0.24 * spot((y - 744) / 5.64))
     const patella = spot((y - 798 - z * 0.27) / 3.4, (x - 307 - z * 0.42) / 3.1)
     const round = arm - 0.29 * elbow + 0.52 * patella
+
+    // The shaded edge under the extended forearm ends before the clasp.
+    const reach = smoothstep(x, 278, 282) * (1 - smoothstep(x, 287, 292))
+    const acrossArm = y - 736 + 0.52 * (x - 272)
+    const underside = reach * smoothstep(acrossArm, 0.3, 3.6)
+    const forearm = reach * spot((acrossArm + 0.8) / 2.25) * smoothstep(n.getZ(i), 0.16, 0.83)
+
+    const back =
+      smoothstep(-depth, 3.6, 8.4) * (1 - smoothstep(u, 7.9, 11.5)) * (1 - smoothstep(y, 748, 755))
+    const shoulderBlade = back * spot((u - 5.3) / 3.1, (y - 721.9 - 0.41 * u - 0.11 * side) / 5.5)
+    const lumbar = back * spot((u - 3.7) / 3.6, (y - 741.9) / 8.1)
+    const spine = back * spot(u / 1.95, (y - 732.2) / 13.8)
+    const backRelief = 0.73 * shoulderBlade + 0.49 * lumbar - 0.42 * spine
+    const reliefDepth = relief - backRelief
     p.setXYZ(
       i,
-      p.getX(i) - sin(a) * relief - cos(a) * slim + round * n.getX(i) + contour - sin(angle) * lift,
+      p.getX(i) - sin(a) * reliefDepth - cos(a) * slim + round * n.getX(i) + contour - sin(angle) * lift,
       p.getY(i) + 3.12 * neck + round * n.getY(i),
-      z + cos(a) * relief - sin(a) * slim + 2.87 * neck + round * n.getZ(i) + cos(angle) * lift
+      z + cos(a) * reliefDepth - sin(a) * slim + 2.87 * neck + round * n.getZ(i) + cos(angle) * lift + 0.37 * forearm
     )
 
     // Translucent earth beneath bone, pale ridges and reflected green at
@@ -153,15 +167,18 @@ function figure(f, g, face) {
       0.037 * fb(0.31 * x + 0.12 * z, 0.142 * y + 0.09 * z) +
       0.029 * trunk * fb(0.53 * across + 0.16 * forward, 0.083 * y + 0.29 * belly)
     dye
-      .lerp(chalk, 0.12 + front * (0.31 * collar + 0.17 * throat) + plane * (0.23 * rib + 0.32 * belly))
+      .lerp(
+        chalk,
+        0.12 + front * (0.31 * collar + 0.17 * throat) + plane * (0.23 * rib + 0.32 * belly) + 0.24 * forearm
+      )
       .lerp(
         earth,
         0.29 * shade + front * 0.33 * hollow + plane * (0.26 * fold + 0.49 * navel) + 0.16 * elbow
       )
       .lerp(ochre, 0.38 * blush + 0.19 * under + 0.1 * waist * flank)
       .lerp(rose, 0.22 * joints + 0.18 * knee)
-      .lerp(halfLight, 0.27 * flank + 0.12 * trunk * hip * smoothstep(-forward, 1, 9))
-      .lerp(reflected, 0.15 * smoothstep(-depth, 3, 12))
+      .lerp(halfLight, 0.27 * flank + 0.12 * trunk * hip * smoothstep(-forward, 1, 9) + 0.15 * shoulderBlade)
+      .lerp(reflected, 0.15 * smoothstep(-depth, 3, 12) + 0.21 * underside + 0.12 * spine)
       .multiplyScalar(
         1 + stroke + 0.046 * (plane * rib + front * (collar + throat)) + 0.045 * knee + 0.051 * round
       )
@@ -307,15 +324,16 @@ export function eve(f, start, face) {
     const bow = pulse(s, 1.22, 2.93, 5.65, 7.72)
     const inhale = pulse(s, 3.96, face.breathAt, 6.02, 8.48)
     const lift = inhale + 0.31 * pulse(s, 8.82, 10.26, 10.52, 12.88)
+    const settle = pulse(s, 6.18, 7.34, 7.67, 8.82)
     pivot(
       b[shoulder],
       b[0],
       ribs,
-      0.025 * bow - 0.008 * lift,
+      0.025 * bow - 0.008 * lift + 0.011 * settle,
       -0.019 * bow,
       0.029 * bow,
       -0.24 * lift,
-      0.82 * lift - 0.31 * bow,
+      0.82 * lift - 0.31 * bow - 0.14 * settle,
       0.34 * lift
     )
     b[face.slot].premultiply(b[shoulder])
@@ -326,7 +344,7 @@ export function eve(f, start, face) {
       face,
       Math.max(blink(t, 97.56), close, 0.17 * gaze),
       -0.21 - 0.38 * gaze,
-      -0.42 - 0.46 * gaze,
+      -0.42 - 0.46 * gaze - 0.09 * settle,
       0.14 * drift(t, 97.56, 9, 3.3) - 0.11 * bow,
       0.09 * (1 - bow),
       0.23 * inhale

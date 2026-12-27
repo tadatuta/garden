@@ -1,8 +1,10 @@
-import { CubicBezierCurve3, Vector3, MathUtils } from 'three'
+import { captiveEffort } from '../abyss/captive.js'
+import { CubicBezierCurve3, Vector3, MathUtils, Quaternion } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { rings } from '../sculpt.js'
+import { pulse } from '../rig.js'
 import { period } from '../cycle.js'
 
 // A small curved horn hangs below the captive's toes. The straight fine
@@ -112,7 +114,22 @@ export default function (w) {
     18,
     6
   )
-  const horn = mount(m, head, [-4.019, -0.218, 0.377])
+  // The mouthpiece lies by the toes in the panel. The reverse side
+  // is hidden. Suspend the bend from the little finger so that the
+  // horn has support even as the two captives change places.
+  const knot = new Vector3(-2.774, -0.505, 0.411)
+  const peg = knot.clone().sub(new Vector3(-3.942, -0.254, 0.39))
+  const collar = tube.getPoint(0.579)
+  m.curl(
+    [collar.toArray(), [0.991, -0.406, 0.021], peg.toArray()],
+    [0.014, 0.012, 0.014],
+    0x604426,
+    14,
+    7
+  )
+  m.ring(peg.toArray(), 0.031, 0.009, metal, [0, 0, 0], 14)
+  const horn = mount(m, head, [0, 0, 0])
+  w.judgement.horn = horn
   horn.userData.foley = {
     profile: ['huff', 14, 0.144, 19, 0.69, 'creak'],
     point: tube.v3.toArray(),
@@ -122,20 +139,21 @@ export default function (w) {
   // The bell lags behind the rising heel, then swings back through the
   // resting angle. Key the breath in the bore to the same reversal.
   let last = 0
-  const hand = new Vector3()
-  const { chair, arm, heel } = w.judgement
+  const hand = new Vector3(),
+    offset = new Vector3()
+  const frame = new Quaternion()
+  const { arm, chair } = w.judgement
   w.animate.push(() => {
-    const { t: beat, bill, flutter, swallow, lift, loading } = w.judgement.pose
+    const { t: beat, flutter } = w.judgement.pose
     const swing = Math.sin((beat * TAU * 13) / period) * flutter
-    // Catch the mouthpiece when the feet slip off the open palm.
-    hand.set(-3.711, 10.12, 1.053).applyMatrix4(arm)
-    head.worldToLocal(chair.localToWorld(hand))
-    const catchHorn = !loading
-      ? MathUtils.smootherstep(swallow, 0.191, 0.367)
-      : 1 - MathUtils.smootherstep(lift, 0.622, 0.81)
-    horn.position.set(-4.019, -0.218, 0.377).applyMatrix4(heel).lerp(hand, catchHorn)
-    horn.rotation.x = -0.102 + 0.048 * swing + 0.082 * flutter * Math.cos(3 * beat)
-    horn.rotation.z = -head.rotation.z * 0.66 - 0.081 * bill + swing * (0.032 + 0.109 * flutter)
+    const loose = pulse(beat, 4.05, 6.31, 11.71, 12.96) + pulse(beat, 13.02, 14.14, 24.72, 27.86)
+    frame.copy(head.quaternion).invert()
+    hand.copy(knot).applyMatrix4(arm).add(chair.position).sub(head.position).applyQuaternion(frame)
+    horn.quaternion.setFromRotationMatrix(arm).premultiply(frame)
+    const kick = captiveEffort(w.judgement.pose, 1)
+    horn.rotateZ(0.73 * loose + 0.06 * swing * loose + 0.3 * kick * (1 - loose))
+    horn.rotateX(-0.16 * loose + 0.043 * swing)
+    horn.position.copy(hand).sub(offset.copy(peg).applyQuaternion(horn.quaternion))
     if (last < 8 && beat >= 8 && beat - last < 0.45) {
       horn.updateWorldMatrix(true, false)
       w.cue?.('detail', horn)

@@ -4,6 +4,7 @@ import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { height } from '../src/world/map.js'
 import { originAt } from '../src/world/abyss/fan.js'
+import { contactPad } from '../src/world/abyss/crook.js'
 import { prince } from '../src/world/prince.js'
 import horn from '../src/world/scenes/throne.js'
 import {
@@ -154,8 +155,24 @@ function frame(t) {
   }
   assert(waveCount.value <= waves.value.length)
   assert(jet.count <= jet.instanceMatrix.count)
+  // Each side of the hinge must reach the same elbow. Match the
+  // forearm to the actual palm frame, even at maximum extension.
+  const bones = w.judgement.chairBones
+  const shoulder = new T.Vector3(-1.03, 9.882, -0.723)
+  const rest = new T.Vector3(-2.330607, 8.613122, -1.075946)
+  const elbow = rest.clone().applyMatrix4(bones[17])
+  const wrist = new T.Vector3(-2.24, -0.664, -0.197).applyMatrix4(bones[16])
+  assert(elbow.distanceTo(rest.applyMatrix4(bones[18])) < 1e-5)
+  assert(Math.abs(elbow.distanceTo(shoulder) - 1.851) < 1e-5)
+  assert(Math.abs(elbow.distanceTo(wrist) - 1.748) < 1e-5)
+  assert(wrist.distanceTo(new T.Vector3(-3.281785, 9.677, -0.066526).applyMatrix4(bones[18])) < 1e-5)
+  const knot = new T.Vector3(-2.774, -0.505, 0.411)
+    .applyMatrix4(bones[16])
+    .applyMatrix4(chair.matrixWorld)
+  const peg = new T.Vector3(1.168, -0.251, 0.021).applyMatrix4(w.judgement.horn.matrixWorld)
+  assert(peg.distanceTo(knot) < 1e-5, 'Horn separated from the palm')
   const snapshot = [
-    ...w.judgement.chairBones.slice(1, 16).flatMap((b) => b.elements),
+    ...w.judgement.chairBones.slice(1, 23).flatMap((b) => b.elements),
     ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
     ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
@@ -192,11 +209,11 @@ for (let k = 0; k <= period * 60; k++) {
   // Neither heel nor face can be drawn back out of the throat. A new
   // figure arrives on the lowered wrist, at the original body length.
   if (phase === 11.5 || phase === 24) {
-    const thigh = new T.Vector3(-2.422, -0.317, 0.378)
+    const thigh = new T.Vector3(-2.523, -0.336, 0.384)
       .applyMatrix4(principal.b[23])
       .applyMatrix4(head.matrixWorld)
-    const hand = new T.Vector3(-3.55, 9.981, 0.533)
-      .applyMatrix4(principal.b[21])
+    const hand = new T.Vector3(...contactPad)
+      .applyMatrix4(w.judgement.arm)
       .applyMatrix4(chair.matrixWorld)
     assert(thigh.distanceTo(hand) < 0.42 && w.uniforms.arrival.value > 0.94)
     const face = new T.Vector3(-0.341, 0.045, 0.145).applyMatrix4(principal.b[18])
@@ -343,11 +360,11 @@ for (const grab of [11.235, 23.21]) {
   let previous = Infinity
   for (let j = 24; j >= 0; j--) {
     frame(grab - j / 80)
-    const thigh = new T.Vector3(-2.422, -0.317, 0.378)
+    const thigh = new T.Vector3(-2.523, -0.336, 0.384)
       .applyMatrix4(principal.b[23])
       .applyMatrix4(head.matrixWorld)
-    const palm = new T.Vector3(-3.55, 9.981, 0.533)
-      .applyMatrix4(principal.b[21])
+    const palm = new T.Vector3(...contactPad)
+      .applyMatrix4(w.judgement.arm)
       .applyMatrix4(chair.matrixWorld)
     const gap = thigh.distanceTo(palm)
     assert(gap < previous && thigh.x < head.position.x - 2.5)

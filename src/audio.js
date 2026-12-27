@@ -255,6 +255,14 @@ export function soundscape() {
       [0.16, 730, 180, 0.11, 0.9],
     ],
     // Soft membrane sounds, shorter and quieter than the impacts below.
+    settle: [
+      [0, 241, 96, 0.079, 2.2],
+      [0.113, 408, 182, 0.036, 1.9],
+    ],
+    draw: [
+      [0, 536, 266, 0.052, 3.6],
+      [0.096, 302, 123, 0.066, 2.8],
+    ],
     slip: [
       [0, 305, 126, 0.085, 2.8],
       [0.119, 734, 242, 0.047, 2.1],
@@ -305,13 +313,15 @@ export function soundscape() {
       dz = z - camera.position.z
     const d = Math.hypot(dx, dz, camera.position.y - y)
     const range =
-      plate.has(kind) || kind === 'web' || kind === 'fin'
-        ? 4
-        : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
-          ? 5
-          : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
-            ? 6
-            : 15
+      kind === 'settle' || kind === 'draw'
+        ? 9
+        : plate.has(kind) || kind === 'web' || kind === 'fin'
+          ? 4
+          : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
+            ? 5
+            : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
+              ? 6
+              : 15
     if (d >= range || !sprays[kind]) return
     const pan = ctx.createStereoPanner()
     pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)

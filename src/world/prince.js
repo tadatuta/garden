@@ -28,18 +28,28 @@ const glaze = (x, y, z) =>
     )
 export function furniture(m, w, u, v) {
   gildedSeat(m, w, u, v)
+  // The shadow at the top of the blue sac is a passage. A flat board
+  // here cut the second prisoner's shoulders away from his hands.
   m.lathe(
     [0, 0, 0],
     [
-      [0.001, 6.337],
-      [0.86, 6.271],
-      [0.93, 6.241],
-      [1.049, 6.296],
+      [0.001, 7.34],
+      [1.23, 7.34],
+      [1.286, 7.24],
+      [1.298, 6.42],
+      [1.306, 6.299],
+      [1.343, 6.256],
+      [1.386, 6.255],
+      [1.426, 6.289],
       [1.49, 6.282],
       [1.618, 6.317],
       [1.65, 6.432],
     ],
-    (x, y, z) => color(Math.hypot(x, z) < 0.99 ? deep : 0x804420),
+    (x, y, z) => {
+      const r = Math.hypot(x, z)
+      if (r < 1.32) return color(deep).multiplyScalar(0.61 - 0.52 * T.MathUtils.smoothstep(y, 6.28, 7.3))
+      return color(r < 1.41 ? 0xb98038 : 0x804420).multiplyScalar(0.85 + 0.14 * fb(12 * x, 16 * z))
+    },
     68
   )
   silk(m)

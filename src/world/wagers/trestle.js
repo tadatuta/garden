@@ -112,6 +112,11 @@ export function trestle(w, table) {
       plank([end, y - 0.188, z], [0.143, 0.135, depth - 0.038], [0, 0, 0], 2)
       for (const side of [-1, 1]) {
         const along = z + side * (depth * 0.5 - 0.136)
+        // The longest deck extends past the central collision discs at both ends.
+        if (Math.abs(along - z) > 0.51) {
+          const leg = root.localToWorld(new Vector3(end, 0, along))
+          w.block(leg.x, leg.z, 0.267)
+        }
         const drop = y - 0.247 - foot(end, along) + 0.027
         plank([end, y - 0.247 - drop * 0.5, along], [0.114, drop, 0.138], [0, 0, 0], 1)
         m.oval([end, y - 0.382, along + side * 0.068], [0.021, 0.021, 0.006], 0x4e3721)

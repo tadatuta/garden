@@ -74,6 +74,9 @@ for (const cpu of [true, false]) {
   const foot = spear.position.clone()
   const [, grip] = order[7].body.arms
   const responses = [
+    [0, 0, 0],
+    [1, 1, 0],
+    [2, 2, 0],
     [4, 4, 0.21],
     [5, 6, 0.68],
     [6, 6, 0],

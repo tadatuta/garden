@@ -151,7 +151,7 @@ const studies = w.cast.filter((a) => a.study)
 assert.equal(
   studies.filter((a) => !a.character?.response && !a.supper && !a.dance && !a.ice && !a.choir && !a.wager)
     .length,
-  41
+  44
 )
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)

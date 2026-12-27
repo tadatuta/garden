@@ -1,3 +1,6 @@
+import { hauler } from './procession/p54.js'
+import { roper } from './procession/p55.js'
+import { fuller } from './procession/p56.js'
 import { courier } from './procession/p58.js'
 import { dyer } from './procession/p59.js'
 import { founder } from './procession/p60.js'
@@ -219,6 +222,9 @@ export function bridge(w) {
     }
   }
   // Each gaze follows physical order, even where the cast IDs cross.
+  hauler(w, rank[0], rank[1].actor)
+  roper(w, rank[1], rank[0].actor)
+  fuller(w, rank[2], rank[1].actor)
   courier(w, rank[4], rank[3].actor)
   dyer(w, rank[5], rank[4].actor)
   founder(w, rank[6], rank[5].actor)

@@ -128,8 +128,11 @@ function audit(build, motion = 'near') {
       assert.ok(head.position.length() < 1.2, name + ' head outside the trunk frame')
       supports.push([sitter, parent, sitter.position.clone()])
     }
+    const listeners = w.cast.filter((a) => a.listen)
+    assert.equal(listeners.length, 16)
+    for (const { listen } of listeners) assert.ok(mapped.get(listen.bird)?.cue)
     const calls = sources.filter((s) => s.object.userData.coveVoiceCue)
-    assert.equal(calls.length, 3)
+    assert.equal(calls.length, 11)
     for (const call of calls) {
       assert.equal(call.event, true)
       assert.equal(call.second, undefined)
@@ -147,7 +150,8 @@ function audit(build, motion = 'near') {
     start = new Map(),
     changed = new Set()
   const lids = objects.filter((o) => o.name === 'Веко совы')
-  let blink = false
+  let blink = false,
+    staggered = false
   const gifts = objects.filter((o) => o.name === 'Дары всадников')
   const offsets = new Map()
   for (let frame = 0; frame <= (build === bay ? 540 : 180); frame++) {
@@ -179,6 +183,7 @@ function audit(build, motion = 'near') {
       if (!frame) sample.rest.copy(rotation)
       sample.angle = Math.max(sample.angle, sample.rest.angleTo(rotation))
     }
+    if (lids.length === 2 && Math.abs(lids[0].scale.y - lids[1].scale.y) > 0.15) staggered = true
     if (lids.length && lids.every((o) => o.visible && o.scale.y > 0.92)) blink = true
     for (const [part, parent, offset] of supports) {
       const actual = part.getWorldPosition(location)
@@ -204,7 +209,7 @@ function audit(build, motion = 'near') {
     }
   }
   for (const { o, angle, displacement } of moving) assert.ok(angle > 0.02 || displacement > 0.02, o.name)
-  if (build === bay) assert.ok(lids.length === 2 && blink)
+  if (build === bay) assert.ok(lids.length === 2 && blink && staggered)
   for (const s of sources) if (!s.object.isInstancedMesh) assert.ok(changed.has(s), s.object.name)
   console.log(build.name, motion, {
     actors: w.cast.length,

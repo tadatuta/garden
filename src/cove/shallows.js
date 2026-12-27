@@ -130,13 +130,16 @@ function owl(w) {
     m.rotation.y = 0.38 * drift(t, 111, 1, 2.78, 0.18)
     m.rotation.z = 0.105 * drift(t, 111, 2, 4.32)
     m.rotation.x = 0.072 * drift(t, 111, 3, 2.26)
-    const closed = blink(t, 111)
-    for (const lid of lids) {
+    const call = pulse(t % 16, 6.48, 6.94, 7.69, 8.35)
+    m.rotation.x -= 0.047 * call
+    for (const [i, lid] of lids.entries()) {
+      const closed = Math.max(blink(t - i * 0.026, 111), 0.37 * call)
       lid.visible = closed > 0.025
       lid.scale.y = closed
       lid.position.y = lid.userData.openY + lid.userData.travel * closed
     }
   })
+  head.userData.coveVoiceCue = [16, 6.84]
   for (const lid of lids) {
     lid.position.sub(head.position)
     lid.userData.openY = lid.position.y - lid.userData.travel
@@ -174,7 +177,8 @@ function owl(w) {
     [0x927958, 0.15]
   )
   f.hand(125, 1346, 98, 1358, 0.35, 1.04, 0.33)
-  f.finish([278, 1380])
+  // The arms and the weight of the owl share the same slow breath.
+  f.finish([278, 1380], 0, owl)
 }
 function orb(w) {
   const d = 4.45
@@ -712,10 +716,46 @@ function smallBirds(w) {
       }
       wing(bird, start, side, [x, y, z - 0.015 * side], 1.82)
     }
-    bird.bill = [ex, ey, z]
-    const torso = bird.finish([x, y, z], (o, t) => {
-      o.rotation.z = 0.053 * Math.sin(3.51 * t + y) + 0.043 * Math.sin(5.131 * t + x)
+    // The black bird braces against the diagonal shaft. Its feet stay
+    // with the fruit while the breast tips around the ankles.
+    if (bird === dark) {
+      for (const side of [-1, 1]) {
+        const depth = 4.31 + side * 0.011
+        const foot = [1077 + 4 * side, 1268 + 4 * side, depth]
+        s.hose([[1053, 1214, depth], [1060 + 3 * side, 1240, depth], foot], [3.6, 2.1, 1.7], 0x596063)
+        for (const dir of [-1, 1])
+          s.hose(
+            [foot, [foot[0] + 4 * dir, foot[1] - 2 * dir, 4.29], [foot[0] + 6 * dir, foot[1] + 2, 4.301]],
+            [1.6, 1.2, 0.47],
+            0x303731,
+            5
+          )
+      }
+    } else {
+      for (const side of [-1, 1])
+        bird.hose(
+          [
+            [1195, 1177, z + side * 0.011],
+            [1188, 1185, z + side * 0.02],
+            [1184, 1194, z + side * 0.012],
+          ],
+          [1.5, 3.3, 0.6],
+          0xb7421d,
+          6
+        )
+    }
+    bird.bill = bird === dark ? [1106, 1159, z] : [1201, 1169, z]
+    const cue = [17, bird === dark ? 1.65 : 5.32]
+    const pivot = bird === dark ? [1053, 1214, z] : [1159, 1275, z]
+    const torso = bird.finish(pivot, (o, t) => {
+      const age = (t % cue[0]) - cue[1]
+      const song = pulse(age, -0.2, 0.23, 2.85, 3.4)
+      o.rotation.z =
+        0.033 * Math.sin(3.51 * t + y) +
+        0.024 * Math.sin(5.131 * t + x) +
+        song * (0.061 + 0.017 * Math.sin(29 * age))
     })
+    torso.userData.coveVoiceCue = cue
     articulate(bird, torso, x)
     // The birds ride on the fruit; its bob must also carry the wing hinges.
     ;(s.portraits ??= []).push(torso)

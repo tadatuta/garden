@@ -753,50 +753,117 @@ function peckers(w) {
     'honey',
     'v',
     [
-      [342, 710, 763, 11.25, 20],
-      [395, 637, 777, 11.24, 76],
-      [451, 579, 735, 11.26, 91],
-      [482, 485, 734, 11.06, 107],
-      [523, 425, 721, 11.05, 118],
-      [589, 367, 684, 11.25, 131],
-      [676, 262, 575, 11.21, 140, 444, 466],
-      [813, 191, 488, 11.17, 140, 450, 461],
-      [892, 220, 439, 11.15, 113, 444, 461],
-      [956, 271, 368, 11.15, 42, 451, 468],
-      [993, 296, 299, 11.15, 2, 451, 452],
+      [358, 689, 757, 11.25, 31],
+      [395, 637, 761, 11.3, 68],
+      [451, 579, 735, 11.38, 74],
+      [482, 485, 728, 11.45, 76],
+      [523, 425, 717, 11.58, 81],
+      [589, 367, 684, 11.63, 86],
+      [676, 262, 575, 11.83, 93, 444, 466],
+      [813, 191, 488, 12.52, 72, 450, 461],
+      [892, 220, 439, 12.36, 61, 444, 461],
+      [956, 271, 368, 12.02, 34, 451, 468],
+      [993, 296, 299, 11.6, 2, 451, 452],
     ],
     (x, y) => cover(y > 614 ? 0x8d7237 : 0xc4ad49, Math.max((431 - y) / 28, (x - 686) / 15))
   )
-  for (const side of [1, -1])
+  for (const side of [1, -1]) {
     flights(
       yellow,
       yellowSkin,
       side,
       [578, 481, 167],
-      [199, 779, 105],
+      [216, 779, 79],
       [0x8b752b, 0xaa893c, 0xaa9146],
       [963, 830, 94, -64]
     )
-  const yellowBody = body(yellow, 523, 812, 11.28)
+    // The folded feathers clear the hoopoe and the pale bird as the back rises.
+    yellow.wings.at(-1).strength = 0.16
+  }
+  const cue = [11.4, 5.18]
+  const phase = (t) => t % cue[0]
+  const yellowBody = yellow.finish([523, 812, 11.28], (mesh, t) => {
+    mesh.scale.y = 1 + 0.005 * Math.sin((2 * TAU * phase(t)) / cue[0])
+  })
+  articulate(yellow, yellowBody, 523)
   const crown = new Studio(w, 'Золотистая птица · красная шапочка')
+  // The red cap, pale throat and olive back resemble a green woodpecker.
   const skin = plume(crown, 'cinnamon', 'v', [
     [308, 730, 744, 11.2, 5],
-    [316, 698, 771, 11.2, 42],
-    [330, 678, 797, 11.2, 61],
-    [355, 656, 802, 11.2, 72],
-    [384, 635, 780, 11.21, 81],
-    [420, 607, 754, 11.23, 76],
-    [458, 588, 720, 11.25, 69],
-    [476, 662, 691, 11.26, 12],
+    [316, 693, 772, 11.2, 39],
+    [330, 671, 796, 11.2, 60],
+    [355, 648, 795, 11.22, 71],
+    [384, 632, 775, 11.26, 77],
+    [420, 608, 749, 11.32, 71],
+    [452, 587, 735, 11.38, 64],
+    [483, 610, 724, 11.43, 54],
+    [509, 653, 686, 11.48, 14],
   ])
-  beak(crown, 0x684930, 'x', [
-    [731, 383, 391, 11.19, 9],
-    [795, 326, 362, 11.19, 24],
-    [890, 318, 332, 11.13, 8],
-    [970, 311, 312, 11.05, 1],
-  ])
-  eye(crown, skin, 763, 347, 10, 0x967854)
-  bill(yellowBody, crown, 698, 418, 11.23)
+  // Both edges meet along the painted dark seam. The red inside shows at the root.
+  const beakRows = [
+    [734, 380, 389, 399, 11.23, 5],
+    [754, 361, 377, 389, 11.22, 17],
+    [778, 345, 366, 378, 11.2, 21],
+    [795, 326, 357, 366, 11.18, 20],
+    [832, 320, 347, 352, 11.15, 15],
+    [890, 316, 329, 333, 11.11, 8],
+    [942, 312, 317, 319, 11.07, 3],
+    [971, 311, 312, 312.5, 11.05, 0.7],
+  ]
+  const upperSkin = plume(
+    crown,
+    0x584b39,
+    'x',
+    beakRows.map(([u, top, edge, , depth, width]) => [u, top, edge, depth, width]),
+    null,
+    24
+  )
+  const jaw = new Studio(w, 'Нижняя створка клюва золотистой птицы')
+  const lowerSkin = plume(
+    jaw,
+    0x77422c,
+    'x',
+    beakRows.map(([u, , edge, bottom, depth, width]) => [u, edge - 0.2, bottom, depth, width * 0.81]),
+    null,
+    20
+  )
+  for (const side of [1, -1]) {
+    const edges = beakRows.map(([u, top, edge]) => {
+      const v = edge - (edge - top) * 0.22
+      return [u, v, upperSkin(u, v, side) - side * 0.002]
+    })
+    crown.hose(edges, [0.3, 1.1, 1.9, 1.8, 1.5, 1.24, 0.62, 0.08], 0x292219, 6)
+    const lining = beakRows.slice(1, 5).map(([u, , edge, bottom]) => {
+      const v = (edge + bottom) / 2
+      return [u, v, lowerSkin(u, v, side) - side * 0.002]
+    })
+    jaw.hose(lining, [0.45, 2.5, 2.35, 0.18], [0xaa4f2e, 0.37], 6)
+  }
+  eye(crown, skin, 763, 347, 9.3, 0x8b694c)
+  crown.bill = [778, 370, 11.2]
+  const pivot = [677, 458, 11.38]
+  const jawPivot = [757, 376, 11.22]
+  const lower = jaw.finish(jawPivot)
+  const yellowHead = crown.finish(pivot, (mesh, t) => {
+    const age = phase(t)
+    const turn = pulse(age, 0.9, 1.72, 2.39, 3.38)
+    const lift = pulse(age, 4.62, cue[1], 8.76, 10.4)
+    const call = age - cue[1]
+    const sound = pulse(call, 0, 0.13, 3.43, 4.22)
+    const gape = sound * (0.032 + 0.02 * Math.sin(call * 16) ** 2)
+    mesh.rotation.set(0.012 * turn, -0.054 * turn + 0.012 * lift, 0.023 * lift - 0.009 * turn)
+    lower.rotation.z = -gape
+    moveLids(mesh, crown, t, 677)
+  })
+  yellowHead.userData.coveVoiceCue = cue
+  moveLids(yellowHead, crown, 0, 677)
+  lower.position.sub(yellowHead.position)
+  yellowHead.add(lower)
+  yellowHead.position.sub(yellowBody.position)
+  yellowBody.add(yellowHead)
+}
+
+function buffBird(w) {
   const robin = new Studio(w, 'Палевая птица · грудь')
   const buffSkin = plume(
     robin,
@@ -838,17 +905,74 @@ function peckers(w) {
     [659, 712, 814, 10.38, 46],
     [673, 738, 772, 10.38, 12],
   ])
-  beak(head, 0x97805d, 'x', [
-    [847, 531, 558, 10.36, 20],
-    [882, 504, 544, 10.36, 21],
-    [947, 492, 508, 10.38, 10],
-    [980, 485, 486, 10.38, 1],
-  ])
+  // Two fine dark shafts stand above the grey crown. Their hidden
+  // roots run along the curvature of the nape.
+  for (const [u, tip] of [
+    [797, 462],
+    [810, 458],
+  ]) {
+    head.hose(
+      [
+        [u - 5, 510, skin2(u - 5, 510, -1)],
+        [u, 493, 10.4],
+        [u + 7, tip, 10.4],
+      ],
+      [1.9, 1.2, 0.26],
+      0x302e1d,
+      5
+    )
+  }
+  const jaw = new Studio(w, 'Палевая птица · подклювье')
+  const sections = [
+    [848, 529, 548, 559, 17],
+    [878, 506, 537, 550, 22],
+    [899, 502, 527, 538, 18],
+    [936, 495, 510, 518, 11],
+    [965, 489, 495, 499, 5],
+    [980, 485, 486, 487, 0.6],
+  ]
+  const upper = plume(
+    head,
+    0xbca779,
+    'x',
+    sections.map(([x, top, seam, , r]) => [x, top, seam, 10.37, r])
+  )
+  plume(
+    jaw,
+    0xd0bc8f,
+    'x',
+    sections.map(([x, , seam, base, r]) => [x, seam, base, 10.37, r * 0.84])
+  )
+  for (const side of [-1, 1]) {
+    const edge = sections.map(([x, , seam]) => [x, seam - 0.6, upper(x, seam - 0.6, side)])
+    head.hose(edge, [1.4, 1.8, 1.65, 1.35, 1, 0.42], 0x282015, 6)
+    head.hose(
+      [
+        [765, 559],
+        [784, 543],
+        [803, 532],
+      ].map(([x, y]) => [x, y, skin2(x, y, side)]),
+      [0.45, 1.4, 0.25],
+      0x999281,
+      5
+    )
+  }
   eye(head, skin2, 822, 537, 9, 0x594631)
-  bill(robinBody, head, 770, 615, 10.38)
+  head.bill = [875, 537, 10.37]
+  const face = bill(robinBody, head, 770, 615, 10.38, 0.031)
+  const cue = [15, 7.13]
+  face.userData.coveVoiceCue = cue
+  const lower = jaw.finish(head.bill, (m, t) => {
+    const age = (t % cue[0]) - cue[1]
+    m.rotation.z = -0.054 * pulse(age, 0, 0.17, 2.14, 2.38) * (0.72 + 0.28 * Math.sin(32 * t))
+  })
+  lower.position.sub(point(770, 615, 10.38))
+  face.add(lower)
 }
 
 function hoopoe(w) {
+  const call = [14, 11]
+  const inhale = (phase) => pulse(phase, 10.28, 10.73, 11.04, 11.39)
   const chest = new Studio(w, 'Удод · грудь')
   const hoopoeSkin = plume(
     chest,
@@ -866,6 +990,20 @@ function hoopoe(w) {
     ],
     (u, v) => cover(0x201e1a, (688 - v) / 24)
   )
+  // The visible breast keeps its contour. The unseen flank narrows where
+  // the shadowed listener leans out behind it.
+  for (const {
+    attributes: { position },
+  } of chest.shapes) {
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        y = position.getY(i),
+        z = position.getZ(i)
+      const taper = pulse(x, -4.1, -3.7, -3.15, -3.02) * pulse(y, 1.78, 2.02, 2.69, 2.98)
+      if (taper && z < -35.2) position.setZ(i, z + taper * (-35.2 - z) * 0.9)
+    }
+  }
+  for (const shape of chest.shapes) shape.computeVertexNormals()
   for (const side of [1, -1])
     flights(
       chest,
@@ -876,7 +1014,14 @@ function hoopoe(w) {
       [0x0e0d09, 0x100e08, 0xa3a18c, 0x100f0a, 0x131511],
       [1009, 901, 74, -87]
     )
-  const chestBody = body(chest, 246, 749, 9.46)
+  chest.wings[0].strength = 0.42
+  chest.wings[1].strength = 0.46
+  const chestBody = chest.finish([246, 749, 9.46], (mesh, t) => {
+    const draw = inhale(t % call[0])
+    mesh.scale.y = 1 + 0.004 * Math.sin((3 * TAU * t) / call[0]) + 0.008 * draw
+    mesh.scale.z = 1 + 0.004 * draw
+  })
+  articulate(chest, chestBody, 246)
   const head = new Studio(w, 'Удод · раскрытый веер')
   const skin = plume(head, 'crest', 'v', [
     [344, 286, 288, 9.4, 1],
@@ -887,102 +1032,179 @@ function hoopoe(w) {
     [506, 230, 337, 9.4, 56],
     [517, 277, 281, 9.4, 2],
   ])
-  beak(head, 0x484531, 'x', [
-    [326, 464, 479, 9.4, 10],
-    [376, 447, 470, 9.4, 15],
-    [420, 443, 466, 9.4, 14],
-    [477, 450, 467, 9.4, 9],
-    [532, 463, 479, 9.41, 8],
-    [573, 487, 498, 9.42, 4],
-    [584, 500, 509, 9.42, 2],
-  ])
+  const frontCrown = [head.shapes.at(-1)]
+  const billRows = [
+    [326, 464, 477, 9.4, 10],
+    [376, 447, 464, 9.4, 15],
+    [420, 443, 459, 9.4, 14],
+    [477, 450, 463, 9.4, 9],
+    [532, 463, 475, 9.41, 8],
+    [573, 487, 495, 9.42, 4],
+    [584, 500, 507, 9.42, 1],
+  ]
+  plume(head, 0x484531, 'x', billRows, null, 24)
+  head.bill = [376, 464, 9.4]
   eye(head, skin, 349, 447, 11, 0x332c21)
-  for (const [i, [x, y, w]] of [
-    [193, 238, 20],
-    [221, 215, 21],
-    [251, 208, 22],
-    [278, 187, 23],
-    [320, 184, 27],
-    [351, 173, 31],
-    [392, 165, 32],
-    [429, 187, 30],
-    [454, 221, 24],
-    [487, 264, 23],
-    [481, 314, 19],
-    [455, 344, 16],
+
+  const segments = w.cpu ? 8 : 14
+  // The broad feathers frame the elbow on the left and the trailing hand
+  // on the right. The clean pigment continues onto the hidden backs.
+  for (const [i, [x, y, width, root, depth]] of [
+    [194, 222, 10, 240, 9.12],
+    [211, 216, 14, 249, 9.115],
+    [237, 208, 17, 259, 9.09],
+    [263, 197, 18, 273, 9.07],
+    [287, 190, 19, 284, 9.11],
+    [313, 191, 20, 296, 9.46],
+    [343, 192, 23, 308, 9.46],
+    [375, 185, 22, 319, 9.46],
+    [407, 184, 21, 331, 9.45],
+    [435, 183, 18, 358, 9.2],
+    [484, 225, 18, 357, 9.02],
+    [498, 250, 11, 360, 9.18],
+    [492, 305, 10, 367, 9.245],
   ].entries()) {
-    const bx = 244 + i * 11,
-      by = 409 + Math.max(i - 6, 0) * 5
-    const dx = x - bx,
-      dy = y - by
-    const pts = [0, 0.17, 0.53, 0.93, 0.99, 1].map((t) => [
-      bx + dx * t + (i - 4) * Math.sin(t * Math.PI) * 3,
-      by + dy * t,
-      9.43 - 0.029 * Math.sin(t * 4 + i),
-    ])
-    const vane = head.hose(
-      pts,
-      [13, w * 0.86, w * 1.21, w * 1.16, w * 0.83, 2],
-      (u, v) => (v < 300 && u > 268 && u < 395 ? 0xcaae72 : null),
-      9
+    const base = 397 + Math.max(i - 4, 0) * 4
+    const at = (t) => y + (base - y) * t
+    // Hidden vanes bow around the knees and rejoin the crown below the feet.
+    const central = i >= 5 && i <= 8
+    const bow = (t) => (central ? 0.335 * pulse(at(t), 212, 282, 388, base + 12) : 0)
+    const spread = i > 8 ? 0.92 : 0.77
+    head.loft(
+      'v',
+      [
+        [y, x - width * 0.54, x + width * 0.27, depth, 2],
+        [y + 7, x - width * 0.93, x + width * 0.75, depth + 0.006, 5],
+        [at(0.19), x - width, x + width, depth + 0.02 + bow(0.19), 6],
+        [
+          at(0.49),
+          x * spread + root * (1 - spread) - width,
+          x * 0.85 + root * 0.15 + width * 0.66,
+          0.8 * depth + 0.2 * 9.47 + bow(0.49),
+          6,
+        ],
+        [
+          at(0.78),
+          x * 0.33 + root * 0.67 - width * 0.78,
+          x * 0.41 + root * 0.59 + width * 0.78,
+          0.32 * depth + 0.68 * 9.49 + bow(0.78),
+          5,
+        ],
+        ...(central ? [[390, root - 12, root + 12, 9.77, 5]] : []),
+        [base, root - 7, root + 7, 9.48, 3],
+      ],
+      null,
+      segments
     )
-    const { brush, position, dye, uv } = vane.attributes
-    for (let j = 0; j < position.count; j++) {
-      const l = Math.floor(j / 10) / 18,
-        q = (j % 10) / 9
-      brush.setXYZW(j, q * 0.71, 1 - l, 2, 0.97)
-      const back = position.getZ(j) < point(uv.getX(j) * 2250, (1 - uv.getY(j)) * 1800, 9.47).z
-      if (back) {
-        const shade = l > 0.78 ? 0.135 : l > 0.63 ? 0.92 : 0.762
-        dye.setXYZW(j, shade, shade * 0.84, shade * 0.59, 0.14)
-      }
+    const vane = head.shapes.at(-1)
+    if (!central) frontCrown.push(vane)
+    const { uv, dye, brush } = vane.attributes
+    for (let j = 0; j < uv.count; j++) {
+      const u = uv.getX(j) * 2250,
+        v = (1 - uv.getY(j)) * 1800
+      const q = (j % (segments + 1)) / segments
+      const dark = Math.max(
+        pulse(v - y - 0.32 * (u - x), -14, -9, 25, 36),
+        i > 9 ? pulse(v, 304, 311, 320, 331) : 0
+      )
+      const pigment = 0.72 - 0.55 * dark
+      const hidden = q >= 0.5 || (u > 258 && u < 395 && v < 274) || (u > 450 && v < 245)
+      const retain = hidden ? 0.12 : 0.91
+      dye.setXYZW(j, pigment, pigment * 0.86, pigment * 0.65, retain)
+      brush.setXYZW(j, -Math.cos(q * TAU), (v - y) / (base - y), 3, 0.93 + 0.006 * i)
     }
   }
-  for (let i = 0; i < 18; i++) {
-    const a = (i - 8.5) / 10
-    const tipX = 350 + Math.sin(a) * 205,
-      tipY = 397 - Math.cos(a) * 235
-    const d = 9.49 + Math.sin(i * 3) * 0.04
-    head.hose(
+  // Slender pale tips cover the listener's legs at the centre of the fan.
+  // The roots sweep back into the crown below the figure's feet.
+  for (const [i, [u, v, root, d]] of [
+    [308, 203, 289, 8.91],
+    [313, 216, 301, 8.88],
+    [320, 244, 309, 8.82],
+    [327, 265, 316, 8.84],
+    [335, 278, 322, 8.86],
+    [347, 283, 329, 8.87],
+    [357, 283, 337, 8.87],
+    [367, 281, 345, 8.88],
+    [377, 273, 349, 8.88],
+    [386, 254, 354, 8.88],
+    [396, 233, 361, 8.94],
+    [407, 224, 366, 9.04],
+  ].entries()) {
+    const tone = [i % 2 ? 0xbda779 : 0xa58e63, 0.6]
+    plume(
+      head,
+      'quill',
+      'v',
       [
-        [284 + a * 43, 407, d],
-        [306 + a * 127, 277 + a * a * 54, d + 0.033],
-        [tipX, tipY, d + 0.061],
-        [tipX + a * 9, tipY - 21, d + 0.084],
+        [v, u - 0.9, u + 0.9, d, 0.6],
+        [v + 24, u - 3, u + 4, d + 0.007, 2.1],
+        [Math.max(337, v + 45), (u + root) / 2 - 5, u + 6, 9.06, 3.5],
+        [378, root - 5, u - 0.5, 9.126, 4.7],
+        [413, root - 3, root + 4, 9.31, 3],
       ],
-      [2.1, 2.3, 1.63, 0.22],
-      i % 3 === 0 ? 0x241b0e : 0x4b3822,
-      5
+      (x, y) => (y < 322 && x > 308 && x < 398 ? tone[0] : tone),
+      segments
     )
   }
-  // A short forward row cups the crouching figure where the crest parts.
-  for (let i = -6; i <= 6; i++) {
-    const u = 346 + i * 11
-    const v = 238 + Math.abs(i) * 1.6 + 11 * Math.sin(i * 7.68)
-    const c = (x, y) => (y < v + 12 ? 0x47311c : [i % 2 ? 0xd2b881 : 0xc3a072, 0.41])
-    head.hose(
-      [
-        [296 + 6 * i, 399, 9.37],
-        [u - 14, 329, 9.17],
-        [u, v + 24, 9.06],
-        [u + 3, v, 9.059],
-      ],
-      [5, 10, 11, 1],
-      c,
-      8
-    )
-    head.hose(
-      [
-        [u - 14, 329, 9.11],
-        [u, v + 24, 8.998],
-        [u + 2, v + 6, 9.028],
-      ],
-      [0.69, 1.28, 0.38],
-      0xe7d198,
-      4
-    )
+
+  // Part the rear of the crown under the bent legs without moving the
+  // feather edges in the painted view.
+  const origin = point(0, 0, 0)
+  const forward = point(943, 671, 1).sub(origin)
+  const ray = origin.clone()
+  for (const shape of frontCrown) {
+    const { position, uv } = shape.attributes
+    let recessed = false
+    for (let i = 0; i < position.count; i++) {
+      const u = uv.getX(i) * 2250
+      const v = (1 - uv.getY(i)) * 1800
+      const room = pulse(u, 276, 291, 350, 369) * pulse(v, 336, 349, 381, 398)
+      if (!room) continue
+      ray.fromBufferAttribute(position, i).sub(origin)
+      const depth = ray.dot(forward)
+      if (depth > 9.43) {
+        ray.multiplyScalar(1 - (room * (depth - 9.43)) / depth).add(origin)
+        position.setXYZ(i, ...ray)
+        recessed = true
+      }
+    }
+    if (recessed) shape.computeVertexNormals()
   }
-  bill(chestBody, head, 299, 472, 9.4, 0.036)
+
+  const face = head.finish([299, 405, 9.4], (mesh, t) => {
+    const phase = t % call[0]
+    const glance = pulse(phase, 3.28, 4.59, 5.54, 7.65)
+    const draw = inhale(phase)
+    mesh.rotation.set(0.009 * glance, -0.012 * glance + 0.007 * draw, 0.01 * draw - 0.008 * glance)
+    moveLids(mesh, head, t, 299)
+  })
+  face.userData.coveVoiceCue = call
+  moveLids(face, head, 0, 299)
+  face.position.sub(chestBody.position)
+  chestBody.add(face)
+
+  const jaw = new Studio(w, 'Удод · нижняя створка клюва')
+  plume(
+    jaw,
+    0x373727,
+    'x',
+    billRows.map(([x, , lip, depth, width], i) => [
+      x,
+      lip - Math.min(2.5, width * 0.37),
+      lip + [2, 6, 6, 5, 4, 2.5, 1][i],
+      depth + 0.008,
+      width * 0.72,
+    ]),
+    null,
+    20
+  )
+  const lower = jaw.finish(head.bill, (mesh, t) => {
+    const age = (t % call[0]) - call[1]
+    // The pitched owl cut runs for about 1.1 seconds, peaking near 0.75.
+    mesh.rotation.z = -0.018 * pulse(age, 0, 0.61, 0.76, 1.1)
+  })
+  lower.position.sub(point(299, 405, 9.4))
+  face.add(lower)
 }
 function edges(w) {
   const rear = new Studio(w, 'Хохлатая птица в тени')
@@ -1010,7 +1232,19 @@ function edges(w) {
     [252, 188, 199, 11.87, 7],
     [276, 192, 193, 11.87, 1],
   ])
-  eye(rear, skin, 106, 182, 12, 0x8c8854)
+  // Narrow ochre streaks rise from the blue-green eye into the dark crest.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 13; i++) {
+      const x = 36 + 7.5 * i
+      const nodes = [0, 0.32, 0.76, 1].map((a) => {
+        const u = x + (96 - x) * 0.48 * a
+        const v = 36 + 12 * Math.sin(3.7 * i) + a * 117
+        return [u, v, skin(u, v, side)]
+      })
+      rear.hose(nodes, [0.16, 1.5, 2.1, 0.25], i % 3 ? 0x544730 : 0x847958, 5)
+    }
+  }
+  eye(rear, skin, 106, 182, 12, 0x779282)
   for (const side of [-1, 1])
     flights(
       rear,
@@ -1021,7 +1255,15 @@ function edges(w) {
       [0x4d361f, 0x382b19, 0x887243],
       [814, 969, 86, -56]
     )
-  bill(null, rear, 55, 402, 11.91, 0.042)
+  const crest = bill(null, rear, 55, 402, 11.91, 0.018)
+  crest.userData.coveVoiceCue = [18, 13.3]
+  w.animate.push((t) => {
+    // Keep the tip away from the raised arm at the edge of the crest.
+    crest.rotation.z = 0.009 * drift(t, 55, 35, 2.71) + 0.012 * pulse(t % 18, 13, 13.4, 13.8, 14.5)
+  })
+}
+
+function distantDuck(w) {
   const hen = new Studio(w, 'Утка на заднем плане')
   const mask = plume(
     hen,
@@ -1057,7 +1299,13 @@ function edges(w) {
       [0x522b14, 0x624322, 0x362915],
       [457, 1042, 98, -41]
     )
-  body(hen, 63, 491, 10.8)
+  const duck = body(hen, 63, 491, 10.8)
+  duck.userData.coveVoiceCue = [16, 8.24]
+  w.animate.push((t) => {
+    const age = (t % 16) - 8.24
+    duck.rotation.z =
+      0.021 * pulse(age, -0.15, 0.24, 0.46, 0.73) + 0.016 * pulse(age, 0.74, 0.94, 1.16, 1.36)
+  })
 }
 export function birds(world) {
   const finch = goldfinch(world)
@@ -1069,8 +1317,10 @@ export function birds(world) {
   duck.add(fisher)
   world.perches = { finchWing: finch.children.find((o) => o.userData.wing === 1), duck }
   peckers(world)
+  buffBird(world)
   hoopoe(world)
   edges(world)
+  distantDuck(world)
   for (const [x, y, d, r] of [
     [980, 883, 9.18, 0.69],
     [787, 948, 9.11, 0.34],

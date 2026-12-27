@@ -2,7 +2,7 @@ import { randomSeed } from '../../paint.js'
 import { person } from '../people.js'
 import { costume, penitent } from '../costume.js'
 import p69 from './p69.js'
-import p70 from './p70.js'
+import p70, { brazier } from './p70.js'
 import p71 from './p71.js'
 import p72 from './p72.js'
 import p73 from './p73.js'
@@ -59,6 +59,7 @@ export function fugitives(w) {
   // Both versions must place the same 21 people, with each spear
   // belonging to its own sentry on the hillside.
   const place = randomSeed(524002119)
+  const rank = []
   let n = 0
   for (let i = 0; i < 26; i++) {
     let u = place(1396, 1793),
@@ -83,6 +84,13 @@ export function fugitives(w) {
     const dress = o.actor.pose === 'guard' ? costume : penitent
     dress(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
     o.actor.bank = w.ground
+    rank.push(o)
     n++
   }
+  // A later scene can ask for the first sitter of a pose. Keep a
+  // clean template before replacing hair, hands and painted skin.
+  for (const [key, template] of w.poses) {
+    if (rank.includes(template)) w.poses.set(key, template.clone(false))
+  }
+  brazier(w, rank[1])
 }

@@ -30,8 +30,18 @@ for (const cpu of [true, false]) {
   for (let i = 0; i < 15; i++) w.r()
   fugitives(w)
   w.cast = w.cast.slice(68)
+  for (const template of w.poses.values()) {
+    assert(!w.cast.some((a) => a.o === template), 'Bank portrait reused as a template')
+  }
   arrange(w)
   w.scene.updateMatrixWorld()
+  // During a patrol the guard turns away from the fire to watch
+  // the path. Check the intended focus before setting off.
+  const pair = w.cast.slice(1, 2)
+  for (const actor of pair) {
+    perform(w, actor.character.cue[1], new T.Vector3())
+    assert(actor.fixation > 0.65, 'Missing fire response ' + actor.o.name)
+  }
   routes(w, cpu ? 'roam' : 'near')
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)
@@ -39,6 +49,7 @@ for (const cpu of [true, false]) {
   const eye = new T.Vector3(),
     p = new T.Vector3(),
     m = new T.Matrix4()
+  const shaft = w.scene.getObjectByName('Пика · Седой страж у костра')
   const soles = w.cast.flatMap((a) =>
     a.body.legs.map(({ thigh, d }) => {
       const { position, joints } = a.o.geometry.attributes,
@@ -61,6 +72,12 @@ for (const cpu of [true, false]) {
     travel(w, t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    for (const actor of pair) {
+      assert(actor.fixation <= 1 - (actor.stride?.weight ?? 0) + 1e-6)
+    }
+    const { x, y, z } = shaft.position
+    const lift = 0.14 * (pair[0].stride?.weight ?? 0) * pair[0].o.scale.y
+    assert(Math.abs(y - terrainY(w.ground, x, z) - 0.005 - lift) < 1e-5, 'Floating spear')
     for (const { a, bone, points, d } of soles) {
       let gap = Infinity
       m.multiplyMatrices(a.o.matrixWorld, bone)

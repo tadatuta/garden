@@ -1,34 +1,52 @@
-import { color } from '../../paint.js'
-import { assign } from '../rig.js'
+import { MathUtils } from 'three'
+import { color, fb } from '../../paint.js'
+import { bind } from '../rig.js'
 import { sweep } from '../sculpt.js'
+
+const { smoothstep } = MathUtils
+const coal = color(0x161518)
+const slate = color(0x42434b)
+const earth = color(0x504236)
+const quill = color(0x413e43)
+
+function plumage(x, y, z, grey, warm) {
+  const lay = 1 + 0.19 * fb(37 * x + 16 * y, 13 * Math.abs(z) - 10 * x)
+  return coal.clone().lerp(slate, grey).lerp(earth, warm).multiplyScalar(lay)
+}
 
 // A jackdaw, with a slate collar, pale iris and short, broad tail.
 export default {
   name: 'Седая галка',
-  voice: ['crow', 0.061, 1.29, 6.94],
-  flutter: [7.16, 0.81, 2.74],
+  voice: ['crow', 0.057, 1.42, 6.94],
+  flutter: [7.16, 0.74, 2.74],
   model(m, slot) {
     sweep(
       m,
       [
         [-0.218, 0.063, 0, 0.009],
         [-0.204, 0.069, 0, 0.044, 0.045],
-        [-0.176, 0.072, 0, 0.063, 0.06],
-        [-0.144, 0.068, 0, 0.073, 0.067],
-        [-0.115, 0.05, 0, 0.075, 0.062],
+        [-0.176, 0.074, 0, 0.062, 0.062],
+        [-0.144, 0.07, 0, 0.072, 0.067],
+        [-0.115, 0.05, 0, 0.072, 0.061],
         [-0.083, 0.024, 0, 0.073, 0.065],
         [-0.045, 0.004, 0, 0.084, 0.079],
-        [0.011, -0.005, 0, 0.082, 0.081],
-        [0.068, -0.008, 0, 0.066, 0.067],
+        [0.011, -0.007, 0, 0.084, 0.079],
+        [0.068, -0.008, 0, 0.063, 0.067],
         [0.136, 0.001, 0, 0.045, 0.05],
         [0.205, 0.014, 0, 0.009, 0.025],
       ],
       (x, y, z) => {
         const nape = x - 0.39 * y
-        if (nape > -0.161 && nape < -0.085 && y > 0.004) return color(0x39383c)
-        return color(y < 0 ? 0x1c1715 : Math.abs(z) < 0.035 ? 0x191924 : 0x121114)
+        const collar = smoothstep(nape, -0.173, -0.139) * (1 - smoothstep(nape, -0.106, -0.065))
+        const side = smoothstep(Math.abs(z), 0.021, 0.064)
+        const throat = smoothstep(x, -0.2, -0.14) * (1 - smoothstep(y, 0.007, 0.054))
+        const grey =
+          0.79 * collar * smoothstep(y + 0.018 * side, 0.006, 0.072) +
+          0.12 * smoothstep(y, 0.006, 0.095) +
+          0.13 * throat * side
+        return plumage(x, y, z, grey, 0.17 * (1 - smoothstep(y, -0.055, 0.042)))
       },
-      16
+      m.world?.cpu ? 14 : 22
     )
     // Slightly open mandibles with the upper tip hooked over the gape.
     sweep(
@@ -40,7 +58,7 @@ export default {
         [-0.288, 0.055, 0, 0.006, 0.007],
         [-0.296, 0.045, 0, 0.001],
       ],
-      (x, y) => color(y > 0.077 ? 0x433c35 : 0x211d1b),
+      (x, y, z) => plumage(x, y, z, 0.11, 0.15 + 0.42 * smoothstep(y - 0.3 * Math.abs(z), 0.072, 0.099)),
       10
     )
     sweep(
@@ -56,8 +74,23 @@ export default {
     )
 
     for (const d of [-1, 1]) {
-      m.oval([-0.169, 0.082, d * 0.061], [0.012, 0.012, 0.006], 0xaba996, [], 9)
-      m.oval([-0.171, 0.082, d * 0.066], [0.007, 0.007, 0.003], 0x0b0907, [], 7)
+      m.oval([-0.169, 0.082, d * 0.06], [0.015, 0.014, 0.008], 0x100f12, [], 9)
+      m.oval([-0.169, 0.082, d * 0.065], [0.01, 0.01, 0.004], 0x969990, [], 9)
+      m.oval([-0.171, 0.082, d * 0.068], [0.006, 0.006, 0.003], 0x0b0907, [], 7)
+      m.oval([-0.211, 0.075, d * 0.03], [0.009, 0.003, 0.002], 0x141214, [0, 0, 0.19], 7)
+      // The folded toes show just under the flank when the bird banks.
+      m.curl(
+        [
+          [0.003, -0.058, d * 0.048],
+          [0.036, -0.079, d * 0.052],
+          [0.065, -0.067, d * 0.051],
+          [0.037, -0.068, d * 0.055],
+        ],
+        [0.009, 0.009, 0.006, 0.002],
+        0x29211d,
+        9,
+        5
+      )
       for (let i = 0; i < 5; i++) {
         const z = d * (0.01 + 0.02 * i),
           x = 0.369 - 0.002 * i * i,
@@ -71,7 +104,7 @@ export default {
             [x - 0.01, y, z, 0.005, 0.016],
             [x, y, z, 0.001, 0.003],
           ],
-          i % 2 ? 0x201b1b : 0x141419,
+          (x, y, z) => plumage(x, y, z, 0.13 + 0.04 * (i % 2), 0.07 + 0.13 * smoothstep(y, 0.028, 0.05)),
           6
         )
       }
@@ -87,13 +120,17 @@ export default {
       vane(
         [
           [-0.023, 0.018, 0.015, 0.045, 0.077],
-          [-0.006, 0.044, 0.088, 0.044, 0.11],
+          [-0.006, 0.044, 0.088, 0.046, 0.108],
           [0.009, 0.102, 0.172, 0.038, 0.109],
-          [-0.046, 0.165, 0.257, 0.029, 0.097],
-          [-0.061, 0.206, 0.327, 0.019, 0.062],
+          [-0.043, 0.165, 0.257, 0.026, 0.097],
+          [-0.065, 0.207, 0.327, 0.016, 0.062],
           [-0.073, 0.225, 0.371, 0.004, 0.019],
         ],
-        (x, y, z) => color(x < -0.07 ? 0x292833 : Math.abs(z) > 0.15 ? 0x16161b : 0x201d1d),
+        (x, y, z) => {
+          const edge = 1 - smoothstep(x, -0.094, 0.026)
+          const upper = smoothstep(y - 0.53 * Math.abs(z), -0.022, 0.041)
+          return plumage(x, y, z, 0.14 + 0.35 * edge * upper, 0.11 * (1 - upper))
+        },
         12
       )
       // Five separated fingers, then the rounded trailing edge of the fan.
@@ -131,10 +168,17 @@ export default {
             section(0.94, 0.005, i < 5 ? 0.013 : 0.024),
             section(1, 0.001, 0.002),
           ],
-          (_x, _y, _z, k) => color(k % 6 === 0 ? 0x342d28 : i % 2 ? 0x14131a : 0x1d1919)
+          (px, py, pz, k) =>
+            plumage(px, py, pz, 0.07 + 0.046 * (i % 3), 0.061).lerp(
+              quill,
+              0.17 * (1 + Math.cos((k % 6) * (Math.PI / 3)))
+            )
         )
       })
-      assign(m, start, slot + (d < 0 ? 1 : 2))
+      // Spread the flex from the feathered shoulder to the wrist. The
+      // exposed primaries travel together while the elbow bends into the beat.
+      for (const g of m.shapes.slice(start))
+        bind(g, slot, slot + (d < 0 ? 1 : 2), (_, _y, z) => smoothstep(Math.abs(z), 0.028, 0.247))
     }
   },
 }

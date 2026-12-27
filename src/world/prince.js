@@ -1,12 +1,13 @@
 import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar } from './abyss/fan.js'
+import { stageAt } from './cycle.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
 import { TAU, color, fb, randomSeed } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
-import { attach, assign, bind, pivot, pulse } from './rig.js'
+import { attach, assign, bind, palette, pivot, pulse } from './rig.js'
 
 const woad = 0x346789,
   sky = 0x6d98ab,
@@ -623,6 +624,12 @@ function kettle(f) {
     )
   }
 }
+function orient(rotation, pose) {
+  const { bill, breath, jaw, gulp, second } = pose
+  rotation.y = -0.067 + 0.118 * bill
+  rotation.z = -0.149 * bill + 0.052 * breath + 0.041 * jaw - 0.087 * gulp + 0.061 * second
+  rotation.x = 0.035 * second - 0.021 * gulp
+}
 function head(w, u, v, y, chair) {
   const f = new Model(w, u, v, 'Птицеголовый князь · взгляд')
   f.oval(
@@ -658,7 +665,17 @@ function head(w, u, v, y, chair) {
   }
   kettle(f)
   captiveBody(f, { follow, limbs })
-  const flock = flight(f)
+  const inverse = new T.Matrix4()
+  const sample = palette(),
+    rotation = new T.Euler()
+  const flock = flight(f, (time, point, fromBody) => {
+    const pose = stageAt(time)
+    orient(rotation, pose)
+    feed(sample, pose)
+    const p = point.clone()
+    if (fromBody) p.applyMatrix4(sample[23])
+    return p.applyEuler(rotation)
+  })
   assign(f, 0, 0)
   const o = f.place(1, 0, 0, y + 10.341)
   o.position.x -= 1.06
@@ -690,7 +707,7 @@ function head(w, u, v, y, chair) {
         0.063 * gulp,
         -0.125 * gulp
       )
-      soar(b, flock, w.judgement.pose)
+      soar(b, flock, w.judgement.pose, inverse)
     },
     { flock }
   )
@@ -699,10 +716,9 @@ function head(w, u, v, y, chair) {
   w.judgement.heel = actor.b[30]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
-    const { bill, breath, jaw, gulp, second } = w.judgement.pose
-    o.rotation.y = -0.067 + 0.118 * bill
-    o.rotation.z = -0.149 * bill + 0.052 * breath + 0.041 * jaw - 0.087 * gulp + 0.061 * second
-    o.rotation.x = 0.035 * second - 0.021 * gulp
+    const { breath, gulp, second } = w.judgement.pose
+    orient(o.rotation, w.judgement.pose)
+    inverse.makeRotationFromEuler(o.rotation).invert()
     // The bolus passes down the throat after each snap of the beak.
     pivot(
       actor.b[17],

@@ -113,7 +113,14 @@ function frame(t) {
     const { point, slot, p, source } = flier
     const b = principal.b
     p.copy(point).applyMatrix4(b[slot])
-    for (const back of flight.slice(0, i)) assert(p.distanceTo(back.p) > 0.37, 'Space between the birds')
+    flier.scale = Math.cbrt(b[slot].determinant())
+    if (flier.scale > 0.98) {
+      for (const back of flight.slice(0, i))
+        if (back.scale > 0.98)
+          assert(p.distanceTo(back.p) > 0.37, 'Bird spacing ' + [t, i, p.distanceTo(back.p)])
+      const x = breast.copy(p).applyMatrix4(head.matrixWorld).x - origin.x
+      if (x < -14) flier.exits = (flier.exits ?? 0) | (t % period < 11 ? 1 : 2)
+    }
     for (const side of [1, 2]) {
       const joint = b[slot + side]
       assert(span.copy(point).applyMatrix4(joint).distanceTo(p) < 0.00001)
@@ -176,7 +183,7 @@ for (let k = 0; k <= period * 60; k++) {
   assert(Math.abs(top - shell.position.y - 6.31 * shell.scale.y) < 1e-8)
   assert(Math.abs(w.uniforms.soulHem.value + 3.19 - shell.position.y - 3.19 * shell.scale.y) < 1e-8)
 }
-assert(flight.every((f) => f.spread > 0.5))
+assert(flight.every((f) => f.spread > 0.5 && f.exits === 3))
 assert.deepEqual(
   hits.map((h) => h.k),
   [...flights, ...flights].map((f) => f.k)
@@ -198,6 +205,13 @@ for (const [kind, n] of [
   ['pour', heaves.length],
 ]) {
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
+}
+for (const [i, bird] of flock.entries()) {
+  frame(bird.at)
+  const departure = new T.Vector3(-2.115, 0.239, 0.173).applyMatrix4(principal.b[23])
+  assert(departure.distanceTo(flight[i].p) < 0.0001)
+  frame(bird.at + 0.4)
+  assert(flight[i].p.x < departure.x - 1)
 }
 // Sample the actual skinned soles where each splash starts.
 for (const [k, hit] of plunges.slice(0, 2).entries()) {

@@ -1,11 +1,27 @@
-import { color } from '../../paint.js'
+import { MathUtils } from 'three'
+import { color, fb } from '../../paint.js'
 import { assign } from '../rig.js'
 import { sweep } from '../sculpt.js'
+
+const { smoothstep } = MathUtils
+const ink = color(0x13151d)
+const lapis = color(0x303b4a)
+const umber = color(0x554237)
+const russet = color(0x582c22)
+
+function stroke(x, y, z, blue, warm) {
+  const lay = fb(43 * x + 18 * y - 19 * Math.abs(z), 9 * x + 7 * y + 16 * Math.abs(z))
+  return ink
+    .clone()
+    .lerp(lapis, blue)
+    .lerp(umber, warm)
+    .multiplyScalar(1 + 0.17 * lay)
+}
 
 // A swallow with a russet bib and a pair of thin, upturned tail streamers.
 export default {
   name: 'Ласточка-касатка',
-  voice: ['warble', 0.048, 1.36, 22.57],
+  voice: ['warble', 0.047, 1.54, 13.61],
   flutter: [9.63, 0.86, 4.32],
   model(m, slot) {
     sweep(
@@ -13,23 +29,28 @@ export default {
       [
         [-0.209, 0.064, 0, 0.008],
         [-0.197, 0.068, 0, 0.039, 0.045],
-        [-0.174, 0.069, 0, 0.055, 0.059],
-        [-0.146, 0.066, 0, 0.061, 0.062],
-        [-0.119, 0.051, 0, 0.058, 0.058],
-        [-0.09, 0.024, 0, 0.064, 0.055],
-        [-0.047, 0.002, 0, 0.077, 0.07],
-        [0.003, -0.006, 0, 0.073, 0.071],
+        [-0.174, 0.07, 0, 0.053, 0.059],
+        [-0.146, 0.067, 0, 0.06, 0.062],
+        [-0.119, 0.052, 0, 0.057, 0.057],
+        [-0.09, 0.026, 0, 0.062, 0.056],
+        [-0.047, 0.003, 0, 0.076, 0.072],
+        [0.003, -0.006, 0, 0.074, 0.071],
         [0.063, -0.006, 0, 0.053, 0.056],
         [0.124, 0.002, 0, 0.031, 0.042],
         [0.168, 0.01, 0, 0.006, 0.029],
       ],
       (x, y, z) => {
-        if ((x < -0.121 && y < 0.044 && Math.abs(z) < 0.046) || (x < -0.184 && y > 0.085))
-          return color(0x52291e)
-        if (y < -0.035 && x > -0.066) return color(0x302725)
-        return color(y > 0.045 && Math.abs(z) < 0.049 ? 0x1e2936 : 0x11121b)
+        const u = Math.abs(z)
+        const mantle = smoothstep(y - 0.43 * u, 0.012, 0.095)
+        const breast = (1 - smoothstep(y + 0.31 * u, -0.046, -0.011)) * smoothstep(x, -0.11, -0.055)
+        const bib =
+          (1 - smoothstep(x, -0.15, -0.112)) *
+          (1 - smoothstep(y + 0.39 * u, 0.038, 0.067)) *
+          (1 - smoothstep(u, 0.036, 0.057))
+        const brow = smoothstep(y, 0.084, 0.112) * (1 - smoothstep(x, -0.185, -0.157))
+        return stroke(x, y, z, 0.14 + 0.46 * mantle, 0.21 * breast).lerp(russet, 0.74 * bib + 0.43 * brow)
       },
-      16
+      m.world?.cpu ? 14 : 22
     )
     // The short, broad bill tapers from the corners of the open mouth.
     for (const d of [-1, 1])
@@ -41,12 +62,30 @@ export default {
           [-0.231, 0.056 + d * 0.014, 0, 0.006, 0.013],
           [-0.248 - d * 0.004, 0.054 + d * 0.011, 0, 0.001],
         ],
-        d > 0 ? 0x282120 : 0x392618,
+        (x, y, z) => {
+          const ridge = smoothstep(y - 0.22 * Math.abs(z), 0.058, 0.072)
+          return stroke(x, y, z, 0.079, d > 0 ? 0.16 + 0.45 * ridge : 0.41)
+        },
         8
       )
     for (const d of [-1, 1]) {
-      m.oval([-0.17, 0.079, 0.057 * d], [0.014, 0.014, 0.008], 0x090707, [], 9)
-      m.oval([-0.175, 0.084, 0.064 * d], [0.003, 0.003, 0.002], 0xe1bb90, [], 6)
+      m.oval([-0.17, 0.079, 0.056 * d], [0.015, 0.012, 0.007], 0x37292a, [0, 0, -0.12], 9)
+      m.oval([-0.172, 0.079, 0.061 * d], [0.01, 0.01, 0.005], 0x090707, [], 9)
+      m.oval([-0.175, 0.084, 0.065 * d], [0.0028, 0.002, 0.0018], 0xbca18a, [], 6)
+      m.oval([-0.206, 0.066, 0.031 * d], [0.006, 0.002, 0.0017], 0x151113, [0, 0, 0.2], 6)
+      // Tucked toes are only visible against the underside on a bank.
+      m.curl(
+        [
+          [0.01, -0.063, 0.036 * d],
+          [0.033, -0.078, 0.039 * d],
+          [0.055, -0.064, 0.042 * d],
+          [0.036, -0.066, 0.044 * d],
+        ],
+        [0.006, 0.007, 0.004, 0.001],
+        0x34241f,
+        8,
+        5
+      )
 
       for (let i = 0; i < 5; i++) {
         const x = 0.207 + 0.004 * i * i,
@@ -59,7 +98,7 @@ export default {
             [x - 0.021, 0.02, z * 0.94, 0.006, 0.016],
             [x, 0.024, z, 0.001, 0.002],
           ],
-          i % 2 ? 0x171821 : 0x211d1e,
+          (px, py, pz) => stroke(px, py, pz, 0.09 + 0.045 * (i % 3), 0.11),
           6
         )
       }
@@ -69,11 +108,11 @@ export default {
           [0.095, 0.008, d * 0.027, 0.012, 0.017],
           [0.182, 0.017, d * 0.068, 0.01, 0.024],
           [0.246, 0.018, d * 0.093, 0.007, 0.018],
-          [0.312, 0.029, d * 0.122, 0.005, 0.01],
+          [0.312, 0.029, d * 0.122, 0.004, 0.01],
           [0.356, 0.053, d * 0.137, 0.003, 0.007],
           [0.38, 0.076, d * 0.141, 0.001],
         ],
-        0x10121b,
+        (x, y, z, i) => stroke(x, y, z, 0.12 + 0.11 * Math.cos((i % 8) * (Math.PI / 4)), 0.059),
         8
       )
 
@@ -89,13 +128,20 @@ export default {
       wing(
         [
           [-0.028, 0.017, 0.018, 0.033, 0.059],
-          [0.002, 0.047, 0.09, 0.043, 0.093],
+          [0.002, 0.049, 0.09, 0.043, 0.093],
           [-0.034, 0.115, 0.185, 0.033, 0.107],
-          [-0.067, 0.176, 0.26, 0.021, 0.091],
-          [-0.064, 0.226, 0.336, 0.014, 0.058],
+          [-0.067, 0.176, 0.26, 0.022, 0.091],
+          [-0.064, 0.226, 0.336, 0.013, 0.058],
           [-0.035, 0.256, 0.399, 0.004, 0.017],
         ],
-        (x, y, z) => color(x < -0.087 ? 0x243041 : Math.abs(z) < 0.18 ? 0x1a1b24 : 0x17161a),
+        (x, y, z) => {
+          const u = Math.abs(z)
+          const bend = y - 0.58 * u
+          const leading = 1 - smoothstep(x, -0.093, 0.019)
+          const feather = smoothstep(bend, -0.018, 0.028)
+          const coverts = smoothstep(u, 0.081, 0.129) * (1 - smoothstep(u, 0.213, 0.271))
+          return stroke(x, y, z, feather * (0.13 + 0.34 * leading + 0.23 * coverts), 0.09 * (1 - feather))
+        },
         12
       )
       // A narrow hand sweeps back from a pronounced bend at the wrist.
@@ -131,7 +177,10 @@ export default {
             section(0.94, 0.004, i < 5 ? 0.012 : 0.02),
             section(1, 0.001, 0.002),
           ],
-          (_x, _y, _z, k) => color(k % 6 === 3 ? 0x322b2a : i % 2 ? 0x17151a : 0x10121b)
+          (px, py, pz, k) => {
+            const shaft = 0.5 - 0.5 * Math.cos((k % 6) * (Math.PI / 3))
+            return stroke(px, py, pz, 0.067 + 0.14 * (1 - shaft), 0.045 + 0.13 * shaft + 0.027 * (i % 3))
+          }
         )
       })
       assign(m, start, slot + (d < 0 ? 1 : 2))

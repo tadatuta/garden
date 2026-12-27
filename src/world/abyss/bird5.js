@@ -1,15 +1,26 @@
-import { color } from '../../paint.js'
-import { assign } from '../rig.js'
+import { MathUtils } from 'three'
+import { color, fb } from '../../paint.js'
+import { assign, bind } from '../rig.js'
 import { sweep } from '../sculpt.js'
 
-// Starling at the top of the fan. Plum on the shoulders turns to bottle
-// green on the throat, with a few pale winter tips still in the plumage.
+const { smoothstep } = MathUtils
+const coal = color(0x141718)
+const plum = color(0x362b32)
+const green = color(0x30403b)
+const buff = color(0x615846)
+const shaft = color(0x50443c)
+const bell = (x) => Math.exp(-x * x)
+const hatch = (x, y, z) => fb(37 * x - 28 * Math.abs(z), 95 * y + 67 * z)
+
+// The upper silhouette has a short tail and two swept, pointed wings.
+// The slight sheen and pale feather tips are a starling interpretation.
 export default {
   name: 'Крапчатый скворец',
-  voice: ['warble', 0.057, 1.19, 25.73],
+  voice: ['warble', 0.057, 1.26, 25.73],
   flutter: [9.41, 0.89, 4.22],
   model(m, slot) {
-    const breast = sweep(
+    const n = m.world?.cpu ? 20 : 32
+    sweep(
       m,
       [
         [-0.209, 0.066, 0, 0.014, 0.019],
@@ -26,51 +37,55 @@ export default {
         [0.153, 0.015, 0, 0.043, 0.051],
         [0.206, 0.029, 0, 0.009, 0.028],
       ],
-      (x, y, z) =>
-        color(y < -0.047 ? 0x171419 : x < -0.071 ? 0x162424 : y > 0 ? 0x241b26 : 0x18161d).multiplyScalar(
-          1 + 0.23 * Math.cos(127 * x - 83 * Math.abs(z) + 38 * y)
-        ),
-      20
+      (x, y, z, i) => {
+        const feather = hatch(x, y, z)
+        const throat = bell((x + 0.103) / 0.076) * smoothstep(Math.abs(z), 0.018, 0.065)
+        const mantle = bell((x + 0.024) / 0.151) * smoothstep(y, 0.005, 0.079)
+        const breast = bell((x + 0.053) / 0.094) * smoothstep(-y, 0.006, 0.076)
+        const spot = (i % n) % 3 === Math.floor(i / n) % 2 ? smoothstep(feather, -0.15, 0.49) : 0
+        const lores = bell((x + 0.188) / 0.035) * bell((y - 0.07) / 0.036)
+        return coal
+          .clone()
+          .lerp(green, 0.64 * throat)
+          .lerp(plum, 0.78 * mantle)
+          .lerp(buff, (0.13 * spot + 0.049) * breast)
+          .multiplyScalar(0.95 + 0.18 * feather - 0.2 * lores)
+      },
+      n
     )
-    // Set each small buff stroke against the actual curve of the breast.
-    const p = breast.attributes.position
-    for (let row = 5; row <= 9; row++) {
-      for (let i = row % 2; i <= 10; i += 2) {
-        const j = 20 * row + i
-        m.oval(
-          [p.getX(j), p.getY(j), p.getZ(j)],
-          [0.006, 0.002, 0.002],
-          0x786550,
-          [0, 0, (row - 8) * 0.21],
-          5
-        )
-      }
-    }
     // Straight needle bill, a narrow black seam between the mandibles.
     sweep(
       m,
       [
         [-0.181, 0.068, 0, 0.022, 0.029],
+        [-0.202, 0.073, 0, 0.019, 0.024],
         [-0.222, 0.069, 0, 0.014, 0.019],
         [-0.264, 0.066, 0, 0.009, 0.011],
+        [-0.292, 0.063, 0, 0.005, 0.005],
         [-0.313, 0.061, 0, 0.001],
       ],
-      (x, y) => color(y < 0.064 ? 0x6a4726 : x > -0.222 ? 0x665441 : 0xb78a43),
-      8
+      (x, y, z) =>
+        color(0x24211c)
+          .lerp(buff, bell((z * (1 + 37 * (-x - 0.181))) / 0.029) * smoothstep(y, 0.065, 0.089))
+          .multiplyScalar(0.9 + 0.2 * hatch(x, y, z)),
+      12
     )
     sweep(
       m,
       [
         [-0.186, 0.049, 0, 0.015, 0.026],
         [-0.229, 0.044, 0, 0.009, 0.016],
+        [-0.273, 0.047, 0, 0.004, 0.007],
         [-0.304, 0.05, 0, 0.001],
       ],
-      0x81572e,
-      6
+      0x2e261f,
+      9
     )
     for (const d of [-1, 1]) {
-      m.oval([-0.165, 0.08, d * 0.056], [0.013, 0.012, 0.006], 0x090608, [], 8)
-      m.oval([-0.169, 0.084, d * 0.061], [0.0028, 0.0027, 0.002], 0xe1bb87, [], 5)
+      m.oval([-0.164, 0.083, d * 0.054], [0.016, 0.014, 0.009], 0x343130, [0, 0.13 * d, -0.19], 12)
+      m.oval([-0.165, 0.083, d * 0.059], [0.011, 0.01, 0.006], 0x080709, [], 12)
+      m.oval([-0.169, 0.087, d * 0.064], [0.0024, 0.0022, 0.0014], 0x827461, [], 6)
+      m.oval([-0.214, 0.075, d * 0.022], [0.0045, 0.0023, 0.0019], 0x121113, [0, 0.22 * d, 0.13], 6)
       // Narrow, nearly square tail, shallow notch in the middle.
       for (let i = 0; i < 4; i++) {
         const z = d * (0.01 + 0.021 * i),
@@ -84,8 +99,13 @@ export default {
             [x - 0.019, y - 0.006, z, 0.006, 0.015],
             [x, y, z, 0.001, 0.004],
           ],
-          i % 2 ? 0x141319 : 0x211f21,
-          6
+          (x, y, z, j) =>
+            coal
+              .clone()
+              .lerp(plum, 0.18 + 0.08 * i)
+              .lerp(shaft, j % 8 === 0 ? 0.21 : 0.024)
+              .multiplyScalar(0.94 + 0.15 * hatch(x, y, z)),
+          8
         )
       }
       const start = m.shapes.length
@@ -97,7 +117,7 @@ export default {
           sides,
           [1, 0, 0]
         )
-      wing(
+      const cover = wing(
         [
           [-0.037, 0.015, 0.03, 0.029, 0.059],
           [-0.014, 0.058, 0.096, 0.045, 0.099],
@@ -106,9 +126,15 @@ export default {
           [-0.08, 0.22, 0.342, 0.018, 0.055],
           [-0.092, 0.25, 0.407, 0.002, 0.012],
         ],
-        (x, y) => color(x < -0.08 ? 0x23302d : y < 0.11 ? 0x281d27 : 0x161821),
-        12
+        (x, y, z, i) =>
+          coal
+            .clone()
+            .lerp(green, 0.44 * smoothstep(-x, 0.01, 0.14))
+            .lerp(plum, 0.51 * smoothstep(0.22 - y, 0, 0.2))
+            .multiplyScalar(1 + 0.21 * hatch(x, y, z) + 0.05 * Math.cos(i % 16)),
+        16
       )
+      bind(cover, slot, slot + (d < 0 ? 1 : 2), (_x, _y, z) => smoothstep(Math.abs(z), 0.061, 0.126))
       // A pointed hand with close-set primaries. The inner secondaries
       // turn back towards the rump and widen at their rounded ends.
       const tips = [
@@ -137,6 +163,7 @@ export default {
           h,
           width,
         ]
+        const sides = m.world?.cpu ? 8 : 12
         wing(
           [
             section(0, 0.015, 0.024),
@@ -145,9 +172,41 @@ export default {
             section(0.95, 0.004, i < 5 ? 0.012 : 0.024),
             section(1, 0.001, 0.002),
           ],
-          (_x, _y, _z, k) => color(k % 6 === 0 ? 0x473932 : i % 2 ? 0x18161b : 0x101115)
+          (x, y, z, j) => {
+            const a = (2 * Math.PI * (j % sides)) / sides
+            const tip = Math.floor(j / sides) * 0.25
+            const midrib = bell(Math.sin(a) / 0.25) * (1 - tip)
+            return coal
+              .clone()
+              .lerp(i % 2 ? plum : green, 0.19 * (1 - tip))
+              .lerp(shaft, 0.23 * midrib)
+              .multiplyScalar(0.91 + 0.15 * hatch(x, y, z) + 0.055 * Math.cos(a))
+          },
+          sides
         )
       })
+      // A few overlapping coverts soften the leading edge of the hand.
+      // The trailing tips follow the ribs of the larger feathers beneath.
+      for (let i = 0; i < 7; i++) {
+        const x = -0.049 + 0.006 * i,
+          y = 0.062 + 0.022 * i,
+          z = 0.102 + 0.036 * i
+        wing(
+          [
+            [x - 0.023, y, z, 0.009, 0.015],
+            [x + 0.018, y + 0.019, z + 0.037, 0.01, 0.023],
+            [x + 0.047, y + 0.027, z + 0.059, 0.005, 0.013],
+            [x + 0.059, y + 0.029, z + 0.064, 0.001, 0.003],
+          ],
+          (x, y, z, j) =>
+            coal
+              .clone()
+              .lerp(i < 4 ? plum : green, 0.38)
+              .lerp(buff, j > 10 && j < 16 ? 0.11 : 0.039)
+              .multiplyScalar(1 + 0.25 * hatch(x, y, z)),
+          6
+        )
+      }
       assign(m, start, slot + (d < 0 ? 1 : 2))
     }
   },

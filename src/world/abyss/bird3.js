@@ -1,11 +1,25 @@
-import { color } from '../../paint.js'
+import { TAU, clamp, color, fb } from '../../paint.js'
 import { assign } from '../rig.js'
 import { sweep } from '../sculpt.js'
+
+const soot = color(0x110f12)
+const sheen = color(0x363741)
+const silver = color(0x8e8272)
+const horn = color(0x393237)
+const bell = (x, width) => Math.exp(-((x / width) ** 2))
+
+function plumage(x, y, z, light) {
+  const lay = fb(35 * x + 9 * y, 79 * y + 53 * Math.abs(z))
+  return soot
+    .clone()
+    .lerp(sheen, clamp(light + 0.16 * lay))
+    .multiplyScalar(1 + 0.13 * lay)
+}
 
 // The rook has a high crown, a bare bill base and a broad, rounded tail.
 export default {
   name: 'Грач с серебристым клювом',
-  voice: ['crow', 0.078, 0.84, 8.14],
+  voice: ['crow', 0.083, 0.77, 8.14],
   flutter: [6.53, 0.66, 2.84],
   model(m, slot) {
     sweep(
@@ -13,32 +27,41 @@ export default {
       [
         [-0.211, 0.068, 0, 0.017, 0.018],
         [-0.192, 0.071, 0, 0.051, 0.049],
-        [-0.157, 0.072, 0, 0.069, 0.065],
-        [-0.128, 0.068, 0, 0.072, 0.063],
-        [-0.097, 0.04, 0, 0.065, 0.058],
-        [-0.061, 0.009, 0, 0.075, 0.072],
+        [-0.173, 0.074, 0, 0.062, 0.058],
+        [-0.157, 0.078, 0, 0.071, 0.065],
+        [-0.128, 0.071, 0, 0.074, 0.063],
+        [-0.108, 0.057, 0, 0.068, 0.06],
+        [-0.085, 0.034, 0, 0.065, 0.058],
+        [-0.053, 0.011, 0, 0.077, 0.072],
         [-0.015, -0.003, 0, 0.085, 0.078],
         [0.052, -0.009, 0, 0.071, 0.065],
         [0.131, -0.006, 0, 0.044, 0.045],
         [0.193, 0.003, 0, 0.007, 0.026],
       ],
-      (x, y, z) =>
-        color(y < 0 ? 0x151111 : x < -0.085 ? 0x23232a : 0x19171e).multiplyScalar(
-          1 + 0.21 * Math.sin(115 * x + 72 * Math.abs(z))
-        ),
-      14
+      (x, y, z) => {
+        const crown = bell(x + 0.146, 0.078) * clamp((y - 0.055) * 13)
+        const mantle = bell(x - 0.027, 0.13) * clamp((y + 0.021) * 10)
+        const cheek = bell(x + 0.153, 0.039) * bell(y - 0.051, 0.036) * clamp(Math.abs(z) * 17)
+        return plumage(x, y, z, 0.13 + 0.42 * crown + 0.29 * mantle + 0.13 * cheek)
+      },
+      m.world.cpu ? 12 : 20
     )
     // The two mandibles part just beyond the pale patch at the gape.
     sweep(
       m,
       [
         [-0.179, 0.066, 0, 0.032, 0.054],
-        [-0.213, 0.07, 0, 0.023, 0.034],
+        [-0.21, 0.071, 0, 0.025, 0.036],
+        [-0.23, 0.072, 0, 0.018, 0.027],
         [-0.256, 0.069, 0, 0.012, 0.018],
         [-0.302, 0.054, 0, 0.001],
       ],
-      (x, y) => color(x > -0.216 && y < 0.083 ? 0x716252 : 0x403933),
-      10
+      (x, y, z) => {
+        const patch = bell(x + 0.195, 0.034) * clamp(1.12 - Math.abs(y - 0.067) * 31)
+        const ridge = bell(z, 0.018) * clamp((y - 0.068) * 17)
+        return horn.clone().lerp(silver, 0.57 * patch + 0.3 * ridge + 0.084 * fb(57 * x, 85 * z))
+      },
+      12
     )
     sweep(
       m,
@@ -47,12 +70,14 @@ export default {
         [-0.22, 0.034, 0, 0.012, 0.026],
         [-0.287, 0.028, 0, 0.001],
       ],
-      0x392c24,
-      8
+      (x, y, z) => horn.clone().lerp(silver, 0.27 * bell(x + 0.193, 0.036) * clamp(1 - Math.abs(z) * 6)),
+      10
     )
     for (const d of [-1, 1]) {
-      m.oval([-0.165, 0.083, d * 0.061], [0.014, 0.013, 0.008], 0x080608, [], 9)
-      m.oval([-0.17, 0.087, d * 0.068], [0.003, 0.003, 0.002], 0xe8c593, [], 6)
+      m.oval([-0.164, 0.083, d * 0.059], [0.019, 0.015, 0.009], 0x2d2827, [0, 0.16 * d, 0], 11)
+      m.oval([-0.165, 0.083, d * 0.064], [0.013, 0.012, 0.008], 0x0f0c0e, [], 10)
+      m.oval([-0.17, 0.087, d * 0.071], [0.002, 0.002, 0.001], 0xbda990, [], 6)
+      m.oval([-0.218, 0.074, d * 0.032], [0.007, 0.003, 0.0025], 0x241e1d, [0, 0.51 * d, 0], 8)
       for (let i = 0; i < 3; i++) {
         const z = d * (0.009 + 0.016 * i)
         sweep(
@@ -62,7 +87,7 @@ export default {
             [-0.131, 0.006, z, 0.013],
             [-0.093, -0.039 + 0.008 * i, z * 1.16, 0.001],
           ],
-          i === 1 ? 0x27232a : 0x141318,
+          (x, y, z) => plumage(x, y, z, 0.24 + 0.11 * (i % 2)),
           6
         )
       }
@@ -78,8 +103,35 @@ export default {
             [x - 0.029, y - 0.01, z, 0.006, 0.019],
             [x, y, z, 0.001, 0.004],
           ],
-          i % 2 ? 0x211d1c : 0x151419,
-          6
+          (x, y, z, k) => plumage(x, y, z, 0.22 + 0.12 * Math.sin((k * TAU) / 8) + 0.042 * (i % 2)),
+          8
+        )
+      }
+      // Toes trail close to the belly, with the claws folded under the scales.
+      const ankle = d * 0.032
+      m.curl(
+        [
+          [0.037, -0.062, ankle],
+          [0.074, -0.084, ankle],
+          [0.114, -0.067, ankle * 1.08],
+        ],
+        [0.011, 0.0075, 0.005],
+        (x, y) => color(0x322923).multiplyScalar(1 + 0.18 * fb(158 * x, 65 * y)),
+        9,
+        6
+      )
+      for (let toe = -1; toe <= 1; toe++) {
+        const z = ankle * 1.08 + toe * 0.005
+        m.curl(
+          [
+            [0.105, -0.07, z],
+            [0.123, -0.076, z + 0.003 * toe],
+            [0.129, -0.069, z + 0.004 * toe],
+          ],
+          [0.004, 0.0035, 0.001],
+          0x2e2823,
+          7,
+          5
         )
       }
 
@@ -101,7 +153,7 @@ export default {
           [-0.053, 0.213, 0.324, 0.012, 0.073],
           [-0.047, 0.231, 0.356, 0.002, 0.028],
         ],
-        (x, y) => color(x < -0.07 && y > 0.155 ? 0x302c31 : 0x19181e),
+        (x, y, z) => plumage(x, y, z, 0.22 + 0.43 * bell(x + 0.07, 0.062) * clamp(y * 5)),
         12
       )
       // Separate fingers bend up at the tips. The inner vanes overlap at the elbow.
@@ -133,9 +185,26 @@ export default {
             [0.06 * u + 0.94 * x, y - 0.012, z - 0.014, 0.004, i < 6 ? 0.012 : 0.022],
             [x, y, z, 0.001, 0.003],
           ],
-          (_x, _y, _z, k) => color(k % 3 === 1 ? 0x302c2b : i % 2 ? 0x121113 : 0x1d1c20)
+          (x, y, z, k) => {
+            const u = (k * TAU) / 6
+            const top = clamp(d * Math.sin(u))
+            const vane = 0.14 * top + 0.16 * bell(Math.cos(u), 0.54) * top
+            return plumage(x, y, z, 0.15 + 0.044 * (i % 2) + vane)
+          }
         )
       })
+      for (let i = 0; i < (m.world.cpu ? 4 : 7); i++) {
+        const t = i / (m.world.cpu ? 3 : 6)
+        wing(
+          [
+            [-0.049 + 0.031 * t, 0.061 + 0.12 * t, 0.079 + 0.188 * t, 0.009, 0.021],
+            [-0.016 + 0.04 * t, 0.087 + 0.128 * t, 0.119 + 0.192 * t, 0.008, 0.02],
+            [0.024 + 0.043 * t, 0.101 + 0.138 * t, 0.15 + 0.18 * t, 0.003, 0.011],
+            [0.049 + 0.045 * t, 0.105 + 0.14 * t, 0.153 + 0.186 * t, 0.001, 0.002],
+          ],
+          (x, y, z) => plumage(x, y, z, 0.31 + 0.1 * t)
+        )
+      }
       assign(m, start, slot + (d < 0 ? 1 : 2))
     }
   },

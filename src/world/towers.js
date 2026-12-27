@@ -198,7 +198,7 @@ function citadel(w, u, v, type) {
   m.place(s, 0, 4.19, Math.max(-0.05, base(u, v)))
 }
 export function towers(w) {
-  transplant(w, spring, 216, 546, 1.07, 0, -10)
+  transplant(w, (local) => spring(local, (...args) => w.pitSound?.(...args)), 216, 546, 1.07, 0, -10)
   transplant(w, fountain, 907, 313, 1.06, 0, -9)
   transplant(w, treeMan, 1551, 524, 0.95, 0, -9)
   harp(w)

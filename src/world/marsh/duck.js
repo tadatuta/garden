@@ -245,7 +245,10 @@ export function duck(w, p, u, v, s, yaw, rest = 0, white = false) {
         ) *
         (1 - speak)
       const beat = (TAU * (t - paddle.first)) / stroke
-      const turn = (0.42 * drift(t, id, 46, 3.7) + (eye ? alert(a, t, eye) : 0)) * (1 - dip)
+      // The pupil picks up the visitor first. The neck follows only
+      // after the bird is clear of its feeding dive.
+      const glance = eye ? alert(a, t, eye) : 0
+      const turn = (0.42 * drift(t, id, 46, 3.7) + (eye ? alert(a, t - 0.155, eye) : 0)) * (1 - dip)
       pivot(
         b[1],
         b[0],
@@ -254,7 +257,7 @@ export function duck(w, p, u, v, s, yaw, rest = 0, white = false) {
         0.118 * drift(t, id, 304, 3.3),
         -0.46 * dip + 0.024 * speak,
         0.027 * Math.sin(0.5 * beat + phase),
-        0.005 * Math.sin(2 * beat)
+        0.005 * Math.sin(2 * beat) + 0.0032 * speak * Math.sin(3 * time)
       )
       pivot(b[2], b[1], [0.115, 0.084, 0], 0, 0.25 * turn, -0.49 * dip + 0.14 * speak)
       pivot(
@@ -269,7 +272,7 @@ export function duck(w, p, u, v, s, yaw, rest = 0, white = false) {
       const shut = 0.97 * blink(t, id)
       b[6]
         .makeScale(1, 1 - shut, 1)
-        .setPosition(0, y * shut, 0)
+        .setPosition(0.0023 * glance * (1 - dip), y * shut - 0.0013 * pulse(r, 0.04, 0.44, 1.1, 1.6), 0)
         .premultiply(b[3])
       pivot(b[11], b[1], [-0.243, 0.117, 0], 0, 0.09 * Math.sin(8 * t) * speak, -0.167 * dip)
       for (const d of sides) {

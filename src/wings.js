@@ -14,13 +14,17 @@ const rose = 0xe8817b,
   black = 0x17141a,
   gold = 0xdd9c39
 const zero = [0, 0, 0]
-export function spring(world) {
+export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
   const { scene, paint, r, block } = world
   const f = new Forms()
   for (let i = 0; i < 98; i++) {
     const a = r(0, TAU),
-      d = r(0, 5),
+      radius = r(0, 5),
       w = r(0.18, 1.15)
+    // No stone should swallow a jet, even at the nearest of the five
+    // outlets. Keep the same three draws and preserve the base silhouette.
+    const under = [1, 4, 7].some((i) => Math.cos(a - (i * TAU) / 10) > 0.943)
+    const d = under ? Math.min(radius, 4.77 - w) : radius
     f.oval(
       [Math.sin(a) * d, 0.16 + (5 - d) * 0.19, Math.cos(a) * d],
       [w, w * 0.85, w],
@@ -28,6 +32,23 @@ export function spring(world) {
       [0, a, 0.28],
       7
     )
+    // Small warm pinpoints and the fractured facets on the black stones.
+    if (d > 2.84) {
+      const ox = Math.sin(a) * d,
+        oy = 0.16 + (5 - d) * 0.19,
+        oz = Math.cos(a) * d
+      for (let j = 0; j < 6; j++) {
+        const t = j * 0.78 - 1.94,
+          b = 0.31 + 0.085 * ((i * 5 + j) % 7)
+        const point = [
+          ox + w * Math.sin(t) * Math.sin(b),
+          oy + 0.861 * w * Math.cos(b),
+          oz + w * Math.cos(t) * Math.sin(b),
+        ]
+        const s = 0.019 + 0.025 * (0.5 + 0.5 * Math.cos(i * 61 + j * 193))
+        f.oval(point, [s, s, s], j === 1 ? 0xdaa248 : j === 3 ? 0xa5b7a4 : 0x121925, [], 7)
+      }
+    }
   }
   globe(f, true)
   crown(f, true)
@@ -74,11 +95,20 @@ export function spring(world) {
     f.curl([p(1.82, 5.26), p(3.06, 4.74), p(3.97, 4.96), p(4.31, 5.72)], [0.15, 0.14, 0.084, 0.016], red)
     if (i % 3 === 1) {
       f.oval(p(4.012, 6.12), [0.171, 0.131, 0.171], gold, [], 14)
-      spouts.push([x, z, 4.073, 5.29, 6.12, 0.112])
+      spouts.push([x, z, 4.32, 5.29, 6.12, 0.112])
     }
-    if (i === 2 || i === 8) spouts.push([x, z, 2.6, 6.16, 10.12, 0.061])
+    if (i === 2 || i === 8) spouts.push([x, z, 2.71, 6.16, 10.12, 0.061])
   })
-  cascade(world, -10, spouts)
+  // Set the dark throat beyond the end of the pink scroll. The jet
+  // starts in its plane, with a narrow brass lip projecting past it.
+  for (const [x, z, lip, , h, width] of spouts) {
+    const rot = [0, Math.atan2(x, z), 0],
+      point = (d) => [x * d, h, z * d]
+    f.rod(point(lip - 0.24), point(lip), width * 1.47, width * 1.52, gold, 18)
+    f.oval(point(lip + 0.002), [width * 1.38, width * 1.38, 0.009], 0x382525, rot, 18)
+    f.ring(point(lip + 0.008), width * 1.44, width * 0.195, blush, rot, 28)
+  }
+  cascade(world, -10, spouts, impact)
   for (const [h, r] of [
     [5.94, 4],
     [6.38, 2.72],
@@ -93,126 +123,7 @@ export function spring(world) {
   scene.add(mesh)
   block(0, -10, 3.2)
 }
-export function giraffe(world, x, z, s) {
-  const f = new Forms(),
-    coat = 0xeeca81
-  // Broken patches are painted on the hide and continue over the
-  // crest and belly. No separate discs above the turning neck.
-  const patch = (x, y, z) => {
-    const a = 4 * (x + 0.527 * z) + 0.23 * Math.cos(4 * y),
-      b = y * 3.4 + 0.84 * z + 0.22 * Math.sin(7 * x)
-    let near = 4,
-      next = 4
-    for (let i = Math.floor(a) - 1; i <= Math.floor(a) + 1; i++)
-      for (let j = Math.floor(b) - 1; j <= Math.floor(b) + 1; j++) {
-        const d =
-          (a - i - 0.3 * Math.sin(i * 89 + j * 23)) ** 2 +
-          (b - j - 0.351 * Math.cos(i * 43 - j * 27)) ** 2
-        if (d < near) {
-          next = near
-          near = d
-        } else if (d < next) next = d
-      }
-    return color(coat).lerp(color(0x924e27), T.MathUtils.smoothstep(next - near, 0.018, 0.29) * 0.77)
-  }
-  f.oval([0, 2.72, 0], [1.51, 0.9, 0.666], patch, [0, 0, 0.16], 108)
-  f.curl(
-    [
-      [0.789, 2.8, 0],
-      [1.44, 3.55, 0],
-      [2.02, 5.42, 0],
-      [2.21, 6.32, 0],
-    ],
-    [0.581, 0.498, 0.339, 0.203],
-    patch,
-    132,
-    71
-  )
-  for (let n = 0; n < 31; n++) {
-    const t = n / 30,
-      u = 1.076 + 0.949 * t,
-      h = 3.38 + 2.734 * t
-    f.curl(
-      [
-        [u + 0.136, h, 0],
-        [u - 0.046, h + 0.084, 0],
-        [u - 0.133, h + 0.071, 0.039 * Math.sin(n)],
-      ],
-      [0.062, 0.053, 0.006],
-      n % 2 ? 0x67391f : 0x915328,
-      9,
-      6
-    )
-  }
-  for (const i of [-1, 1]) {
-    for (const j of [-1, 1]) {
-      const p = (u, h) => [u * i, h, 0.402 * j]
-      sweep(
-        f,
-        [
-          [0.83, 3.119, 0.141],
-          [0.933, 2.731, 0.33],
-          [0.953, 2.244, 0.258],
-          [0.889, 1.797, 0.176],
-          [1.06, 1.47, 0.11],
-          [1.079, 1.389, 0.135],
-          [1.071, 1.288, 0.113],
-          [1.014, 0.49, 0.078],
-          [1.026, 0.236, 0.097],
-          [1.073, 0.11, 0.076],
-        ].map(([u, h, r]) => [...p(u, h), r, r * 0.88]),
-        (x, y, z) => (y > 1.58 ? patch(x, y, z) : color(coat)),
-        18
-      )
-      f.oval(p(1.083, 0.068), [0.159, 0.108, 0.128], black, [], 17)
-    }
-  }
-  f.curl(
-    [
-      [-1.22, 2.96, 0],
-      [-1.63, 2.311, 0],
-      [-1.706, 1.243, 0.08],
-    ],
-    [0.061, 0.054, 0.026],
-    coat
-  )
-  f.oval([-1.717, 1.16, 0.086], [0.077, 0.244, 0.095], black)
-  const group = new T.Group(),
-    skull = new Forms()
-  skull.oval([0.25, 0, 0], [0.66, 0.319, 0.31], coat, [0, 0, -0.23])
-  skull.oval([0.75, -0.15, 0], [0.31, 0.212, 0.29], 0xad7543)
-  for (const i of [-1, 1]) {
-    skull.rod([0, 0.1, i * 0.15], [-0.04, 0.451, i * 0.17], 0.069, 0.046, coat)
-    skull.oval([-0.04, 0.48, i * 0.17], [0.086, 0.091, 0.084], 0x4f3423)
-    skull.oval([-0.19, 0.14, i * 0.252], [0.212, 0.147, 0.076], coat, [0, i * 0.641, -0.59])
-    skull.oval([0.893, -0.079, i * 0.224], [0.091, 0.044, 0.024], black, [0, i * 0.48, -0.4], 15)
-    skull.curl(
-      [
-        [0.519, -0.231, 0.209 * i],
-        [0.781, -0.227, 0.275 * i],
-        [1.028, -0.216, 0.106 * i],
-      ],
-      [0.006, 0.014, 0.006],
-      black,
-      17,
-      6
-    )
-    skull.oval([0.286, 0.066, i * 0.346], [0.02, 0.02, 0.013], ivory)
-    skull.oval([0.273, 0.043, i * 0.308], [0.075, 0.089, 0.041], black)
-  }
-  const head = skull.mesh(world.paint)
-  head.position.set(2.15, 6.21, 0)
-  group.position.set(x, 0, z)
-  group.scale.setScalar(s)
-  group.rotation.y = 2.52
-  group.add(f.mesh(world.paint), head)
-  world.scene.add(group)
-  world.block(x, z, 1.15 * s)
-  world.animate.push((t) => {
-    head.rotation.y = Math.sin(t * 0.633) * 0.54
-    head.rotation.z = 0.12 * Math.cos(t * 1.13)
-  })
-}
+export { giraffe } from './world/giraffe.js'
 export function treeMan(world) {
   const f = new Forms(),
     ash = 0xc4ae8f

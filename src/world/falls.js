@@ -3,7 +3,7 @@ import { TAU, randomSeed } from '../paint.js'
 
 // The jet is parameterised by time of flight, not arc length. Ripples in
 // the column, the streaks of light and individual beads accelerate together.
-export function cascade(w, z, spouts) {
+export function cascade(w, z, spouts, impact) {
   const positions = [],
     flow = [],
     index = [],
@@ -11,9 +11,12 @@ export function cascade(w, z, spouts) {
   const r = randomSeed(spouts.length + 6381)
   const sides = w.cpu ? 7 : 10,
     rows = w.cpu ? 48 : 76
-  for (const [x, d, lip, end, h, width] of spouts) {
+  const clocks = []
+  for (const [id, [x, d, lip, end, h, width]] of spouts.entries()) {
     const duration = Math.sqrt((2 * h) / 9.81),
       offset = r(0, TAU)
+    const clock = { period: duration + 0.79 + id * 0.081, delay: 0.17 + 0.384 * id, age: 0 }
+    clocks.push(clock)
     const origin = positions.length / 3
     for (let j = 0; j <= rows; j++) {
       const u = j / rows,
@@ -40,6 +43,8 @@ export function cascade(w, z, spouts) {
       const splash = j % 2 === 0
       drops.push({
         splash,
+        clock,
+        j,
         x,
         d,
         lip,
@@ -102,7 +107,7 @@ export function cascade(w, z, spouts) {
   spray.instanceMatrix.setUsage(T.DynamicDrawUsage)
   jet.add(spray)
   const ripples = []
-  for (const [x, d, , end, , width] of spouts) {
+  for (const [id, [x, d, , end, , width]] of spouts.entries()) {
     for (let i = 0; i < 3; i++) {
       const ring = new T.Mesh(
         new T.RingGeometry(0.964, 1, 46),
@@ -116,18 +121,64 @@ export function cascade(w, z, spouts) {
       ring.rotation.x = -Math.PI / 2
       ring.position.set(x * end, 0.023, d * end)
       jet.add(ring)
-      ripples.push({ ring, i, width })
+      ripples.push({ ring, i, width, clock: clocks[id] })
     }
   }
   const pose = new T.Object3D()
+  const point = new T.Vector3()
   function pour(t) {
-    for (const { ring, i, width } of ripples) {
+    // A pearl leaves each mouth one flight-time before its impact.
+    // All satellites and concentric rings share that impact and centre.
+    if (impact)
+      for (const c of clocks) {
+        const phase = (t - c.delay) / c.period,
+          cycle = Math.floor(phase)
+        c.age = (phase - cycle) * c.period
+        c.strike = cycle > c.cycle && c.age < 0.18
+        c.cycle = cycle
+      }
+    for (const { ring, i, width, clock } of ripples) {
+      if (impact) {
+        const age = clock.age - i * 0.145
+        const u = Math.max(0, age / 1.37)
+        ring.visible = age >= 0 && u < 1
+        ring.scale.setScalar(width + u * 1.17)
+        ring.material.opacity = 0.68 * (1 - u) ** 2
+        if (i === 0 && clock.strike) {
+          ring.getWorldPosition(point)
+          impact(point.x, point.z, width > 0.08 ? 'web' : 'fin', point.y)
+        }
+        continue
+      }
       const u = (t * 0.64 + i / 3) % 1
       ring.scale.setScalar(width + 0.036 + u * 1.17)
       ring.material.opacity = 0.68 * (1 - u) ** 2
     }
     for (let j = 0; j < drops.length; j++) {
       const { splash, x, d, lip, end, h, width, duration, phase, angle, size, reach, speed } = drops[j]
+      if (impact) {
+        const { age, period } = drops[j].clock,
+          k = drops[j].j
+        const lag = k === 1 ? 0 : (k % 9) * 0.011
+        const elapsed = age < lag ? age + period - lag : age - lag
+        const u = splash ? elapsed / (0.46 * speed) : 1 - (period - elapsed) / duration
+        const visible = u >= 0 && u <= 1
+        const dist = splash ? end : lip + (end - lip) * u
+        const a = splash ? u * reach : Math.sin(u * Math.PI) * reach * 0.34
+        pose.position.set(
+          x * dist + Math.cos(angle) * a,
+          splash ? 0.018 + u * (1 - u) * speed * speed : h * (1 - u * u),
+          d * dist + Math.sin(angle) * a
+        )
+        const scale = visible
+          ? (k === 1 ? 0.043 : size) * (splash ? 1 - u * 0.84 : Math.min(1, u * 4))
+          : 0
+        if (!visible) pose.position.set(x * end, 0, d * end)
+        pose.scale.set(scale, scale * (splash ? 1.38 : 1.1 + u * 3.2), scale)
+        pose.updateMatrix()
+        spray.setMatrixAt(j, pose.matrix)
+        continue
+      }
       const u = (t / (splash ? 0.48 * speed : duration) + phase) % 1
       const dist = splash ? end : lip + (end - lip) * u
       const a = width * 0.68 + (splash ? u : u * u * 0.41) * reach

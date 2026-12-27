@@ -59,7 +59,10 @@ function mantle(m) {
   )
   bind(body, 1)
   const start = m.shapes.length
-  for (let k = 2; k < 10; k++) bar(m, body, n, k, 0.75, 0.071, 0.014)
+  for (let k = 2; k < 10; k++) {
+    const width = 0.047 + 0.022 * random(k, 22)
+    bar(m, body, n, k, 0.75 + 0.009 * (random(k, 23) - 0.5), width, 0.01)
+  }
   assign(m, start, 1)
 }
 
@@ -153,7 +156,7 @@ function wing(m, d) {
       const length = low ? 7 : 11,
         width = low ? 6 : 10
       const gold = ochre.clone().lerp(straw, 0.24 + 0.85 * (1 - tip))
-      const dye = umber.clone().lerp(ochre, 0.09 + 0.21 * random(k, layer))
+      const dye = umber.clone().lerp(ochre, 0.13 + 0.24 * random(k, layer))
       for (const side of outer ? [0] : sides) {
         const feather = rings(
           m,
@@ -175,16 +178,18 @@ function wing(m, d) {
             const crescent = pulse(s - 0.105 * Math.cos(a) ** 2, 0.596, 0.658, 0.712, 0.806)
             const underside = side < 0 || (!side && d * Math.sin(a) < 0)
             const base = underside && !outer ? gold : dye
+            const edge = outer ? 0.61 : underside ? 0.64 : 0.23
             return base
               .clone()
               .multiplyScalar(0.79 + 0.27 * sheen + 0.15 * random(i, k))
-              .lerp(outer ? ink : pearl, crescent * (outer ? 0.61 : underside ? 0.56 : 0.29))
+              .lerp(outer ? ink : pearl, crescent * edge)
           }
         )
         if (!outer && (layer === 2 || k % 2)) {
           const row = Math.round(0.688 * (length - 1))
-          const tint = side < 0 ? 0xffefc2 : 0xdfae5f
-          bar(m, feather, width, row, side * d === 1 ? 0.25 : 0.75, 0.16, side < 0 ? 0.01 : 0.008, tint)
+          const tint = side < 0 ? 0xffe3a0 : 0xb07b3a
+          const span = 0.078 + 0.055 * random(k, layer)
+          bar(m, feather, width, row, side * d === 1 ? 0.25 : 0.75, span, 0.007, tint)
         }
       }
     }
@@ -307,13 +312,14 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
   const throat = sweep(
     m,
     path,
-    (_, y, z, i) => {
+    (_, _y, _z, i) => {
       const a = (TAU * i) / n,
         s = Math.sin(a),
         j = Math.floor(i / n)
       const fleck = j % 2 === 0 ? smooth(-s, 0.35, 0.96) : 0
+      const ventral = smooth(s, 0.54, 0.95) * smooth(j, 1, 4)
       const gold = umber.clone().lerp(ochre, 0.19 + 0.42 * random(i, 3))
-      return gold.lerp(pearl, 0.91 * smooth(s, 0.41, 0.94)).lerp(ink, 0.81 * fleck)
+      return gold.lerp(pearl, (0.83 + 0.12 * random(i, 4)) * ventral).lerp(ink, 0.81 * fleck)
     },
     n
   )
@@ -321,8 +327,9 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
   chain(throat, n, [1, neck, skull], weights)
   // A neck bar follows its own section, even when the bill turns away.
   for (let j = 1; j < path.length - 2; j++) {
-    const stripe = bar(m, throat, n, j, 0.75, 0.136, 0.006, j % 3 ? 0x432512 : 0xd3924e)
     const ratio = j / (path.length - 1)
+    const width = mix(0.126, 0.064, ratio) * (0.87 + 0.22 * random(j, 7))
+    const stripe = bar(m, throat, n, j, 0.75, width, 0.005, j % 3 ? 0x432512 : 0xa76a32)
     const k = ratio < weights[1] ? 0 : 1
     bind(stripe, k ? neck : 1, k ? skull : neck, smooth(ratio, weights[k], weights[k + 1]))
   }
@@ -344,7 +351,7 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
       umber
         .clone()
         .lerp(ochre, 0.24 * random(i, 2))
-        .lerp(pearl, smooth(-y, 0.003, 0.051)),
+        .lerp(pearl, 0.92 * smooth(-y, 0.019, 0.055)),
     n
   )
   for (const d of sides) {
@@ -355,16 +362,16 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
         [0.052, 0.043, 0.061 * d],
         [0.085, 0.014, 0.049 * d],
       ],
-      [0.001, 0.01, 0.007, 0.001],
-      0xab722e,
+      [0.001, 0.006, 0.004, 0.001],
+      0x865626,
       10,
       6
     )
     m.oval([0.123, 0.019, d * 0.034], [0.024, 0.006, 0.006], 0x20150f, [0, 0.152 * d, 0.045], 9)
     const eye = m.shapes.length
-    m.oval([0.019, 0.014, d * 0.081], [0.036, 0.035, 0.011], 0xa77735, [], 13)
-    m.oval([0.019, 0.014, d * 0.087], [0.03, 0.031, 0.012], 0x0f0d09, [], 13)
-    m.oval([0.027, 0.023, d * 0.099], [0.006, 0.006, 0.004], 0xffefbe, [], 8)
+    m.oval([0.019, 0.014, d * 0.081], [0.031, 0.029, 0.009], 0xa77735, [], 13)
+    m.oval([0.021, 0.014, d * 0.087], [0.023, 0.024, 0.009], 0x0f0d09, [], 13)
+    m.oval([0.027, 0.023, d * 0.096], [0.005, 0.006, 0.003], 0xffefbe, [], 8)
     assign(m, eye, lids)
   }
   for (const lower of [false, true]) {
@@ -375,7 +382,7 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
       n,
       (j, a) => {
         const x = [0.054, 0.11, 0.185, 0.35, 0.511, 0.636, 0.705][j]
-        const h = [0.049, 0.041, 0.031, 0.021, 0.015, 0.008, 0.001][j]
+        const h = [0.049, 0.041, 0.028, 0.017, 0.01, 0.005, 0.001][j]
         const y = Math.sin(a)
         const height = y * (lower ? (y > 0 ? -0.63 : -0.01) : y < 0 ? -1 : -0.01)
         return [x * (lower ? 0.966 : 1), shift + height * h - 0.022 * x * x, h * Math.cos(a)]
@@ -383,8 +390,8 @@ function head(m, path, yaw, pitch, [neck, skull, lids, jaw]) {
       (x, y, z, i) =>
         umber
           .clone()
-          .lerp(ink, 0.23 + smooth(x, 0.133, 0.706) * 0.54)
-          .lerp(ochre, 0.32 * Math.abs(Math.cos((TAU * i) / n)))
+          .lerp(ink, 0.24 + smooth(x, 0.133, 0.706) * 0.6)
+          .lerp(ochre, 0.24 * Math.abs(Math.cos((TAU * i) / n)))
     )
     bind(shell, lower ? jaw : skull)
   }

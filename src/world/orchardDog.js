@@ -69,7 +69,7 @@ function ear(m, d) {
   const start = m.shapes.length
   const path = (t, k) => [
     0.68 + 0.027 * Math.sin(t * 5.8) + 0.154 * k * (0.63 + 0.37 * t),
-    1.554 - 0.862 * t,
+    1.554 - (0.848 + d * 0.026) * t,
     d *
       (0.169 +
         0.113 * (1 - Math.exp(-t * 18)) +
@@ -78,8 +78,9 @@ function ear(m, d) {
   ]
   const sections = Array.from({ length: 29 }, (_, i) => {
     const t = i / 28
-    const r = Math.sqrt(clamp(1 - (Math.max(0, t - 0.82) / 0.181) ** 2))
-    return [...path(t, 0), (0.101 + 0.059 * ease(t, 0.43, 0.85)) * r, (0.07 - 0.024 * t) * r]
+    const r = Math.sqrt(clamp(1 - (Math.max(0, t - 0.76) / 0.241) ** 2))
+    const lobe = 0.113 - 0.025 * bell((t - 0.4) / 0.23) + 0.053 * ease(t, 0.46, 0.77)
+    return [...path(t, 0), lobe * r, (0.07 - 0.024 * t) * r]
   })
   sweep(
     m,
@@ -172,7 +173,7 @@ function brush(m) {
       [-1.101, 0.474, 0.079],
       [-1.245, 0.324, 0.107],
     ],
-    [0.06, 0.032, 0.024, 0.021, 0.014],
+    [0.044, 0.024, 0.018, 0.016, 0.012],
     0x59341f,
     31,
     9
@@ -185,7 +186,7 @@ function brush(m) {
         [-1.201, 0.346 + 0.035 * f, 0.096],
         [-1.357, 0.268 + 0.063 * f, 0.1 + 0.04 * Math.sin(5 * k)],
         [-1.507, 0.245 + 0.036 * f, 0.132 + 0.026 * Math.cos(k)],
-        [-1.617 - 0.121 * Math.sin(5 * k), 0.275 + 0.051 * f, 0.161],
+        [-1.617 - 0.121 * Math.sin(5 * k), 0.29 + 0.042 * f, 0.161],
       ],
       [0.002, 0.017, 0.013, 0.006, 0.0005],
       k % 4 ? 0x4d2f1b : 0x93602a,
@@ -224,10 +225,15 @@ export function orchardDog(m, beast) {
       ? pulse(u, 0.81, 1, 1.18, 1.54) * 0.38
       : MathUtils.lerp(env[k] ?? 0, env[k + 1] ?? 0, f - k)
     const notice = pulse(t - (a.noticedAt ?? -99), 0, 0.34, 1.68, 2.47)
-    const listen = pulse(t % period, startAt - 0.91, startAt - 0.34, startAt + 0.9, startAt + 1.83)
+    const phase = t % period
+    const listen = pulse(phase, startAt - 0.91, startAt - 0.34, startAt + 0.9, startAt + 1.83)
+    const sniff =
+      (1 - walk) *
+      (1 - notice) *
+      (0.077 * pulse(phase, 2.48, 2.73, 2.8, 2.99) + 0.112 * pulse(phase, 3.03, 3.23, 3.33, 3.61))
     const tilt = 0.16 * drift(t, id, 36, 2.19) + 0.16 * notice - 0.12 * listen
     const turn = (0.46 + 0.16 * drift(t, id, 65, 3.38)) * (1 - walk) * (1 - notice) + alert(a, t, eye)
-    const nod = 0.092 * drift(t, id, 22, 2.61) + 0.044 * walk * Math.sin(step * 2) + 0.108 * bark
+    const nod = 0.092 * drift(t, id, 22, 2.61) + 0.044 * walk * Math.sin(step * 2) + 0.108 * bark + sniff
     pivot(b[2], b[1], [0.304, 1.207, 0], 0, 0.213 * turn, 0.32 * nod)
     pivot(b[3], b[2], [0.468, 1.349, 0], 0, 0.284 * turn, 0.42 * nod)
     pivot(b[4], b[3], [0.611, 1.413, 0], tilt, 0.503 * turn, 0.71 * nod)
@@ -239,7 +245,7 @@ export function orchardDog(m, beast) {
         .setPosition(0, 1.444 * shut, -0.012 * d * shut)
         .premultiply(b[4])
       const lag = 0.074 * walk * Math.sin(step - d * 0.5) + 0.049 * Math.sin(t * 2.16 + d)
-      const flick = pulse((t % period) - d * 0.087, 3.52, 3.82, 4.32, 5.05)
+      const flick = pulse(phase - d * 0.087, 3.52, 3.82, 4.32, 5.05)
       const ear = d < 0 ? 6 : 7
       pivot(
         b[ear],

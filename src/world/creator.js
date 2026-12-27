@@ -11,8 +11,8 @@ const bell = (x) => exp(-x * x)
 const skin = 0xd5ac80
 const rose = color(0xaf6751)
 const flax = color(0xffdec0)
-const madder = color(0x903531)
-const wool = color(0xf5bfa6)
+const madder = color(0x8f3e40)
+const wool = color(0xf3c6b7)
 
 // Restrict barycentric projection to a narrow band for each row of
 // folds or hairs, especially on the densely tessellated gown.
@@ -35,7 +35,7 @@ function complexion(x, y, z) {
 
 // The neck goes through a real opening. The first course of the gown
 // follows the clavicles and dips in front where the clasp pulls it down.
-function neckline(f, gown) {
+function shapeGown(f, gown) {
   const profile = [
     [661, 229, 5, 5.8, 5.6],
     [669, 229, 5, 6.4, 6.8],
@@ -74,8 +74,20 @@ function neckline(f, gown) {
     const fall = front * smooth(y, 680, 689) * (1 - smooth(y, 710, 725))
     const gather =
       fall * (1.55 * cos(((x - 234) / (1 + (y - 687) * 0.063)) * 1.28) + 0.41 * sin(x * 1.8 - y * 0.43))
-    const py = y + line * neck
-    const pt = f.p(x + neck * (1.41 * front - 0.41 * v), py, z + neck * (4.1 + 2.32 * u) + gather)
+    // The broad outer fold bends back from (257, 776) towards the
+    // feet. Its crease is deeper than the fine pleats in the lining.
+    const skirt = front * smooth(y, 741, 764) * (1 - smooth(y, 820, 827))
+    const diagonal = x - (259 - 0.54 * (y - 774))
+    const rolledEdge = bell((diagonal + 1.9) / 2.6)
+    const underfold = bell((diagonal - 1.1) / 1.6)
+    const fallLine = bell((x - (219 + 0.16 * (y - 753))) / 3.4)
+    const relief = skirt * (2.85 * rolledEdge - 1.37 * underfold + 1.45 * fallLine)
+    const py = y + line * neck + skirt * (0.46 * underfold - 0.72 * rolledEdge)
+    const pt = f.p(
+      x + neck * (1.41 * front - 0.41 * v),
+      py,
+      z + neck * (4.1 + 2.32 * u) + gather + relief
+    )
     p.setXYZ(i, ...pt)
     if (i < 132) rim.push(pt)
     const hem = smooth(y, 735, 823)
@@ -83,7 +95,8 @@ function neckline(f, gown) {
       0.28 +
       0.24 * v +
       0.23 * bell((py - 721 + 0.39 * (x - 231)) / 4) * front +
-      0.25 * bell((py - 687) / 6) * front
+      0.25 * bell((py - 687) / 6) * front +
+      skirt * (0.28 * underfold - 0.14 * rolledEdge - 0.14 * fallLine)
     const tint = wool.clone().lerp(madder, clamp(shadow + 0.13 * hem))
     const gain =
       0.986 + 0.097 * gather + 0.073 * sin(a * 12 + 2.1 * cos(y * 0.02)) + 0.047 * sin(a * 19 - y * 0.039)
@@ -219,8 +232,8 @@ function mantle(f, gown, cloth, d) {
         ]
   )
   const sample = [gown, cloth].map((g) => stripSampler(g, 4))
-  const n = 44,
-    m = 23
+  const n = f.world.cpu ? 26 : 44,
+    m = f.world.cpu ? 16 : 23
   const g = new T.PlaneGeometry(1, 1, n, m),
     p = g.attributes.position
   const edge = []
@@ -230,13 +243,14 @@ function mantle(f, gown, cloth, d) {
       const t = j / m,
         q = from.getPoint(t).lerp(to.getPoint(t), u)
       const ripple = sin(PI * u) * sin(PI * t)
+      const ridge = t - 0.49 + 0.11 * u
       q.y -= sin(u * PI) * (7 * (1 - t) + (d < 0 ? -5 : 1.2) * t + 1.13 * sin(4.66 * u + 2 * t))
       const [x, y] = f.p(q.x, q.y)
       const contact = Math.max(...sample.map((at) => at(x, y, 0)))
       const lift =
         0.54 +
         0.95 * bell((u - 0.18) / 0.14) * sin(PI * t) +
-        2.41 * ripple * (1 + 0.75 * cos(4 * PI * t + 2 * u))
+        ripple * (1.24 + 2.83 * bell(ridge / 0.105) - 0.7 * bell((ridge - 0.17) / 0.085))
       const pt = [
         x,
         y,
@@ -264,31 +278,40 @@ function mantle(f, gown, cloth, d) {
     const value =
       (d < 0 ? 0.09 : 0.46) +
       0.18 * u +
-      0.21 * bell((t - 0.76) / 0.08) +
+      0.24 * bell((t - 0.69 + 0.11 * u) / 0.094) +
       0.32 * bell(u / 0.22) -
-      0.162 * cos(4 * PI * t + 2 * u)
+      0.19 * bell((t - 0.49 + 0.11 * u) / 0.13)
     return wool.clone().lerp(madder, clamp(value))
   })
   f.surface(g, 0.23)
-  f.curl(edge, [0.15, 0.19, 0.12, 0.04], 0xffd69a, 62, 6)
+  f.curl(edge, [0.11, 0.17, 0.1, 0.03], 0xeac49a, 62, 6)
 }
 
 function clasp(f) {
+  const bronze = color(0x54351d),
+    gilding = color(0xb98b39),
+    paleGold = color(0xffde90)
   const metal = (x, y, z) => {
-    const u = (x + f.ox - 234) / 2.61,
+    const u = (x + f.ox - 234.3) / 2.61,
       v = (y - f.oy + 686) / 2.9
-    const shine = bell((u + 0.73 + v * 0.14) / 0.14) + 0.64 * bell((u - 0.71 + v * 0.19) / 0.07)
-    return color(0x492510)
-      .lerp(color(0xb77b29), clamp(0.6 - 0.26 * v + 0.19 * u))
-      .lerp(flax, clamp(shine))
+    const shine = bell((u + 0.73 + v * 0.14) / 0.14) + 0.64 * bell((u + 0.36 + v * 0.11) / 0.09)
+    return bronze
+      .clone()
+      .lerp(gilding, clamp(0.4 + 0.24 * v - 0.24 * u + 0.14 * (z - 22)))
+      .lerp(paleGold, clamp(shine))
   }
-  f.oval(f.p(234, 686, 21), [2.88, 3.24, 1.5], 0x932f20, [], 24)
-  f.oval(f.p(234, 686, 22.3), [2.85, 3.14, 0.83], metal, [], 32)
-  f.oval(f.p(234, 686, 23), [1.46, 1.88, 0.57], metal, [], 24)
-  for (const r of [1.58, 2.62]) {
-    const rim = Array.from({ length: 45 }, (_, i) =>
-      f.p(234 + r * sin((TAU * i) / 44), 686 + r * 1.12 * cos((TAU * i) / 44), r < 2 ? 23.17 : 22.7)
-    )
+  f.oval(f.p(234.3, 686, 21.3), [2.89, 3.05, 1.42], 0x793a28, [], 24)
+  f.oval(f.p(234.3, 686, 22.4), [2.77, 2.93, 0.68], metal, [], 32)
+  f.oval(f.p(234.3, 686, 23.03), [1.45, 1.82, 0.36], metal, [], 24)
+  for (const [r, depth] of [
+    [1.56, 23.25],
+    [2.51, 22.79],
+  ]) {
+    const rim = Array.from({ length: 45 }, (_, i) => {
+      const a = (TAU * i) / 44
+      const x = r * sin(a)
+      return f.p(234.3 + x, 686 + r * 1.1 * cos(a), depth - 0.14 * x)
+    })
     f.curl(rim, [0.18, 0.2], metal, 48, 7)
   }
 }
@@ -302,8 +325,8 @@ function blessing(f) {
     [221, 706, 29, 2.81, 2.6],
     [222, 704, 30, 2.53, 2.12],
     [222.2, 702.4, 30.5, 3.1, 1.97],
-    [222.4, 700.3, 30.6, 3.72, 1.94],
-    [222.7, 698, 30.51, 3.69, 1.67],
+    [222.4, 700.3, 30.6, 3.68, 1.94],
+    [222.7, 698, 30.51, 3.58, 1.67],
     [222.9, 696.8, 30.42, 3.17, 1.16],
     [223, 696.15, 30.43, 1.7, 0.27],
   ]
@@ -354,33 +377,33 @@ function blessing(f) {
   const fingers = [
     [
       [225.05, 698.2, 30.4],
-      [225.43, 694.92, 30.7],
-      [226.22, 692.25, 31.36],
-      [226.47, 690.3, 31.86],
+      [225.44, 695.08, 30.78],
+      [225.83, 692.79, 31.31],
+      [225.95, 690.86, 31.72],
     ],
     [
       [223.33, 697.9, 30.5],
-      [223.86, 694.24, 30.76],
-      [224.19, 691.7, 31.22],
-      [224.66, 689.64, 31.79],
+      [223.84, 694.72, 30.74],
+      [224.25, 692.02, 31.25],
+      [224.95, 690.43, 31.65],
     ],
     [
       [221.58, 697.95, 30.6],
-      [221.74, 695.64, 31.36],
-      [221.78, 696.23, 33.08],
-      [221.66, 698.4, 33.02],
+      [221.62, 695.84, 31.57],
+      [221.57, 696.57, 33.32],
+      [221.39, 698.61, 33.22],
     ],
     [
       [219.98, 698.69, 30.7],
       [219.91, 696.74, 31.59],
-      [220.07, 697.18, 33.06],
-      [220.14, 699.07, 32.72],
+      [219.92, 697.52, 33.21],
+      [220.04, 699.27, 32.99],
     ],
     [
       [224.05, 701.92, 31.16],
-      [226.23, 700.26, 31.89],
-      [227.39, 698.32, 32.3],
-      [228.14, 695.93, 32.63],
+      [226.1, 700.61, 31.95],
+      [226.93, 698.75, 32.29],
+      [227.52, 696.58, 32.61],
     ],
   ]
   for (let j = 0; j < fingers.length; j++) {
@@ -389,7 +412,7 @@ function blessing(f) {
     const finger = digit(
       f,
       (t) => path.getPointAt(t).toArray(),
-      [0.97, 0.96, 0.89, 0.82, 1.23][j],
+      [0.87, 0.91, 0.89, 0.82, 1.19][j],
       skin,
       back,
       0.93
@@ -398,8 +421,8 @@ function blessing(f) {
   }
 }
 
-// Eve's wrist is fixed at (272,736,22). The thumb passes behind it
-// and the four fingers are seen from the back, as in the plate.
+// The knuckles lie across the top of Eve's carpus at (272, 736, 22).
+// Only the last phalanges and the thumb curl behind that contact.
 function support(f) {
   const rows = [
     [266, 725, 11, 4.6, 4.1],
@@ -407,10 +430,10 @@ function support(f) {
     [263.81, 730.51, 21.61, 2.86, 2.69],
     [264.9, 732.43, 23.68, 2.71, 2.31],
     [266.54, 733.65, 24.31, 3.26, 2.02],
-    [268.64, 734.69, 24.89, 3.78, 1.79],
-    [270.71, 735.77, 24.99, 3.92, 1.54],
-    [271.77, 736.34, 24.96, 3.21, 1.26],
-    [272.25, 736.55, 24.94, 2.2, 0.33],
+    [268.64, 734.09, 25.09, 3.59, 1.74],
+    [270.71, 734.73, 25.35, 3.81, 1.55],
+    [271.77, 735.19, 25.38, 3.22, 1.26],
+    [272.25, 735.44, 25.29, 2.25, 0.48],
   ]
   // Transport the cross-section from the knuckles back up the bent wrist.
   const hand = sweep(
@@ -423,7 +446,7 @@ function support(f) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + f.ox - 268,
       y = f.oy - p.getY(i) - 734
-    const tendon = cos(3.59 * (y - 0.53 * x)) * bell(x / 3) * smooth(p.getZ(i), 24.4, 26.5)
+    const tendon = cos(3.59 * (y - 0.37 * x)) * bell(x / 3) * smooth(p.getZ(i), 24.4, 26.5)
     p.setZ(i, p.getZ(i) + 0.171 * tendon)
     c.setY(i, c.getY(i) * (0.96 + 0.048 * tendon))
   }
@@ -432,21 +455,22 @@ function support(f) {
     [
       [264.26, 732, 23.45],
       [265.57, 733.36, 21.45],
-      [267.68, 734.89, 19.74],
-      [270.92, 736.46, 19.19],
+      [267.73, 734.68, 19.48],
+      [271.08, 735.53, 19.3],
     ].map((pt) => f.p(...pt))
   )
   digit(f, (t) => thumb.getPointAt(t).toArray(), 1.43, skin, [0, 0, -1])
   for (let j = 0; j < 4; j++) {
-    const x = 268.7 + 0.78 * j,
-      y = 737.4 - 1.53 * j,
-      tip = [7.6, 8.06, 7.5, 6.36][j]
+    const x = 269.15 + 0.72 * j,
+      y = 736.53 - 1.37 * j,
+      tip = [7.1, 7.97, 8.22, 7.34][j],
+      press = [0.73, 0.58, 0.96, 1.44][j]
     const bend = curve(
       [
-        [x, y, 24.93],
-        [x + tip * 0.46, y + 1.29, 25.16 - 0.26 * j],
-        [x + tip * 0.82, y + 3, 23.95 - 0.36 * j],
-        [x + tip, y + 4.51, 21.55 - 0.66 * j],
+        [x, y, 25.46 - 0.13 * j - press],
+        [x + tip * 0.46, y + 0.63, 25.84 - 0.19 * j - 0.63 * press],
+        [x + tip * 0.82, y + 1.69, 25.42 - 0.28 * j - 0.16 * press],
+        [x + tip, y + 2.78 + 0.22 * j, 22.94 - 0.36 * j],
       ].map((pt) => f.p(...pt))
     )
     digit(f, (t) => bend.getPointAt(t).toArray(), 1.02 - 0.057 * j, skin, [0, 0, 1])
@@ -459,7 +483,7 @@ function likeness(f, portrait, face) {
   const { h, frame, inverse, slot } = face
   const point = new T.Vector3(),
     ink = new T.Color(),
-    graphite = color(0x65574a)
+    graphite = color(0x726b5d)
   const skull = portrait[0],
     gold = color(0xb38858),
     pupilInk = color(0x30271e),
@@ -484,16 +508,18 @@ function likeness(f, portrait, face) {
         if (ink.g < 0.63) ink.lerp(pupilInk, 0.65)
       } else if (g === skull) {
         const front = smooth(z, -0.08, 0.37)
-        const beard = smooth(-y, 0.54 - 0.88 * u * u, 0.74 - 0.92 * u * u) * front
+        const beard = smooth(-y, 0.52 - 0.68 * u * u, 0.71 - 0.74 * u * u) * front
         const cheek = bell((u - 0.43) / 0.21) * bell((y + 0.32) / 0.21) * front
         const side = bell((x - 0.47) / 0.27) * front
-        const grain = sin(215 * x + 4 * sin(13 * y + 5 * x))
+        const grain = sin((131 * x) / (1 + 0.62 * (y + 0.6)) + 1.6 * sin(15 * y + 5 * x))
         ink
           .lerp(rose, 0.24 * cheek + 0.16 * side)
-          .lerp(graphite, beard * (0.77 + 0.1 * grain))
+          .lerp(graphite, beard * (0.83 + 0.066 * grain))
           .multiplyScalar(1 - 0.092 * side - 0.063 * cheek)
         point.z -= 0.027 * cheek
-        point.z += 0.034 * front * bell(x / 0.064) * bell((y + 0.128) / 0.25)
+        point.z +=
+          0.034 * front * bell(x / 0.064) * bell((y + 0.128) / 0.25) +
+          0.045 * beard * bell((y + 0.73) / 0.23) * bell(x / 0.43)
         point.x *= 1 - 0.028 * bell((y + 0.49) / 0.24)
       } else if (j.getY(0) === slot + 6) ink.lerp(brow, 0.52)
       c.setXYZ(i, ink.r, ink.g, ink.b)
@@ -508,25 +534,27 @@ function likeness(f, portrait, face) {
     g.applyMatrix4(world)
     return bind(g, slot)
   }
+  const locks = f.world.cpu ? 9 : 18
   for (const d of [-1, 1]) {
-    for (let j = 0; j < 20; j++) {
-      const u = (j + 0.33) / 20,
-        x = d * (0.008 + 0.448 * u),
-        y = -0.651 + 0.193 * u * u - 0.04 * sin(4 * j)
+    for (let j = 0; j < locks; j++) {
+      const u = (j + 0.33) / locks,
+        x = d * (0.011 + 0.469 * u),
+        y = -0.623 + 0.168 * u * u - 0.029 * sin(4 * j)
       const root = cheek(x, y, 0.42)
       const lock = [
-        [x, y, root - 0.011],
-        [x * 0.91, y - 0.103, cheek(x * 0.91, y - 0.103, root) + 0.002],
-        [x * 0.72, -0.801 + 0.156 * u, cheek(x * 0.72, -0.801 + 0.156 * u, 0.47) + 0.01],
-        [x * 0.51, -0.924 + 0.121 * u, 0.501 - 0.14 * u * u],
-        [x * 0.34 + 0.031 * sin(j), -1.02 + 0.21 * u * u + 0.044 * cos(2 * j), 0.391 - 0.089 * u * u],
+        [x, y, root - 0.009],
+        [x * 0.92, y - 0.091, cheek(x * 0.92, y - 0.091, root) + 0.009],
+        [x * 0.78, -0.778 + 0.148 * u, cheek(x * 0.78, -0.778 + 0.148 * u, 0.47) + 0.014],
+        [x * 0.63, -0.881 + 0.126 * u, 0.502 - 0.132 * u * u],
+        [x * 0.52 + 0.019 * sin(j), -0.969 + 0.19 * u * u + 0.024 * cos(2 * j), 0.404 - 0.077 * u * u],
       ]
-      curl(lock, [0.001, 0.009, 0.022, 0.022, 0.001], j % 3 === 0 ? 0x9e886b : 0x897762)
-      curl(
-        lock.map(([x, y, z]) => [x + 0.008, y, z + 0.018]),
-        [0.0004, 0.003, 0.005, 0.003, 0.0003],
-        0xb6986a
-      )
+      curl(lock, [0.001, 0.012, 0.022, 0.021, 0.001], j % 3 === 0 ? 0x998a73 : 0x817869)
+      if (!f.world.cpu && j % 2 === 0)
+        curl(
+          lock.map(([x, y, z]) => [x + 0.008, y, z + 0.02]),
+          [0.0004, 0.003, 0.005, 0.003, 0.0003],
+          0xa59882
+        )
     }
     for (let j = 0; j < 7; j++) {
       const path = Array.from({ length: 11 }, (_, i) => {
@@ -535,7 +563,7 @@ function likeness(f, portrait, face) {
           y = -0.375 - 0.005 * j - 0.123 * t * t
         return [x, y, cheek(x, y, 0.7) + 0.003]
       })
-      curl(path, [0.001, 0.006, 0.008, 0.001], j % 3 ? 0xa28560 : 0xb3946e)
+      curl(path, [0.001, 0.005, 0.007, 0.001], j % 3 ? 0x8d7760 : 0xa49073)
     }
     // A narrow lock over each shoulder, curling away from the collar.
     for (let j = 0; j < 7; j++) {
@@ -567,7 +595,7 @@ export function creator(f, start, face) {
   // Seven pieces precede head(): gown, two hem seams and the waist sash.
   const portrait = f.shapes.splice(start + 7)
   const gown = f.shapes[start]
-  neckline(f, gown)
+  shapeGown(f, gown)
   const right = sleeve(f, false)
   mantle(f, gown, right, 1)
   const armStart = f.shapes.length
@@ -594,44 +622,44 @@ export function creator(f, start, face) {
   f.shapes.push(...portrait)
   const knuckle = f.p(224, 697, 30.6)
   const neck = f.p(230, 673, 5)
-  const turn = new T.Matrix4()
   return ({ b }, time) => {
     const t = time % 13
     const inhale = pulse(t, 0.35, face.breathAt, 2.46, 4.95)
     const lift = pulse(t, 0.61, 2.37, 3.78, 5.97)
     const open = pulse(t, 1.05, 2.58, 4.36, 5.86)
     const bow = pulse(t, 2.62, 3.49, 3.87, 5.68)
-    const rest = sin(time * 1.62)
+    const rest = sin((3 * TAU * t) / 13)
+    // The eyes leave first. Follow Eve's wrist, then dip towards the
+    // seated Adam. Both movements settle back at the painted angle.
+    const eveEyes = pulse(t, 0.62, 1.16, 2.91, 3.83)
+    const eveHead = pulse(t, 0.97, 1.78, 2.97, 4.32)
+    const adamEyes = pulse(t, 3.78, 4.45, 6.96, 8.76)
+    const adamHead = pulse(t, 4.16, 5.02, 7.36, 9.44)
     const move = b[31].elements
-    move[12] -= 1.77 * lift
-    move[13] += 2.74 * lift + 0.23 * rest
-    move[14] += 1.98 * lift
-    pivot(b[34], b[31], knuckle, 0.103 - 0.29 * open + 0.052 * bow, 0, 0.057 * open)
+    move[12] -= 0.83 * lift
+    move[13] += 1.55 * lift + 0.14 * rest
+    move[14] += 1.42 * lift
+    pivot(b[34], b[31], knuckle, -0.17 * open + 0.053 * bow, 0.024 * open, 0.035 * open)
     pivot(
-      turn,
+      b[s],
       b[0],
       neck,
-      0.064 * bow - 0.028 * inhale,
-      0.208 - 0.18 * bow,
-      -0.029 * lift,
+      0.082 * eveHead + 0.196 * adamHead + 0.034 * bow - 0.022 * inhale,
+      0.093 + 0.24 * eveHead - 0.36 * adamHead,
+      0.015 * eveHead - 0.063 * adamHead - 0.019 * lift,
       0,
-      0.79 * inhale + 0.13 * rest,
-      0.46 * bow
+      0.55 * inhale + 0.09 * rest,
+      0.29 * bow
     )
-    b[s].premultiply(turn)
-    // Lead the turn with the eyes. Between gestures the face is in
-    // three-quarter view while the gaze returns to the observer.
-    const eve = pulse(t, 0.86, 1.34, 2.88, 3.41)
-    const adam = pulse(t, 4.23, 4.78, 7.24, 8.94)
     const close = Math.max(blink(time, 93.3), 0.68 * pulse(t, 3.06, 3.26, 3.34, 3.77))
     expression(
       b,
       face,
       close,
-      -0.36 + 1.22 * eve - 0.53 * adam,
-      -0.1 - 0.28 * eve - 0.53 * adam,
+      -0.18 + 0.86 * eveEyes - 0.67 * adamEyes,
+      -0.06 - 0.27 * eveEyes - 0.58 * adamEyes,
       0.28 * inhale - 0.15 * bow,
-      0.07 * adam,
+      0.07 * adamEyes,
       0.21 * inhale
     )
   }

@@ -37,8 +37,8 @@ function coat(m, beast) {
     const nap =
       Math.cos(47 * y - 29 * x + 14 * z + 1.7 * Math.sin(11 * x + 7 * y)) * Math.sin(52 * z + 28 * y)
     const shin = leg * (stance(d, fore) - mix(-0.696 - 0.117 * d, 0.669 + 0.124 * d, fore))
-    const raised = spine * (0.036 + 0.167 * bell((x + 0.061) / 0.414))
-    const low = y + raised - 0.083 * ribs * bell((y - 0.51) / 0.16) - 0.149 * neck
+    const raised = spine * (0.029 + 0.126 * bell((x + 0.254) / 0.587))
+    const low = y + raised - 0.111 * ribs * bell((y - 0.51) / 0.16) - 0.117 * neck
     // Gather the last rings inside the cheek, where the neck turns forward.
     p.setXYZ(
       i,
@@ -119,7 +119,7 @@ function ear(m, d) {
   const start = m.shapes.length
   const edge = (t, a) => {
     const height = d > 0 ? 0.354 : 0.418
-    const r = (0.057 + 0.035 * Math.sin(4.6 * t)) * (1 - t ** 3) + 0.001
+    const r = (0.053 + 0.031 * Math.sin(4.6 * t)) * (1 - t ** 1.5) + 0.001
     const side = Math.sin(a),
       front = Math.cos(a)
     const cup = front > 0 ? 0.48 * side * side - 0.12 * front : 0.58 * front + 0.48 * side * side
@@ -161,9 +161,9 @@ function face(m) {
     [1.035, 0.911, 0.224, 0.221],
     [1.135, 0.914, 0.243, 0.227],
     [1.226, 0.908, 0.231, 0.206],
-    [1.304, 0.896, 0.194, 0.175],
-    [1.363, 0.873, 0.144, 0.136],
-    [1.409, 0.834, 0.119, 0.109],
+    [1.304, 0.894, 0.212, 0.181],
+    [1.363, 0.869, 0.164, 0.147],
+    [1.409, 0.828, 0.127, 0.118],
     [1.477, 0.796, 0.097, 0.098],
     [1.544, 0.76, 0.074, 0.082],
     [1.601, 0.744, 0.037, 0.055],
@@ -278,26 +278,26 @@ function brush(m) {
     [
       [-0.951, 0.899, 0],
       [-1.116, 0.826, 0],
-      [-1.408, 0.773, 0.027],
-      [-1.697, 0.683, 0.045],
-      [-1.899, 0.602, 0.057],
+      [-1.348, 0.776, 0.027],
+      [-1.562, 0.713, 0.045],
+      [-1.747, 0.646, 0.057],
     ],
-    [0.074, 0.057, 0.082, 0.057, 0.002],
+    [0.068, 0.051, 0.056, 0.033, 0.002],
     0x493d28,
     24,
     10
   )
   for (let k = 0; k < 26; k++) {
     const angle = 2.4 * k,
-      y = 0.061 * Math.sin(angle),
-      z = 0.06 * Math.cos(angle)
+      y = 0.042 * Math.sin(angle),
+      z = 0.041 * Math.cos(angle)
     const q = random(k, 87)
     m.curl(
       [
         [-1.089, 0.832, 0],
         [-1.318, 0.791 + y, 0.022 + z],
-        [-1.61, 0.716 + 1.32 * y, 0.05 + 1.35 * z],
-        [-1.694 - 0.267 * q, 0.652 - 0.098 * q + y, 0.048 + z],
+        [-1.494, 0.734 + y, 0.05 + z],
+        [-1.554 - 0.202 * q, 0.689 - 0.059 * q + y, 0.048 + z],
       ],
       [0.006, 0.02, 0.023, 0.0002],
       k % 5 === 0 ? 0x86704a : k % 3 ? 0x51462e : 0x382f21,
@@ -305,7 +305,7 @@ function brush(m) {
       5
     )
   }
-  for (const g of m.shapes.slice(start)) bind(g, 10, 11, (x) => ease(-x, 1.149, 1.688))
+  for (const g of m.shapes.slice(start)) bind(g, 10, 11, (x) => ease(-x, 1.129, 1.61))
 }
 
 export function woodDog(m, beast) {
@@ -341,7 +341,11 @@ export function woodDog(m, beast) {
         0.1 * pulse(s, 1.28, 1.37, 1.47, 1.54)
     const perk = pulse(phase, at - 0.94, at - 0.37, at + 1.46, at + 2.21)
     const notice = pulse(t - (a.noticedAt ?? -99), 0, 0.27, 1.48, 2.42)
-    const scent = pulse(phase, 11.3, 12.44, 14.55, 15.68) * (1 - walk) * (1 - notice)
+    const scent =
+      (pulse(phase, 11.3, 11.91, 12.34, 13.09) + 0.72 * pulse(phase, 13.17, 13.53, 14.33, 15.47)) *
+      (1 - walk) *
+      (1 - notice)
+    const listen = pulse(phase, 12.57, 12.91, 13.11, 13.46) * (1 - walk) * (1 - notice)
     const turn = alert(a, t, eye) + 0.166 * drift(t, id, 63, 3.176) + 0.239 * scent * Math.sin(3.73 * t)
     const lift =
       0.058 * drift(t, id, 49, 2.42) +
@@ -372,11 +376,11 @@ export function woodDog(m, beast) {
         b[4],
         [1.133 - 0.054 * d, 1.028, 0.133 * d],
         d * (0.331 * flick - 0.182 * notice),
-        d * (0.24 * perk - 0.5 * flick),
+        d * (0.24 * perk - 0.5 * flick) + (d > 0 ? 0.27 : 0.08) * listen,
         0.24 * flick + 0.08 * walk * Math.sin(step + 0.44 * d) - 0.21 * d * perk
       )
     }
-    const wag = 0.086 + 0.17 * walk + 0.305 * notice + 0.154 * perk
+    const wag = (0.086 + 0.17 * walk + 0.305 * notice + 0.154 * perk) * (1 - 0.62 * listen)
     pivot(b[10], b[1], [-0.968, 0.887, 0], 0, wag * Math.sin(5.41 * t), -0.219 * perk - 0.116 * walk)
     pivot(
       b[11],

@@ -30,7 +30,10 @@ try {
     }
     window.step = () => callback((t = (t || performance.now()) + 220))
   })
-  await p.goto(new URL('?start=circle&motion=still', process.argv[2] || 'http://localhost:3000/').href)
+  const url = new URL(process.argv[2] || 'http://localhost:3000/')
+  if (!url.searchParams.has('start')) url.searchParams.set('start', 'circle')
+  url.searchParams.set('motion', 'still')
+  await p.goto(url.href)
   await p.locator('canvas[data-loaded]').waitFor({ state: 'attached', timeout: 480000 })
   await p.addStyleTag({ content: 'canvas{transition:none!important}#arrival{display:none!important}' })
   const mode = () => p.locator('canvas').getAttribute('data-motion')
@@ -41,6 +44,7 @@ try {
       .toBuffer()
   const advance = () => p.evaluate(() => window.step())
   const difference = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length
+  assert.equal(await p.locator('canvas').getAttribute('data-start'), url.searchParams.get('start'))
   assert.equal(await mode(), 'still')
   // Allow the Rapier capsule to land and the eye to reach its standing height.
   console.log('loaded')

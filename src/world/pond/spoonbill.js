@@ -55,12 +55,12 @@ function body(m) {
     [543, 547, 543, 641, 39],
     [514, 557, 533, 646, 36],
     [494, 570, 527, 655, 32],
-    [478, 589, 524, 668, 30],
-    [470, 609, 522, 679, 27],
-    [467, 626, 516, 690, 24],
-    [470, 645, 507, 698, 21],
-    [476, 663, 497, 703, 17],
-    [482, 676, 487, 704, 14],
+    [478, 589, 524, 668, 29],
+    [470, 609, 520, 679, 25],
+    [467, 626, 513, 689, 22],
+    [470, 645, 504, 697, 19],
+    [476, 663, 495, 702, 16],
+    [482, 676, 486, 703, 13],
     [483, 683, 478, 701, 11],
     [477, 685, 470, 699, 9],
     [467, 680, 462, 696, 9],
@@ -87,8 +87,9 @@ function body(m) {
       return down(x, y, z, i)
         .lerp(
           ivory,
-          light * pulse(row, 6, 9, 11, 14) * 0.62 + smooth(row, 14, 19) * (0.18 + 0.76 * light)
+          light * pulse(row, 6, 9, 11, 14) * 0.42 + smooth(row, 14, 19) * (0.18 + 0.76 * light)
         )
+        .lerp(smoke, 0.23 * pulse(row, 7, 10, 13, 16))
         .lerp(black, 0.27 * shadow)
     }
   )
@@ -155,7 +156,15 @@ function wing(m, d) {
   ]
   const lite = m.world.cpu
   const shell = Array.from({ length: 19 }, (_, i) => rib(rows, i / 2))
-  rings(m, shell.length, lite ? 20 : 32, (i, a) => section(shell[i], -d * a, d), down)
+  // The shaded edge of the folded flight feathers rises toward the tail.
+  const wingDown = (x, y, z, i) => {
+    const edge =
+      pulse(-x, -0.24, -0.16, 0.1, 0.255) * (1 - smooth(Math.abs(y - 1.27 + 0.57 * x), 0.014, 0.105))
+    return down(x, y, z, i)
+      .lerp(smoke, 0.46 * edge)
+      .lerp(black, 0.08 * edge)
+  }
+  rings(m, shell.length, lite ? 20 : 32, (i, a) => section(shell[i], -d * a, d), wingDown)
   const n = lite ? 8 : 12,
     steps = lite ? 10 : 16
   for (let row = 0; row < 3; row++) {
@@ -175,31 +184,31 @@ function wing(m, d) {
           const t = j / (steps - 1)
           const arc = Math.sin(t * Math.PI) ** (row === 0 ? 0.7 : 0.51)
           const angle = 0.22 + [2.62, 2.06, 1.92][row] * f + 0.26 * arc - 0.37 * t
-          const rise = (1.6 + row * 0.86 + 2.2 * Math.cos(a)) * arc
+          const rise = (1.25 + row * 0.52 + 1.55 * Math.cos(a)) * arc
           return section(ribs[j], angle - d * (dark ? 0.142 : 0.23) * arc * Math.sin(a), d, rise)
         },
         (x, y, z, i) => {
           const gleam = Math.max(0, Math.cos((TAU * i) / n))
-          return down(x, y, z, i + seed)
-            .lerp(black, dark ? 0.38 : 0)
-            .multiplyScalar(0.84 + 0.147 * gleam + 0.097 * gleam ** 10 + 0.065 * random(seed, 17))
+          return wingDown(x, y, z, i + seed)
+            .lerp(black, dark ? 0.24 : 0)
+            .multiplyScalar(0.87 + 0.102 * gleam + 0.078 * gleam ** 10 + 0.065 * random(seed, 17))
         }
       )
     }
   }
   for (const [u, v, h] of [
-    [600, 523, 0],
-    [655, 534, 1],
+    [600, 526, 0],
+    [655, 537, 1],
   ]) {
     sweep(
       m,
       Array.from({ length: 10 }, (_, i) => {
         const t = i / 9
-        const width = (0.035 - 0.006 * h) * (1 - t * t)
+        const width = (0.031 - 0.006 * h) * (1 - t * t)
         return [
           ...p(
             mix(496 + 31 * h, u, t),
-            mix(587 - 9 * h, v, t) - 11 * Math.sin(t * Math.PI),
+            mix(587 - 9 * h, v, t) - 5 * Math.sin(t * Math.PI),
             d * (16 - 6 * t + 4 * h)
           ),
           width * 0.51,
@@ -241,12 +250,12 @@ function face(m) {
     [419, 727, 4.2, 2, 4.6],
     [411, 740, 3.1, 1.6, 3.9],
     [400, 757, 3.2, 1.9, 4.7],
-    [396, 763, 3.4, 2.2, 6.8],
-    [393, 768, 5.3, 3.1, 9.7],
-    [389, 774, 6.4, 4.1, 11.2],
-    [385, 780, 6.5, 4.4, 10.8],
-    [382, 784, 5.3, 4.1, 8.4],
-    [380, 787, 3.1, 2.4, 5.6],
+    [396, 763, 3.3, 2.1, 6.3],
+    [393, 768, 4.7, 2.8, 9.1],
+    [389, 774, 6.2, 4.1, 11.7],
+    [385, 780, 6.9, 4.6, 12.2],
+    [382, 784, 5.8, 4.2, 9.8],
+    [380, 787, 3.5, 2.6, 6.3],
     [379, 789, 0, 0, 0],
   ]
   const n = m.world.cpu ? 20 : 36
@@ -370,9 +379,13 @@ export function spoonbill(m) {
       const breath = Math.sin(2.214 * t + phase)
       const wave = 2.83 * t + 0.64 * Math.sin(0.79 * t)
       const look = (viewer ? alert(a, t, viewer) : 0) + 0.243 * drift(t, id, 32, 1.97, 0.184)
-      const turn = (1 - lift) * (0.54 * Math.sin(wave) + 0.104 * Math.sin(0.705 * t)) + lift * look
-      // Sieve with the two blades just apart. Shut them as the bird
-      // raises the neck, tip the spoon uphill, then settle to feed again.
+      const feeding = 1 - lift
+      const heading = feeding * 0.104 * Math.sin(0.705 * t) + lift * look
+      const lead = Math.sin(wave + 0.2)
+      const turn = heading + feeding * 0.54 * Math.sin(wave)
+      const headTurn = heading + feeding * 0.54 * lead
+      // The bill leads the neck and closes slightly at each reversal.
+      // The two blades close again as the bird raises its head.
       pivot(b[1], b[0], p(547, 633), 0, 0.08 * turn, 0.046 * lift + 0.006 * breath, 0, 0.004 * breath)
       pivot(b[2], b[1], p(500, 624), 0, 0.28 * turn, 0.255 * lift + 0.018 * Math.sin(wave * 2))
       pivot(b[13], b[2], p(496, 687), 0, 0.32 * turn, 0.298 * lift - 0.052 * swallow)
@@ -380,8 +393,8 @@ export function spoonbill(m) {
         b[3],
         b[13],
         p(457, 687),
-        0.108 * turn + 0.1 * cant,
-        0.49 * turn + 0.13 * cant,
+        0.108 * headTurn + 0.1 * cant,
+        0.49 * headTurn + 0.13 * cant,
         0.391 * lift +
           0.347 * swallow +
           0.104 * note +
@@ -394,7 +407,7 @@ export function spoonbill(m) {
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, eye * shut, 0)
         .premultiply(b[3])
-      const gap = (0.017 - 0.008 * Math.cos(2 * wave)) * (1 - smooth(lift, 0, 0.24))
+      const gap = mix(0.025, 0.009, lead ** 2) * (1 - smooth(lift, 0, 0.24))
       pivot(b[12], b[3], hinge, 0, 0, -gap - 0.126 * note - 0.041 * swallow)
       pivot(b[11], b[1], p(602, 562), 0, -0.186 * turn, 0.057 * breath + 0.096 * lift)
       for (const d of sides) {

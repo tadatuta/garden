@@ -699,6 +699,11 @@ export function light(w, panels) {
        vec3 reflected=c*mix(low,.54+.48*high,front);
        reflected+=tint0*returnLight*vec3(.81,.79,.56);
        reflected+=rim*high*stroke*(.054+.049*front)*vec3(1.,.79,.45)*flames;
+       // At walking distance pick up the river side of the back row,
+       // leaving the distant silhouette and the forward file intact.
+       float rear=(1.-smoothstep(2.8,6.,d))*(1.-front)*smoothstep(.13,.47,span.y);
+       float bounce=smoothstep(.05,.96,dot(n,vec3(-.72,.46,-.49))+.11*mark.r);
+       reflected+=rear*stroke*(vec3(.07,.052,.033)*bounce+(.14+.37*bounce)*tint0+rim*vec3(.064,.052,.042));
        // On the near lip only the warm paint catches the reflection.
        // The two short strokes remain in the stone as the light flickers.
        float lip=smoothstep(.92,.99,span.z)*(1.-smoothstep(.0,.05,span.y));

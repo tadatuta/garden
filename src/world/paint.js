@@ -51,6 +51,7 @@ export function light(w, panels) {
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
+    secondCaptive: { value: 0 },
     candle: { value: new T.Vector4(0, -50, 0, 0) },
     processionLights: { value: [new T.Vector3(0, -50, 0), new T.Vector3(0, -50, 0)] },
     sink: { value: new T.Vector3() },
@@ -189,6 +190,9 @@ export function light(w, panels) {
          transform*=deformation();
          form=individualShape(position);
          tint=individualDye(color,art.z);
+         #ifdef FEAST
+           tint=captiveGlaze(tint);
+         #endif
        #endif
        vec4 p=transform*vec4(form,1.);
        #ifdef SOUL

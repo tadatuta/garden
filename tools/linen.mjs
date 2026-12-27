@@ -72,6 +72,7 @@ try {
       coins: [await sample(0, 15), await sample(1, 15)],
       releases: [await sample('slip', 6), await sample('peel', 6)],
       returns: [await sample('settle', 9), await sample('draw', 9)],
+      gasps: [await sample('shortGasp', 9), await sample('caughtBreath', 9)],
       linen: await sample('linen', 5),
     }
   })
@@ -90,12 +91,16 @@ try {
   assert.notEqual(slip.sum, peel.sum)
   const [settle, draw] = results.returns.map((sample) => check(sample))
   assert.notEqual(settle.sum, draw.sum)
+  const [short, long] = results.gasps.map((sample) => check(sample))
+  assert.notEqual(short.sum, long.sum)
   console.log('Ducats, linen and releases, stereo, range, tail, pause and mute OK', {
     edge,
     face,
     linen,
     slip,
     peel,
+    short,
+    long,
     settle,
     draw,
   })

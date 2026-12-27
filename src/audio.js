@@ -224,6 +224,18 @@ export function soundscape() {
       [0, 1720, 487, 0.041, 1.74],
       [0.033, 3220, 1460, 0.017, 3.4],
     ],
+    // The second captive barely inhales before the beak closes.
+    shortGasp: [
+      [0, 528, 887, 0.069, 3.65],
+      [0.033, 1834, 1267, 0.039, 1.36],
+      [0.058, 3641, 2049, 0.018, 0.92],
+    ],
+    caughtBreath: [
+      [0, 382, 258, 0.067, 4.65],
+      [0.024, 807, 483, 0.061, 2.17],
+      [0.115, 1926, 1248, 0.03, 1.36],
+      [0.178, 602, 352, 0.049, 2.1],
+    ],
     // A soft palm impact, the skitter of claws, then the sleeve settling.
     clutch: [
       [0, 331, 83, 0.27, 1.25],
@@ -313,7 +325,7 @@ export function soundscape() {
       dz = z - camera.position.z
     const d = Math.hypot(dx, dz, camera.position.y - y)
     const range =
-      kind === 'settle' || kind === 'draw'
+      kind === 'settle' || kind === 'draw' || kind === 'shortGasp' || kind === 'caughtBreath'
         ? 9
         : plate.has(kind) || kind === 'web' || kind === 'fin'
           ? 4

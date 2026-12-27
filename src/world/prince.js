@@ -772,6 +772,8 @@ function head(w, u, v, y, chair) {
   const score = [
     [catches[0], 'clutch'],
     [catches[1], 'clutch'],
+    [catches[0] + 0.107, 'shortGasp'],
+    [catches[1] + 0.196, 'caughtBreath'],
     ...taps.map((at) => [at, 'rub']),
     ...rustles.map((at) => [at, 'linen']),
     [gulps[0], 'gulp'],
@@ -786,6 +788,7 @@ function head(w, u, v, y, chair) {
     brace(seat, w.judgement.pose)
     billow(w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
+    if (w.uniforms.secondCaptive) w.uniforms.secondCaptive.value = w.judgement.pose.turn
     passage(seat, w.judgement.pose)
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation)
@@ -802,6 +805,14 @@ function head(w, u, v, y, chair) {
           contact.fromArray(fold).applyMatrix4(seat[10]).add(chair.position)
         } else if (kind === 'rub') {
           contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
+        } else if (kind === 'shortGasp' || kind === 'caughtBreath') {
+          // Bone 18 is in head space. Use the lip under the chin,
+          // before the wrist has swung the next face into the beak.
+          contact
+            .set(-0.395, -0.141, 0.137)
+            .applyMatrix4(actor.b[18])
+            .applyEuler(o.rotation)
+            .add(o.position)
         } else if (kind === 'clutch') {
           contact.fromArray(contactPad).applyMatrix4(seat[16]).add(chair.position)
         } else {

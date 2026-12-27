@@ -73,10 +73,17 @@ for (const cpu of [true, false]) {
   const spear = w.scene.getObjectByName('Пика латника')
   const foot = spear.position.clone()
   const [, grip] = order[7].body.arms
+  const sentry = order[3]
+  const pike = w.scene.getObjectByName('Пика стража с латунным крестом')
+  const base = new T.Vector3(0.322, 0, 0.618).applyMatrix4(sentry.o.matrixWorld)
+  const hand = sentry.body.arms[1]
+  const centre = new T.Vector3(-0.029, 0.04, 0.087).add(new T.Vector3(...hand.wrist))
   const responses = [
     [0, 0, 0],
     [1, 1, 0],
     [2, 2, 0],
+    [3, 3, 0],
+    [3, 2, 0.67],
     [4, 4, 0.21],
     [5, 6, 0.68],
     [6, 6, 0],
@@ -110,6 +117,14 @@ for (const cpu of [true, false]) {
       .set(0.3, grip.wrist[1] + 0.027, 0.325)
       .applyMatrix4(order[7].b[grip.id + 2])
       .applyMatrix4(order[7].o.matrixWorld)
+    assert(line.closestPointToPoint(point, true, nearest).distanceTo(point) < 1e-6)
+    assert(pike.position.distanceTo(base) < 1e-6)
+    line.start.copy(pike.position)
+    line.end.set(0, 2.66, 0).applyMatrix4(pike.matrixWorld)
+    point
+      .copy(centre)
+      .applyMatrix4(sentry.b[hand.id + 2])
+      .applyMatrix4(sentry.o.matrixWorld)
     assert(line.closestPointToPoint(point, true, nearest).distanceTo(point) < 1e-6)
     for (const { who, at, period, peak } of responses) {
       const pass = Math.floor(t / period)

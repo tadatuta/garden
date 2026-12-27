@@ -151,7 +151,7 @@ const studies = w.cast.filter((a) => a.study)
 assert.equal(
   studies.filter((a) => !a.character?.response && !a.supper && !a.dance && !a.ice && !a.choir && !a.wager)
     .length,
-  44
+  45
 )
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)
@@ -192,7 +192,7 @@ for (const actor of studies) {
     ? choirRound
     : actor.wager || actor.character?.response || actor.supper || actor.dance || actor.ice
       ? actor.character.cue[0]
-      : 30
+      : Math.max(30, actor.character?.cue?.[0] ?? 0)
   for (let frame = 0; frame <= duration * fps; frame++) {
     const cue = actor.study(frame / fps)
     for (const [field, value] of Object.entries(cue)) {

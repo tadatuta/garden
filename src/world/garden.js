@@ -1,3 +1,5 @@
+import { fitAmberPointer } from './amberPointer.js'
+import { fitAmberProfile } from './amberProfile.js'
 import { fitAmberLeft } from './amberLeft.js'
 import { fitAmberMiddle } from './amberMiddle.js'
 import { fitAmberRight } from './amberRight.js'
@@ -120,12 +122,14 @@ export function citrine(w) {
       772 + (j % 4) * 4,
       1.67,
       inside ? (j === 0 ? 0.14 : -0.43) : j === 1 ? -0.89 : 0.61 * j,
-      j === 0 ? 'stand' : 'reach',
+      j === 0 ? 'point' : 'reach',
       j % 3,
       inside ? house.position.y + 0.64 : undefined
     )
     if (inside) {
       seat(o, j === 0 ? -1.39 : -0.59, 0.64, j === 0 ? 0.73 : 2.21)
+      if (j === 0) fitAmberPointer(w, o, house)
+      else fitAmberProfile(w, o, house)
       chamberLight(w, o, j === 0 ? 0.61 : 1)
     }
   }

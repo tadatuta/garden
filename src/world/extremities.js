@@ -36,7 +36,7 @@ export function digit(m, path, radius, skin, back, depth = 0.86) {
   )
 }
 
-export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0) {
+export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, point = false) {
   const p = new T.Vector3(...wrist)
   const dir = p
     .clone()
@@ -75,7 +75,9 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0) {
   for (let j = 0; j < 4; j++) {
     const a = (j - 1.5) * 0.0184
     const h = [0.084, 0.091, 0.085, 0.071][j]
-    const curl = (bent ? 1.56 : planted ? 0.19 : 0.31) + j * (bent ? 0.071 : 0.081)
+    // Curl the last three fingers in their own planes, leaving the index extended.
+    const folded = bent || (point && j > 0)
+    const curl = (folded ? 1.56 : point ? 0.07 : planted ? 0.19 : 0.31) + j * (folded ? 0.071 : 0.081)
     const origin = 0.082 - 0.003 * Math.abs(j - 1.24) ** 2
     const path = (t) => {
       const u = Math.max(0, t - 0.38),

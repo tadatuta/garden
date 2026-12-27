@@ -30,6 +30,7 @@ export function surface(o, bones, include) {
     if (include && !include(source[a], source[b], source[c])) continue
     tris.push({
       tri: new T.Triangle(v[a], v[b], v[c]),
+      bone: bones ? j.getX(a) : null,
       id: o.name + (bones ? ' ' + j.getX(a) + '-' + j.getY(a) : ''),
     })
   }

@@ -40,6 +40,18 @@ for (const cpu of [true, false]) {
   const meshes = [surface(house), ...w.cast.map((a) => surface(a.o, a.b))]
   const ornament = surface(w.scene.getObjectByName('Полумесяц и золотые усики янтарного дома'))
   const tests = meshes.map((m) => partition(m))
+  // The outer wrist used to pass through the thigh as the knees straightened.
+  // Reuse the listener's deformed triangles for the two smaller bounding trees.
+  const listener = meshes[w.cast.findIndex((a) => a.id === 457) + 1]
+  const [arm, legs] = [
+    [16, 17, 18, 26],
+    [19, 20, 21, 22, 23, 24],
+  ].map((bones) => ({
+    skin() {},
+    tris: listener.tris.filter(({ bone }) => bones.includes(bone)),
+  }))
+  const touch = partition(arm)
+  partition(legs)
   partition(ornament)
   ornament.skin()
   meshes[0].skin()
@@ -77,6 +89,11 @@ for (const cpu of [true, false]) {
       const a = w.cast[i - 1],
         m = meshes[i]
       m.skin()
+      if (m === listener) {
+        arm.skin()
+        legs.skin()
+        assert(!touch(legs), 'listener wrist at ' + t)
+      }
       assert(!tests[i](ornament), a.id + ' intersects ornament at ' + t)
       if (a.id === 450 && !k) {
         let gap = Infinity

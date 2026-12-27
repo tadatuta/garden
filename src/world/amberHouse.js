@@ -288,7 +288,9 @@ export function chamberLight(w, o, exposure) {
     const hand = bone === 15 || bone === 18 || bone === 25 || bone === 26
     const leg = bone >= 19 && bone <= 24
     const h = clamp((position.getY(i) - pelvis) / (face.origin[1] - pelvis))
-    const light = hand ? 0.74 : leg ? 0 : h * h * (3 - 2 * h)
+    const litHand = o.actor.pose === 'point' ? bone === 15 || bone === 25 : o.actor.pose === 'sit'
+    const arm = bone >= 13 && bone <= 18
+    const light = hand ? (litHand ? 0.74 : 0.26) : leg ? 0 : arm ? 0.36 + h * 0.34 : h * h * (3 - 2 * h)
     const warm = 1 - light
     const value = exposure * (0.126 + 0.87 * light)
     tint.setXYZ(

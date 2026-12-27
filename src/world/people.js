@@ -202,7 +202,8 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
     c,
     bent,
     bent ? 0.2 : open ? 1.54 : 0.75,
-    open ? 0.56 : pose === 'kneel' ? 0.23 : pose === 'sit' && d < 0 ? 1.48 : -0.07
+    open ? 0.56 : pose === 'kneel' ? 0.23 : pose === 'sit' && d < 0 ? 1.48 : -0.07,
+    pose === 'point' && d < 0
   )
 }
 function sculpt(m, pose, k, feminine) {

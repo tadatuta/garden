@@ -38,6 +38,7 @@ const flax = color(0xa28c65)
 const leather = color(0x403024)
 const oldMetal = [color(teal), color(gold)]
 const samePigment = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 1e-6
+const capRim = (front) => 0.264 + 0.217 * Math.max(0, front) + 0.11 * Math.min(0, front)
 
 function cap(w, a) {
   const sides = w.cpu ? 34 : 62
@@ -51,7 +52,7 @@ function cap(w, a) {
       const t = Math.max(0, row - 3) / (rows - 4)
       const azimuth = Math.cos(angle)
       const arc = (t * Math.PI) / 2
-      const rim = 0.264 + 0.217 * Math.max(0, azimuth) + 0.11 * Math.min(0, azimuth)
+      const rim = capRim(azimuth)
       const thickness = [0.933, 0.995, 1.017][row] ?? 1
       const ripple = 0.0058 * Math.sin(6 * angle) + 0.0036 * Math.cos(11 * angle + 3.4 * t)
       const r = Math.cos(arc) * thickness * (1 + ripple)
@@ -98,10 +99,13 @@ function nape(w, a) {
         0.018 * Math.sin(24 * angle + 8 * t + 1.2 * Math.sin(7 * angle)) +
         0.012 * Math.sin(37 * angle - 3 * t)
       const sweep = angle + 0.075 * Math.sin(Math.PI * t) * (0.5 + 0.5 * front)
+      const y = 0.145 + 0.925 * Math.cos(arc) + side * 0.023 * r + 0.73 * lock * r
+      const rim = capRim(front)
+      const fit = 1 - 0.22 * smoothstep(y, rim - 0.072, rim + 0.17)
       return [
-        (0.736 + lock - 0.042 * ear) * r * Math.sin(sweep),
-        0.145 + 0.925 * Math.cos(arc) + side * 0.023 * r + 0.73 * lock * r,
-        -0.075 + (0.849 + lock) * r * Math.cos(sweep),
+        (0.736 + lock - 0.042 * ear) * r * fit * Math.sin(sweep),
+        y,
+        -0.075 + (0.849 + lock) * r * fit * Math.cos(sweep),
       ]
     },
     (x, y, z, i) => {

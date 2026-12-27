@@ -1,3 +1,8 @@
+import { luteKeeper } from './luteKeeper.js'
+import { luteCinder } from './luteCinder.js'
+import { pageVictim } from './pageVictim.js'
+import { neckVictim } from './neckVictim.js'
+import { gurdyLoad, gurdyLoadCue } from './gurdyLoad.js'
 import { bowl } from './lute.js'
 import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
@@ -236,7 +241,7 @@ export function instruments(w) {
   rose(b)
   // The long neck is almost upright on the panel. Keep the pegs, courses
   // and the bound wrists together when canting the body back onto the book.
-  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 1.72)
+  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 1.623)
   lute.rotateZ(0.231)
   lute.position.x += 0.428
   strings(w, 'lute', lute, [0.23, 2.76, 1.43], courses, 0.014)
@@ -248,6 +253,8 @@ export function instruments(w) {
     [-1.25, 0.25, 1.02],
     [0.84, 0.31, 1.08],
     [-2.05, 0.06, 0.68],
+    [-2.71, 0.83, 0.79],
+    [-2.12, 1.69, 0.43],
     [1.915, 0.33, 0.61],
     [2.79, 0.54, 0.52],
   ])
@@ -279,8 +286,28 @@ function music(w) {
   instruments(w)
   // Fix both wrists to the same two courses throughout each breath.
   harpFigure(w)
-  gurdyRider(w)
+  w.liraRider = gurdyRider(w)
   listeners(w)
+}
+
+// Attach after the earlier portraits so that adding the two high figures
+// cannot change the random seeds of the mounted passengers or tavern.
+export function captives(w, rider = w.liraRider) {
+  const { lute, folio } = w.resonators
+  const captive = pageVictim(w, folio.parent)
+  luteKeeper(w, folio.parent, captive.getObjectByName('Перехваченное запястье'))
+  neckVictim(w, lute.parent)
+  luteCinder(w, lute.parent)
+  gurdyLoad(w, rider)
+  for (const [key, name, cue, pitch, gain] of [
+    ['neckBreath', 'groan', [12.8, 4.28], 0.79, 0.126],
+    ['loadBreath', 'sigh', gurdyLoadCue, 0.91, 0.119],
+  ]) {
+    const anchor = w.resonators[key]
+    const actor = w.cast.find((a) => a.o === anchor.parent)
+    actor.trackMount = true
+    actor.breathSource = { anchor, name, cue, pitch, gain }
+  }
 }
 function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')
@@ -498,9 +525,31 @@ function folio(b) {
     }
     placeParts(b, root, [x, 0.318, 2.411], [0, 0, 0.066 * d])
   }
-  for (const g of b.shapes.slice(start))
-    g.translate(0, 0, -2.411).rotateX(0.16).translate(0, 0.25, 0.227)
-  for (const d of [-1, 1]) b.box([-0.21 + 1.219 * d, 0.106, -0.462], [0.173, 0.719, 0.31], brown)
+  for (const g of b.shapes.slice(start)) g.translate(0, 0, -2.411).rotateX(0.16).translate(0, 0.25, 0.227)
+  // A thick gathering under the open leaves. Compress the fore-edge and
+  // carry the lower board down into the uneven soil on the left.
+  for (let j = 0; j < 18; j++) {
+    const u = j / 18,
+      v = (j + 1) / 18
+    const board = j < 4
+    const layer = b.box(
+      [-0.21, 0, 0.254],
+      [board ? 3.24 : 3.15 + 0.008 * Math.sin(3 * j), 2, board ? 2.21 : 2.148 + 0.006 * Math.cos(j * 2)],
+      board ? 0x58331c : j % 5 === 0 ? 0x976338 : j % 3 ? 0xba894a : 0xe4ba74
+    )
+    const pos = layer.attributes.position
+    for (let k = 0; k < pos.count; k++) {
+      const z = pos.getZ(k)
+      const top = 0.341 - 0.161 * (z - 0.25)
+      const t = pos.getY(k) > 0 ? v : u
+      const low = -0.47
+      pos.setY(
+        k,
+        t <= 0.2223 ? low + (0.027 - low) * t * 4.5 : 0.027 + ((top - 0.027) * (t - 4 / 18) * 18) / 14
+      )
+    }
+    layer.computeVertexNormals()
+  }
 }
 function gaming(w) {
   diceTable(w)

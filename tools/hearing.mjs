@@ -172,6 +172,28 @@ try {
       cam.position.set(0, 0, 0)
       frame(38.05)
       if (events.length !== before) throw Error('stale breath')
+      // Run the new close effects in isolation. Frozen frames around the
+      // flash must yield a single short burst, followed by paper and voices.
+      const desk = {
+        scene: new T.Scene(),
+        cast: [],
+        uniforms: { t: { value: 0 } },
+        resonators: Object.fromEntries(
+          ['pageBreath', 'keeperBreath', 'folio', 'luteCinder'].map((name) => [name, new T.Group()])
+        ),
+      }
+      const close = new Playback(2, rate * 3, rate)
+      const studio = orchestra(desk, close, close.destination, buffer)
+      for (let i = 0; i <= 202; i++) {
+        desk.uniforms.t.value = i / 20
+        for (let j = 0; j < 3; j++) studio(cam, true)
+      }
+      const calls = events.splice(before)
+      if (calls.length !== 4 || calls[0] !== undefined || calls.slice(1).join('/') !== 'brush/sigh/grunt')
+        throw Error('lute cues ' + calls)
+      const detail = await close.startRendering()
+      const peak = detail.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0)
+      if (peak < 0.001 || peak > 1) throw Error('close foley ' + peak)
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

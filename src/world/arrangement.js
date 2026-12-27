@@ -52,6 +52,9 @@ export function arrange(w) {
     // The bass kneels beside the cantor's sleeve. Make room for the
     // small forward arc of his right hand on the answering breath.
     if (u === 1485 && v === 777) relocate(a, p.x - 0.22, p.z - 0.19)
+    // Leave the two extended feet and the new book edge to the captive.
+    if (u === 1444 && v === 757) relocate(a, p.x + 0.23, p.z - 0.68)
+    if (u === 1446 && v === 779) relocate(a, p.x + 0.61, p.z + 0.17)
     if (v === 780 && u === 1057) {
       a.o.rotation.y = 5.37
       relocate(a, p.x - 0.32, p.z + 0.44)

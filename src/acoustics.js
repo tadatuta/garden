@@ -176,6 +176,11 @@ export function voices(w) {
   }
   for (const a of w.cast) {
     const o = a.o
+    if (a.breathSource) {
+      const { anchor, name, cue, pitch, gain } = a.breathSource
+      add([name, 7.9, gain, cue[0], pitch], anchor, [0, 0, 0], { actor: a, event: true, cue })
+      continue
+    }
     if (a.glide) {
       const { period, at } = a.glide
       const leg = a.body.legs[0]
@@ -404,6 +409,24 @@ export function voices(w) {
       event: true,
       cue: [11.9, 0.78],
     })
+  const page = w.resonators?.pageBreath
+  if (page) {
+    add(['sigh', 7.4, 0.128, 12.8, 1.08], page, [0, 0, 0], { event: true, cue: [12.8, 7.05] })
+    add(['brush', 4.8, 0.045, 12.8, 1.57], w.resonators.folio, [0, 0, 0], {
+      event: true,
+      cue: [12.8, 5.92],
+    })
+  }
+  const keeper = w.resonators?.keeperBreath
+  if (keeper)
+    add(['grunt', 6.8, 0.087, 14.3, 0.79], keeper, [0, 0, 0], { event: true, cue: [14.3, 9.36] })
+  const spark = w.resonators?.luteCinder
+  if (spark)
+    add(['creak', 5.2, 0.114, 10.7, 1.43], spark, [0, 0, 0], {
+      event: true,
+      cue: [10.7, 3.24],
+      crackle: true,
+    })
   return list.concat(additional)
 }
 // Audio is scheduled against the sound device clock. Animation may skip
@@ -517,7 +540,7 @@ export function orchestra(w, context, output, buffer) {
     set(ear.pan, mix.side)
     set(filter.frequency, mix.cutoff)
   }
-  let clatter
+  let clatter, cinders
   function play(source, camera, now, key, rate) {
     const filter = context.createBiquadFilter(),
       gain = context.createGain(),
@@ -534,12 +557,20 @@ export function orchestra(w, context, output, buffer) {
     } else {
       const [offset, length, curve] = cuts[key]
       const sample = context.createBufferSource()
-      sample.buffer = buffer
+      // Short irregular pops share the same noise generator as bill strikes.
+      if (source.crackle) cinders ??= billClatter(context, [0, 0.021, 0.097, 0.136])
+      sample.buffer = source.crackle ? cinders : buffer
       sample.playbackRate.value = rate
-      const duration = key === 'drum' ? 1.063 : key === 'groan' && source.event ? 0.864 : length
+      const duration = source.crackle
+        ? cinders.duration
+        : key === 'drum'
+          ? 1.063
+          : key === 'groan' && source.event
+            ? 0.864
+            : length
       voice.end = now + duration / rate
       voice.curve = curve
-      if (source.object?.vibration != null) voice.resonance = envelope(key)
+      if (!source.crackle && source.object?.vibration != null) voice.resonance = envelope(key)
       const fade = context.createGain()
       fade.gain.setValueAtTime(0, now)
       fade.gain.linearRampToValueAtTime(1, now + 0.004)
@@ -560,7 +591,7 @@ export function orchestra(w, context, output, buffer) {
         colour.gain.value = 1.45 + 2.1 * random(seed, 72)
         fade.connect(colour).connect(filter)
       } else fade.connect(filter)
-      sample.start(now, offset, duration)
+      sample.start(now, source.crackle ? 0 : offset, duration)
       sample.stop(voice.end + 0.01)
       const marks = source.actor?.beast?.clacks
       if (marks) {

@@ -132,6 +132,7 @@ for (const t of phases) {
     for (const b of [...near, ...horse]) check(a, b)
     assert(a.box.min.y > 1.5644, [a.name, a.box.min.y])
   }
+  for (const [i, a] of near.entries()) for (const b of near.slice(i + 1)) check(a, b)
   for (const a of [...guard, ...other, fabric]) for (const b of near) check(a, b)
   for (const a of other) for (const b of [...guard, fabric]) check(a, b)
   const grip = position(cues.shaftBrush)

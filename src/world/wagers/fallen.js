@@ -145,9 +145,15 @@ function leg(m, d) {
 
 function arm(m, near) {
   const shoulder = near ? [-0.244, 0.809, 0.385] : [0.279, 2.074, 0.823]
-  const elbow = near ? [-0.945, 0.348, 0.019] : [0.63, 3.13, 0.91]
+  const elbow = near ? [-0.945, 0.348, 0.019] : [0.63, 3.13, 0.952]
   const end = near ? wrist : [-0.676, 2.469, 0.618]
   m.body.arms.push({ shoulder })
+  const forearm = (t, r, d) => {
+    const section = row(elbow, end, t, r, d)
+    // The raised forearm arches above the board before it folds into the hair.
+    if (!near) section[2] += 0.082 * Math.sin(Math.PI * t) ** 2
+    return section
+  }
   const g = sweep(
     m,
     [
@@ -158,13 +164,13 @@ function arm(m, near) {
       row(shoulder, elbow, 0.811, 0.161, 0.164),
       row(shoulder, elbow, 0.932, 0.151, 0.153),
       [...elbow, 0.162, 0.158],
-      row(elbow, end, 0.124, 0.161, 0.166),
-      row(elbow, end, 0.297, 0.167, 0.163),
-      row(elbow, end, 0.497, 0.146, 0.145),
-      row(elbow, end, 0.713, 0.119, 0.123),
-      row(elbow, end, 0.899, 0.098, 0.098),
+      forearm(0.124, 0.161, 0.166),
+      forearm(0.297, 0.167, 0.163),
+      forearm(0.497, 0.146, 0.145),
+      forearm(0.713, 0.119, 0.123),
+      forearm(0.899, 0.098, 0.098),
       [...end, 0.101, 0.087],
-      row(elbow, end, 1.06, 0.074, 0.062),
+      forearm(1.06, 0.074, 0.062),
     ],
     skin,
     20,
@@ -269,7 +275,7 @@ function palm(m) {
 
 function knife(m) {
   // Follow the board from the embedded point through the palm above the fingers.
-  const along = (t) => board(-2.938 + t, -1.456 + 0.154 * t, 0.143 + 0.137 * t)
+  const along = (t) => board(-2.938 + t, -1.452 + 0.155 * t, 0.143 + 0.144 * t)
   const steel = 0xa8a89a
   sweep(
     m,
@@ -447,13 +453,18 @@ export function fallen(w) {
       .setPosition(0, -ribBase[1] * spread, -ribBase[2] * depth)
     b[2].multiply(expansion)
     pivot(b[13], b[0], wrist, 0, 0, 0, 0, 0, Math.max(0, air) * 0.25)
+    // Lift from the board as the head turns so the crown can roll clear.
+    const lift = 0.028 * intake + 0.019 * cry + 0.018 * look + 0.008 * close
     pivot(
       b[3],
       b[2],
       throat,
       0.038 * look - 0.046 * intake - 0.05 * cry + 0.024 * release,
       0.091 * look + 0.092 * intake + 0.021 * cry,
-      0.021 * close - 0.034 * intake - 0.022 * cry + 0.018 * release
+      0.021 * close - 0.034 * intake - 0.022 * cry + 0.018 * release,
+      0,
+      -s * lift,
+      c * lift
     )
     expression(
       b,

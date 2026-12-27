@@ -385,12 +385,18 @@ export function huntsman(w) {
   const part = (name) => new Model(w, 1545, 901, name)
   const m = part('Заяц-охотник')
   const fur = (x, y, z) =>
-    color(0x766137).multiplyScalar(
-      0.82 + 0.14 * Math.cos(53 * x - 3 * y + 41 * z) + 0.127 * Math.sin(16 * y + z * 29)
+    color(0x6d6141).multiplyScalar(
+      0.91 +
+        0.11 * Math.cos(38 * x - 24 * y + 13 * z) +
+        0.08 * Math.sin(95 * x - 86 * y + 24 * z) +
+        0.055 * Math.cos(151 * x + 173 * y - 57 * z)
     )
   const hide = (x, y, z) =>
     color(0x30201c).multiplyScalar(
-      0.89 + 0.21 * Math.sin(29 * x + y * 7 + z * 22) + 0.119 * Math.sin(91 * z + 53 * x - 9 * y)
+      0.85 +
+        0.15 * Math.sin(32 * x + y * 9 + z * 22) +
+        0.095 * Math.sin(91 * z + 53 * x - 9 * y) +
+        0.055 * Math.cos(166 * x + 67 * y - 39 * z)
     )
   for (const d of [-1, 1]) {
     const start = m.shapes.length
@@ -432,25 +438,33 @@ export function huntsman(w) {
     }
   }
   const coat = [
-    [0.117, 0.872],
-    [0.439, 0.887],
-    [0.471, 0.958],
-    [0.451, 1.039],
-    [0.363, 1.217],
-    [0.457, 1.514],
-    [0.521, 1.649],
-    [0.438, 1.704],
-    [0.237, 1.842],
-    [0.077, 1.906],
+    [0.117, 0.872, 0, 0.7],
+    [0.428, 0.887, 0, 0.72],
+    [0.468, 0.958, 0, 0.75],
+    [0.448, 1.039, 0, 0.75],
+    [0.386, 1.217, -0.018, 0.75],
+    [0.419, 1.395, -0.018, 0.82],
+    [0.458, 1.551, -0.021, 0.81],
+    [0.474, 1.678, -0.028, 0.79],
+    [0.414, 1.753, -0.039, 0.8],
+    [0.286, 1.824, -0.028, 0.86],
+    [0.171, 1.871, -0.015, 0.9],
+    [0.074, 1.906, 0, 0.9],
   ]
   rings(
     m,
     coat.length,
-    38,
+    w.cpu ? 32 : 44,
     (j, a) => {
-      const [r, y] = coat[j],
-        v = r * (1 + 0.045 * Math.sin(9 * a - 4 * y))
-      return [v * Math.sin(a), y + 0.041 * Math.sin(2 * a), v * 0.746 * Math.cos(a)]
+      const [r, y, z, depth] = coat[j],
+        hem = Math.max(0, 1 - (y - 0.9) * 1.6),
+        fold = (0.012 + 0.027 * hem) * Math.sin(7 * a - 2.7 * y),
+        v = r * (1 + fold + 0.02 * Math.sin(3 * a - 3.4 * y))
+      return [
+        v * Math.sin(a) + 0.047 * Math.max(0, y - 1.2),
+        y + 0.037 * Math.sin(2 * a) * Math.min(1, 3.9 * r),
+        z + v * depth * Math.cos(a),
+      ]
     },
     hide
   )
@@ -515,16 +529,20 @@ export function huntsman(w) {
       10,
       6
     )
-  // The point and the two backward-facing barbs silhouette above the dice.
-  m.rod([-1.729, 2.619, 0.456], [1.555, 0.966, 0.546], 0.026, 0.034, 0x542510)
+  const shaft = new Vector3(-1.729, 2.619, 0.664)
+  const butt = new Vector3(1.555, 0.966, 0.754)
+  const alongShaft = (x) => shaft.clone().lerp(butt, (x - shaft.x) / (butt.x - shaft.x))
+  const wood = (x, y, z) =>
+    color(0x633b23).multiplyScalar(0.84 + 0.13 * Math.sin(650 * (z - 0.0274 * x)) + 0.1 * Math.cos(3 * y))
+  m.rod(shaft.toArray(), butt.toArray(), 0.026, 0.034, wood)
   for (const x of [-1.356, -1.031]) {
-    const y = 1.767 - 0.503 * x
+    const { y, z } = alongShaft(x)
     m.curl(
       [
-        [x, y, 0.456],
-        [x - 0.132, y - 0.15, 0.456],
-        [x - 0.203, y - 0.324, 0.459],
-        [x - 0.164, y - 0.483, 0.461],
+        [x, y, z],
+        [x - 0.132, y - 0.15, z],
+        [x - 0.203, y - 0.324, z + 0.003],
+        [x - 0.164, y - 0.483, z + 0.005],
       ],
       [0.031, 0.024, 0.017, 0.001],
       ink,
@@ -532,55 +550,84 @@ export function huntsman(w) {
       6
     )
   }
-  m.rod([-1.702, 2.603, 0.456], [-1.941, 2.728, 0.444], 0.041, 0.002, 0xc7a574)
-  for (const d of [-1, 1]) {
-    const y = 1.767 - 0.348 * d
-    sweep(
-      m,
-      [
-        [0.346 * d, 1.597, 0.044, 0.167],
-        [0.493 * d, 1.651, 0.088, 0.173],
-        [0.571 * d, 1.398, 0.133, 0.139],
-        [0.61 * d, 1.324 - 0.081 * d, 0.225, 0.141],
-        [0.643 * d, y - 0.235, 0.313, 0.13],
-        [0.678 * d, y - 0.128, 0.383, 0.109],
-        [0.694 * d, y - 0.063, 0.416, 0.078],
-      ],
-      hide,
-      15
-    )
+  m.rod(alongShaft(-1.702).toArray(), [-1.941, 2.728, 0.652], 0.041, 0.002, 0xc7a574)
 
-    const z = 0.503 + 0.019 * d
-    m.oval([0.69 * d, y - 0.033, z - 0.061], [0.1, 0.106, 0.069], fur, [0.28, 0, -0.442], 18)
+  const grip = alongShaft(-0.105)
+  sweep(
+    m,
+    [
+      [-0.292, 1.678, 0.06, 0.138, 0.145],
+      [-0.417, 1.657, 0.114, 0.155, 0.147],
+      [-0.501, 1.529, 0.194, 0.143, 0.127],
+      [-0.519, 1.414, 0.327, 0.132, 0.114],
+      [-0.454, 1.433, 0.442, 0.126, 0.11],
+      [-0.343, 1.51, 0.528, 0.118, 0.105],
+      [-0.224, 1.623, 0.588, 0.093, 0.084],
+      [grip.x - 0.03, grip.y - 0.127, grip.z - 0.07, 0.063, 0.07],
+    ],
+    hide,
+    w.cpu ? 12 : 18
+  )
+  const paw = m.shapes.length
+  // The narrow metacarpus opens into four curled digits along the shaft.
+  sweep(
+    m,
+    [
+      [-0.025, -0.157, -0.081, 0.055, 0.058],
+      [-0.017, -0.099, -0.077, 0.07, 0.049],
+      [0, -0.046, -0.057, 0.078, 0.038],
+      [0.011, -0.009, -0.041, 0.068, 0.021],
+    ],
+    fur,
+    14
+  )
+  for (let j = 0; j < 4; j++) {
+    const x = (j - 1.5) * 0.032,
+      y = -0.503 * x,
+      pad = 0.038 - 0.004 * Math.abs(j - 1)
     m.curl(
       [
-        [0.619 * d, y - 0.06, z - 0.04],
-        [0.621 * d, y - 0.045, z + 0.023],
-        [0.663 * d, y - 0.059, z + 0.049],
+        [x - 0.011, y - 0.07, -0.067],
+        [x, y + 0.003, -0.049],
+        [x + 0.01, y + pad, -0.008],
+        [x + 0.011, y + pad * 0.7, 0.028],
+        [x + 0.008, y - 0.008, 0.036],
       ],
-      [0.044, 0.033, 0.012],
+      [0.019, 0.018, 0.015, 0.012, 0.007],
       fur,
-      10,
+      w.cpu ? 8 : 13,
       6
     )
-    for (let i = 0; i < 4; i++) {
-      const x = 0.691 * d + (i - 1.5) * 0.042,
-        grip = 1.749 - 0.503 * x
-      m.curl(
-        [
-          [x, grip + 0.015, z - 0.06],
-          [x, grip + 0.056, z],
-          [x, grip + 0.018, z + 0.044],
-          [x, grip - 0.025, z + 0.039],
-        ],
-        [0.032, 0.027, 0.023, 0.009],
-        fur,
-        11,
-        7
-      )
-      m.rod([x, grip + 0.002, z + 0.049], [x, grip - 0.04, z + 0.024], 0.014, 0.002, ink, 7)
-    }
+    m.rod([x + 0.008, y + 0.007, 0.043], [x + 0.005, y - 0.024, 0.03], 0.009, 0.002, 0x49382a, 5)
   }
+  m.curl(
+    [
+      [0.027, -0.108, -0.083],
+      [0.062, -0.075, -0.048],
+      [0.066, -0.063, 0.005],
+      [0.042, -0.043, 0.036],
+    ],
+    [0.028, 0.023, 0.016, 0.008],
+    fur,
+    11,
+    7
+  )
+  placeParts(m, paw, grip.toArray(), [0, 0, 0])
+
+  const elbow = new Vector3(0.574, 1.446, 0.194)
+  sweep(
+    m,
+    [
+      [0.315, 1.677, -0.043, 0.148],
+      [0.442, 1.681, 0.029, 0.157, 0.14],
+      [0.538, 1.598, 0.097, 0.143, 0.124],
+      [0.585, 1.503, 0.16, 0.132, 0.114],
+      [...elbow.toArray(), 0.106, 0.09],
+      [0.567, 1.432, 0.204, 0.064],
+    ],
+    hide,
+    w.cpu ? 12 : 18
+  )
   const body = m.place(1.424, 0.231, 0.424)
   const h = part('Заячья голова с рогом')
   // Inclined forehead, high cheek and white chin. Work in the plane of
@@ -591,26 +638,43 @@ export function huntsman(w) {
     [-0.185, 0.342, 0.228, 0.231],
     [-0.074, 0.332, 0.272, 0.274],
     [0.034, 0.318, 0.288, 0.285],
-    [0.13, 0.301, 0.273, 0.273],
-    [0.205, 0.283, 0.244, 0.26],
-    [0.271, 0.255, 0.209, 0.231],
-    [0.325, 0.222, 0.18, 0.194],
+    [0.13, 0.3, 0.266, 0.275],
+    [0.205, 0.282, 0.243, 0.259],
+    [0.271, 0.251, 0.211, 0.222],
+    [0.325, 0.218, 0.18, 0.184],
     [0.39, 0.194, 0.155, 0.157],
     [0.451, 0.178, 0.131, 0.12],
     [0.493, 0.164, 0.111, 0.089],
     [0.522, 0.162, 0.074, 0.061],
     [0.539, 0.155, 0.002, 0.003],
   ]
+  const eyeY = 0.377,
+    eyeZ = 0.208
   const section = (i, a, k = 1) => {
     const [z, y, width, height] = skull[i]
     return [width * Math.sin(a) * k, y - height * Math.cos(a) * k, z]
   }
-  rings(h, skull.length, w.cpu ? 32 : 48, section, (x, y, z) => {
-    const cheek = Math.max(0, Math.min(1, 1.55 - 9 * y + z))
-    return fur(x, y, z).lerp(color(0xd9c28b), cheek * 0.82)
-  })
+  const subdivisions = w.cpu ? 2 : 3
+  rings(
+    h,
+    (skull.length - 1) * subdivisions + 1,
+    w.cpu ? 40 : 64,
+    (j, a) => {
+      const i = Math.min(skull.length - 2, Math.floor(j / subdivisions))
+      const t = j / subdivisions - i
+      const [x, y, z] = section(i, a).map((v, axis) => v + t * (section(i + 1, a)[axis] - v))
+      const socket = Math.exp(-(((y - eyeY) / 0.068) ** 2) - ((z - eyeZ) / 0.09) ** 2)
+      return [x * (1 - 0.17 * socket), y, z]
+    },
+    (x, y, z) => {
+      const cheek = Math.max(0, Math.min(1, 1.32 - 5.6 * y + 0.84 * z))
+      const eyeR = ((y - eyeY) / 0.082) ** 2 + ((z - eyeZ) / 0.103) ** 2
+      const rim = Math.exp(-((eyeR - 0.86) ** 2) / 0.33) * (y > eyeY ? 0.11 : 0.19)
+      return fur(x, y, z).lerp(color(0xcaaf78), cheek * 0.6 + rim)
+    }
+  )
   h.oval([-0.022, 0.038, -0.061], [0.221, 0.334, 0.191], fur, [0, 0, -0.12], 21)
-  h.oval([0, 0.071, 0.398], [0.139, 0.062, 0.118], 0xddd1b6, [], 19)
+  h.oval([0, 0.085, 0.403], [0.134, 0.046, 0.124], 0xcfc3a5, [], 19)
   h.oval([0, 0.099, 0.44], [0.137, 0.021, 0.091], 0x261611, [], 16)
   const turn = 0.324
   const muzzle = part('Усы и ноздри зайца')
@@ -619,35 +683,13 @@ export function huntsman(w) {
     for (let j = 0; j < (w.cpu ? 15 : 32); j++) {
       const i = 5 + (j % 5),
         a = d * (0.65 + 1.6 * ((j * 0.618) % 1))
-      const mid = section(i, a, 1.008)
-      h.rod(mid, section(i - 1, a + d * 0.056, 1.026), 0.005, 0.0004, j % 3 ? 0x59472c : 0xaa9462, 4)
+      const mid = section(i, a, 1.002)
+      h.rod(mid, section(i - 1, a + d * 0.043, 1.014), 0.0023, 0.0003, j % 3 ? 0x59472c : 0x958158, 4)
     }
-    const brow = h.shapes.length
-    h.oval(
-      [0, 0, 0],
-      [0.144, 0.119, 0.052],
-      (x, y) =>
-        color(y > 0.049 ? 0x817041 : 0xe4d5b0).multiplyScalar(0.88 + 0.12 * Math.sin(x * 105 + y * 17)),
-      [],
-      24
-    )
-    h.curl(
-      [
-        [-0.145, 0.018, 0],
-        [-0.088, -0.068, 0.026],
-        [-0.022, -0.091, 0.028],
-        [0.113, -0.068, 0.017],
-      ],
-      [0.003, 0.013, 0.009, 0.002],
-      0x4b4029,
-      14,
-      6
-    )
-    placeParts(h, brow, [d * 0.21, 0.37, 0.203], [0, d * 0.98, -d * 0.12])
     muzzle.oval(
       [d * 0.054, 0.14, 0.469],
-      [0.086, 0.059, 0.065],
-      (x, y) => color(y < 0.121 ? 0xebdcbb : 0xa48c59),
+      [0.074, 0.046, 0.062],
+      (x, y) => color(0xa48c59).lerp(color(0xcfc4a6), Math.max(0, Math.min(1, 4.5 - 31 * y))),
       [],
       20
     )
@@ -672,8 +714,8 @@ export function huntsman(w) {
           [0.183 * d, 0.221 - 0.027 * i, 0.561 - 0.01 * (i % 3)],
           [d * (0.308 + 0.027 * (i % 4)), 0.303 - 0.064 * i, 0.571 - 0.036 * (i % 3)],
         ],
-        [0.0035, 0.0028, 0.0004],
-        i % 2 ? cream : 0x493122,
+        [0.0023, 0.0015, 0.0003],
+        i % 2 ? 0xd8c7a2 : 0x493122,
         8,
         4
       )
@@ -734,21 +776,26 @@ export function huntsman(w) {
   nose.rotation.y = turn
   const eyes = [-1, 1].map((d) => {
     const e = part('Янтарный глаз зайца')
-    e.oval([0, 0, 0], [0.101, 0.09, 0.052], 0x160e0b, [], 26)
+    const eye = [d * 0.196, eyeY, eyeZ]
+    const bearing = d * 1.04
+    // In the recessed orbit, only the shallow corneal dome stands out.
     e.oval(
-      [0, 0, 0.021],
-      [0.077, 0.074, 0.046],
-      (x, y) => color(0xb77727).multiplyScalar(0.72 - 3.1 * y + 0.13 * Math.cos(18 * Math.atan2(y, x))),
+      [0, 0, 0.014],
+      [0.071, 0.059, 0.033],
+      (x, y) => {
+        const r = Math.hypot(x * 0.91, y)
+        const fibre = 0.12 * Math.cos(22 * Math.atan2(y, x)) + 0.065 * Math.sin(185 * r)
+        const amber = Math.max(0, 1 - ((r - 0.039) / 0.021) ** 2)
+        return color(0x170f0b).lerp(color(0xa16a31), amber * (0.85 + fibre - 5 * y))
+      },
       [],
-      28
+      w.cpu ? 24 : 36
     )
-    e.oval([0, 0, 0.049], [0.041, 0.047, 0.024], 0x120a09, [], 22)
-    e.oval([-0.026, 0.032, 0.069], [0.01, 0.021, 0.006], ivory, [0, 0, -0.52], 12)
-    const eye = mount(e, head, [d * 0.21, 0.37, 0.203])
-    eye.position.applyAxisAngle(new Vector3(0, 1, 0), turn)
-    eye.rotation.y = turn + d * 0.98
-    eye.translateZ(0.046)
-    return eye
+    e.oval([d * 0.015, 0.019, 0.044], [0.007, 0.009, 0.0025], 0xe3d5b4, [0, 0, -0.36], 10)
+    const globe = mount(e, head, eye)
+    globe.position.applyAxisAngle(new Vector3(0, 1, 0), turn)
+    globe.rotation.set(-0.14, turn + bearing, -0.076 * d, 'YXZ')
+    return globe
   })
   const ears = [-1, 1].map((d) => {
     const e = part('Ухо охотника')
@@ -786,36 +833,102 @@ export function huntsman(w) {
     )
     return mount(e, head, [0.094 * d, 0.47, -0.085])
   })
-  w.animate.push((t) => {
+  const hornPaw = part('Лапа у рога')
+  sweep(
+    hornPaw,
+    [
+      [0, -0.172, -0.11, 0.053, 0.051],
+      [-0.015, -0.092, -0.079, 0.066, 0.046],
+      [-0.026, -0.044, -0.053, 0.069, 0.037],
+      [-0.025, -0.016, -0.042, 0.059, 0.026],
+    ],
+    fur,
+    14
+  )
+  for (let j = 0; j < 4; j++) {
+    const x = (j - 1.5) * 0.029,
+      y = 0.78 * x
+    hornPaw.curl(
+      [
+        [x - 0.024, y - 0.055, -0.06],
+        [x - 0.01, y - 0.018, -0.047],
+        [x + 0.002, y + 0.024, -0.033],
+        [x + 0.01, y + 0.045, 0.005],
+        [x + 0.008, y + 0.036, 0.04],
+      ],
+      [0.019, 0.017, 0.014, 0.01, 0.004],
+      fur,
+      w.cpu ? 8 : 12,
+      6
+    )
+  }
+  hornPaw.curl(
+    [
+      [-0.045, -0.09, -0.057],
+      [-0.068, -0.071, -0.012],
+      [-0.057, -0.042, 0.032],
+      [-0.034, -0.026, 0.049],
+    ],
+    [0.024, 0.02, 0.013, 0.006],
+    fur,
+    10,
+    6
+  )
+  const hand = mount(hornPaw, head, [0.793, 0.268, 0.485])
+
+  const forearm = part('Рукав у рога')
+  sweep(
+    forearm,
+    [
+      [0, -0.084, -0.017, 0.067],
+      [0, 0.018, 0.008, 0.104, 0.099],
+      [0.015, 0.164, 0.029, 0.117, 0.103],
+      [0.017, 0.335, 0.032, 0.103, 0.091],
+      [0.006, 0.484, 0.018, 0.08, 0.071],
+      [0, 0.566, 0, 0.061, 0.064],
+    ],
+    hide,
+    w.cpu ? 12 : 18
+  )
+  const sleeve = mount(forearm, body, elbow.toArray())
+  const up = new Vector3(0, 1, 0)
+  const wrist = new Vector3(0, -0.16, -0.101).add(hand.position)
+  const reach = new Vector3()
+  const pose = (t) => {
     const at = t % 12,
+      phase = at * (TAU / 12),
       calling = pulse(at, 1, 2.12, 5.384, 6.73)
     const air = pulse(at, 1.07, 2.04, 2.12, 5.26)
-    const breath = 0.011 * Math.sin(3.2 * t + 0.37 * Math.cos(t)) * (1 - calling) + 0.046 * air
+    const breath = 0.011 * Math.sin(6 * phase + 0.37 * Math.cos(phase)) * (1 - calling) + 0.046 * air
     head.position.y = 1.792 + breath
     head.rotation.set(
       0.092 - 0.192 * calling - 0.38 * breath,
-      0.284 + 0.144 * Math.sin(t * 0.67),
-      0.098 * Math.cos(0.734 * t),
+      0.235 + 0.063 * Math.sin(phase),
+      0.049 * Math.cos(phase),
       'YXZ'
     )
-    const sniff = (1 - 0.91 * calling) * (0.5 + 0.5 * Math.sin(4.91 * t)) * Math.sin(t * 26)
-    nose.position.y = 0.009 * sniff
-    nose.scale.x = 1 + 0.07 * sniff + 0.075 * calling
-    const shut = pulse(t % 4.73, 1.73, 1.803, 1.84, 1.976)
-    const glance = pulse(t % 6.14, 3.19, 3.31, 4.25, 4.42)
+    reach.copy(wrist).applyQuaternion(head.quaternion).add(head.position).sub(elbow)
+    sleeve.scale.y = reach.length() / 0.566
+    sleeve.quaternion.setFromUnitVectors(up, reach.normalize())
+    const sniff = (1 - 0.91 * calling) * (0.5 + 0.5 * Math.sin(9 * phase)) * Math.sin(49 * phase)
+    nose.position.y = 0.005 * sniff
+    nose.scale.x = 1 + 0.032 * sniff + 0.032 * calling
+    const shut = pulse(at, 1.73, 1.803, 1.84, 1.976) + pulse(at, 8.19, 8.28, 8.33, 8.47)
+    const glance = pulse(at, 6.88, 7.12, 8.05, 8.45)
     for (const [i, e] of ears.entries()) {
-      const twitch = pulse((t + 0.14 * i) % 4.79, 1.13, 1.207, 1.243, 1.587)
+      const twitch = pulse(at, 0.97 + 0.14 * i, 1.11 + 0.14 * i, 1.16 + 0.14 * i, 1.48 + 0.14 * i)
       e.rotation.set(
-        -0.586 + 0.078 * Math.sin(t + i),
-        0.28 - 0.42 * twitch,
-        0.753 - i * 0.498 + 0.24 * twitch - 0.113 * calling
+        -0.586 + 0.078 * Math.sin(2 * phase + i),
+        0.28 - 0.31 * twitch,
+        0.753 - i * 0.498 + 0.19 * twitch - 0.113 * calling
       )
       const eye = eyes[i]
-      eye.scale.y = (1 - 0.965 * shut) * (1 - 0.124 * calling)
-      eye.rotation.y = turn + (2 * i - 1) * 0.98 - 0.143 * glance
-      eye.rotation.x = 0.119 * glance
+      eye.scale.y = (1 - 0.9 * shut) * (1 - 0.08 * calling)
+      eye.position.y = eyeY - 0.005 * glance
     }
-  })
+  }
+  pose(0)
+  w.animate.push(pose)
   return head
 }
 

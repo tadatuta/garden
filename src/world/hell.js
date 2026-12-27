@@ -11,6 +11,7 @@ import { peeper } from './tavern/peeper.js'
 import { lip } from './tavern/lip.js'
 import { fallen } from './wagers/fallen.js'
 import { shield } from './wagers/shield.js'
+import { sparks } from './wagers/smoke.js'
 import { game } from './wagers/game.js'
 import { courier } from './wagers/courier.js'
 import { retinue } from './retinue/index.js'
@@ -610,9 +611,21 @@ export function gaming(w) {
   const hare = huntsman(w)
   huntingCall(w, hare)
   const captive = game(w, hare.parent)
-  w.block(X(1545) - 2.16, Z(901) + 1.13, 0.518)
-  const gasp = resonator(w, 'hunted', captive, [-0.01, 1.62, 0.15])
-  w.animate.push(accents(w, 'hunted', gasp, 12, [2.185]))
+  exhale(w, 'hunted', captive, 12, 2.185)
+  sparks(w, captive)
+  w.animate.push(accents(w, 'sling', hare.parent, 12, [1.36, 5.86], [-0.29, 1.17, 0.44]))
+  // Leave the barb free above the walker, block the low shaft end and
+  // the actual swing of the captive just beneath the bell.
+  hare.parent.updateWorldMatrix(true, false)
+  for (const [x, z, r] of [
+    [0.15, 0.75, 0.471],
+    [0.67, 0.729, 0.292],
+    [1.04, 0.742, 0.228],
+    [1.426, 0.754, 0.205],
+  ]) {
+    const p = hare.parent.localToWorld(hare.position.clone().set(x, 0, z))
+    w.block(p.x, p.z, r)
+  }
   let thrown
   for (const [u, v, h, s] of [
     [1518, 872, 4.41, 0.89],

@@ -1,4 +1,4 @@
-import { MathUtils } from 'three'
+import { MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { expression } from '../acting.js'
 import { skinCage } from '../anatomy.js'
@@ -13,9 +13,11 @@ const skin = 0xe2bf9d
 const row = (a, b, t, r, h = r) => [...blend(a, b, t), r, h]
 const bell = (x, width) => Math.exp(-((x / width) ** 2))
 const neck = [0.035, 1.545, 0.044]
+const sacrum = [0, 0.992, -0.109]
+const mountPoint = [0.21, 1.64298, 0.71714]
 
-// Model upright, with the origin at the pole. A single turn of the
-// whole figure then puts the weight on the loop above the ankles.
+// Work head-up in bind space. The ankles bracket the origin and keep
+// their hold when the body hangs inverted and the hips recoil.
 function trunk(m) {
   const sections = [
     [0.985, 0.181, 0.132, 0.031],
@@ -51,10 +53,15 @@ function trunk(m) {
       const chest = 0.015 * bell(Math.abs(x) - 0.09, 0.067) * bell(y - 1.34, 0.052)
       const collar = 0.009 * bell(y - 1.435 - u * u * 0.046, 0.012)
       const spine = 0.014 * bell(x, 0.019)
+      const iliac = 0.011 * bell(y - 1.045, 0.041) * bell(Math.abs(x) - 0.132, 0.042)
+      const glute = 0.027 * bell(y - 0.994, 0.067) * bell(Math.abs(x) - 0.079, 0.06)
+      const blade = 0.013 * bell(y - 1.37 - 0.19 * Math.abs(x), 0.058) * bell(Math.abs(x) - 0.112, 0.04)
       return [
         x + 0.035 * turn,
         y + 0.089 * x * turn,
-        z - 0.19 * turn * x + f * (depth + (f > 0 ? chest + ribs + collar : -spine)),
+        z -
+          0.19 * turn * x +
+          f * (depth + iliac + (f > 0 ? chest + ribs + collar : glute + blade - spine)),
       ]
     },
     skin
@@ -73,38 +80,58 @@ const saddle = [
 ]
 
 function leg(m, d) {
-  const hip = [0.09 * d, 0.947, 0.032]
-  const knee = [0.102 * d + 0.029, 0.549, 0.163 + 0.046 * d]
-  const ankle = [0.045 * d, 0.158 - 0.005 * d, 0]
-  const calf = row(knee, ankle, 0.346, 0.061, 0.064)
-  calf[2] -= 0.014
+  const near = d < 0
+  const hip = [0.094 * d, 0.95, 0.024]
+  const knee = [0.117 * d, near ? 0.466 : 0.481, near ? 0.223 : 0.154]
+  const ankle = [d * (near ? 0.0775 : 0.07), near ? 0.007 : 0.042, near ? 0.023 : -0.029]
+  const calf = row(knee, ankle, 0.295, 0.062, 0.071)
+  const tendon = row(knee, ankle, 0.81, 0.033, 0.04)
+  calf[0] += 0.008 * d
+  calf[2] -= 0.032
+  tendon[2] -= 0.015
+  const n = m.world?.cpu ? 18 : 24
+  const dye = color(skin)
+  const shadow = color(0xa86d53)
+  const light = color(0xf3d4b6)
   const g = sweep(
     m,
     [
-      row(hip, knee, 0.21, 0.096, 0.115),
-      row(hip, knee, 0.4, 0.091, 0.101),
-      row(hip, knee, 0.65, 0.078, 0.082),
-      row(hip, knee, 0.84, 0.067, 0.073),
-      row(hip, knee, 0.94, 0.061, 0.069),
-      [...knee, 0.062, 0.07],
-      row(knee, ankle, 0.11, 0.053, 0.059),
-      row(knee, ankle, 0.22, 0.059, 0.063),
+      row(hip, knee, 0.145, 0.097, 0.113),
+      row(hip, knee, 0.285, 0.095, 0.107),
+      row(hip, knee, 0.46, 0.084, 0.093),
+      row(hip, knee, 0.63, 0.075, 0.079),
+      row(hip, knee, 0.81, 0.061, 0.069),
+      row(hip, knee, 0.94, 0.056, 0.066),
+      [...knee, 0.06, 0.069],
+      row(knee, ankle, 0.084, 0.055, 0.063),
       calf,
-      row(knee, ankle, 0.51, 0.054, 0.056),
-      row(knee, ankle, 0.78, 0.036, 0.041),
-      row(knee, ankle, 0.917, 0.03, 0.034),
-      [...ankle, 0.034, 0.038],
-      row(knee, ankle, 1.072, 0.022),
+      row(knee, ankle, 0.645, 0.04, 0.049),
+      tendon,
+      row(knee, ankle, 0.908, 0.029, 0.033),
+      row(knee, ankle, 0.982, 0.031, 0.032),
     ],
-    skin,
-    18
+    (x, y, z, i) => {
+      const facing = Math.cos((i % n) * ((2 * Math.PI) / n))
+      const inside = MathUtils.smoothstep(-d * x, -0.16, -0.025)
+      const kneeWarmth = bell(y - knee[1], 0.052) * Math.max(0, facing)
+      const heelWarmth = 0.48 * bell(y - ankle[1], 0.065)
+      const stroke = Math.sin(61 * x + 22 * y - 53 * z) * Math.sin(14 * y + 23 * z)
+      return dye
+        .clone()
+        .lerp(shadow, 0.19 * inside + 0.17 * (kneeWarmth + heelWarmth))
+        .lerp(light, 0.09 * (1 + facing))
+        .multiplyScalar(1 + 0.025 * stroke)
+    },
+    n
   )
-  bind(g, 1)
+  const id = near ? 19 : 20
+  chain(g, n, [1, id, 0], [0.04, 0.44, 0.925])
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, d, skin, false)
-  placeParts(m, start, ankle, [-0.23, 0.22 * d, 0])
-  assign(m, start, 1)
-  return { g, n: 18, cut: 0, side: d, curve: saddle }
+  placeParts(m, start, ankle, [near ? 1.69 : 2.055, -0.09 * d, 0.055 * d], [0.94, 0.92, 0.97])
+  assign(m, start, 0)
+  m.body.legs.push({ id, ankle, d })
+  return { g, n, cut: 0, side: d, curve: saddle, foot: m.shapes[start] }
 }
 
 // One hand turns towards the cheek, the other reaches past the crown.
@@ -147,7 +174,7 @@ function arm(m, d) {
 }
 
 function figure(m) {
-  m.body = { arms: [] }
+  m.body = { arms: [], legs: [] }
   skinCage(
     m,
     trunk(m),
@@ -163,11 +190,10 @@ function figure(m) {
       const navel =
         bell(p.x - 0.009, 0.012) * bell(p.y - 1.096, 0.016) * MathUtils.smoothstep(p.z, 0.09, 0.138)
       const throat = bell(p.x - 0.035, 0.076) * bell(p.y - 1.527, 0.062)
-      const blush = bell(p.y - 0.55, 0.065) + bell(p.y - 0.18, 0.027)
+      const ridge =
+        bell(p.x, 0.018) * bell(p.y - 1.075, 0.09) * (1 - MathUtils.smoothstep(p.z, -0.12, -0.059))
       p.z -= 0.008 * navel
-      c.multiplyScalar(1 - 0.21 * navel - 0.14 * throat)
-      c.y *= 1 - 0.084 * blush
-      c.z *= 1 - 0.143 * blush
+      c.multiplyScalar(1 - 0.21 * navel - 0.14 * throat - 0.12 * ridge)
     }
   )
   portrait(m, [0.049, 1.684, 0.078], 1, [0.149, 0.376, -0.146], {
@@ -178,43 +204,19 @@ function figure(m) {
   })
 }
 
-function bindings(m) {
-  const hemp = (x, y, z) =>
-    color(0xba8b56).multiplyScalar(0.78 + 0.18 * Math.sin(540 * x + 387 * y - 355 * z))
-  for (let i = -1; i <= 1; i++) {
-    m.ring([0, 0, 0], 0.074, 0.009, hemp, undefined, 32)
-      .scale(1.18, 1, 0.7)
-      .translate(0, 0.195 + i * 0.015, 0.014)
-    const start = m.shapes.length
-    m.ring([0, 0, 0], 0.032, 0.009, hemp, undefined, 24)
-    placeParts(m, start, [0.016 * i, -0.008 * i, -0.0004 * i], [0, 0, -2.017])
-  }
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [0, -0.011, 0.028 * d],
-        [0, 0.042, 0.052 * d],
-        [0.005, 0.14, 0.063 * d],
-        [0, 0.195, 0.014 + 0.058 * d],
-      ],
-      [0.011, 0.012, 0.01, 0.012],
-      hemp,
-      14,
-      8
-    )
-    m.oval([0, 0.193, 0.014 + 0.06 * d], [0.023, 0.023, 0.014], hemp, [], 10)
-  }
-}
-
 export function game(w, body) {
   const m = new Model(w, 1545, 901, 'Добыча зайца-охотника')
   figure(m)
-  bindings(m)
   assign(m, 0, 0)
-  const prisoner = mount(m, body, [-1.693, 2.601, 0.457])
-  prisoner.scale.setScalar(0.947)
+  const prisoner = mount(m, body, mountPoint)
+  prisoner.scale.setScalar(0.73)
+  prisoner.rotation.set(0, -Math.PI / 2 + 0.1, Math.PI, 'YXZ')
   prisoner.material = w.flesh
   const b = palette()
+  const face = m.faces[0]
+  const lips = new Vector3(0, -0.5 * face.h, 0.755 * face.h).applyMatrix4(face.frame)
+  const mouth = (prisoner.userData.mouth = new Vector3())
+  const ember = (prisoner.userData.sacrum = new Vector3())
   prisoner.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return
     material.uniforms.bones.value = b
@@ -222,17 +224,19 @@ export function game(w, body) {
   }
   const move = (time) => {
     const t = time % 12
-    const flinch = pulse(t, 2.126, 2.414, 2.629, 3.64)
-    const settle = pulse(t, 2.451, 3.167, 3.633, 5.303)
-    const sway = Math.sin(time * 1.966)
-    prisoner.rotation.set(
-      0.029 * sway + 0.017 * settle,
-      0,
-      Math.PI - 0.036 + 0.021 * Math.cos(time * 1.966),
-      'YXZ'
-    )
-    pivot(b[2], b[1], [0, 1.137, 0.04], 0.014 * Math.sin(2.74 * time) + 0.042 * flinch, -0.061 * settle)
-    pivot(b[3], b[2], neck, 0.104 * flinch - 0.059 * settle, 0.117 * settle, 0.048 * sway)
+    const phase = (t * Math.PI) / 6
+    const flinch = pulse(t, 2.136, 2.35, 2.592, 3.66)
+    const gasp = pulse(t, 2.144, 2.224, 2.394, 2.92)
+    const settle = pulse(t, 2.48, 3.16, 3.61, 5.35)
+    const sway = Math.sin(phase * 3)
+    const breath = Math.sin(phase * 4 + 0.43 * Math.sin(phase))
+    // Let the shins take up the first jolt. The contact remains at the
+    // heel while the pelvis and ribs respond with different timing.
+    for (const { id, ankle, d } of m.body.legs)
+      pivot(b[id], b[0], ankle, 0.019 * sway - (0.075 + 0.013 * d) * flinch, 0, 0.022 * d * flinch)
+    pivot(b[1], b[0], [0, 0.052, 0], 0.018 * sway - 0.077 * flinch, 0.027 * settle, -0.017 * breath)
+    pivot(b[2], b[1], [0, 1.137, 0.04], 0.024 * breath + 0.067 * gasp, -0.061 * settle)
+    pivot(b[3], b[2], neck, 0.14 * gasp - 0.059 * settle, 0.117 * settle, 0.048 * sway)
     for (const { shoulder, elbow, wrist, knuckle, id, finger, d } of m.body.arms) {
       pivot(b[id], b[2], shoulder, 0.045 * sway, 0, -0.034 * d * settle)
       pivot(b[id + 1], b[id], elbow, 0.039 * sway, -0.094 * d * flinch, 0.052 * d * flinch)
@@ -241,14 +245,16 @@ export function game(w, body) {
     }
     expression(
       b,
-      m.faces[0],
-      Math.max(blink(time, 901), pulse(t, 2.126, 2.202, 2.42, 2.664)),
+      face,
+      Math.max(blink(t, 901), pulse(t, 2.126, 2.202, 2.42, 2.664)),
       -0.41 + 0.678 * settle,
       -0.29 - 0.227 * flinch,
       0.53 + 0.27 * settle,
       -0.647,
-      0.38 + 0.52 * flinch
+      0.19 + 0.71 * gasp
     )
+    mouth.copy(lips).applyMatrix4(b[face.slot + 9])
+    ember.fromArray(sacrum).applyMatrix4(b[1])
   }
   move(0)
   w.animate.push(move)

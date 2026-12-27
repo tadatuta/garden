@@ -125,8 +125,8 @@ function hand(w, a, { point, inner, joint }) {
     [0.026, 0.002, 0.004, 0.031, 0.022],
     [0.048, 0.003, 0.005, 0.034, 0.018],
     [0.071, 0.003, 0.007, 0.037, 0.017],
-    [0.091, 0.001, 0.01, 0.034, 0.012],
-    [0.099, 0.001, 0.013, 0.019, 0.005],
+    [0.091, 0.001, 0.014, 0.034, 0.012],
+    [0.099, 0.001, 0.015, 0.019, 0.005],
   ]
   const pigment = (x, y, z) => dye.copy(flesh).lerp(warm, 0.2 + 0.25 * fb(58 * x + 8 * z, 54 * y))
   sweep(
@@ -143,7 +143,7 @@ function hand(w, a, { point, inner, joint }) {
       m,
       (t) => {
         const turn = -1.59 + (3.12 - 0.12 * i) * t
-        const r = 0.0264 + 0.0064 * (1 - t) ** 2 + 0.00062 * i
+        const r = 0.0194 + 0.0064 * (1 - t) ** 2 + 0.00062 * i
         return point(
           heldLength + r * Math.cos(turn),
           row + 0.004 * t * (1 - i * 0.37),
@@ -338,11 +338,13 @@ export function ford(w, o, neighbor) {
   const grasp = graspFrame(right)
   const grip = grasp.point(heldLength, 0, heldDepth)
   fit(w, a, grasp)
+  // Keep the boots at the waterline and open the stance towards the dyer.
+  o.rotation.y += 0.22
 
   a.focusTarget = neighbor
   a.restBend = 0.017
   a.restTilt = 0.026
-  a.restYaw = -0.087
+  a.restYaw = 0.014
   a.restPitch = 0.081
   a.elbowDirection = { '-1': [-0.82, -0.4, -0.45], 1: [0.61, -0.64, -0.46] }
   let listen = 0

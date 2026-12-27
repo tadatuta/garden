@@ -210,8 +210,12 @@ export function soundscape() {
       [0, 274, 116, 0.056, 0.82],
       [0.038, 1033, 377, 0.023, 1.9],
     ],
-    // A soft palm impact, the skitter of the claws, then the sleeve
-    // settling. The beak has two quick, dry transients of its own.
+    // A short dry scuff where the resting palm turns against the rim.
+    rub: [
+      [0, 1720, 487, 0.041, 1.74],
+      [0.033, 3220, 1460, 0.017, 3.4],
+    ],
+    // A soft palm impact, the skitter of claws, then the sleeve settling.
     clutch: [
       [0, 331, 83, 0.27, 1.25],
       [0.037, 1950, 565, 0.073, 1.8],
@@ -284,7 +288,7 @@ export function soundscape() {
     const range =
       plate.has(kind) || kind === 'web' || kind === 'fin'
         ? 4
-        : kind === 'sip' || kind === 'jug'
+        : kind === 'sip' || kind === 'jug' || kind === 'rub'
           ? 5
           : kind === 'paddle' || frozen.has(kind)
             ? 6

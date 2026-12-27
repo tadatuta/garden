@@ -62,6 +62,14 @@ function upright(m, x, z) {
       r < 0.98 ? 0.05 : 0.82,
     ]
   })
+  // The flat ear at each post extends into the lip. This bridge keeps
+  // the two gold surfaces joined over the opening for the knees.
+  const link = m.box([x * 0.84, 9.04, z * 1.044], [0.56, 0.177, 0.311], honey, [
+    0,
+    Math.sign(x * z) * 0.319,
+    0,
+  ])
+  leaf(link, (a, b, c) => [151 + 104 * (a - x), 355 - 120 * (b - 9) + 43 * (c - z), 0.81])
   const cap = m.lathe(
     [x, 0, z],
     [

@@ -155,7 +155,7 @@ function frame(t) {
   assert(waveCount.value <= waves.value.length)
   assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
-    ...w.judgement.chairBones.slice(1, 3).flatMap((b) => b.elements),
+    ...w.judgement.chairBones.slice(1, 9).flatMap((b) => b.elements),
     ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
     ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
@@ -230,6 +230,7 @@ hits.forEach(({ seconds, x, z }, i) => {
 })
 for (const [kind, n] of [
   ['clutch', 2],
+  ['rub', 2],
   ['iron', 2],
   ['snap', 2],
   ['gulp', 1],
@@ -243,6 +244,7 @@ for (const [kind, n] of [
 }
 for (const event of sounds) if (['swallow', 'gulp'].includes(event.kind)) assert(event.y > 10)
 for (const hit of sounds) {
+  if (hit.kind === 'rub') assert(Math.abs(hit.y - origin.y - 9.132) < 1e-5 && hit.z > origin.z + 1.7)
   if (hit.kind === 'clutch') {
     assert(hit.x < origin.x - 3 && hit.y < origin.y + 9.4 && hit.y > origin.y + 8.2)
   }

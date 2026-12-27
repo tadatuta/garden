@@ -1,3 +1,4 @@
+import { restingArm, brace, taps, pad } from './abyss/brace.js'
 import { gildedSeat } from './abyss/seat.js'
 import { feetInClay, balance } from './abyss/ewers.js'
 import { soot } from './abyss/soot.js'
@@ -119,79 +120,55 @@ function robes(m) {
     bind(m.shapes.at(-1), 17)
   }
   feetInClay(m, glaze)
-  // Tapered sleeves return from the elbows to the plate and the bill.
-  for (const [a, b, c] of [
-    [
-      [0.061, 10.032, 0.59],
-      [0.528, 8.959, 1.735],
-      [-0.934, 9.13, 1.68],
-    ],
-    [
-      [-1.143, 9.936, 0.376],
-      [-1.849, 9.27, 1.343],
-      [-3.474, 10.071, 0.911],
-    ],
-  ]) {
-    const first = m.shapes.length
+  restingArm(m, glaze)
+  feedingArm(m)
+}
+
+function feedingArm(m) {
+  const a = [-1.143, 9.936, 0.376]
+  const b = [-1.849, 9.27, 1.343]
+  const c = [-3.474, 10.071, 0.911]
+  const first = m.shapes.length
+  m.curl(
+    [a, a.map((x, i) => x * 0.44 + b[i] * 0.56), b, c.map((x, i) => x * 0.61 + b[i] * 0.39), c],
+    [0.332, 0.262, 0.204, 0.183, 0.112],
+    glaze,
+    34,
+    19
+  )
+  m.oval(a, [0.296, 0.317, 0.298], woad, [], 22)
+  // The panel shows three narrow blue claws around the thigh and
+  // another reaching past the far knee, with ochre reflected at the root.
+  m.curl(
+    [c, [-3.52, 9.98, 0.72], [-3.58, 9.87, 0.44], [-3.63, 9.86, 0.22]],
+    [0.119, 0.142, 0.119, 0.07],
+    glaze,
+    19,
+    12
+  )
+  for (let i = 0; i < 4; i++) {
+    const x = -3.226 - i * 0.239,
+      z = i === 3 ? 0.16 : 0.818 - 0.037 * i
+    const h = 10.279 - (i === 0 ? 0 : 0.119)
     m.curl(
-      [a, a.map((x, i) => x * 0.44 + b[i] * 0.56), b, c.map((x, i) => x * 0.61 + b[i] * 0.39), c],
-      [0.332, 0.262, 0.204, 0.183, 0.112],
-      glaze,
-      34,
-      19
+      [
+        [-3.53, 9.91, 0.56],
+        [x + 0.031, 9.923, z],
+        [x, h - 0.055, z + 0.011],
+        [x - 0.082, h + 0.087, z - 0.042],
+        [x - 0.211, h + (i === 3 ? 0.289 : 0.103), z - 0.113],
+      ],
+      [0.073, 0.064, 0.043, 0.029, 0.003],
+      (x, y, z) =>
+        glaze(x, y, z)
+          .lerp(color(0x102231), 0.37)
+          .multiplyScalar(1 + 0.19 * Math.sin(131 * y)),
+      16,
+      9
     )
-    m.oval(a, [0.296, 0.317, 0.298], woad, [], 22)
-    if (c[1] > 10) {
-      // The panel shows three narrow blue claws around the thigh and
-      // another reaching past the far knee, with ochre reflected at the root.
-      m.curl(
-        [c, [-3.52, 9.98, 0.72], [-3.58, 9.87, 0.44], [-3.63, 9.86, 0.22]],
-        [0.119, 0.142, 0.119, 0.07],
-        glaze,
-        19,
-        12
-      )
-      for (let i = 0; i < 4; i++) {
-        const x = -3.226 - i * 0.239,
-          z = i === 3 ? 0.16 : 0.818 - 0.037 * i
-        const h = 10.279 - (i === 0 ? 0 : 0.119)
-        m.curl(
-          [
-            [-3.53, 9.91, 0.56],
-            [x + 0.031, 9.923, z],
-            [x, h - 0.055, z + 0.011],
-            [x - 0.082, h + 0.087, z - 0.042],
-            [x - 0.211, h + (i === 3 ? 0.289 : 0.103), z - 0.113],
-          ],
-          [0.073, 0.064, 0.043, 0.029, 0.003],
-          (x, y, z) =>
-            glaze(x, y, z)
-              .lerp(color(0x102231), 0.37)
-              .multiplyScalar(1 + 0.19 * Math.sin(131 * y)),
-          16,
-          9
-        )
-      }
-    } else {
-      m.oval([-0.979, 9.143, 1.677], [0.199, 0.083, 0.123], glaze, [0, 0.12, -0.21], 18)
-      for (let j = 0; j < 4; j++)
-        m.curl(
-          [
-            [-0.989, 9.153, 1.584 + 0.056 * j],
-            [-1.184, 9.182, 1.585 + 0.055 * j],
-            [-1.282 + 0.02 * j, 9.133, 1.614 + 0.059 * j],
-          ],
-          [0.038, 0.03, 0.006],
-          j === 3 ? 0x87aaa9 : glaze,
-          10,
-          7
-        )
-    }
-    if (c[1] > 10) {
-      for (const g of m.shapes.slice(first))
-        bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -2.917, -1.377))
-    }
   }
+  for (const g of m.shapes.slice(first))
+    bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -2.917, -1.377))
 }
 // Position down the captive's spine, then along each shin. The jaw
 // closes progressively, so the heels still occupy their full length
@@ -371,7 +348,7 @@ function feed(b, pose) {
   if (draw < 1) b[18].premultiply(grip)
 }
 // The clutch in the left gauntlet follows the bill on the way up,
-// empty on the way down. Keep the right hand and the long seat cloth fixed.
+// empty on the way down. The bracing wrist has its own palette on the seat.
 function feedArms(w, m) {
   assign(m, 0, 0)
   const chair = m.place()
@@ -840,11 +817,10 @@ function head(w, u, v, y, chair) {
     },
     { flock }
   )
-  // The leg pivots occupy two slots used by birds in the other mesh.
+  // The bracing arm and legs occupy eight slots used by birds in the other mesh.
   // Share the forearm and throat transforms, keep the flights independent.
   const seat = actor.b.slice()
-  seat[1] = new T.Matrix4()
-  seat[2] = new T.Matrix4()
+  for (let i = 1; i <= 8; i++) seat[i] = new T.Matrix4()
   w.judgement.chairBones = seat
   chair.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return
@@ -860,6 +836,7 @@ function head(w, u, v, y, chair) {
   const score = [
     [catches[0], 'clutch'],
     [catches[1], 'clutch'],
+    ...taps.map((at) => [at, 'rub']),
     [8.78, 'iron'],
     [15.565, 'iron'],
     [9.69, 'snap'],
@@ -868,6 +845,7 @@ function head(w, u, v, y, chair) {
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
     balance(seat, w.judgement.pose.t)
+    brace(seat, w.judgement.pose)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
@@ -876,7 +854,9 @@ function head(w, u, v, y, chair) {
     if (w.pitSound && previous != null && t > previous && t - previous <= 0.45) {
       for (const [at, kind] of score) {
         if (at <= previous || at > t) continue
-        if (kind === 'clutch') {
+        if (kind === 'rub') {
+          contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
+        } else if (kind === 'clutch') {
           contact.set(-3.55, 9.981, 0.533).applyMatrix4(actor.b[21]).add(chair.position)
         } else {
           if (kind === 'iron') contact.set(0.302, 0.826, 0.789)

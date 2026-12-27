@@ -69,13 +69,14 @@ function clasp(w, a, point) {
 }
 
 // Facial features and movement belong to the person even in the
-// absence of a costume. Leave both cloth channels at their natural
-// defaults so the skin, anatomical shading and outlines stay intact.
+// absence of a costume. Negative tag for bare skin, positive for
+// tailored cloth. Unassigned figures keep the seeded [-1, 1] weights.
 export function penitent(w, o, role, period, at) {
   const a = o.actor,
     b = a.b
   o.name = role.name
   b[27].elements.splice(0, 4, ...role.build)
+  b[27].elements.splice(8, 4, role.brace, role.look, 0, -2)
   b[30].elements.splice(0, 8, ...role.face)
   const [light, warm, shadow, pallor, cool] = role.tones
   b[30].elements.splice(12, 4, light, warm, light, shadow)

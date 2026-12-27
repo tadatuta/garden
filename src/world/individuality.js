@@ -40,6 +40,12 @@ export function individuality(actor) {
 
 export const individualVertex = `
 #ifdef ARTICULATED
+  // Painted planes travel with the sculpt. The shadow program uses
+  // individualShape too and drops the unused pigment computation.
+  vec3 wash=vec3(1.);
+  float stroke(float d, float halfWidth){
+    return 1.-smoothstep(0.,halfWidth,abs(d));
+  }
   vec3 individualShape(vec3 p){
     if(bones[31][3].w>=0.)return p;
     float bone=joints.x;
@@ -78,6 +84,23 @@ export const individualVertex = `
       float hollow=1.-smoothstep(.035,.21,abs(y+.356));
       float chinPad=(1.-smoothstep(.02,.162,abs(y+.70)))*(1.-smoothstep(.03,.29,x));
       a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
+      if(bones[27][2].w < -1.5 && hair==0.){
+        float flinch=bones[27][2].z;
+        float lean=.76+.24*age-.19*build.y;
+        float socket=stroke(y+.045+.18*(x-.24),.113)*stroke(x-.273,.185);
+        float crest=stroke(y-.149-.34*(.33-x),.10)*stroke(x-.257,.257);
+        float hollowSide=stroke(x-.516,.185)*stroke(y-.128,.276);
+        float philtrum=stroke(y+.39,.105)*(stroke(x-.049,.039)-.68*stroke(x,.043));
+        float under=stroke(y+.593,.072)*stroke(x,.189);
+        float strain=stroke(x-.088,.094)*stroke(y-.167,.147)*flinch;
+        a.z+=front*(lean*(.024*crest-.028*hollowSide-.019*socket)
+                    +.018*strain+.014*philtrum-.017*under);
+        if(bone==3.){
+          wash+=front*(vec3(.078,.061,.041)*(crest+.52*philtrum)
+            -vec3(.121,.093,.052)*lean*(socket+.86*hollowSide)
+            -vec3(.089,.117,.106)*(strain+under));
+        }
+      }
       // Recover the lip motion in units of head height, removing the
       // head turn first. Sample each corner on its own side of the face.
       // The chin travels with the lower lip and the cheek rises towards
@@ -126,6 +149,39 @@ export const individualVertex = `
       float inhale=air*sternum;
       width+=.029*inhale;
       dz+=inhale*(.009*front-.0018)+air*.0038*gut*fit*front;
+      if(bones[27][2].w < -1.5 && bone>0. && h>.105 && h<.59){
+        vec4 tension=bones[27][2];
+        float side=sign(p.x);
+        float x=abs(p.x), flex=tension.z*(.84+.16*side*tension.y);
+        float lean=clamp(.78+.22*build.x-.27*build.y,.47,1.25);
+        float shift=.008*air+.012*flex;
+        float mask=fit*smoothstep(.021,.085,abs(z))*smoothstep(.105,.165,h)
+                   *(1.-smoothstep(.54,.59,h));
+        float ridge, recess;
+        if(z>0.){
+          // The paired S-curves rise at the outer ends. Preserve the
+          // small dip between them as the upper chest expands.
+          float collar=h-.49-.192*x-.012*stroke(x-.072,.064)-shift;
+          float arc=h-.302+.53*x-.006*air;
+          float flank=stroke(x-.091,.068);
+          ridge=stroke(collar,.029)*smoothstep(.004,.04,x)+.68*flank*stroke(arc,.047);
+          recess=.72*stroke(collar+.027,.023)+stroke(h-.503-shift,.032)*stroke(x,.037)
+                 +.64*flank*stroke(arc+.042,.036);
+        }else{
+          // Lower angle and inner border of each scapula. The loaded
+          // shoulder slides out over the ribs on each recoil.
+          float y=h-.405-shift-side*.009*tension.y;
+          float edge=x-.069-.224*y-.013*flex;
+          float blade=stroke(y,.115);
+          float column=stroke(h-.304,.19);
+          ridge=blade*stroke(edge-.021,.047)+.52*column*stroke(x-.029,.029);
+          recess=.79*blade*stroke(edge+.013,.023)+.54*column*stroke(x,.017);
+          mask*=1.-.42*smoothstep(.43,1.,spine.z);
+        }
+        mask*=lean;
+        dz+=mask*sign(z)*((.0065+.002*flex)*ridge-.0049*recess);
+        wash+=mask*(ridge*vec3(.094,.077,.05)-recess*vec3(.132,.142,.112));
+      }
       float rise=.0027*inhale*front;
       p.y+=c*rise; p.z+=s*rise;
       if(bones[27][2].w>1.5 && bones[27][2].w<2.5 && bone>0.){
@@ -211,7 +267,7 @@ export const individualVertex = `
       c*=1.-beard*vec3(.29,.222,.128);
     }
     vec3 skin=bones[31][1].xyz;
-    return c*(1.+.086*skin.x)*vec3(1.+.024*skin.z,1.+.041*skin.y,1.+.068*skin.y);
+    return c*wash*(1.+.086*skin.x)*vec3(1.+.024*skin.z,1.+.041*skin.y,1.+.068*skin.y);
   }
 #endif
 `

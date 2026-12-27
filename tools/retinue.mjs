@@ -51,15 +51,20 @@ for (const cpu of [true, false]) {
     }
   }
   const lips = new Map()
+  const chest = new T.Matrix4()
   const probes = w.cast.map((a) => {
     const { position, joints } = a.o.geometry.attributes
-    const members = [[], [], [], [], [], []]
+    const members = [[], [], [], [], [], [], [], []]
     for (let j = 0; j < position.count; j++) {
       const x = joints.getX(j),
         y = joints.getY(j)
-      if (position.getY(j) > 0.165) continue
-      const idx =
-        x === 21
+      const hand = a.pose === 'kneel' && (x === 15 || x === 18)
+      if (!hand && position.getY(j) > 0.165) continue
+      const idx = hand
+        ? x === 15
+          ? 6
+          : 7
+        : x === 21
           ? 0
           : x === 24
             ? 1
@@ -101,15 +106,29 @@ for (const cpu of [true, false]) {
       if (f === 194) assert(a.fixation > 0.5, a.o.name)
     }
     for (const { a, members, lo, hi } of probes) {
+      if (a.pose === 'kneel') chest.copy(a.b[2]).invert()
+      let gap = 0
       members.forEach((points, i) => {
         let min = 999
         for (const [p, b, c, m] of points) {
-          v.copy(p).applyMatrix4(b).lerp(u.copy(p).applyMatrix4(c), m).applyMatrix4(a.o.matrixWorld)
+          v.copy(p).applyMatrix4(b).lerp(u.copy(p).applyMatrix4(c), m)
+          if (i >= 6) {
+            // A separating plane through the facing edges of the two hands,
+            // in the rotating chest frame, includes the tips of curled fingers.
+            min = Math.min(min, v.applyMatrix4(chest).x * (i === 6 ? -1 : 1))
+            continue
+          }
+          v.applyMatrix4(a.o.matrixWorld)
           min = Math.min(min, v.y - terrainY(w.ground, v.x, v.z))
+        }
+        if (i >= 6 && a.pose === 'kneel') {
+          assert(points.length > 0)
+          gap += min
         }
         lo[i] = Math.min(lo[i], min)
         hi[i] = Math.max(hi[i], min)
       })
+      if (a.pose === 'kneel') assert(gap > 0.004, [a.o.name, t, gap].join(' '))
     }
   }
   let worst = 0

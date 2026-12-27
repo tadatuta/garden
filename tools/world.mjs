@@ -147,7 +147,8 @@ for (const a of w.cast) {
 // These cues are authored against coordinates on the panel. Catch a
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
-assert.equal(studies.length, 37)
+assert.equal(studies.filter((a) => !a.character?.response).length, 37)
+assert.equal(studies.filter((a) => a.character?.response).length, 12)
 const limits = {
   yaw: 0.15,
   pitch: 0.1,
@@ -161,13 +162,17 @@ const limits = {
   incline: 0.045,
   leftCurl: 0.24,
   rightCurl: 0.24,
+  blink: 1,
+  startle: 1,
 }
 for (const actor of studies) {
   let peak = 0
   let prev = {}
   const label = [actor.u, actor.v].join(',')
-  for (let frame = 0; frame <= 900; frame++) {
-    const cue = actor.study(frame / 30)
+  const fps = actor.character?.response ? 160 : 30
+  const duration = actor.character?.response ? actor.character.cue[0] : 30
+  for (let frame = 0; frame <= duration * fps; frame++) {
+    const cue = actor.study(frame / fps)
     for (const [field, value] of Object.entries(cue)) {
       assert(Math.abs(value) <= limits[field], label + ' ' + field)
       if (field === 'fix') {
@@ -183,7 +188,7 @@ for (const actor of studies) {
       assert(Math.abs(value - (prev[field] ?? 0)) < 0.1, label + ' ' + field + ' jump')
       peak = Math.max(peak, Math.abs(value))
     }
-    prev = cue
+    prev = { ...cue }
   }
   assert(peak > 0.03, label)
 }
@@ -205,6 +210,8 @@ for (const a of crowd) {
     a.o.name
   )
   if (!armed) {
+    assert.equal(a.b[27].elements[11], -2, a.o.name)
+    assert(a.b[27].elements.every(Number.isFinite), a.o.name)
     assert(!['silk', 'chain'].includes(a.character.voice), a.o.name)
     assert(!('cloth' in a.character), a.o.name)
   }

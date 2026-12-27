@@ -373,6 +373,7 @@ export function act(a, t, eye) {
   if (role) flinch(a, t)
   const cue = a.study?.(t)
   if (role && cue?.startle) role.braced = Math.max(role.braced, cue.startle)
+  if (role && b[27].elements[11] === -2) b[27].elements[10] = role.braced
   const look = sight(a, t, eye, cue)
   const load = a.burden?.(t)
   if (load) {
@@ -681,7 +682,26 @@ export function act(a, t, eye) {
       bend = front ? -0.184 - 0.336 * role.braced : -0.117 - 0.218 * role.glance
       turnHand = d * (0.31 * accent - 0.069)
     }
-    if (a.listener && reach) {
+    if (kneel && role?.response) {
+      // Palm targets share the chest frame, with a clear midline even
+      // when both sets of fingers curl. The elbows still swing freely.
+      const target = b[i + 2]
+      const near = d * role.look > 0
+      const lift = (near ? 1 : 0.39) * role.braced
+      const open = 0.036 + 0.021 * (1 - role.clutch) + 0.029 * lift
+      pivot(
+        target,
+        b[2],
+        wrist,
+        -0.11 - 0.38 * lift + 0.079 * wave,
+        d * (0.127 + 0.117 * role.glance),
+        -d * (0.29 + 0.11 * lift),
+        d * open,
+        0.092 * lift + 0.036 * d * role.pitch + 0.026 * gesture,
+        -0.054 * lift + 0.022 * wave
+      )
+      plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else if (a.listener && reach) {
       // Follow the note with the free fingertips. The elbow can relax
       // on the way down rather than stretching the shoulder on the way up.
       const target = b[i + 2]

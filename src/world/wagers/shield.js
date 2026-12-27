@@ -409,116 +409,273 @@ function mouse(w, body) {
 
 function badge(w, body) {
   const m = new Model(w, 1483, 936, 'Щит с рукой и игральной костью')
-  const enamel = (x, y) => {
-    const t = clamp(0.53 + 0.54 * x - 0.148 * y)
-    return color(0x071b2d)
-      .lerp(color(0x175784), clamp(2 * t))
-      .lerp(color(0xa6c6d2), clamp(2 * t - 1))
-      .multiplyScalar(0.96 + 0.075 * Math.sin(x * 55 - y * 9))
+  const enamel = (x, y, z) => {
+    const stroke = Math.sin(46 * x + 8 * y) * Math.sin(41 * y - 13 * x)
+    const grain = 0.96 + 0.11 * stroke + 0.035 * Math.sin(123 * x - 55 * y)
+    if (z < -0.008) return color(0x283a3e).multiplyScalar(grain)
+    const shade = Math.exp(-((x + 0.52 - 0.21 * y) ** 2) / 0.062)
+    const light = clamp(0.26 + 1.04 * x - 0.23 * y) * clamp(0.98 + 0.25 * y)
+    const stainX = x - (0.19 - 0.16 * y + 0.014 * Math.sin(22 * y))
+    const stain = Math.exp(-(stainX ** 2) / 0.0018) * pulse(y, -0.83, -0.38, -0.17, 0.02)
+    return color(0x11517d)
+      .lerp(color(0x071727), 0.91 * shade)
+      .lerp(color(0xb1c7c8), light * 0.89)
+      .lerp(color(0x65433c), stain * (0.43 + 0.16 * stroke))
+      .multiplyScalar(grain)
   }
+  const profile = [
+    [0, -0.015],
+    [0.61, -0.035],
+    [1.014, -0.104],
+    [1.072, -0.079],
+    [1.089, -0.018],
+    [1.072, 0.024],
+    [1.01, 0.051],
+    [0.815, 0.099],
+    [0.62, 0.134],
+    [0.436, 0.158],
+    [0.216, 0.174],
+    [0, 0.177],
+  ]
   const plate = m.lathe(
     [0, 0, 0],
-    [
-      [0, -0.015],
-      [0.61, -0.035],
-      [1.014, -0.104],
-      [1.072, -0.079],
-      [1.089, -0.018],
-      [1.072, 0.024],
-      [1.01, 0.051],
-      [0.815, 0.099],
-      [0.62, 0.134],
-      [0.436, 0.158],
-      [0.216, 0.174],
-      [0, 0.177],
-    ],
+    profile.flatMap(([r, z], i) => {
+      const next = profile[i + 1]
+      if (!next) return [[r, z]]
+      const steps = Math.max(1, Math.ceil(Math.abs(next[0] - r) * (w.cpu ? 11 : 22)))
+      return Array.from({ length: steps }, (_, j) => [
+        r + ((next[0] - r) * j) / steps,
+        z + ((next[1] - z) * j) / steps,
+      ])
+    }),
     0x123652,
-    56
+    w.cpu ? 56 : 100
   )
   plate.rotateX(Math.PI / 2)
   const p = plate.attributes.position
-  for (let i = 0; i < p.count; i++)
-    enamel(p.getX(i), p.getY(i)).toArray(plate.attributes.color.array, i * 3)
-  m.ring([0, 0, 0.006], 1.068, 0.032, 0x698592, [0, 0, 0], 64)
+  const pigment = plate.attributes.color.array
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    enamel(x, y, z).toArray(pigment, i * 3)
+    p.setZ(
+      i,
+      z + 0.003 * Math.sin(28 * x + 16 * y) * Math.cos(23 * y) * clamp((1.055 - Math.hypot(x, y)) * 8)
+    )
+  }
+  // Keep the lathe's shared normals at the radial seam.
+  const rim = (x, y) =>
+    color(0x3a5a6b)
+      .lerp(color(0x94afb3), clamp(0.52 + 0.48 * x - 0.26 * y))
+      .multiplyScalar(0.96 + 0.1 * Math.sin(61 * x + 16 * y))
+  m.ring([0, 0, 0.006], 1.068, 0.032, rim, [0, 0, 0], 64)
   m.ring([0, 0, 0.045], 1.021, 0.009, 0x193956, [0, 0, 0], 64)
   m.oval([0, 0, -0.178], [0.327, 0.35, 0.192], 0x50331e)
-  // The painted emblem rises in relief. Two fingers balance the die,
-  // the remaining three curl around the haft of a small knife.
-  const pewter = (x, y, z) => color(0x75645e).lerp(color(ivory), clamp((z - 0.17) * 4 - 0.29 * x))
+  const disk = part(body, m, [1.487, 2.644, 2.163])
+
+  const relief = new Model(w, 1483, 936, 'Рука и игральная кость на щите')
+  const pewter = (x, y, z) => {
+    const ridge = clamp(0.49 - 1.8 * x + 1.45 * (z - 0.2) + 0.12 * Math.sin(17 * y + 11 * x))
+    return color(0x504343)
+      .lerp(color(0xcfc7b4), ridge)
+      .multiplyScalar(0.98 + 0.085 * Math.sin(69 * x + 27 * y) * Math.sin(47 * y - 12 * z))
+  }
   sweep(
-    m,
+    relief,
     [
-      [0.148, -0.224, 0.158, 0.083, 0.055],
-      [0.105, -0.146, 0.223, 0.126, 0.07],
-      [0.011, -0.037, 0.25, 0.178, 0.074],
-      [-0.084, 0.108, 0.246, 0.171, 0.064],
-      [-0.105, 0.184, 0.235, 0.117, 0.042],
-      [-0.116, 0.201, 0.221, 0.031],
+      [0.2, -0.285, 0.158, 0.012],
+      [0.177, -0.244, 0.196, 0.084, 0.055],
+      [0.119, -0.175, 0.231, 0.119, 0.064],
+      [0.035, -0.105, 0.255, 0.144, 0.074],
+      [-0.042, -0.019, 0.263, 0.164, 0.076],
+      [-0.099, 0.077, 0.25, 0.161, 0.061],
+      [-0.145, 0.157, 0.23, 0.113, 0.049],
+      [-0.166, 0.204, 0.219, 0.039, 0.03],
     ],
     pewter,
-    18
+    22
   )
+  // The two long fingers share the underside of the die.
   for (const d of [-1, 1]) {
-    const x = -0.187 + d * 0.045
-    m.curl(
+    const x = -0.19 + d * 0.045
+    sweep(
+      relief,
       [
-        [x + 0.045, 0.126, 0.241],
-        [x, 0.307, 0.242],
-        [x - 0.062, 0.476, 0.213],
-        [x - 0.113, 0.616, 0.178],
+        [x + 0.067, 0.106, 0.247, 0.058, 0.052],
+        [x + 0.031, 0.24, 0.247, 0.054, 0.048],
+        [x - 0.025, 0.325, 0.231, 0.044, 0.037],
+        [x - 0.045, 0.391, 0.218, 0.042, 0.036],
+        [x - 0.062, 0.48, 0.205, 0.039, 0.032],
+        [x - 0.081, 0.544 + 0.016 * d, 0.202, 0.032, 0.028],
+        [x - 0.102, 0.601 + 0.009 * d, 0.204, 0.025, 0.025],
+        [x - 0.109, 0.618 + 0.009 * d, 0.204, 0.009, 0.012],
       ],
-      [0.055, 0.046, 0.038, 0.029],
       pewter,
-      15,
-      9
+      14
     )
   }
-  m.curl(
+  sweep(
+    relief,
     [
-      [0.099, -0.056, 0.266],
-      [0.121, 0.128, 0.268],
-      [0.057, 0.255, 0.237],
-      [0.028, 0.321, 0.206],
+      [0.074, -0.113, 0.248, 0.058, 0.06],
+      [0.132, 0.017, 0.258, 0.077, 0.061],
+      [0.128, 0.153, 0.259, 0.057, 0.049],
+      [0.079, 0.251, 0.236, 0.047, 0.039],
+      [0.061, 0.319, 0.214, 0.035, 0.028],
+      [0.064, 0.37, 0.202, 0.014, 0.016],
     ],
-    [0.065, 0.061, 0.044, 0.017],
     pewter,
+    16
+  )
+  for (let i = 0; i < 2; i++) {
+    const x = -0.177 + 0.016 * i,
+      y = 0.133 - 0.117 * i
+    sweep(
+      relief,
+      [
+        [x + 0.02, y - 0.065, 0.253, 0.054, 0.045],
+        [x - 0.074, y - 0.022, 0.27, 0.058, 0.049],
+        [x - 0.116, y + 0.036, 0.311, 0.053, 0.043],
+        [x - 0.099, y + 0.078, 0.33, 0.046, 0.04],
+        [x - 0.036, y + 0.07, 0.345, 0.039, 0.032],
+        [x + 0.029, y + 0.032, 0.348, 0.025, 0.026],
+        [x + 0.049, y + 0.011, 0.339, 0.011, 0.014],
+      ],
+      pewter,
+      14
+    )
+    relief.oval([x + 0.02, y + 0.033, 0.369], [0.027, 0.015, 0.007], 0xa4998b, [0, 0, -0.46], 10)
+  }
+  relief.oval([0.172, -0.248, 0.222], [0.072, 0.025, 0.041], 0x765d52, [0, 0, 0.76], 16)
+  relief.curl(
+    [
+      [-0.157, 0.135, 0.306],
+      [-0.079, 0.058, 0.32],
+      [-0.042, -0.025, 0.338],
+      [-0.051, -0.071, 0.326],
+    ],
+    [0.003, 0.007, 0.006, 0.001],
+    0x675953,
     12,
-    9
+    6
   )
-  for (let i = 0; i < 3; i++) {
-    const x = -0.168 + 0.024 * i,
-      y = 0.132 - 0.087 * i
-    m.curl(
-      [
-        [x, y, 0.247],
-        [x - 0.096, y + 0.02, 0.298],
-        [x - 0.132, y + 0.072, 0.333],
-        [x - 0.066, y + 0.087, 0.353],
-        [x + 0.016, y + 0.038, 0.338],
-      ],
-      [0.047, 0.052, 0.043, 0.038, 0.019],
-      pewter,
-      14,
-      9
-    )
+  const die = relief.shapes.length
+  const bone = (x, y, z) =>
+    color(0xc2b79d)
+      .lerp(color(0xe6dcc4), clamp(0.44 + 3 * y - 1.4 * x))
+      .multiplyScalar(0.97 + 0.044 * Math.sin(84 * x + 43 * y - 62 * z))
+  relief.ink(mergeVertices(new RoundedBoxGeometry(0.234, 0.234, 0.234, 2, 0.016)), bone)
+  const pair = [
+      [-1, -1],
+      [1, 1],
+    ],
+    cross = [...pair, [-1, 1], [1, -1]],
+    centre = [[0, 0]]
+  for (const [axis, side, marks] of [
+    [2, 1, centre],
+    [2, -1, [...cross, [-1, 0], [1, 0]]],
+    [1, 1, [...pair, ...centre]],
+    [1, -1, cross],
+    [0, 1, pair],
+    [0, -1, [...cross, ...centre]],
+  ]) {
+    for (const mark of marks) {
+      const point = mark.map((a) => 0.06 * a)
+      point.splice(axis, 0, 0.1171 * side)
+      const radii = [0.02, 0.02, 0.02]
+      radii[axis] = 0.0015
+      relief.oval(point, radii, 0x857764, [], 10)
+      point[axis] += 0.0011 * side
+      radii[axis] = 0.0013
+      for (let i = 0; i < 3; i++) if (i !== axis) radii[i] = 0.015
+      relief.oval(point, radii, ink, [], 10)
+    }
   }
-  const die = m.shapes.length
-  m.ink(mergeVertices(new RoundedBoxGeometry(0.234, 0.234, 0.234, 2, 0.016)), ivory)
-  for (const d of [-1, 1]) {
-    for (const s of [-1, 1]) m.oval([0.063 * d, 0.062 * s, 0.118], [0.021, 0.021, 0.005], ink, [], 9)
-    m.oval([0.118, 0.055 * d, 0.055 * d], [0.005, 0.021, 0.021], ink, [], 9)
-    m.oval([0.056 * d, 0.118, 0.056 * d], [0.023, 0.005, 0.023], ink, [], 9)
-  }
-  m.oval([0, 0.118, 0], [0.021, 0.005, 0.021], ink, [], 9)
-  placeParts(m, die, [-0.306, 0.741, 0.179], [0.38, -0.46, -0.13])
-  const blade = m.shapes.length
-  m.rod([0, 0.005, 0], [0, 0.483, -0.09], 0.014, 0.082, ivory, 5)
-  m.rod([0, 0.48, -0.091], [0, 0.836, -0.175], 0.066, 0.072, 0x77513a, 8)
-  for (const i of [0, 1, 2])
-    m.oval([0, 0.535 + i * 0.119, -0.041 - i * 0.028], [0.018, 0.018, 0.014], cream, [], 9)
-  m.ring([0, 0.829, -0.166], 0.077, 0.015, steel, [0, 0, 0], 14)
-  placeParts(m, blade, [0.021, 0.012, 0.316], [0, 0, -0.74])
-  return part(body, m, [1.487, 2.644, 2.163])
+  placeParts(relief, die, [-0.306, 0.741, 0.179], [0.38, -0.46, -0.13])
+  const wrist = [0.177, -0.244, 0.196]
+  placeParts(
+    relief,
+    0,
+    wrist.map((a) => -a),
+    [0, 0, 0]
+  )
+  const hand = part(disk, relief, wrist)
+
+  const knife = new Model(w, 1483, 936, 'Нож на щите')
+  const section = [
+    [0.039, 0.006, 0, 0.004, 0.003],
+    [0.008, 0.022, -0.003, 0.052, 0.009],
+    [-0.006, 0.103, -0.021, 0.074, 0.013],
+    [-0.007, 0.388, -0.073, 0.084, 0.015],
+    [-0.006, 0.472, -0.089, 0.079, 0.018],
+    [-0.006, 0.487, -0.091, 0.063, 0.017],
+  ]
+  const edges = [
+    [0, 1],
+    [0.71, 0.69],
+    [1, 0],
+    [0.71, -0.69],
+    [0, -1],
+    [-0.85, -0.72],
+    [-1, 0],
+    [-0.85, 0.72],
+  ]
+  rings(
+    knife,
+    section.length,
+    edges.length,
+    (j, a) => {
+      const [x, y, z, wide, deep] = section[j]
+      const [u, v] = edges[Math.round((a / TAU) * edges.length)]
+      return [x + wide * u, y, z + deep * v]
+    },
+    (x, y, z) => color(0x98a3a1).lerp(color(0xf1e8d2), clamp(0.54 - 4 * x + 12 * (z + 0.18 * y)))
+  )
+  const haft = (x, y, z) =>
+    color(0x554c46)
+      .lerp(color(0x9a8a70), clamp(0.51 - 4 * x + 6 * (z + 0.2 * y)))
+      .multiplyScalar(0.97 + 0.075 * Math.sin(154 * x + 37 * y + 41 * z))
+  sweep(
+    knife,
+    [
+      [0, 0.48, -0.091, 0.06, 0.029],
+      [0, 0.503, -0.097, 0.063, 0.034],
+      [0, 0.563, -0.112, 0.062, 0.036],
+      [0, 0.744, -0.151, 0.068, 0.037],
+      [0, 0.807, -0.166, 0.07, 0.036],
+      [0, 0.845, -0.176, 0.048, 0.023],
+      [0, 0.856, -0.179, 0.017, 0.01],
+    ],
+    haft,
+    16
+  )
+  for (const y of [0.544, 0.668, 0.793])
+    knife.oval([0, y, 0.053 - 0.22 * y], [0.016, 0.016, 0.008], cream, [-0.22, 0, 0], 10)
+  knife.curl(
+    [
+      [-0.065, 0.794, -0.15],
+      [-0.058, 0.831, -0.15],
+      [0, 0.852, -0.15],
+      [0.058, 0.831, -0.15],
+      [0.065, 0.794, -0.15],
+    ],
+    [0.005, 0.009, 0.011, 0.009, 0.005],
+    steel,
+    14,
+    6
+  )
+  const edge = part(disk, knife, [0.021, 0.012, 0.316])
+  edge.rotation.z = -0.74
+  disk.userData.knife = edge
+  w.animate.push((t) => {
+    const u = t % 21
+    const catchDie = pulse(u, 2.27, 2.43, 2.5, 2.94)
+    const answer = pulse(u, 13.97, 14.12, 14.21, 14.74)
+    hand.rotation.set(0.011 * catchDie - 0.017 * answer, 0, -0.022 * catchDie + 0.016 * answer)
+    edge.rotation.set(-0.012 * catchDie + 0.023 * answer, 0, -0.74 + 0.013 * answer)
+  })
+  return disk
 }
 
 export function shield(w) {

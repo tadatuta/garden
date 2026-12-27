@@ -22,7 +22,8 @@ import { circleOfPipes } from './pipers/index.js'
 import { supper } from './tavern/index.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { color } from '../paint.js'
+import { color, fb } from '../paint.js'
+import { BoxGeometry } from 'three'
 import { placeParts } from './sculpt.js'
 import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
@@ -311,21 +312,34 @@ export function captives(w, rider = w.liraRider) {
 }
 function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')
-  const wood = (x, y, z) =>
-    color(0x9b542b).multiplyScalar(
-      0.81 + 0.12 * Math.cos(33 * y + 0.37 * x) + 0.093 * Math.cos(59 * y + 1.22 * x + z * 12)
+  // Along-grain scumbling and the dark rubbed area around the cheek.
+  // Sample in board space, before tipping the whole table.
+  const wood = (x, y, z) => {
+    const grain = y + 0.021 * fb(0.45 * x, 2 * y)
+    const curl = fb(x * 0.71, 19 * grain)
+    const knot = Math.hypot(x + 2.18, 3.84 * (y - 0.53))
+    const stain = Math.exp(-((x + 0.61) ** 2 + (y - 0.87) ** 2) * 2.1)
+    const scuff = Math.sin(31 * knot) * Math.exp(-knot * 2)
+    return color(0x995934).multiplyScalar(
+      0.895 + 0.093 * curl + 0.075 * scuff + 0.14 * fb(0.16 * x, 0.78 * y) - 0.21 * stain + 0.044 * z
     )
+  }
   const plank = (p, size, shade, r = 0.024) =>
     m.ink(mergeVertices(new RoundedBoxGeometry(...size, 2, r)).translate(...p), shade)
-  for (let j = -3; j <= 3; j++) plank([0, j * 0.523, 0], [7.935, 0.519, 0.295], wood)
-  for (let d of [-1, 1]) {
-    plank([0, d * 1.88, 0.012], [8.148, 0.22, 0.396], brown)
-    plank([3.993 * d, 0, 0], [0.167, 3.593, 0.393], brown)
+  for (let j = -3; j <= 3; j++) {
+    const g = m.ink(
+      new BoxGeometry(7.935, 0.521, 0.295, w.cpu ? 44 : 86, w.cpu ? 6 : 12, 1).translate(0, 0.523 * j, 0),
+      wood
+    )
+    // Unmarked honey-brown wood just below the tally on the right wing.
+    m.wash(g, [1440, 929 + j, 10, 5], 0.24)
+  }
+  for (const d of [-1, 1]) {
+    plank([0, d * 1.88, -0.029], [8.148, 0.22, 0.356], wood)
+    plank([3.993 * d, 0, -0.029], [0.167, 3.593, 0.356], wood)
     for (const j of [-1, 1]) {
-      plank([0, d * (1.734 + j * 0.019), 0.149], [7.911, 0.016, 0.019], j < 0 ? cream : gold, 0.005)
-      plank([d * (3.841 + j * 0.019), 0, 0.149], [0.016, 3.591, 0.019], j < 0 ? cream : gold, 0.005)
-      for (let k = 0; k < 5; k++)
-        m.oval([d * (3.944 - k * 0.103), 1.831 * j, 0.207], [0.034, 0.034, 0.021], gold, [], 9)
+      for (let k = 0; k < 3; k++)
+        m.oval([d * (3.94 - k * 0.13), 1.831 * j, -0.206], [0.029, 0.029, 0.014], 0x614432, [], 9)
       // Turned legs and rails on the reverse of the table.
       const i = m.shapes.length
       m.lathe(
@@ -354,22 +368,33 @@ function diceTable(w) {
     plank([3.49 * d, 0, -0.383], [0.105, 2.77, 0.4], wood)
     plank([0, 1.35 * d, -0.383], [6.937, 0.137, 0.397], wood)
   }
-  // Inscribed merels board and a few surviving round-headed nails.
-  for (let i = 0; i < 3; i++) {
-    const r = 0.466 + i * 0.413
-    for (const s of [-1, 1]) {
-      m.rod([-r, r * s, 0.151], [r, r * s, 0.151], 0.011, 0.011, ink, 6)
-      m.rod([r * s, -r, 0.151], [r * s, r, 0.151], 0.011, 0.011, ink, 6)
-      for (const a of [0, r, -r]) m.oval([a, r * s, 0.158], [0.027, 0.027, 0.012], gold, [], 10)
-      m.oval([r * s, 0, 0.158], [0.027, 0.027, 0.012], gold, [], 10)
-    }
+  // Four strokes and their cross-cut, then a single ring. Each has
+  // a pale exposed lip just above the shadow of the blade.
+  const score = (x, y, u, v, r) => {
+    for (const [dy, shade] of [
+      [-0.008, 0x492811],
+      [0, 0xe9d6ad],
+    ])
+      m.curl(
+        [
+          [x, y + dy, 0.15],
+          [(x + u) / 2 + 0.005, (y + v) / 2 + dy, 0.152],
+          [u, v + dy, 0.149],
+        ],
+        [0.001, r, 0.002],
+        shade,
+        7,
+        5
+      )
   }
-  for (const d of [-1, 1]) {
-    m.rod([0.469 * d, 0, 0.154], [1.282 * d, 0, 0.154], 0.009, 0.009, ink)
-    m.rod([0, 0.469 * d, 0.154], [0, 1.282 * d, 0.154], 0.009, 0.009, ink)
-    for (let i = -3; i <= 3; i++)
-      m.oval([3.665 * d, 0.523 * i, 0.15], [0.046, 0.048, 0.018], gold, [], 12)
+  for (let i = 0; i < 4; i++) {
+    const x = -2.84 + 0.087 * i
+    score(x, 1.08 + 0.02 * Math.sin(i * 2), x - 0.036 + 0.009 * i, 1.43 - 0.011 * i, 0.012)
   }
+  score(-3.08, 1.205, -2.484, 1.296, 0.012)
+  m.ring([-3.165, 1.052, 0.15], 0.042, 0.007, 0xe1c694, [0, 0, 0.27], 16)
+  score(-3.61, 0.59, -2.34, 0.812, 0.005)
+  score(-2.32, 0.812, -1.97, 0.9, 0.004)
   placeParts(m, 0, [0, 1.56, 0], [0.34, 0, 0.27])
   m.place(1, 0.11, 1.5)
   for (const d of [-1, 1]) w.block(X(1483) + 2.745 * d, Z(936) - 0.4 * d, 1.251)
@@ -551,7 +576,7 @@ function folio(b) {
     layer.computeVertexNormals()
   }
 }
-function gaming(w) {
+export function gaming(w) {
   diceTable(w)
   const player = fallen(w)
   const beast = shield(w)

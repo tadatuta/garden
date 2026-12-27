@@ -1,3 +1,4 @@
+import { surface, crossing } from './mesh-contact.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
@@ -83,79 +84,14 @@ assert(clearance > 0.012)
 // Deform the real two-weight meshes and hash overlapping triangle bounds.
 
 w.scene.updateMatrixWorld()
-function surface(actor) {
-  const g = actor.o.geometry,
-    { position: p, joints: j } = g.attributes
-  const source = Array.from({ length: p.count }, (_, i) => new T.Vector3().fromBufferAttribute(p, i))
-  const v = source.map((x) => x.clone()),
-    q = new T.Vector3(),
-    skin = () => {
-      for (let i = 0; i < p.count; i++)
-        v[i]
-          .copy(source[i])
-          .applyMatrix4(actor.b[j.getX(i)])
-          .lerp(q.copy(source[i]).applyMatrix4(actor.b[j.getY(i)]), j.getZ(i) / 255)
-          .applyMatrix4(actor.o.matrixWorld)
-    }
-  const tris = []
-  const ids = g.index.array
-  for (let k = 0; k < ids.length; k += 3) {
-    const [a, b, c] = [ids[k], ids[k + 1], ids[k + 2]]
-    // Include triangles touching the upper-body contact zone, even if the
-    // first vertex lies outside it. Leave the lower legs to the footing test.
-    if ([a, b, c].every((i) => source[i].y < 1.24) || [a, b, c].every((i) => source[i].x > -0.69))
-      continue
-    tris.push({ tri: new T.Triangle(v[a], v[b], v[c]), id: j.getX(a) + '-' + j.getY(a) })
-  }
-  return { skin, tris }
-}
-const bucket = (x) => Math.floor(x / 0.047)
-function forCells(tri, fn) {
-  const { a, b, c } = tri
-  for (let x = bucket(Math.min(a.x, b.x, c.x)); x <= bucket(Math.max(a.x, b.x, c.x)); x++)
-    for (let y = bucket(Math.min(a.y, b.y, c.y)); y <= bucket(Math.max(a.y, b.y, c.y)); y++)
-      for (let z = bucket(Math.min(a.z, b.z, c.z)); z <= bucket(Math.max(a.z, b.z, c.z)); z++)
-        fn(x + 100 * y + 10000 * z)
-}
-// Test all six finite edges. A nearest-vertex probe alone can give a
-// small positive distance even when the two surfaces cross.
-const d = new T.Vector3(),
-  v = new T.Vector3(),
-  ray = new T.Ray()
-function cross(u, t) {
-  for (const [a, b] of [
-    [u.a, u.b],
-    [u.b, u.c],
-    [u.c, u.a],
-  ]) {
-    d.subVectors(b, a)
-    if (!d.lengthSq()) continue
-    ray.set(a, d)
-    if (ray.intersectTriangle(t.a, t.b, t.c, false, v) && v.distanceToSquared(a) <= d.lengthSq())
-      return true
-  }
-}
-const human = surface(man),
-  sow = surface(pig)
+const upper = (...p) => !p.every((a) => a.y < 1.24) && !p.every((a) => a.x > -0.69)
+const human = surface(man.o, man.b, upper),
+  sow = surface(pig.o, pig.b, upper)
 for (const t of Array.from({ length: 211 }, (_, i) => i * 0.1)) {
   for (const a of w.cast) a.update(a, t)
   sow.skin()
   human.skin()
-  const grid = new Map()
-  for (const item of human.tris)
-    forCells(item.tri, (k) => {
-      if (!grid.has(k)) grid.set(k, [])
-      grid.get(k).push(item)
-    })
-  for (const item of sow.tris) {
-    forCells(item.tri, (k) => {
-      const arr = grid.get(k)
-      if (arr)
-        for (const other of arr)
-          if (cross(item.tri, other.tri) || cross(other.tri, item.tri)) {
-            assert.fail(`Debtor joints ${other.id} crossed pig joints ${item.id} at ${t}s`)
-          }
-    })
-  }
+  const hit = crossing(human, sow)
+  if (hit) assert.fail(`${hit.a} crossed ${hit.b} at ${t}s`)
 }
 console.log('211 upper-body contact poses clear')

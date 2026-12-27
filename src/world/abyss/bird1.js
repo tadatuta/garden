@@ -21,7 +21,7 @@ function plumage(x, y, z) {
 
 export default {
   name: 'Чёрный стриж',
-  voice: ['warble', 0.043, 1.61, 5.51],
+  voice: ['warble', 0.043, 1.61, 4.63],
   flutter: [11.36, 0.65, 1.31],
   model(m, slot) {
     sweep(

@@ -217,11 +217,11 @@ export function voices(w) {
       const call = (profile, joint, p, at) =>
         add(profile, o, p, { actor: a, bone: a.b[joint], cue: [32, at], event: true })
       call(special, 19, [-1.38, -0.109, 0.142], 5.5)
-      call(['chain', 12, 0.082, 32, 0.816], 0, [0.17, 0.96, 0.17], 7.69)
+      call(['chain', 14.5, 0.077, 32, 1.117], 0, [0.302, 0.826, 0.789], 7.69)
       call(['brush', 9, 0.102, 32, 0.77], 30, [-4.019, -0.218, 0.377], 24.74)
       for (const { slot, point, bird } of a.flock ?? []) {
         const [key, gain, pitch, at] = bird.voice
-        call([key, 10.2, gain, 32, pitch], slot, point, at)
+        call([key, 16.2, gain, 32, pitch], slot, point, at)
       }
       continue
     }
@@ -326,6 +326,33 @@ export function voices(w) {
     if (!passenger) continue
     const { voice, voiceCue, voiceJoint, voicePoint } = passenger
     add(voice, a.o, voicePoint, { actor: a, bone: a.b[voiceJoint], event: true, cue: voiceCue })
+  }
+  // Append to the score only after the rest of Hell is registered.
+  // In particular the instrumental voices keep their original IDs,
+  // sources, pitches and rest periods.
+  const prince = w.judgement?.head
+  const actor = prince && w.cast.find((a) => a.o === prince)
+  if (actor?.flock) {
+    const cue = (name, range, gain, pitch, joint, point, at) =>
+      add([name, range, gain, 32, pitch], prince, point, {
+        actor,
+        bone: actor.b[joint],
+        event: true,
+        cue: [32, at],
+      })
+    for (const [i, at, speed] of [
+      [1, 4.21, 1.58],
+      [3, 13.29, 1.85],
+      [4, 25.62, 1.47],
+    ]) {
+      const bird = actor.flock[i]
+      cue('wings', 15.6, 0.136, speed, bird.slot, bird.point, at)
+    }
+    // Short non-verbal breaths end as the head disappears in the bill.
+    cue('groan', 13.6, 0.117, 1.24, 18, [-0.32, -0.094, 0.217], 11.376)
+    cue('sigh', 13.6, 0.105, 1.13, 18, [-0.32, -0.094, 0.217], 23.717)
+    cue('huff', 15.8, 0.097, 0.743, 19, [-1.16, -0.191, 0.093], 13.74)
+    cue('chain', 13.8, 0.059, 1.393, 0, [0.302, 0.826, 0.789], 15.47)
   }
   return list.concat(additional)
 }

@@ -20,7 +20,7 @@ const w = {
   animate: [],
   after: [],
   block() {},
-  uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 } },
+  uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 }, arrival: { value: 1 } },
 }
 prince(w, 1718, 835)
 horn(w)
@@ -73,7 +73,9 @@ const principal = cast.find((a) => a.o === head)
 const flock = principal.flock
 assert.equal(flock.length, 5)
 const calls = sounds3d.filter((s) => s.object === head)
-assert.equal(calls.length, 8)
+assert.equal(calls.length, 15)
+assert.equal(calls.filter((s) => s.name === 'wings').length, 3)
+assert.equal(calls.filter((s) => s.bone === principal.b[18]).length, 2)
 const flight = flock.map(({ slot, point, bird }) => {
   const source = calls.find((s) => s.bone === principal.b[slot])
   assert(source && source.cue[1] === bird.voice[3])
@@ -103,7 +105,7 @@ let seconds = 0
 const hits = [],
   sounds = []
 w.chime = (x, z, k) => hits.push({ x, z, k, seconds })
-w.pitSound = (x, z, kind) => sounds.push({ x, z, kind, seconds })
+w.pitSound = (x, z, kind, y = 0) => sounds.push({ x, z, kind, y, seconds })
 function frame(t) {
   seconds = t
   for (const fn of w.animate) fn(t)
@@ -114,6 +116,7 @@ function frame(t) {
     const b = principal.b
     p.copy(point).applyMatrix4(b[slot])
     flier.scale = Math.cbrt(b[slot].determinant())
+    if (flier.scale > 0.01) assert(head.boundingSphere.containsPoint(p), 'Bird culled in flight')
     if (flier.scale > 0.98) {
       for (const back of flight.slice(0, i))
         if (back.scale > 0.98)
@@ -163,6 +166,24 @@ const reference = lower.position.y
 for (let k = 0; k <= period * 60; k++) {
   const t = k / 30
   const current = frame(t)
+  const phase = t % period
+  // Neither heel nor face can be drawn back out of the throat. A new
+  // figure arrives on the lowered wrist, at the original body length.
+  if (phase === 11.5 || phase === 24) {
+    const thigh = new T.Vector3(-2.422, -0.317, 0.378)
+      .applyMatrix4(principal.b[23])
+      .applyMatrix4(head.matrixWorld)
+    const hand = new T.Vector3(-3.55, 9.981, 0.533)
+      .applyMatrix4(principal.b[21])
+      .applyMatrix4(chair.matrixWorld)
+    assert(thigh.distanceTo(hand) < 0.42 && w.uniforms.arrival.value > 0.94)
+    const face = new T.Vector3(-0.341, 0.045, 0.145).applyMatrix4(principal.b[18])
+    assert(
+      face.y < -0.36 && face.distanceTo(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel)) > 3.41
+    )
+  }
+  if (phase === 10.5 || phase === 20) assert(w.uniforms.arrival.value < 0.001)
+  if (phase === 13 || phase === 28) assert(w.uniforms.arrival.value === 1)
   if (t % period <= 4 || t % period >= 28) {
     same(current, start)
     assert(!jet.visible && !waveCount.value && coins.every((o) => !o.visible))
@@ -205,6 +226,13 @@ for (const [kind, n] of [
   ['pour', heaves.length],
 ]) {
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
+}
+for (const event of sounds) if (['swallow', 'gulp'].includes(event.kind)) assert(event.y > 10)
+w.chime = w.pitSound = undefined
+for (const sound of calls) {
+  frame(sound.cue[1])
+  assert(sound.bone.determinant() > 0.9, 'Audible hidden source ' + sound.name)
+  assert(locate(sound, atLip).distanceTo(head.position) < sound.range)
 }
 for (const [i, bird] of flock.entries()) {
   frame(bird.at)
@@ -304,5 +332,5 @@ console.log(
   hits.length,
   'coin impacts,',
   sounds.length,
-  'pit cues, lip and foot contacts OK'
+  'pit cues, flying calls, handoffs and both splash contacts OK'
 )

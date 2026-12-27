@@ -21,7 +21,7 @@ function stroke(x, y, z, blue, warm) {
 // A swallow with a russet bib and a pair of thin, upturned tail streamers.
 export default {
   name: 'Ласточка-касатка',
-  voice: ['warble', 0.047, 1.54, 13.61],
+  voice: ['warble', 0.047, 1.54, 13.318],
   flutter: [9.63, 0.86, 4.32],
   model(m, slot) {
     sweep(

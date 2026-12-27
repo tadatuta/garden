@@ -19,7 +19,7 @@ function plumage(x, y, z, light) {
 // The rook has a high crown, a bare bill base and a broad, rounded tail.
 export default {
   name: 'Грач с серебристым клювом',
-  voice: ['crow', 0.083, 0.77, 8.14],
+  voice: ['crow', 0.083, 0.77, 13.631],
   flutter: [6.53, 0.66, 2.84],
   model(m, slot) {
     sweep(

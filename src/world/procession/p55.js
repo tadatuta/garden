@@ -1,5 +1,5 @@
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { setHair } from './portrait.js'
 import { Forms } from '../../forms.js'
 import { color, fb } from '../../paint.js'
 import { bind, pulse } from '../rig.js'
@@ -70,8 +70,6 @@ function sculpt(w, a) {
   const { o, b, body } = a
   const skin = o.geometry.clone()
   const { position, joints, color: pigment } = skin.attributes
-  const keep = new Int32Array(position.count).fill(-1)
-  const retained = []
   const p = new Vector3()
   const head = new Vector3(...body.face.origin)
   const dye = soot.clone()
@@ -89,8 +87,6 @@ function sculpt(w, a) {
       joints.setXYZ(i, 2, 3, 255 - joints.getZ(i))
       joint = 2
     }
-    keep[i] = retained.length
-    retained.push(i)
     p.fromBufferAttribute(position, i)
     dye.fromBufferAttribute(pigment, i)
     if (joint >= 3 && joint <= 12) {
@@ -144,29 +140,7 @@ function sculpt(w, a) {
     position.setXYZ(i, p.x, p.y, p.z)
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
   }
-  const indices = []
-  const original = skin.index.array
-  for (let i = 0; i < original.length; i += 3) {
-    const f = keep[original[i]]
-    const g = keep[original[i + 1]]
-    const h = keep[original[i + 2]]
-    if (Math.min(f, g, h) >= 0) indices.push(f, g, h)
-  }
-  for (const [name, attribute] of Object.entries(skin.attributes)) {
-    const { array, itemSize, normalized } = attribute
-    const data = new array.constructor(retained.length * itemSize)
-    for (const [i, original] of retained.entries())
-      data.set(array.subarray(original * itemSize, (original + 1) * itemSize), i * itemSize)
-    skin.setAttribute(name, new BufferAttribute(data, itemSize, normalized))
-  }
-  skin.setIndex(indices)
-  skin.computeVertexNormals()
-  const hair = croppedHair(w, b[28])
-  o.geometry = mergeGeometries([skin, hair])
-  o.geometry.sitter = body
-  o.geometry.computeBoundingSphere()
-  skin.dispose()
-  hair.dispose()
+  setHair(a, skin, croppedHair(w, b[28]))
 }
 
 export function roper(w, o, ahead) {

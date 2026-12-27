@@ -1,5 +1,5 @@
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { setHair } from './portrait.js'
 import { Forms } from '../../forms.js'
 import { color, fb } from '../../paint.js'
 import { bind, pulse } from '../rig.js'
@@ -74,17 +74,11 @@ function sculpt(w, a) {
   const s = Math.sin(body.theta)
   const twist = Math.sin(body.yaw)
   let portrait = false
-  let hairStart = position.count
-  let hairEnd = position.count
   for (let i = 0; i < position.count; i++) {
     const joint = joints.getX(i)
     const link = joints.getY(i)
     portrait ||= joint === 4
-    if (portrait && joint === 3 && link === 2) {
-      hairStart = Math.min(hairStart, i)
-      hairEnd = i + 1
-      continue
-    }
+    if (portrait && joint === 3 && link === 2) continue
     p.fromBufferAttribute(position, i)
     dye.fromBufferAttribute(pigment, i)
     if (joint >= 3 && joint <= 12 && link !== 2) {
@@ -143,29 +137,7 @@ function sculpt(w, a) {
     position.setXYZ(i, p.x, p.y, p.z)
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
   }
-  // The neck shares the head and chest weights. Remove the original curls
-  // only after the portrait; retain the neck and its connections.
-  const removed = hairEnd - hairStart
-  if (removed) {
-    for (const [name, { array, itemSize, normalized }] of Object.entries(g.attributes)) {
-      const cut = new array.constructor(array.length - removed * itemSize)
-      cut.set(array.subarray(0, hairStart * itemSize))
-      cut.set(array.subarray(hairEnd * itemSize), hairStart * itemSize)
-      g.setAttribute(name, new BufferAttribute(cut, itemSize, normalized))
-    }
-    const indices = []
-    const source = g.index.array
-    for (let i = 0; i < source.length; i += 3) {
-      const triangle = [source[i], source[i + 1], source[i + 2]]
-      if (triangle.some((j) => j >= hairStart && j < hairEnd)) continue
-      for (const j of triangle) indices.push(j < hairStart ? j : j - removed)
-    }
-    g.setIndex(indices)
-  }
-  o.geometry = mergeGeometries([g, hair(w, b[28])])
-  o.geometry.sitter = body
-  o.geometry.computeBoundingSphere()
-  g.dispose()
+  setHair(a, g, hair(w, b[28]))
 }
 
 export function fuller(w, o, ahead) {

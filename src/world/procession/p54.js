@@ -1,5 +1,5 @@
 import { BufferAttribute, MathUtils, Matrix3, Quaternion, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { setHair } from './portrait.js'
 import { Forms } from '../../forms.js'
 import { color, fb } from '../../paint.js'
 import { eyes } from '../acting.js'
@@ -84,18 +84,12 @@ function portrait(w, a) {
   const p = new Vector3()
   const dye = soot.clone()
   let face = false
-  let hairStart = position.count
-  let hairEnd = position.count
   for (let i = 0; i < position.count; i++) {
     const bone = joints.getX(i)
     const link = joints.getY(i)
     face ||= bone === 3 && link === 3
     // The hair follows the face. The neck also blends bones 3 and 2.
-    if (face && bone === 3 && link === 2) {
-      hairStart = Math.min(hairStart, i)
-      hairEnd = i + 1
-      continue
-    }
+    if (face && bone === 3 && link === 2) continue
     if (!face && bone === 3 && link === 2) joints.setXYZ(i, 2, 3, 255 - joints.getZ(i))
     p.fromBufferAttribute(position, i)
     dye.fromBufferAttribute(pigment, i)
@@ -149,30 +143,7 @@ function portrait(w, a) {
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
   }
 
-  const count = hairEnd - hairStart
-  for (const [name, { array, itemSize, normalized }] of Object.entries(skin.attributes)) {
-    const start = hairStart * itemSize
-    const end = hairEnd * itemSize
-    const data = new array.constructor(array.length - count * itemSize)
-    data.set(array.subarray(0, start))
-    data.set(array.subarray(end), start)
-    skin.setAttribute(name, new BufferAttribute(data, itemSize, normalized))
-  }
-  const indices = []
-  const old = skin.index.array
-  const retained = (i) => i < hairStart || i >= hairEnd
-  const remap = (i) => (i < hairStart ? i : i - count)
-  for (let i = 0; i < old.length; i += 3) {
-    const [x, y, z] = old.subarray(i, i + 3)
-    if (retained(x) && retained(y) && retained(z)) indices.push(remap(x), remap(y), remap(z))
-  }
-  skin.setIndex(indices)
-  const hair = crown(w, b[28])
-  o.geometry = mergeGeometries([skin, hair])
-  o.geometry.sitter = body
-  o.geometry.computeBoundingSphere()
-  skin.dispose()
-  hair.dispose()
+  setHair(a, skin, crown(w, b[28]))
 }
 
 export function hauler(w, o, ahead) {

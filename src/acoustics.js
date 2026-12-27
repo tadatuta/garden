@@ -185,8 +185,8 @@ export function voices(w) {
       })
     }
     if (a.masque) {
-      const { voice, rate, origin, cue, joint } = a.masque
-      add([voice, 10, 0.159, cue[0], rate], o, origin, { cue, event: true, actor: a, bone: a.b[joint] })
+      const { voice, rate, origin, cue, joint, gain = 0.159 } = a.masque
+      add([voice, 10, gain, cue[0], rate], o, origin, { cue, event: true, actor: a, bone: a.b[joint] })
       continue
     }
     if (a.beast) {
@@ -296,6 +296,14 @@ export function voices(w) {
     }
     const profile = match(principals, o.name)
     if (!profile) return
+    if (o.userData.rungCues) {
+      add(['creak', 8, 0.127, o.userData.rungCues[0], 1.23], o.voiceAnchor, [0, 0, 0], {
+        owner: o,
+        event: true,
+        cue: o.userData.rungCues,
+      })
+      return
+    }
     const point = {
       'Химера с добычей': [1.05, 0.95, 0],
       'Рыжая птица на ветке': [0.2, 0.61, 0],
@@ -359,6 +367,16 @@ export function voices(w) {
     cue('sigh', 13.6, 0.105, 1.13, 18, [-0.32, -0.094, 0.217], 23.717)
     cue('huff', 15.8, 0.097, 0.743, 19, [-1.16, -0.191, 0.093], 13.74)
     cue('chain', 13.8, 0.059, 1.393, 0, [0.302, 0.826, 0.789], 15.47)
+  }
+  const climber = w.scene.getObjectByName('Паломник на лестнице')
+  if (climber?.userData.rungCues) {
+    // The trailing foot finds its rung before the climber exhales.
+    const period = climber.userData.rungCues[0]
+    add(['huff', 6.6, 0.109, period, 0.86], climber, [0, 0.903, 0.09], {
+      owner: climber,
+      event: true,
+      cue: [period, 6.43],
+    })
   }
   return list.concat(additional)
 }
@@ -560,7 +578,7 @@ export function orchestra(w, context, output, buffer) {
         const cycle = Math.floor((time - at) / period)
         if (previous >= at + cycle * period || now < source.next || playing.size >= 12) continue
         if (locate(source, point).distanceTo(camera.position) >= source.range) continue
-        const seed = source.slot ?? source.actor.id
+        const seed = source.slot ?? source.actor?.id ?? source.id
         const variation = source.slot != null ? (cycle + seed) % 3 === 0 : cycle % 3 === 1
         const key = source.second && variation ? source.second : source.name
         const rate = source.pitch * (0.975 + 0.05 * random(seed, cycle))

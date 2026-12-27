@@ -13,6 +13,7 @@ export default {
   rate: 0.79,
   gain: 0.096,
   breath: 5.43,
+  handPose: [-0.86, 0.17, 0.7, 0.024, 0.129, -0.12],
   exchange(t) {
     // A brief glance and a quiet sigh after the guest on his left.
     const partner = pulse(t, 3.38, 4.04, 4.48, 5.42)

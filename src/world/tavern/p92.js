@@ -13,6 +13,7 @@ export default {
   voice: 'chuckle',
   rate: 1.19,
   breath: 3.46,
+  handPose: [-0.43, -0.16, 1.72, -0.067, 0.139, -0.057],
   exchange(t) {
     const flame = pulse(t, 6.82, 7.34, 8.07, 8.72)
     const inhale = pulse(t, 6.84, 7.11, 7.15, 7.4)

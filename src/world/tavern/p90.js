@@ -13,6 +13,7 @@ export default {
   rate: 0.96,
   gain: 0.108,
   breath: 4.62,
+  handPose: [-0.08, -0.32, 0.16, -0.088, 0.067, 0.009],
   exchange(t) {
     const address = pulse(t, 0.49, 1.19, 2.41, 3.41)
     const lift = pulse(t, 0.93, 1.54, 1.96, 2.83)

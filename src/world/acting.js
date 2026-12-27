@@ -723,18 +723,19 @@ export function act(a, t, eye) {
       // Ease over the lip of the table on the outward stroke and
       // withdraw above it. The supported hand remains on the bench.
       const reach = cue.reach
+      const pose = role.handPose
       const lift = 4 * reach * (1 - reach)
       const target = b[i + 2]
       pivot(
         target,
         b[0],
         wrist,
-        -0.32 + 0.38 * reach - 0.16 * lift,
-        turnHand * (1 - reach) - 0.54 * reach,
-        0.12 * reach,
-        -0.023 + 0.032 * role.look + 0.035 * reach,
-        0.157 + 0.05 * lift - 0.044 * reach + 0.014 * rest * (1 - reach),
-        -0.062 + 0.166 * reach
+        pose[0] + 0.38 * reach - 0.16 * lift,
+        (pose[1] + 0.35 * turnHand) * (1 - reach) - 0.54 * reach,
+        pose[2] + 0.12 * reach,
+        pose[3] + 0.035 * reach,
+        pose[4] + 0.038 * lift + (0.1 - pose[4]) * reach + 0.012 * rest * (1 - reach),
+        pose[5] + (0.138 - pose[5]) * reach
       )
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else if (a.carry) {

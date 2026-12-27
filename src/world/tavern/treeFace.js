@@ -16,7 +16,8 @@ const ivory = 0xf1e8ca,
 const chalk = color(0xfffae1),
   clay = color(0xb28569),
   earth = color(0x785643),
-  ash = color(0x949182)
+  ash = color(0x949182),
+  olive = color(0x9a9776)
 
 // The rim shades the brow. The reflected light on the long plane of the
 // nose and the near cheek comes from the eggshell and the pale disc.
@@ -29,9 +30,13 @@ function wash(x, y, z) {
   const fold = bell((u - 0.19 + 0.42 * (y + 0.416)) / 0.033, (y + 0.409) / 0.135)
   const noseWing = bell((x + 0.08 + 0.18 * (y + 0.23)) / 0.043, (y + 0.231) / 0.125)
   const cheekPlane = bell((x - 0.306 + 0.39 * (y + 0.204)) / 0.154, (y + 0.204) / 0.247)
-  const grain = fb(19 * x + 5 * y + 2 * z, 11 * y)
+  const brush = fb(19 * x + 5 * y + 2 * z, 8 * y + 3 * z)
+  const glaze = fb(5 * x - 3 * z, 6 * y + z)
+  const temple = bell((u - 0.5) / 0.16, (y - 0.123) / 0.31)
+  const philtrum = bell((x - 0.022) / 0.032, (y + 0.414) / 0.067)
   return color(ivory)
     .lerp(ash, (0.35 - 0.21 * x) * hollow + 0.15 * clamp(-y) + 0.13 * front * noseWing)
+    .lerp(olive, 0.16 * temple + 0.12 * clamp(0.38 + glaze))
     .lerp(
       clay,
       front *
@@ -44,6 +49,7 @@ function wash(x, y, z) {
           0.18 * trough +
           (0.21 - 0.19 * x) * fold +
           0.12 * noseWing +
+          0.115 * philtrum +
           0.34 * bell(x / 0.134, (y + 0.37) / 0.039) +
           0.17 * bell(x / 0.177, (y + 0.615) / 0.042))
     )
@@ -56,7 +62,8 @@ function wash(x, y, z) {
     )
     .multiplyScalar(
       1.046 +
-        0.048 * grain +
+        0.051 * brush +
+        0.036 * glaze +
         front *
           (0.088 * x -
             0.29 * T.MathUtils.smoothstep(y, 0.13, 0.39) +
@@ -88,7 +95,7 @@ function skull(m) {
     ].map((p) => new T.Vector3(...p))
   )
   const rows = outline.getPoints(m.world.cpu ? 91 : 123)
-  return rings(
+  const head = rings(
     m,
     rows.length,
     m.world.cpu ? 98 : 146,
@@ -106,12 +113,13 @@ function skull(m) {
         0.04 * bell((u - 0.226) / 0.234, (y - 0.159) / 0.075) -
         0.057 * bell((u - 0.252) / 0.165, (y - 0.037) / 0.085) -
         0.016 * bell((u - 0.233) / 0.162, (y + 0.075) / 0.038) +
-        (0.041 + 0.019 * x) * bell((u - 0.358 + 0.24 * (y + 0.153)) / 0.191, (y + 0.153) / 0.127) -
-        (0.026 - 0.023 * x) * bell((u - 0.397) / 0.12, (y + 0.439) / 0.179)
+        (0.049 + 0.031 * x) * bell((u - 0.371 + 0.29 * (y + 0.153)) / 0.176, (y + 0.153) / 0.137) -
+        (0.031 - 0.024 * x) * bell((u - 0.401) / 0.126, (y + 0.421) / 0.194) -
+        0.026 * bell((u - 0.526) / 0.117, (y - 0.112) / 0.251)
       const bridge =
-        0.17 * bell(x / 0.087, (y + 0.151) / 0.251) +
-        0.127 * bell(x / 0.095, (y + 0.288) / 0.077) +
-        0.093 * bell((u - 0.094) / 0.056, (y + 0.31) / 0.05) -
+        0.17 * bell((x - 0.021 * clamp(-y * 3.6)) / 0.082, (y + 0.151) / 0.251) +
+        0.131 * bell((x - 0.019) / 0.095, (y + 0.288) / 0.077) +
+        (0.09 + 0.09 * x) * bell((u - 0.094) / 0.056, (y + 0.31) / 0.05) -
         0.023 * bell((u - 0.072) / 0.034, (y + 0.345) / 0.021) +
         0.021 * bell(x / 0.087, (y - 0.133) / 0.124)
       const mouth =
@@ -128,6 +136,13 @@ function skull(m) {
       ]
     },
     wash
+  )
+  // Carry the corners into the cheek as the lips press together.
+  return bind(
+    head,
+    1,
+    8,
+    (x, y, z) => 0.44 * clamp((z - 0.32) * 3.9) * bell((abs(x) - 0.229) / 0.088, (y + 0.494) / 0.077)
   )
 }
 
@@ -209,7 +224,7 @@ function lips(m, g) {
   const smile = (x) => T.MathUtils.smoothstep(abs(x), 0.026, 0.231)
   const split = (t) => {
     const x = 0.231 * t + 0.006,
-      y = -0.5 + 0.006 * t - 0.003 * t * t + 0.004 * cos(5.8 * t)
+      y = -0.5 + 0.011 * t - 0.005 * t * t + 0.004 * cos(5.8 * t)
     return [x, y, sample(x, y, 0.62) + 0.004 + 0.024 * (1 - t * t)]
   }
   for (const d of [-1, 1]) {
@@ -261,7 +276,7 @@ function locks(m) {
     )
   }
   const start = m.shapes.length
-  hair(m, umber, 1, 1.035, true)
+  hair(m, umber, 1, 1.035, !m.world.cpu)
   // Thin, unevenly lit locks hang forward of the ears. Let the ends
   // trail the turn of the head beneath the platter.
   for (const d of [-1, 1])
@@ -271,14 +286,21 @@ function locks(m) {
         const t = i / 23,
           r = 0.002 + (0.043 + 0.017 * sin(a)) * sin(t * PI) ** 0.65
         return [
-          d * (0.507 + 0.032 * j + 0.122 * sin(PI * t) + 0.037 * sin(t * 10 + a) - 0.056 * t),
-          0.469 - t * (1.527 + 0.162 * sin(a)),
+          d * (0.507 + 0.03 * j + 0.103 * sin(PI * t) + 0.029 * sin(t * 10 + a) - 0.038 * t),
+          0.469 - t * (1.457 + 0.162 * sin(a) + 0.093 * d),
           0.421 - 0.052 * j - 0.211 * t + 0.052 * sin(8 * t + a),
           r,
           r * 0.59,
         ]
       })
-      sweep(m, path, tone(umber, 0.88 + 0.21 * cos(a)), 8)
+      const pigment = color(umber).multiplyScalar(0.83 + 0.19 * cos(a) + 0.056 * d)
+      sweep(
+        m,
+        path,
+        (x, y, z, i) =>
+          pigment.clone().multiplyScalar(0.95 + 0.091 * cos((PI * i) / 4) + 0.14 * fb(8 * x, 5 * y)),
+        8
+      )
       for (const side of [-1, 1]) {
         const line = path.map(([x, y, z, r], i) => [
           x + r * side * 0.46 + 0.007 * sin(i * 0.72 + a),
@@ -297,40 +319,43 @@ function locks(m) {
   for (const g of m.shapes.slice(start)) bind(g, 1, 11, (_, y) => T.MathUtils.smoothstep(-y, 0.09, 1.19))
 }
 
-function watch({ b, faces, chuckle }, t) {
-  const f = faces[0],
-    s = t % 13
-  // The first diner's laugh draws the eyes left, toward the opening.
-  // The head follows, and then the mouth tightens and lets go.
-  const [period, at] = chuckle
-  const heard = (t % period) - at
-  const glance = pulse(heard, 0.25, 0.79, 1.89, 2.77),
-    turn = pulse(heard, 0.51, 1.28, 2.14, 3.27)
-  const narrow = pulse(heard, 0.67, 1.26, 2.06, 2.97),
-    press = pulse(heard, 0.96, 1.59, 2.38, 3.48)
-  const draw = pulse(s, 5.86, f.breathAt, 6.87, 7.41),
-    sigh = pulse(s, 6.53, 7.18, 7.69, 8.78),
-    breath = sin(1.32 * t)
-  const closed = Math.max(blink(t * 0.84, 674), 0.13 * narrow)
+const after = (t, [period, at]) => T.MathUtils.euclideanModulo(t - at, period)
+
+function watch({ b, faces: [f], chuckle, reply }, t) {
+  // The eyes lead the head towards the first laugh. The farther diner's
+  // reply is met with a shorter glance before the face settles again.
+  const heard = after(t, chuckle)
+  const answered = reply ? after(t, reply) : -1
+  const glance = pulse(heard, 0.17, 0.59, 1.72, 2.67),
+    turn = pulse(heard, 0.43, 1.16, 1.97, 3.13),
+    side = pulse(answered, 0.23, 0.6, 1.11, 1.89)
+  const narrow = pulse(heard, 0.62, 1.26, 1.96, 2.8),
+    press = pulse(heard, 0.94, 1.6, 2.24, 3.27)
+  const draw = pulse(heard, 1.71, 2.34, 2.64, 2.92),
+    sigh = pulse(heard, 2.53, 3.12, 3.77, 4.91),
+    breath = sin(1.17 * t)
+  const closed = blink(t * 0.82, 674)
   const down = drift(t, 674, 0, 4.51)
   pivot(
     b[1],
     b[0],
     [0, 0.76, 0],
-    0.018 * down + 0.008 * breath + 0.035 * turn + 0.024 * sigh,
-    -0.073 * turn + 0.023 * drift(t, 674, 3, 5.3),
-    -0.009 * turn
+    0.014 * down + 0.005 * breath + 0.024 * turn + 0.016 * sigh + 0.007 * side,
+    -0.054 * turn - 0.013 * side + 0.013 * drift(t, 674, 3, 5.3),
+    -0.008 * turn
   )
   pivot(b[11], b[1], [0, 0.36, 0], 0, 0.018 * breath, 0.016 * sin(t * 1.09))
   expression(
     b,
     f,
     closed,
-    -0.56 - 0.31 * glance + 0.115 * drift(t, 674, 7, 2.47, 0.077),
-    -0.14 - 0.23 * glance - 0.19 * down - 0.17 * sigh,
-    0.18 * glance - 0.28 * press + 0.048 * draw - 0.097 * sigh,
-    0.036 - 0.17 * press - 0.061 * sigh,
-    (0.022 + 0.021 * breath) * (1 - 0.72 * press) + 0.18 * sigh
+    -0.49 - 0.32 * glance - 0.15 * side + 0.08 * drift(t, 674, 7, 2.47, 0.13),
+    -0.12 - 0.26 * glance - 0.12 * down - 0.15 * sigh + 0.09 * side,
+    0.14 * glance - 0.21 * press + 0.046 * draw - 0.071 * sigh + 0.081 * side,
+    0.022 - 0.16 * press - 0.046 * sigh + 0.054 * side,
+    (0.016 + 0.012 * breath) * (1 - 0.69 * press) + 0.156 * sigh,
+    0.1 * narrow + 0.046 * side,
+    -0.084 * press
   )
   // The near lower lid tightens after the eyes move, then releases on the exhale.
   b[nearLid]
@@ -342,6 +367,9 @@ function watch({ b, faces, chuckle }, t) {
 
 export function treeFace(w) {
   const m = new Model(w, 1596, 549, 'Лицо человека-дерева')
+  const chuckle = actorAt(w, 1528, 554)?.character?.cue ?? [19.34, 1.26]
+  const reply = actorAt(w, 1546, 554)?.character?.cue
+  const [period, at] = chuckle
   const h = 1.73,
     angles = [0.19, -0.073, 0.043],
     frame = new T.Matrix4().makeRotationFromEuler(new T.Euler(...angles, 'YXZ'))
@@ -353,8 +381,9 @@ export function treeFace(w) {
     frame,
     inverse: frame.clone().invert(),
     eyeline: 0.039,
-    voice: ['groan', 31, 0.284, 13, 0.54, 'sigh'],
-    breathAt: 6.77,
+    voice: ['groan', 18, 0.218, period, 0.61, 'sigh'],
+    breathPeriod: period,
+    breathAt: T.MathUtils.euclideanModulo(at + 2.92, period),
   }
   const g = skull(m)
   for (const d of [-1, 1]) gaze(m, g, d)
@@ -364,6 +393,5 @@ export function treeFace(w) {
   placeParts(m, 0, face.origin, angles, [h, h, h])
   const head = m.place(1, 0, 0, 9.64)
   head.material = w.flesh
-  const chuckle = actorAt(w, 1528, 554)?.character?.cue ?? [13, 3.1]
-  attach(w, head, watch, { faces: [face], chuckle })
+  attach(w, head, watch, { faces: [face], chuckle, reply })
 }

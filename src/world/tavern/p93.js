@@ -13,6 +13,7 @@ export default {
   voice: 'sigh',
   rate: 0.69,
   breath: 6.08,
+  handPose: [-0.91, 0.35, -0.13, 0.095, 0.19, -0.181],
   exchange(t) {
     const partner = pulse(t, 10.55, 11.28, 12.76, 13.77)
     const inhale = pulse(t, 10.91, 11.42, 11.49, 11.83)

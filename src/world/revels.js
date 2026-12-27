@@ -1,3 +1,4 @@
+import { tap } from './tavern/tap.js'
 import { Group, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
 import { Model, brown, gold, ink, cream, ivory } from './art.js'
@@ -54,7 +55,11 @@ export function shell(m) {
   }
   // Narrow shelf beside the ladder. The tap and hoops all share the
   // barrel axis, including the end grain on the face nearest the pilgrim.
-  m.box([-3.427, 6.646, 3.286], [1.892, 0.105, 1.268], pine)
+  for (let k = 0; k < 5; k++) {
+    m.box([-4.253, 6.646, 2.794 + 0.298 * k], [3.55, 0.105, 0.296], pine)
+    for (const x of [-5.81, -4.39])
+      m.oval([x, 6.698, 2.79 + 0.298 * k], [0.021, 0.005, 0.023], ink, [], 7)
+  }
   const start = m.shapes.length
   m.lathe(
     [0, 0, 0],
@@ -82,27 +87,45 @@ export function shell(m) {
     const p = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r]
     m.curl([p(0.433, -0.51), p(0.484, 0), p(0.426, 0.507)], [0.005, 0.008, 0.005], brown, 9, 5)
   }
-  m.rod([0.19, 0.519, -0.068], [0.19, 0.743, -0.068], 0.037, 0.051, gold)
-  m.rod([0.19, 0.743, -0.068], [0.341, 0.743, -0.068], 0.044, 0.032, gold)
   placeParts(m, start, [-3.542, 7.172, 3.317], [0, 0.51, 1.57])
+  tap(m)
   for (let i = 0; i < 4; i++) {
     const x = -1.88 + i * 0.843
+    const scale = [0.62, 0.48, 0.76, 0.55][i]
+    const at = m.shapes.length
+    const glaze = (x, y, z) =>
+      color(i % 2 ? 0x794128 : 0xae7836).multiplyScalar(
+        0.82 + 0.08 * Math.sin(16 * x + 4 * y) + 0.13 * Math.sin(y * 164)
+      )
     m.lathe(
-      [x, 7.17, 5.106],
+      [0, 0, 0],
       [
-        [0.115, 0],
-        [0.042, 0.036],
-        [0.027, 0.146],
-        [0.096, 0.187],
-        [0.126, 0.335],
-        [0.105, 0.327],
-        [0.069, 0.235],
-        [0, 0.211],
+        [0, 0],
+        [0.081, 0],
+        [0.092, 0.009],
+        [0.078, 0.022],
+        [0.035, 0.037],
+        [0.024, 0.066],
+        [0.027, 0.095],
+        [0.043, 0.109],
+        [0.094, 0.138],
+        [0.115, 0.191],
+        [0.121, 0.261],
+        [0.125, 0.268],
+        [0.123, 0.274],
+        [0.11, 0.274],
+        [0.106, 0.253],
+        [0.099, 0.19],
+        [0.071, 0.149],
+        [0, 0.129],
       ],
-      gold,
-      16
+      glaze,
+      32
     )
-    m.oval([x, 7.465, 5.106], [0.097, 0.006, 0.097], wine, [], 11)
+    m.ring([0, 0.265, 0], 0.122, 0.004, gold, undefined, 32)
+    m.ring([0, 0.091, 0], 0.029, 0.005, gold)
+    m.oval([0, 0.236, 0], [0.106, 0.006, 0.106], wine, [], 18)
+    placeParts(m, at, [x, 7.17, 5.106], [0, 0, 0], [scale, scale, scale])
   }
 }
 export function drones(w, body) {
@@ -164,10 +187,23 @@ export function pilgrim(w) {
     32,
     (j, a) => {
       const [r, y, z] = folds[j],
-        k = r * (1 + 0.048 * Math.sin(8 * a + y))
-      return [Math.sin(a) * k, y, z + Math.cos(a) * k * 0.816]
+        k = r * (1 + 0.048 * Math.sin(8 * a + y)),
+        hem = j >= 4 && j <= 6 ? 0.064 * Math.sin(a) : 0
+      return [Math.sin(a) * k, y + hem, z + Math.cos(a) * k * 0.816]
     },
     cloth
+  )
+  const mantle = Array.from({ length: 33 }, (_, j) => {
+    const a = (TAU * j) / 32,
+      r = 0.38 * (1 + 0.048 * Math.sin(8 * a + 0.761))
+    return [Math.sin(a) * r, 0.753 + 0.064 * Math.sin(a), 0.143 + Math.cos(a) * r * 0.816]
+  })
+  m.curl(
+    mantle,
+    mantle.map(() => 0.013),
+    0x58584a,
+    38,
+    6
   )
   for (let i = -3; i <= 3; i++) {
     const x = i * 0.081
@@ -200,22 +236,51 @@ export function pilgrim(w) {
   m.oval([0.279, 0.331, 0.569], [0.021, 0.022, 0.009], gold, [], 8)
   const body = mount(m, ladder, [0, 0, 0])
   const axis = new Vector3(0, 1, 0),
-    to = new Vector3()
-  const rung = (k, side, z) => new Vector3(-3.8 + k * 0.049 + side, k * 0.39, 4.9 - k * 0.086 + z)
-  function limb(r, dye) {
+    to = new Vector3(),
+    bend = new Vector3()
+  function rung(p, k, side, z) {
+    return p.set(-3.8 + k * 0.049 + side, k * 0.39, 4.9 - k * 0.086 + z)
+  }
+  function joint(out, a, b, pole, upper, lower) {
+    to.subVectors(b, a)
+    const span = to.length()
+    to.divideScalar(span)
+    bend.copy(pole).addScaledVector(to, -pole.dot(to)).normalize()
+    const along = (span * span + upper * upper - lower * lower) / (2 * span)
+    return out
+      .copy(a)
+      .addScaledVector(to, along)
+      .addScaledVector(bend, Math.sqrt(Math.max(0, upper * upper - along * along)))
+  }
+  function limb(r, dye, gathers) {
     const p = part('Складки рукава')
-    p.lathe(
-      [0, 0, 0],
-      [
-        [0, -0.08],
-        [r * 0.89, -0.039],
-        [r, 0.192],
-        [r * 0.941, 0.612],
-        [r * 0.741, 0.98],
-        [0, 1.05],
-      ],
-      dye,
-      14
+    const profile = [
+      [-0.13, 0],
+      [-0.06, 0.84],
+      [0.18, 1],
+      [0.48, 0.93],
+      [0.61, 0.84],
+      [0.72, 0.9],
+      [0.79, 0.76],
+      [0.86, 0.82],
+      [0.94, 0.71],
+      [1.04, 0.66],
+      [1.1, 0],
+    ]
+    rings(
+      p,
+      profile.length,
+      16,
+      (j, a) => {
+        const [y, width] = profile[j]
+        const radius = r * width * (1 + 0.066 * Math.sin(3 * a + y * 8))
+        return [
+          radius * Math.sin(a),
+          y + gathers * width * Math.cos(a + y * 6),
+          0.86 * radius * Math.cos(a),
+        ]
+      },
+      dye
     )
     const mesh = mount(p, ladder, [0, 0, 0])
     return (a, b) => {
@@ -227,54 +292,88 @@ export function pilgrim(w) {
   }
   const joints = [-1, 1].map((d) => {
     const shoe = part('Башмак на перекладине')
-    shoe.oval([0, 0.11, 0.093], [0.097, 0.081, 0.193], 0x382c24, [0.184, 0, 0.067 * d], 13)
+    shoe.oval([0, 0.107, 0.005], [0.089, 0.067, 0.181], 0x2a2520, [-0.15, 0, 0.038 * d], 16)
+    shoe.oval([0, 0.155, 0.083], [0.081, 0.077, 0.086], 0x3b3329, [-0.16, 0, 0], 14)
     const foot = mount(shoe, ladder, [0, 0, 0])
+    if (d < 0) body.voiceAnchor = foot
     const hand = part('Рука на тетиве')
-    hand.oval([0, 0, 0], [0.071, 0.097, 0.063], brown, [], 11)
+    hand.oval([0.039 * d, 0, 0.024], [0.052, 0.083, 0.054], 0x755d43, [], 11)
     for (let j = 0; j < 4; j++)
-      hand.oval([0.019 * d, 0.052 - j * 0.032, -0.039], [0.067, 0.018, 0.051], 0xb89667, [], 9)
+      hand.curl(
+        [
+          [0.059 * d, 0.045 - j * 0.03, 0.034],
+          [0.046 * d, 0.045 - j * 0.03, -0.038],
+          [-0.009 * d, 0.033 - j * 0.03, -0.054],
+        ],
+        [0.013, 0.015, 0.011],
+        0x9e8462,
+        6,
+        6
+      )
+    hand.oval([-0.038 * d, 0.039, 0.038], [0.018, 0.043, 0.025], 0x9e8462, [0, 0, 0.35 * d], 9)
     const palm = mount(hand, ladder, [0, 0, 0])
-    const arm = limb(0.124, cloth),
-      sleeve = limb(0.109, cloth),
-      thigh = limb(0.164, cloth),
-      shin = limb(0.11, 0x66523c)
+    const arm = limb(0.127, cloth, 0.032),
+      sleeve = limb(0.103, cloth, 0.023),
+      thigh = limb(0.181, cloth, 0.035),
+      shin = limb(0.112, cloth, 0.052)
     const elbow = new Vector3(),
       knee = new Vector3(),
       shoulder = new Vector3(),
-      hip = new Vector3()
-    return (step, reach) => {
+      hip = new Vector3(),
+      ankle = new Vector3(),
+      wrist = new Vector3()
+    const elbowPole = new Vector3(0.6 * d, -0.65, 0.7),
+      kneePole = new Vector3(0.3 * d, 0.22, -1)
+    return (step, reach, swing, grip, direction) => {
       const k = 4 + (d > 0 ? 1 : 0) + 2 * step
-      foot.position.copy(rung(k, 0.173 * d, 0.133 * Math.sin(step * Math.PI)))
-      palm.position.copy(
-        rung(9 + (d < 0 ? 1 : 0) + 2 * reach, 0.37 * d, 0.182 * Math.sin(reach * Math.PI))
-      )
-      shoulder.copy(body.position)
-      shoulder.x += 0.291 * d
-      shoulder.y += 0.729
-      shoulder.z += 0.146
-      elbow.lerpVectors(shoulder, palm.position, 0.56)
-      elbow.x += 0.151 * d
-      elbow.z += 0.127
-      hip.copy(body.position)
-      hip.x += 0.184 * d
-      hip.z += 0.364
-      knee.lerpVectors(hip, foot.position, 0.502)
-      knee.x += 0.116 * d
-      knee.z -= 0.16
+      rung(foot.position, k, d * (0.17 + 0.021 * swing), 0.27 * swing)
+      foot.position.y += 0.14 * swing
+      foot.rotation.set(direction * 0.48 * swing, -0.075 * d, d * 0.06 * swing)
+      ankle.set(0, 0.2, 0.085).applyQuaternion(foot.quaternion).add(foot.position)
+
+      rung(palm.position, 9 + (d < 0 ? 1 : 0) + 2 * reach, d * (0.37 + 0.055 * grip), 0.15 * grip)
+      palm.rotation.x = -0.215 + 0.29 * grip
+      palm.rotation.z = -0.125 - d * 0.28 * grip
+      wrist
+        .set(d * 0.045, -0.069, 0.038)
+        .applyQuaternion(palm.quaternion)
+        .add(palm.position)
+      shoulder
+        .set(0.276 * d, 0.739, 0.146)
+        .applyQuaternion(body.quaternion)
+        .add(body.position)
+      hip
+        .set(0.174 * d, 0.012, 0.344)
+        .applyQuaternion(body.quaternion)
+        .add(body.position)
+      joint(elbow, shoulder, wrist, elbowPole, 0.58, 0.59)
+      joint(knee, hip, ankle, kneePole, 0.59, 0.53)
       arm(shoulder, elbow)
-      sleeve(elbow, palm.position)
+      sleeve(elbow, wrist)
       thigh(hip, knee)
-      shin(knee, foot.position)
+      shin(knee, ankle)
     }
   })
+  const period = 19,
+    firstLanding = 3.72
+  body.userData.rungCues = [period, firstLanding]
+  const arc = (phase) => 4 * phase * (1 - phase)
   function climb(t) {
-    const at = t % 19
-    const a = pulse(at, 2, 3.69, 12.51, 14.81),
-      b = pulse(at, 4.21, 5.81, 10.24, 12.05)
-    body.position.copy(rung(6.707 + a + b, 0, 0.236))
-    body.rotation.z = 0.073 * (a - b)
-    joints[0](a, pulse(at, 3.31, 4.73, 11.83, 13.28))
-    joints[1](b, pulse(at, 0.916, 2.21, 13.91, 15.33))
+    const at = t % period
+    const a = pulse(at, 2.24, firstLanding, 12.78, 14.68),
+      b = pulse(at, 4.98, 6.3, 10.24, 12.05),
+      leftReach = pulse(at, 3.76, 4.79, 11.55, 12.71),
+      rightReach = pulse(at, 0.91, 2.22, 14.43, 15.51)
+    const leftSwing = arc(a),
+      rightSwing = arc(b)
+    // Shift over the planted boot before lifting the other one.
+    const transfer = 0.72 * (leftSwing - rightSwing) + 0.36 * (arc(rightReach) - arc(leftReach))
+    const rise = pulse(at, 2.69, 4.18, 12.65, 14.28) + pulse(at, 5.31, 6.82, 10.44, 11.81)
+    const pull = 0.073 * (arc(leftReach) + arc(rightReach))
+    rung(body.position, 6.707 + rise, 0.12 * transfer, 0.236 - pull - 0.04 * (leftSwing + rightSwing))
+    body.rotation.set(-0.17 * pull, -0.11 * transfer, -0.14 * transfer)
+    joints[0](a, leftReach, leftSwing, arc(leftReach), at < firstLanding ? 1 : -1)
+    joints[1](b, rightReach, rightSwing, arc(rightReach), at < 6.3 ? 1 : -1)
   }
   climb(0)
   w.animate.push(climb)

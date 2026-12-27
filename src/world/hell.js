@@ -1,3 +1,7 @@
+import { drawer } from './tavern/drawer.js'
+import { beak } from './tavern/beak.js'
+import { peeper } from './tavern/peeper.js'
+import { lip } from './tavern/lip.js'
 import { fallen } from './wagers/fallen.js'
 import { shield } from './wagers/shield.js'
 import { game } from './wagers/game.js'
@@ -140,6 +144,7 @@ export function tavern(w) {
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
   shell(m)
   vault(m)
+  lip(m)
   pilgrim(w)
   supper(w, m)
   m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
@@ -153,6 +158,9 @@ export function tavern(w) {
   circleOfPipes(w)
   treeFace(w)
   skaters(w)
+  drawer(w)
+  peeper(w)
+  beak(w)
 }
 export function king(w) {
   const u = 1718,

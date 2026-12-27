@@ -432,7 +432,12 @@ export function light(w, panels) {
          amber+=wick*(.16+max(.0,dot(n,ray)*inversesqrt(.001+d2)))/(.42+d2);
        }
        amber*=1.-smoothstep(3.61,8.41,dot(alcove,alcove));
-       light+=vec3(.81,.417,.155)*amber;
+       // Light falls off under the overhanging shell. Keep the candle
+       // bright relative to the wall, with a narrow pool on the tabletop.
+       float inside=(1.-smoothstep(1.97,2.87,abs(alcove.x)))*
+         (1.-smoothstep(.54,1.26,alcove.z))*(1.-smoothstep(1.06,1.97,abs(alcove.y)));
+       light*=1.-inside*(.47+.24*smoothstep(-.21,1.1,-alcove.z));
+       light+=vec3(.54,.208,.061)*amber;
      }
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
      #ifdef COVE

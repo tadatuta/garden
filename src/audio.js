@@ -171,6 +171,10 @@ export function soundscape() {
       [0.093, 650, 247, 0.115, 1],
       [0.21, 362, 132, 0.16, 3],
     ],
+    jug: [
+      [0, 961, 421, 0.045, 4.3],
+      [0.021, 672, 1554, 0.031, 7.8],
+    ],
     pour: [
       [0, 1350, 382, 0.12, 0.68],
       [0.07, 281, 1710, 0.092, 3.8],
@@ -214,7 +218,14 @@ export function soundscape() {
     const dx = x - camera.position.x,
       dz = z - camera.position.z
     const d = Math.hypot(dx, dz, camera.position.y - y)
-    const range = kind === 'web' || kind === 'fin' ? 4 : kind === 'sip' ? 5 : kind === 'paddle' ? 6 : 15
+    const range =
+      kind === 'web' || kind === 'fin'
+        ? 4
+        : kind === 'sip' || kind === 'jug'
+          ? 5
+          : kind === 'paddle'
+            ? 6
+            : 15
     if (d >= range || !sprays[kind]) return
     const pan = ctx.createStereoPanner()
     pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)

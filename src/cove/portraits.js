@@ -30,6 +30,13 @@ const turn = new Map([
   [98, 0.62],
   [164, 0.57],
 ])
+// Interpret the two riders as a quiet exchange after the drake calls.
+// The listener inhales after every second dip of the goldfinch.
+const breaths = new Map([
+  [475, [18, 4.16, 'chuckle', 1.08]],
+  [557, [18, 5.62, 'sigh', 0.94]],
+  [901, [17.76, 2.47, 'sigh', 1.04]],
+])
 const focus = new T.Vector3()
 
 function eyes(face, out) {
@@ -54,6 +61,18 @@ function animate(a, t) {
   let brow = 0.28 * y + 0.36 * reaction
   let smile = 0.27 * listening + 0.11 * x
   let closed = blink(t, id)
+  if (f.breathAt != null) {
+    const age = (t % f.breathPeriod) - f.breathAt
+    const exhale = pulse(age, -0.32, -0.08, 0.4, 1.03)
+    part = 0.18 * exhale
+    brow += 0.12 * exhale
+    smile += (f.voice[0] === 'chuckle' ? 0.24 : 0.05) * exhale
+  }
+  if (a.hushed) {
+    closed = Math.max(closed, 0.87 * (1 - reaction))
+    lookY -= 0.37 * (1 - reaction)
+    part *= 0.28
+  }
   if (a.exchange?.peer) {
     const { lead, peer, bird } = a.exchange
     // Match the goldfinch's existing bill dip in birds.js, then allow time
@@ -116,6 +135,13 @@ export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, s
     grouped,
     covePortrait: true,
   })
+  if (!grouped && breaths.has(x)) {
+    const [period, at, sound, pitch] = breaths.get(x)
+    actor.hushed = x === 901
+    actor.face.breathPeriod = period
+    actor.face.breathAt = at
+    actor.face.voice = [sound, 6.3, 0.086, period, pitch]
+  }
   if (!grouped && (x === 1459 || x === 1380)) {
     const lead = x === 1459
     const peer = w.cast.find((a) => a.exchange?.lead === !lead)

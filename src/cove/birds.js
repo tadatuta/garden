@@ -404,7 +404,8 @@ function mallard(w) {
       [711, 1016, 1052, 7.14 - side * 0.27, 15],
       [735, 1041, 1042, 7.14 - side * 0.19, 1],
     ])
-    wing(duck, start, side, [605, 1034, 7.14 - side * 0.324], 0.78)
+    // The near wing bears the weight of the forward sitter.
+    wing(duck, start, side, [605, 1034, 7.14 - side * 0.324], side > 0 ? 0.19 : 0.78)
   }
   const waterPivot = [396, 1115, 7.17]
   const floatY = point(...waterPivot).y
@@ -1066,7 +1067,7 @@ export function birds(world) {
   // yaw once, before the first animation frame.
   fisher.position.sub(duck.position)
   duck.add(fisher)
-  world.perches = { finch, duck }
+  world.perches = { finchWing: finch.children.find((o) => o.userData.wing === 1), duck }
   peckers(world)
   hoopoe(world)
   edges(world)

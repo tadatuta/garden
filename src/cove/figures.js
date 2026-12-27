@@ -20,7 +20,7 @@ const partners = [
   [322, 396],
   [589, 635],
 ]
-function articulate(w, s, parts, anchor, phase) {
+function articulate(w, s, parts, anchor, phase, support) {
   const trunk = s.finish(anchor)
   const head = parts.find((p) => p.head)
   const id = head?.x ?? anchor[0]
@@ -33,6 +33,10 @@ function articulate(w, s, parts, anchor, phase) {
     part.object.position.sub(trunk.position)
     trunk.add(part.object)
   }
+  // Finish assembling the portrait in drawing space before changing frames.
+  if (support) support.attach(trunk)
+  const hushed = head?.actor.hushed
+  if (hushed) head.object.rotation.x = 0.33
   const target = new T.Vector3()
   let noticed = -50
   w.animate.push((t, eye) => {
@@ -40,8 +44,10 @@ function articulate(w, s, parts, anchor, phase) {
     const engaged = pulse(k, 0.13, 0.88, 2.76, 3.57)
     const nod = pulse(k, 0.87, 1.27, 1.42, 1.97)
     trunk.scale.y = 1 + 0.006 * Math.sin((1.31 + 0.38 * random(id, 1)) * t + phase)
-    trunk.rotation.y = 0.033 * drift(t, id, 8, 4.17) + 0.034 * turn * engaged
-    trunk.rotation.z = 0.012 * drift(t, id, 4, 5.38)
+    // Keep the seated weight over the support as the bird rolls.
+    const balance = support ? (hushed ? 0.33 : 0.09) : 1
+    trunk.rotation.y = balance * (0.033 * drift(t, id, 8, 4.17) + 0.034 * turn * engaged)
+    trunk.rotation.z = balance * 0.012 * drift(t, id, 4, 5.38)
     for (const part of parts) {
       const o = part.object
       if (!part.head) {
@@ -51,6 +57,17 @@ function articulate(w, s, parts, anchor, phase) {
           0.159 * drift(t, part.x, 7, 2.92),
           0.126 * motion + 0.14 * engaged
         )
+        if (id === 475 && part.x === 548) {
+          // The raised palm rests against the other rider's shoulder.
+          o.rotation.x *= 0.26
+          o.rotation.y *= 0.26
+          o.rotation.z *= 0.26
+        }
+        if (hushed) {
+          o.rotation.x *= 0.22
+          o.rotation.y *= 0.15
+          o.rotation.z *= 0.17
+        }
         continue
       }
       let yaw = 0.245 * drift(t, id, 26, 3.16, 0.23) + turn * 0.174 * engaged
@@ -71,14 +88,18 @@ function articulate(w, s, parts, anchor, phase) {
           w.nextCoveLook = t + 5.43 + random(id, 2) * 2.74
         }
         const look = pulse(t - noticed, 0.082, 0.53, 1.573, 2.56)
+        const follow = pulse(t - noticed, 0.23, 0.73, 1.71, 2.6)
         actor.reaction = look
         actor.lookX = look * clamp((angle - yaw) * 2.2, -0.93, 0.93)
         actor.lookY = look * clamp(Math.atan2(target.y, Math.hypot(target.x, target.z)) * 2, -0.94, 0.94)
-        yaw += (clamp(angle, -0.53, 0.53) - yaw) * look
+        yaw += (clamp(angle, -0.53, 0.53) - yaw) * follow
         pitch +=
-          (clamp(-Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.31, 0.34) - pitch) * look
+          (clamp(-Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.31, 0.34) - pitch) * follow
       }
-      o.rotation.set(pitch, yaw, 0.088 * drift(t, id, 55, 3.21) + turn * 0.059 * engaged, 'YXZ')
+      const tilt = 0.088 * drift(t, id, 55, 3.21) + turn * 0.059 * engaged
+      // The listener's temples stay between the palms, even during a glance.
+      if (hushed) o.rotation.set(0.33 + 0.16 * pitch, 0.18 * yaw, 0.22 * tilt, 'YXZ')
+      else o.rotation.set(pitch, yaw, tilt, 'YXZ')
     }
   })
 }
@@ -130,7 +151,7 @@ export function pose(w, name, d, skin = ochre) {
     s.egg(u, v, depth, radius, radius, radius * 0.94, [skin, 0.26], 0, 14)
     parts.push({ x, object })
   }
-  function finish(anchor, phase = 0) {
+  function finish(anchor, phase = 0, support) {
     if (body) modelTorso(body, parts.find((p) => p.head)?.x)
     for (const g of s.shapes) {
       const { position, normal, dye, brush } = g.attributes
@@ -145,7 +166,7 @@ export function pose(w, name, d, skin = ochre) {
         brush.setXYZW(i, (x + 0.58 * z) * 2.9, (y - 0.67 * z) * 2.9, 5, 1)
       }
     }
-    articulate(w, s, parts, [anchor[0], anchor[1], d], phase)
+    articulate(w, s, parts, [anchor[0], anchor[1], d], phase, support)
   }
   return { s, path, face, hand, torso, finish }
 }
@@ -372,155 +393,240 @@ function riders(w) {
   }
   p.finish([601, 689], 1.3)
 }
-function onDuck(w) {
-  const dark = pose(w, 'На спине селезня · дальняя фигура', 6.83, 0x343334)
+function farRider(w) {
+  const dark = pose(w, 'На спине селезня · дальняя фигура', 6.83, 0x293235)
   dark.torso([
-    [716, 549, 569, 6],
-    [759, 501, 599, 37],
-    [816, 492, 623, 51],
-    [858, 509, 621, 43],
-    [895, 525, 633, 36],
-    [911, 579, 604, 8],
+    [718, 543, 569, 12, -0.035],
+    [741, 536, 588, 29, -0.041],
+    [758, 514, 601, 39, -0.025],
+    [790, 509, 603, 46, 0.002],
+    [815, 512, 601, 42, 0.016],
+    [846, 522, 610, 37, 0.032],
+    [872, 540, 622, 41, 0.074],
+    [896, 542, 629, 43, 0.108],
+    [918, 547, 622, 36, 0.137],
+    [926, 556, 613, 25, 0.151],
+    [932, 570, 592, 13, 0.162],
+    [934, 577, 584, 3, 0.169],
   ])
-  dark.face(557, 705, 40, 45, 0x201e1d, -0.13, -0.097)
+  dark.face(557, 705, 40, 45, 0x181c1d, -0.13, -0.097)
+
+  // The dark hair follows the nape down the back, clear of the hand at the neck.
+  const hair = [0x171b1b, 0.26]
+  dark.s.loft(
+    'v',
+    [
+      [691, 569, 588, 6.81, 9],
+      [719, 568, 596, 6.916, 24],
+      [747, 575, 608, 6.982, 27],
+      [776, 586, 616, 7.015, 27],
+      [810, 598, 625, 7.039, 15],
+      [836, 607, 632, 7.079, 8],
+      [851, 617, 627, 7.089, 2],
+    ],
+    hair,
+    16
+  )
+  for (const [index, tip] of [
+    [-2, 826],
+    [-1, 849],
+    [0, 858],
+    [1, 853],
+    [2, 840],
+  ]) {
+    dark.s.hose(
+      [
+        [581 + index * 3, 710, 6.829 + index * 0.012],
+        [585 + index * 5, 748, 6.917 + index * 0.016],
+        [605 + index * 4, 798, 6.988 + index * 0.016],
+        [623 + index * 4, tip, 7.066 + index * 0.017],
+      ],
+      [2, 5, 4.4, 0.45],
+      [index % 2 ? 0x222829 : 0x1e2323, 0.19],
+      7
+    )
+  }
+
   dark.path([
-    [590, 765, 17, -0.1],
-    [626, 812, 16, -0.15],
-    [648, 850, 14, -0.17],
-    [663, 901, 9, -0.14],
-    [685, 920, 4, -0.17],
+    [587, 766, 19, -0.087],
+    [610, 790, 16, -0.089],
+    [636, 819, 13, -0.079],
+    [650, 851, 11, -0.068],
+    [657, 881, 8.5, -0.047],
+    [666, 901, 6.5, -0.009],
   ])
   dark.path([
-    [588, 872, 33],
-    [632, 901, 27],
-    [681, 934, 15],
-    [720, 985, 9],
-    [732, 997, 12],
-    [757, 1005, 5],
+    [525, 775, 15, 0.081],
+    [505, 810, 12, 0.126],
+    [505, 845, 11, 0.109],
+    [524, 853, 10, 0.055],
+    [547, 857, 8, -0.002],
+    [566, 861, 6.4, -0.043],
+  ])
+
+  // The nearer thigh crosses the slope of the back; the other knee bends
+  // more steeply down the far flank. The painting hides the ends of both feet.
+  dark.path([
+    [584, 894, 30, 0.194],
+    [622, 886, 28, 0.283],
+    [668, 893, 23, 0.391],
+    [699, 908, 17, 0.481],
+    [704, 929, 13, 0.519],
+    [702, 958, 11, 0.574],
+    [697, 983, 7, 0.588],
+    [699, 993, 8, 0.575],
+    [710, 997, 4, 0.541],
   ])
   dark.path([
-    [564, 888, 33, 0.069],
-    [592, 909, 34, 0.09],
-    [629, 930, 27, 0.08],
-    [662, 952, 17, 0.042],
-    [702, 998, 11, 0.033],
-    [738, 1011, 3, 0.018],
+    [565, 896, 30, 0.13],
+    [591, 910, 29, 0.113],
+    [629, 927, 23, 0.086],
+    [657, 944, 16, 0.054],
+    [676, 961, 12, 0.012],
+    [691, 980, 8.5, -0.015],
+    [700, 989, 7, -0.026],
+    [710, 995, 8, -0.031],
+    [724, 1001, 4.5, -0.035],
   ])
-  dark.path([
-    [522, 770, 16, 0.04],
-    [498, 840, 12, 0.053],
-    [524, 861, 9, 0.023],
-    [568, 866, 5, 0.006],
-  ])
-  dark.s.egg(563, 910, 6.94, 57, 32, 56, [0x242725, 0.89])
-  dark.hand(667, 901, 684, 916, -0.159, 0.91, 0.66)
-  dark.hand(552, 864, 582, 870, 0.013, 1.02, 0.46)
-  dark.finish([572, 901], 1)
+  dark.hand(666, 901, 688, 920, -0.009, 0.77, 0.53)
+  dark.hand(566, 861, 595, 877, -0.043, 0.85, 1.18)
+  dark.finish([580, 928], 1, w.perches.duck)
+}
+
+function nearRider(w) {
   const pale = pose(w, 'На спине селезня · ближняя фигура', 6.53, 0xd0b58b)
   pale.torso([
     [710, 459, 491, 19],
     [747, 432, 493, 25],
-    [793, 409, 494, 38],
-    [853, 409, 478, 29],
-    [905, 404, 487, 43],
-    [932, 413, 468, 23],
-    [939, 427, 450, 8],
+    [793, 409, 494, 38, 0.024],
+    [853, 409, 478, 29, 0.066],
+    [892, 405, 484, 43, 0.119],
+    [919, 404, 486, 40, 0.158],
+    [932, 413, 473, 28, 0.183],
+    [936, 431, 455, 9, 0.206],
+    [939, 443, 445, 1, 0.216],
   ])
   pale.face(475, 700, 38, 44, 0x2a2519, 0.251)
+  // The inner thigh lies closer to the drake. The visible leg falls down
+  // the near flank, with the heel and toes turned along the feathers.
   pale.path([
-    [439, 909, 31, 0.07],
-    [499, 897, 25, 0.03],
-    [548, 882, 20, 0.01],
-    [566, 902, 17, 0.04],
-    [625, 984, 10, 0.09],
-    [642, 998, 11, 0.091],
-    [666, 1008, 3, 0.05],
+    [445, 912, 26, 0.214],
+    [496, 897, 23, 0.216],
+    [550, 881, 17, 0.19],
+    [570, 903, 15, 0.16],
+    [597, 937, 12, 0.093],
+    [630, 976, 8, 0.086],
+    [649, 988, 9, 0.109],
+    [667, 994, 2, 0.13],
   ])
   pale.path([
-    [437, 911, 28, -0.04],
-    [489, 904, 28, -0.127],
-    [553, 889, 21, -0.168],
-    [570, 907, 16, -0.18],
-    [589, 941, 18, -0.18],
-    [623, 992, 9, -0.186],
-    [640, 1003, 10, -0.202],
-    [673, 1013, 3, -0.18],
+    [436, 909, 29, 0.122],
+    [485, 904, 27, 0.111],
+    [548, 890, 22, 0.05],
+    [563, 909, 20, 0.024],
+    [586, 946, 16, 0.022],
+    [623, 989, 10, 0.039],
+    [640, 1002, 10, 0.071],
+    [672, 1006, 3, 0.124],
   ])
   pale.path([
     [465, 773, 17, -0.084],
-    [491, 804, 14, -0.137],
-    [506, 837, 12, -0.215],
-    [524, 817, 12, -0.159],
-    [549, 772, 7, -0.087],
+    [490, 808, 14, -0.116],
+    [504, 831, 12, -0.096],
+    [523, 811, 11, -0.031],
+    [548, 768, 7, 0.089],
   ])
-  pale.hand(548, 771, 572, 752, -0.09, 0.98, 0.54)
-  pale.s.egg(448, 921, 6.62, 44, 28, 46, [0xba9865, 0.61], -0.15)
+  pale.hand(548, 768, 577, 743, 0.089, 0.94, 0.91)
   pale.path([
     [464, 769, 15, 0.082],
     [492, 829, 15, 0.12],
     [510, 851, 10, 0.097],
     [555, 862, 6, 0.063],
   ])
-  pale.finish([457, 926], 0.15)
+  pale.finish([444, 941], 0.15, w.perches.duck)
 }
 function hushed(w) {
   const f = pose(w, 'Слушатель на крыле щегла', 8.48, ochre)
   f.torso([
-    [628, 909, 939, 14],
-    [647, 891, 969, 28],
-    [691, 901, 998, 46],
-    [748, 902, 961, 29],
-    [804, 898, 923, 13],
-    [816, 901, 904, 1],
+    [631, 907, 938, 14, -0.045],
+    [648, 899, 968, 25, -0.021],
+    [682, 902, 990, 38, 0.026],
+    [707, 914, 987, 35, 0.075],
+    [729, 920, 969, 29, 0.03],
+    [748, 916, 959, 25, -0.034],
+    [763, 919, 950, 21, -0.064],
+    [774, 926, 943, 12, -0.037],
+    [780, 933, 936, 2, -0.024],
   ])
-  f.face(901, 632, 40, 48, 0x67462a, -0.388, -0.158)
+  f.face(901, 631, 37, 44, 0x67462a, 0.17, -0.165)
+  // The knees are staggered. The nearer shin stays clear of the flank
+  // until the foot reaches the flight feathers.
   f.path([
-    [927, 755, 30, 0.057],
-    [899, 751, 23, 0.062],
-    [852, 766, 21, 0.046],
-    [827, 807, 16, 0.067],
-    [821, 849, 13, 0.07],
-    [812, 881, 8, 0.05],
-    [789, 901, 5, 0.057],
-    [779, 903, 2, 0.054],
-  ])
-  f.path([
-    [946, 744, 29, -0.019],
-    [905, 761, 27, -0.06],
-    [889, 785, 21, -0.085],
-    [873, 853, 18, -0.11],
-    [858, 903, 9, -0.18],
-    [839, 922, 10, -0.21],
-    [832, 930, 4, -0.25],
-  ])
-  f.path([
-    [918, 663, 17],
-    [880, 717, 14, -0.051],
-    [862, 743, 13, -0.078],
-    [866, 687, 9, -0.24],
-    [870, 664, 6, -0.294],
+    [937, 749, 24, -0.019],
+    [899, 749, 22, 0.045],
+    [863, 754, 18, 0.013],
+    [849, 788, 15, -0.034],
+    [838, 826, 13, -0.031],
+    [831, 850, 10, -0.023],
+    [827, 876, 7, -0.006],
+    [828, 889, 7, -0.004],
+    [818, 892, 7, 0.011],
+    [806, 897, 7, 0.038],
+    [796, 900, 6, 0.073],
   ])
   f.path([
-    [950, 662, 17, -0.032],
-    [943, 701, 16, -0.145],
-    [934, 742, 12, -0.226],
-    [922, 695, 10, -0.283],
-    [925, 651, 7, -0.315],
+    [942, 751, 28, -0.047],
+    [909, 750, 25, -0.065],
+    [901, 752, 20, -0.111],
+    [891, 779, 18, -0.125],
+    [879, 817, 16, -0.132],
+    [869, 859, 11, -0.105],
+    [863, 892, 7, -0.058],
+    [857, 910, 9, -0.027],
+    [845, 921, 7, 0.002],
   ])
-  f.hand(925, 654, 927, 635, -0.326, 0.91, 0.84)
-  f.hand(866, 671, 861, 652, -0.306, 0.84, 0.52)
-  f.s.egg(927, 762, 8.57, 37, 38, 37, [0x9a7150, 0.65])
-  f.s.hose(
-    [
-      [944, 689, 8.45],
-      [962, 721, 8.52],
-      [948, 766, 8.53],
-    ],
-    [33, 38, 25],
-    [0xb8875c, 0.31],
-    13
-  )
-  f.finish([917, 758], 3)
+  for (let i = 0; i < 5; i++) {
+    f.s.hose(
+      [
+        [800 + i * 2.5, 895 + i * 2.1, 8.528 - i * 0.004],
+        [790 + i * 2.6, 899 + i * 1.66, 8.568],
+        [787 + i * 3.7, 902 + i * 1.25, 8.553 + i * 0.005],
+      ],
+      [2.6 - i * 0.16, 2.3 - i * 0.18, 1.45 - i * 0.13],
+      [ochre, 0.63],
+      7
+    )
+    f.s.hose(
+      [
+        [841 + i * 3.2, 917 - i * 0.85, 8.486],
+        [837 + i * 3.33, 925 - i * 0.65, 8.49],
+        [834 + i * 3.65, 932 - i * 1.15, 8.481 + i * 0.003],
+      ],
+      [2.9 - i * 0.26, 2.35 - i * 0.18, 1.5 - i * 0.15],
+      [ochre, 0.63],
+      7
+    )
+  }
+  // The forearms rise at unequal angles, with folded fingers at the temples.
+  f.path([
+    [912, 669, 15, -0.017],
+    [884, 709, 12, -0.034],
+    [859, 744, 11, -0.066],
+    [860, 729, 13, -0.127],
+    [868, 707, 12, -0.161],
+    [876, 673, 6.5, -0.202],
+  ])
+  f.path([
+    [950, 660, 16, 0.011],
+    [948, 698, 14, -0.099],
+    [936, 740, 11, -0.161],
+    [930, 734, 12, -0.225],
+    [931, 703, 11, -0.265],
+    [931, 666, 6.5, -0.281],
+  ])
+  f.hand(931, 666, 930, 637, -0.281, 0.91, 0.75)
+  f.hand(876, 673, 870, 643, -0.202, 0.88, 0.52)
+  f.finish([935, 755], 3, w.perches.finchWing)
 }
 function berryGroup(w) {
   for (const dir of [-1, 1]) {
@@ -783,7 +889,8 @@ function watchers(w) {
 export function figures(w) {
   inTheCrown(w)
   riders(w)
-  onDuck(w)
+  farRider(w)
+  nearRider(w)
   hushed(w)
   berryGroup(w)
   pair(w)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Model } from '../art.js'
-import { study } from '../acting.js'
+import { actorAt, study } from '../acting.js'
+import { height, X, Z } from '../map.js'
 import { pulse } from '../rig.js'
 import { color, clamp } from '../../paint.js'
 
@@ -93,31 +94,50 @@ export function lowerValve(w) {
 }
 
 export default function (w) {
-  // The bearer checks the ground and exhales under the load. The figure
-  // between the valves catches their breath, then eases back into the shell.
-  study(w, 716, 746, (t) => {
-    const s = t % 12.8
-    const brace = pulse(s, 1.4, 2.04, 2.51, 3.8)
-    const release = pulse(s, 2.6, 3.24, 3.85, 5.38)
-    return {
-      yaw: -0.014 * brace,
-      pitch: 0.012 * brace,
-      brow: -0.21 * brace,
-      smile: -0.13 * brace,
-      breath: 0.14 * brace - 0.22 * release,
-    }
-  })
-  study(w, 767, 754, (t) => {
-    const s = t % 12.8
-    const listen = pulse(s, 2.15, 2.63, 3.16, 4.26)
-    const settle = pulse(s, 3.36, 4.23, 4.49, 5.88)
-    return {
-      yaw: 0.008 * listen,
-      brow: 0.16 * listen,
-      smile: 0.07 * settle,
-      breath: -0.13 * listen + 0.12 * settle,
-    }
-  })
+  // The bearer checks the ground before exhaling. The passenger can see
+  // the bearer's face past the hinge and answers with a delayed breath.
+  const bearer = actorAt(w, 716, 746)
+  const ground = new T.Vector3(X(716) - 3.4, 0, Z(746))
+  ground.y = height(ground.x, ground.z)
+  study(
+    w,
+    716,
+    746,
+    (t) => {
+      const s = t % 12.8
+      const brace = pulse(s, 1.4, 2.04, 2.51, 3.8)
+      const release = pulse(s, 2.6, 3.24, 3.85, 5.38)
+      return {
+        yaw: -0.014 * brace,
+        pitch: 0.012 * brace,
+        brow: -0.21 * brace,
+        smile: -0.13 * brace,
+        breath: 0.14 * brace - 0.22 * release,
+        fix: 0.24 * brace,
+        squint: 0.18 * brace,
+      }
+    },
+    ground
+  )
+  study(
+    w,
+    767,
+    754,
+    (t) => {
+      const s = t % 12.8
+      const listen = pulse(s, 2.15, 2.63, 3.16, 4.26)
+      const settle = pulse(s, 3.36, 4.23, 4.49, 5.88)
+      return {
+        yaw: 0.008 * listen,
+        brow: 0.16 * listen,
+        smile: 0.07 * settle,
+        breath: -0.13 * listen + 0.12 * settle,
+        fix: 0.25 * listen,
+        part: 0.15 * settle,
+      }
+    },
+    bearer
+  )
 
   const shell = w.scene.getObjectByName('Две створки мидии')
   const m = new Model(w, 729, 746, 'Верхняя створка мидии')

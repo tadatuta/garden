@@ -9,8 +9,8 @@ import high from './bird5.js'
 // The five silhouettes are not copies of a single bird. Their centres
 // and wing roots are in the bill frame so the fan turns with the head.
 const order = [
-  [swift, -2.016, 0.387, 0.373, -0.48, 0.61],
-  [jackdaw, -2.459, 0.624, 0.184, 0.29, 0.89],
+  [swift, -2.128, 0.337, 0.235, -0.48, 0.61],
+  [jackdaw, -2.532, 0.624, 0.184, 0.29, 0.89],
   [rook, -3.189, 0.876, 0.389, -0.034, 1.11],
   [swallow, -3.947, 0.776, -0.056, 0.474, 0.84],
   [high, -3.641, 1.499, -0.263, -0.537, 1.04],

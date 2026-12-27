@@ -1,3 +1,4 @@
+import { portrait } from './portrait.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar } from './abyss/fan.js'
 import { stageAt } from './cycle.js'
@@ -9,7 +10,7 @@ import { TAU, color, fb, randomSeed } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
 import { attach, assign, bind, palette, pivot, pulse } from './rig.js'
 
-const woad = 0x346789,
+const woad = 0x4182a1,
   sky = 0x6d98ab,
   deep = 0x152e43,
   edge = 0xeeba57
@@ -20,7 +21,9 @@ const brass = (x, y, z) =>
 const glaze = (x, y, z) =>
   color(woad)
     .lerp(color(deep), 0.24 + 0.18 * Math.sin(9 * x + 6 * y + 4 * z))
-    .multiplyScalar(0.91 + 0.083 * Math.sin(35 * x + 28 * y + 17 * z))
+    .multiplyScalar(
+      1.06 + 0.085 * fb(27 * x + 9 * z, 6 * y - 13 * z) + 0.054 * Math.sin(35 * x + 28 * y + 17 * z)
+    )
 function throne(m, w, u, v) {
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
@@ -253,21 +256,55 @@ function robes(m) {
       19
     )
     m.oval(a, [0.296, 0.317, 0.298], woad, [], 22)
-    for (let j = 0; j < 4; j++)
+    if (c[1] > 10) {
+      // The panel shows three narrow blue claws around the thigh and
+      // another reaching past the far knee, with ochre reflected at the root.
       m.curl(
-        [
-          c,
-          [c[0] - 0.116, c[1] + 0.079, c[2] + 0.054 * j],
-          [c[0] - 0.252, c[1] + 0.032 * j, c[2] + 0.156],
-        ],
-        [0.048, 0.033, 0.014],
-        0xf2e0b5,
-        9,
-        6
+        [c, [-3.52, 9.98, 0.72], [-3.58, 9.87, 0.44], [-3.63, 9.86, 0.22]],
+        [0.119, 0.142, 0.119, 0.07],
+        glaze,
+        19,
+        12
       )
+      for (let i = 0; i < 4; i++) {
+        const x = -3.226 - i * 0.239,
+          z = i === 3 ? 0.16 : 0.818 - 0.037 * i
+        const h = 10.279 - (i === 0 ? 0 : 0.119)
+        m.curl(
+          [
+            [-3.53, 9.91, 0.56],
+            [x + 0.031, 9.923, z],
+            [x, h - 0.055, z + 0.011],
+            [x - 0.082, h + 0.087, z - 0.042],
+            [x - 0.211, h + (i === 3 ? 0.289 : 0.103), z - 0.113],
+          ],
+          [0.073, 0.064, 0.043, 0.029, 0.003],
+          (x, y, z) =>
+            glaze(x, y, z)
+              .lerp(color(0x102231), 0.37)
+              .multiplyScalar(1 + 0.19 * Math.sin(131 * y)),
+          16,
+          9
+        )
+      }
+    } else {
+      m.oval([-0.979, 9.143, 1.677], [0.199, 0.083, 0.123], glaze, [0, 0.12, -0.21], 18)
+      for (let j = 0; j < 4; j++)
+        m.curl(
+          [
+            [-0.989, 9.153, 1.584 + 0.056 * j],
+            [-1.184, 9.182, 1.585 + 0.055 * j],
+            [-1.282 + 0.02 * j, 9.133, 1.614 + 0.059 * j],
+          ],
+          [0.038, 0.03, 0.006],
+          j === 3 ? 0x87aaa9 : glaze,
+          10,
+          7
+        )
+    }
     if (c[1] > 10) {
       for (const g of m.shapes.slice(first))
-        bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -3.09, -1.856))
+        bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -2.917, -1.377))
     }
   }
 }
@@ -291,10 +328,109 @@ function follow(g, joints) {
   }
 }
 
-const loadAngle = new T.Euler(),
-  loadScale = new T.Vector3()
+// During the handoff the head and arms are briefly visible below the
+// beak. The forearms fold up under the cheek on both sides of the neck.
+function offering(f) {
+  const first = f.shapes.length
+  const skin = 0xe5c9a4
+  f.curl(
+    [
+      [-0.729, 0.041, 0.147],
+      [-0.558, 0.033, 0.137],
+      [-0.399, 0.054, 0.139],
+    ],
+    [0.141, 0.116, 0.133],
+    skin,
+    14,
+    12
+  )
+  portrait(f, [-0.341, 0.045, 0.145], 0, [1.06, 0.22, -1.46], {
+    size: 0.242,
+    skin,
+    length: 0.47,
+    wig: 0x634432,
+  })
+  for (const side of [-1, 1]) {
+    const z = 0.16 + side * 0.26
+    const tone = side === 1 ? skin : 0xc59876
+    f.curl(
+      [
+        [-0.938, 0.002, z],
+        [-0.837, -0.094, z + side * 0.053],
+        [-0.723, -0.226, z + side * 0.049],
+        [-0.576, -0.289, z],
+        [-0.375, -0.247, z - side * 0.098],
+      ],
+      [0.104, 0.119, 0.084, 0.072, 0.052],
+      tone,
+      18,
+      11
+    )
+    f.oval([-0.323, -0.233, z - side * 0.096], [0.094, 0.044, 0.065], tone, [0, 0.12, 0.32], 14)
+    for (let j = 0; j < 4; j++) {
+      const tip = z - side * (0.135 - 0.027 * j)
+      f.curl(
+        [
+          [-0.28, -0.224, tip],
+          [-0.209, -0.191, tip],
+          [-0.183 + 0.009 * j, -0.149, tip - 0.012 * side],
+        ],
+        [0.018, 0.015, 0.008],
+        tone,
+        7,
+        5
+      )
+    }
+  }
+  for (const piece of f.shapes.slice(first)) bind(piece, 18)
+}
+const palm = new T.Vector3(),
+  grip = new T.Matrix4(),
+  tilt = new T.Euler()
+const support = [-2.422, -0.317, 0.378]
 function feed(b, pose) {
   const { loading, swallow, lift, bill, carry, turn } = pose
+  const settle = loading ? T.MathUtils.smootherstep(lift, 0.3, 1) : 1
+  // Sweep outside the tip first. Straightening the captive too early
+  // brings the temple across the cornea instead of through the gape.
+  const arc = loading ? Math.sin(Math.PI * T.MathUtils.smoothstep(lift, 0.05, 0.89)) : 0
+  pivot(
+    b[21],
+    b[0],
+    [-1.849, 9.27, 1.343],
+    0,
+    0,
+    carry,
+    0.183 * bill - 0.53 * Math.max(carry, 0) - 0.641 * arc,
+    0,
+    -0.17 * bill - 0.19 * arc
+  )
+  if (loading) {
+    // Work in the elbow's frame first. In the last part of the lift the
+    // weight passes to the lower bill, and the palm opens below the knees.
+    orient(tilt, pose)
+    tilt.x *= -1
+    tilt.y *= -1
+    tilt.z *= -1
+    tilt.order = 'ZYX'
+    palm.set(-3.55, 9.981, 0.533).applyMatrix4(b[21])
+    palm.x += 1.06
+    palm.y -= 10.341
+    palm.z -= 0.28
+    palm.applyEuler(tilt)
+    const empty = 1 - settle
+    pivot(
+      grip,
+      b[0],
+      support,
+      (turn ? 0.17 : -0.13) * empty,
+      -1.09 * (1 - T.MathUtils.smootherstep(lift, 0.21, 0.669)),
+      0.125 * empty - 0.084 * arc,
+      (palm.x - support[0]) * empty - 0.37 * arc,
+      (palm.y - support[1]) * empty + 0.072 * bill * settle,
+      (palm.z - support[2]) * empty
+    )
+  }
   const strength = loading
     ? T.MathUtils.smootherstep(lift, 0.04, 0.51)
     : 1 - T.MathUtils.smootherstep(swallow, 0.56, 0.985)
@@ -330,21 +466,17 @@ function feed(b, pose) {
           -0.045 * inside
         )
       } else {
-        // A fresh victim is lifted from the shadow under the chin, feet
-        // trailing over the moving sleeve. The transfer is hidden in the robe.
-        const reach = T.MathUtils.smootherstep(lift, 0, 0.34)
-        const rise = T.MathUtils.smootherstep(lift, 0.1, 1)
-        const angle = (1 - rise) * (0.38 + 0.06 * turn)
-        const roll = 0.19 * (1 - rise) * (turn ? -1 : 1)
-        const width = 0.001 + 0.999 * reach
-        m.makeRotationFromEuler(loadAngle.set(roll, 0, angle))
-        m.scale(loadScale.set(width, width, width))
-        m.setPosition(0.83 * (1 - reach), -2.38 * (1 - reach) - 0.61 * (reach - rise), 0.14 * (1 - rise))
+        m.copy(grip)
       }
       if (j >= 4) m.multiply(knee)
     }
   }
-  pivot(b[21], b[0], [-1.849, 9.27, 1.343], 0, 0, carry, 0.283 * bill, 0, -0.17 * bill)
+  // Slot 18 was a temporary knee pivot. The face follows the neck
+  // until the upper mandible occludes it, then stays inside the skull.
+  const draw = loading ? T.MathUtils.smootherstep(settle, 0.49, 0.807) : 1
+  const size = 1 - 0.999 * draw
+  b[18].makeScale(size, size, size).setPosition(-0.23 * draw, 0.224 * draw, 0.094 * draw)
+  if (draw < 1) b[18].premultiply(grip)
 }
 // The clutch in the left gauntlet follows the bill on the way up,
 // empty on the way down. Keep the right hand and the long seat cloth fixed.
@@ -375,12 +507,13 @@ function bill(f) {
     const first = f.shapes.length
     const surface = (j, a) => {
       const [x, y, z, w, h, d] = profile[j]
+      const room = 1 - T.MathUtils.smoothstep(x, -1.42, -0.36)
       const rim = w * Math.cos(a)
       const rise = Math.sin(a)
       const arch = rise > 0 ? rise : -rise * 0.56
       return upper
-        ? [x, y + h * arch, z + rim]
-        : [x + 0.075 * Math.abs(x + 0.42), y - 0.029 - d * arch, z + 0.97 * rim]
+        ? [x, y + h * arch + 0.237 * room, z + rim]
+        : [x + 0.075 * Math.abs(x + 0.42), y - 0.131 - d * arch - 0.106 * room, z + 0.97 * rim]
     }
     const sides = 40
     rings(f, profile.length, sides, surface, (x, y, z, i) => {
@@ -406,10 +539,10 @@ function bill(f) {
       stroke(0.133, 0xf5d790, 0.009)
       if (upper) {
         stroke(0.823, 0xf3d8a6, 0.008)
-        const nostril = [-1.044, 0.223, 0.093 + side * 0.332]
+        const nostril = [-1.044, 0.405, 0.093 + side * 0.332]
         const tilt = [-0.412 * side, -0.107 * side, 0.013]
         f.oval(nostril, [0.124, 0.046, 0.024], 0xb07d46, tilt, 21)
-        f.oval([nostril[0], 0.23, nostril[2] + 0.017 * side], [0.098, 0.025, 0.018], ink, tilt, 18)
+        f.oval([nostril[0], 0.412, nostril[2] + 0.017 * side], [0.098, 0.025, 0.018], ink, tilt, 18)
       }
     }
     if (!upper) {
@@ -417,8 +550,8 @@ function bill(f) {
         [
           [-0.442, -0.133, 0.071],
           [-0.78, -0.135, 0.093],
-          [-1.133, -0.055, 0.107],
-          [-1.39, 0.032, 0.129],
+          [-1.133, -0.212, 0.107],
+          [-1.39, -0.176, 0.129],
         ],
         [0.161, 0.113, 0.067, 0.004],
         0x893d33,
@@ -434,16 +567,16 @@ function bill(f) {
 // skin is sewn to a fixed socket, so the cheek retains its volume.
 function princeEye(f, side) {
   const rim = [
-    [0.001, 0.824, 0x161415, 1],
-    [0.119, 0.814, 0x1b1918, 1],
-    [0.151, 0.802, 0x251f1b, 1],
-    [0.162, 0.798, 0x58432b, 1],
-    [0.186, 0.784, 0x473728, 1],
+    [0.001, 0.824, 0x080e0e, 1],
+    [0.119, 0.814, 0x0a1011, 1],
+    [0.151, 0.802, 0x131c1a, 1],
+    [0.162, 0.798, 0x282d22, 1],
+    [0.186, 0.784, 0x1b241e, 1],
     [0.227, 0.751, 0x201e1b, 1],
     [0.266, 0.711, 0x100f10, 1],
     [0.273, 0.724, 0x503321, 1],
-    [0.287, 0.721, 0xc7975d, 0.84],
-    [0.307, 0.694, 0x9b6c3a, 0.55],
+    [0.287, 0.721, 0x925938, 0.84],
+    [0.307, 0.694, 0x6d422c, 0.55],
     [0.316, 0.679, 0x442c21, 0.29],
     [0.342, 0.668, 0xc4a272, 0],
     [0.397, 0.556, 0xe0c79d, 0],
@@ -465,6 +598,9 @@ function princeEye(f, side) {
       return color(rim[j][2]).multiplyScalar(1 + glint - 0.48 * (y - 0.447))
     }
   )
+  const gloss = new T.BufferAttribute(new Float32Array(3 * disc.attributes.position.count), 3)
+  for (let i = 0; i < gloss.count; i++) gloss.setXYZ(i, Math.floor(i / n), 0, -0.25)
+  disc.setAttribute('art', gloss)
   bind(disc, 0, 20, (_x, _y, _z, i) => rim[Math.floor(i / n)][3])
   const first = f.shapes.length
   f.oval(
@@ -523,8 +659,27 @@ function plumage(f, side) {
         p(-0.44 + r * u, 0.258 - 0.84 * r * v + rand(-0.06, 0.06), 0.344 + 0.107 * u + rand(0, 0.086)),
       ],
       i % 7 === 0 ? 0xa18057 : i % 3 === 0 ? cream : ivory,
-      rand(0.033, 0.063)
+      rand(0.026, 0.055)
     )
+  }
+  // Silver filaments fan diagonally from the dark tear duct. The
+  // strokes arc on the surface before their pale ends lift away from it.
+  for (let j = 0; j < (f.world.cpu ? 27 : 49); j++) {
+    const a = rand(-0.96, 0.73),
+      len = rand(0.674, 1.235)
+    const stroke = f.curl(
+      [
+        p(-0.389, 0.513 + 0.115 * a, 0.659),
+        p(-0.579, 0.552 + 0.237 * a, 0.646),
+        p(-0.765, 0.551 + 0.491 * a, 0.551),
+        p(-0.357 - len, 0.468 + 0.84 * a, 0.37 + rand(-0.05, 0.13)),
+      ],
+      [0.009, 0.011, 0.006, 0.001],
+      j % 4 === 0 ? 0x4c5147 : j % 3 === 0 ? 0xb1b2a0 : 0xffedc6,
+      10,
+      5
+    )
+    bind(stroke, 0, 31, (x) => 0.58 * T.MathUtils.smoothstep(-x, 0.69, 1.29))
   }
   // The cap casts a band of umber above the pale brow.
   for (let i = 0; i < 24; i++) {
@@ -535,7 +690,7 @@ function plumage(f, side) {
         p(0.032, 0.957 - 0.258 * t, z),
         p(-0.323, 1.057 - 0.269 * t, z + 0.048),
         p(-0.644, 1.063 - 0.335 * t, z + 0.061),
-        p(rand(-1.25, -0.847), rand(0.91, 1.129) - 0.473 * t, z + 0.023),
+        p(rand(-1.16, -0.851), rand(1.01, 1.277) - 0.394 * t, z + 0.023),
       ],
       t > 0.81 ? cream : i % 3 ? 0x463b2b : 0x91764d,
       rand(0.036, 0.065)
@@ -548,77 +703,94 @@ function plumage(f, side) {
 function kettle(f) {
   const start = f.shapes.length
   const iron = (x, y, z) => {
-    const stain = fb(6 * x + 2 * z, 5 * y)
-    const spot = Math.exp(-13 * ((x + 0.282) ** 2 + (y - 0.766) ** 2)) * Math.abs(z)
-    const scratch = Math.min(
-      1,
-      0.82 * Math.exp(-1590 * (x + 0.282) ** 2) + 0.54 * Math.exp(-1750 * (y - 0.753) ** 2)
-    )
-    return color(0x312d21)
-      .lerp(color(0x667264), 0.24 + 0.25 * stain)
-      .lerp(color(0xffdc80), spot * (0.78 + scratch))
-      .multiplyScalar(0.78 + 0.154 * stain + 0.13 * Math.sin(y * 43 + stain) + 0.234 * Math.abs(z))
+    const tarnish = fb(9 * x + z * 2, 8 * y + z * 3)
+    const hammer = fb(x * 24 + z * 7, y * 11 - 3 * z)
+    const line = Math.sin(61 * y + 2 * tarnish)
+    return color(0x1d201e)
+      .lerp(color(0x545846), 0.32 + 0.14 * tarnish + 0.06 * hammer)
+      .multiplyScalar(0.77 + 0.27 * Math.abs(z) + 0.055 * line)
   }
+  // Inverted cooking pot. A pinched neck, a rolled lip and three feet
+  // on the base distinguish the silhouette from a helmet with a finial.
   const profile = [
-    [0.71, 0.246],
-    [0.738, 0.03],
-    [0.821, 0],
-    [0.887, 0.061],
-    [0.894, 0.147],
-    [0.811, 0.204],
+    [0.692, 0.23],
+    [0.702, 0.024],
+    [0.728, -0.031],
+    [0.791, -0.036],
+    [0.826, 0.002],
+    [0.831, 0.061],
+    [0.796, 0.109],
+    [0.772, 0.154],
+    [0.781, 0.215],
   ]
-  for (let i = 0; i <= 35; i++) {
-    const a = ((Math.PI / 2) * i) / 35
-    const y = 0.206 + 1.219 * Math.sin(a)
-    profile.push([0.005 + (0.813 + 0.103 * Math.sin(2 * a)) * Math.cos(a), y])
+  for (let i = 0; i <= 43; i++) {
+    const a = -0.69 + ((Math.PI / 2 + 0.69) * i) / 43
+    profile.push([0.006 + 1.027 * Math.cos(a), 0.882 + 0.997 * Math.sin(a)])
   }
-  f.lathe([0, 0, 0], profile, iron, 96)
+  const shell = f.lathe([0, 0, 0], profile, iron, 112)
+  // Store kettle coordinates in bind space so the reflected four panes
+  // break across the hammered wall and do not swim as the head nods.
+  const pos = shell.attributes.position
+  const mark = new T.BufferAttribute(new Float32Array(3 * pos.count), 3)
+  for (let i = 0; i < pos.count; i++) mark.setXYZ(i, pos.getX(i), pos.getY(i), -0.22)
+  shell.setAttribute('art', mark)
   for (const [h, r, s, dye] of [
-    [0.051, 0.878, 0.031, 0x897344],
-    [0.113, 0.887, 0.014, 0x473722],
-    [0.193, 0.823, 0.024, 0x9e8654],
-    [0.261, 0.826, 0.012, 0x615237],
+    [0.032, 0.824, 0.021, 0x48432b],
+    [0.128, 0.782, 0.012, 0x161c1b],
+    [0.204, 0.779, 0.011, 0x433e2a],
+    [0.529, 0.968, 0.008, 0x252823],
+    [0.551, 0.976, 0.006, 0x4c4935],
   ])
-    f.ring([0, h, 0], r, s, dye, undefined, 66)
-  f.lathe(
-    [0, 1.377, 0],
-    [
-      [0.162, 0],
-      [0.154, 0.067],
-      [0.091, 0.114],
-      [0.155, 0.189],
-      [0.118, 0.275],
-      [0, 0.292],
-    ],
-    iron
-  )
-  f.ring([0, 1.563, 0], 0.145, 0.013, 0xb5985f)
-  for (const sign of [-1, 1]) {
-    f.oval([0, 0.468, 0.844 * sign], [0.126, 0.145, 0.052], 0x645637, [], 18)
-    f.ring([0, 0.452, 0.917 * sign], 0.104, 0.027, 0xa48c55, [0, Math.PI / 2, 0], 22)
-    for (let j = -2; j <= 2; j++)
-      f.oval(
-        [j * 0.201, 0.326, sign * Math.sqrt(0.837 ** 2 - (j * 0.201) ** 2)],
-        [0.032, 0.036, 0.032],
-        0xaf9563,
-        [],
-        10
-      )
+    f.ring([0, h, 0], r, s, dye, undefined, 88)
+  for (let j = 0; j < 3; j++) {
+    const a = 2.326 + (j * TAU) / 3
+    const foot = (r, h) => [r * Math.sin(a), h, r * Math.cos(a)]
+    f.curl(
+      [foot(0.693, 1.534), foot(0.746, 1.638), foot(0.79, 1.798), foot(0.814, 1.859)],
+      [0.13, 0.094, 0.069, 0.077],
+      iron,
+      14,
+      9
+    )
+    f.oval(foot(0.814, 1.847), [0.079, 0.032, 0.078], 0x20211c, [], 13)
+    f.curl(
+      [foot(0.773, 1.579), foot(0.829, 1.674), foot(0.856, 1.803)],
+      [0.006, 0.014, 0.002],
+      j === 2 ? 0xc7b572 : 0x655f44,
+      9,
+      5
+    )
   }
-  for (const g of f.shapes.slice(start)) g.rotateZ(-0.681).translate(0.209, 0.762, -0.097)
+  for (const sign of [-1, 1]) {
+    f.oval([0, 0.156, 0.792 * sign], [0.091, 0.136, 0.069], iron, [], 18)
+    f.ring([0, 0.123, 0.886 * sign], 0.088, 0.022, 0x494831, [0, Math.PI / 2, 0], 24)
+    f.curl(
+      [
+        [0, 0.16, 0.816 * sign],
+        [0.04, 0.193, 0.893 * sign],
+        [0.022, 0.147, 0.96 * sign],
+        [0, 0.035, 0.925 * sign],
+      ],
+      [0.018, 0.034, 0.027, 0.013],
+      0x786f49,
+      13,
+      7
+    )
+  }
+  for (const g of f.shapes.slice(start)) g.rotateZ(-0.681).translate(0.227, 0.727, -0.097)
   // The bail passes through the eyes and under the chin.
   for (const side of [-1, 1]) {
     f.curl(
       [
-        [0.492, 1.115, 0.916 * side - 0.097],
-        [0.784, 0.408, 0.847 * side - 0.066],
-        [0.584, -0.182, 0.699 * side],
+        [0.302, 0.826, 0.886 * side - 0.097],
+        [0.415, 0.545, 0.882 * side - 0.066],
+        [0.284, -0.149, 0.762 * side],
         [-0.25, -0.705, 0.642 * side],
         [-0.917, -0.791, 0.251 * side],
         [-1.181, -0.664, 0],
       ],
-      [0.044, 0.046, 0.04, 0.039, 0.043, 0.025],
-      (x, y, z) => color(0x484127).multiplyScalar(1 + 0.24 * Math.cos(28 * x - 9 * y + 3 * z)),
+      [0.029, 0.034, 0.036, 0.033, 0.028, 0.012],
+      (x, y, z) => color(0x34372b).multiplyScalar(1 + 0.24 * Math.cos(28 * x - 9 * y + 3 * z)),
       32,
       9
     )
@@ -665,6 +837,7 @@ function head(w, u, v, y, chair) {
   }
   kettle(f)
   captiveBody(f, { follow, limbs })
+  offering(f)
   const inverse = new T.Matrix4()
   const sample = palette(),
     rotation = new T.Euler()
@@ -680,14 +853,24 @@ function head(w, u, v, y, chair) {
   const o = f.place(1, 0, 0, y + 10.341)
   o.position.x -= 1.06
   o.position.z += 0.28
-  o.material = w.tableau
+  o.material = w.feast ?? w.tableau
+  // The same mesh carries the birds far beyond the head. Give the
+  // frustum a flight envelope without changing the geometry's LOD radius.
+  o.boundingSphere = new T.Sphere(new T.Vector3(-12, 5, 0), 23)
   w.judgement.head = o
   const actor = attach(
     w,
     o,
     ({ b }) => {
       const { flutter, t, jaw, gulp } = w.judgement.pose
-      pivot(b[19], b[0], [-0.591, -0.084, 0.07], 0, 0, 0.312 * jaw)
+      pivot(
+        b[19],
+        b[0],
+        [-0.591, -0.084, 0.07],
+        0,
+        0,
+        0.283 * jaw - 0.296 * (pulse(t, 8.8, 10, 11.39, 11.92) + pulse(t, 15.95, 16.92, 23.42, 24.88))
+      )
       const closed =
         0.988 *
         (pulse(t, 7.61, 7.83, 8.08, 8.54) +
@@ -716,6 +899,8 @@ function head(w, u, v, y, chair) {
   w.judgement.heel = actor.b[30]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
+    const { loading, lift } = w.judgement.pose
+    if (w.uniforms.arrival) w.uniforms.arrival.value = loading ? T.MathUtils.smoothstep(lift, 0, 0.26) : 1
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation).invert()

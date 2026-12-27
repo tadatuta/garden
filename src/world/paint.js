@@ -1,3 +1,4 @@
+import { arrivalFragment, arrivalVertex } from './abyss/arrival.js'
 import { coveInk, coveVertex } from '../cove/ink.js'
 import { individualVertex } from './individuality.js'
 import { localSun } from './contact.js'
@@ -47,6 +48,7 @@ export function light(w, panels) {
     time: { value: 0 },
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
+    arrival: { value: 1 },
     sink: { value: new T.Vector3() },
     grain: { value: paper() },
     sun: { value: sun },
@@ -130,6 +132,7 @@ export function light(w, panels) {
       uniforms: { ...u, panel: { value: panels?.[index] } },
       vertexShader:
         vertexRig +
+        arrivalVertex +
         individualVertex +
         coveVertex +
         `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;uniform float soulSeat;
@@ -172,6 +175,9 @@ export function light(w, panels) {
          float shrink=1.-smoothstep(13.,20.,distance(transform[3].xyz,cameraPosition));
          transform[0]*=shrink;transform[1]*=shrink;transform[2]*=shrink;
          #endif
+       #endif
+       #ifdef FEAST
+         markOffering();
        #endif
        vec3 form=position;
        tint=color;
@@ -232,6 +238,7 @@ export function light(w, panels) {
     uniform sampler2D incarnate,glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
     ${coveInk}
     uniform vec4 bankCoord;
+    ${arrivalFragment}
     uniform float soulHem;
     uniform vec3 sink;
     uniform sampler2D nearShadow;
@@ -252,6 +259,9 @@ export function light(w, panels) {
       return shade/12.;
     }
     void main(){
+     #ifdef FEAST
+       float fleshValue=cinder();
+     #endif
      // Long ridges cross all three wings. Use the same continuous wash
      // across each crest and let the low boundary mist stay in the valleys.
      float ridge=smoothstep(54.,78.,max(abs(wp.x),abs(wp.z-17.)));
@@ -599,6 +609,26 @@ export function light(w, panels) {
        c+=vec3(.106,.147,.198)*cool*alcove;
        c+=vec3(.31,.141,.043)*max(0.,dot(n,normalize(vec3(-.75,.541,.725))))*alcove;
      }
+     #ifdef FEAST
+       if(abs(uvInk.z+.22)<.001){
+         vec2 q=uvInk.xy-vec2(-.32,1.037);
+         q+=.014*vec2(tooth,slope.x*2.);
+         float r2=dot(q,q);
+         float bar=min(abs(q.x-.005*sin(q.y*24.)),abs(q.y+.004*sin(q.x*56.)));
+         float glass=smoothstep(.004,.019,bar);
+         float gleam=pow(max(0.,dot(n,normalize(view+vec3(-.65,.54,.63)))),42.);
+         float face=smoothstep(-.09,.41,objectPoint.z);
+         c=c*.21+tint*.53+vec3(.019,.027,.024)*(1.+tooth*.37);
+         c*=1.+relief.x*.22+tooth*.12;
+         c+=vec3(.173,.153,.066)*(gleam+face*exp(-r2*6.5));
+         c+=vec3(.79,.617,.169)*face*(.23+.77*glass)*exp(-r2*59.)*(.94+.18*tooth);
+       }
+       if(abs(uvInk.z+.25)<.001){
+         float glint=pow(max(0.,dot(n,normalize(view+vec3(-.46,.45,.8)))),116.);
+         c=mix(c*.16+tint*.59+vec3(.19,.202,.183)*glint,c,smoothstep(6.,9.,uvInk.x));
+       }
+       c=mix(vec3(.031,.023,.026)+.071*pow(edge,3.)*vec3(.34,.44,.52),c,fleshValue);
+     #endif
      #ifdef SOUL
        float inside=smoothstep(3.18,3.29,wp.y-soulHem);
        float tone=dot(tint0,vec3(.27,.56,.17))*(.397+.87*max(0.,dot(n,normalize(vec3(-.65,.49,.55)))));
@@ -645,6 +675,8 @@ export function light(w, panels) {
   }
   w.soul = skin(pigment(2))
   w.soul.defines.SOUL = 1
+  w.feast = skin(pigment(0))
+  w.feast.defines.FEAST = 1
   w.tableau = skin(pigment(0))
   w.hillPaint = pigment(1)
   w.hillPaint.defines = { HILLS: 1 }

@@ -1,3 +1,4 @@
+import { arrivalFragment, arrivalVertex } from './abyss/arrival.js'
 import * as T from 'three'
 import { individualVertex } from './individuality.js'
 import { creationSlots, skin, vertexRig } from './rig.js'
@@ -21,15 +22,19 @@ export function localSun(w) {
   const make = () =>
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { time: u.time, soulSeat: u.soulSeat },
+      uniforms: { time: u.time, arrival: u.arrival, soulSeat: u.soulSeat },
       colorWrite: false,
       vertexShader:
         vertexRig +
+        arrivalVertex +
         individualVertex +
         `
       attribute float wind;
       uniform float time, soulSeat;
       void main(){
+        #ifdef FEAST
+          markOffering();
+        #endif
         vec4 p=vec4(position,1.);
         #ifdef ARTICULATED
           p.xyz=individualShape(p.xyz);
@@ -42,12 +47,21 @@ export function localSun(w) {
         p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
-      fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }',
+      fragmentShader:
+        arrivalFragment +
+        `void main(){
+      #ifdef FEAST
+        cinder();
+      #endif
+      gl_FragColor=vec4(1.); }`,
     })
   const solid = make(),
     flexible = skin(make()),
     creation = skin(make(), creationSlots),
+    feast = skin(make()),
     soul = skin(make())
+  feast.defines.FEAST = 1
+  feast.defaultAttributeValues.wind = [0]
   soul.defines.SOUL = 1
   soul.defaultAttributeValues.wind = [0]
   solid.defaultAttributeValues.wind = [0]
@@ -75,9 +89,12 @@ export function localSun(w) {
           ? creation
           : o.material.defines.SOUL
             ? soul
-            : flexible
+            : o.material.defines.FEAST
+              ? feast
+              : flexible
         : solid
       const proxy = new T.Mesh(o.geometry, surface)
+      if (o.boundingSphere) proxy.boundingSphere = o.boundingSphere
       proxy.matrixWorldAutoUpdate = false
       proxy.matrixAutoUpdate = false
       proxy.matrixWorld = o.matrixWorld

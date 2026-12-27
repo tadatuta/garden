@@ -125,15 +125,14 @@ export default function (w) {
   const hand = new Vector3()
   const { chair, arm, heel } = w.judgement
   w.animate.push(() => {
-    const { t: beat, bill, flutter, swallow, lift } = w.judgement.pose
+    const { t: beat, bill, flutter, swallow, lift, loading } = w.judgement.pose
     const swing = Math.sin((beat * TAU * 13) / period) * flutter
     // Catch the mouthpiece when the feet slip off the open palm.
     hand.set(-3.711, 10.12, 1.053).applyMatrix4(arm)
     head.worldToLocal(chair.localToWorld(hand))
-    const catchHorn =
-      beat < 16
-        ? MathUtils.smootherstep(swallow, 0.191, 0.367)
-        : 1 - MathUtils.smootherstep(lift, 0.622, 0.81)
+    const catchHorn = !loading
+      ? MathUtils.smootherstep(swallow, 0.191, 0.367)
+      : 1 - MathUtils.smootherstep(lift, 0.622, 0.81)
     horn.position.set(-4.019, -0.218, 0.377).applyMatrix4(heel).lerp(hand, catchHorn)
     horn.rotation.x = -0.102 + 0.048 * swing + 0.082 * flutter * Math.cos(3 * beat)
     horn.rotation.z = -head.rotation.z * 0.66 - 0.081 * bill + swing * (0.032 + 0.109 * flutter)

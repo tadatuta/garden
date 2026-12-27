@@ -210,6 +210,9 @@ const bridgeStudies = [
 const rearRow = [
   -3.62, -4.92, -3.92, -4.92, -5.14, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75, -4.21, -5.02, -3.88, -4.78,
 ]
+// In the panel the shaft rises directly behind the ochre head. Move
+// the two pairs as a unit, keeping the original voices and pose seeds.
+const filePosition = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 9, 10, 13, 14]
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)
@@ -219,10 +222,11 @@ export function bridge(w) {
   let ahead
   for (let j = -7; j <= 7; j++) {
     w.r(-3, 3)
+    const place = filePosition[j + 7]
     const fugitive = person(
       w,
-      1518 + j * 8.46,
-      225 + rearRow[j + 7],
+      1518 + (place - 7) * 8.46,
+      225 + rearRow[place],
       0.64,
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',

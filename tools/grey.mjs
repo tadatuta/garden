@@ -16,7 +16,11 @@ const { cpu, w, root, walker, seat, feet, ears, pose, events, error } = mounted(
   ]
 )
 const group = parts(root)
-const neighbours = w.cast.slice(4, 11).flatMap((a) => parts(a.o, a.b))
+// Actor IDs stay fixed when two pairs trade places behind the horse.
+const neighbours = [
+  ...w.cast.filter((a) => a.u >= 1492 && a.u <= 1544).flatMap((a) => parts(a.o, a.b)),
+  ...parts(w.scene.getObjectByName('Чёрное знамя')),
+]
 // The only allowed contacts inside this group are anatomical joints,
 // the grip, the two attachment points of the rein, and the saddle.
 const { connections, connect } = joints(group)

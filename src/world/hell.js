@@ -640,14 +640,22 @@ export function gaming(w) {
     } else d.place(s, 0.4, 0.6)
   }
   wimple(w)
-  debtor(w)
-  inkwell(w)
-  charter(w)
+  const man = debtor(w)
+  const helm = inkwell(w)
+  w.animate.push(accents(w, 'visor', helm, 21, [3.12, 13.42], [0.46, 0.1, 0]))
+  const contract = charter(w)
+  const wax = contract.getObjectByName('Нижняя печать')
+  w.animate.push(accents(w, 'vellum', wax, 21, [2.89, 13.76], [0.208, -0.083, 0.071]))
+  const brace = accents(w, 'wimple', man, 21, [2.37, 12.58], [-1.05, 2.254, 0.54])
+  w.accents.wimple.emitter.bone = man.actor.b[15]
+  w.animate.push(brace)
   const messenger = courier(w)
   const lips = messenger.getObjectByName('Лицо гонца')
+  const throat = messenger.getObjectByName('Горло спутника гонца')
+  w.animate.push(accents(w, 'gulp', throat, 21, [16.28], [-0.01, -0.02, 0.048]))
   const seal = messenger.getObjectByName('Письмо в ладони')
-  w.animate.push(accents(w, 'messenger', lips, 21, [2.743]))
-  w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33]))
+  w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
+  w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
   bettors(w, thrown)
   for (let j = 0; j < 8; j++) {
     const u = w.r(1402, 1500),

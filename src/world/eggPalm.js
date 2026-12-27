@@ -1,3 +1,4 @@
+import { sitterPigment } from './people.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
 import { supportedPose } from './supportedPose.js'
@@ -25,11 +26,7 @@ export function fitEggPalm(w, o, shell) {
   const { position, joints } = o.geometry.attributes
   // The shell throws an umber half-tone over the figure. Keep the
   // fingers and the upper forearm bright where they rise into the opening.
-  for (const [key, model] of w.poses) if (model === o) w.poses.set(key, o.clone(false))
-  const source = o.geometry
-  o.geometry = source.clone()
-  o.geometry.sitter = source.sitter
-  const tint = o.geometry.attributes.color
+  const tint = sitterPigment(w, o)
   const [raised] = arms
   const elbow = vector(raised.elbow)
   const forearm = vector(raised.wrist).sub(elbow)

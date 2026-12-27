@@ -13,6 +13,16 @@ import { hand, foot } from './extremities.js'
 
 export { hand }
 
+// Isolate a local glaze from later copies of the same pose, including when
+// this person was the first to supply the shared geometry.
+export function sitterPigment(w, o) {
+  for (const [key, model] of w.poses) if (model === o) w.poses.set(key, o.clone(false))
+  const source = o.geometry
+  o.geometry = source.clone()
+  o.geometry.sitter = source.sitter
+  return o.geometry.attributes.color
+}
+
 const bell = (x) => Math.exp(-x * x)
 
 // In each transported cross-section, the relief runs along the bone.

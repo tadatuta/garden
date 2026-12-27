@@ -1,3 +1,4 @@
+import { sitterPigment } from './people.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
 import { supportedPose } from './supportedPose.js'
@@ -89,11 +90,7 @@ export function fitEggShadow(w, o, shell) {
 
   // The diffuse light inside the shell is warm and falls off towards the bank.
   // Keep this glaze local to the sitter's copy of the shared mesh.
-  for (const [key, model] of w.poses) if (model === o) w.poses.set(key, o.clone(false))
-  const source = o.geometry
-  o.geometry = source.clone()
-  o.geometry.sitter = source.sitter
-  const tint = o.geometry.attributes.color
+  const tint = sitterPigment(w, o)
   for (let i = 0; i < tint.count; i++) {
     const light = MathUtils.smoothstep(position.getY(i), 0.05, 0.93)
     const shade = 0.16 + 0.14 * light

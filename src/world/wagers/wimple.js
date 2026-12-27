@@ -4,17 +4,25 @@ import { clamp, color, mix, TAU } from '../../paint.js'
 import { Model, cream, ink, ivory } from '../art.js'
 import { terrainY } from '../grove.js'
 import { base, height, X, Z } from '../map.js'
-import { assign, bind, blink, pivot, pulse, random } from '../rig.js'
-import { rings, sweep, surfaceSampler } from '../sculpt.js'
+import { assign, bind, pivot, pulse, random } from '../rig.js'
+import { join, rings, sweep, surfaceSampler } from '../sculpt.js'
 import { animateModel } from '../wildlife.js'
 
 const honey = color(0xd9a15c),
-  straw = color(0xffe1a0)
-const coat = (x, y, z) =>
-  honey
+  straw = color(0xffe1a0),
+  umber = color(0x946033)
+const bell = (x, w) => Math.exp(-((x / w) ** 2))
+const coat = (x, y, z) => {
+  const light = clamp(0.29 - 0.44 * x + 0.28 * Math.abs(z) + 0.1 * Math.sin(5 * y + 4 * x))
+  const grain = Math.sin(66 * x + 51 * Math.abs(z) - 11 * y + 0.8 * Math.sin(21 * y))
+  const mottling = Math.sin(13 * x - 8 * y) * Math.cos(12 * z + 5 * y)
+  const shadow = 0.28 * bell(y - 0.33, 0.39) * bell(z, 0.42) + 0.11 * bell(y - 1.72, 0.23)
+  return honey
     .clone()
-    .lerp(straw, clamp(0.12 - 0.77 * (x + 0.36) + 0.26 * Math.abs(z)))
-    .multiplyScalar(0.97 + 0.045 * Math.sin(69 * x - 47 * y + 61 * z))
+    .lerp(straw, light)
+    .lerp(umber, shadow)
+    .multiplyScalar(0.99 + 0.039 * grain + 0.047 * mottling)
+}
 const horn = 0x805029
 const period = 21,
   cue = 2.6,
@@ -42,10 +50,17 @@ function haunches(m) {
   const trunk = rings(
     m,
     rows.length,
-    36,
+    m.world.cpu ? 36 : 52,
     (j, a) => {
       const [y, l, r, d] = rows[j]
-      return [mix(l, r, 0.5 + 0.5 * Math.cos(a)), y, d * Math.sin(a)]
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      const shoulder = 0.055 * bell(y - 1.92, 0.26) * bell(c + 0.51, 0.31)
+      const flank = 0.038 * bell(y - 1.06 + 0.28 * c, 0.29) * bell(c - 0.39, 0.55)
+      const tuck = 0.044 * bell(y - 1.36 - 0.18 * c, 0.24) * bell(c + 0.57, 0.42)
+      const spine = 0.031 * bell(y - 1.08, 0.52) * bell(c - 1, 0.11)
+      const fall = 0.037 * Math.abs(s) * bell(y - 1.54, 0.37)
+      return [mix(l, r, 0.5 + 0.5 * c) + spine, y - fall, (d + shoulder + flank - tuck) * s]
     },
     coat
   )
@@ -53,7 +68,7 @@ function haunches(m) {
   for (const d of [-1, 1]) {
     const off = d > 0 ? 0 : -0.102
     const hock = -0.912 + off
-    sweep(
+    const leg = sweep(
       m,
       [
         [-0.072, 0.974, 0.202 * d, 0.042],
@@ -70,8 +85,10 @@ function haunches(m) {
         [hock - 0.269, 0.066, 0.483 * d, 0.024, 0.07],
       ],
       coat,
-      22
+      m.world.cpu ? 18 : 26
     )
+    join(leg, [-0.278, 0.57, 0.231 * d], [0.44, 0.47, 0.398], 0.7)
+    bind(leg, 0, 1, (_, y) => clamp((y - 0.64) * 0.77))
     for (const s of [-1, 1]) {
       const z = 0.481 * d + 0.042 * s
       sweep(
@@ -142,23 +159,28 @@ function offer(m) {
   for (const side of [-1, 1]) {
     const start = m.shapes.length
     const reach = side < 0 ? -0.281 : 0
-    sweep(
+    const foreleg = sweep(
       m,
       [
         [-0.598, 2.214, side * 0.159, 0.05],
         [-0.665, 2.107, side * 0.294, 0.167, 0.138],
-        [-0.723, 1.945, side * 0.389, 0.19, 0.156],
-        [-0.801, 1.838, side * 0.409, 0.146, 0.119],
-        [-0.941, 1.847, side * 0.431, 0.118, 0.096],
+        [-0.723, 1.945, side * 0.389, 0.177, 0.151],
+        [-0.756, 1.879, side * 0.404, 0.156, 0.135],
+        [-0.815, 1.836, side * 0.415, 0.138, 0.111],
+        [-0.878, 1.828, side * 0.426, 0.109, 0.097],
+        [-0.941, 1.847, side * 0.431, 0.111, 0.096],
         [-1.094, 1.892, side * 0.419, 0.091, 0.086],
+        [-1.242 + reach * 0.28, 1.927, side * 0.393, 0.077, 0.072],
         [-1.356 + reach * 0.52, 1.948, 0.374 * side, 0.068, 0.063],
         [-1.492 + reach, 1.968, 0.354 * side, 0.054, 0.06],
         [-1.6 + reach, 1.999, 0.35 * side, 0.063, 0.069],
         [-1.658 + reach, 2.016, 0.35 * side, 0.033, 0.057],
       ],
       coat,
-      16
+      m.world.cpu ? 16 : 24
     )
+    join(foreleg, [-0.675, 2.031, 0.216 * side], [0.31, 0.31, 0.26], 0.62)
+    if (side > 0) bind(foreleg, 1, 2, (x) => clamp((-x - 0.71) * 2.26))
     for (const d of [-1, 1]) {
       const z = side * 0.35 + d * 0.039
       sweep(
@@ -174,13 +196,25 @@ function offer(m) {
         12
       )
     }
+    // Pass the far hoof behind the back of the arm.
+    for (const piece of m.shapes.slice(start)) {
+      const p = piece.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        // The near hoof reaches around the braced forearm. Its cleft and
+        // the quill stay in the same plane throughout the gesture.
+        const offset =
+          side < 0 ? -0.171 * clamp((2.15 - p.getY(i)) * 3.8) : 0.117 * clamp((-1.495 - p.getX(i)) * 6)
+        p.setZ(i, p.getZ(i) + offset)
+      }
+      piece.computeVertexNormals()
+    }
     assign(m, start, side < 0 ? 1 : 2)
   }
   // The shaft lies in the cleft of the hoof. Split the vane into individual barbs.
   const first = m.shapes.length
   const point = (s) => {
     const t = s > 0 ? 0.813 * s : s
-    return [-1.72 + 0.43 * t, 2.04 + 0.44 * t - 0.04 * t * t, 0.35 - 0.12 * t]
+    return [-1.72 + 0.43 * t, 2.04 + 0.44 * t - 0.04 * t * t, 0.467 - 0.248 * t]
   }
   m.curl([point(-1), point(-0.4), point(0.45), point(1)], [0.004, 0.013, 0.011, 0.001], ivory, 20, 7)
   m.rod(point(-0.896), point(-1), 0.011, 0.001, ink, 7)
@@ -189,7 +223,7 @@ function offer(m) {
       const t = 0.087 + j * 0.04
       const width = s * Math.sin((t - 0.052) * Math.PI) * 0.043 * (1 + 0.13 * s)
       const [x, y, z] = point(t + 0.14 * (1 - t))
-      m.rod(point(t), [x - width, y + width, z], 0.015, 0.008, j % 3 ? ivory : 0xdac397, 5)
+      m.rod(point(t), [x - width, y + width, z], 0.008, 0.003, j % 3 ? ivory : 0xdac397, 5)
     }
   }
   assign(m, first, 2)
@@ -217,46 +251,94 @@ function face(m) {
   const skull = rings(
     m,
     rows.length,
-    32,
+    m.world.cpu ? 32 : 52,
     (j, a) => {
       const [x, y, r, d] = rows[j]
-      const hollow = Math.exp(-(((x + 1.36) / 0.075) ** 2 + ((y + r * Math.cos(a) - 2.651) / 0.069) ** 2))
-      return [x, y + r * Math.cos(a), (d - 0.023 * hollow) * Math.sin(a)]
+      const h = y + r * Math.cos(a)
+      const hollow = bell(x + 1.364, 0.091) * bell(h - 2.653, 0.058)
+      const rim = bell(x + 1.346, 0.127) * bell(h - 2.719, 0.041)
+      const jowl = bell(x + 1.21, 0.14) * bell(h - 2.457, 0.064)
+      const bridge = bell(x + 1.53, 0.136) * bell(a - Math.PI, 0.52)
+      return [x, h - 0.013 * bridge, (d - 0.035 * hollow + 0.023 * rim + 0.017 * jowl) * Math.sin(a)]
     },
-    (x, y, z) =>
-      color(0xbc773b).lerp(straw, clamp(0.19 + 1.48 * (2.82 - y) + 0.12 * Math.sin(42 * z - 52 * x)))
+    (x, y, z) => {
+      const orbit = bell(x + 1.363, 0.14) * bell(y - 2.666, 0.087) * clamp(Math.abs(z) * 6.8)
+      const lower = bell(y - 2.468, 0.054) * bell(x + 1.54, 0.22)
+      const light = clamp(0.25 + 1.14 * (2.8 - y) + 0.12 * Math.sin(9 * x + 19 * y))
+      const strokes = 0.055 * Math.sin(25 * y + 50 * z + 12 * x) * Math.cos(11 * z - 24 * x)
+      return color(0xba7d42)
+        .lerp(straw, light)
+        .lerp(umber, 0.38 * orbit + 0.28 * lower)
+        .multiplyScalar(1 + strokes)
+    }
   )
-  m.oval([-1.727, 2.61, 0], [0.047, 0.112, 0.151], 0xc88c65, [0, 0, 0.087], 28)
+  // The dark nostrils sit in concavities in the disc, with a raised lower rim.
+  const disc = [
+    [-1.762, 0.002],
+    [-1.765, 0.24],
+    [-1.769, 0.39],
+    [-1.77, 0.51],
+    [-1.771, 0.62],
+    [-1.772, 0.74],
+    [-1.769, 0.87],
+    [-1.758, 0.97],
+    [-1.737, 1],
+    [-1.707, 0.87],
+    [-1.694, 0.68],
+  ]
+  const nostril = (y, z) => {
+    const v = y - 2.624
+    return bell(v, 0.027) * bell(Math.abs(z) - 0.066 - 0.34 * v, 0.018)
+  }
+  rings(
+    m,
+    disc.length,
+    m.world.cpu ? 36 : 56,
+    (j, a) => {
+      const [x, r] = disc[j]
+      const y = 2.613 + 0.11 * r * Math.cos(a)
+      const z = 0.146 * r * Math.sin(a) * (1 + 0.081 * Math.cos(a))
+      return [x + 0.027 * nostril(y, z) * bell(j - 4, 2.7) + 0.08 * (y - 2.613), y, z]
+    },
+    (x, y, z) => {
+      const bruise = clamp((2.66 - y) * 3.1 + 0.1 * Math.sin(39 * y + 42 * z))
+      const pit = clamp((nostril(y, z) - 0.09) * 1.75) * clamp((-x - 1.71) * 40)
+      return color(0xcca06c).lerp(color(0xab6344), bruise).lerp(color(0x503421), pit)
+    }
+  )
   const surface = surfaceSampler(skull, 2.28, 2.94)
   for (const d of [-1, 1]) {
-    m.oval([-1.769, 2.625, 0.068 * d], [0.009, 0.034, 0.023], 0x613324, [0.29 * d, 0.18 * d, -0.04], 16)
     const pt = (x, y, dz = 0) => [x, y, d * (surface(x, y, 0.18) + dz)]
+    const inner = pt(-1.42, 2.654, 0.008),
+      outer = pt(-1.286, 2.634, 0.008)
     const eye = m.shapes.length
-    m.oval(pt(-1.358, 2.657, 0.007), [0.075, 0.036, 0.023], 0x683c24, [0, -0.44 * d, -0.095], 20)
-    m.oval(pt(-1.362, 2.657, 0.021), [0.057, 0.027, 0.018], 0xf2cd84, [0, -0.4 * d, -0.12], 16)
-    m.oval(pt(-1.38, 2.659, 0.031), [0.028, 0.025, 0.019], ink, [], 18)
-    m.oval(pt(-1.39, 2.668, 0.049), [0.008, 0.008, 0.006], ivory, [], 10)
+    m.oval(pt(-1.352, 2.651, 0.003), [0.071, 0.027, 0.025], 0x654026, [0, -0.48 * d, -0.13], 20)
+    m.oval(pt(-1.364, 2.653, 0.02), [0.047, 0.014, 0.018], 0xba894b, [0, -0.4 * d, -0.13], 16)
+    m.oval(pt(-1.381, 2.655, 0.033), [0.02, 0.014, 0.012], ink, [], 14)
+    m.oval(pt(-1.387, 2.661, 0.044), [0.005, 0.004, 0.003], cream, [], 9)
     m.curl(
-      [
-        pt(-1.443, 2.654, 0.008),
-        pt(-1.38, 2.681, 0.033),
-        pt(-1.334, 2.68, 0.031),
-        pt(-1.264, 2.639, 0.014),
-      ],
-      [0.003, 0.012, 0.013, 0.002],
+      [inner, pt(-1.378, 2.67, 0.039), pt(-1.335, 2.663, 0.033), outer],
+      [0.002, 0.009, 0.011, 0.002],
       0x3b2519,
+      12,
+      6
+    )
+    m.curl(
+      [inner, pt(-1.373, 2.639, 0.04), pt(-1.331, 2.635, 0.031), outer],
+      [0.002, 0.007, 0.008, 0.002],
+      0x986333,
       12,
       6
     )
     assign(m, eye, 8)
     m.curl(
-      [pt(-1.473, 2.664), pt(-1.4, 2.716, 0.009), pt(-1.349, 2.725, 0.01), pt(-1.246, 2.688)],
-      [0.003, 0.026, 0.031, 0.002],
-      0xe4b568,
+      [pt(-1.452, 2.667), pt(-1.399, 2.698, 0.002), pt(-1.347, 2.704, 0.004), pt(-1.27, 2.666)],
+      [0.002, 0.013, 0.017, 0.002],
+      0xcea05b,
       11,
       7
     )
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < (m.world.cpu ? 18 : 30); i++) {
       const x = -1.605 + random(i, 3) * 0.47
       const y = 2.459 + random(i, 5) * 0.125
       const z = surface(x, y, 0)
@@ -264,15 +346,24 @@ function face(m) {
       m.curl(
         [
           [x, y, d * (z - 0.003)],
-          [x + 0.041, y - 0.011, d * (z + 0.038)],
-          [x + 0.091, y - 0.048, d * (z + 0.066)],
+          [x + 0.024, y - 0.012, d * (z + 0.028)],
+          [x + 0.052, y - 0.034, d * (z + 0.044)],
         ],
-        [0.004, 0.003, 0.0004],
-        i % 3 ? cream : 0xb17436,
+        [0.0024, 0.0015, 0.0003],
+        i % 3 ? 0xe1bc78 : 0xab753d,
         5,
         4
       )
     }
+  }
+  // Compress the muzzle toward the bridge where it brushes the hair.
+  for (const part of m.shapes.slice(start)) {
+    const p = part.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i)
+      p.setX(i, x + 0.059 * clamp((-1.41 - x) * 3.1))
+    }
+    part.computeVertexNormals()
   }
   assign(m, start, 4)
   const jaw = m.shapes.length
@@ -312,11 +403,11 @@ function face(m) {
       m,
       [
         [-1.126, 2.684, d * 0.236, 0.093, 0.073],
-        [-1.122, 2.72, d * 0.339, 0.119, 0.057],
-        [-1.139, 2.774, d * 0.424, 0.118, 0.045],
-        [-1.191, 2.805, d * 0.497, 0.087, 0.034],
-        [-1.247, 2.791, d * 0.558, 0.051, 0.021],
-        [-1.264, 2.747, d * 0.599, 0.004],
+        [-1.099, 2.719, d * 0.293, 0.086, 0.041],
+        [-1.061, 2.763, d * 0.332, 0.079, 0.026],
+        [-1.018, 2.79, d * 0.354, 0.058, 0.019],
+        [-0.969, 2.772, d * 0.369, 0.029, 0.012],
+        [-0.946, 2.747, d * 0.364, 0.004],
       ],
       (x, y, z) => color(0xeab265).lerp(color(0xb65d3b), clamp((Math.abs(z) - 0.44) * 5)),
       16,
@@ -324,12 +415,12 @@ function face(m) {
     )
     m.curl(
       [
-        [-1.17, 2.745, d * 0.335],
-        [-1.199, 2.807, d * 0.434],
-        [-1.251, 2.825, d * 0.517],
-        [-1.268, 2.754, d * 0.597],
+        [-1.135, 2.73, d * 0.302],
+        [-1.099, 2.775, d * 0.331],
+        [-1.047, 2.802, d * 0.357],
+        [-0.953, 2.754, d * 0.368],
       ],
-      [0.012, 0.029, 0.021, 0.002],
+      [0.01, 0.012, 0.009, 0.002],
       0xf2c982,
       12,
       7
@@ -375,7 +466,11 @@ function veil(m, dark) {
     }
     const a = gap + (TAU - 2 * gap) * u
     const f = (Math.cos(gap) - Math.cos(a)) / (1 + Math.cos(gap))
-    const fold = 0.024 * open * Math.cos(12 * a + 0.34 * j) + 0.009 * open * Math.sin(21 * a - 0.21 * j)
+    const edgeFold = 0.024 * Math.cos(12 * a + 0.34 * j) + 0.009 * Math.sin(21 * a - 0.21 * j)
+    const backFold = 0.028 * bell(u - 0.31 - 0.007 * j, 0.051) - 0.031 * bell(u - 0.57 + 0.004 * j, 0.051)
+    const gathering = 0.016 * Math.sin(24 * u + 0.16 * j) + 0.011 * Math.sin(52 * u - 0.27 * j)
+    const edge = 1 - pulse(u, 0.05, 0.25, 0.75, 0.95)
+    const fold = open * mix(backFold + gathering, edgeFold, edge)
     return [
       mix(l, r, f) - fold * Math.cos(a),
       mix(top, back, f) +
@@ -390,11 +485,23 @@ function veil(m, dark) {
   for (let j = 0; j <= last; j++)
     for (let i = 0; i <= n; i++) p.setXYZ(j * (n + 1) + i, ...point(j, i / n))
   fabric.computeVertexNormals()
-  const hem = (g) => bind(g, 1, 4, (_, y) => clamp((y - 2.01) / 0.681))
+  const hem = (g) => {
+    bind(g, 1, 4, (_, y) => clamp((y - 2.01) / 0.681))
+    const { position, joints } = g.attributes
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i)
+      if (y < 2.01) joints.setXYZ(i, 1, 11, 255 * clamp((2.01 - y) * 1.61))
+    }
+  }
   hem(
-    m.ink(fabric, (x, y, z) =>
-      color(dark ? 0x242022 : ivory).multiplyScalar(0.96 + 0.065 * Math.sin(82 * x + 17 * y + 24 * z))
-    )
+    m.ink(fabric, (x, y, z) => {
+      const nap = Math.sin(82 * x + 17 * y + 24 * z) * Math.sin(29 * y - 46 * z)
+      const crease = Math.sin(15 * x - 2 * y + 9 * z) * Math.cos(11 * z + 4 * y)
+      const stain = bell(y - 1.69, 0.31) * bell(z, 0.4)
+      return color(dark ? 0x201c1b : ivory)
+        .lerp(color(dark ? 0x44372b : 0xc8a980), (dark ? 0.2 : 0.29) * stain)
+        .multiplyScalar(0.97 + 0.038 * nap + 0.09 * crease)
+    })
   )
   const rim = dark ? 0x392f2a : 0xe6cd9e
   for (const u of [0, 1]) {
@@ -413,45 +520,51 @@ function veil(m, dark) {
 }
 
 function persuade({ b, id }, t) {
-  const u = t % period,
-    cycle = Math.floor(t / period)
-  const note = (u - cue) * pitch * (0.975 + 0.05 * random(id, cycle)) * 20
+  const u = ((t % period) + period) % period,
+    a = (TAU * u) / period
+  const note = (u - cue) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period))) * 20
   const k = Math.floor(note),
     env = cuts.grunt[2]
   const call = mix(env[k] ?? 0, env[k + 1] ?? 0, note - k)
   const coax = pulse(u, 1.37, 2.57, 4.14, 5.31) + pulse(u, 11.31, 12.62, 13.53, 15.26)
-  const breathe = Math.sin(1.93 * t) + 0.34 * Math.sin(2.67 * t)
+  const breathe = Math.sin(6 * a) + 0.34 * Math.sin(9 * a)
   const insist = pulse(u, 5.06, 5.72, 6.32, 7.86) + pulse(u, 15.97, 16.61, 17.36, 18.77)
+  const settle = pulse(u, 3.88, 4.69, 5.27, 6.82) + pulse(u, 13.28, 14.03, 14.68, 16.21)
   pivot(b[1], b[0], [-0.274, 0.62, 0], 0, 0, 0.004 * breathe + 0.009 * coax)
   pivot(b[2], b[1], [-0.718, 1.924, 0], 0, 0, 0.039 * insist - 0.007 * breathe)
   pivot(
     b[4],
     b[1],
     [-0.918, 2.445, 0],
-    0.028 * Math.sin(1.61 * t),
-    0.037 * Math.sin(1.92 * t),
-    0.062 * coax + 0.018 * breathe - 0.033 * call,
-    0.037 * (1 - coax)
+    0.018 * Math.sin(5 * a) - 0.012 * coax,
+    0.022 * Math.sin(6 * a) + 0.011 * settle,
+    0.054 * coax + 0.013 * breathe - 0.029 * call - 0.009 * settle,
+    0.037 * (1 - coax) + 0.022 * pulse(u, 3.61, 4.18, 4.71, 5.52)
   )
-  pivot(b[5], b[4], [-1.217, 2.446, 0], 0, 0, 0.104 * call + 0.007 * (breathe + 1))
+  pivot(b[5], b[4], [-1.217, 2.446, 0], 0, 0, 0.091 * call + 0.004 * (breathe + 1) + 0.012 * settle)
   for (const d of [-1, 1]) {
-    const s = (t + 0.21 * d) % 5.82
-    const flick = pulse(s, 2.357, 2.49, 2.558, 2.907)
+    const s = u + 0.21 * d
+    const flick = pulse(s, 2.357, 2.49, 2.558, 2.907) + pulse(s, 12.39, 12.57, 12.64, 13.08)
     pivot(
       b[d < 0 ? 6 : 7],
       b[4],
       [-1.121, 2.719, d * 0.327],
-      d * (0.33 * flick - 0.141 * coax),
-      d * 0.183 * flick,
-      0.043 * breathe
+      d * (0.089 * flick - 0.062 * coax),
+      d * 0.105 * flick,
+      0.026 * breathe
     )
   }
-  const close = 0.94 * blink(t, id)
+  const blinkAt = (s) => pulse(u - s, 0, 0.078, 0.129, 0.326)
+  const offset = random(id, 14) * 0.28
+  const blink =
+    blinkAt(3.41 + offset) + blinkAt(8.8 - offset) + blinkAt(13.78 + offset) + blinkAt(18.47 - offset)
+  const close = 0.9 * blink + 0.07 * coax
   b[8]
     .makeScale(1, 1 - close, 1)
-    .setPosition(0, 2.657 * close, 0)
+    .setPosition(0, 2.65 * close, 0)
     .premultiply(b[4])
-  pivot(b[10], b[0], [0.343, 0.517, 0], 0.29 * Math.sin(t * 3.18), 0, 0.094 * breathe)
+  pivot(b[10], b[0], [0.343, 0.517, 0], 0.21 * Math.sin(11 * a) + 0.08 * settle, 0, 0.073 * breathe)
+  pivot(b[11], b[1], [-0.421, 2.02, 0], 0.012 * breathe, 0, 0.018 * settle - 0.006 * breathe)
 }
 
 export function wimple(w) {

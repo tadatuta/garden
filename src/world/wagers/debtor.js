@@ -1,6 +1,6 @@
-import { MathUtils, Vector3 } from 'three'
-import { fb } from '../../paint.js'
-import { expression } from '../acting.js'
+import { Euler, MathUtils, Vector3 } from 'three'
+import { TAU, color, fb } from '../../paint.js'
+import { expression, plant } from '../acting.js'
 import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { digit, foot } from '../extremities.js'
@@ -14,9 +14,10 @@ const period = 21
 const { smoothstep } = MathUtils
 const bell = (x, width) => Math.exp(-((x / width) ** 2))
 const throat = [-1.929, 2.339, -0.035]
-const elbow = [-1.577, 1.704, 0.333]
-const wrist = [-1.277, 2.205, 0.487]
-const knuckle = [-1.125, 2.304, 0.498]
+const raisedShoulder = [-2.041, 2.091, 0.069]
+const elbow = [-1.59, 1.578, 0.602]
+const wrist = [-1.277, 2.205, 0.531]
+const knuckle = [-1.125, 2.304, 0.543]
 const row = (a, b, t, r, h = r) => [...blend(a, b, t), r, h]
 
 // The pelvis faces down the long leg. The shoulders turn almost square
@@ -61,11 +62,18 @@ function trunk(m) {
       const collar = 0.018 * bell(y - 2.122 - 0.071 * u, 0.028) * bell(u - 0.47, 0.39)
       const rib = 0.014 * bell(y - 1.867 + 0.167 * u, 0.062) - 0.011 * bell(y - 1.884, 0.039)
       const hollow = 0.019 * bell(s, 0.16) * bell(y - 1.561, 0.038)
-      const back = 0.02 * bell(u - 0.57, 0.33) * bell(y - 2.079, 0.182) - 0.018 * bell(s, 0.15)
-      const depth = f * (h + (f > 0 ? sternum + collar + rib - hollow : back))
+      // The lifted arm brings its shoulder blade around the ribs.
+      const blade = bell(y - 2.05 + 0.094 * u - 0.026 * s, 0.127) * bell(u - 0.59, 0.28)
+      const spine = bell(s, 0.123) * bell(y - 1.825, 0.33)
+      const waist = bell(u - 0.43, 0.27) * bell(y - 1.595, 0.14)
+      const oblique = bell(u - 0.72, 0.239) * bell(y - 1.72 + 0.049 * s, 0.18)
+      const neck = bell(u - 0.46, 0.245) * bell(y - 2.329 + 0.051 * s, 0.099)
+      const front = sternum + collar + rib - hollow + 0.018 * oblique + 0.015 * neck
+      const back = (0.039 + 0.017 * s) * blade - 0.022 * spine + 0.021 * waist + 0.011 * neck
+      const depth = f * (h + (f > 0 ? front : back))
       return [
         x + r * s * Math.cos(yaw) + depth * Math.sin(yaw),
-        y + 0.119 * r * s * twist + 0.039 * f * (1 - twist),
+        y + 0.119 * r * s * twist + 0.039 * f * (1 - twist) - 0.014 * blade * Math.min(0, f),
         r * s * -Math.sin(yaw) + depth * Math.cos(yaw) - 0.034 * twist + 0.059 * twist * s * s,
       ]
     },
@@ -135,33 +143,46 @@ function leg(m, near) {
 }
 
 function arm(m, near) {
-  const shoulder = near ? [-2.041, 2.091, 0.069] : [-1.359, 2.164, -0.076]
+  const shoulder = near ? raisedShoulder : [-1.359, 2.164, -0.076]
   m.body.arms.push({ shoulder })
   const bend = near ? elbow : [-1.021, 1.688, -0.414]
   const end = near ? wrist : [-1.509, 1.565, -0.456]
   const id = near ? 13 : 16
-  const g = sweep(
-    m,
-    [
-      row(shoulder, bend, 0.075, 0.152, 0.149),
-      row(shoulder, bend, 0.212, 0.145, 0.141),
-      row(shoulder, bend, 0.361, 0.116, 0.121),
-      row(shoulder, bend, 0.537, 0.109, 0.116),
-      row(shoulder, bend, 0.744, 0.096, 0.102),
-      row(shoulder, bend, 0.904, 0.085, 0.089),
-      [...bend, 0.093, 0.097],
-      row(bend, end, 0.148, 0.098, 0.104),
-      row(bend, end, 0.314, 0.099, 0.098),
-      row(bend, end, 0.553, 0.079, 0.084),
-      row(bend, end, 0.813, 0.059, 0.061),
-      row(bend, end, 0.954, 0.054, 0.046),
-      [...end, 0.056, 0.045],
-      row(bend, end, 1.054, 0.031),
-    ],
-    skin,
-    20,
-    [0, 0, 1]
-  )
+  const sections = [
+    row(shoulder, bend, 0.075, 0.152, 0.149),
+    row(shoulder, bend, 0.212, 0.145, 0.141),
+    row(shoulder, bend, 0.361, 0.123, 0.128),
+    row(shoulder, bend, 0.537, 0.109, 0.12),
+    row(shoulder, bend, 0.744, 0.096, 0.102),
+    row(shoulder, bend, 0.904, 0.085, 0.089),
+    [...bend, 0.093, 0.097],
+    row(bend, end, 0.148, 0.101, 0.106),
+    row(bend, end, 0.314, 0.1, 0.101),
+    row(bend, end, 0.553, 0.078, 0.082),
+    row(bend, end, 0.813, 0.059, 0.061),
+    row(bend, end, 0.954, 0.054, 0.046),
+    [...end, 0.056, 0.045],
+    row(bend, end, 1.054, 0.031),
+  ]
+  const g = sweep(m, sections, skin, 20, [0, 0, 1])
+  // A rounded triceps and a raised forearm tendon run on different sides
+  // of the bent elbow. Taper both out before the socket and the wrist.
+  const p = g.attributes.position
+  for (let j = 1; j < sections.length - 2; j++) {
+    const [x, y, z, radius] = sections[j]
+    for (let i = 0; i < 20; i++) {
+      const a = (TAU * i) / 20
+      const back = Math.cos(a),
+        side = Math.sin(a) * (near ? 1 : -1)
+      const triceps = bell(j - 2.8, 1.64) * bell(side + 0.45, 0.56) * (1 + back) * 0.006
+      const flexor = bell(j - 7.9, 1.73) * bell(side - 0.56, 0.47) * (1 - back) * 0.0072
+      const tendon = bell(j - 9.2, 1.35) * bell(side + 0.27, 0.25) * (1 + back) * 0.004
+      const notch = bell(j - 6.14, 0.76) * bell(side - 0.76, 0.38) * (1 + back) * 0.0053
+      const gain = 1 + (triceps + flexor + tendon - notch) / radius
+      const k = j * 20 + i
+      p.setXYZ(k, x + (p.getX(k) - x) * gain, y + (p.getY(k) - y) * gain, z + (p.getZ(k) - z) * gain)
+    }
+  }
   chain(g, 20, [id, id + 1, id + 2], [0.331, 0.558, 0.884])
   return { g, n: 20, cut: 0, port: near ? 0 : 1 }
 }
@@ -181,16 +202,19 @@ function figure(m) {
     ],
     [leg(m, true), leg(m, false), arm(m, true), arm(m, false)],
     (p, c, bones) => {
-      const arm = bones[0][0] === 13 || bones[0][0] === 16
+      const arm = bones[0][0] >= 13 && bones[0][0] <= 18
       const seat = bell(p.x + 1.332, 0.248) * bell(p.y - 1.05, 0.157)
       const knee = bell(p.x + 2.19, 0.134) * bell(p.y - (p.z > 0 ? 1.29 : 0.82), 0.14)
       const joint = bell(p.x + 1.57, 0.129) * bell(p.y - 1.71, 0.09) * bell(p.z - 0.344, 0.11)
       const shadow = 0.193 * bell(p.y - 2.29, 0.104) * bell(p.x + 1.924, 0.19) + 0.224 * seat
       const chest = bell(p.x + 1.761, 0.25) * bell(p.y - 2.034, 0.13)
-      const wash = 0.983 + 0.045 * fb(p.x * 15 + p.z * 5, p.y * 7 - p.x) - shadow - 0.124 * chest
+      const back = (1 - smoothstep(p.z, -0.226, -0.114)) * bell(p.y - 1.9, 0.42) * bell(p.x + 1.63, 0.36)
+      const scapula = back * bell(p.x + 1.703 + 0.62 * (p.y - 1.99), 0.107) * bell(p.y - 2.086, 0.15)
+      const grain = fb(p.x * 28 + p.z * 13 - p.y * 8, p.y * 9 + p.z * 11)
+      const wash = 0.956 + 0.083 * grain - shadow - 0.124 * chest + 0.103 * scapula - 0.076 * back
       c.multiplyScalar(wash)
-      c.y *= 1 - 0.086 * (joint + knee)
-      c.z *= 1 - 0.14 * (joint + knee)
+      c.y *= 1 - 0.109 * (joint + knee) + 0.025 * back
+      c.z *= 1 - 0.165 * (joint + knee) + 0.1 * back
       // Flatten the weight-bearing arc over the seat. Leave the hanging
       // thigh free beyond its edge.
       const support = smoothstep(p.x, -1.704, -1.393)
@@ -204,10 +228,13 @@ function figure(m) {
 // The little finger catches the raised hem while the thumb stands away.
 function protest(m) {
   const start = m.shapes.length
+  const palm = color(skin),
+    crease = color(0xa07864),
+    pad = color(0xc19068)
   const point = (l, w, h) => [
     wrist[0] + 0.842 * l - 0.539 * w,
     wrist[1] + 0.539 * l + 0.842 * w,
-    wrist[2] + 0.041 * l + h,
+    wrist[2] + 0.048 * l + h,
   ]
   const back = [-0.035, -0.022, 1]
   sweep(
@@ -222,20 +249,33 @@ function protest(m) {
       [0.185, 0.076, 0.022],
       [0.198, 0.044, 0.007],
     ].map(([l, r, h]) => [...point(l, 0, 0.006 * Math.sin(l * 16)), r, h]),
-    skin,
+    (x, y, z, i) => {
+      const l = (x - wrist[0]) * 0.842 + (y - wrist[1]) * 0.539
+      const w = (y - wrist[1]) * 0.842 - (x - wrist[0]) * 0.539
+      const dorsal = 0.5 + 0.5 * Math.cos(((i % 20) * TAU) / 20)
+      const tendons = bell(l - 0.109, 0.086) * (0.5 + 0.5 * Math.cos(150 * w + 15 * l)) * dorsal
+      const fold = bell(l - 0.125 + 0.41 * w + 1.9 * w * w, 0.012) * (1 - dorsal)
+      const press = bell(l - 0.147, 0.049) * bell(w + 0.049, 0.034)
+      return palm
+        .clone()
+        .lerp(pad, 0.24 * press)
+        .lerp(crease, 0.3 * fold)
+        .multiplyScalar(0.98 + 0.083 * tendons + 0.049 * fb(70 * l + 18 * z, 95 * w))
+    },
     20,
     back
   )
   for (let j = 0; j < 4; j++) {
     const length = [0.181, 0.197, 0.183, 0.146][j]
     const start = 0.167 - 0.005 * (j - 1) ** 2
+    const flex = [0.044, 0.035, 0.014, 0][j]
     digit(
       m,
       (t) =>
         point(
           start + length * t,
           (1.5 - j) * (0.04 + 0.009 * t),
-          0.012 * Math.sin(t * 3.46) - 0.012 * t * t
+          0.012 * Math.sin(t * 3.46) - 0.012 * t * t - flex * smoothstep(t, 0.18, 1)
         ),
       0.024 - 0.0012 * j,
       skin,
@@ -301,41 +341,76 @@ function fist(m) {
 
 function likeness(m) {
   const start = m.shapes.length
-  portrait(m, [-2.07, 2.58, 0], 1, [0.231, -0.332, 0.518], {
-    size: 0.315,
+  const size = 0.315
+  const angles = [0.475, -0.415, 0.577]
+  // Lower the face about the ear that the snout approaches.
+  const ear = new Vector3(0.744 * 1.014, -0.09, 0).multiplyScalar(size)
+  const origin = ear
+    .clone()
+    .applyEuler(new Euler(0.231, -0.332, 0.518, 'YXZ'))
+    .add(new Vector3(-2.129, 2.58, 0))
+    .sub(ear.applyEuler(new Euler(...angles, 'YXZ')))
+  portrait(m, origin.toArray(), 1, angles, {
+    size,
     skin,
     wig: 0x453323,
     length: 0.851,
   })
   const face = m.faces[0]
   const q = new Vector3()
-  // Widen the eyes under lifted inner brows. Draw a cool half-tone along
-  // the unshaven jaw and pull down one corner of the mouth.
+  // Draw the cheek up beneath the near eye. The far cheek falls into
+  // half-tone as the mouth tightens to one side.
   for (const g of m.shapes.slice(start)) {
     const { position: p, color: c, joints } = g.attributes
-    if (joints.getY(0) === 2) continue
+    const hair = joints.getY(0) === 2
     for (let i = 0; i < p.count; i++) {
       q.fromBufferAttribute(p, i).applyMatrix4(face.inverse).divideScalar(face.h)
       const { x, y, z } = q
       const u = Math.abs(x),
         front = smoothstep(z, 0.17, 0.5)
+      if (hair) {
+        const crown = 0.043 * bell(x + 0.24, 0.39) * bell(y - 0.72, 0.53)
+        const strand = fb(53 * x - 12 * y, 11 * y + 20 * z)
+        const tone = 0.92 + crown + 0.121 * strand
+        c.setXYZ(i, c.getX(i) * tone, c.getY(i) * (tone + 0.028), c.getZ(i) * (tone + 0.071))
+        continue
+      }
       const orbit = front * bell(u - 0.259, 0.21) * bell(y - 0.032, 0.117)
       const fatigue = front * bell(u - 0.254, 0.171) * bell(y + 0.06 + 0.14 * (u - 0.255), 0.047)
       const furrow = front * bell(u - 0.071, 0.038) * bell(y - 0.237, 0.085)
       const jaw = front * smoothstep(-y, 0.308, 0.691) * (1 - bell(x, 0.207) * bell(y + 0.502, 0.085))
       const mouth = front * bell(y + 0.495, 0.124) * bell(u - 0.218, 0.099)
-      q.x *= 1 - 0.134 * smoothstep(-y, 0.428, 0.91)
-      q.y += 0.386 * (y - 0.024) * orbit + 0.046 * front * bell(y - 0.185, 0.081) * bell(u - 0.143, 0.18)
+      const cheek = front * bell(u - 0.383, 0.185) * bell(y + 0.162 - 0.053 * x, 0.102)
+      const fold = front * bell(u - 0.155 + 0.29 * (y + 0.32), 0.037) * bell(y + 0.388, 0.102)
+      const ear = bell(u - 0.722, 0.051) * bell(y + 0.087, 0.138)
+      const chin = front * bell(x - 0.025, 0.18) * bell(y + 0.712, 0.096)
+      q.x *= 1 - 0.107 * smoothstep(-y, 0.428, 0.91)
+      q.y += 0.284 * (y - 0.024) * orbit + 0.035 * front * bell(y - 0.185, 0.081) * bell(u - 0.143, 0.18)
       q.y -= mouth * (0.036 + 0.061 * x)
-      q.z += 0.054 * front * bell(x, 0.096) * bell(y + 0.216, 0.137) - 0.012 * furrow
+      q.z +=
+        0.054 * front * bell(x, 0.096) * bell(y + 0.216, 0.137) -
+        0.012 * furrow +
+        (0.033 + 0.013 * x) * cheek -
+        0.027 * fold +
+        0.025 * chin
       q.multiplyScalar(face.h).applyMatrix4(face.frame)
       p.setXYZ(i, q.x, q.y, q.z)
-      const light = 1 - 0.258 * fatigue - 0.17 * furrow - jaw * (0.177 + 0.116 * fb(64 * x, 72 * y))
+      const stubble = fb(73 * x + 19 * y, 66 * y + 23 * z)
+      const grain = fb(34 * x - 7 * z, 15 * y + 12 * x)
+      const light =
+        0.977 +
+        0.066 * grain +
+        0.094 * cheek +
+        0.048 * chin -
+        0.229 * fatigue -
+        0.157 * furrow -
+        0.103 * fold -
+        jaw * (0.144 + 0.142 * stubble)
       c.setXYZ(
         i,
         c.getX(i) * light,
-        c.getY(i) * (light + 0.026 * jaw),
-        c.getZ(i) * (light + 0.095 * jaw + 0.09 * fatigue)
+        c.getY(i) * (light + 0.031 * jaw - 0.062 * ear),
+        c.getZ(i) * (light + 0.12 * jaw + 0.075 * fatigue - 0.117 * ear)
       )
     }
     g.computeVertexNormals()
@@ -348,30 +423,43 @@ function likeness(m) {
 
 function resist({ b, id, face }, seconds) {
   const t = seconds % period
-  const pressure = pulse(t, 1.76, 2.59, 3.26, 5.8)
+  const brace = pulse(t, 1.62, 2.52, 3.26, 5.8) + 0.5 * pulse(t, 11.56, 12.73, 13.38, 15.54)
   const recoil = pulse(t, 2.641, face.breathAt, 3.18, 4.52)
   const draw = pulse(t, 2.33, face.breathAt, 3.35, 5.67)
+  const swallow = pulse(t, 4.15, 4.48, 4.64, 5.33) + 0.62 * pulse(t, 16.44, 17.07, 17.39, 18.02)
   const read = pulse(t, 6.53, 8.42, 11.71, 14.55)
   const glance = pulse(t, 6.09, 6.46, 11.42, 12.26)
   const refusal = pulse(t, 12.421, 13.44, 14.51, 16.21)
-  const shake = refusal * Math.sin(7.2 * (t - 12.41))
-  const breath = 0.012 * Math.sin((8 * Math.PI * t) / period) + 0.029 * draw
-  pivot(b[2], b[1], [-1.41, 1.435, 0], breath, 0.021 * refusal, 0.013 * recoil, 0, breath * 0.49)
-  // The elbow follows the chest but the palm and paper stay pinned.
-  b[13].copy(b[2])
-  pivot(b[14], b[0], wrist, -0.034 * draw, 0, -0.022 * draw)
-  pivot(b[25], b[15], knuckle, 0.015 * pressure, 0.018 * pressure, 0.013 * shake)
-  b[16].copy(b[2])
-  pivot(b[17], b[16], [-1.021, 1.688, -0.414], 0, -0.029 * pressure, 0.069 * recoil)
+  const shake = refusal * Math.sin(5.7 * (t - 12.41))
+  const phase = (TAU * t) / period
+  const breath = 0.011 * Math.sin(4 * phase) + 0.004 * Math.sin(7 * phase) + 0.029 * draw
+  const balance = 0.009 * Math.sin(2 * phase) + 0.005 * Math.sin(3 * phase)
+  pivot(
+    b[2],
+    b[1],
+    [-1.41, 1.435, 0],
+    breath,
+    balance + 0.021 * refusal,
+    0.018 * recoil - 0.009 * swallow,
+    0,
+    breath * 0.49
+  )
+  // The shoulder and elbow yield to the breath while the wrist stays
+  // planted. Only the fingers squeeze against the veil.
+  plant(b, 13, raisedShoulder, elbow, wrist, b[2], b[0])
+  pivot(b[25], b[15], knuckle, -0.012 * brace, 0.017 * brace, 0.007 * shake)
+  pivot(b[16], b[2], [-1.359, 2.164, -0.076], 0.023 * draw - 0.021 * swallow, 0, 0.037 * brace)
+  pivot(b[17], b[16], [-1.021, 1.688, -0.414], 0, -0.029 * brace, 0.062 * recoil)
   b[18].copy(b[17])
-  pivot(b[26], b[18], [-1.662, 1.54, -0.445], 0, 0.177 * pressure)
+  pivot(b[26], b[18], [-1.662, 1.54, -0.445], 0, 0.153 * brace + 0.028 * swallow)
   pivot(
     b[face.slot],
     b[2],
     throat,
-    0.179 * read - 0.076 * recoil,
-    0.097 * read - 0.091 * recoil + 0.078 * shake,
-    0.043 * pressure - 0.048 * read
+    0.141 * read - 0.051 * recoil + 0.033 * swallow - 0.43 * breath,
+    0.094 * read - 0.077 * recoil + 0.058 * shake - 0.73 * balance,
+    0.025 * brace - 0.032 * read - 0.008 * swallow,
+    -0.031 * recoil
   )
   expression(
     b,
@@ -379,13 +467,15 @@ function resist({ b, id, face }, seconds) {
     Math.max(
       blink(t, id) * pulse(t, 0.11, 0.5, 20.1, 20.8),
       pulse(t, 2.53, 2.627, 2.702, 2.904),
-      0.31 * read
+      0.19 * read
     ),
-    -0.38 + 0.891 * glance + 0.18 * pressure - 0.34 * refusal,
-    0.174 - 0.857 * glance + 0.282 * recoil,
-    0.284 + 0.473 * pressure - 0.543 * read,
-    -0.422 - 0.251 * recoil,
-    0.129 + 0.679 * draw + 0.166 * read
+    -0.406 + 0.881 * glance + 0.18 * brace - 0.28 * refusal,
+    -0.22 - 0.538 * glance + 0.244 * recoil,
+    0.29 + 0.46 * brace - 0.512 * read,
+    -0.39 - 0.19 * recoil - 0.17 * swallow,
+    0.101 + 0.63 * draw + 0.102 * read - 0.08 * swallow,
+    0.063 + 0.15 * read + 0.14 * refusal,
+    0.2 + 0.33 * brace - 0.22 * read
   )
 }
 

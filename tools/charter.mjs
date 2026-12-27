@@ -50,7 +50,7 @@ let clearance = Infinity,
   separation = 0,
   stroke = 0,
   jaw = 0
-const nibBind = new T.Vector3(-2.15, 1.56, 0.47)
+const nibBind = new T.Vector3(-2.15, 1.56, 0.715)
 const edge = vellum.geometry.attributes.position
 let heightAtKnee = -Infinity
 for (let i = 0; i < edge.count; i++) heightAtKnee = Math.max(heightAtKnee, edge.getY(i))

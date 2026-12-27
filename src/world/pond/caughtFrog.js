@@ -13,11 +13,11 @@ const grip = at(606, 535)
 const smooth = MathUtils.smoothstep
 const soot = color(0x10100e)
 const moss = color(0x434736)
-const pearl = color(0xb6b69a)
+const pearl = color(0xa6a68a)
 
 function skin(x, y, z, i) {
   const blot = Math.sin(176 * x + 92 * y) + Math.cos(114 * y - 141 * z) + Math.sin(183 * z + 57 * x)
-  return soot.clone().lerp(moss, 0.06 + 0.33 * smooth(blot, -0.61, 1.58) + 0.12 * random(i, 9))
+  return soot.clone().lerp(moss, 0.06 + 0.33 * smooth(blot, -0.61, 1.58) + 0.07 * random(i, 9))
 }
 
 function body(m) {
@@ -65,7 +65,7 @@ function body(m) {
     m.curl(
       [p(660, 549, 1), p(653, 549, 18), p(643, 550, 27), p(630, 553, 32), p(617, 553, 39)],
       size(0.4, 1.2, 1.1, 0.8, 0.2),
-      0x968e69,
+      0x524f3b,
       12,
       5
     )
@@ -74,9 +74,9 @@ function body(m) {
     assign(m, start, 20)
     const eye = m.shapes.length
     const tilt = [0, -0.24 * d]
-    m.oval(p(631, 542, 37), size(6.6, 6, 3.4), 0x8b7946, tilt, 14)
+    m.oval(p(631, 542, 37), size(6.6, 6, 3.4), 0x50482d, tilt, 14)
     m.oval(p(632, 542, 39), size(5.7, 2.7, 1.8), 0x090a08, tilt, 12)
-    m.oval(p(634, 540, 40), size(1.3, 1.35, 0.8), 0xffefb6, [], 8)
+    m.oval(p(634, 540, 40), size(0.85, 0.8, 0.6), 0xc1b18a, [], 8)
     assign(m, eye, 31)
 
     // Short forearms tucked beside the throat, four free fingers each.
@@ -108,8 +108,8 @@ function limb(m, path, joint, shine = 0) {
     path.map(([x, y, z, ...r]) => [...at(x, y, z), ...size(...r)]),
     (x, y, z, i) => {
       const along = Math.floor(i / n) / (path.length - 1)
-      const crest = Math.max(0, Math.cos((TAU * i) / n + (z < 0 ? Math.PI : 0) + 0.37 - 0.56 * along))
-      const fleck = crest ** 14 * pulse(along, 0.08, 0.29, 0.51, 0.84)
+      const crest = Math.max(0, Math.cos((TAU * i) / n + (z < 0 ? Math.PI : 0) + 0.47 - 0.68 * along))
+      const fleck = crest ** 9 * pulse(along, 0.17, 0.36, 0.52, 0.77)
       return skin(x, y, z, i).lerp(pearl, shine * fleck)
     },
     n
@@ -117,8 +117,8 @@ function limb(m, path, joint, shine = 0) {
   bind(g, joint)
 }
 
-// A narrow web with a scalloped edge stretches between the five rays.
-// Each foot is seen nearly edge-on from the painted viewpoint.
+// The folded toes overlap in profile. The longest two curl past the
+// narrow web, which is visible from underneath.
 function foot(m, origin, direction, joint) {
   const along = new Vector3(...direction).normalize()
   const across = new Vector3(along.y, -along.x, 1.37).normalize()
@@ -138,19 +138,19 @@ function foot(m, origin, direction, joint) {
     (j, a) => {
       const t = j / 5
       const f = Math.cos(a)
-      const edge = 27 + 3 * Math.cos(4 * Math.PI * f) - 6 * f * f
-      return point(t * edge, (4 + 11 * t) * f, (3.5 - 3.3 * t) * Math.sin(a))
+      const edge = 24 + 2 * Math.cos(4 * Math.PI * f) - 5 * f * f
+      return point(t * edge, (3.5 + 5.5 * t) * f, (3.1 - 2.9 * t) * Math.sin(a))
     },
-    0x25281d
+    skin
   )
   bind(web, joint)
-  for (const [i, length] of [36, 48, 53, 62, 44].entries()) {
-    const spread = (i - 2) * 0.24
+  for (const [i, length] of [30, 43, 54, 61, 37].entries()) {
+    const spread = (i - 2) * 0.135
     const points = [0, 0.25, 0.47, 0.73, 0.86, 1].map((t) => {
       const u = length * t
       return point(u, spread * (7 + u), 0.09 * u - 8 * t ** 3)
     })
-    bind(m.curl(points, size(3, 2.7, 2.4, 1.5, 1.8, 0.31), skin, 10, 6), joint)
+    bind(m.curl(points, size(2.7, 2.3, 1.8, 1.15, 1.05, 0.28), skin, 10, 6), joint)
   }
 }
 
@@ -221,7 +221,7 @@ function leg(m, path, joint) {
     knee = at(...shin[1]),
     heel = at(...ankle[1]),
     toes = at(...ankle[3])
-  limb(m, thigh, joint, path === near ? 0.79 : 0.27)
+  limb(m, thigh, joint, path === near ? 0.58 : 0.2)
   limb(m, shin, joint + 1, 0.13)
   limb(m, ankle, joint + 2)
   foot(m, toes, direction, joint + 3)

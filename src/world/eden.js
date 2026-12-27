@@ -648,8 +648,8 @@ function catchOfCat(w, cat) {
     [
       [0.03, -0.31, 0],
       [0.06, -0.448, -0.036],
-      [-0.036, -0.524, -0.04],
-      [-0.082, -0.49, 0],
+      [0.034, -0.584, -0.04],
+      [0.046, -0.689, 0.011],
     ],
     [0.02, 0.012, 0.007, 0.002],
     ink,
@@ -668,7 +668,9 @@ function catchOfCat(w, cat) {
     move(a, t, ...args)
     catchMesh.position.set(1.398, 0.927, 0.058).applyMatrix4(a.b[5])
     catchMesh.rotation.z =
-      0.12 * Math.sin(3.61 * t) + (a.stride?.weight ?? 0) * 0.19 * Math.sin(a.stride?.angle ?? 0)
+      0.083 * Math.sin(3.61 * t) + (a.stride?.weight ?? 0) * 0.15 * Math.sin(a.stride?.angle ?? 0)
+    // The tail trails the jaw as the head turns, without leaving the grip.
+    catchMesh.rotation.x = 0.065 * Math.sin(3.61 * t - 0.72) + 0.21 * a.b[5].elements[2]
   }
   catchMesh.position.set(1.398, 0.927, 0.058)
 }

@@ -55,14 +55,14 @@ function fish(m) {
       return [x, mix(bottom, top, 0.5 + 0.5 * Math.cos(a)), width * Math.sin(a)]
     },
     (x, y, z, i) => {
-      const crest = y + 0.51 * Math.min(x, 0.021) - 0.19 * Math.abs(z)
-      const streak = 0.055 * Math.sin(105 * crest + 13 * z)
+      const crest = y + 0.51 * Math.min(x, 0.021) - 0.29 * Math.abs(z)
+      const streak = 0.022 * Math.sin(84 * crest + 13 * z + 0.85 * Math.sin(31 * x))
       return ink
         .clone()
-        .lerp(slate, smooth(y + 0.22 * x, -0.13, 0.21))
-        .lerp(silver, smooth(crest + streak, 0.081, 0.305))
-        .lerp(pearl, 0.87 * smooth(-x + 0.7 * y, 0.82, 1.01))
-        .multiplyScalar(0.819 + 0.322 * random(i, 79))
+        .lerp(slate, smooth(y + 0.12 * x, -0.022, 0.25))
+        .lerp(silver, smooth(crest + streak, 0.116, 0.281))
+        .lerp(pearl, 0.81 * smooth(-x + 0.7 * y, 0.83, 1.01))
+        .multiplyScalar(0.905 + 0.17 * random(i, 79))
     }
   )
   chain(flank, n, [1, 4, 5], [13 / 23, 18 / 23, 21 / 23])
@@ -79,8 +79,8 @@ function fish(m) {
     )
     m.curl(
       [p(-0.586, 0.528), p(-0.528, 0.474), p(-0.452, 0.426), p(-0.394, 0.408), p(-0.352, 0.371)],
-      [0.003, 0.006, 0.011, 0.011, 0.001],
-      0xece4cc,
+      [0.002, 0.005, 0.009, 0.007, 0.001],
+      0xdad8cb,
       16,
       7
     )
@@ -118,15 +118,14 @@ function fish(m) {
       7
     )
     bind(lip, 1, d < 0 ? 9 : 10, open)
-    // A near-black, lidless eye with two pinpoints in the raised cornea.
+    // One light sits in the near-black, lidless eye.
     const z = side(eyeX, eyeY, 0.166)
     const at = (x, y, h) => [eyeX + x, eyeY + y, d * (z + h)]
     const tilt = [-0.123 * d, -0.43 * d, 0.15]
-    m.oval(at(0, 0, -0.004), [0.058, 0.062, 0.017], 0x68614a, tilt, 22)
-    m.oval(at(-0.002, 0, 0.002), [0.054, 0.056, 0.022], 0x171916, tilt, 22)
-    m.oval(at(-0.006, 0.002, 0.012), [0.046, 0.049, 0.023], 0x060708, tilt, 22)
-    m.oval(at(-0.006, 0.014, 0.035), [0.009, 0.007, 0.004], 0xfffbe8, tilt, 11)
-    m.oval(at(0.004, 0.004, 0.038), [0.003, 0.004, 0.002], 0xd9ddcd, tilt, 8)
+    m.oval(at(0, 0, -0.006), [0.055, 0.061, 0.018], 0x4c4c40, tilt, 22)
+    m.oval(at(-0.001, 0, 0.003), [0.053, 0.058, 0.021], 0x171916, tilt, 22)
+    m.oval(at(-0.003, 0.001, 0.01), [0.046, 0.05, 0.021], 0x060708, tilt, 22)
+    m.oval(at(0.004, 0.012, 0.032), [0.009, 0.007, 0.004], 0xfffbe8, tilt, 11)
     // Fragments of silver and old gold around the operculum.
     for (let i = 0; i < (m.world.cpu ? 9 : 20); i++) {
       const x = -0.293 + 0.238 * random(i, 31)
@@ -157,7 +156,7 @@ function tail(m) {
       const s = u * u * k
       return [
         0.823 + u * (0.292 + fork * k),
-        -0.138 + d * (0.026 * k + 0.049 * s),
+        -0.138 + d * (0.026 * k + 0.049 * s) + (d > 0 ? 0.026 * k * u ** 5 : 0),
         -d * (0.023 * k + 0.136 * s),
       ]
     }
@@ -183,7 +182,7 @@ function tail(m) {
 
 // Each row runs from the bright leading edge to the dark trailing edge.
 // The near wing reaches out across the picture, the far one climbs almost
-// vertically. Their last narrow quills continue past the flight feathers.
+// vertically. The pale edges follow the taper into free quill tips.
 function wing(m, d) {
   const start = m.shapes.length
   const low = m.world.cpu
@@ -198,8 +197,8 @@ function wing(m, d) {
         [0.246, 0.74, 0.355, 0.535, 0.773],
         [0.408, 0.763, 0.479, 0.678, 0.881],
         [0.594, 0.748, 0.602, 0.726, 0.964],
-        [0.742, 0.705, 0.746, 0.696, 1.012],
-        [0.807, 0.639, 0.808, 0.638, 1.034],
+        [0.755, 0.723, 0.752, 0.709, 1.012],
+        [0.839, 0.689, 0.839, 0.688, 1.048],
       ]
     : [
         [-0.218, 0.252, -0.113, 0.152, 0.134],
@@ -207,9 +206,9 @@ function wing(m, d) {
         [-0.219, 0.536, -0.014, 0.427, 0.398],
         [-0.227, 0.718, -0.02, 0.589, 0.515],
         [-0.195, 0.906, -0.026, 0.775, 0.628],
-        [-0.149, 1.057, -0.044, 0.938, 0.723],
-        [-0.083, 1.173, -0.051, 1.106, 0.796],
-        [-0.003, 1.256, 0.006, 1.235, 0.85],
+        [-0.149, 1.057, -0.062, 0.972, 0.723],
+        [-0.083, 1.173, -0.033, 1.117, 0.796],
+        [-0.003, 1.256, 0.019, 1.235, 0.85],
         [0.077, 1.295, 0.079, 1.288, 0.891],
         [0.154, 1.308, 0.154, 1.307, 0.92],
       ]
@@ -229,15 +228,15 @@ function wing(m, d) {
     n,
     (i, a) => {
       const s = i / 18
-      const h = 0.044 * (1 - s) ** 1.63 * Math.sin(a)
+      const h = (near ? 0.044 : 0.034) * (1 - s) ** 1.63 * Math.sin(a)
       return section(s, 0.42 - 0.42 * Math.cos(a), h)
     },
     (x, y, z, i) => {
       const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * (i % n)) / n)
       return slate
         .clone()
-        .lerp(silver, 0.67 - 0.58 * k)
-        .lerp(pearl, 0.82 * smooth(1 - k, 0.66, 0.99))
+        .lerp(silver, 0.75 - 0.56 * k)
+        .lerp(pearl, 0.72 * smooth(1 - k, 0.62, 0.99))
         .multiplyScalar(0.88 + 0.19 * random(i, 52))
     }
   )
@@ -248,7 +247,7 @@ function wing(m, d) {
       const end = (cover ? 0.085 : 0.077) + j * (cover ? 0.069 : 0.056)
       const length = cover ? 0.583 : near ? 0.876 - 0.114 * smooth(end, 0.51, 0.65) : 0.81
       const width = cover ? 0.061 : 0.046
-      const gain = (near ? 1 : 0.68) * (0.81 + 0.31 * random(j, cover ? 53 : 54))
+      const gain = (near ? 1 : 0.81) * (0.91 + 0.16 * random(j, cover ? 53 : 54))
       const col = cover ? silver : slate
       const steps = low ? 6 : 9
       const sides = low ? 6 : 10
@@ -271,14 +270,29 @@ function wing(m, d) {
           return col
             .clone()
             .lerp(ink, 0.43 * t)
-            .lerp(pearl, (cover ? 0.35 : 0.27) * mid)
+            .lerp(pearl, (cover ? 0.37 : 0.22) * mid)
             .multiplyScalar(gain * (0.82 + 0.19 * random(i, j)))
         }
       )
     }
   }
   const edge = rows.map((_, j) => section(j / 9, 0))
-  m.curl(edge, [0.006, 0.011, 0.014, 0.015, 0.014, 0.01, 0.007, 0.006, 0.004, 0.001], 0xfff5da, 32, 8)
+  const quill = near
+    ? [
+        [0.944, 0.645, 1.084],
+        [1.039, 0.581, 1.112],
+      ]
+    : [
+        [0.214, 1.335, -0.945],
+        [0.275, 1.342, -0.961],
+      ]
+  m.curl(
+    [...edge, ...quill],
+    [0.004, 0.009, 0.013, 0.015, 0.013, 0.01, 0.008, 0.006, 0.004, 0.003, 0.0018, 0.0004],
+    0xf1e8d4,
+    low ? 25 : 36,
+    low ? 6 : 8
+  )
   m.curl(
     rows.slice(1, 8).map((_, j) => section((j + 1) / 9, 0.165, d * (0.038 - 0.006 * j))),
     [0.001, 0.007, 0.006, 0.005, 0.003, 0.002, 0.001],

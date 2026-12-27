@@ -89,7 +89,7 @@ export function drape(f, fold, s) {
     // front fold turns up, leaving the toes visible below the braid.
     const foot = Math.max(
       ease(-x, 3, 21) * (1 - ease(Math.abs(z - 4), 16, 25)),
-      0.48 * ease(-x, -5, 3) * ease(z, 4, 14)
+      0.57 * ease(-x, -7, 2) * ease(z, 4, 14)
     )
     const lift = 1 + 1.2 * Math.sin(a * 3.5) ** 2
     p[1] += (bed + lift + 16 * foot - y) * w

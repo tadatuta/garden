@@ -1,3 +1,4 @@
+import { vineBirds } from './pond/bank.js'
 import { seat, drape } from './seat.js'
 import { adam } from './adam.js'
 import { eve } from './eve.js'
@@ -419,5 +420,5 @@ function tree(w) {
           )
     })
   }
-  m.place(0.94, 0, 0.68)
+  vineBirds(w, m.place(0.94, 0, 0.68), axis)
 }

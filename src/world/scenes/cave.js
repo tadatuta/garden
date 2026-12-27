@@ -157,6 +157,8 @@ export default function (w) {
       return {
         yaw: 0.068 * check - 0.029 * returnGaze,
         pitch: 0.054 * check,
+        incline: 0.031 * pulse(s, 2.59, 3.48, 3.97, 5.24),
+        rightCurl: -0.13 * pulse(s, 2.77, 3.53, 4.1, 5.12),
         fix: 0.32 * check + 0.13 * returnGaze,
         brow: 0.16 * check,
         smile: 0.083 * returnGaze,
@@ -176,6 +178,7 @@ export default function (w) {
       return {
         fix: 0.27 * notice + 0.11 * soften,
         part: 0.13 * notice,
+        rightCurl: 0.16 * notice - 0.083 * soften,
         brow: 0.22 * notice - 0.055 * soften,
         smile: -0.078 * notice + 0.13 * soften,
         breath: 0.24 * pulse(s, 3.55, 4.4, 4.65, 6.25),

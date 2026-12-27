@@ -137,6 +137,7 @@ export default function (w) {
   const crest = stem.getPoint(0.453)
   briar.rod(crest.toArray(), [crest.x - 0.06, crest.y + 0.203, 0.021], 0.049, 0.002, 0x912d2d, 8)
   briar.place(1, 0, 0, 0)
+  const berryCenter = [0, -2.1, 0]
   // In the scan the figure stands on the outside of the arch. Place
   // the soles against the built tube, whose faceting differs on mobile.
   const arch = w.scene.getObjectByName('Полый розовый дворец')
@@ -161,10 +162,19 @@ export default function (w) {
     o.position.y = (support[0] + support[1]) * 0.5 - 0.002
     o.rotation.x = -Math.atan2(support[1] - support[0], 0.474 * o.scale.z)
     const period = 16.8
+    const gazePoint = new T.Vector3()
+    o.actor.focusTarget = () => bob.localToWorld(gazePoint.fromArray(berryCenter))
     o.actor.study = (t) => {
       const check = pulse(t % period, 3.2, 4.59, 5.14, 7.5)
       const steady = pulse(t % period, 5.05, 5.84, 6.12, 7.8)
-      return { pitch: 0.083 * check, brow: 0.24 * check, tilt: -0.049 * steady, breath: -0.28 * steady }
+      return {
+        fix: 0.52 * check,
+        squint: 0.13 * check,
+        pitch: 0.083 * check,
+        brow: 0.24 * check,
+        tilt: -0.049 * steady,
+        breath: -0.28 * steady,
+      }
     }
     Object.assign(o.actor.body.face, {
       voice: ['sigh', 6, 0.083, period, 1.12],
@@ -176,7 +186,7 @@ export default function (w) {
   const anchor = stem.getPoint(0.34)
   fruit.rod([0, 0, 0], [0, -1.97, 0], 0.018, 0.012, 0x614329, 6)
   const berry = fruit.oval(
-    [0, -2.1, 0],
+    berryCenter,
     [0.215, 0.205, 0.213],
     (x, y) => color(0x641f1d).lerp(color(0xd27135), clamp(0.47 + 1.9 * (y + 2.1) - x)),
     [],

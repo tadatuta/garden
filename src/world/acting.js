@@ -232,12 +232,17 @@ function sight(a, t, eye, cue) {
       (1 - (a.stride?.weight ?? 0)) *
       T.MathUtils.smoothstep(ray.length(), 0.08, 0.25)
     if (fixation > 0) {
+      // A scripted exchange takes precedence over idle company, even
+      // when the nearby face happens to be much farther from the actor.
+      const idle = 1 - T.MathUtils.smoothstep(fixation, 0, 0.31)
+      weight *= idle
       const total = weight + (1 - weight) * fixation
       focus.lerp(v1, fixation / total)
       weight = total
-      talk *= 1 - fixation
-      swing *= 1 - fixation
-      agree *= 1 - fixation
+      talk *= idle
+      swing *= idle
+      agree *= idle
+      inhale *= idle
     }
   }
   // Visitors lead with a gesture, the host turns, nods and answers.
@@ -527,6 +532,13 @@ export function act(a, t, eye) {
     const lead = clamp((gesture + 0.21) * 0.73 + 0.92 * phrase, 0, 1)
     const wave = Math.sin(t * (1.757 + 0.471 * random(id, 8)) + phase + d * 1.515)
     const effort = random(id, 31 + d)
+    // The palm opens just after the forearm rises and settles a beat
+    // after it drops. Exclude planted hands and load-bearing grips.
+    const offer = free && !grip && !a.supper && !(sit && d < 0) ? phrase * freedom : 0
+    const previous = (a.palms ??= [0, 0])
+    const handIndex = d < 0 ? 0 : 1
+    const lag = 1 - Math.exp(-dt * (offer > previous[handIndex] ? 8.3 : 5.7))
+    const palm = (previous[handIndex] += (offer - previous[handIndex]) * lag)
     let raise = -0.128 - 0.537 * lead,
       out = d * (0.112 + effort * 0.189 + gesture * 0.096),
       bend = -0.113 - 0.946 * lead,
@@ -733,13 +745,20 @@ export function act(a, t, eye) {
     } else {
       pivot(b[i], b[2], shoulder, raise, turnHand * 0.331, out)
       pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)
-      pivot(b[i + 2], b[i + 1], wrist, -0.208 * gesture, turnHand, 0.234 * d * wave)
+      pivot(
+        b[i + 2],
+        b[i + 1],
+        wrist,
+        -0.208 * gesture + 0.16 * palm,
+        turnHand + d * 0.41 * palm,
+        0.234 * d * wave
+      )
     }
     const curlCue = look.local * (d < 0 ? (cue?.leftCurl ?? 0) : (cue?.rightCurl ?? 0))
     if (sit && d < 0 && !grip && !a.carry && !a.supper) {
       // The fingers follow the round front of the knee and straighten
       // when the hand lifts. The thumb remains alongside the kneecap.
-      const curl = 0.42 * (1 - 0.76 * lead) + 0.032 * wave + curlCue * lift
+      const curl = 0.42 * (1 - 0.76 * lead) + 0.032 * wave + curlCue * lead
       pivot(b[finger], b[i + 2], knuckle, curl, 0, -0.59 * curl)
       continue
     }
@@ -750,7 +769,12 @@ export function act(a, t, eye) {
       0,
       0,
       -d *
-        (curlCue + 0.087 + 0.158 * lead + wave * 0.074 + (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
+        (curlCue -
+          0.2 * palm +
+          0.087 +
+          0.158 * lead +
+          wave * 0.074 +
+          (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
     )
   }
 }

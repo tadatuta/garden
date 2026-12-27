@@ -120,6 +120,7 @@ export default function (w) {
         pitch: 0.032 * lower - 0.027 * reply,
         fix: 0.32 * reply + 0.18 * lower,
         squint: 0.12 * lower,
+        incline: 0.026 * lower,
         brow: 0.16 * reply,
         breath: 0.17 * lower,
       }
@@ -137,6 +138,7 @@ export default function (w) {
       return {
         fix: 0.22 * smile,
         part: 0.11 * inhale,
+        leftCurl: 0.15 * inhale - 0.088 * smile,
         brow: 0.13 * inhale,
         smile: 0.22 * smile,
         breath: 0.24 * inhale - 0.085 * smile,

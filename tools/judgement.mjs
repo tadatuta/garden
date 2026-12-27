@@ -114,7 +114,7 @@ for (const o of parts) {
 let seconds = 0
 const hits = [],
   sounds = []
-w.chime = (x, z, k, y) => hits.push({ x, y, z, k, seconds })
+w.chime = (x, z, k, y, flat) => hits.push({ x, y, z, k, flat, seconds })
 w.pitSound = (x, z, kind, y = 0) => sounds.push({ x, z, kind, y, seconds })
 function frame(t) {
   seconds = t
@@ -231,9 +231,10 @@ assert.deepEqual(
   hits.map((h) => h.k),
   [...flights, ...flights].map((f) => f.k)
 )
-hits.forEach(({ seconds, x, y, z }, i) => {
+hits.forEach(({ seconds, x, y, z, flat }, i) => {
   assert(Math.abs(y - pool.position.y) < 1e-7)
   const f = flights[i % flights.length]
+  assert.equal(flat, f.flat)
   assert(Math.abs((seconds % period) - f.t) < 0.034)
   assert(Math.hypot(x - origin.x - f.x, z - origin.z - f.z) < 1e-7)
   assert(Math.abs(ducatAt(f.t, f).y - waterline) < 1e-7)
@@ -304,6 +305,14 @@ for (const hit of sounds) {
   if (hit.kind === 'snap') assert(hit.x < origin.x - 2.3)
 }
 w.chime = w.pitSound = undefined
+for (const f of flights) {
+  frame(f.t)
+  const coin = coins[f.k]
+  assert(coin.visible)
+  const flat = Math.abs(new T.Vector3(0, 1, 0).applyQuaternion(coin.quaternion).y)
+  assert(Math.abs(f.flat - flat) < 1e-7)
+  assert(Math.abs(f.force - (0.23 + 0.19 * flat)) < 1e-7)
+}
 for (const sound of calls) {
   frame(sound.cue[1])
   assert(sound.bone.determinant() > 0.9, 'Audible hidden source ' + sound.name)

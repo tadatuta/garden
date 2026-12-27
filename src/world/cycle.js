@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, Vector3 } from 'three'
+import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { pivot, pulse } from './rig.js'
 import { base } from './map.js'
 
@@ -209,6 +209,10 @@ export function strainAt(t, hip) {
 
 // The stream of gold in the panel contains three distinct disks. Reuse the
 // three meshes in successive volleys, hiding them only below the waterline.
+function orientDucat(rotation, k, angle) {
+  return rotation.set(1.28 + angle, 0.136 * k + 0.54 * Math.sin(angle), 0.15 + 0.34 * angle)
+}
+
 const gravity = 3.56
 export const flights = strains.flatMap((s, i) => {
   const times = [[0, 0.306], [0, 0.258, 0.517], [0], [0, 0.295, 0.54]][i]
@@ -221,6 +225,11 @@ export const flights = strains.flatMap((s, i) => {
     const vz = 0.289 + 0.139 * Math.cos(i + k * 3.72)
     const vy = -0.22 + 0.096 * Math.sin(i + k)
     const duration = (vy + Math.sqrt(vy ** 2 + 2 * gravity * (from.y - waterline))) / gravity
+    const spin = (k === 1 ? -1 : 1) * (7.4 + 2.3 * i + k)
+    // Project the struck face onto the water at contact, even if the
+    // rendered frame has already carried the coin below the surface.
+    const rotation = orientDucat(new Euler(), k, spin * duration)
+    const flat = Math.abs(new Vector3(0, 1, 0).applyEuler(rotation).y)
     return {
       k,
       start: t,
@@ -231,8 +240,9 @@ export const flights = strains.flatMap((s, i) => {
       vz,
       x: from.x + vx * duration,
       z: from.z + vz * duration,
-      force: 0.29 + k * 0.045,
-      spin: (k === 1 ? -1 : 1) * (7.4 + 2.3 * i + k),
+      force: 0.23 + 0.19 * flat,
+      flat,
+      spin,
     }
   })
 })
@@ -292,13 +302,13 @@ export function play(w, scene, origin) {
     }
     const crossed = (at) => previous !== undefined && previous < at && t >= at && t - previous <= 0.45
     for (const f of flights) {
-      if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k, surface)
+      if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k, surface, f.flat)
       if (beat < f.start || beat > f.t + 0.21) continue
       const coin = scene.coins[f.k]
       const { x, y, z, angle } = ducatAt(beat, f)
       coin.visible = true
       coin.position.set(origin.x + x, origin.y + y, origin.z + z)
-      coin.rotation.set(1.28 + angle, 0.136 * f.k + 0.54 * Math.sin(angle), 0.15 + 0.34 * angle)
+      orientDucat(coin.rotation, f.k, angle)
     }
     scene.flow.update(beat)
     if (w.pitSound) {

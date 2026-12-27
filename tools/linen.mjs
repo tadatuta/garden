@@ -41,7 +41,8 @@ try {
       observer.rotation.y = yaw
       if (mode === 'pause') mix.pause(true)
       if (mode === 'mute') mix.toggle()
-      mix.water(observer, x, 0, kind, 1.6)
+      if (typeof kind === 'number') mix.ducat(observer, x, 0, 0, 1.6, kind)
+      else mix.water(observer, x, 0, kind, 1.6)
       const buffer = await context.startRendering()
       return [0, 1].map((channel) => {
         const samples = buffer.getChannelData(channel)
@@ -56,40 +57,43 @@ try {
         return { sum, peak, tail }
       })
     }
-    const releases = []
-    for (const kind of ['slip', 'peel']) {
+    async function sample(kind, range) {
       const test = (x, yaw = 0, mode = '') => measure(x, yaw, mode, kind)
-      releases.push({
+      return {
         near: await test(-1),
         rotated: await test(-1, Math.PI),
-        far: await test(-5),
-        boundary: await test(6),
+        far: await test(-0.8 * range),
+        boundary: await test(range),
         pause: await test(1, 0, 'pause'),
         mute: await test(1, 0, 'mute'),
-      })
+      }
     }
     return {
-      releases,
-      near: await measure(-1),
-      rotated: await measure(-1, Math.PI),
-      far: await measure(-4),
-      boundary: await measure(5),
-      pause: await measure(1, 0, 'pause'),
-      mute: await measure(1, 0, 'mute'),
+      coins: [await sample(0, 15), await sample(1, 15)],
+      releases: [await sample('slip', 6), await sample('peel', 6)],
+      linen: await sample('linen', 5),
     }
   })
-  function check({ near, rotated, far, boundary, pause, mute }) {
+  function check({ near, rotated, far, boundary, pause, mute }, limit = 0.08) {
     assert(near[0].sum > 0.001 && rotated[1].sum > 0.001)
     assert(near[1].sum < 1e-10 && rotated[0].sum < 1e-10)
     assert(far[0].sum > 0 && far[0].sum < 0.08 * near[0].sum)
     for (const c of [...boundary, ...pause, ...mute]) assert.equal(c.sum, 0)
-    for (const c of [...near, ...far, ...rotated]) assert(c.peak < 0.08 && c.tail < 1e-10)
+    for (const c of [...near, ...far, ...rotated]) assert(c.peak < limit && c.tail < 1e-10)
     return near[0]
   }
-  const linen = check(results)
-  const [slip, peel] = results.releases.map(check)
+  const [edge, face] = results.coins.map((sample) => check(sample, 0.25))
+  assert.notEqual(edge.sum, face.sum)
+  const linen = check(results.linen)
+  const [slip, peel] = results.releases.map((sample) => check(sample))
   assert.notEqual(slip.sum, peel.sum)
-  console.log('Linen and both releases, stereo, range, tail, pause and mute OK', { linen, slip, peel })
+  console.log('Ducats, linen and releases, stereo, range, tail, pause and mute OK', {
+    edge,
+    face,
+    linen,
+    slip,
+    peel,
+  })
 } finally {
   await browser.close()
   await server.close()

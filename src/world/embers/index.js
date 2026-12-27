@@ -15,7 +15,7 @@ import p79, { fairGuard } from './p79.js'
 import p80, { candle } from './p80.js'
 import p81, { carver } from './p81.js'
 import p82, { wolf } from './p82.js'
-import p83 from './p83.js'
+import p83, { owl } from './p83.js'
 import p84, { moon } from './p84.js'
 import p85, { gapGuard } from './p85.js'
 import p86 from './p86.js'
@@ -119,6 +119,7 @@ export function fugitives(w) {
   candle(w, rank[11])
   carver(w, rank[12], rank[6].actor)
   wolf(w, rank[13], rank[4].actor)
+  owl(w, rank[14])
   moon(w, rank[15], rank[8].actor)
   gapGuard(w, rank[16])
 }

@@ -1,3 +1,6 @@
+import { courier } from './procession/p58.js'
+import { dyer } from './procession/p59.js'
+import { founder } from './procession/p60.js'
 import { accents } from './chorus.js'
 import { glimmer } from './procession/glimmer.js'
 import { cinder } from './procession/cinder.js'
@@ -21,7 +24,6 @@ import * as T from 'three'
 import { Model, ink, ivory, brown, gold } from './art.js'
 import { X, Z, base } from './map.js'
 import { person } from './people.js'
-import { pulse } from './rig.js'
 import { terrainY } from './grove.js'
 import { radial } from '../forms.js'
 const coal = 0x141316,
@@ -174,45 +176,8 @@ function house(w, u, v, tall, castle) {
     })
   m.place(1, r(-0.16, 0.16), b)
 }
-// A strained breath passes along three stooped figures in the column.
+// Breaths, hardware and glances run on the same clock throughout the column.
 const bridgePeriod = 21.8
-const bridgeStudies = [
-  (t) => {
-    const forward = pulse(t, 17.79, 18.14, 18.56, 19.35)
-    const release = pulse(t, 18.32, 18.64, 18.92, 19.77)
-    return {
-      fix: 0.31 * pulse(t, 17.58, 18.14, 18.56, 19.35),
-      pitch: -0.064 * forward,
-      brow: 0.14 * forward,
-      smile: -0.1 * forward,
-      breath: 0.18 * forward - 0.19 * release,
-    }
-  },
-  (t) => {
-    const listen = pulse(t, 16.94, 17.28, 17.83, 18.61)
-    const inhale = pulse(t, 17.54, 17.87, 18.06, 18.55)
-    return {
-      fix: 0.32 * pulse(t, 16.76, 17.28, 17.83, 18.61),
-      yaw: 0.104 * listen,
-      tilt: -0.036 * listen,
-      brow: 0.18 * listen,
-      smile: -0.12 * listen,
-      breath: 0.25 * inhale - 0.1 * listen,
-    }
-  },
-  (t) => {
-    const brace = pulse(t, 16.15, 16.69, 17.12, 18.06)
-    const inhale = pulse(t, 16.24, 16.62, 16.77, 17.16)
-    return {
-      fix: 0.35 * brace,
-      squint: 0.15 * brace,
-      pitch: 0.089 * brace,
-      brow: -0.2 * brace,
-      smile: -0.24 * brace,
-      breath: 0.3 * inhale - 0.22 * brace,
-    }
-  },
-]
 
 // Preserve the original random draws and actor IDs. The rear row
 // follows the far edge of the deck behind the mounted groups.
@@ -245,11 +210,6 @@ export function bridge(w) {
     const dress = fugitive.actor.pose === 'guard' ? costume : penitent
     dress(w, fugitive, procession[j + 7], bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
     rank[place] = fugitive
-    const react = bridgeStudies[j + 3]
-    if (react) {
-      fugitive.actor.study = (t) => react(t % bridgePeriod)
-      fugitive.actor.focusTarget = rank[place - 1].actor
-    }
     if (j === 4) {
       const { cloth, grip } = pennon(w, fugitive)
       w.animate.push(
@@ -259,6 +219,9 @@ export function bridge(w) {
     }
   }
   // Each gaze follows physical order, even where the cast IDs cross.
+  courier(w, rank[4], rank[3].actor)
+  dyer(w, rank[5], rank[4].actor)
+  founder(w, rank[6], rank[5].actor)
   pikeman(w, rank[7], rank[6].actor)
   ashFace(w, rank[8], rank[7].actor)
   sideLight(w, rank[10], rank[9].actor)

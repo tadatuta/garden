@@ -32,6 +32,25 @@ for (const cpu of [true, false]) {
   assert.equal(new Set(w.cast.map((a) => a.o.name)).size, 15)
   assert.equal(new Set(sounds.map((s) => s.cue?.[1])).size, 15)
   const rests = w.cast.map((a) => {
+    // Cropping a lock of hair must leave three retained vertices in
+    // every triangle. The neck and the scalp can share joint numbers.
+    const {
+      index,
+      attributes: { position },
+    } = a.o.geometry
+    assert.equal(index.count % 3, 0)
+    const indices = index.array
+    for (let i = 0; i < indices.length; i++) {
+      const start = indices[i],
+        end = indices[i % 3 === 2 ? i - 2 : i + 1]
+      assert(start < position.count, a.o.name)
+      if (a.pose !== 'guard') {
+        const span = point
+          .fromBufferAttribute(position, start)
+          .distanceToSquared(nearest.fromBufferAttribute(position, end))
+        assert(span < 0.3 * 0.3, a.o.name + ' stretched face at ' + i)
+      }
+    }
     const armed = a.pose === 'guard'
     assert.equal(a.o.children.length, Number(armed))
     assert.equal(a.b[27].elements[11] > 1.5, armed)
@@ -55,6 +74,9 @@ for (const cpu of [true, false]) {
   const foot = spear.position.clone()
   const [, grip] = order[7].body.arms
   const responses = [
+    [4, 4, 0.21],
+    [5, 6, 0.68],
+    [6, 6, 0],
     [7, 6, 0.86],
     [8, 7, 0.86],
     [14, 13, 0.86],

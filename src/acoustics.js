@@ -388,7 +388,12 @@ export function voices(w) {
     if (f) add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event })
     if (known.has(o) || o.userData.wing) return
     if (o.userData.coveVoice) {
-      add(match(birds, o.name) || animals.bird, o, o.userData.coveVoice)
+      const profile = match(birds, o.name) || animals.bird
+      const cue = o.userData.coveVoiceCue
+      // A timed gape must always produce the call, even on the take
+      // that would normally substitute a rustle of wings.
+      if (cue) add(profile.slice(0, 5), o, o.userData.coveVoice, { event: true, cue })
+      else add(profile, o, o.userData.coveVoice)
       return
     }
     const profile = match(principals, o.name)

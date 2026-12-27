@@ -101,10 +101,23 @@ function audit(build) {
   })
   const find = (name) => w.scene.getObjectByName(name)
   const stem = find('Ягода на тонком стебле')
+  const supports = []
   if (build === bay) {
+    const drake = find('Селезень · плавучее крыло')
+    const feet = find('Зимородок · опора')
+    assert.equal(feet.parent, drake)
+    supports.push([feet, drake, point(256, 930, 7.04).sub(point(396, 1115, 7.17))])
     assert.equal(sources.filter((s) => s.object.userData.coveVoice).length, 12)
     assert.equal(w.cast.filter((a) => a.covePortrait).length, 36)
     assert.equal(mapped.get(find('Синее животное в прозрачном шаре'))?.name, 'creak')
+    const calls = sources.filter((s) => s.object.userData.coveVoiceCue)
+    assert.equal(calls.length, 3)
+    for (const call of calls) {
+      assert.equal(call.event, true)
+      assert.equal(call.second, undefined)
+      assert.deepEqual(call.cue, call.object.userData.coveVoiceCue)
+      assert.ok(call.cue[1] > 0 && call.cue[1] < call.cue[0])
+    }
     assert.equal(stem.parent.name, 'Щегол · алая маска')
     assert.equal(find('Белая цапля у розового плода').parent.name, 'Розовый плод и белая цапля')
   }
@@ -119,7 +132,7 @@ function audit(build) {
   let blink = false
   const gifts = objects.filter((o) => o.name === 'Дары всадников')
   const offsets = new Map()
-  for (let frame = 0; frame <= 180; frame++) {
+  for (let frame = 0; frame <= (build === bay ? 450 : 180); frame++) {
     const t = frame / 15
     for (const animate of w.animate) animate(t, camera.position)
     w.scene.updateMatrixWorld()
@@ -149,6 +162,10 @@ function audit(build) {
       sample.angle = Math.max(sample.angle, sample.rest.angleTo(rotation))
     }
     if (lids.length && lids.every((o) => o.visible && o.scale.y > 0.92)) blink = true
+    for (const [part, parent, offset] of supports) {
+      const actual = part.getWorldPosition(location)
+      assert.ok(actual.distanceTo(parent.localToWorld(offset.clone())) < 1e-6, part.name)
+    }
     if (stem) {
       const expected = point(1255, 704, 9.19)
         .sub(point(1100, 724, 9.23))

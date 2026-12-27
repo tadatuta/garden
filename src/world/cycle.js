@@ -44,8 +44,8 @@ const strokes = [
 ]
 
 export const plunges = [
-  { t: contact + 0.01, x: -0.193, z: 0.325, force: 0.66 },
-  { t: contact + 0.063, x: 0.376, z: -0.137, force: 0.54 },
+  { t: contact + 0.005, x: -0.096, z: 0.33, force: 0.66 },
+  { t: contact + 0.056, x: 0.435, z: 0.032, force: 0.54 },
   { t: contact + 1.47, x: -0.19, z: 0.036, force: 1.24 },
   { t: contact + 2.33, x: 0.264, z: 0.81, force: 0.89 },
   { t: handAt, x: -0.537, z: 0.803, force: 0.45 },

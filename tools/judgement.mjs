@@ -357,20 +357,28 @@ for (const grab of [11.235, 23.21]) {
 }
 // Sample the actual skinned soles where each splash starts.
 for (const [k, hit] of plunges.slice(0, 2).entries()) {
-  frame(hit.t)
   const { position, joints: weights } = lower.geometry.attributes
-  const point = new T.Vector3()
-  let gap = Infinity
+  const point = new T.Vector3(),
+    tip = new T.Vector3()
+  const ids = []
   for (let i = 0; i < position.count; i++) {
-    if (weights.getY(i) !== 14 + k || position.getY(i) > 1.16) continue
-    point
-      .fromBufferAttribute(position, i)
-      .applyMatrix4(joints(lower)[14 + k])
-      .applyMatrix4(lower.matrix)
-      .sub(origin)
-    gap = Math.min(gap, Math.hypot(point.x - hit.x, point.y - waterline, point.z - hit.z))
+    if (weights.getY(i) === 14 + k && position.getY(i) < 1.29) ids.push(i)
   }
-  assert(gap < 0.046, 'splash missed the foot')
+  assert(ids.length)
+  for (const offset of [-0.01, 0, 0.01]) {
+    frame(hit.t + offset)
+    tip.y = Infinity
+    const bone = joints(lower)[14 + k]
+    for (const i of ids) {
+      point.fromBufferAttribute(position, i).applyMatrix4(bone).applyMatrix4(lower.matrix).sub(origin)
+      if (point.y < tip.y) tip.copy(point)
+    }
+    const height = tip.y - waterline
+    if (offset === 0) {
+      assert(Math.abs(height) < 0.002, 'splash out of phase with foot')
+      assert(Math.hypot(tip.x - hit.x, tip.z - hit.z) < 0.006, 'splash missed the leading toe')
+    } else assert(height * Math.sign(offset) < -0.009, 'foot should cross the waterline')
+  }
 }
 // The second body enters upside down. Check the blended skin against
 // the actual point of impact, not just the offset of the root node.

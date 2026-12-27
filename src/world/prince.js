@@ -775,7 +775,7 @@ function head(w, u, v, y, chair) {
         0.988 *
         (pulse(t, 7.61, 7.83, 8.08, 8.54) +
           pulse(t, 12.26, 12.36, 12.419, 12.647) +
-          pulse(t, 15.02, 15.19, 15.42, 15.79) +
+          pulse(t, 15.02, 15.19, 15.42, plunges[0].t - 0.038) +
           pulse(t, 18.4, 18.51, 18.55, 18.75) +
           pulse(t, 23.26, 23.49, 23.57, 24.08))
       // Both pupils follow the approaching palm, then break fixation

@@ -49,6 +49,8 @@ export function arrange(w) {
     // The stooping listener needs room for the head in front of the
     // back hoop. Keep the atlas anchor for sound and facial variation.
     if (u === 1569 && v === 746) relocate(a, p.x - 0.83, p.z - 0.63)
+    // The twin bows of the trumpet now support the captive at the foot of the shawm.
+    if (u === 1618 && v === 761) relocate(a, p.x + 0.79, p.z + 1.18)
     // The bass kneels beside the cantor's sleeve. Make room for the
     // small forward arc of his right hand on the answering breath.
     if (u === 1485 && v === 777) relocate(a, p.x - 0.22, p.z - 0.19)

@@ -1,3 +1,4 @@
+import { reedWood } from './reedWood.js'
 import { luteKeeper } from './luteKeeper.js'
 import { luteCinder } from './luteCinder.js'
 import { pageVictim } from './pageVictim.js'
@@ -273,9 +274,8 @@ export function instruments(w) {
     if (i === 12) return // leave the drummer's hatch accessible
     drum.rod([dx, 1 + dz, 1], [Math.sin(a + 0.28), 1 + Math.cos(a + 0.28), -1.66], 0.023, 0.023, brown)
   })
-  drum.rod([-1.31, 0, 0.31], [3.15, 6, 0.23], 0.084, 0.278, gold)
+  reedWood(drum)
   shawm(drum)
-  for (let i = 0; i < 7; i++) drum.oval([i * 0.271, 1.81 + i * 0.36, 0.423], [0.064, 0.063, 0.056], ink)
   resonator(w, 'reed', drum.place(1.14, 0.31, 1), [4.15, 7.41, 0.18])
   cantor(w)
   triangle(w)

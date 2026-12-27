@@ -219,6 +219,9 @@ hits.forEach(({ seconds, x, z }, i) => {
   assert(ducatAt(f.t - 0.1, f).y > waterline + 0.067)
 })
 for (const [kind, n] of [
+  ['clutch', 2],
+  ['iron', 2],
+  ['snap', 2],
   ['gulp', 1],
   ['swallow', 1],
   ['dive', 1],
@@ -229,6 +232,13 @@ for (const [kind, n] of [
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
 }
 for (const event of sounds) if (['swallow', 'gulp'].includes(event.kind)) assert(event.y > 10)
+for (const hit of sounds) {
+  if (hit.kind === 'clutch') {
+    assert(hit.x < origin.x - 3 && hit.y < origin.y + 9.4 && hit.y > origin.y + 8.2)
+  }
+  if (hit.kind === 'iron') assert(hit.y > origin.y + 10.9)
+  if (hit.kind === 'snap') assert(hit.x < origin.x - 2.3)
+}
 w.chime = w.pitSound = undefined
 for (const sound of calls) {
   frame(sound.cue[1])

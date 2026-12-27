@@ -3,6 +3,7 @@ import { pivot, pulse } from './rig.js'
 import { base } from './map.js'
 
 export const period = 32
+export const catches = [11.235, 23.21]
 export const waterY = 0.069
 const { smootherstep } = MathUtils
 // The chair is registered on the right panel. Use the same local coordinates
@@ -59,7 +60,7 @@ export function stageAt(seconds) {
   const lift = turn ? smootherstep(t, 10.49, 12.96) : smootherstep(t, 21.34, 27.86)
   // The panel leaves the supply unseen. A falling body is caught on the
   // lowered palm. The wrist yields under the weight before it can lift.
-  const catchTime = turn ? 11.235 : 23.21
+  const catchTime = catches[1 - turn]
   const dt = t - catchTime
   const approach = loading ? MathUtils.clamp(-dt / (turn ? 0.72 : 1.75), 0, 1) : 0
   const reveal = loading ? 1 - smootherstep(approach, 0.62, 1) : 1

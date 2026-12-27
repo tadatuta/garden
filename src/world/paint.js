@@ -20,9 +20,10 @@ export function loadPanels() {
       'world/varnish',
       'world/glazes',
       'world/skin',
+      'world/cauldron',
     ].map(async (file, i) => {
       const a = await loader.loadAsync('./' + file + '.webp')
-      if (i === 3 || i === 4 || i >= 6) a.wrapS = a.wrapT = T.RepeatWrapping
+      if (i === 3 || i === 4 || (i >= 6 && i < 9)) a.wrapS = a.wrapT = T.RepeatWrapping
       a.anisotropy = i < 3 ? 4 : 2
       return a
     })
@@ -229,6 +230,9 @@ export function light(w, panels) {
       fragmentShader:
         atmosphere +
         `
+    #ifdef FEAST
+     uniform sampler2D cauldron;
+    #endif
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
@@ -640,17 +644,35 @@ export function light(w, panels) {
      }
      #ifdef FEAST
        if(abs(uvInk.z+.22)<.001){
-         vec2 q=uvInk.xy-vec2(-.32,1.037);
-         q+=.014*vec2(tooth,slope.x*2.);
-         float r2=dot(q,q);
-         float bar=min(abs(q.x-.005*sin(q.y*24.)),abs(q.y+.004*sin(q.x*56.)));
-         float glass=smoothstep(.004,.019,bar);
-         float gleam=pow(max(0.,dot(n,normalize(view+vec3(-.65,.54,.63)))),42.);
-         float face=smoothstep(-.09,.41,objectPoint.z);
-         c=c*.21+tint*.53+vec3(.019,.027,.024)*(1.+tooth*.37);
-         c*=1.+relief.x*.22+tooth*.12;
-         c+=vec3(.173,.153,.066)*(gleam+face*exp(-r2*6.5));
-         c+=vec3(.79,.617,.169)*face*(.23+.77*glass)*exp(-r2*59.)*(.94+.18*tooth);
+         // Original at 39137 px, rect (37200,13460) to (38100,14360).
+         // Paint only the curved wall. Exclude the painted foot, as its
+         // raised socket and blade are modelled and have their own relief.
+         vec2 q=objectPoint.xy-vec2(.783,1.407);
+         vec2 tex=vec2(.536,.505)+q*vec2(.413,.422);
+         vec2 fin=tex-vec2(.747,.635);
+         float shoe=smoothstep(.047,.084,length(vec2(fin.x-fin.y,.53*(fin.x+fin.y))));
+         float wall=smoothstep(.02,.48,objectPoint.z)*(1.-smoothstep(.88,1.,length(q)));
+         vec3 enamel=texture2D(cauldron,tex).rgb;
+         float gleam=pow(max(0.,dot(n,normalize(view+vec3(-.62,.41,.48)))),74.);
+         float scoring=sin(203.*uvInk.y+tooth*2.+relief.y*2.);
+         float ash=1.-smoothstep(.19,.76,uvInk.y);
+         vec3 iron=(tint*.47+c*.24+vec3(.021,.029,.026))*(1.-.29*ash+.039*scoring+.18*relief.x);
+         // Turn the dark paint beneath the reflection around the back.
+         // A mirrored fold keeps the crack network continuous at the seam.
+         vec2 fold=abs(fract((uvInk.xy+vec2(objectPoint.z*.61,.0))*vec2(.85,1.47))-.5);
+         vec3 patina=texture2D(cauldron,vec2(.308,.253)+vec2(.8,.36)*fold).rgb;
+         iron=mix(iron,patina*.72+iron*.26,.76);
+         c=mix(iron,enamel*(.92+.11*tooth+.07*relief.y)+.055*iron,wall*shoe);
+         c+=vec3(.146,.121,.056)*gleam+vec3(.039,.046,.051)*pow(edge,4.);
+       }
+       if(abs(uvInk.z+.28)<.001){
+         float high=pow(max(0.,dot(n,normalize(view+vec3(-.24,.72,.57)))),22.);
+         c=c*.29+tint*.36+vec3(.019,.024,.018)+vec3(.38,.32,.17)*high;
+       }
+       if(abs(uvInk.z+.27)<.001){
+         // Narrow strokes follow the hooked upper edge of the bill.
+         float ridge=sin(objectPoint.x*33.+objectPoint.y*121.+1.8*relief.x);
+         c=mix(c,tint,.29)+vec3(.062,.054,.03)*ridge*detail;
        }
        if(abs(uvInk.z+.25)<.001){
          float glint=pow(max(0.,dot(n,normalize(view+vec3(-.46,.45,.8)))),116.);
@@ -706,6 +728,7 @@ export function light(w, panels) {
   w.soul.defines.SOUL = 1
   w.feast = skin(pigment(0))
   w.feast.defines.FEAST = 1
+  w.feast.uniforms.cauldron = { value: panels?.[9] }
   w.tableau = skin(pigment(0))
   w.hillPaint = pigment(1)
   w.hillPaint.defines = { HILLS: 1 }

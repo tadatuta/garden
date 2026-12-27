@@ -165,6 +165,22 @@ export function soundscape() {
   // Each onset comes from the simulation. Noise is shaped only once the
   // listener is within range, even when dozens of people are swimming.
   const sprays = {
+    // A soft palm impact, the skitter of the claws, then the sleeve
+    // settling. The beak has two quick, dry transients of its own.
+    clutch: [
+      [0, 331, 83, 0.27, 1.25],
+      [0.037, 1950, 565, 0.073, 1.8],
+      [0.111, 593, 318, 0.078, 0.61],
+    ],
+    snap: [
+      [0, 1836, 653, 0.158, 3.8],
+      [0.027, 3713, 1243, 0.087, 2.5],
+      [0.053, 686, 181, 0.102, 2.3],
+    ],
+    iron: [
+      [0, 3024, 853, 0.067, 4],
+      [0.051, 1151, 790, 0.031, 6],
+    ],
     // delay, low/high sweep in Hz, amplitude, decay, resonance
     retch: [
       [0, 226, 94, 0.28, 2],
@@ -232,12 +248,31 @@ export function soundscape() {
     pan.connect(master)
     const now = ctx.currentTime,
       rate = 0.88 + Math.random() * 0.17
+    // Three inharmonic modes of the same pot. The two nods agitate the
+    // bail differently, but the body's resonances stay at fixed frequencies.
+    if (kind === 'iron') {
+      for (const [hz, duration, level] of [
+        [281, 0.66, 0.019],
+        [756, 0.37, 0.012],
+        [1387, 0.24, 0.007],
+      ]) {
+        const mode = ctx.createOscillator()
+        const gain = ctx.createGain()
+        mode.frequency.value = hz
+        gain.gain.setValueAtTime(0, now)
+        gain.gain.linearRampToValueAtTime(level * (1 - d / range) ** 1.63, now + 0.007)
+        gain.gain.exponentialRampToValueAtTime(0.000001, now + duration)
+        mode.connect(gain).connect(pan)
+        mode.start(now)
+        mode.stop(now + duration)
+      }
+    }
     for (const [offset, from, to, peak, q] of sprays[kind]) {
       const src = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter(),
         gain = ctx.createGain()
       const t = now + offset,
-        end = t + 0.27 / rate
+        end = t + (kind === 'snap' ? 0.091 : 0.27) / rate
       src.buffer = noise
       src.playbackRate.value = rate
       filter.type = 'bandpass'

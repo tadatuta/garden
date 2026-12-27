@@ -1,7 +1,8 @@
+import { soot } from './abyss/soot.js'
 import { portrait } from './portrait.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar, originAt } from './abyss/fan.js'
-import { stageAt } from './cycle.js'
+import { stageAt, catches } from './cycle.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown, ink, cream } from './art.js'
@@ -10,7 +11,7 @@ import { TAU, color, fb, randomSeed } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
 import { attach, assign, bind, palette, pivot, pulse } from './rig.js'
 
-const woad = 0x4182a1,
+const woad = 0x3686b1,
   sky = 0x6d98ab,
   deep = 0x152e43,
   edge = 0xeeba57
@@ -22,7 +23,7 @@ const glaze = (x, y, z) =>
   color(woad)
     .lerp(color(deep), 0.24 + 0.18 * Math.sin(9 * x + 6 * y + 4 * z))
     .multiplyScalar(
-      1.06 + 0.085 * fb(27 * x + 9 * z, 6 * y - 13 * z) + 0.054 * Math.sin(35 * x + 28 * y + 17 * z)
+      1.07 + 0.085 * fb(27 * x + 9 * z, 6 * y - 13 * z) + 0.054 * Math.sin(35 * x + 28 * y + 17 * z)
     )
 function throne(m, w, u, v) {
   for (const a of [-1, 1])
@@ -167,11 +168,11 @@ function robes(m) {
   for (const sign of [-1, 1]) {
     const points = Array.from({ length: 89 }, (_, j) => {
       const t = (j * TAU) / 88,
-        r = 0.958 + 0.026 * sign * Math.cos(31 * t)
+        r = 0.925 + 0.026 * sign * Math.cos(31 * t)
       return [
         -0.435 + Math.sin(t) * r,
         9.52 + 0.063 * Math.sin(t) + 0.027 * sign * Math.sin(31 * t),
-        0.21 + 0.919 * r * Math.cos(t),
+        0.21 + 0.905 * r * Math.cos(t),
       ]
     })
     m.curl(
@@ -500,9 +501,9 @@ function feedArms(w, m) {
 function bill(f) {
   // x, seam, depth centre, span, culmen, undercut
   const profile = [
-    [-1.775, 0.114, 0.177, 0.009, 0.009, 0.002],
-    [-1.715, 0.137, 0.172, 0.174, 0.092, 0.064],
-    [-1.59, 0.142, 0.167, 0.285, 0.198, 0.142],
+    [-1.666, 0.114, 0.177, 0.009, 0.009, 0.002],
+    [-1.642, 0.134, 0.172, 0.102, 0.074, 0.064],
+    [-1.584, 0.151, 0.167, 0.194, 0.166, 0.142],
     [-1.444, 0.132, 0.15, 0.333, 0.268, 0.188],
     [-1.258, 0.114, 0.123, 0.353, 0.319, 0.204],
     [-1.054, 0.084, 0.093, 0.361, 0.364, 0.225],
@@ -523,14 +524,17 @@ function bill(f) {
         : [x + 0.075 * Math.abs(x + 0.42), y - 0.131 - d * arch - 0.106 * room, z + 0.97 * rim]
     }
     const sides = 40
-    rings(f, profile.length, sides, surface, (x, y, z, i) => {
+    const sheath = rings(f, profile.length, sides, surface, (x, y, z, i) => {
       const q = Math.sin((TAU * (i % sides)) / sides)
       if (q < 0) return color(0x572b24).lerp(color(0x1f1418), -q)
-      return color(upper ? 0xd2a862 : 0xa87645)
-        .lerp(color(upper ? ivory : 0xe7c285), q * 0.93)
+      return color(upper ? 0xc2af7a : 0x685c42)
+        .lerp(color(upper ? ivory : 0xd0bf92), q * 0.93)
         .lerp(color(0x674530), T.MathUtils.smoothstep(-x, 1.46, 1.81))
         .multiplyScalar(0.97 + 0.052 * Math.sin(63 * x + 31 * y + 32 * z))
     })
+    const brush = new T.BufferAttribute(new Float32Array(3 * sheath.attributes.position.count), 3)
+    for (let j = 0; j < brush.count; j++) brush.setZ(j, -0.27)
+    sheath.setAttribute('art', brush)
     for (const side of [-1, 1]) {
       const stroke = (a, dye, width) => {
         const points = profile.map((_, j) => surface(j, side > 0 ? a : Math.PI - a))
@@ -576,16 +580,16 @@ function princeEye(f, side) {
   const rim = [
     [0.001, 0.824, 0x080e0e, 1],
     [0.119, 0.814, 0x0a1011, 1],
-    [0.151, 0.802, 0x131c1a, 1],
+    [0.151, 0.802, 0x101613, 1],
     [0.162, 0.798, 0x282d22, 1],
     [0.186, 0.784, 0x1b241e, 1],
     [0.227, 0.751, 0x201e1b, 1],
     [0.266, 0.711, 0x100f10, 1],
     [0.273, 0.724, 0x503321, 1],
-    [0.287, 0.721, 0x925938, 0.84],
-    [0.307, 0.694, 0x6d422c, 0.55],
+    [0.287, 0.721, 0x9d4d32, 0.84],
+    [0.307, 0.694, 0xa9734a, 0.55],
     [0.316, 0.679, 0x442c21, 0.29],
-    [0.342, 0.668, 0xc4a272, 0],
+    [0.342, 0.668, 0xd9b677, 0],
     [0.397, 0.556, 0xe0c79d, 0],
     [0.432, 0.321, 0x9d7c56, 0],
   ]
@@ -611,13 +615,13 @@ function princeEye(f, side) {
   bind(disc, 0, 20, (_x, _y, _z, i) => rim[Math.floor(i / n)][3])
   const first = f.shapes.length
   f.oval(
-    [-0.236, 0.552, 0.807 * side],
+    [-0.078, 0.509, 0.832 * side],
     [0.036, 0.026, 0.012],
     ivory,
     [-0.24 * side, -0.12 * side, 0.46],
     14
   )
-  f.oval([-0.182, 0.582, 0.808 * side], [0.011, 0.009, 0.006], cream, [], 10)
+  f.oval([-0.102, 0.557, 0.828 * side], [0.011, 0.009, 0.006], cream, [], 10)
   f.curl(
     [
       [-0.069, 0.315, 0.811 * side],
@@ -629,6 +633,14 @@ function princeEye(f, side) {
     9,
     5
   )
+  for (const [x, y, r] of [
+    [-0.267, 0.452, 0.012],
+    [-0.247, 0.431, 0.005],
+    [-0.049, 0.47, 0.006],
+    [-0.061, 0.531, 0.008],
+  ]) {
+    f.oval([x, y, 0.828 * side], [r, r * 1.62, r * 0.62], 0xc5b88c, [], 8)
+  }
   assign(f, first, 20)
 }
 
@@ -657,32 +669,32 @@ function plumage(f, side) {
     const a = 0.64 + (3.98 * i) / 38 + rand(-0.024, 0.024)
     const u = Math.cos(a),
       v = Math.sin(a),
-      r = rand(0.61, 0.793)
+      r = rand(0.556, 0.69)
     plume(
       [
         p(-0.157 + 0.313 * u, 0.447 - 0.318 * v, 0.608),
         p(-0.196 + 0.414 * u, 0.419 - 0.397 * v, 0.6 + 0.033 * u),
         p(-0.273 + 0.489 * u, 0.351 - 0.485 * v, 0.521 + 0.068 * u),
-        p(-0.44 + r * u, 0.258 - 0.84 * r * v + rand(-0.06, 0.06), 0.344 + 0.107 * u + rand(0, 0.086)),
+        p(-0.248 + r * u, 0.335 - 0.773 * r * v + rand(-0.06, 0.06), 0.344 + 0.107 * u + rand(0, 0.086)),
       ],
       i % 7 === 0 ? 0xa18057 : i % 3 === 0 ? cream : ivory,
-      rand(0.026, 0.055)
+      rand(0.045, 0.069)
     )
   }
   // Silver filaments fan diagonally from the dark tear duct. The
   // strokes arc on the surface before their pale ends lift away from it.
   for (let j = 0; j < (f.world.cpu ? 27 : 49); j++) {
-    const a = rand(-0.96, 0.73),
-      len = rand(0.674, 1.235)
+    const a = rand(-0.79, 0.59),
+      len = rand(0.623, 0.923)
     const stroke = f.curl(
       [
         p(-0.389, 0.513 + 0.115 * a, 0.659),
         p(-0.579, 0.552 + 0.237 * a, 0.646),
         p(-0.765, 0.551 + 0.491 * a, 0.551),
-        p(-0.357 - len, 0.468 + 0.84 * a, 0.37 + rand(-0.05, 0.13)),
+        p(-0.357 - len, 0.468 + 0.71 * a, 0.454 + rand(-0.039, 0.086)),
       ],
-      [0.009, 0.011, 0.006, 0.001],
-      j % 4 === 0 ? 0x4c5147 : j % 3 === 0 ? 0xb1b2a0 : 0xffedc6,
+      [0.012, 0.008, 0.004, 0.0005],
+      a > 0.2 || j % 5 === 0 ? 0x353b34 : j % 3 === 0 ? 0xb1b2a0 : 0xffedc6,
       10,
       5
     )
@@ -697,9 +709,9 @@ function plumage(f, side) {
         p(0.032, 0.957 - 0.258 * t, z),
         p(-0.323, 1.057 - 0.269 * t, z + 0.048),
         p(-0.644, 1.063 - 0.335 * t, z + 0.061),
-        p(rand(-1.16, -0.851), rand(1.01, 1.277) - 0.394 * t, z + 0.023),
+        p(rand(-1.04, -0.83), rand(1.007, 1.148) - 0.347 * t, z + 0.023),
       ],
-      t > 0.81 ? cream : i % 3 ? 0x463b2b : 0x91764d,
+      t > 0.83 ? cream : i % 3 ? 0x272c26 : 0x675836,
       rand(0.036, 0.065)
     )
   }
@@ -735,6 +747,18 @@ function kettle(f) {
     profile.push([0.006 + 1.027 * Math.cos(a), 0.882 + 0.997 * Math.sin(a)])
   }
   const shell = f.lathe([0, 0, 0], profile, iron, 112)
+  // Hand-beaten iron. Two shallow flats at the bail, smaller dents
+  // around the heel, and a dark solder line above the turned rim.
+  const wall = shell.attributes.position
+  for (let j = 0; j < wall.count; j++) {
+    const x = wall.getX(j),
+      y = wall.getY(j),
+      z = wall.getZ(j)
+    const dent = 0.013 * fb(3 * x + z, 5 * y - z) - 0.023 * Math.exp(-((x * x + (y - 0.38) ** 2) * 24))
+    const radius = 1 + dent * T.MathUtils.smoothstep(y, 0.13, 0.52)
+    wall.setXYZ(j, x * radius, y + 0.007 * fb(7 * x, 6 * z), z * radius)
+  }
+  shell.computeVertexNormals()
   // Store kettle coordinates in bind space so the reflected four panes
   // break across the hammered wall and do not swim as the head nods.
   const pos = shell.attributes.position
@@ -745,16 +769,21 @@ function kettle(f) {
     [0.032, 0.824, 0.021, 0x48432b],
     [0.128, 0.782, 0.012, 0x161c1b],
     [0.204, 0.779, 0.011, 0x433e2a],
-    [0.529, 0.968, 0.008, 0x252823],
-    [0.551, 0.976, 0.006, 0x4c4935],
   ])
     f.ring([0, h, 0], r, s, dye, undefined, 88)
   for (let j = 0; j < 3; j++) {
-    const a = 2.326 + (j * TAU) / 3
+    const a = 0.194 + (j * TAU) / 3
     const foot = (r, h) => [r * Math.sin(a), h, r * Math.cos(a)]
+    f.oval(
+      foot(0.734, 1.565),
+      [0.152, 0.115, 0.134],
+      iron,
+      [0.69 * Math.cos(a), 0, -0.69 * Math.sin(a)],
+      17
+    )
     f.curl(
       [foot(0.693, 1.534), foot(0.746, 1.638), foot(0.79, 1.798), foot(0.814, 1.859)],
-      [0.13, 0.094, 0.069, 0.077],
+      [0.123, 0.079, 0.058, 0.062],
       iron,
       14,
       9
@@ -763,12 +792,14 @@ function kettle(f) {
     f.curl(
       [foot(0.773, 1.579), foot(0.829, 1.674), foot(0.856, 1.803)],
       [0.006, 0.014, 0.002],
-      j === 2 ? 0xc7b572 : 0x655f44,
+      j === 0 ? 0xe6ca73 : 0x655f44,
       9,
       5
     )
   }
   for (const sign of [-1, 1]) {
+    // The lug has a broad black root and a rubbed edge where the handle turns.
+    f.oval([0, 0.161, 0.774 * sign], [0.147, 0.174, 0.061], 0x171b18, [], 21)
     f.oval([0, 0.156, 0.792 * sign], [0.091, 0.136, 0.069], iron, [], 18)
     f.ring([0, 0.123, 0.886 * sign], 0.088, 0.022, 0x494831, [0, Math.PI / 2, 0], 24)
     f.curl(
@@ -784,7 +815,14 @@ function kettle(f) {
       7
     )
   }
-  for (const g of f.shapes.slice(start)) g.rotateZ(-0.681).translate(0.227, 0.727, -0.097)
+  for (const g of f.shapes.slice(start)) {
+    if (g !== shell) {
+      const detail = new T.BufferAttribute(new Float32Array(3 * g.attributes.position.count), 3)
+      for (let i = 0; i < detail.count; i++) detail.setZ(i, -0.28)
+      g.setAttribute('art', detail)
+    }
+    g.rotateZ(-0.681).translate(0.227, 0.727, -0.097)
+  }
   // The bail passes through the eyes and under the chin.
   for (const side of [-1, 1]) {
     f.curl(
@@ -828,13 +866,13 @@ function head(w, u, v, y, chair) {
         [-0.272, 0.07, 0.31 * side],
         [-0.462, -0.211, 0.387 * side],
         [-0.754, -0.391, 0.368 * side],
-        [-1.056, -0.467, 0.351 * side],
-        [-1.274, -0.683, 0.32 * side],
-        [-1.543, -0.855, 0.207 * side],
+        [-1.056, -0.316, 0.351 * side],
+        [-1.274, -0.405, 0.32 * side],
+        [-1.413, -0.56, 0.207 * side],
       ],
-      [0.086, 0.157, 0.125, 0.078, 0.051, 0.004],
+      [0.085, 0.124, 0.095, 0.051, 0.029, 0.002],
       (x, y, z) =>
-        color(0x4e3928).lerp(color(0x927043), 0.33 + 0.167 * Math.cos(49 * x - 16 * y + 13 * z)),
+        color(0x192328).lerp(color(0x4d503f), 0.33 + 0.167 * Math.cos(49 * x - 16 * y + 13 * z)),
       19,
       12
     )
@@ -864,6 +902,7 @@ function head(w, u, v, y, chair) {
   // frustum a flight envelope without changing the geometry's LOD radius.
   o.boundingSphere = new T.Sphere(new T.Vector3(-14, 7, 0), 28)
   w.judgement.head = o
+  soot(w, o, flock)
   const actor = attach(
     w,
     o,
@@ -903,12 +942,39 @@ function head(w, u, v, y, chair) {
   chair.onBeforeRender = o.onBeforeRender
   w.judgement.arm = actor.b[21]
   w.judgement.heel = actor.b[30]
+  // Local transients live outside the ambient voice budget. The other
+  // instruments and the voices behind the curtain keep their own slots.
+  const contact = new T.Vector3()
+  let previous
+  const score = [
+    [catches[0], 'clutch'],
+    [catches[1], 'clutch'],
+    [8.78, 'iron'],
+    [15.565, 'iron'],
+    [9.69, 'snap'],
+    [16.52, 'snap'],
+  ]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation).invert()
+    const { t } = w.judgement.pose
+    if (w.pitSound && previous != null && t > previous && t - previous <= 0.45) {
+      for (const [at, kind] of score) {
+        if (at <= previous || at > t) continue
+        if (kind === 'clutch') {
+          contact.set(-3.55, 9.981, 0.533).applyMatrix4(actor.b[21]).add(chair.position)
+        } else {
+          if (kind === 'iron') contact.set(0.302, 0.826, 0.789)
+          else contact.set(-1.62, 0.102, 0.17)
+          contact.applyEuler(o.rotation).add(o.position)
+        }
+        w.pitSound(contact.x, contact.z, kind, contact.y)
+      }
+    }
+    previous = t
     // The bolus passes down the throat after each snap of the beak.
     pivot(
       actor.b[17],

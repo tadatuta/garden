@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Model, ivory } from '../art.js'
-import { sweep, placeParts } from '../sculpt.js'
+import { sweep, surfaceSampler } from '../sculpt.js'
+import { ribbon } from '../eyes.js'
 import { clamp, color } from '../../paint.js'
 
 // Only the old opaque neck, stopper and rim reach past x=5 on this fruit.
@@ -16,38 +17,99 @@ function openNeck(g) {
 }
 
 function watcher(m) {
-  const start = m.shapes.length,
-    skin = 0xd3b592
-  const dye = (x, y, z) => color(0x745345).lerp(color(0xe6d3ad), clamp(0.51 + z + 0.31 * y))
+  const falloff = (x, y, cx, cy, width, height) =>
+    Math.exp(-(((x - cx) / width) ** 2 + ((y - cy) / height) ** 2))
+  const orbit = (x, y) => falloff(Math.abs(x), y, 0.143, 0.037, 0.09, 0.062)
+  const cheek = (x, y) => falloff(Math.abs(x), y, 0.182, -0.092, 0.102, 0.103)
+  const dye = (x, y, z) => {
+    const light = clamp(0.41 + 0.96 * z + 0.29 * y - 0.26 * x)
+    return color(0x80624e)
+      .lerp(color(0xe0ccab), light)
+      .lerp(color(0x765744), 0.3 * orbit(x, y) * clamp(3 * z))
+      .lerp(color(0xb1846e), 0.26 * cheek(x, y) * clamp(3 * z))
+  }
   m.oval([0, 0.07, -0.08], [0.397, 0.526, 0.372], 0x382a25, [], 20)
-  const face = m.oval([0, -0.03, 0.065], [0.345, 0.49, 0.325], dye, [], 24)
+  const face = m.oval([0, -0.03, 0.065], [0.345, 0.49, 0.325], dye, [], 54)
+  const p = face.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      front = clamp((z - 0.11) / 0.18)
+    const relief =
+      0.037 * cheek(x, y) -
+      0.034 * orbit(x, y) +
+      0.03 * falloff(Math.abs(x), y, 0.14, 0.115, 0.13, 0.054) +
+      0.049 * falloff(x, y, 0, -0.005, 0.037, 0.122) +
+      0.052 * falloff(x, y, 0.007, -0.071, 0.048, 0.04) +
+      0.038 * falloff(Math.abs(x), y, 0.043, -0.103, 0.029, 0.026) +
+      0.03 * falloff(x, y, 0, -0.208, 0.117, 0.056) +
+      0.027 * falloff(x, y, 0, -0.326, 0.143, 0.077)
+    p.setZ(i, z + front * relief)
+  }
+  face.computeVertexNormals()
   m.wash(face, [587, 756, 10, 16], 0.31)
-  for (const s of [-1, 1]) {
-    m.oval([0.141 * s, 0.035, 0.364], [0.077, 0.025, 0.012], 0xe4d7ba, [], 10)
-    m.oval([0.141 * s, 0.036, 0.376], [0.021, 0.024, 0.009], 0x34251d, [], 10)
+  const surface = surfaceSampler(face, -0.28, 0.17)
+  const onFace = (x, y, offset = 0.002) => [x, y, surface(x, y, 0.35) + offset]
+  const segments = m.world.cpu ? 10 : 18
+  for (const side of [-1, 1]) {
+    const center = 0.141 * side,
+      level = side > 0 ? 0.035 : 0.029
+    const eye = (t, h) => {
+      const x = center + 0.075 * t,
+        dome = Math.max(0, 1 - t * t),
+        y = level + side * t * 0.009 + h * dome * (h > 0 ? 0.022 : 0.014)
+      return onFace(x, y, 0.002 + 0.009 * dome * (1 - 0.5 * h * h))
+    }
+    ribbon(
+      m,
+      segments,
+      4,
+      (t, v) => eye(t, 1 - 2 * v),
+      (x, y) => {
+        const iris = Math.hypot(x - center - 0.01, y - level - 0.005)
+        return color(0xc9b89d).lerp(color(0x46372b), clamp((0.023 - iris) * 125))
+      }
+    )
+    const lid = Array.from({ length: segments + 1 }, (_, i) => eye((2 * i) / segments - 1, 1))
+    m.curl(lid, [0.001, 0.007, 0.006, 0.002], 0x795b47, segments, 5)
     m.curl(
-      [
-        [0.055 * s, 0.118, 0.36],
-        [0.15 * s, 0.141, 0.35],
-        [0.235 * s, 0.112, 0.278],
-      ],
-      [0.008, 0.018, 0.003],
-      0x644c39,
-      9
+      [onFace(0.06 * side, 0.117), onFace(0.142 * side, 0.135), onFace(0.221 * side, 0.11)],
+      [0.004, 0.012, 0.002],
+      0x755945,
+      12,
+      5
+    )
+    m.curl(
+      [onFace(0.027 * side, -0.113), onFace(0.049 * side, -0.111), onFace(0.063 * side, -0.101)],
+      [0.001, 0.006, 0.001],
+      0x795543,
+      8,
+      5
     )
   }
   m.curl(
     [
-      [0, 0.105, 0.35],
-      [0, -0.068, 0.422],
-      [0, -0.125, 0.406],
+      onFace(-0.087, -0.21),
+      onFace(-0.04, -0.199),
+      onFace(0.006, -0.207),
+      onFace(0.043, -0.2),
+      onFace(0.084, -0.208),
     ],
-    [0.027, 0.055, 0.042],
-    skin,
-    10
+    [0.001, 0.005, 0.006, 0.005, 0.001],
+    0x825e50,
+    16,
+    5
   )
-  m.oval([0, -0.209, 0.369], [0.09, 0.018, 0.017], 0x905547, [], 12)
-  placeParts(m, start, [2.94, 1.13, 0.164], [0, 1.02, 0])
+  const head = m.place()
+  head.name = 'Лицо смотрит на мышь'
+  head.position.set(2.94, 1.13, 0.164)
+  head.rotation.set(0, 1.02, 0, 'YXZ')
+  return head
+}
+
+function grip(m) {
+  const skin = 0xd3b592
   for (let i = 0; i < 4; i++) {
     const z = 0.25 + i * 0.072,
       y = 1.18 - Math.sqrt(0.78 ** 2 - z * z)
@@ -113,7 +175,7 @@ export default function (w) {
       5
     )
   }
-  watcher(m)
+  grip(m)
   // Paws straddle the wet inner wall. The tail falls outside the lip.
   const coat = (x, y) =>
     color(0x352b24).lerp(color(0xb5a180), clamp(0.1 + y * 0.62 + 0.08 * Math.sin(42 * x)))
@@ -190,9 +252,14 @@ export default function (w) {
   body.add(head)
   head.position.set(4.823, 0.735, 0.38)
   head.userData.foley = { profile: ['brush', 7.6, 0.076, 13, 1.64, 'silk'], point: [-0.37, -0.08, 0] }
+  const face = watcher(m)
+  body.add(face)
   w.animate.push((t) => {
     const sniff = (0.5 + 0.5 * Math.cos(1.47 * t)) ** 5
     head.rotation.z = 0.052 * Math.sin(2.49 * t) + sniff * (0.073 * Math.sin(19 * t) - 0.12)
     head.rotation.y = 0.105 * Math.sin(1.31 * t) + sniff * 0.11
+    // The watcher tracks a sniff with a small delay, well inside the rim.
+    const attention = (0.5 + 0.5 * Math.cos(1.47 * (t - 0.44))) ** 4
+    face.rotation.set(0.044 * attention, 1.02 + 0.091 * attention, 0.024 * Math.sin(0.83 * t))
   })
 }

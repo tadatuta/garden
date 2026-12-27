@@ -10,19 +10,69 @@ const origin = new Vector3(-0.48, 3.1, 0.44)
 const scale = 2.33 / 1.1
 const course = (i) => -1.127 + i * 0.154
 const onHarp = (x, y, z) => new Vector3(x, y, z).sub(origin).divideScalar(scale)
+const bell = (x) => Math.exp(-x * x)
+const smooth = MathUtils.smoothstep
+
+function sculptBack(g, body, restNormals) {
+  const { position: p, color: c, joints: j, normal: n } = g.attributes
+  const { pelvis, theta, yaw, dip } = body
+  const cos = Math.cos(theta),
+    sin = Math.sin(theta)
+  for (let i = 0; i < p.count; i++) {
+    if (j.getX(i) > 2 || j.getY(i) > 3) continue
+    const y = p.getY(i) - pelvis,
+      z = p.getZ(i)
+    const height = y * cos + z * sin
+    const section = MathUtils.clamp(height / 0.528, 0, 1)
+    const x = (p.getX(i) - 0.007 * Math.sin(6.1 * section)) / Math.cos(yaw * section)
+    const h = height - x * dip * section
+    const back = z * cos - y * sin + x * Math.sin(yaw * section) + 0.022 * Math.sin(5.31 * section)
+    const side = Math.abs(x)
+    const fade = smooth(-back, 0.023, 0.081) * smooth(h, 0.111, 0.24) * (1 - smooth(h, 0.48, 0.553))
+    if (fade === 0) continue
+
+    // The shoulder blade under the higher hand stretches up beside the
+    // spine. Recess the furrow and the turn under each blade towards the chest.
+    const tip = x < 0 ? 0.447 : 0.401
+    const ridge = side - 0.084 - 0.3 * (h - tip)
+    const blade = bell(ridge / 0.053) * bell((h - tip) / 0.108)
+    const fold = bell((ridge - 0.037) / 0.028) * bell((h - tip + 0.071) / 0.074)
+    const spine = bell(x / 0.025) * bell((h - 0.326) / 0.139)
+    const recess = fade * (0.012 * fold + 0.008 * spine)
+    p.setY(i, p.getY(i) - recess * sin)
+    p.setZ(i, z + recess * cos)
+    const light = fade * 0.13 * blade
+    const shade = fade * (0.18 * fold + 0.112 * spine)
+    c.setXYZ(
+      i,
+      c.getX(i) * (1 + light - shade),
+      c.getY(i) * (1 + 0.77 * light - shade),
+      c.getZ(i) * (1 + 0.53 * light - 0.88 * shade)
+    )
+  }
+  g.computeVertexNormals()
+  // Other surfaces carry their original modelling normals, including the
+  // separate face and finger geometry merged into this mesh.
+  for (let i = 0; i < n.count; i++) {
+    if (j.getX(i) <= 3 && j.getY(i) <= 3) continue
+    n.setXYZ(i, restNormals.getX(i), restNormals.getY(i), restNormals.getZ(i))
+  }
+}
 
 // The stock raised arms bend early at the elbow. Concentrate the flex
 // at the joint for this extended pose, preserving the full forearm length.
-// Share all the vertex buffers except weights and the painted skin.
-function tighten(o, arms) {
+function tighten(o, body) {
   const source = o.geometry
   const g = new BufferGeometry().setIndex(source.index)
   g.sitter = source.sitter
-  for (const [key, attr] of Object.entries(source.attributes))
-    g.setAttribute(key, key === 'joints' || key === 'color' ? attr.clone() : attr)
+  for (const [key, attr] of Object.entries(source.attributes)) {
+    const paintedSkin = key === 'position' || key === 'normal' || key === 'color'
+    g.setAttribute(key, paintedSkin || key === 'joints' ? attr.clone() : attr)
+  }
   o.geometry = g
+  sculptBack(g, body, source.attributes.normal)
   const { position: p, color: c, joints: j } = g.attributes
-  for (const { id, wrist, elbow } of arms) {
+  for (const { id, wrist, elbow } of body.arms) {
     for (let k = 0; k < j.count; k++) {
       const x = j.getX(k),
         y = j.getY(k)
@@ -117,7 +167,7 @@ export function harpFigure(w) {
       breathPeriod: 11.9,
     },
   }
-  tighten(o, arms)
+  tighten(o, body)
   const hips = [0, pelvis, 0]
   const neck = [face.origin[0], face.origin[1] - 0.089, face.origin[2] - 0.032]
   const high = reach(b, arms[0], onHarp(course(7) + 0.04, 7.273, 0.088), new Vector3(-0.95, 0, 0.21))
@@ -133,7 +183,10 @@ export function harpFigure(w) {
   o.actor.update = (a, t) => {
     const phase = 1.51 * t + 0.32 * Math.sin(t * 0.71)
     const air = Math.sin(phase) + 0.16 * Math.sin(2 * phase - 0.62)
-    const strain = pulse((t + 2.8) % 11.9, 3.1, 3.74, 4.42, 6.32)
+    const effortAt = (t + 2.8) % 11.9
+    const strain = pulse(effortAt, 3.1, 3.74, 4.42, 6.32)
+    // The chin lifts after the shoulders and hangs for a moment on the release.
+    const chin = pulse(effortAt, 3.29, 4.01, 4.8, 6.62)
     const sway = Math.sin(1.03 * t + 0.46 * Math.cos(0.53 * t))
     const glance = drift(t, id, 16, 3.8)
     const lift = 0.005 * air + 0.013 * strain
@@ -143,7 +196,7 @@ export function harpFigure(w) {
       b[3],
       b[2],
       neck,
-      1.01 - 0.18 * strain + 0.036 * air,
+      1.01 - 0.18 * chin + 0.036 * air * (1 - 0.45 * chin),
       0.12 + 0.11 * glance,
       -0.11 + 0.045 * sway
     )

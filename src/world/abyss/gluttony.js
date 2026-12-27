@@ -82,7 +82,12 @@ function modelBackAndThighs(p, c) {
   const thigh = bell(y - 0.79, 0.226) * smoothstep(y, 0.566, 0.758) * smoothstep(x, 1.913, 2.085)
   const ridge = bell(x - 2.087 - 0.462 * (y - 0.796), 0.07) * thigh
   const outside = bell(side - 0.321, 0.087)
-  p.z += mid * (0.047 * thigh + 0.031 * ridge)
+  // The long outer thigh catches the same light as the rounded haunch.
+  // Its opposite edge turns into the shadow of the folded trunk.
+  const outerThigh = thigh * bell(side - 0.319 - 0.12 * (y - 0.79), 0.084)
+  const innerThigh = thigh * bell(side - 0.135, 0.061)
+  const undercut = innerThigh * bell(y - 0.959 - 0.23 * (x - 2.15), 0.065)
+  p.z += mid * (0.047 * thigh + 0.031 * ridge + 0.04 * outerThigh - 0.025 * undercut)
   p.x -= 0.012 * ridge
   const shade =
     0.149 * spine +
@@ -91,8 +96,10 @@ function modelBackAndThighs(p, c) {
     0.111 * fold +
     0.223 * split +
     0.089 * turn +
-    0.111 * bell(side, 0.115) * thigh
-  const light = 0.118 * blade + 0.067 * rib + 0.141 * high + 0.085 * haunch + 0.177 * ridge * outside
+    0.111 * bell(side, 0.115) * thigh +
+    0.138 * undercut
+  const light =
+    0.118 * blade + 0.067 * rib + 0.141 * high + 0.085 * haunch + 0.177 * ridge * outside + 0.097 * outerThigh
   const flesh = smoothstep(y, 0.616, 0.92)
   const glaze =
     -0.022 - 0.141 * flesh + 0.179 * dorsal + light - shade + 0.046 * fb(23 * x - 8 * y, 13 * y + 21 * z)
@@ -119,6 +126,20 @@ function torso(m, skin, legs, floor) {
     modelBackAndThighs(p, c)
     // This figure's pelvic pivot is the heave joint.
     for (const bone of bones) if (bone[0] === 1) bone[0] = 13
+    // Only the free abdominal wall breathes. Fade out before the ribs,
+    // thighs, and the part of the back bearing the helper's palm.
+    if (bones.every(([joint, weight]) => joint === 13 || weight === 0)) {
+      const belly =
+        smoothstep(p.x, 1.57, 1.83) *
+        (1 - smoothstep(p.x, 1.93, 2.059)) *
+        smoothstep(p.y, 0.85, 0.924) *
+        (1 - smoothstep(p.y, 0.956, 1.075)) *
+        (1 - smoothstep(Math.abs(p.z + 0.127), 0.078, 0.213))
+      if (belly > 0) {
+        bones[0] = [13, 1 - belly]
+        bones[1] = [18, belly]
+      }
+    }
     if (p.y < 0.69) {
       const level = floor(p.x, p.z)
       const gap = p.y - level
@@ -347,6 +368,9 @@ export function gluttony(w, u, v, { limb, skin }) {
       )
       for (const brace of arms) brace(b, draw, effort)
       b[2].copy(b[13])
+      b[18]
+        .makeTranslation(0.011 * effort, 0.031 * effort - 0.017 * draw - 0.006 * breath, 0)
+        .premultiply(b[13])
       expression(
         b,
         face,

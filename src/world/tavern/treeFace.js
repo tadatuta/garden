@@ -9,6 +9,8 @@ import { hair } from '../tresses.js'
 
 const { sin, cos, abs, exp, PI } = Math
 const bell = (x, y = 0) => exp(-x * x - y * y)
+const lowerLid = 6,
+  nearLid = 12
 const ivory = 0xf1e8ca,
   umber = 0x43372a
 const chalk = color(0xfffae1),
@@ -25,9 +27,11 @@ function wash(x, y, z) {
   const hollow = bell((u - 0.397) / 0.142, (y + 0.436) / 0.224)
   const trough = bell((u - 0.25) / 0.143, (y + 0.069 - 0.071 * (u - 0.26)) / 0.034)
   const fold = bell((u - 0.19 + 0.42 * (y + 0.416)) / 0.033, (y + 0.409) / 0.135)
-  const grain = fb(19 * x + 2 * z, 11 * y)
+  const noseWing = bell((x + 0.08 + 0.18 * (y + 0.23)) / 0.043, (y + 0.231) / 0.125)
+  const cheekPlane = bell((x - 0.306 + 0.39 * (y + 0.204)) / 0.154, (y + 0.204) / 0.247)
+  const grain = fb(19 * x + 5 * y + 2 * z, 11 * y)
   return color(ivory)
-    .lerp(ash, 0.32 * hollow + 0.15 * clamp(-y))
+    .lerp(ash, (0.35 - 0.21 * x) * hollow + 0.15 * clamp(-y) + 0.13 * front * noseWing)
     .lerp(
       clay,
       front *
@@ -36,17 +40,19 @@ function wash(x, y, z) {
     .lerp(
       earth,
       front *
-        (0.51 * orbit +
+        ((0.56 - 0.29 * x) * orbit +
           0.18 * trough +
-          0.21 * fold +
+          (0.21 - 0.19 * x) * fold +
+          0.12 * noseWing +
           0.34 * bell(x / 0.134, (y + 0.37) / 0.039) +
           0.17 * bell(x / 0.177, (y + 0.615) / 0.042))
     )
     .lerp(
       chalk,
       front *
-        (0.61 * bell((x - 0.306) / 0.18, (y + 0.204) / 0.247) +
-          0.64 * bell((x - 0.024) / 0.061, (y + 0.134) / 0.24))
+        (0.64 * cheekPlane +
+          0.64 * bell((x - 0.024) / 0.061, (y + 0.134) / 0.24) +
+          0.19 * bell((x - 0.064) / 0.162, (y + 0.72) / 0.094))
     )
     .multiplyScalar(
       1.046 +
@@ -100,8 +106,8 @@ function skull(m) {
         0.04 * bell((u - 0.226) / 0.234, (y - 0.159) / 0.075) -
         0.057 * bell((u - 0.252) / 0.165, (y - 0.037) / 0.085) -
         0.016 * bell((u - 0.233) / 0.162, (y + 0.075) / 0.038) +
-        0.041 * bell((u - 0.358) / 0.191, (y + 0.153) / 0.127) -
-        0.026 * bell((u - 0.397) / 0.12, (y + 0.439) / 0.179)
+        (0.041 + 0.019 * x) * bell((u - 0.358 + 0.24 * (y + 0.153)) / 0.191, (y + 0.153) / 0.127) -
+        (0.026 - 0.023 * x) * bell((u - 0.397) / 0.12, (y + 0.439) / 0.179)
       const bridge =
         0.17 * bell(x / 0.087, (y + 0.151) / 0.251) +
         0.127 * bell(x / 0.095, (y + 0.288) / 0.077) +
@@ -114,7 +120,7 @@ function skull(m) {
         0.017 * bell((u - 0.192 + 0.42 * (y + 0.416)) / 0.031, (y + 0.412) / 0.133) -
         0.023 * bell((u - 0.24) / 0.034, (y + 0.52) / 0.056) -
         0.019 * bell(x / 0.142, (y + 0.616) / 0.046) +
-        0.036 * bell(x / 0.211, (y + 0.766) / 0.125)
+        0.036 * bell((x - 0.023) / 0.211, (y + 0.766) / 0.125)
       return [
         x + 0.018 * f * bell(x / 0.162, (y + 0.292) / 0.191),
         y + 0.013 * x,
@@ -144,6 +150,7 @@ function gaze(m, g, d) {
       if (iris && r > 0.29 && r < 0.75) c.setXYZ(i, r * 0.66, c.getY(i) * 0.86, b * 1.21)
       else if (!iris) c.setXYZ(i, 0.89 * r + 0.11 * b, 0.88 * c.getY(i) + 0.12 * r, 0.78 * b + 0.22 * r)
       if (joints.getY(i) === 5) p.setY(i, p.getY(i) - ((d > 0 ? 0.019 : 0.014) * joints.getZ(i)) / 255)
+      if (d > 0 && joints.getY(i) === lowerLid) joints.setY(i, nearLid)
     }
   }
   // The shadow below each lid doubles back on the plane of the cheek.
@@ -154,7 +161,8 @@ function gaze(m, g, d) {
         y = -0.027 - (0.047 + 0.012 * j) * sin(PI * t) + 0.009 * t + 0.004 * d
       return [x, y, sample(x, y, 0.611) + 0.001]
     })
-    m.curl(line, [0.0002, 0.002, 0.003, 0.001, 0.0001], j === 1 ? 0xeadfc3 : 0xbfaf98, 20, 5)
+    const crease = m.curl(line, [0.0002, 0.002, 0.003, 0.001, 0.0001], j === 1 ? 0xeadfc3 : 0xbfaf98, 20, 5)
+    bind(crease, 1, d > 0 ? nearLid : lowerLid, (x) => (0.31 - 0.09 * j) * bell((abs(x) - 0.278) / 0.103))
   }
   for (let j = 0; j < 8; j++) {
     const line = Array.from({ length: 16 }, (_, i) => {
@@ -288,8 +296,11 @@ function watch({ b, faces }, t) {
     s = t % 13
   const glance = pulse(s, 3.1, 3.29, 5.76, 6.03),
     turn = pulse(s, 3.28, 4.11, 5.93, 7.09)
-  const sigh = pulse(s, 6.53, 7.18, 7.69, 8.78),
+  const draw = pulse(s, 5.86, f.breathAt, 6.87, 7.41),
+    sigh = pulse(s, 6.53, 7.18, 7.69, 8.78),
     breath = sin(1.32 * t)
+  const closed = blink(t * 0.84, 674),
+    narrow = pulse(s, 3.36, 3.83, 5.73, 6.43)
   const down = drift(t, 674, 0, 4.51)
   pivot(
     b[1],
@@ -303,13 +314,19 @@ function watch({ b, faces }, t) {
   expression(
     b,
     f,
-    blink(t * 0.84, 674),
+    closed,
     -0.56 + 0.68 * glance + 0.115 * drift(t, 674, 7, 2.47, 0.077),
     -0.14 - 0.19 * down - 0.17 * sigh,
-    0.09 * glance - 0.097 * sigh,
+    0.09 * glance + 0.048 * draw - 0.097 * sigh,
     0.036 + 0.043 * turn - 0.061 * sigh,
     0.022 + 0.021 * breath + 0.18 * sigh
   )
+  // The near lower lid tightens after the eyes move, then releases on the exhale.
+  b[nearLid]
+    .makeTranslation(0, f.h * (0.007 * narrow + 0.003 * draw) * (1 - closed), 0)
+    .premultiply(f.frame)
+    .multiply(f.inverse)
+    .premultiply(b[lowerLid])
 }
 
 export function treeFace(w) {

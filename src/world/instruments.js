@@ -2,7 +2,7 @@ import { DynamicDrawUsage } from 'three'
 import { mount, resonator } from './chorus.js'
 import { Model, gold, cream, brown, ink, ivory } from './art.js'
 import { sweep } from './sculpt.js'
-import { color, TAU } from '../paint.js'
+import { color } from '../paint.js'
 import { radial } from '../forms.js'
 
 // Honey-coloured wood, split along the length of the sounding box.
@@ -319,19 +319,4 @@ export function rose(b) {
     b.rod([x - 0.26, y + 0.08, 1.372], [x + 0.26, y - 0.08, 1.372], 0.018, 0.02, ivory, 6)
   }
   b.box([-0.28, 0.91, 1.428], [1.08, 0.18, 0.136], ink, [0, 0, -0.23])
-  for (let i = 0; i < 8; i++) {
-    const p = (a) => [
-      1.54 * Math.sin(a) + 0.48 * Math.cos(a),
-      2.16 + 2.31 * Math.cos(a) - 0.353 * Math.sin(a),
-      1.2,
-    ]
-    const pts = Array.from({ length: 9 }, (_, j) => p(((i + j / 8) * TAU) / 8))
-    b.curl(
-      pts,
-      pts.map(() => 0.021),
-      edge,
-      16,
-      6
-    )
-  }
 }

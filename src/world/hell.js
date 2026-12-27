@@ -1,3 +1,4 @@
+import { bowl } from './lute.js'
 import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
 import { peeper } from './tavern/peeper.js'
@@ -218,11 +219,8 @@ export function instruments(w) {
   }
   stringsAndKeys(m)
   crank(w, m.place(0.055, -0.147, 30))
-  const b = new Model(w, 1414, 757, 'Лютня с раскрытой книгой')
-  b.oval([0, 2.17, 0], [1.79, 2.78, 1.26], 0xb58240, [0, 0, -0.24], 32)
-  b.oval([0, 2.29, 1.16], [1.51, 2.46, 0.217], 0xd4a04e, [0, 0, -0.24], 26)
-  b.oval([0.23, 2.76, 1.37], [0.46, 0.51, 0.04], ink)
-  b.ring([0.23, 2.76, 1.41], 0.493, 0.066, gold, [0, 0, 0])
+  const b = new Model(w, 1414, 757, 'Лютня над раскрытой книгой')
+  bowl(b)
   b.box([1.42, 6.39, 1.13], [0.53, 6.24, 0.41], brown, [0, 0, -0.296])
   const courses = []
   for (let j = 0; j < 10; j++) {
@@ -235,10 +233,29 @@ export function instruments(w) {
       ink
     )
   }
-  folio(b)
   rose(b)
-  strings(w, 'lute', b.place(1, 0.1, 1.44), [0.23, 2.76, 1.43], courses, 0.014)
-  for (const x of [-0.998, 0.998]) w.block(X(1414) + x, Z(757) + 2.445, 1.019)
+  // The long neck is almost upright on the panel. Keep the pegs, courses
+  // and the bound wrists together when canting the body back onto the book.
+  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 1.72)
+  lute.rotateZ(0.231)
+  lute.position.x += 0.428
+  strings(w, 'lute', lute, [0.23, 2.76, 1.43], courses, 0.014)
+  const book = new Model(w, 1414, 757, 'Раскрытая книга')
+  folio(book)
+  const frame = book.place(1, 0.1)
+  resonator(w, 'folio', frame, [1.02, 0.566, 0.57])
+  for (const [x, z, r] of [
+    [-1.25, 0.25, 1.02],
+    [0.84, 0.31, 1.08],
+    [-2.05, 0.06, 0.68],
+    [1.915, 0.33, 0.61],
+    [2.79, 0.54, 0.52],
+  ])
+    w.block(
+      X(1414) + x * Math.cos(0.1) + z * Math.sin(0.1),
+      Z(757) + z * Math.cos(0.1) - x * Math.sin(0.1),
+      r
+    )
   const drum = new Model(w, 1594, 759, 'Барабан и шалмей')
   drumShell(drum)
   for (const z of [1.01, -1.64]) {
@@ -481,8 +498,9 @@ function folio(b) {
     }
     placeParts(b, root, [x, 0.318, 2.411], [0, 0, 0.066 * d])
   }
-  for (const g of b.shapes.slice(start)) g.translate(0, 0, -3.52).rotateX(0.178).translate(0, 0, 3.52)
-  for (const d of [-1, 1]) b.box([-0.21 + 1.219 * d, 0.063, 1.83], [0.173, 0.573, 0.31], brown)
+  for (const g of b.shapes.slice(start))
+    g.translate(0, 0, -2.411).rotateX(0.16).translate(0, 0.25, 0.227)
+  for (const d of [-1, 1]) b.box([-0.21 + 1.219 * d, 0.106, -0.462], [0.173, 0.719, 0.31], brown)
 }
 function gaming(w) {
   diceTable(w)

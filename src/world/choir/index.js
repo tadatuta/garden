@@ -100,8 +100,6 @@ export function listeners(w) {
     [p141, p131],
   ])
     singers.get(from).focusTarget = singers.get(to)
-  const page = w.resonators.lute.parent.localToWorld(
-    w.resonators.lute.position.clone().set(1.02, 0.39, 2.64)
-  )
+  const page = w.resonators.folio.getWorldPosition(w.resonators.folio.position.clone())
   for (const role of [p129, p144]) singers.get(role).focusTarget = page
 }

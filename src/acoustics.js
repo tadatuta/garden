@@ -355,9 +355,9 @@ export function voices(w) {
         cue: [32, at],
       })
     for (const [i, at, speed] of [
-      [1, 4.21, 1.58],
+      [1, 0.21, 1.58],
       [3, 13.29, 1.85],
-      [4, 25.62, 1.47],
+      [4, 30.62, 1.47],
     ]) {
       const bird = actor.flock[i]
       cue('wings', 15.6, 0.136, speed, bird.slot, bird.point, at)

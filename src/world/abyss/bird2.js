@@ -17,7 +17,7 @@ function plumage(x, y, z, grey, warm) {
 // A jackdaw, with a slate collar, pale iris and short, broad tail.
 export default {
   name: 'Седая галка',
-  voice: ['crow', 0.057, 1.42, 5.197],
+  voice: ['crow', 0.057, 1.42, 1.197],
   flutter: [7.16, 0.74, 2.74],
   model(m, slot) {
     sweep(

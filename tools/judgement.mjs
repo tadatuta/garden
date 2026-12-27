@@ -3,6 +3,7 @@ import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { height } from '../src/world/map.js'
+import { originAt } from '../src/world/abyss/fan.js'
 import { prince } from '../src/world/prince.js'
 import horn from '../src/world/scenes/throne.js'
 import { flights, ducatAt, heaves, mouthAt, period, plunges, waterline } from '../src/world/cycle.js'
@@ -146,7 +147,7 @@ function frame(t) {
   assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
     ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
-    ...cast.flatMap((a) => a.b.flatMap((b) => b.elements)),
+    ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
     ...waves.value.slice(0, waveCount.value).flatMap((v) => v.toArray()),
     shell.material.uniforms.wash.value,
@@ -235,11 +236,29 @@ for (const sound of calls) {
   assert(locate(sound, atLip).distanceTo(head.position) < sound.range)
 }
 for (const [i, bird] of flock.entries()) {
-  frame(bird.at)
-  const departure = new T.Vector3(-2.115, 0.239, 0.173).applyMatrix4(principal.b[23])
-  assert(departure.distanceTo(flight[i].p) < 0.0001)
-  frame(bird.at + 0.4)
-  assert(flight[i].p.x < departure.x - 1)
+  for (const release of [bird.at, bird.firstAt]) {
+    frame(release)
+    const departure = originAt(new T.Vector3(), principal.b)
+    assert(departure.distanceTo(flight[i].p) < 0.0001)
+    frame(release === bird.at ? release + 0.4 : period + 0.8)
+    assert(flight[i].p.x < departure.x - 1)
+  }
+}
+for (const grab of [11.235, 23.21]) {
+  let previous = Infinity
+  for (let j = 24; j >= 0; j--) {
+    frame(grab - j / 80)
+    const thigh = new T.Vector3(-2.422, -0.317, 0.378)
+      .applyMatrix4(principal.b[23])
+      .applyMatrix4(head.matrixWorld)
+    const palm = new T.Vector3(-3.55, 9.981, 0.533)
+      .applyMatrix4(principal.b[21])
+      .applyMatrix4(chair.matrixWorld)
+    const gap = thigh.distanceTo(palm)
+    assert(gap < previous && thigh.x < head.position.x - 2.5)
+    if (j === 0) assert(gap < 0.02)
+    previous = gap
+  }
 }
 // Sample the actual skinned soles where each splash starts.
 for (const [k, hit] of plunges.slice(0, 2).entries()) {
@@ -328,7 +347,7 @@ assert(jet.count > 14 && coins.every((o) => o.visible))
 assert.equal(lower.position.y, reference)
 assert.equal(head.rotation.z, 0)
 console.log(
-  'Two 32-second cycles, exact eight-second hold, still frame,',
+  'Two 32-second cycles, eight-second hold with two continuous flights, still frame,',
   hits.length,
   'coin impacts,',
   sounds.length,

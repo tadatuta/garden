@@ -1,5 +1,5 @@
-// The painting leaves the supply of captives unseen. Condense the next
-// one from soot at full scale, starting at the talons. Use the same cut
+// The painting leaves the supply of captives unseen. Fade in far above
+// the wrist on the approach, already at full scale. Use the same cut
 // in the local light and colour passes so no invisible body casts a shadow.
 export const arrivalVertex = `
 #ifdef FEAST

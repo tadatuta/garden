@@ -57,6 +57,13 @@ export function stageAt(seconds) {
   const bill = pulse(t, 4, 6.8, 7.5, 10.28) + 0.88 * pulse(t, 11.84, 13.29, 14.26, 16.94)
   const swallow = turn ? smootherstep(t, 13.1, 16.89) : smootherstep(t, 5.7, 10.1)
   const lift = turn ? smootherstep(t, 10.49, 12.96) : smootherstep(t, 21.34, 27.86)
+  // The panel leaves the supply unseen. A falling body is caught on the
+  // lowered palm. The wrist yields under the weight before it can lift.
+  const catchTime = turn ? 11.235 : 23.21
+  const dt = t - catchTime
+  const approach = loading ? MathUtils.clamp(-dt / (turn ? 0.72 : 1.75), 0, 1) : 0
+  const reveal = loading ? 1 - smootherstep(approach, 0.62, 1) : 1
+  const catchWeight = loading ? pulse(dt, -0.045, 0.135, 0.159, turn ? 0.46 : 0.81) : 0
   const flutter =
     pulse(t, 4, 5.8, 8.3, 10.28) + pulse(t, 10.82, 12.64, 15.31, 17.29) + pulse(t, 21.72, 23.3, 25.3, 28)
   const jaw =
@@ -86,6 +93,9 @@ export function stageAt(seconds) {
     t,
     turn,
     loading,
+    approach,
+    reveal,
+    catchWeight,
     gulp,
     second,
     upperDrop,

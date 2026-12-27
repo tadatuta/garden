@@ -16,7 +16,7 @@ const hatch = (x, y, z) => fb(37 * x - 28 * Math.abs(z), 95 * y + 67 * z)
 // The slight sheen and pale feather tips are a starling interpretation.
 export default {
   name: 'Крапчатый скворец',
-  voice: ['warble', 0.057, 1.26, 25.73],
+  voice: ['warble', 0.057, 1.26, 30.73],
   flutter: [9.41, 0.89, 4.22],
   model(m, slot) {
     const n = m.world?.cpu ? 20 : 32

@@ -1,6 +1,6 @@
 import { portrait } from './portrait.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
-import { flight, soar } from './abyss/fan.js'
+import { flight, soar, originAt } from './abyss/fan.js'
 import { stageAt } from './cycle.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
@@ -389,18 +389,18 @@ const palm = new T.Vector3(),
   tilt = new T.Euler()
 const support = [-2.422, -0.317, 0.378]
 function feed(b, pose) {
-  const { loading, swallow, lift, bill, carry, turn } = pose
+  const { loading, swallow, lift, bill, carry, turn, approach, catchWeight } = pose
   const settle = loading ? T.MathUtils.smootherstep(lift, 0.3, 1) : 1
   // Sweep outside the tip first. Straightening the captive too early
   // brings the temple across the cornea instead of through the gape.
-  const arc = loading ? Math.sin(Math.PI * T.MathUtils.smoothstep(lift, 0.05, 0.89)) : 0
+  const arc = loading ? Math.sin(Math.PI * T.MathUtils.smoothstep(lift, 0.175, 0.825)) : 0
   pivot(
     b[21],
     b[0],
     [-1.849, 9.27, 1.343],
     0,
     0,
-    carry,
+    carry + 0.091 * catchWeight,
     0.183 * bill - 0.53 * Math.max(carry, 0) - 0.641 * arc,
     0,
     -0.17 * bill - 0.19 * arc
@@ -418,14 +418,21 @@ function feed(b, pose) {
     palm.y -= 10.341
     palm.z -= 0.28
     palm.applyEuler(tilt)
+    // The approach is outside the beak, offset to the left of the
+    // wrist and above the elbow. Only the catch and lift use its frame.
     const empty = 1 - settle
+    const fall = approach * (0.58 + approach * 0.42)
+    const reach = approach * (turn ? 2.89 : 3.93)
+    palm.x -= reach
+    palm.y += fall * (turn ? 4.87 : 6.75)
+    palm.z += approach * (turn ? 1.2 : -0.82)
     pivot(
       grip,
       b[0],
       support,
-      (turn ? 0.17 : -0.13) * empty,
+      (turn ? 0.17 : -0.13) * empty + (turn ? 0.69 : -0.52) * approach,
       -1.09 * (1 - T.MathUtils.smootherstep(lift, 0.21, 0.669)),
-      0.125 * empty - 0.084 * arc,
+      0.125 * empty - 0.084 * arc + 0.31 * approach - 0.049 * catchWeight,
       (palm.x - support[0]) * empty - 0.37 * arc,
       (palm.y - support[1]) * empty + 0.072 * bill * settle,
       (palm.z - support[2]) * empty
@@ -841,12 +848,11 @@ function head(w, u, v, y, chair) {
   const inverse = new T.Matrix4()
   const sample = palette(),
     rotation = new T.Euler()
-  const flock = flight(f, (time, point, fromBody) => {
+  const flock = flight(f, (time, point) => {
     const pose = stageAt(time)
     orient(rotation, pose)
     feed(sample, pose)
-    const p = point.clone()
-    if (fromBody) p.applyMatrix4(sample[23])
+    const p = point ? point.clone() : originAt(new T.Vector3(), sample)
     return p.applyEuler(rotation)
   })
   assign(f, 0, 0)
@@ -856,7 +862,7 @@ function head(w, u, v, y, chair) {
   o.material = w.feast ?? w.tableau
   // The same mesh carries the birds far beyond the head. Give the
   // frustum a flight envelope without changing the geometry's LOD radius.
-  o.boundingSphere = new T.Sphere(new T.Vector3(-12, 5, 0), 23)
+  o.boundingSphere = new T.Sphere(new T.Vector3(-14, 7, 0), 28)
   w.judgement.head = o
   const actor = attach(
     w,
@@ -899,8 +905,7 @@ function head(w, u, v, y, chair) {
   w.judgement.heel = actor.b[30]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
-    const { loading, lift } = w.judgement.pose
-    if (w.uniforms.arrival) w.uniforms.arrival.value = loading ? T.MathUtils.smoothstep(lift, 0, 0.26) : 1
+    if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation).invert()

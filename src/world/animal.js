@@ -224,7 +224,7 @@ export function animal(m, kind, c, finish) {
   }
   finish?.(m, beast)
   const motion = portrait ? portrait(m, beast) : animalMotion
-  animateModel(m, motion, { beast, fixed: m.u > 1376 })
+  animateModel(m, motion, { beast, additional: m.additional, fixed: m.u > 1376 })
 }
 
 function limb(m, c, d, hind, h, small, pig, slim) {
@@ -678,7 +678,7 @@ function muzzle(m, kind, c, small, pig, cat, stag, goat, atWater) {
     const root = m.shapes.length
     ear(m, c, d, kind)
     assign(m, root, d < 0 ? 6 : 7)
-    if (stag || goat) antler(m, d, goat)
+    if (!m.antlerless && (stag || goat)) antler(m, d, goat)
   }
   if (goat)
     for (let j = -3; j <= 3; j++)

@@ -62,8 +62,8 @@ function face(m) {
       [-0.054, 0.423, 0, 0.007],
       [-0.04, 0.442, 0, 0.042, 0.076],
       [-0.005, 0.462, 0, 0.058, 0.105],
-      [0.046, 0.472, 0, 0.066, 0.121],
-      [0.094, 0.482, 0, 0.069, 0.132],
+      [0.046, 0.475, 0, 0.07, 0.121],
+      [0.094, 0.484, 0, 0.073, 0.132],
       [0.139, 0.486, 0, 0.062, 0.125],
       [0.181, 0.487, 0, 0.05, 0.107],
       [0.213, 0.486, 0, 0.037, 0.075],
@@ -87,7 +87,7 @@ function face(m) {
         p(0.236, 0.466, 0),
       ],
       [0.002, 0.007, 0.005, 0.003, 0.003],
-      0x8e804b,
+      0x6f6039,
       17,
       6
     )
@@ -105,12 +105,12 @@ function face(m) {
     m.oval(
       p(0.164, eyeY, 0.115),
       [0.024, 0.021, 0.012],
-      (x, y, z, i) => ochre.clone().lerp(olive, 0.52 * random(i, 36)),
+      (x, y, z, i) => olive.clone().lerp(ochre, 0.17 + 0.34 * random(i, 36)),
       tilt,
       17
     )
     m.oval(p(0.17, eyeY, 0.121), [0.021, 0.009, 0.007], 0x090906, tilt, 14)
-    m.oval(p(0.177, eyeY + 0.007, 0.122), [0.005, 0.005, 0.003], 0xfff5cc, tilt, 9)
+    m.oval(p(0.177, eyeY + 0.007, 0.122), [0.003, 0.003, 0.002], 0xa99b71, tilt, 9)
     assign(m, iris, 6)
   }
   m.oval([0.154, 0.451, 0], [0.081, 0.013, 0.097], 0x24130e, [0, 0, 0.11], 16)
@@ -221,8 +221,8 @@ function hindLeg(m, d) {
 function arm(m, d) {
   const left = d > 0
   const shoulder = [0.019, 0.335, d * 0.107]
-  const elbow = left ? [-0.017, 0.394, 0.241] : [0.054, 0.345, -0.269]
-  const wrist = left ? [0.081, 0.558, 0.333] : [0.115, 0.539, -0.32]
+  const elbow = left ? [-0.017, 0.397, 0.237] : [0.054, 0.345, -0.276]
+  const wrist = left ? [0.081, 0.566, 0.333] : [0.115, 0.531, -0.32]
   const [x, y, z] = wrist
   const [upper, lower, palm, tips] = left ? [5, 8, 10, 15] : [4, 7, 9, 14]
   const n = m.world.cpu ? 9 : 15
@@ -233,32 +233,32 @@ function arm(m, d) {
       [0.017, 0.341, d * 0.15, 0.062],
       left ? [-0.004, 0.366, 0.193, 0.052] : [0.031, 0.327, -0.213, 0.054],
       [...elbow, 0.039],
-      left ? [-0.02, 0.428, 0.282, 0.042] : [0.077, 0.394, -0.305, 0.044],
-      left ? [0.002, 0.469, 0.314, 0.046] : [0.097, 0.459, -0.315, 0.046],
-      [x - 0.025, y - 0.029, z - 0.005 * d, 0.034],
-      [...wrist, 0.029],
-      [x + 0.015, y + 0.043, z, 0.046, 0.022],
-      [x + 0.021, y + 0.069, z, 0.036, 0.008],
+      left ? [-0.02, 0.43, 0.277, 0.043] : [0.077, 0.394, -0.307, 0.043],
+      left ? [0.003, 0.478, 0.311, 0.042] : [0.097, 0.451, -0.319, 0.042],
+      [x - 0.024, y - 0.031, z - 0.004 * d, 0.031],
+      [...wrist, 0.025],
+      [x + 0.015, y + 0.043, z, 0.041, 0.022],
+      [x + 0.021, y + 0.065, z, 0.032, 0.008],
     ],
     skin,
     n,
     [1, 0, 0]
   )
   chain(limb, n, [upper, lower, palm], [0.196, 0.487, 0.876])
-  // The two outer pairs overlap in the left silhouette. Three separate
-  // points show on the opposite side, above the nearly vertical forearm.
+  // The painted left hand reads as a fork. The other hand is lower, with
+  // its digits bunched at the end of the nearly vertical forearm.
   const digits = left
     ? [
-        [-0.049, 0.154],
-        [-0.019, 0.198],
-        [0.051, 0.154],
-        [0.067, 0.112],
+        [-0.061, 0.124],
+        [-0.041, 0.193],
+        [0.034, 0.161],
+        [0.051, 0.137],
       ]
     : [
-        [-0.047, 0.139],
-        [-0.006, 0.163],
-        [0.034, 0.149],
-        [0.071, 0.104],
+        [-0.029, 0.109],
+        [-0.004, 0.152],
+        [0.019, 0.143],
+        [0.041, 0.12],
       ]
   const knuckles = [x + 0.014, y + 0.055, z]
   const begin = m.shapes.length
@@ -272,28 +272,23 @@ function arm(m, d) {
         [x + 0.026, y + 0.74 * length, z + 0.86 * spread * d],
         end,
       ],
-      [0.015, 0.016, 0.011, 0.006],
+      [0.015, 0.014, 0.009, 0.005],
       skin,
       11,
       8
     )
-    m.oval(end, [0.009, 0.012, 0.009], 0x3c3726, [], 9)
+    m.oval(end, [0.007, 0.009, 0.007], 0x3c3726, [], 9)
   }
   for (const g of m.shapes.slice(begin)) bind(g, palm, tips, (_, h) => smooth(h, y + 0.039, y + 0.078))
   return (b, t, phase, rise, dip) => {
-    const wave = Math.sin(2.96 * t + phase + 0.93 * d)
-    const reach = pulse((t + phase + 1.7 * d) % 5.46, 0.31, 0.91, 1.25, 2.19)
-    pivot(b[upper], b[2], shoulder, d * (0.06 * wave + 0.32 * dip - 0.21 * rise), d * 0.17 * reach, 0)
-    pivot(b[lower], b[upper], elbow, d * (0.35 * reach - 0.21 * dip), 0, -0.19 * wave - 0.31 * reach)
-    pivot(
-      b[palm],
-      b[lower],
-      wrist,
-      d * (0.15 * wave - 0.18 * reach),
-      d * 0.24 * wave,
-      0.18 * reach + 0.23 * rise
-    )
-    pivot(b[tips], b[palm], knuckles, 0, 0, -0.28 * reach - 0.14 * Math.sin(t * 3.8 + d))
+    const s = (t + phase + 1.7 * d) % 5.46
+    const amplitude = 1 - 0.76 * rise
+    const reach = pulse(s, 0.31, 0.91, 1.07, 1.96) * amplitude
+    const flex = pulse(s, 0.64, 1.19, 1.36, 2.19) * amplitude
+    pivot(b[upper], b[2], shoulder, d * (0.13 * dip - 0.14 * rise), d * 0.085 * reach, 0)
+    pivot(b[lower], b[upper], elbow, d * (0.18 * reach - 0.11 * dip), 0, -0.14 * reach)
+    pivot(b[palm], b[lower], wrist, -d * 0.09 * flex, d * 0.11 * flex, 0.13 * flex + 0.15 * rise)
+    pivot(b[tips], b[palm], knuckles, 0, 0, -0.23 * flex)
   }
 }
 

@@ -120,8 +120,8 @@ function breast(m) {
     [0.305, 0.466, 0.014, 0.011],
   ]
   const n = m.world.cpu ? 16 : 32
-  const blue = color(0x225e84),
-    sky = color(0x527890)
+  const blue = color(0x255572),
+    sky = color(0x45687e)
   const g = rings(
     m,
     rows.length,
@@ -131,11 +131,13 @@ function breast(m) {
       const fluff = 1 + 0.021 * Math.cos(a * 10 + j * 0.41)
       return [x, y + h * fluff * Math.cos(a), r * fluff * Math.sin(a)]
     },
-    (x, y, z, i) =>
-      color(ink)
-        .lerp(blue, smooth(x - y * 0.44, -0.69, -0.049))
-        .lerp(sky, 0.7 * smooth(y, 0.44, 0.68))
-        .multiplyScalar(0.79 + 0.41 * random(i, 68))
+    (x, y, z, i) => {
+      const streak = 0.5 + 0.5 * Math.cos(((i % n) * Math.PI * 12) / n + x * 8)
+      return color(ink)
+        .lerp(blue, smooth(x - y * 0.44, -0.76, -0.12))
+        .lerp(sky, (0.31 + 0.28 * streak) * smooth(y, 0.38, 0.64))
+        .multiplyScalar(0.88 + 0.17 * random(i, 68))
+    }
   )
   bind(g, 1, 2, (x) => smooth(x, -0.096, 0.16))
   for (const d of sides) {
@@ -151,11 +153,11 @@ function breast(m) {
             x,
             y + h * Math.cos(b),
             d * r * Math.sin(b),
-            [0.001, 0.022, 0.032, 0.024, 0.015, 0.001][i],
-            0.012,
+            [0.001, 0.017, 0.024, 0.023, 0.012, 0.001][i],
+            0.007,
           ]
         })
-      bind(sweep(m, path, k % 3 === 1 ? 0x315770 : k % 2 ? 0x142b3e : lapis, 6), 1, 2, (x) =>
+      bind(sweep(m, path, k % 3 === 1 ? 0x345b74 : k % 2 ? 0x1a3549 : lapis, 6), 1, 2, (x) =>
         smooth(x, -0.096, 0.16)
       )
     }
@@ -172,10 +174,11 @@ function tail(m, d) {
         -0.449 - 0.209 * (1 - (1 - t) ** 4) - (0.21 + 0.064 * d - 0.035 * k) * t,
         0.248 - length * t,
         d * (0.063 + k * 0.024 + 0.069 * t),
-        (0.058 - 0.029 * t) * (1 - 0.23 * k) * (1 - 0.979 * smooth(t, 0.743, 1)),
+        (0.058 - 0.039 * t) * (1 - 0.23 * k) * (1 - 0.979 * smooth(t, 0.69, 1)),
         0.016 - 0.014 * t,
       ]),
-      (x, y, z, i) => color(i % 8 === 2 ? 0x386482 : i % 8 === 6 ? 0x163348 : ink),
+      (x, y, z, i) =>
+        color(ink).lerp(color(0x2c516b), (i % 8 === 2 ? 0.84 : 0.28) * smooth(y, -1.39, 0.18)),
       8
     )
     bind(g, 11, d < 0 ? 13 : 14, (_, y) => 1 - smooth(y, -0.835, -0.163))
@@ -184,8 +187,8 @@ function tail(m, d) {
 
 function wing(m, d) {
   const start = m.shapes.length
-  const silver = color(0x97b0b7),
-    slate = color(0x476079)
+  const silver = color(0x91a4ab),
+    slate = color(d < 0 ? 0x466884 : 0x535e5c)
   const n = m.world.cpu ? 6 : 10
   // Each layer follows the same sweep of the wing. Project the depth of
   // both edges from their height so the vanes overlap like shingles.
@@ -193,9 +196,13 @@ function wing(m, d) {
   const plume = (row, k, count) => {
     const u = k / (count - 1)
     const primary = row === 0
-    const tipX = primary ? -0.642 - 0.21 * u + 0.197 * u * u : -0.298 - 0.281 * u + 0.089 * (row - 1)
+    // The outer tips of the nearer wing rake a little farther back.
+    const rake = d < 0 ? (1 - u) ** 2 : 0
+    const tipX = primary
+      ? -0.642 - 0.21 * u + 0.197 * u * u - 0.055 * rake
+      : -0.298 - 0.281 * u + 0.089 * (row - 1)
     const tipY = primary
-      ? 2.312 - 1.466 * u ** 0.739 + 0.037 * Math.sin(35 * u)
+      ? 2.312 - 1.466 * u ** 0.739 + 0.037 * Math.sin(35 * u) - 0.086 * rake
       : 1.521 - 0.639 * u - 0.186 * (row - 1)
     const x = -0.024 - 0.207 * u
     const y = primary ? 0.988 - 0.424 * u : 0.717 - 0.161 * u
@@ -219,16 +226,18 @@ function wing(m, d) {
       },
       (x, y, z, i) => {
         const t = Math.floor(i / 8) / (n - 1)
-        const light = i % 4 === 0 ? 0.268 : 0.051
-        // Ivory flecks painted into the shorter coverts stay flush as they bend.
+        const shaft = i % 4 === 0 ? 0.24 : 0.052
+        const light = shaft * pulse(t, 0.07, 0.23, 0.68, 1.04)
+        // The close-set pale flecks sit on the inner coverts above the shoulder.
         const spot =
-          row === 2 && k > 0 && k < 5
-            ? pulse(t, 0.599, 0.784, 0.902, 1.08) * (i % 4 === 0 ? 0.94 : 0.23)
+          row === 2 && k >= 2 && k <= 4
+            ? pulse(t, 0.36 + 0.06 * k, 0.57 + 0.05 * k, 0.68 + 0.04 * k, 0.86 + 0.03 * k) *
+              (i % 4 === 0 ? 0.91 : 0.28)
             : 0
         return color(0x14263a)
-          .lerp(slate, 0.364 + 0.423 * tint)
-          .lerp(silver, light + 0.326 * t)
-          .multiplyScalar(0.57 + 0.329 * tint + 0.266 * random(i, k))
+          .lerp(slate, (0.58 + 0.32 * tint) * (1 - 0.65 * smooth(t, 0.7, 1)))
+          .lerp(silver, light + 0.16 * Math.sin(t * Math.PI))
+          .multiplyScalar(0.76 + 0.17 * tint + 0.17 * random(i, k))
           .lerp(color(pearl), spot)
       }
     )
@@ -248,7 +257,7 @@ function wing(m, d) {
       [-0.302, 1.473, 0.465, 0.019, 0.015],
       [-0.355, 1.57, 0.488, 0.001, 0.001],
     ].map(([x, y, z, r, h]) => [x, y, z * d, r, h]),
-    (x, y, z, i) => color(ink).lerp(silver, 0.284 + 0.172 * Math.sin(i * 2.13)),
+    (x, y, z, i) => color(ink).lerp(slate, 0.48 + 0.19 * Math.sin(i * 2.13)),
     12
   )
   for (const g of m.shapes.slice(start))
@@ -379,8 +388,8 @@ export function springBlue(m) {
       const turn = Math.tanh(0.572 * drift(t, id, 83, 1.47, 0.131) + (eye ? alert(a, t, eye) : 0))
       const tilt = drift(t, id, 84, 1.12, 0.19)
       const u = (t + phase) % 5.89
-      const flutter = pulse(u, 1.08, 1.48, 2.316, 2.944)
-      const beat = 16.9 * t + phase
+      const flutter = pulse(u, 1.24, 1.47, 1.86, 2.39)
+      const beat = 15.2 * (u - 1.47)
       const breathe = Math.sin(t * 4.12 + phase)
       pivot(
         b[1],
@@ -390,7 +399,7 @@ export function springBlue(m) {
         0.089 * turn,
         0.095 * call - 0.127 * bow,
         0,
-        0.009 * breathe + 0.022 * flutter * Math.sin(beat - 0.53)
+        0.009 * breathe + 0.012 * flutter * Math.sin(beat - 0.53)
       )
       pivot(b[2], b[1], [-0.085, 0.428, 0], 0, 0.19 * turn, 0.221 * call - 0.215 * bow)
       pivot(
@@ -412,7 +421,7 @@ export function springBlue(m) {
       pivot(b[11], b[1], rump, 0.056 * breathe, 0.116 * turn, -0.072 * call + 0.047 * breathe)
       for (const d of sides) {
         const root = d < 0 ? 4 : 5
-        const spread = flutter * (0.514 + 0.443 * Math.sin(beat + 0.065 * d))
+        const spread = flutter * (0.31 + 0.24 * Math.sin(beat + 0.36 * d))
         pivot(
           b[root],
           b[1],
@@ -425,7 +434,7 @@ export function springBlue(m) {
           b[d < 0 ? 7 : 8],
           b[root],
           [-0.091, 1.04, 0.39 * d],
-          d * 0.276 * flutter * Math.sin(beat - 0.88),
+          d * 0.18 * flutter * Math.sin(beat - 0.88 + 0.36 * d),
           0,
           0.042 * breathe - 0.083 * spread
         )
@@ -435,7 +444,7 @@ export function springBlue(m) {
           [-0.711, -0.395, d * 0.091],
           0.054 * Math.sin(3.2 * t + phase + d * 0.69),
           0,
-          0.058 * Math.sin(beat - 1.37) * flutter - 0.051 * bow
+          0.042 * Math.sin(beat - 1.37) * flutter - 0.051 * bow
         )
       }
     },

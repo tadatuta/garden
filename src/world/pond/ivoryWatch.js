@@ -25,8 +25,8 @@ function wash(x, y, z, i) {
     .multiplyScalar(0.923 + 0.121 * random(i, 32) + 0.042 * streak)
 }
 
-// Back to keel, then nape to throat. The neck doubles back on the high
-// shoulder, leaving a thin dark cleft under the little round skull.
+// At (22, 452) the rounded shoulder ends in a narrow cleft behind the neck.
+// Each row joins the back or nape to the keel or front of the throat.
 function body(m) {
   const rows = [
     [-0.312, 0.832, -0.312, 0.832, 0],
@@ -34,18 +34,18 @@ function body(m) {
     [-0.189, 1.093, -0.142, 0.742, 0.148],
     [-0.099, 1.211, -0.04, 0.734, 0.192],
     [-0.004, 1.293, 0.066, 0.755, 0.221],
-    [0.099, 1.344, 0.167, 0.808, 0.229],
-    [0.182, 1.36, 0.241, 0.883, 0.208],
-    [0.242, 1.349, 0.309, 0.919, 0.179],
-    [0.304, 1.31, 0.373, 0.895, 0.153],
-    [0.345, 1.248, 0.425, 0.882, 0.142],
-    [0.376, 1.183, 0.486, 0.899, 0.131],
-    [0.396, 1.133, 0.535, 0.958, 0.116],
-    [0.405, 1.125, 0.553, 1.027, 0.101],
-    [0.409, 1.151, 0.549, 1.108, 0.085],
-    [0.401, 1.201, 0.526, 1.181, 0.072],
-    [0.385, 1.251, 0.49, 1.251, 0.061],
-    [0.368, 1.306, 0.474, 1.302, 0.058],
+    [0.099, 1.356, 0.167, 0.808, 0.229],
+    [0.182, 1.371, 0.241, 0.883, 0.208],
+    [0.242, 1.36, 0.309, 0.919, 0.179],
+    [0.3, 1.32, 0.373, 0.895, 0.153],
+    [0.34, 1.259, 0.425, 0.882, 0.142],
+    [0.367, 1.189, 0.486, 0.899, 0.131],
+    [0.383, 1.134, 0.532, 0.958, 0.116],
+    [0.39, 1.113, 0.55, 1.027, 0.101],
+    [0.396, 1.145, 0.544, 1.108, 0.084],
+    [0.389, 1.2, 0.516, 1.181, 0.069],
+    [0.376, 1.253, 0.485, 1.251, 0.057],
+    [0.363, 1.306, 0.474, 1.302, 0.055],
     [0.362, 1.366, 0.478, 1.323, 0.062],
     [0.373, 1.42, 0.493, 1.332, 0.073],
     [0.401, 1.452, 0.51, 1.338, 0.08],
@@ -67,7 +67,7 @@ function body(m) {
     },
     (x, y, z, i) => {
       const row = Math.floor(i / n)
-      const fold = pulse(row, 8, 11, 14, 18) * smooth(Math.cos((i * TAU) / n), 0.34, 0.91)
+      const fold = pulse(row, 9, 11, 14, 17) * smooth(Math.cos((i * TAU) / n), 0.55, 0.94)
       const belly = pulse(x, -0.25, -0.03, 0.264, 0.412) * (1 - smooth(y - 0.44 * x, 0.706, 0.816))
       return wash(x, y, z, i).lerp(ink, Math.max(0.92 * fold, 0.73 * belly))
     }
@@ -98,8 +98,8 @@ function wing(m, d) {
     const arc = Math.sin(Math.PI * u)
     const r = arc ** 0.64 * (1.16 - 0.39 * u)
     return [
-      0.345 - 0.763 * u,
-      1.178 - 0.473 * u + 0.091 * arc + (0.196 * r + h) * Math.cos(a),
+      0.345 - 0.732 * u,
+      1.178 - 0.54 * u + 0.125 * arc + (0.2 * r + h) * Math.cos(a),
       d * (0.074 + 0.106 * arc + (0.111 * r + h) * Math.sin(a)),
     ]
   }
@@ -115,8 +115,10 @@ function wing(m, d) {
       const f = k / (count - 1),
         seed = k + 13 * layer
       const from = [0.23, 0.118, 0.032][layer] + 0.085 * f + 0.063 * random(seed, 9)
-      const to = [0.987, 0.956, 0.536][layer] - [0.071, 0.077, 0.164][layer] * f - 0.046 * random(seed)
       const edge = layer === 1 && k === count - 1
+      const to = edge
+        ? 0.965
+        : [0.987, 0.956, 0.536][layer] - [0.071, 0.077, 0.164][layer] * f - 0.046 * random(seed)
       const base = edge ? ink : layer ? lead : ash
       const shade = base.clone().lerp(layer ? ochre : ink, (layer === 2 ? 0.35 : 0.19) * random(seed, 4))
       rings(
@@ -126,7 +128,8 @@ function wing(m, d) {
         (j, a) => {
           const t = j / (length - 1)
           const vane = Math.sin(Math.PI * t) ** (layer === 2 ? 0.49 : 0.72)
-          const angle = 0.201 + (layer ? 1.63 : 2.74) * f + (0.77 - 0.42 * f) * t + 0.19 * vane
+          const angle =
+            0.201 + (layer ? 1.63 : 2.74) * f + (0.77 - 0.42 * f) * t + (edge ? 0.35 : 0.19) * vane
           const lift = 0.009 * t - 0.008 + (-0.001 + 0.008 * layer + 0.017 * Math.cos(a)) * vane
           return at(mix(from, to, t), angle - d * (edge ? 0.114 : 0.198) * vane * Math.sin(a), lift)
         },
@@ -135,7 +138,7 @@ function wing(m, d) {
           const tip = smooth(-x, 0.082, 0.384)
           return shade
             .clone()
-            .lerp(ash, edge ? 0.36 + 0.52 * tip : layer ? 0.57 * tip : 0)
+            .lerp(ash, edge ? 0.24 + 0.58 * tip : layer ? 0.57 * tip : 0)
             .multiplyScalar(0.765 + 0.156 * ridge + 0.09 * ridge ** 10 + 0.135 * random(seed, i))
         }
       )
@@ -248,9 +251,9 @@ function face(m) {
     )
     m.oval(p(0.504, 1.406, 0.073), [0.043, 0.019, 0.009], 0xc9aa63, [0, 0.29 * d, -0.17], 13)
     const lid = m.shapes.length
-    m.oval(p(reach, eye, 0.079), [0.023, 0.019, 0.009], 0x785423, [0, 0.18 * d], 15)
-    m.oval(p(reach, eye, 0.084), [0.018, 0.015, 0.008], 0x19140e, [0, 0.18 * d], 15)
-    m.oval(p(0.495, 1.406, 0.091), [0.004, 0.004, 0.002], 0xfff7d6, [], 8)
+    m.oval(p(reach, eye, 0.079), [0.021, 0.016, 0.009], 0x785423, [0, 0.18 * d], 15)
+    m.oval(p(reach, eye, 0.084), [0.015, 0.012, 0.008], 0x19140e, [0, 0.18 * d], 15)
+    m.oval(p(0.495, 1.404, 0.091), [0.003, 0.003, 0.002], 0xfff7d6, [], 8)
     assign(m, lid, 6)
     m.oval(p(0.611, 1.376, 0.027), [0.021, 0.004, 0.004], 0x746548, [0, 0.08 * d, -0.2], 10)
   }
@@ -260,12 +263,12 @@ function face(m) {
     [0.5, 1.35, 0.039, 0.044],
     [0.551, 1.355, 0.048, 0.046],
     [0.612, 1.353, 0.037, 0.034],
-    [0.723, 1.335, 0.027, 0.026],
-    [0.841, 1.308, 0.023, 0.021],
-    [0.964, 1.274, 0.019, 0.016],
-    [1.068, 1.241, 0.014, 0.011],
-    [1.138, 1.215, 0.009, 0.007],
-    [1.155, 1.208, 0, 0],
+    [0.723, 1.33, 0.023, 0.025],
+    [0.841, 1.298, 0.019, 0.019],
+    [0.964, 1.258, 0.014, 0.014],
+    [1.068, 1.221, 0.01, 0.009],
+    [1.138, 1.194, 0.005, 0.004],
+    [1.155, 1.186, 0, 0],
   ]
   const n = m.world.cpu ? 12 : 20
   for (const lower of [false, true]) {
@@ -316,19 +319,21 @@ export function ivoryWatch(m) {
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const sing = pulse(s, -0.65, 0.13, 2.7, 3.52)
       const glance = viewer ? alert(a, t, viewer) : 0
-      const watch = pulse(u, 10.25, 11.36, 13.07, 14.51) * (1 - Math.abs(glance))
-      const turn = glance + 0.33 * drift(t, id, 39, 2.17, 0.151) - 0.36 * watch
+      const attention = 1 - Math.abs(glance)
+      const watch = attention * pulse(u, 10.25, 11.36, 13.07, 14.51)
+      const follow = attention * pulse(u, 10.54, 11.71, 12.85, 14.18)
+      const turn = glance + 0.24 * drift(t, id, 39, 2.17, 0.151)
       const breath = Math.sin(t * 2.23 + phase)
-      // Hold one eye on the water. To sing, lift out of the fold and
-      // level the bill, then let the hanging feathers settle last.
-      pivot(b[1], b[0], [0, 0.784, 0], 0, 0.084 * turn, 0.058 * sing - 0.118 * watch, 0, 0.007 * breath)
+      // The head dips first to watch the water. The neck follows partway
+      // and settles back into the fold before the bill rises.
+      pivot(b[1], b[0], [0, 0.784, 0], 0, 0.084 * turn, 0.058 * sing - 0.047 * follow, 0, 0.007 * breath)
       pivot(
         b[2],
         b[1],
         [0.407, 1.051, 0],
         0,
-        0.191 * turn,
-        -0.33 * watch - 0.133 * sing,
+        0.191 * turn - 0.052 * follow,
+        -0.15 * follow - 0.133 * sing,
         0.046 * sing,
         0.083 * sing
       )
@@ -336,9 +341,9 @@ export function ivoryWatch(m) {
         b[3],
         b[2],
         [0.427, 1.326, 0],
-        0.13 * turn + 0.17 * watch,
-        0.702 * turn,
-        0.294 * sing + 0.056 * note - 0.192 * watch + 0.06 * drift(t, id, 40, 1.69, 0.19)
+        0.13 * turn + 0.11 * watch,
+        0.702 * turn - 0.18 * watch,
+        0.294 * sing + 0.056 * note - 0.165 * watch + 0.036 * drift(t, id, 40, 1.69, 0.19)
       )
       const shut = 0.96 * blink(t, id)
       b[6]

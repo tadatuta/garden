@@ -12,7 +12,7 @@ const pearl = 0xffedb4
 const root = [-0.425, 0.672, 0]
 
 // The arc is asymmetric. The last few quills curl down below the tail coverts.
-// Each shaft and pearl uses eight triangles to preserve every tip at a distance.
+// Four-sided sections keep the individual shafts legible at a distance.
 export function goldFanTail(f) {
   const tips = [
     [670, 577],
@@ -50,14 +50,20 @@ export function goldFanTail(f) {
     const x = -0.543 + (790 - u) * 0.00162,
       y = 0.825 + (670 - v) * 0.00145,
       z = 0.16 * Math.sin(i * 0.15 - 1.53)
-    const size = 0.016 + 0.008 * Math.sin((i * Math.PI) / tips.length)
+    const size = 0.013 + 0.004 * random(i, 31) + 0.005 * Math.sin((i * Math.PI) / tips.length)
+    const baseX = -0.511 + 0.005 * (10 - i),
+      baseY = 0.781 + 0.052 * Math.cos(0.154 * i),
+      baseZ = z * 0.21
+    const shade = color(0x372318),
+      ochre = color(0x866136)
     sweep(
       f,
       [
-        [-0.511 + 0.005 * (10 - i), 0.781 + 0.052 * Math.cos(0.154 * i), z * 0.21, 0.012],
-        [x, y, z, 0.005],
+        [baseX, baseY, baseZ, 0.011],
+        [x, y, z, 0.004],
       ],
-      i % 3 ? 0x342217 : 0x50361e,
+      (_x, _y, _z, vertex) =>
+        shade.clone().lerp(ochre, 0.1 + 0.12 * random(i, 63) + 0.25 * (vertex % 4 === 1)),
       4
     )
     f.ink(
@@ -65,15 +71,16 @@ export function goldFanTail(f) {
         .clone()
         .scale(size, size * 1.14, size)
         .translate(x, y, z),
-      pearl
+      i % 4 === 1 ? 0xf0cf81 : pearl
     )
   }
 }
 
 function plumage(m) {
   const low = m.world.cpu
-  const breast = color(0xf5d484),
-    mantle = color(0x48311e)
+  const breast = color(0xf2ce73),
+    flank = color(0xa57331),
+    mantle = color(0x4b3722)
   const rows = [
     [-0.617, 0.759, 0.006, 0.006],
     [-0.593, 0.765, 0.093, 0.097],
@@ -99,11 +106,14 @@ function plumage(m) {
       return [x, y + h * Math.cos(a), r * Math.sin(a)]
     },
     (x, y, z, i) => {
-      const light = (1 - MathUtils.smoothstep(y, 0.5, 0.82)) * (1 - MathUtils.smoothstep(x, -0.42, 0.22))
+      const rump = 1 - MathUtils.smoothstep(x, -0.4, 0.06)
+      const belly = 1 - MathUtils.smoothstep(y, 0.57, 0.84)
+      const light = rump * belly
       return mantle
         .clone()
-        .lerp(breast, light)
-        .multiplyScalar(0.78 + 0.44 * random(i, 37))
+        .lerp(flank, light)
+        .lerp(breast, MathUtils.smoothstep(light, 0.26, 0.88))
+        .multiplyScalar(0.83 + 0.34 * random(i, 37) + 0.036 * Math.sin(91 * x + 24 * z))
     }
   )
   bind(body, 1)
@@ -114,10 +124,10 @@ function plumage(m) {
     for (let k = -3; k <= 3; k++) {
       const seed = 7 * j + k
       const a = 0.327 * k + (j % 2 ? 0.08 : -0.08) + 0.175 * (random(seed) - 0.5)
-      const size = 0.009 + 0.009 * random(seed, 8)
+      const size = (0.007 + 0.011 * random(seed, 8)) * (1 - 0.07 * (j - 3))
       m.oval(
         [x + 0.018 * Math.sin(seed * 1.41), y + h * Math.cos(a), r * Math.sin(a)],
-        [size, 0.011, size * 1.1],
+        [size, 0.008, size * 0.81],
         k % 2 ? 0xf7cb5f : 0xffe697,
         [a],
         7
@@ -133,7 +143,7 @@ function wing(m, d) {
   const start = m.shapes.length
   m.oval([-0.024, 0.702, 0.218 * d], [0.405, 0.155, 0.109], 0x532c1a, [0, 0, -0.237], 16)
   // A row of pointed black primaries behind shorter, chestnut scallops.
-  const copper = color(0xc05b2a),
+  const copper = color(0xa84922),
     dark = color(0x1b1815)
   for (let row = 0; row < 3; row++)
     for (let k = 0; k < 7; k++) {
@@ -159,11 +169,12 @@ function wing(m, d) {
         },
         (_x, _y, _z, i) => {
           const t = Math.floor(i / 6) / (count - 1)
-          const tint = row ? pulse(t, 0.4, 0.76, 0.84, 1) * edge : 0.033
+          const vane = Math.cos(((i % 6) * Math.PI) / 3)
+          const tint = row ? pulse(t, 0.19, 0.5, 0.78, 1) * edge : 0.048
           return dark
             .clone()
             .lerp(copper, tint)
-            .multiplyScalar(i % 3 === 0 ? 1.19 : 0.72)
+            .multiplyScalar(0.95 + 0.14 * vane + 0.12 * random(i, k))
         }
       )
     }
@@ -175,6 +186,8 @@ function legs(m, d) {
   const z = d * 0.133
   const knee = -0.116 + 0.079 * d
   const foot = -0.025 + 0.066 * d
+  const shade = color(0x512719),
+    red = color(0xa8502e)
   const shank = sweep(
     m,
     [
@@ -186,7 +199,13 @@ function legs(m, d) {
       [(knee + foot) * 0.5, 0.136, z * 1.1, 0.021],
       [foot, 0.043, z, 0.023],
     ],
-    (_x, y, _z, i) => color(i % 9 < 5 ? 0x562c1a : 0x9b4825).multiplyScalar(0.67 + y),
+    (_x, y, _z, i) => {
+      const ridge = Math.cos((i % 9) * ((2 * Math.PI) / 9)) ** 2
+      return shade
+        .clone()
+        .lerp(red, 0.11 + 0.66 * ridge)
+        .multiplyScalar(0.72 + y + 0.17 * random(i, 8))
+    },
     9
   )
   bind(shank, 0, 1, (_, y) => MathUtils.smoothstep(y, 0.235, 0.51))
@@ -221,6 +240,9 @@ function legs(m, d) {
 
 function face(m) {
   const count = m.world.cpu ? 12 : 20
+  const ink = color(black),
+    throat = color(0xf8e1a6),
+    soot = color(0x39332a)
   const neck = sweep(
     m,
     [
@@ -231,7 +253,10 @@ function face(m) {
       [0.567, 0.931, 0, 0.111],
       [0.673, 0.997, 0, 0.095],
     ],
-    (x, y, z, i) => color(i % 3 ? 0x29231c : black),
+    (x, y, z, i) => {
+      const stroke = 0.24 + 0.19 * Math.sin(55 * x - 39 * y + 23 * z) + 0.17 * random(i, 32)
+      return ink.clone().lerp(soot, stroke)
+    },
     count
   )
   chain(neck, count, [1, 2, 3], [0.07, 0.48, 0.91])
@@ -247,7 +272,11 @@ function face(m) {
       [0.875, 0.992, 0, 0.042, 0.073],
       [0.895, 0.989, 0, 0.009],
     ],
-    (_, y) => color(y < 0.957 ? 0xffebb8 : black),
+    (_, y, _z, i) =>
+      ink
+        .clone()
+        .lerp(throat, 1 - MathUtils.smoothstep(y, 0.934, 0.969))
+        .multiplyScalar(0.86 + 0.24 * random(i, 6)),
     count
   )
   // Taper the cheeks into the hooked upper bill. Keep both halves distinct.

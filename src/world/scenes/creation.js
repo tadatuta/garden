@@ -1,3 +1,4 @@
+import { bank, blackPool } from '../pond/bank.js'
 import { PlaneGeometry } from 'three'
 import { Study } from '../art.js'
 import { color, mix, clamp } from '../../paint.js'
@@ -6,6 +7,8 @@ import { pulse } from '../rig.js'
 // Below the gathered sash a pale diagonal returns from the right hip to
 // the feet. Interpret the dark strip underneath as the turned lining.
 export default function (w) {
+  bank(w)
+  blackPool(w)
   const group = w.scene.getObjectByName('Сотворение Евы')
   const m = new Study(w, 230, 830, 'Отворот розовой мантии', 232, 835)
   const columns = w.cpu ? 36 : 54,
@@ -25,7 +28,10 @@ export default function (w) {
   }
   function point(u, t, inside = 0) {
     const tuck = clamp(t / 0.17)
-    const bottom = 831 + 3 * Math.sin(6 * u) - 55 * u ** 1.25
+    // Pick up the corner above Adam’s toes with the lower gown.
+    // The lining and both seams use the same lifted edge.
+    const pickup = 11.6 * (1 - clamp((u - 0.06) / 0.24)) ** 2
+    const bottom = 831 + 3 * Math.sin(6 * u) - 55 * u ** 1.25 - pickup
     const y = mix(745 - 23 * u, bottom, t) + 1.1 * t * fold(u, t)
     const radius = 17.7 + 0.067 * (y - 722) + 1.4 * clamp((y - 784) / 36)
     const azimuth = mix(-0.66 + 0.39 * t, 0.99 + 0.73 * t, u) + 0.063 * Math.sin(t * 6)
@@ -37,7 +43,7 @@ export default function (w) {
     return m.p(
       236 - 4 * clamp((y - 751) / 80) + (1.276 * radius + pleat) * Math.sin(azimuth),
       y - inside * 0.46 - 1.16 * turn ** 2,
-      0.87 + (radius + pleat) * Math.cos(azimuth)
+      0.87 + (radius + pleat) * Math.cos(azimuth) + 3.6 * t ** 3 * clamp((0.42 - u) * 4)
     )
   }
   for (const lining of [false, true]) {

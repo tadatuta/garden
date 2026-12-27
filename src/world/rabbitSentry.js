@@ -1,22 +1,23 @@
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
-import { assign, bind, pivot, pulse, random } from './rig.js'
+import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
 import { rings, sweep } from './sculpt.js'
 import { alert } from './wildlife.js'
 
 const sides = [-1, 1]
 const smooth = T.MathUtils.smoothstep
-const umber = color(0x211f1c)
-const silver = color(0x837b66)
+const umber = color(0x22221b)
+const silver = color(0x75715b)
+const earFlesh = color(0x6c443a)
 
 function coat(x, y, z, i) {
-  // The warm, silvered saddle stops at the nape and the outer edges of the haunches.
-  const saddle = pulse(y, 0.03, 0.32, 0.42, 0.636) * (1 - smooth(x, -0.18, 0.07))
+  // A muted saddle sits inside the dark rim on the rump and nape.
+  const saddle = pulse(y, 0.095, 0.27, 0.444, 0.616) * (1 - smooth(x, -0.18, 0.07))
   const bib = smooth(x, 0.109, 0.229) * pulse(y, 0.135, 0.34, 0.42, 0.51)
-  const tone = 0.1 + 0.5 * saddle + 0.46 * bib - 0.14 * smooth(Math.abs(z), 0.151, 0.25)
-  return umber
-    .clone()
-    .lerp(silver, clamp(tone + 0.169 * random(i, 13) + 0.052 * Math.sin(52 * z - y * 17)))
+  const flank = smooth(Math.abs(z), 0.12, 0.235)
+  const stroke = Math.sin(53 * z + 24 * x * z - 14 * y)
+  const tone = 0.08 + (0.52 - 0.2 * flank) * saddle + 0.34 * bib
+  return umber.clone().lerp(silver, clamp(tone + 0.09 * random(i, 13) + 0.055 * stroke))
 }
 
 // Short tapered locks rooted in triangles of the pelt. Reuse the skin weights
@@ -82,11 +83,11 @@ function seatedBody(m) {
     [0.044, -0.289, -0.042, 0.117],
     [0.104, -0.359, 0.063, 0.161],
     [0.179, -0.393, 0.143, 0.187],
-    [0.264, -0.404, 0.202, 0.207],
-    [0.345, -0.374, 0.236, 0.202],
-    [0.414, -0.318, 0.244, 0.187],
-    [0.478, -0.244, 0.222, 0.164],
-    [0.531, -0.167, 0.208, 0.14],
+    [0.264, -0.404, 0.202, 0.215],
+    [0.345, -0.38, 0.236, 0.207],
+    [0.414, -0.328, 0.244, 0.186],
+    [0.478, -0.256, 0.222, 0.16],
+    [0.531, -0.174, 0.208, 0.132],
     [0.566, -0.096, 0.198, 0.115],
     [0.593, -0.013, 0.162, 0.088],
     [0.612, 0.068, 0.072, 0.002],
@@ -129,7 +130,7 @@ function seatedBody(m) {
     }
   }
   const tail = m.shapes.length
-  const bob = m.oval([-0.36, 0.104, 0], [0.054, 0.081, 0.043], coat, [0, 0, -0.38], 14)
+  const bob = m.oval([-0.367, 0.097, 0], [0.049, 0.065, 0.036], coat, [0, 0, -0.38], 14)
   nap(m, bob, low ? 31 : 97, -0.31)
   assign(m, tail, 9)
 }
@@ -137,14 +138,14 @@ function seatedBody(m) {
 function pinna(m, x, y, d) {
   // A cupped inner surface and its dark rim share the same cross-section.
   const rows = [
-    [0.09, 0.022],
-    [0.139, 0.026],
-    [0.208, 0.035],
+    [0.09, 0.023],
+    [0.139, 0.029],
+    [0.208, 0.037],
     [0.29, 0.041],
-    [0.36, 0.037],
-    [0.415, 0.029],
-    [0.463, 0.014],
-    [0.487, 0.001],
+    [0.36, 0.035],
+    [0.415, 0.025],
+    [0.463, 0.011],
+    [0.487, 0.0008],
   ]
   const N = m.world.cpu ? 12 : 20
   const g = rings(
@@ -153,13 +154,14 @@ function pinna(m, x, y, d) {
     N,
     (i, t) => {
       const [h, r] = rows[i]
+      const length = h - 0.09
       const s = Math.sin(t),
         c = Math.cos(t)
       const depth = r * (s > 0 ? s * (0.974 - 0.805 * s * s) : 0.48 * s)
       return [
-        x - 0.053 - (h - 0.09) * (0.133 + 0.079 * d) + depth,
-        y + h - ((d > 0 ? 0.047 : 0) * i) / (rows.length - 1),
-        d * (0.044 + (h - 0.09) * (d > 0 ? 0.319 : 0.093)) + r * c,
+        x - 0.053 - length * (0.133 + 0.079 * d) + depth,
+        y + h - (d > 0 ? 0.096 * length : 0),
+        d * (0.032 + length * ((d > 0 ? 0.363 : 0.16) + 0.1 * length)) + r * c,
       ]
     },
     (u, v, w, i) => {
@@ -167,7 +169,7 @@ function pinna(m, x, y, d) {
       const pink = smooth(f, 0.36, 0.8) * pulse(v - y, 0.132, 0.218, 0.332, 0.446)
       return coat(u, v, w, i)
         .multiplyScalar(0.76)
-        .lerp(color(0x895448), 0.84 * pink)
+        .lerp(earFlesh, 0.74 * pink)
     }
   )
   bind(g, d < 0 ? 2 : 3, d < 0 ? 10 : 11, (_, h) => smooth(h - y, 0.25, 0.46))
@@ -179,9 +181,9 @@ function face(m, x, y) {
     m,
     [
       [x - 0.164, y - 0.009, 0, 0.003],
-      [x - 0.129, y - 0.002, 0, 0.095, 0.078],
-      [x - 0.081, y, 0, 0.128, 0.114],
-      [x - 0.017, y, 0, 0.139, 0.134],
+      [x - 0.129, y - 0.002, 0, 0.095, 0.07],
+      [x - 0.081, y, 0, 0.125, 0.101],
+      [x - 0.017, y, 0, 0.134, 0.123],
       [x + 0.04, y - 0.005, 0, 0.135, 0.138],
       [x + 0.092, y - 0.01, 0, 0.122, 0.122],
       [x + 0.147, y - 0.024, 0, 0.092, 0.1],
@@ -246,7 +248,6 @@ export function rabbitSentry(m, x, y) {
   const period = 12,
     at = 0.45,
     pitch = 1.54
-  const turn = new T.Matrix4()
   return {
     voice: ['silk', 6.6, 0.167, period, pitch, 'brush'],
     voiceCue: [period, at],
@@ -267,26 +268,40 @@ export function rabbitSentry(m, x, y) {
         (0.5 + 0.5 * Math.sin(t * 23 + 2.4 * Math.sin(2.28 * t)))
       const gaze = eye ? alert(a, t, eye) : 0
       pivot(
-        turn,
+        b[1],
         b[0],
         [x - 0.123, y - 0.052, 0],
-        0,
-        gaze * 0.68,
-        0.067 * rustle - 0.165 * scent,
+        0.028 * drift(t, id, 4, 4) * (1 - still),
+        gaze * 0.54 + 0.104 * drift(t, id, 6, 2.56) * (1 - still),
+        0.058 * rustle - 0.156 * scent,
         0,
         0.007 * breath + 0.019 * still
       )
-      for (const j of [1, 2, 3, 6]) b[j].premultiply(turn)
+      const shut = 0.97 * blink(t, id)
+      b[6]
+        .makeScale(1, 1 - shut, 1)
+        .setPosition(0, (y + 0.025) * shut, 0)
+        .premultiply(b[1])
       b[7]
         .makeScale(1 + 0.01 * breath, 1 + 0.014 * breath, 1 + 0.022 * breath)
         .setPosition(0, -0.002 * breath, 0)
       b[8].makeTranslation(0.003 * sniff, 0.009 * sniff, 0).premultiply(b[1])
       pivot(b[9], b[0], [-0.346, 0.137, 0], 0, 0.211 * rustle, -0.205 * rustle)
       for (const d of sides) {
+        const ear = b[d < 0 ? 2 : 3]
+        const swivel = pulse(s - (d > 0 ? 0.055 : 0), -0.025, 0.18, 0.27, 0.37)
+        pivot(
+          ear,
+          b[1],
+          [x - 0.053, y + 0.09, d * 0.032],
+          -d * 0.13 * swivel,
+          d * (0.022 + 0.22 * swivel + 0.055 * drift(t, id, 5 + d, 3.15) * (1 - still)),
+          0.115 * rustle
+        )
         pivot(
           b[d < 0 ? 10 : 11],
-          b[d < 0 ? 2 : 3],
-          [x - 0.09, y + 0.25, d * 0.084],
+          ear,
+          [x - 0.09, y + 0.25, d * (d > 0 ? 0.093 : 0.06)],
           d * 0.072 * rustle,
           0,
           0.052 * breath - 0.157 * rustle

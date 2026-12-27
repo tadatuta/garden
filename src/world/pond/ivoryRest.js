@@ -105,9 +105,10 @@ function wing(m, d) {
   function at(t, a, h = 0) {
     const bow = Math.sin(Math.PI * t),
       r = bow ** 0.62
+    const shoulder = Math.sin(Math.PI * Math.sqrt(t))
     const u = 774 + 111 * t + 3 * bow + (34 * r * (0.4 + t) + h) * Math.cos(a)
-    const v = 475 + 126 * t - 24 * bow - (34 * r * (1 - 0.65 * t) + h) * Math.cos(a)
-    return p(u, v, d * (25 - 15 * t + 18 * bow + (25 * r + h) * Math.sin(a)))
+    const v = 475 + 126 * t - 24 * shoulder - (34 * r * (1 - 0.65 * t) + h) * Math.cos(a)
+    return p(u, v, d * (25 - 15 * t + 18 * shoulder + (25 * r + h) * Math.sin(a)))
   }
   const rows = lite ? 19 : 31
   rings(m, rows, lite ? 20 : 32, (i, a) => at(i / (rows - 1), -d * a), plumage)
@@ -120,8 +121,10 @@ function wing(m, d) {
       const f = j / (count - 1),
         seed = row * 11 + j
       const from = [0.31, 0.16, 0.064, 0.008][row] + 0.054 * random(seed, 7)
-      const to = [0.996, 0.839, 0.593, 0.302][row] - 0.122 * f ** 2 - 0.078 * random(seed)
-      const stain = row === 2 && j === 6 ? umber : row >= 2 ? reed : grey
+      const edge = row === 2 && j === 6
+      const to =
+        [0.996, 0.839, 0.593, 0.302][row] - 0.122 * f ** 2 - 0.078 * random(seed) + (edge ? 0.11 : 0)
+      const stain = edge ? umber : row >= 2 ? reed : grey
       rings(
         m,
         length,
@@ -136,7 +139,7 @@ function wing(m, d) {
         (x, y, z, i) => {
           const ridge = Math.cos((i * TAU) / n),
             tip = Math.floor(i / n) / (length - 1)
-          const dark = stain === umber ? 0.92 * tip : 0.28 * random(seed, 34)
+          const dark = edge ? 0.81 * pulse(tip, 0.18, 0.43, 0.76, 1) : 0.28 * random(seed, 34)
           return plumage(x, y, z, i)
             .lerp(stain, dark)
             .multiplyScalar(0.83 + 0.13 * ridge + 0.107 * ridge ** 12 - 0.09 * tip + 0.08 * random(seed))
@@ -150,8 +153,8 @@ function wing(m, d) {
 
 function bib(m, d) {
   const tips = [
-    [739, 528, 4],
-    [744, 518, 9],
+    [741, 536, 4],
+    [744, 524, 9],
     [747, 541, 13],
     [749, 533, 17],
     [753, 548, 20],
@@ -163,7 +166,7 @@ function bib(m, d) {
     const points = Array.from({ length: 10 }, (_, j) => {
       const t = j / 9,
         arc = Math.sin(Math.PI * t)
-      const r = (k % 3 === 0 ? 0.009 : 0.015) * (0.41 + 0.82 * arc) * (1 - t ** 4)
+      const r = (k % 3 === 0 ? 0.008 : 0.013) * (0.41 + 0.82 * arc) * (1 - t ** 3)
       const depth = z * (0.16 + 0.88 * t + 0.57 * arc)
       return [...p(mix(755 + k, u, t) - 7 * arc, mix(472 + 4 * k, v, t), d * depth), r, 1.34 * r]
     })
@@ -236,19 +239,19 @@ function face(m) {
     m.oval(p(745, 446, d * 15), [0.044, 0.021, 0.008], 0xa68e45, [0, d * 0.19, -0.15], 16)
     m.oval(p(716, 451, d * 8.8), [0.019, 0.003, 0.002], 0x776643, [0, d * 0.08, -0.32], 12)
     const lid = m.shapes.length
-    m.oval(p(748, 446, d * 16.7), [0.025, 0.017, 0.007], 0x533916, [0, d * 0.11, -0.15], 16)
-    m.oval(p(747, 446, d * 17.9), [0.017, 0.014, 0.006], 0x1f1b13, [0, d * 0.11], 16)
-    m.oval(p(746, 445, d * 19.3), [0.004, 0.003, 0.002], 0xfff7d8, [], 9)
+    m.oval(p(748, 446, d * 16.7), [0.025, 0.014, 0.007], 0x533916, [0, d * 0.11, -0.15], 16)
+    m.oval(p(747, 446, d * 17.9), [0.018, 0.011, 0.006], 0x1f1b13, [0, d * 0.11, -0.12], 16)
+    m.oval(p(746, 445, d * 19.3), [0.003, 0.002, 0.002], 0xf4e9c0, [], 9)
     assign(m, lid, 6)
   }
   assign(m, start, 3)
   const bill = [
     [742, 450, 8, 5, 12],
     [728, 451, 8, 4, 10],
-    [715, 454, 7, 4, 9],
-    [697, 460, 6, 3, 7],
-    [676, 467, 5, 2, 5],
-    [658, 472, 4, 2, 4],
+    [715, 454, 6, 3, 9],
+    [697, 460, 4, 2, 7],
+    [676, 467, 3, 2, 5],
+    [658, 472, 2, 1, 4],
     [644, 475, 2, 1, 2],
     [635, 476, 0, 0, 0],
   ]
@@ -300,9 +303,11 @@ export function ivoryRest(m) {
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const lift = pulse(s, -0.73, 0.04, 2.77, 3.68)
       const glance = viewer ? alert(a, t, viewer) : 0
-      // Gather the neck into the bib, then cock one ear towards the
-      // second bird's three calls before giving a soft answer.
-      const tuck = pulse(u, 1.01, 2.36, 3.89, 4.94) * (1 - Math.abs(glance))
+      // The eyelids sag before the neck settles into the bib. The bird
+      // opens its eyes before turning towards the other wader's calls.
+      const resting = 1 - Math.abs(glance)
+      const drowse = pulse(u, 0.74, 2.23, 3.68, 4.64) * resting
+      const tuck = pulse(u, 1.16, 2.69, 4.02, 5.18) * resting
       const listen = pulse(u, 6.57, 6.97, 8.37, 9.18) * (1 - Math.abs(glance))
       // Keep the bill on the far side of the feeding bird's tail. A
       // visitor on the near bank gets a sidelong look.
@@ -318,19 +323,20 @@ export function ivoryRest(m) {
         p(760, 503),
         0,
         0.19 * turn,
-        0.112 * tuck - 0.065 * lift,
+        0.089 * tuck - 0.065 * lift,
         0,
-        0.069 * lift - 0.064 * tuck + 0.028 * listen
+        0.069 * lift - 0.047 * tuck + 0.028 * listen
       )
       pivot(
         b[3],
         b[2],
         p(759, 458),
-        0.28 * listen,
+        0.19 * listen,
         0.84 * turn,
-        0.338 * lift + 0.042 * call - 0.36 * tuck + 0.164 * listen + 0.05 * drift(t, id, 9, 1.52)
+        0.338 * lift + 0.042 * call - 0.27 * tuck + 0.137 * listen + 0.033 * drift(t, id, 9, 1.52)
       )
-      const shut = Math.max(0.95 * blink(t, id), 0.88 * tuck)
+      const open = Math.max(lift, listen, Math.abs(glance))
+      const shut = Math.max(0.95 * blink(t, id), 0.2 + 0.7 * drowse - 0.14 * open)
       b[6]
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, eye * shut, 0)

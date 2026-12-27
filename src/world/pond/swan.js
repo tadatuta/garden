@@ -55,9 +55,10 @@ function plumage(m) {
     [0.72, 1.422, 0.726, 1.351, 0.049],
     [0.738, 1.394, 0.738, 1.364, 0.031],
   ]
-  const shadow = color(0x98a59b),
+  const shadow = color(0x9aaea9),
     cap = color(0x383429)
   const n = m.world.cpu ? 20 : 36
+  const streaks = m.world.cpu ? 5 : 9
   const skin = rings(
     m,
     rows.length,
@@ -70,11 +71,13 @@ function plumage(m) {
     (x, y, z, i) => {
       const cheek = smooth(y, 1.308, 1.361) * smooth(x + 0.31 * (y - 1.4), 0.536, 0.702)
       const crown = smooth(y, 1.41, 1.491) * smooth(x, 0.453, 0.583)
-      const ripple = Math.sin(119 * z + 15 * x + 3.2 * Math.sin(8 * y))
+      const a = (TAU * (i % n)) / n
+      const row = Math.floor(i / n)
+      const streak = Math.sin(streaks * a + 0.22 * row + 0.8 * Math.sin(3 * a - 0.39 * row))
       return color(white)
         .lerp(shadow, 0.84 * (1 - smooth(y, 0.21, 0.5)))
         .lerp(cap, Math.max(cheek, crown))
-        .multiplyScalar(0.966 + 0.067 * random(i, 8) + 0.026 * ripple)
+        .multiplyScalar(0.976 + 0.036 * random(i, 8) + 0.023 * streak)
     }
   )
   const joints = [1, 2, 17, 18, 19, 20, 21, 22, 23, 3]
@@ -176,6 +179,8 @@ function face(m) {
 
 function tail(m) {
   const start = m.shapes.length
+  const shade = color(0xc3c9b9),
+    cream = color(white)
   for (let i = -5; i <= 5; i++) {
     const s = i / 5,
       q = s * s
@@ -189,8 +194,11 @@ function tail(m) {
         [-0.695 + 0.103 * q, 0.484 - 0.084 * q, 0.156 * s, 0.027, 0.036],
         [-0.724 + 0.122 * q, 0.558 - 0.163 * q, 0.132 * s, 0.002, 0.008],
       ],
-      (x, y, z, j) =>
-        color(j % 8 === 6 ? 0xf7f2d7 : 0xd6d9c5).multiplyScalar(0.86 + 0.13 * smooth(y, 0.27, 0.51)),
+      (x, y, z, j) => {
+        const tip = smooth(-x, 0.48, 0.71)
+        const vane = 0.5 + 0.5 * Math.cos(((j % 8) * TAU) / 8)
+        return shade.clone().lerp(cream, 0.3 + 0.47 * tip + 0.17 * vane)
+      },
       8
     )
   }
@@ -229,12 +237,14 @@ function wing(m, d) {
     m.world.cpu ? 14 : 24,
     (i, a) => section(rows[i], d * a),
     (x, y, z, i) =>
-      color(0xb2b5a6)
-        .lerp(color(0xefe9cf), smooth(y, 0.3, 0.624))
-        .multiplyScalar(0.957 + 0.075 * random(i, d))
+      color(0xb7c2b8)
+        .lerp(color(0xf2ead2), smooth(y, 0.28, 0.63))
+        .multiplyScalar(0.975 + 0.045 * random(i, d))
   )
   const n = m.world.cpu ? 9 : 15
   function vane(x0, x1, angle, width, raise, hue) {
+    const cream = color(hue)
+    const shade = color(0xaab3a6)
     rings(
       m,
       n,
@@ -249,16 +259,23 @@ function wing(m, d) {
         const f = Math.max(0, (x - l[0]) / (r[0] - l[0]))
         const profile = l.map((v, j) => mix(v, r[j], f))
         const w = Math.sin(Math.PI * t) ** 0.58
-        const arc = angle - 0.176 * t - width * d * Math.sin(a) * w
-        const h = w * (0.01 + 0.008 * Math.cos(a))
+        const cross = d * Math.sin(a)
+        const arc = angle - 0.176 * t - width * cross * w
+        const h = w * (0.009 + 0.008 * Math.cos(a) + 0.003 * cross)
         const [, y, z] = section(profile, arc, h)
         const tip = smooth(t, 0.64, 1)
-        return [x, y + raise * tip - d * tip * w * 0.31 * raise * Math.sin(a), z + d * tip * raise * 0.23]
+        return [x, y + raise * tip - tip * w * 0.31 * raise * cross, z + d * tip * raise * 0.23]
       },
       (x, y, z, i) => {
-        const ridge = i % 8 === 0
-        const tint = color(hue).multiplyScalar(ridge ? 1.024 : 0.934 + 0.04 * Math.sin(19 * x + 13 * z))
-        return tint.lerp(color(0xb3b9ac), 0.61 * (1 - smooth(y, 0.25, 0.46)))
+        const a = ((i % 8) * TAU) / 8
+        const t = Math.floor(i / 8) / (n - 1)
+        const lap = smooth(d * Math.sin(a), 0.16, 1) * Math.sin(Math.PI * t)
+        const low = 1 - smooth(y, 0.25, 0.5)
+        const light = 0.976 + 0.024 * Math.cos(a) + 0.028 * smooth(t, 0.63, 1)
+        return cream
+          .clone()
+          .multiplyScalar(light)
+          .lerp(shade, 0.21 * lap + 0.43 * low)
       }
     )
   }
@@ -280,10 +297,10 @@ function wing(m, d) {
       vane(
         x,
         x - 0.313 - 0.142 * random(10 * row + j, 46),
-        0.404 + 2.33 * f + 0.057 * row,
-        0.254,
-        0.016,
-        j % 3 ? white : 0xf7f2d3
+        0.404 + 2.28 * f + 0.135 * row,
+        0.236,
+        0.021 - 0.008 * row,
+        j % 3 ? white : 0xf0ebd2
       )
     }
   }
@@ -409,17 +426,20 @@ export function swan(m) {
           d * 0.12,
           0.34 * Math.sin(q - 0.29)
         )
-        const wing = d < 0 ? 4 : 5,
-          beat = t * 10.2 + 0.39 * d
-        const fan = 0.017 + 0.01 * breath + spread * (0.194 + 0.047 * Math.sin(beat))
+        const wing = d < 0 ? 4 : 5
+        // A shoulder lifts first. The long tips settle after the shorter coverts.
+        const wingTime = u - 0.08 * d
+        const fan = 0.017 + 0.01 * breath + 0.21 * pulse(wingTime, 2.93, 3.94, 4.31, 5.64)
+        const follow = pulse(wingTime, 3.34, 4.16, 4.55, 5.88)
+        const shake = pulse(wingTime, 4.08, 4.24, 4.48, 5.03) * Math.sin(12 * (wingTime - 4.08))
         pivot(b[wing], b[1], [0.357, 0.47, d * 0.146], -d * 0.65 * fan, d * fan, -0.7 * fan)
         pivot(
           b[d < 0 ? 7 : 8],
           b[wing],
           [-0.153, 0.491, d * 0.201],
           0,
-          d * 0.51 * fan,
-          -0.092 * spread * Math.cos(beat - 0.78)
+          d * (0.51 * fan + 0.025 * follow),
+          -0.044 * follow + 0.051 * shake
         )
       }
       pivot(

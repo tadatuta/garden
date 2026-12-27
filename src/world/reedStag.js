@@ -12,10 +12,10 @@ const bell = (x) => Math.exp(-x * x)
 function summerCoat(m) {
   const skin = m.shapes[0]
   const { position: p, color: c, joints } = skin.attributes
-  const tawny = color(0xa07b46),
-    dark = color(0x493121)
-  const gold = color(0xcaa364),
-    chalk = color(0xeadbb1),
+  const tawny = color(0x9c824f),
+    dark = color(0x493922)
+  const gold = color(0xc3a269),
+    chalk = color(0xe0d6a9),
     dye = color(0)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -27,16 +27,18 @@ function summerCoat(m) {
     const withers = bell((x - 0.52) / 0.28) * bell((y - 1.5) / 0.28)
     const neck = clamp((x + y - 2.04) * 1.42)
     const grain = Math.sin(38 * y - 13 * x + 4 * Math.cos(5 * x)) * Math.cos(21 * x + 36 * z)
-    const mask = -x - 0.747 - Math.abs(z) * 0.564 - 0.06 * grain
-    const rump = clamp(mask * 11) * clamp((1.561 - y) * 13) * clamp((y - 0.581) * 4)
+    const flank = bell((y - 1.33) / 0.31) * bell((x + 0.14) / 0.83)
+    const mottling = Math.sin(23 * x - 5 * y + Math.sin(13 * y)) * Math.cos(17 * y + 11 * z)
+    const mask = -x - 0.68 - Math.abs(z) * 0.61 - (1.36 - y) ** 2 * 0.39 - 0.024 * grain
+    const rump = clamp(mask * 18) * clamp((1.538 - y) * 16) * clamp((y - 0.46) * 4.8)
     p.setZ(i, z * (1 + 0.097 * thigh - 0.085 * waist + 0.061 * withers))
     p.setY(i, y + 0.07 * waist + 0.028 * withers)
     dye
       .copy(tawny)
-      .lerp(gold, 0.38 * thigh + 0.47 * withers)
-      .lerp(dark, clamp(0.61 * neck + 0.34 * waist + 0.55 * saddle + (1 - clamp(y * 1.47))))
+      .lerp(gold, clamp(0.31 * thigh + 0.24 * withers + 0.23 * flank))
+      .lerp(dark, clamp(0.72 * neck + 0.24 * waist + 0.52 * saddle + (1 - clamp(y * 1.47))))
       .lerp(chalk, 0.97 * rump + 0.25 * bell((y - 0.95) / 0.081) * bell(x / 0.357))
-      .multiplyScalar(1 + 0.084 * grain)
+      .multiplyScalar(1 + 0.059 * grain + 0.081 * mottling * flank)
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
   skin.computeVertexNormals()
@@ -64,8 +66,8 @@ function summerCoat(m) {
   }
 }
 
-// Retain the burrs but replace the tall branched crown with two small,
-// dark crescents. The near one turns inwards a little sooner.
+// The two dark crescents have fine, unbranched tips. One opens farther
+// to the side while the other rises and turns back over the poll.
 function crescents(m, beast) {
   m.shapes = m.shapes.filter((g) => {
     const { position: p, color: c, joints } = g.attributes
@@ -91,36 +93,24 @@ function crescents(m, beast) {
   })
   const start = m.shapes.length
   for (const d of [-1, 1]) {
-    const horn = (path, radii) =>
-      m.curl(
-        path.map(([x, y, z]) => [x, y - d * 0.056 * y, d * z]),
-        radii,
-        (x, y, z) =>
-          color(0x39271c)
-            .lerp(color(0x956637), 0.52 * bell((y - 0.22) / 0.19))
-            .multiplyScalar(1 + 0.125 * Math.cos(104 * x + 71 * z + 13 * y)),
-        30,
-        10
-      )
-    horn(
+    const wide = d === 1
+    m.curl(
       [
-        [-0.067, 0.096, 0.114],
-        [-0.076, 0.233, 0.15],
-        [-0.038, 0.326, 0.252],
-        [0.053, 0.4, 0.343],
-        [0.177, 0.502, 0.354],
-        [0.273, 0.583, 0.271],
-        [0.32, 0.624, 0.18 + 0.032 * d],
+        [-0.067, 0.096, d * 0.114],
+        [-0.1, 0.182, d * 0.173],
+        [-0.106, 0.275, d * (wide ? 0.31 : 0.27)],
+        [-0.067, 0.37, d * (wide ? 0.438 : 0.34)],
+        [0.027, wide ? 0.478 : 0.495, d * (wide ? 0.497 : 0.356)],
+        [0.128, wide ? 0.572 : 0.626, d * (wide ? 0.499 : 0.293)],
+        [0.18, wide ? 0.667 : 0.705, d * (wide ? 0.451 : 0.212)],
       ],
-      [0.074, 0.058, 0.047, 0.038, 0.029, 0.016, 0.001]
-    )
-    horn(
-      [
-        [-0.04, 0.32, 0.248],
-        [0.071, 0.326, 0.227],
-        [0.183, 0.394, 0.185],
-      ],
-      [0.036, 0.021, 0.001]
+      [0.063, 0.048, 0.039, 0.031, 0.023, 0.015, 0.001],
+      (x, y, z) =>
+        color(0x34271b)
+          .lerp(color(0x72522d), 0.47 * bell((y - 0.18) / 0.16))
+          .multiplyScalar(1 + 0.092 * Math.cos(104 * x + 71 * z + 13 * y)),
+      30,
+      10
     )
   }
   placeParts(m, start, [beast.reach, beast.eye, 0], [0, 0.227, 0.084], [0.826, 0.826, 0.826])

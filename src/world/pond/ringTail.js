@@ -24,7 +24,9 @@ function plume(m) {
       [-0.654, 1.697, 0.05],
       [-0.838, 1.649, 0.02],
       [-0.894, 1.527, 0],
-      [-0.832, 1.407, -0.02],
+      [-0.851, 1.434, -0.016],
+      [-0.807, 1.415, -0.02],
+      [-0.782, 1.429, -0.02],
     ].map((p) => new Vector3(...p))
   )
   const rows = m.world.cpu ? 82 : 121
@@ -40,33 +42,39 @@ function plume(m) {
     count,
     (j, a) => {
       const t = j / (rows - 1)
-      const width = 0.075 * pulse(t, 0.033, 0.18, 0.27, 0.77) + 0.013 * pulse(t, 0.038, 0.35, 0.84, 1)
       const edge = Math.cos(a)
-      const w = width * edge
+      const width = 0.067 * pulse(t, 0.045, 0.23, 0.29, 0.77) + 0.019 * pulse(t, 0.07, 0.28, 0.67, 1)
+      const span = width * edge * (1 + 0.14 * edge)
+      const depth = 0.0005 + 0.004 * (1 - MathUtils.smoothstep(t, 0.83, 1)) + 0.105 * width
       const p = axis[j],
         [x, y] = normals[j]
-      return [
-        p.x + w * x,
-        p.y + w * y,
-        p.z + Math.sin(a) * (0.005 + width * 0.129) + 0.022 * edge * width,
-      ]
+      return [p.x + span * x, p.y + span * y, p.z + Math.sin(a) * depth + 0.035 * edge * width]
     },
     (_, __, ___, i) => {
       const t = Math.floor(i / count) / (rows - 1)
       const u = Math.cos(((i % count) * Math.PI * 2) / count)
-      const stripe = Math.abs(Math.sin(Math.PI * (t * 15.8 + 0.081 * Math.sin(4 * u) - 0.13 * u)))
-      const dark = 1 - MathUtils.smoothstep(stripe, 0.16, 0.55)
-      const ochre = color(0xae682a).lerp(color(0x462812), Math.abs(u) * 0.54 + t * 0.31)
-      return t < 0.084
-        ? color(ivory)
-        : ochre.lerp(color(ink), dark).multiplyScalar(0.87 + 0.23 * random(i, 82))
+      const bars = 14.8 * t + 0.11 * Math.sin(t * 23) - 0.24 * u + 0.1 * u * u
+      const stripe = Math.abs(Math.sin(Math.PI * bars))
+      const dark = 1 - MathUtils.smoothstep(stripe, 0.1, 0.48)
+      const ochre = color(0xb18449).lerp(color(0x4c361e), Math.abs(u) * 0.37 + 0.56 * t)
+      ochre.lerp(color(ink), dark * (0.93 - 0.4 * MathUtils.smoothstep(t, 0.66, 0.92)))
+      return ochre
+        .lerp(color(ivory), 1 - MathUtils.smoothstep(t, 0.052, 0.105))
+        .multiplyScalar(0.92 + 0.16 * random(i, 82))
     }
   )
   chain(vane, count, [13, 14, 15], [0.13, 0.49, 0.81])
   const spine = sweep(
     m,
-    axis.map((p, i) => [p.x, p.y, p.z, 0.0049 * (1 - i / rows), 0.016 * (1 - i / rows) + 0.009]),
-    ivory,
+    axis.map((p, i) => {
+      const taper = 1 - i / (rows - 1)
+      return [p.x, p.y, p.z, 0.0004 + 0.0049 * taper, 0.0004 + 0.0058 * taper]
+    }),
+    (_, __, ___, i) =>
+      color(ivory).lerp(
+        color(0x654b26),
+        MathUtils.smoothstep(Math.floor(i / 6) / (rows - 1), 0.05, 0.13)
+      ),
     6
   )
   chain(spine, 6, [13, 14, 15], [0.13, 0.49, 0.81])
@@ -99,6 +107,8 @@ function body(m) {
     },
     (x, y, z, i) => {
       const pale = color(ivory).lerp(color(0xacd1be), MathUtils.smoothstep(x, 0.065, 0.46))
+      const flecks = MathUtils.smoothstep(random(i, 42), 0.76, 1)
+      const breast = MathUtils.smoothstep(x, 0.18, 0.4) * (1 - MathUtils.smoothstep(y, 0.33, 0.47))
       return pale
         .lerp(
           color(0x33555a),
@@ -108,6 +118,7 @@ function body(m) {
           color(0x9e632b),
           MathUtils.smoothstep(y, 0.35, 0.6) * (1 - MathUtils.smoothstep(x, 0.19, 0.37))
         )
+        .lerp(color(0xfff1cc), 0.75 * flecks * breast)
         .multiplyScalar(0.83 + 0.27 * random(i, 37))
     }
   )

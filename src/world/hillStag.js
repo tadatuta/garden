@@ -34,9 +34,9 @@ function mantle(m) {
     const side = clamp(Math.abs(z) * 4)
     p.setXYZ(
       i,
-      x + 0.074 * breast - 0.039 * neck,
+      x + 0.074 * breast - 0.064 * neck,
       y + 0.109 * loin - 0.034 * breast,
-      z * (1 - 0.16 * loin - 0.104 * neck + 0.057 * thigh + 0.043 * shoulder)
+      z * (1 - 0.16 * loin - 0.148 * neck + 0.057 * thigh + 0.043 * shoulder)
     )
     dye
       .copy(black)
@@ -90,9 +90,9 @@ function horns(m, beast) {
         c.setXYZ(i, shade, 0.924 * shade, 0.85 * shade)
         p.setXYZ(
           i,
-          x + 0.074 * brisket(x, y) - 0.039 * throat(x, y),
+          x + 0.074 * brisket(x, y) - 0.064 * throat(x, y),
           y - 0.034 * brisket(x, y),
-          z * (1 - 0.104 * throat(x, y))
+          z * (1 - 0.148 * throat(x, y))
         )
         continue
       }
@@ -103,9 +103,7 @@ function horns(m, beast) {
     if (bone === 2) g.computeVertexNormals()
     return true
   })
-  // Two unbranched arcs with short teeth along their concave edges.
-  // Lay out the fluting by distance along each shaft, including the
-  // last few centimetres where the taller tip turns down.
+  // Both horns sweep back and flatten at the crest, with one tip higher.
   const begin = m.shapes.length
   const rows = m.world.cpu ? 64 : 96,
     sides = m.world.cpu ? 8 : 12
@@ -117,15 +115,15 @@ function horns(m, beast) {
         [-0.143, 0.618, 0.224],
         [-0.326, 0.954, 0.287],
         [-0.611, 1.279, 0.349],
-        [-0.947, 1.502, 0.395],
-        [-1.112, 1.553, 0.403],
-        [-1.22, 1.561 + 0.044 * d, 0.391],
-      ].map(([x, y, z]) => new Vector3(reach + x - 0.045 * d * y, eye + y - 0.063 * d * y, z * d + 0.016))
+        [-0.977, 1.492, 0.395],
+        [-1.182, 1.543, 0.403],
+        [-1.31, 1.526, 0.391],
+      ].map(([x, y, z]) => new Vector3(reach + x - 0.028 * d * y, eye + y - 0.076 * d * y, z * d + 0.016))
     )
     const stations = curve.getSpacedPoints(rows).map((p, i) => {
       const f = i / rows
       const r =
-        (0.063 - 0.049 * f) * clamp((1.002 - f) * 9) * (1 + 0.096 * (1 - f) * Math.cos(TAU * 14 * f))
+        (0.061 - 0.049 * f) * clamp((1.002 - f) * 9) * (1 + 0.096 * (1 - f) * Math.cos(TAU * 14 * f))
       return [...p, r, r * 0.86]
     })
     const horn = color(0x241b17),
@@ -143,27 +141,6 @@ function horns(m, beast) {
       },
       sides
     )
-    for (let j = 0; j < 5; j++) {
-      const f = 0.204 + j * 0.113
-      const root = curve.getPointAt(f),
-        tangent = curve.getTangentAt(f)
-      const length = 0.174 - 0.019 * j
-      const tip = root
-        .clone()
-        .addScaledVector(new Vector3(-tangent.y, tangent.x, d * 0.12), length)
-        .addScaledVector(tangent, 0.047)
-      m.curl(
-        [
-          root.toArray(),
-          root.clone().lerp(tip, 0.42).addScaledVector(tangent, 0.018).toArray(),
-          tip.toArray(),
-        ],
-        [0.029 - 0.003 * j, 0.016, 0.0005],
-        0x39291d,
-        10,
-        7
-      )
-    }
   }
   assign(m, begin, 4)
 }
@@ -194,9 +171,10 @@ export function hillStag(m, beast) {
       ? pulse(s, 1.26, 1.49, 1.88, 2.44)
       : 0.39 * pulse(s, 0.18, 0.33, 0.42, 0.58) + pulse(s, 0.88, 1.05, 1.17, 1.56)
     const survey = pulse(u, -1.72, -0.68, 1.94, 3.83)
+    const listen = pulse(u, -2.04, -1.61, -0.96, -0.12) * (1 - gait)
     const turn = alert(a, t, eye) + 0.22 * drift(t, id, 23, 2.43) + 0.57 * survey * (1 - 0.74 * gait)
     const dip = pulse(u, 5.65, 6.63, 7.02, 8.37) * (1 - gait)
-    const tilt = 0.05 * drift(t, id, 24, 2.07) + 0.042 * gait * Math.cos(2 * step) - 0.32 * dip
+    const tilt = 0.05 * drift(t, id, 24, 2.07) + 0.042 * gait * Math.cos(2 * step) - 0.22 * dip
     pivot(b[2], b[1], [0.528, 1.383, 0], 0, 0.32 * turn, 0.029 + tilt * 0.72)
     pivot(b[3], b[2], [0.89, 1.77, 0], 0, 0.27 * turn, 0.107 * survey + tilt * 0.45)
     pivot(
@@ -205,7 +183,7 @@ export function hillStag(m, beast) {
       [0.919, 2.214, 0],
       0.121 * dip,
       0.41 * turn,
-      0.411 + tilt - 0.083 * survey + (long ? 0.141 : -0.119) * cry
+      0.411 + tilt + 0.068 * listen - 0.083 * survey + (long ? 0.141 : -0.119) * cry
     )
     pivot(b[5], b[4], [1.132, 2.091, 0], 0, 0, -cry * (long ? 0.131 : 0.046))
     const shut = blink(t, id + 33)

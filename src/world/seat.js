@@ -16,13 +16,16 @@ export function seat(f, start, s, kneeling) {
   // The joined surface is prepended by skinCage. Hands and feet follow
   // the shapes that were already present when the sitter was started.
   const parts = [f.shapes[0], ...f.shapes.slice(start + 1)]
+  const hairRoot = kneeling ? f.faces.at(-1).slot : -1
   function lower(g, i) {
     const p = g.attributes.position
     const x = p.getX(i) + f.ox,
       y = f.oy - p.getY(i),
       z = p.getZ(i)
-    if (y < 756) return
-    const along = kneeling ? ease(x, 324, 340) : ease(x, 173, 207)
+    if (y < 756 || g.attributes.joints?.getX(i) === hairRoot) return
+    // Eve's far toes turn back under the shin in the panel. The lower
+    // part of that fold belongs to the foot even past its heel in X.
+    const along = kneeling ? Math.max(ease(x, 324, 340), ease(y, 813, 822)) : ease(x, 173, 207)
     const near = kneeling ? ease(z, -6, -2) : ease(z, 0, 4)
     const heel = kneeling ? ease(z, -6, -2) : ease(z, 1, 6)
     const palm = kneeling ? 0 : 1 - ease(x, 124, 140)
@@ -82,7 +85,12 @@ export function drape(f, fold, s) {
     gather(p, w)
     const [x, y, z] = gather(fold(1, a), 1)
     const bed = (terrainY(ground, x0 + x * s, z0 + z * s) - level) / s
-    const foot = ease(-x, 3, 21) * (1 - ease(Math.abs(z - 4), 16, 25))
+    // The dark underside clears both feet. Above the toes the pale
+    // front fold turns up, leaving the toes visible below the braid.
+    const foot = Math.max(
+      ease(-x, 3, 21) * (1 - ease(Math.abs(z - 4), 16, 25)),
+      0.57 * ease(-x, -7, 2) * ease(z, 4, 14)
+    )
     const lift = 1 + 1.2 * Math.sin(a * 3.5) ** 2
     p[1] += (bed + lift + 16 * foot - y) * w
     return p

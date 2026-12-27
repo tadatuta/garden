@@ -1,3 +1,4 @@
+import { pall } from './procession/pall.js'
 import { grey } from './procession/grey.js'
 import { vanguard } from './procession/vanguard.js'
 import { westBank } from './procession/westBank.js'
@@ -285,6 +286,7 @@ export function city(w) {
   westBank(w)
   vanguard(w)
   grey(w)
+  pall(w)
   fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
   w.after.push(() => {

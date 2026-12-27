@@ -26,7 +26,11 @@ export function train(w, parent, clasp) {
     const depth = smooth(u, 0, 0.21)
     const fan = (1 - Math.exp(-u * 10.8)) * (1 - smooth(u, 0.69, 1))
     const y =
-      -0.369 * depth - 0.063 * smooth(u, 0.77, 1) + 0.066 * fan + 0.031 * fan * Math.cos(8.2 * u + 1.08)
+      -0.369 * depth -
+      0.063 * smooth(u, 0.77, 1) -
+      0.052 * bell((u - 0.061) / 0.054) * smooth(u, 0, 0.035) +
+      0.066 * fan +
+      0.021 * fan * Math.cos(8.2 * u + 1.08)
     const z =
       0.067 * (1 - Math.exp(-u * 41)) + 0.035 * Math.sin(10.6 * u) * fan - 0.087 * smooth(u, 0.64, 1)
     restLine.push(new Vector3(length * u, y, z))
@@ -42,7 +46,8 @@ export function train(w, parent, clasp) {
         f = Math.sin(a)
       const fan = (0.018 + 0.131 * (1 - Math.exp(-u * 10.7))) * (0.012 + 0.988 * (1 - smooth(u, 0.72, 1)))
       const fold = 0.021 * Math.sin(8.8 * v - 5.7 * u) + 0.007 * Math.cos(14 * v - 8 * u) + 0.009 * v
-      const curl = 0.046 * Math.sin(6.8 * u + 0.37) * v
+      const seam = 0.0045 * (bell((v + 0.87) / 0.075) + 0.57 * bell((v - 0.917) / 0.055))
+      const curl = 0.046 * Math.sin(6.8 * u + 0.37) * v + seam
       return [x, y + fan * v, z + ((fold + curl) * fan) / 0.149 + f * (0.001 + fan * 0.056)]
     },
     (x, y, z, k) => {
@@ -52,16 +57,16 @@ export function train(w, parent, clasp) {
       const crest = 0.55 + 0.45 * Math.cos(8.8 * v - 5.7 * u)
       const grain = fb(41 * u + 2.9 * v, 6 * v + 3 * u)
       const nap = 0.092 * Math.cos(55 * v + 21 * u + 4 * grain)
-      const border = 0.73 * bell((v + 0.94) / 0.1) + 0.25 * bell((v - 0.96) / 0.06)
-      const highlight = bell((u - 0.164) / 0.188) * (0.15 + 0.74 * smooth(-v, -0.33, 0.96))
+      const border = 0.81 * bell((v + 0.91) / 0.182) + 0.19 * bell((v - 0.96) / 0.06)
+      const highlight = bell((u - 0.164) / 0.188) * (0.12 + 0.93 * smooth(-v, -0.18, 0.95))
       const shine =
-        (border * (1 - 0.82 * smooth(u, 0.17, 0.88)) + 0.65 * highlight) *
+        (border * (1 - 0.82 * smooth(u, 0.17, 0.88)) + 0.96 * highlight) *
         (0.8 + 0.19 * crest + 0.15 * grain)
       return dark
         .clone()
         .lerp(green, 0.18 + 0.31 * crest + 0.08 * grain + 0.27 * highlight)
         .lerp(lemon, Math.min(0.94, shine) * (Math.sin(a) < 0 ? 0.52 : 1))
-        .multiplyScalar(0.91 + nap + 0.18 * grain)
+        .multiplyScalar(0.95 + nap + 0.16 * grain + 0.76 * shine)
     }
   )
   const cloth = mount(m, parent, [0, 0, 0])

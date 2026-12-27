@@ -1,7 +1,8 @@
+import * as T from 'three'
 import { articulate, wing } from './wings.js'
 import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
-import { Studio, point } from './studio.js'
+import { Studio, point, rind } from './studio.js'
 import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
@@ -130,13 +131,16 @@ function owl(w) {
     m.rotation.y = 0.38 * drift(t, 111, 1, 2.78, 0.18)
     m.rotation.z = 0.105 * drift(t, 111, 2, 4.32)
     m.rotation.x = 0.072 * drift(t, 111, 3, 2.26)
-    const closed = blink(t, 111)
-    for (const lid of lids) {
+    const call = pulse(t % 16, 6.48, 6.94, 7.69, 8.35)
+    m.rotation.x -= 0.047 * call
+    for (const [i, lid] of lids.entries()) {
+      const closed = Math.max(blink(t - i * 0.026, 111), 0.37 * call)
       lid.visible = closed > 0.025
       lid.scale.y = closed
       lid.position.y = lid.userData.openY + lid.userData.travel * closed
     }
   })
+  head.userData.coveVoiceCue = [16, 6.84]
   for (const lid of lids) {
     lid.position.sub(head.position)
     lid.userData.openY = lid.position.y - lid.userData.travel
@@ -174,13 +178,44 @@ function owl(w) {
     [0x927958, 0.15]
   )
   f.hand(125, 1346, 98, 1358, 0.35, 1.04, 0.33)
-  f.finish([278, 1380])
+  // The arms and the weight of the owl share the same slow breath.
+  f.finish([278, 1380], 0, owl)
 }
 function orb(w) {
   const d = 4.45
   const sphere = new Studio(w, 'Хрустальная сфера')
-  oval(sphere, 696, 1482, d, 285, 312, 287, pearl, 48)
-  glaze(sphere.finish())
+  const glass = oval(sphere, 696, 1482, d, 285, 312, 287, pearl, w.cpu ? 48 : 96)
+  const globe = sphere.finish()
+  glaze(globe, true)
+  // The support behind the legs is hidden in the painting. Model two
+  // inward folds of the clear base, rising to the underside of each hip.
+  const folds = new Studio(w, 'Стеклянная опора внутри сферы')
+  for (const [u, v, z, floor] of [
+    [838, 1593, 4.39667, -0.5185],
+    [753.27, 1572.5, 4.885, -0.781],
+  ]) {
+    const top = point(u, v, z)
+    const height = top.y - floor
+    const shape = [
+      [0, 0],
+      [0.05, 0.08],
+      [0.078, 0.43],
+      [0.109, 0.69],
+      [0.109, 0.83],
+      [0.079, 0.944],
+      [0.032, 0.99],
+      [0, 1],
+    ]
+    const g = new T.LatheGeometry(
+      shape.map(([radius, k]) => new T.Vector2(radius, k * height)),
+      w.cpu ? 18 : 36
+    )
+    g.translate(top.x, floor, top.z)
+    folds.apply(g, pearl)
+  }
+  const insert = folds.finish()
+  glaze(insert, true)
+  globe.add(insert)
   const seam = new Studio(w, 'Тонкие прожилки на стекле')
   for (const path of [
     [
@@ -215,110 +250,301 @@ function orb(w) {
     line(
       seam,
       d,
-      path.map(([x, y, r]) => [
-        x,
-        y,
-        r,
-        d - 0.768 * Math.sqrt(Math.max(0.0, 1 - ((x - 696) / 285) ** 2 - ((y - 1482) / 312) ** 2)),
-      ]),
+      path.map(([x, y, r]) => [x, y, r, glass(x, y) - 0.001]),
       [pearl, 0.68],
       4
     )
   }
-  oval(seam, 688, 1744, 4.47, 265, 131, 174, 0x973f29)
+  oval(seam, 688, 1865, 4.47, 265, 131, 174, 0x973f29)
   seam.finish()
   const pale = pose(w, 'В сфере · золотые волосы', 4.3, 0xe2d0a7)
-  pale.face(802, 1291, 45, 53, 0xbb9659, 0.36)
+  pale.face(802, 1295, 43, 50, 0xb18b4d, 0.48, 0.061)
   pale.torso([
-    [1316, 799, 830, 14],
-    [1362, 777, 867, 41],
-    [1408, 787, 859, 36],
-    [1466, 807, 887, 31],
-    [1530, 775, 874, 39],
-    [1571, 743, 827, 39],
-    [1588, 776, 814, 8],
+    [1327, 806, 842, 16, 0.031],
+    [1354, 796, 855, 22, 0.039],
+    [1379, 778, 874, 36, 0.039],
+    [1407, 780, 872, 37, 0.021],
+    [1435, 791, 869, 35, -0.039],
+    [1465, 801, 861, 29, -0.083],
+    [1489, 802, 864, 31, -0.121],
+    [1517, 805, 872, 35, -0.125],
+    [1543, 784, 883, 42, -0.031],
+    [1574, 791, 881, 38, 0.026],
+    [1593, 812, 864, 22, 0.039],
+    [1600, 836, 842, 3, 0.048],
   ])
+  // The near arm hangs against the wall. The other palm rests on his knee.
   pale.path([
-    [848, 1361, 17],
-    [879, 1423, 14],
-    [896, 1489, 12],
-    [892, 1549, 7],
-    [920, 1608, 3],
+    [836, 1362, 10, 0.026],
+    [855, 1375, 16, 0.012],
+    [875, 1414, 16, -0.018],
+    [893, 1459, 14, -0.046],
+    [904, 1495, 12, -0.064],
+    [904, 1539, 9, -0.086],
+    [904, 1570, 8, -0.084],
   ])
+  pale.hand(904, 1570, 914, 1605, -0.084, 0.99, 1.62)
   pale.path([
-    [800, 1353, 14],
-    [778, 1440, 13, -0.097],
-    [736, 1485, 11, -0.122],
-    [650, 1524, 8, -0.157],
-    [639, 1514, 4, -0.155],
+    [807, 1357, 9, 0.05],
+    [794, 1372, 15, 0.056],
+    [782, 1408, 13, 0.069],
+    [778, 1449, 12, 0.089],
+    [769, 1470, 11, 0.114],
+    [731, 1489, 10, 0.121],
+    [687, 1500, 8, 0.128],
+    [655, 1509, 6, 0.157],
   ])
-  for (let i = 0; i < 4; i++)
-    pale.path(
-      [
-        [821 + i * 5, 1267, 8],
-        [837 + i * 6, 1311, 10],
-        [864 + i * 5, 1376, 9],
-        [882 + i * 4, 1440, 7],
-        [898 + i * 5, 1547, 2],
-      ],
-      [0xb08949, 0.66],
-      5
+  pale.hand(655, 1509, 636, 1517, 0.157, 0.78, 0.76)
+
+  // The long hair follows the nape. At the end its thin waves part
+  // around the wrist, with the hair behind both the shoulder and forearm.
+  const hair = pale.s.loft(
+    'v',
+    [
+      [1262, 815, 827, 4.407, 7],
+      [1290, 823, 851, 4.448, 16],
+      [1334, 826, 872, 4.468, 21],
+      [1379, 829, 898, 4.457, 27],
+      [1426, 837, 914, 4.441, 27],
+      [1481, 850, 926, 4.413, 22],
+      [1535, 862, 922, 4.398, 16],
+      [1577, 877, 919, 4.378, 13],
+      [1608, 895, 917, 4.368, 7],
+      [1618, 910, 914, 4.368, 1],
+    ],
+    (x, y, z) => [0xb49250, 0.58 * clamp((4.47 - z) * 9)],
+    26
+  )
+  for (let i = 0; i < 9; i++) {
+    const f = (i + 1) / 10
+    const strand = [
+      [817 + 21 * f, 1276, 0.7],
+      [828 + 33 * f, 1327, 1.1],
+      [854 + 46 * f, 1385, 1.2],
+      [841 + 73 * f, 1452, 1.08],
+      [858 + 63 * f, 1523, 0.86],
+      [887 + 28 * f, 1589 + 20 * f, 0.23],
+    ]
+    line(
+      pale.s,
+      4.43,
+      strand.map(([x, y, r]) => [x, y, r, hair(x, y) - 0.0016]),
+      [i % 3 ? 0xc4a664 : 0x956f3f, 0.31]
     )
+    line(
+      pale.s,
+      4.43,
+      strand.map(([x, y, r]) => {
+        const wave = 3 * Math.sin(y * 0.043 + i * 0.45)
+        return [x + wave, y, r, hair(x + wave, y, -1) + 0.002]
+      }),
+      [i % 3 ? 0xbf9d5e : 0x9e7742, 0.13]
+    )
+  }
+
+  // Depth separates the parallel legs as the upper thighs turn out of
+  // the seated pelvis. Both feet turn slightly upward against the curve.
   pale.path([
-    [812, 1543, 37],
-    [752, 1582, 32, -0.077],
-    [673, 1620, 25, -0.11],
-    [549, 1716, 15, -0.107],
-    [508, 1703, 7, -0.1],
+    [827, 1537, 16, 0.032],
+    [810, 1549, 28, 0.075],
+    [786, 1572, 33, 0.103],
+    [743, 1608, 28, 0.114],
+    [707, 1633, 21, 0.12],
+    [659, 1659, 18, 0.13],
+    [605, 1685, 14, 0.126],
+    [579, 1698, 11, 0.127],
+    [566, 1702, 8, 0.132],
+    [552, 1707, 5, 0.135],
+    [540, 1704, 0.8, 0.136],
   ])
   pale.path([
-    [791, 1539, 33],
-    [664, 1542, 21],
-    [623, 1562, 19],
-    [531, 1664, 12],
-    [487, 1647, 4],
+    [833, 1538, 18, 0.02],
+    [851, 1557, 31, 0.002],
+    [843, 1585, 35, -0.033],
+    [804, 1619, 32, -0.057],
+    [753, 1653, 25, -0.068],
+    [719, 1674, 23, -0.069],
+    [666, 1700, 21, -0.068],
+    [614, 1718, 15, -0.057],
+    [586, 1728, 11, -0.045],
+    [571, 1730, 8, -0.025],
+    [556, 1726, 5, -0.023],
+    [548, 1724, 0.8, -0.024],
   ])
-  pale.finish([806, 1540], 3)
-  const b = pose(w, 'В сфере · собеседник', 4.58, 0xb69d7b)
-  b.face(727, 1327, 43, 46, 0x715234, -0.37)
+  for (const [left, y, depth] of [
+    [523, 1694, 4.43],
+    [534, 1711, 4.277],
+  ]) {
+    const foot = [
+      [left + 2, y + 3, y + 6, depth, 2],
+      [left + 12, y + 2, y + 14, depth, 8],
+      [left + 22, y + 5, y + 21, depth + 0.005, 11],
+      [left + 35, y + 9, y + 26, depth + 0.002, 10],
+      [left + 48, y + 7, y + 26, depth - 0.004, 8],
+      [left + 53, y + 12, y + 23, depth - 0.005, 3],
+    ]
+    pale.s.loft('x', foot, (x, v, z) => [0xe2cda5, 0.38 * clamp(0.54 + (depth - z) * 10)], 18)
+    // Horizontal loft stations reverse the orientation of the vertical rings.
+    const { index, attributes } = pale.s.shapes.at(-1)
+    for (let i = 0; i < index.count; i += 3) {
+      const corner = index.getX(i + 1)
+      index.setX(i + 1, index.getX(i + 2))
+      index.setX(i + 2, corner)
+    }
+    for (let i = 0; i < attributes.normal.array.length; i++) attributes.normal.array[i] *= -1
+    for (let i = 0; i < 5; i++) {
+      const z = depth + (i - 2) * 0.008
+      pale.s.hose(
+        [
+          [left + 15 + i, y + 8 + i * 0.74, z],
+          [left + 6 + i * 1.55, y + 5 + i * 0.98, z - 0.004],
+          [left + i * 1.95, y + 4 + i * 1.16, z - 0.003],
+        ],
+        [3.4 - i * 0.25, 3.07 - i * 0.22, 0.86],
+        [0xe6d3ad, 0.27],
+        7
+      )
+    }
+  }
+  pale.finish([839, 1583], 3, globe)
+  const b = pose(w, 'В сфере · собеседник', 4.56, 0xb9a182)
+  b.face(727, 1331, 41, 42, 0x877355, 0.1)
+  // Continue the raised neck directly into the chest and back.
+  b.s.shapes.pop()
   b.torso([
-    [1353, 705, 743, 16],
-    [1394, 684, 766, 36],
-    [1471, 695, 772, 28],
-    [1547, 649, 765, 44],
-    [1573, 703, 724, 7],
+    [1350, 716, 743, 15, 0.01],
+    [1360, 717, 746, 18, -0.002],
+    [1372, 711, 753, 21, -0.012],
+    [1387, 702, 767, 29, 0.004],
+    [1406, 697, 777, 34, 0.025],
+    [1443, 709, 770, 32, 0.104],
+    [1476, 723, 777, 28, 0.144],
+    [1503, 728, 781, 29, 0.209],
+    [1531, 727, 788, 36, 0.252],
+    [1551, 720, 785, 33, 0.266],
+    [1568, 729, 776, 22, 0.277],
+    [1577, 748, 761, 6, 0.284],
   ])
   b.path([
-    [713, 1394, 14],
-    [750, 1477, 13, -0.28],
-    [782, 1510, 8, -0.43],
-    [826, 1524, 6, -0.47],
+    [723, 1399, 12, -0.006],
+    [709, 1411, 15, -0.036],
+    [704, 1431, 14, -0.045],
+    [702, 1470, 11, -0.056],
+    [704, 1498, 10, -0.048],
+    [730, 1512, 11, -0.146],
+    [771, 1517, 9, -0.349],
+    [803, 1517, 6.2, -0.486],
+  ])
+  b.hand(803, 1517, 831, 1517, -0.486, 0.87, 0.81)
+  // The other arm is hidden. Tuck it inward by the farther thigh.
+  b.path([
+    [755, 1397, 14, 0.107],
+    [776, 1434, 13, 0.117],
+    [780, 1473, 11, 0.135],
+    [768, 1508, 9, 0.152],
+    [754, 1534, 6, 0.171],
+  ])
+  b.hand(754, 1534, 735, 1535, 0.171, 0.83, 0.6)
+  // Two distinct knees and long shins. The other sitter hides his seat
+  // in the painting, so its depth follows the support inside the sphere.
+  b.path([
+    [749, 1539, 28, 0.231],
+    [713, 1536, 25, 0.136],
+    [678, 1534, 22, 0.029],
+    [642, 1532, 21, -0.047],
+    [627, 1538, 19, -0.056],
+    [607, 1570, 20, -0.022],
+    [581, 1609, 17, 0.071],
+    [550, 1640, 12, 0.147],
+    [533, 1668, 9, 0.211],
   ])
   b.path([
-    [709, 1532, 26],
-    [629, 1517, 25],
-    [603, 1529, 20],
-    [508, 1650, 10],
-    [481, 1632, 4],
+    [765, 1545, 26, 0.267],
+    [742, 1555, 23, 0.218],
+    [711, 1567, 22, 0.19],
+    [693, 1575, 18, 0.19],
+    [665, 1604, 18, 0.24],
+    [632, 1638, 15, 0.229],
+    [599, 1668, 10, 0.18],
+    [565, 1686, 9, 0.121],
   ])
-  b.hand(800, 1516, 827, 1526, -0.46, 0.92, 0.61)
-  b.path([
-    [736, 1394, 17, 0.034],
-    [771, 1447, 15, 0.077],
-    [799, 1482, 13, 0.012],
-    [846, 1461, 9, -0.091],
-    [866, 1427, 6, -0.147],
-  ])
-  b.hand(864, 1436, 873, 1413, -0.15, 0.99, 0.21)
-  b.path([
-    [736, 1532, 32, 0.055],
-    [691, 1544, 27, 0.123],
-    [641, 1532, 20, 0.135],
-    [582, 1576, 17, 0.13],
-    [534, 1645, 11, 0.088],
-    [496, 1634, 4, 0.078],
-  ])
-  b.finish([704, 1529], 2)
+  const sole = (u, v, z) => [0xb9a182, 0.34 * clamp(0.92 + (4.6 - z) * 2.7)]
+  const feet = [
+    [
+      [478, 1621, 1629, 4.716, 2],
+      [486, 1629, 1644, 4.727, 6],
+      [500, 1642, 1658, 4.75, 10],
+      [520, 1648, 1673, 4.774, 14],
+      [530, 1647, 1679, 4.782, 14],
+      [541, 1646, 1675, 4.756, 12],
+      [550, 1644, 1660, 4.732, 7],
+      [556, 1645, 1654, 4.717, 2],
+    ],
+    [
+      [497, 1691, 1697, 4.547, 2],
+      [506, 1687, 1700, 4.553, 6],
+      [524, 1683, 1703, 4.59, 10],
+      [543, 1680, 1699, 4.635, 12],
+      [557, 1673, 1699, 4.666, 12],
+      [571, 1674, 1696, 4.686, 10],
+      [581, 1676, 1689, 4.693, 7],
+      [587, 1678, 1684, 4.7, 2],
+    ],
+  ]
+  for (const rows of feet) {
+    b.s.loft('x', rows, sole, w.cpu ? 12 : 20)
+    const { index, attributes } = b.s.shapes.at(-1)
+    // The lateral loft follows the foot from the toes to the ankle.
+    for (let i = 0; i < index.count; i += 3) {
+      const second = index.getX(i + 1)
+      index.setX(i + 1, index.getX(i + 2))
+      index.setX(i + 2, second)
+    }
+    const normals = attributes.normal.array
+    for (let i = 0; i < normals.length; i++) normals[i] = -normals[i]
+  }
+  b.finish([753, 1561], 2, globe)
+  const { o: head, face } = w.cast.at(-1)
+  const trunk = head.parent
+  // The short waves stop at the nape and leave the ear in profile.
+  const { position, normal, joints } = head.geometry.attributes
+  const strand = head.position.clone()
+  const soften = 0.14 * face.h
+  for (let i = 0; i < position.count; i++) {
+    if (joints.getY(i) !== 0) continue
+    strand.fromBufferAttribute(position, i).applyMatrix4(face.inverse)
+    const drop = -0.08 * face.h + 0.32 * strand.z - strand.y
+    if (drop <= 0) continue
+    const ease = drop + soften
+    strand.y += (0.66 * drop * drop) / ease
+    strand.applyMatrix4(face.frame)
+    position.setXYZ(i, ...strand)
+    strand.fromBufferAttribute(normal, i).transformDirection(face.inverse)
+    const taper = 0.66 * (1 - (soften / ease) ** 2)
+    strand.y /= 1 - taper
+    strand.z -= 0.32 * taper * strand.y
+    strand.transformDirection(face.frame)
+    normal.setXYZ(i, ...strand)
+  }
+  const [, restingHand, hiddenHand] = trunk.children
+  // He turns up towards her face. Keep the hand and seat steady through the breath.
+  head.rotation.set(-0.16, 0.32, 0, 'YXZ')
+  w.animate.push(() => {
+    head.rotation.set(
+      -0.16 + 0.35 * head.rotation.x,
+      0.32 + 0.48 * head.rotation.y,
+      0.4 * head.rotation.z,
+      'YXZ'
+    )
+    trunk.rotation.y *= 0.22
+    trunk.rotation.z *= 0.22
+    trunk.scale.y = 1 + (trunk.scale.y - 1) * 0.36
+    for (const hand of [restingHand, hiddenHand]) {
+      hand.rotation.x *= 0.17
+      hand.rotation.y *= 0.17
+      hand.rotation.z *= 0.17
+    }
+  })
   const fan = new Studio(w, 'Сине-золотая чашечка цветка')
   const z = 4.024
   line(
@@ -422,22 +648,69 @@ function knot(w) {
   float(s, 1598, 1388, d, 0.009)
   const p = new Studio(w, 'Розовый плод и белая цапля')
   const z = 5.65
-  oval(p, 2067, 1082, z, 242, 248, 217, [0xc2706b, 0.94], 30)
-  {
-    // The plume atlas ends just inside the contour of this fruit. Let
-    // its pigment take over before sampling beyond the scan's edge.
-    const { uv, dye } = p.shapes[0].attributes
-    for (let k = 0; k < uv.count; k++) dye.setW(k, dye.getW(k) * clamp((1 - uv.getX(k)) * 28))
-  }
+  rind(p, [2067, 1082, z], [242, 248, 217], 0.56, [-0.51, 0.12, -0.86], 0xc2706b, 0x52272a, 0xe19985)
   for (const x of [1938, 2003]) {
     portrait(p, x, 1097, 5.13, 38, 53, 0x804323, x === 1938 ? 0.271 : 0.11)
-    oval(p, x + 11, 1187, 5.17, 54, 59, 51, [0xbc8667, 0.79])
+    const front = x === 2003
+    const shift = front ? 0 : 0.13
+    const skin = front ? 0xe1c69c : 0xad7d54
+    p.loft(
+      'v',
+      [
+        [1123, x - 8, x + 12, 5.13, 9],
+        [1144, x - 13, x + 17, 5.15, 15],
+        [1167, x - 31, x + 42, 5.18 + shift, 30],
+        [1191, x - 29, x + 47, 5.23 + shift, 32],
+        [1220, x - 23, x + 54, 5.38 + shift, 33],
+        [1238, x + 4, x + 52, 5.48 + shift, 18],
+        [1245, x + 24, x + 27, 5.5 + shift, 1],
+      ],
+      [skin, 0.54],
+      24
+    )
+    for (let strand = 0; strand < 6; strand++) {
+      const u = x + 22 + strand * 2.6
+      p.hose(
+        [
+          [u - 5, 1073, 5.155],
+          [u, 1113, 5.175],
+          [u + 2, 1145, 5.175 + shift],
+          [u + 9, 1175 + strand * 3, 5.245 + shift],
+        ],
+        [4.1, 5.4, 4.6, 0.54],
+        front ? 0xac834e : 0x633825,
+        6
+      )
+    }
   }
+  // The near fingers curl over the fork, leaving the thumb behind it.
+  for (let i = 0; i < 4; i++) {
+    const x = 1707 + i * 3.2
+    p.hose(
+      [
+        [x + 4, 1136 - i, 5.133],
+        [x, 1127 - i, 5.128],
+        [x - 4, 1125 - i, 5.14],
+        [x - 6, 1131 - i, 5.154],
+      ],
+      [2.2, 2.1, 1.8, 1.2],
+      0xd2ab87,
+      6
+    )
+  }
+  p.hose(
+    [
+      [1951, 1173, 5.32],
+      [1914, 1167, 5.24],
+      [1883, 1169, 5.13],
+    ],
+    [16, 16, 14],
+    [0xd4b08e, 0.78]
+  )
   line(
     p,
     5.13,
     [
-      [1951, 1173, 17],
       [1883, 1169, 14],
       [1822, 1173, 13],
       [1714, 1135, 8],
@@ -495,6 +768,7 @@ function knot(w) {
     m.rotation.y = 0.134 * drift(t, 1905, 1, 3.42)
     m.rotation.z = 0.04 * Math.sin(t * 1.75) + 0.19 * dip
   })
+  neck.userData.coveVoiceCue = [17.4, 4.37]
   p.portraits.push(neck)
   for (let i = 0; i < 11; i++) {
     const a = (i - 5) * 0.265,
@@ -712,10 +986,46 @@ function smallBirds(w) {
       }
       wing(bird, start, side, [x, y, z - 0.015 * side], 1.82)
     }
-    bird.bill = [ex, ey, z]
-    const torso = bird.finish([x, y, z], (o, t) => {
-      o.rotation.z = 0.053 * Math.sin(3.51 * t + y) + 0.043 * Math.sin(5.131 * t + x)
+    // The black bird braces against the diagonal shaft. Its feet stay
+    // with the fruit while the breast tips around the ankles.
+    if (bird === dark) {
+      for (const side of [-1, 1]) {
+        const depth = 4.31 + side * 0.011
+        const foot = [1077 + 4 * side, 1268 + 4 * side, depth]
+        s.hose([[1053, 1214, depth], [1060 + 3 * side, 1240, depth], foot], [3.6, 2.1, 1.7], 0x596063)
+        for (const dir of [-1, 1])
+          s.hose(
+            [foot, [foot[0] + 4 * dir, foot[1] - 2 * dir, 4.29], [foot[0] + 6 * dir, foot[1] + 2, 4.301]],
+            [1.6, 1.2, 0.47],
+            0x303731,
+            5
+          )
+      }
+    } else {
+      for (const side of [-1, 1])
+        bird.hose(
+          [
+            [1195, 1177, z + side * 0.011],
+            [1188, 1185, z + side * 0.02],
+            [1184, 1194, z + side * 0.012],
+          ],
+          [1.5, 3.3, 0.6],
+          0xb7421d,
+          6
+        )
+    }
+    bird.bill = bird === dark ? [1106, 1159, z] : [1201, 1169, z]
+    const cue = [17, bird === dark ? 1.65 : 5.32]
+    const pivot = bird === dark ? [1053, 1214, z] : [1159, 1275, z]
+    const torso = bird.finish(pivot, (o, t) => {
+      const age = (t % cue[0]) - cue[1]
+      const song = pulse(age, -0.2, 0.23, 2.85, 3.4)
+      o.rotation.z =
+        0.033 * Math.sin(3.51 * t + y) +
+        0.024 * Math.sin(5.131 * t + x) +
+        song * (0.061 + 0.017 * Math.sin(29 * age))
     })
+    torso.userData.coveVoiceCue = cue
     articulate(bird, torso, x)
     // The birds ride on the fruit; its bob must also carry the wing hinges.
     ;(s.portraits ??= []).push(torso)

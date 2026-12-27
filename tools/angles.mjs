@@ -6,6 +6,9 @@ import { createServer } from 'vite'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
+// COVE_SEATS=1 isolates the first three birds, their riders and their props.
+const seats = process.env.COVE_SEATS === '1'
+const width = seats ? 1792 : 1344
 const positions = {
   creation: [230, 830, 3.6, 15],
   animals: [148, 342, 2.6, 14],
@@ -61,7 +64,7 @@ try {
   })
   await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }))
   await page.goto(server.resolvedUrls.local[0] + 'START.txt')
-  await page.evaluate(async () => {
+  await page.evaluate(async (seats) => {
     const T = await import('/node_modules/three/build/three.module.js')
     const { triptych } = await import('/src/world/index.js')
     const { X, Z, base, views } = await import('/src/world/map.js')
@@ -74,6 +77,7 @@ try {
     // Preserve all joint, shape and normal transformations. Neutral
     // raking light makes an elbow clipping through a sleeve easier to see.
     for (const material of [...w.paints, w.flesh, w.coat, w.creationPaint, w.tableau, w.covePaint]) {
+      if (seats && material === w.covePaint) continue
       material.fragmentShader = `
       varying vec3 tint,norm,wp,uvInk;
       uniform vec3 sink;
@@ -109,6 +113,18 @@ try {
       c.position
         .set(d * Math.cos(lift) * Math.sin(yaw), d * Math.sin(lift), d * Math.cos(lift) * Math.cos(yaw))
         .add(target)
+      if (seats) {
+        const { cove } = w
+        target.copy(cove.localToWorld(new T.Vector3(-1.73, 1.34, -32.8)))
+        const eye = [
+          [-1.6, 1.25, -27.4],
+          [0, 2.85, -25.5],
+          [1.3, 1.9, -32.45],
+          [-2.2, 2.4, -37.7],
+        ][frame - 1]
+        c.position.copy(cove.localToWorld(new T.Vector3(...eye)))
+        if (frame === 2) target.copy(cove.localToWorld(new T.Vector3(0, 1.98, -33.3)))
+      }
       c.lookAt(target)
       w.uniforms.time.value = t
       for (const update of w.animate) update(t, c.position)
@@ -134,17 +150,28 @@ try {
         )
           o.layers.enable(1)
       })
+      if (seats) {
+        w.scene.traverse((o) => o.layers.disable(1))
+        w.cove.children
+          .filter((o) => /^(Щегол|Селезень|Зимородок|На спине селезня|Слушатель на крыле)/.test(o.name))
+          .forEach((o) => o.traverse((m) => m.layers.enable(1)))
+      }
       r.render(w.scene, c)
       return r.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]
     }
-  }, null)
+  }, seats)
   console.log('Loaded')
-  const names = process.argv.length > 4 ? process.argv.slice(4) : Object.keys(positions)
+  const names = seats
+    ? ['rookery']
+    : process.argv.length > 4
+      ? process.argv.slice(4)
+      : Object.keys(positions)
   const rows = []
   for (const name of names) {
     const files = []
     for (const [i, [angle, lift]] of [
       [0, 0.13],
+      ...(seats ? [[0, 0.55]] : []),
       [1.43, 0.36],
       [-2.35, 0.59],
     ].entries()) {
@@ -155,7 +182,7 @@ try {
       await writeFile(dir + '/' + name + i + '.jpg', bytes)
       files.push({ input: bytes, left: 448 * i, top: 0 })
     }
-    const row = await sharp({ create: { width: 1344, height: 300, channels: 3, background: 'black' } })
+    const row = await sharp({ create: { width, height: 300, channels: 3, background: 'black' } })
       .composite(files)
       .jpeg({ quality: 90 })
       .toBuffer()
@@ -165,7 +192,7 @@ try {
   }
   for (let i = 0; i < rows.length; i += 6) {
     const group = rows.slice(i, i + 6)
-    await sharp({ create: { width: 1344, height: 300 * group.length, channels: 3, background: 'black' } })
+    await sharp({ create: { width, height: 300 * group.length, channels: 3, background: 'black' } })
       .composite(group.map((input, j) => ({ input, left: 0, top: j * 300 })))
       .png()
       .toBuffer()

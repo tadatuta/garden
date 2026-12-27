@@ -200,8 +200,8 @@ export function ringer(w, o) {
   let breath = 0
   let strain = 0
   let release = 0
-  // Anchor the supporting palm to the thigh, and the other hand to the ribs.
-  // The shoulder turns over both contacts, with the elbows free to fold.
+  // Follow the left thigh with the supporting palm. On the other side,
+  // the hand hovers in front of the lower ribs and eases away on release.
   actor.carry = (side, wrist, out) => {
     const support = side < 0
     let parent

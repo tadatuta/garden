@@ -71,6 +71,7 @@ try {
     return {
       coins: [await sample(0, 15), await sample(1, 15)],
       releases: [await sample('slip', 6), await sample('peel', 6)],
+      returns: [await sample('settle', 9), await sample('draw', 9)],
       linen: await sample('linen', 5),
     }
   })
@@ -87,12 +88,16 @@ try {
   const linen = check(results.linen)
   const [slip, peel] = results.releases.map((sample) => check(sample))
   assert.notEqual(slip.sum, peel.sum)
+  const [settle, draw] = results.returns.map((sample) => check(sample))
+  assert.notEqual(settle.sum, draw.sum)
   console.log('Ducats, linen and releases, stereo, range, tail, pause and mute OK', {
     edge,
     face,
     linen,
     slip,
     peel,
+    settle,
+    draw,
   })
 } finally {
   await browser.close()

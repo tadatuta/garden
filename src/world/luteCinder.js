@@ -89,7 +89,7 @@ function tongue(w, mesh) {
   return flame
 }
 
-function smoke(w, mesh) {
+export function smoke(w, mesh, origin = ember) {
   const g = new BufferGeometry()
   const count = w.cpu ? 6 : 10
   g.setAttribute('position', new Float32BufferAttribute(new Float32Array(3 * count), 3))
@@ -130,7 +130,7 @@ function smoke(w, mesh) {
       }`,
     })
   )
-  trail.position.set(...ember)
+  trail.position.set(...origin)
   trail.frustumCulled = false
   trail.onBeforeRender = (renderer) => (height.value = renderer.domElement.height)
   mesh.add(trail)

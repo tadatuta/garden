@@ -51,6 +51,10 @@ export function arrange(w) {
     if (u === 1569 && v === 746) relocate(a, p.x - 0.83, p.z - 0.63)
     // The twin bows of the trumpet now support the captive at the foot of the shawm.
     if (u === 1618 && v === 761) relocate(a, p.x + 0.79, p.z + 1.18)
+    // Give the crouching listener room to cover both ears. The two
+    // spectators at the throne still face the open side of the canopy.
+    if (u === 1637 && v === 744) relocate(a, p.x + 0.11, p.z - 2.44)
+    if (u === 1654 && v === 755) relocate(a, p.x + 0.61, p.z + 0.15)
     // The bass kneels beside the cantor's sleeve. Make room for the
     // small forward arc of his right hand on the answering breath.
     if (u === 1485 && v === 777) relocate(a, p.x - 0.22, p.z - 0.19)

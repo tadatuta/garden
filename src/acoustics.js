@@ -438,9 +438,17 @@ export function voices(w) {
   for (const [key, name, gain, range, pitch, at] of [
     ['reedLips', 'huff', 0.088, 6.4, 1.35, 1.85],
     ['trumpetBow', 'chain', 0.049, 5.65, 0.83, 3.38],
+    ['coals', 'creak', 0.072, 6.9, 1.17, 5.81],
+    ['reedKeeper', 'grunt', 0.091, 7.4, 0.71, 6.53],
+    ['drumBeast', 'huff', 0.09, 6.3, 0.82, 8.24],
   ]) {
     const anchor = w.resonators?.[key]
-    if (anchor) add([name, range, gain, 9.6, pitch], anchor, [0, 0, 0], { event: true, cue: [9.6, at] })
+    if (anchor)
+      add([name, range, gain, 9.6, pitch], anchor, [0, 0, 0], {
+        event: true,
+        cue: [9.6, at],
+        crackle: key === 'coals',
+      })
   }
   return list.concat(additional)
 }

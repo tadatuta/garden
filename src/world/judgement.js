@@ -17,7 +17,7 @@ import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand } from './people.js'
 import { assign, bind, attach, blink, drift, pivot, pulse } from './rig.js'
-import { stageAt, play, waterline } from './cycle.js'
+import { stageAt, play, plunges, waterline } from './cycle.js'
 import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
@@ -350,6 +350,7 @@ function cowl(m, p, k, angles, size, dye = 0xa48450, role) {
     role.ornament(m)
     placeParts(m, ornament, p, angles, [size, size, size])
   }
+  const firstFacePart = m.shapes.length
   portrait(m, p, k, angles, {
     size,
     skin: role?.skin ?? 0xd2b37e,
@@ -357,6 +358,7 @@ function cowl(m, p, k, angles, size, dye = 0xa48450, role) {
     length: role?.length ?? 0.31,
     beard: role?.beard,
   })
+  role?.finishFace?.(m, firstFacePart)
 }
 function staticHeads(m) {
   for (const g of m.shapes) g.deleteAttribute('joints')
@@ -529,13 +531,16 @@ function pavilion(w, u, v) {
         const turn = active * pulse(t, at - 1.17, at - 0.11, at + 1.1, at + 3.2)
         const flinch = shock * pulse(t, at - 0.35, at + 0.08, at + 0.19, at + 1.06)
         const watch = drift(t, id, 7, 4.01) * active
+        const splash = t - plunges[4].t - 0.083 * i
+        const glanceDown = pulse(splash, -0.197, 0.019, 0.446, 1.233) * (1 - 0.17 * i)
+        const nod = pulse(splash, -0.033, 0.304, 0.724, 1.624) * (1 - 0.19 * i)
         pivot(
           b[face.slot],
           b[0],
           [x, y - 0.156, z],
-          0.031 * watch - 0.193 * up * turn - 0.095 * flinch,
-          -0.056 * watch + 0.228 * side * turn,
-          0.026 * active * Math.sin(t + i) + 0.053 * side * flinch,
+          0.14 * nod + 0.031 * watch - 0.193 * up * turn - 0.095 * flinch,
+          -0.12 * nod - 0.056 * watch + 0.228 * side * turn,
+          0.025 * nod + 0.026 * active * Math.sin(t + i) + 0.053 * side * flinch,
           0.01 * turn,
           0.011 * flinch,
           0.018 * turn
@@ -543,9 +548,9 @@ function pavilion(w, u, v) {
         expression(
           b,
           face,
-          Math.max(active * blink(t, id), flinch * 0.67),
+          Math.max(active * blink(t, id), flinch * 0.67, 0.21 * glanceDown),
           -0.45 + 0.13 * watch + 0.54 * glance * side,
-          -0.45 + 0.62 * glance * up,
+          -0.45 + 0.62 * glance * up - 0.43 * glanceDown,
           0.19 * watch + 0.21 * turn - 0.58 * flinch,
           -0.47 + 0.12 * turn,
           0.058 + role.lip * (0.48 * turn + 0.5 * flinch)

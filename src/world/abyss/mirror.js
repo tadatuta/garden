@@ -3,16 +3,27 @@ import { clamp, color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { fitPads } from '../footing.js'
 import { X, Z } from '../map.js'
-import { assign, palette, vertexRig } from '../rig.js'
+import { assign, palette, pulse, vertexRig } from '../rig.js'
 import { portrait } from '../portrait.js'
 import { rings } from '../sculpt.js'
+import { period } from '../cycle.js'
+
+const { smoothstep } = T.MathUtils
+const olive = color(0x8b8523)
+const shadow = color(0x363011)
+const yellow = color(0xa5973e)
+const hornDark = color(0x281d13)
+const bell = (x, r) => Math.exp(-((x / r) ** 2))
 
 function hide(x, y, z) {
   const grain = fb(13 * x - 4 * y, 17 * z + y)
-  const moss = clamp(0.56 + 0.27 * y + 0.16 * Math.sin(6 * x + 2 * z) + 0.19 * grain)
-  return color(0x38300f)
-    .lerp(color(0x959227), moss)
-    .multiplyScalar(0.92 + 0.11 * grain)
+  const stroke = fb(26 * x + 31 * z - 9 * y, 5 * y + 2.5 * z)
+  const wash = clamp(0.51 + 0.29 * y + 0.12 * fb(4 * x + y, 3 * z) + 0.18 * grain)
+  return shadow
+    .clone()
+    .lerp(olive, wash)
+    .lerp(yellow, 0.39 * smoothstep(stroke, -0.04, 0.59) * wash)
+    .multiplyScalar(0.94 + 0.105 * grain + 0.047 * stroke)
 }
 
 // Splay the hocks on opposite sides of the seated woman. The forward
@@ -26,9 +37,12 @@ function leg(m, limb, side) {
     m,
     [
       [-4.44, 1.53, z(0.17), 0.055],
-      [-4.46, 1.39, z(0.33), 0.237, 0.254],
-      [-4.56, 1.14, z(0.51), 0.234, 0.212],
-      [x - 0.15, 0.84, z(0.71), 0.182, 0.177],
+      [-4.46, 1.39, z(0.33), 0.247, 0.254],
+      [-4.505, 1.255, z(0.418), 0.24, 0.239],
+      [-4.56, 1.14, z(0.51), 0.229, 0.22],
+      [x - 0.107, 0.994, z(0.599), 0.201, 0.194],
+      [x - 0.15, 0.84, z(0.71), 0.176, 0.181],
+      [x - 0.168, 0.656, z(0.802), 0.146, 0.165],
       [x - 0.18, 0.51, z(0.89), 0.147, 0.163],
       [x - 0.16, 0.296, z(1), 0.168, 0.157],
       [x - 0.114, 0.178, z(1.061), 0.149, 0.14],
@@ -38,9 +52,20 @@ function leg(m, limb, side) {
       [-3.918, 0.067, z(spread), 0.045, 0.108],
       [-3.877, 0.059, z(spread), 0.002],
     ],
-    hide
+    (px, y, pz) => {
+      const ridge = bell(px - x + 0.18, 0.13) * bell(pz - z(0.898 - 0.36 * (y - 0.51)), 0.17)
+      const hollow = bell(px - x - 0.016, 0.12) * bell(y - 0.68, 0.38)
+      return hide(px, y, pz)
+        .lerp(yellow, 0.16 * ridge)
+        .lerp(shadow, 0.33 * hollow)
+    }
   )
-  const horn = (x, y, z) => hide(x, y, z).lerp(color(0x25170e), clamp((x + 4.1) * 1.33))
+  const horn = (x, y, z) => {
+    const grain = fb(9 * x + 57 * z, 53 * y + 4 * x)
+    return hide(x, y, z)
+      .lerp(hornDark, clamp((x + 4.04) * 1.17 + 0.09 * grain))
+      .lerp(yellow, 0.22 * smoothstep(y + 0.013 * grain, 0.044, 0.097))
+  }
   for (const i of [-1, 0, 1]) {
     const point = (x, y, fan, bend = 0) => [x, y, z(spread + i * fan + bend)]
     const end = (front ? -2.37 : -2.71) - 0.18 * Math.abs(i) + i * 0.076
@@ -112,16 +137,21 @@ function socket(m) {
     80,
     (j, a) => {
       const [r, depth] = section[j]
-      const radius = j < 8 ? r * (1 + 0.019 * Math.cos(7 * a + depth * 4)) : r
+      const back = 1 - smoothstep(j, 4, 8)
+      const shoulder = Math.cos(2 * a + 0.32) + 0.43 * Math.cos(3 * a - 0.6 + depth)
+      const radius = r * (1 + 0.022 * back * shoulder)
       return [radius * Math.cos(a), radius * Math.sin(a), depth]
     },
     (x, y, z, i) => {
       const row = Math.floor(i / 80)
-      if (row <= 8) return hide(x, y + 1.34, z).multiplyScalar(1 + 0.38 * y)
-      const sheen = clamp(0.35 + 0.43 * Math.cos(4 * x + 7 * y) + 0.21 * fb(x * 27, y * 18))
+      if (row <= 8) return hide(x, y + 1.11, z).multiplyScalar(1 + 0.38 * y)
+      const scumble = fb(x * 27, y * 18)
+      const sheen = clamp(0.38 + 0.44 * Math.cos(4 * x + 7 * y) + 0.2 * scumble)
+      const oxide = bell(x - 0.14, 0.26) * bell(y + 0.24, 0.15) * (0.32 + 0.24 * scumble)
       const edge = [11, 17, 18, 22].includes(row)
       return color(0x5e3519)
         .lerp(color(0xffce6d), sheen)
+        .lerp(color(0x675831), oxide)
         .multiplyScalar(edge ? 1.5 : row === 20 || row > 23 ? 0.43 : 1)
     }
   )
@@ -250,11 +280,24 @@ export function mirror(w, u, v, { limb, skin }) {
   const reflection = glass(w, u, v, skin)
   body.add(reflection)
   reflection.position.set(0, 0, 0)
-  const breathe = (t) => {
-    const air = Math.sin(1.65 * t + 0.24 * Math.sin(0.87 * t))
+  // Keep the established creak at the torso as it rises above the hocks.
+  const breathSource = new T.Object3D()
+  demon.add(breathSource)
+  demon.voiceAnchor = breathSource
+  const breathe = (seconds) => {
+    const t = seconds % period
+    const effort = pulse(t, 4, 5.41, 25.58, 28)
+    const air = effort * Math.sin(1.52 * t + 0.37 * Math.sin(0.73 * t))
+    const listen = pulse(t, 10.65, 11.32, 12.27, 13.46) + 0.7 * pulse(t, 19.2, 20.3, 20.72, 21.86)
     body.position.y = 1.349 + 0.021 * air
-    body.rotation.set(-0.04 - 0.021 * air, 0.966 + 0.035 * Math.sin(0.79 * t), -0.084, 'YXZ')
+    body.rotation.set(
+      -0.04 - 0.017 * air + 0.01 * listen,
+      0.966 + 0.024 * listen - 0.011 * air,
+      -0.084,
+      'YXZ'
+    )
     body.scale.set(1 + 0.009 * air, 1 + 0.012 * air, 1)
+    breathSource.position.y = body.position.y - 1.349
   }
   breathe(0)
   w.animate.push(breathe)

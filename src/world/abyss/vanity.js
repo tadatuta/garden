@@ -1,7 +1,7 @@
 import { toad, croak } from './toad.js'
 import { accents, resonator } from '../chorus.js'
 import { MathUtils, Vector3 } from 'three'
-import { fb } from '../../paint.js'
+import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
 import { skinCage } from '../anatomy.js'
 import { torsoStudy } from '../torso.js'
@@ -14,6 +14,10 @@ import { assign, attach, bind, blink, chain, drift, pivot, pulse } from '../rig.
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 
 const skin = 0xefd0ac
+const sienna = color(0x724b2d)
+const gold = color(0xc29251)
+const linen = color(0xf0d8b2)
+const grey = color(0x948779)
 const { clamp, lerp, smoothstep } = MathUtils
 const bell = (x, w) => Math.exp(-((x / w) ** 2))
 const neck = [-0.011, 0.731, -0.128]
@@ -238,21 +242,33 @@ function finishFlesh(p, c, bone) {
   rose += 0.072 * lap
   if (bone < 3) {
     const front = smoothstep(p.z + 0.25 * p.y + 0.15 * p.x, 0.036, 0.109)
+    const rear = 1 - smoothstep(p.z, -0.2, -0.151)
     const side = bell(x - 0.121, 0.045) * bell(p.y - 0.36, 0.146)
+    // Carry the light along the loaded shoulder blade, then back
+    // towards the waist. The sternum under the toad stays in place.
+    const blade =
+      rear * bell(x - 0.081 - 0.19 * (p.y - 0.53), 0.046) * bell(p.y - 0.546 - 0.09 * p.x, 0.081)
+    const spine = rear * bell(p.x + 0.013, 0.029) * bell(p.y - 0.481, 0.142)
+    const lumbar = rear * bell(x - 0.067, 0.045) * bell(p.y - 0.383, 0.101)
+    p.z -= (0.008 * blade + 0.005 * lumbar - 0.004 * spine) * smoothstep(p.y, 0.25, 0.36)
     // The panel has small umber touches on the breast and at the navel.
     const tip = bell(Math.abs(p.x + 0.009) - 0.092, 0.008) * bell(p.y - 0.519, 0.007)
     const navel = bell(p.x + 0.001, 0.009) * bell(p.y - 0.317, 0.011)
-    umber += 0.115 * side + front * (0.28 * tip + 0.22 * navel)
+    umber += 0.115 * side + 0.097 * spine + front * (0.28 * tip + 0.22 * navel)
     rose += 0.071 * side
     light +=
+      0.13 * blade +
+      0.08 * lumbar +
       front *
-      (0.088 * bell(p.y - 0.311, 0.078) * bell(p.x + 0.04, 0.061) +
-        0.104 * bell(p.y - 0.546, 0.028) * bell(x - 0.066, 0.044))
+        (0.088 * bell(p.y - 0.311, 0.078) * bell(p.x + 0.04, 0.061) +
+          0.104 * bell(p.y - 0.546, 0.028) * bell(x - 0.066, 0.044))
   } else if (bone < 19) {
     const elbow = bell(p.y - (p.x < 0 ? 0.388 : 0.327), 0.055)
+    const near = smoothstep(p.x, 0.034, 0.178)
+    const radial = bell(p.z + 0.149, 0.036) * bell(p.y - 0.221, 0.117) * near
     rose += 0.136 * elbow
     umber += 0.078 * elbow
-    light += 0.084 * bell(p.y - 0.488, 0.12) * bell(x - 0.214, 0.032)
+    light += 0.084 * bell(p.y - 0.488, 0.12) * bell(x - 0.214, 0.032) + 0.133 * radial
   } else {
     // The light runs the length of the thighs, then breaks over the
     // kneecaps. Follow the extra height of the lifted knee.
@@ -260,11 +276,14 @@ function finishFlesh(p, c, bone) {
     const top = smoothstep(p.y - (p.x < 0 ? 0.046 : 0), 0.108, 0.166)
     const ridge = top * bell(x - 0.088, 0.044)
     p.y += 0.006 * ridge * knee
-    light += ridge * (0.151 * bell(p.z - 0.26, 0.143) + 0.086 * knee)
+    const shin = bell(x - 0.083, 0.036) * bell(p.z - 0.607, 0.12) * smoothstep(p.y, 0.085, 0.13)
+    light += ridge * (0.151 * bell(p.z - 0.26, 0.143) + 0.086 * knee) + 0.128 * shin
     rose += 0.127 * knee + 0.084 * bell(p.z - 0.8, 0.03)
     umber += 0.184 * bell(x, 0.034) * bell(p.z - 0.185, 0.143)
   }
-  const wash = 0.981 + light - umber + 0.058 * fb(29 * p.x + 6 * p.z, 11 * p.y - 8 * p.x)
+  const grain = fb(28 * p.x + 4 * p.z, 8 * p.y - 6 * p.x)
+  const stroke = fb(9 * p.x - 24 * p.z, 19 * p.y + 5 * p.x)
+  const wash = 0.981 + light - umber + 0.045 * grain + 0.031 * stroke
   c.multiplyScalar(wash)
   c.y *= 1 - 0.73 * rose
   c.z *= 1 - rose
@@ -332,29 +351,32 @@ function visage(m) {
     length: 2.71,
   })
   const face = m.faces[0],
-    q = new Vector3()
+    q = new Vector3(),
+    pigment = color(0)
   // Long oval jaw, cool shadow under the eyes, copper light in the waves.
   for (const g of m.shapes.slice(first)) {
     const { position: p, color: c, joints } = g.attributes
     const hair = joints.getX(0) === face.slot && joints.getY(0) === 2
     for (let i = 0; i < p.count; i++) {
       q.fromBufferAttribute(p, i).applyMatrix4(face.inverse).divideScalar(face.h)
+      pigment.fromBufferAttribute(c, i)
       if (hair) {
-        const highlight =
-          0.24 * bell(q.x - 0.57 - 0.067 * Math.sin(q.y * 6), 0.078) + 0.142 * bell(q.y - 0.54, 0.117)
-        c.setXYZ(
-          i,
-          c.getX(i) * (1 + highlight * 2.7),
-          c.getY(i) * (1 + highlight * 2.1),
-          c.getZ(i) * (1 + highlight)
-        )
+        const wave = q.x - 0.067 * Math.sin(q.y * 6)
+        const stroke = fb(14 * wave + 8 * q.z, 1.6 * q.y)
+        const ribbon = bell(wave - 0.57, 0.091) * bell(q.y + 0.25, 1.01)
+        const crown = bell(q.y - 0.54, 0.117) * smoothstep(q.z, -0.39, 0.35)
+        pigment.lerp(sienna, 0.17 + 0.1 * stroke).lerp(gold, 0.37 * ribbon + 0.22 * crown)
       } else {
-        const shadow =
-          0.16 * bell(Math.abs(q.x) - 0.26, 0.21) * bell(q.y + 0.043, 0.09) * smoothstep(q.z, 0.21, 0.54)
-        c.setXYZ(i, c.getX(i) * (1 - shadow), c.getY(i) * (1 - shadow), c.getZ(i) * (1 - 0.52 * shadow))
+        const front = smoothstep(q.z, 0.21, 0.54)
+        const eye = front * bell(Math.abs(q.x) - 0.26, 0.21) * bell(q.y + 0.043, 0.09)
+        const cheek = front * bell(q.x - 0.34, 0.19) * bell(q.y + 0.156, 0.13)
+        const nose = front * bell(q.x, 0.077) * bell(q.y + 0.14, 0.19)
+        if (g === m.shapes[first]) pigment.lerp(grey, 0.23 * eye).lerp(linen, 0.19 * cheek + 0.14 * nose)
+        pigment.multiplyScalar(1 - 0.13 * eye)
         q.x *= 1 - 0.069 * smoothstep(-q.y, 0.3, 0.91)
         q.y -= 0.056 * smoothstep(-q.y, 0.32, 0.94)
       }
+      c.setXYZ(i, pigment.r, pigment.g, pigment.b)
       q.multiplyScalar(face.h).applyMatrix4(face.frame)
       if (hair) {
         // The long locks clear the shoulder as the head bows. The lowest
@@ -366,7 +388,7 @@ function visage(m) {
     }
     g.computeVertexNormals()
   }
-  face.voice = ['sigh', 7.1, 0.094, period, 1.073, 'silk']
+  face.voice = ['sigh', 7.1, 0.089, period, 1.14, 'silk']
   face.breathAt = 18.67
   face.breathPeriod = period
   return face
@@ -379,6 +401,7 @@ function gaze({ b, id, o, body: { face } }, seconds, reflection) {
   const draw = pulse(t, 17.14, face.breathAt, 18.84, 21.53)
   const lower = pulse(t, 18.72, 20.34, 23.24, 26.13)
   const blinkAtSplash = pulse(t, 15.79, 15.88, 16.03, 16.28)
+  const settle = pulse(t, 16.26, 16.74, 17.02, 18.36)
   const checkToad = 0.66 * pulse(t - croakAt, 0.12, 0.74, 1.56, 2.86)
   const checkMirror = reflection
     ? 0.48 * (pulse(t, 5.05, 6.46, 14.54, 15.74) + pulse(t, 23.81, 25.11, 25.74, 27.59))
@@ -432,13 +455,14 @@ function gaze({ b, id, o, body: { face } }, seconds, reflection) {
   expression(
     b,
     face,
-    Math.max(active * blink(t, id), blinkAtSplash, 0.21 + 0.5 * lower),
+    Math.max(active * blink(t, id), blinkAtSplash, 0.21 + 0.5 * lower + 0.21 * settle),
     lerp(0.17 * glance + 0.71 * startle, clamp(1.45 * yaw, -0.92, 0.92), focus),
     lerp(-0.29 - 0.48 * lower + 0.32 * draw, clamp(-1.4 * pitch, -0.94, 0.94), focus),
-    0.52 * startle - 0.39 * lower,
+    0.52 * startle - 0.39 * lower - 0.22 * settle,
     -0.27 - 0.18 * draw,
     0.065 + 0.41 * draw + 0.23 * startle,
-    0.26 * checkToad
+    0.26 * checkToad + 0.21 * settle,
+    0.17 * startle - 0.16 * settle
   )
 }
 

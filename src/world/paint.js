@@ -851,6 +851,16 @@ export function light(w, panels) {
  vec2 phase=vec2(cos(3.15*time),-sin(3.15*time));
  vec2 height=wake.xy-vec2(128./255.);
  float ring=dot(phase,height);
+ // The bottom of the mill race. Each of the twenty curved tips reaches
+ // its lowest point 0.536 s into a 1.09 s beat. Spread the wave outward
+ // from a short line across the bucket, not from the middle of the axle.
+ vec2 mill=wp.xz-vec2(37.33,-42.3);
+ if(dot(mill,mill)<2.25){
+    mill.y=sign(mill.y)*max(0.,abs(mill.y)-.193);
+    float d=length(mill+.042*riffle);
+    float fall=6.2831853*((time-.536)/1.09-d*1.77);
+    ring+=(.17*sin(fall+.5)+.067*sin(2.*fall))*exp(-2.35*d)*(1.-smoothstep(.84,1.23,d));
+ }
  vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48;
  float floorY=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).r;
  float shallows=smoothstep(.108,.535,floorY);

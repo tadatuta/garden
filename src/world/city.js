@@ -1,3 +1,4 @@
+import { westBank } from './procession/westBank.js'
 import { fugitives } from './embers/index.js'
 import { costume, penitent } from './costume.js'
 import { procession } from './procession/index.js'
@@ -273,6 +274,7 @@ export function city(w) {
       if (i % 2 === 0) blaze(w, u + 8, v + 11, r(0.65, 1.84))
     }
   bridge(w)
+  westBank(w)
   fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
   w.after.push(() => {

@@ -64,6 +64,8 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  millAxle: ['creak', 9.4, 0.13, 0.742, [0.19, 1.264]],
+  millBlade: ['sluice', 7.6, 0.087, 1],
   herring: ['brush', 8.5, 0.155, 1.168],
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
@@ -530,6 +532,31 @@ export function billClatter(context, marks) {
   return buffer
 }
 
+// A low rush under the paddle, then a scattering of bubbles that rise
+// in pitch as the air pockets break. Allocate only within earshot.
+export function paddleWash(context) {
+  const hz = context.sampleRate
+  const out = context.createBuffer(1, Math.ceil(hz * 0.54), hz)
+  const p = out.getChannelData(0)
+  let low = 0
+  for (let i = 0; i < p.length; i++) {
+    const t = i / hz
+    low += (1 - Math.exp(-4400 / hz)) * (2 * random(i, 37) - 1 - low)
+    p[i] = low * (1 - Math.exp(-64 * t)) * Math.exp(-9 * t)
+  }
+  for (let j = 0; j < 43; j++) {
+    const at = Math.floor(hz * (0.011 + 0.363 * random(j, 11) ** 2))
+    const rate = 192 + 1315 * random(j, 48) ** 2
+    const level = (0.06 + 0.13 * random(j, 172)) * Math.exp((-4 * at) / hz)
+    for (let i = at; i < p.length && i < at + 0.132 * hz; i++) {
+      const t = (i - at) / hz
+      p[i] +=
+        level * Math.exp(-t * (53 + 0.052 * rate)) * Math.sin(2 * Math.PI * rate * t * (1 + 2.6 * t))
+    }
+  }
+  return out
+}
+
 export function orchestra(w, context, output, buffer) {
   const players = voices(w),
     playing = new Set(),
@@ -627,7 +654,7 @@ export function orchestra(w, context, output, buffer) {
     set(ear.pan, mix.side)
     set(filter.frequency, mix.cutoff)
   }
-  let clatter, cinders
+  let clatter, cinders, wash
   function play(source, camera, now, key, rate) {
     const filter = context.createBiquadFilter(),
       gain = context.createGain(),
@@ -638,7 +665,15 @@ export function orchestra(w, context, output, buffer) {
     filter.connect(gain).connect(ear).connect(output)
     pan(voice, camera, now, true)
     if (point.x > 38) ear.connect(sustain)
-    if (key === 'spit') {
+    if (key === 'sluice') {
+      wash ??= paddleWash(context)
+      const paddle = context.createBufferSource()
+      paddle.buffer = wash
+      paddle.playbackRate.value = rate
+      paddle.connect(filter)
+      paddle.start(now)
+      voice.end = now + wash.duration / rate
+    } else if (key === 'spit') {
       ring(filter, now, spit)
       voice.end = now + 0.2
     } else if (key === 'stoneware') {

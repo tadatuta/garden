@@ -3,7 +3,7 @@ import { person } from '../people.js'
 import { costume, penitent } from '../costume.js'
 import p69, { salter } from './p69.js'
 import p70, { brazier } from './p70.js'
-import p71 from './p71.js'
+import p71, { redGuard } from './p71.js'
 import p72, { waterside } from './p72.js'
 import p73, { hollow } from './p73.js'
 import p74 from './p74.js'
@@ -95,6 +95,7 @@ export function fugitives(w) {
   }
   salter(w, rank[0])
   brazier(w, rank[1])
+  redGuard(w, rank[2], rank[1].actor)
   waterside(w, rank[3])
   hollow(w, rank[4], rank[13].actor)
 }

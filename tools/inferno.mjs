@@ -16,12 +16,22 @@ const w = {
   paints: [],
   animate: [],
   block() {},
-  cue(key, o) {
+  cue(key, o, emitter) {
     counts[key]++
     const p = new Vector3().setFromMatrixPosition(o.matrixWorld)
     assert(p.x > X(1450) && p.x < X(1630) && p.z > Z(749) && p.z < Z(810))
+    const sound = emitter.point.clone().applyMatrix4(emitter.object.matrixWorld)
+    assert(sound.distanceTo(p) > 0.13)
+    if (key === 'triangle') {
+      const stick = o.parent.getObjectByName('Палочка треугольника')
+      stick.updateWorldMatrix(true, false)
+      const contact = new Vector3(1.22, -0.793, 0.0483).applyMatrix4(stick.matrixWorld)
+      assert(contact.distanceTo(sound) < 0.077)
+    }
     if (key === 'drum') {
+      assert.equal(emitter.object, o.parent)
       const tip = new Vector3(0.624, -0.746, 0.004).applyMatrix4(o.matrix)
+      assert(tip.distanceTo(emitter.point) < 0.113)
       assert(Math.abs(tip.z - 0.083 - 1.041) < 0.024, 'Mallet must meet the skin')
     }
   },

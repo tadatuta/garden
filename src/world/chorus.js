@@ -1,6 +1,6 @@
 // Musicians in the right panel. A moving part has a local pivot, so a
 // beater follows its own hand and the tongue stays attached to the mouth.
-import { CylinderGeometry, Object3D } from 'three'
+import { CylinderGeometry, Object3D, Vector3 } from 'three'
 import { color } from '../paint.js'
 import { Model, brown, cream, gold, ink, ivory } from './art.js'
 import { base } from './map.js'
@@ -38,7 +38,8 @@ export function resonator(w, name, parent, point) {
 
 // Detect crossings instead of testing a narrow frame window. Do not replay
 // missed accents when a tab resumes or the visitor rewinds the clock.
-export function accents(w, name, part, period, marks) {
+export function accents(w, name, part, period, marks, at, object = part) {
+  const emitter = at && { object, point: new Vector3(...at) }
   let last
   return (t) => {
     if (
@@ -48,102 +49,141 @@ export function accents(w, name, part, period, marks) {
       marks.some((at) => Math.floor((t - at) / period) > Math.floor((last - at) / period))
     ) {
       part.updateWorldMatrix(true, false)
-      w.cue(name, part)
+      w.cue(name, part, emitter)
     }
     last = t
   }
 }
 
-// The lip folds back into a dark funnel. The corners sit farther back
-// than the snout, leaving the two lower tusks visible in profile.
+// The snout overhangs a deep mouth, with a broad upper edge and a narrow jaw.
 function cantorMouth(j) {
   const rim = [
-    [0.342, 0.15, -0.14, 0x87352b],
-    [0.423, 0.219, 0.074, 0xb84e41],
-    [0.427, 0.241, 0.197, 0xd77763],
-    [0.416, 0.237, 0.242, 0xf2ab8d],
-    [0.393, 0.212, 0.253, 0xac3929],
-    [0.38, 0.199, 0.242, 0x5d1614],
-    [0.33, 0.178, 0.196, 0x3e0c0e],
-    [0.235, 0.139, 0.146, 0x210908],
-    [0.001, 0.001, 0.126, 0x130909],
+    [0.354, 0.171, -0.128, 0x9e5146],
+    [0.419, 0.219, 0.078, 0xb7594c],
+    [0.431, 0.254, 0.187, 0xc47b66],
+    [0.416, 0.249, 0.232, 0xe4aa92],
+    [0.4, 0.225, 0.253, 0x952e2c],
+    [0.383, 0.218, 0.232, 0x511817],
+    [0.332, 0.186, 0.19, 0x2d1010],
+    [0.224, 0.131, 0.145, 0x190b0a],
+    [0.001, 0.001, 0.127, 0x100808],
   ]
-  const n = j.world.cpu ? 36 : 58
+  const n = j.world.cpu ? 30 : 54
   rings(
     j,
     rim.length,
     n,
     (k, a) => {
       const [r, h, z] = rim[k],
-        x = -r * Math.sin(a),
-        c = Math.cos(a)
-      return [x, -0.19 + h * c + 0.37 * x * x - 0.061 * x, z - 0.79 * x * x + 0.045 * h * c]
+        c = Math.cos(a),
+        x = -r * Math.sin(a) * (1 + 0.23 * c)
+      const crease = (0.057 * Math.cos(a * 3) + 0.022 * Math.sin(a * 5)) * h
+      return [x, -0.178 + h * c + crease - 0.184 * x, z - 0.91 * x * x + 0.166 * h * c]
     },
-    (x, y, z, i) =>
-      color(rim[Math.floor(i / n)][3]).multiplyScalar(0.86 - 0.33 * y + 0.056 * Math.sin(51 * x + 7 * y))
+    (x, y, z, i) => {
+      const k = Math.floor(i / n)
+      const dye = color(rim[k][3])
+      if ((k === 3 || k === 4) && y < -0.28) dye.lerp(color(0xf5c5a1), 0.48)
+      return dye.multiplyScalar(0.91 - 0.13 * y + 0.055 * Math.sin(64 * x + 26 * y))
+    }
   )
+  // The two small teeth hang from the upper lip in the painted silhouette.
   for (const d of [-1, 1]) {
     j.curl(
       [
-        [d * 0.239, -0.365, 0.189],
-        [d * 0.218, -0.297, 0.218],
-        [d * 0.21, -0.2 + 0.021 * d, 0.207],
+        [d * 0.208, 0.033 - 0.039 * d, 0.235],
+        [d * 0.209, -0.016 - 0.039 * d, 0.248],
+        [d * 0.198, -0.07 - 0.047 * d, 0.232],
       ],
-      [0.028, 0.016, 0.001],
-      cream,
-      12,
-      8
+      [0.021, 0.013, 0.001],
+      0xe2c4a2,
+      10,
+      7
     )
   }
-  // A broad, grooved root narrows to the gold thread over the score.
+  // The warm root emerges over the lower lip before narrowing into the
+  // fine painted line. Both meshes share the same jaw displacement there.
   sweep(
     j,
     [
-      [0, -0.29, 0.115, 0.082, 0.041],
-      [0, -0.292, 0.186, 0.128, 0.059],
-      [-0.022, -0.31, 0.26, 0.111, 0.046],
-      [-0.065, -0.344, 0.323, 0.066, 0.036],
-      [-0.118, -0.389, 0.356, 0.031, 0.027],
+      [0.046, -0.216, 0.128, 0.054, 0.033],
+      [0.022, -0.266, 0.192, 0.084, 0.038],
+      [-0.036, -0.314, 0.249, 0.071, 0.031],
+      [-0.09, -0.359, 0.303, 0.043, 0.024],
+      [-0.129, -0.404, 0.369, 0.018, 0.017],
     ],
-    (x, y, z) => color(0x962e25).lerp(color(0xe3a064), Math.min(1, 2.6 * (z - 0.1))),
-    16,
+    (x, y, z) => color(0x652a20).lerp(color(0xd89154), Math.min(1, 3.8 * (z - 0.1))),
+    14,
     [0, 1, 0]
   )
   j.curl(
     [
-      [0, -0.236, 0.185],
-      [-0.021, -0.267, 0.272],
-      [-0.071, -0.311, 0.333],
-      [-0.124, -0.379, 0.37],
+      [0.052, -0.186, 0.149],
+      [0.019, -0.235, 0.21],
+      [-0.032, -0.284, 0.269],
+      [-0.085, -0.34, 0.324],
+      [-0.127, -0.392, 0.373],
     ],
-    [0.002, 0.009, 0.005, 0.001],
-    lake,
-    15,
+    [0.001, 0.005, 0.006, 0.004, 0.001],
+    0x6a271f,
+    16,
     6
   )
   j.curl(
     [
-      [-0.09, -0.367, 0.338],
+      [-0.09, -0.359, 0.303],
+      [-0.129, -0.404, 0.369],
       [-0.221, -0.481, 0.437],
       [-0.495, -0.801, 0.639],
       [-0.793, -1.08, 0.896],
       [-1.448, -1.417, 1.242],
       [-1.859, -1.505, 1.366],
     ],
-    [0.03, 0.019, 0.014, 0.011, 0.007, 0.001],
-    (x, y, z) => color(0xeec186).multiplyScalar(0.9 + 0.26 * Math.max(0, Math.cos(27 * z - 5 * x)) ** 6),
-    52,
+    [0.014, 0.016, 0.014, 0.011, 0.008, 0.005, 0.001],
+    (x, y, z) => {
+      const light = Math.max(0, Math.cos(43 * z - 5 * x)) ** 12
+      return color(0xc39969).lerp(color(0xffde99), light * 0.85)
+    },
+    76,
     8
   )
+}
+
+function cantorJaw(jaw) {
+  const g = jaw.geometry
+  const p = g.attributes.position
+  const rest = p.array.slice()
+  const follow = new Float32Array(p.count)
+  for (let i = 0; i < p.count; i++) {
+    const lower = Math.min(1, Math.max(0, (-p.getY(i) - 0.055) / 0.32))
+    const free = 1 - Math.min(1, Math.max(0, (p.getZ(i) - 0.37) / 0.7))
+    follow[i] = lower * free
+  }
+  let previous = 0
+  return (close) => {
+    if (Math.abs(close - previous) < 0.002) return
+    previous = close
+    for (let i = 0; i < p.count; i++) {
+      const travel = close * follow[i]
+      p.setY(i, rest[3 * i + 1] + 0.128 * travel)
+      p.setZ(i, rest[3 * i + 2] - 0.044 * travel)
+    }
+    p.needsUpdate = true
+    g.computeVertexNormals()
+  }
 }
 
 export function cantor(w) {
   const part = (name) => new Model(w, 1495, 787, name)
   const m = part('Розовый запевала')
-  const linen = (x, y, z) =>
-    velvet(x, y, z)
-      .lerp(color(0xffedcf), Math.min(0.78, 0.18 + 0.32 * y))
-      .multiplyScalar(0.71 + 0.1 * y + 0.065 * Math.sin(29 * x - 4 * y + 7 * z))
+  const linen = (x, y, z) => {
+    const fold = 0.23 + 0.092 * Math.sin(1.85 * y + 0.8)
+    const pale = Math.exp(-(((x - fold) / 0.37) ** 2)) * Math.max(0, z) * 0.73
+    const warp = 0.032 * Math.sin(96 * x + 4 * z) + 0.022 * Math.sin(138 * y + 7 * x)
+    return velvet(x, y, z)
+      .lerp(color(0xf2dbc7), Math.min(0.94, 0.22 + 0.21 * y + pale))
+      .multiplyScalar(0.76 + 0.066 * y + warp)
+  }
   const outline = [
     [-0.134, 0.89, 0.673, 0.09],
     [0.024, 0.96, 0.701, 0.095],
@@ -162,11 +202,14 @@ export function cantor(w) {
   const cloth = rings(
     m,
     outline.length,
-    62,
+    w.cpu ? 44 : 72,
     (j, a) => {
-      const [y, r, d, c] = outline[j],
-        fold = 1 + 0.035 * Math.sin(a * 12 + 1.3 * y) + 0.034 * Math.sin(a * 7 - 1.8 * y)
-      return [c + r * Math.sin(a) * fold, y + 0.019 * Math.cos(a * 6 + y), d * Math.cos(a) * fold]
+      const [y, r, d, c] = outline[j]
+      const face = Math.cos(a)
+      const ridge = Math.exp(-(((Math.sin(a) - 0.43 - 0.093 * Math.sin(2.4 * y)) / 0.28) ** 2))
+      const fall = 0.18 * Math.max(0, face) * ridge * Math.sin(Math.PI * Math.min(1, y / 2.18))
+      const fold = 1 + 0.031 * Math.sin(a * 12 + 1.3 * y) + 0.064 * Math.sin(a * 6 - 1.6 * y)
+      return [c + r * Math.sin(a) * fold, y + 0.019 * Math.cos(a * 6 + y), d * face * fold + fall]
     },
     (x, y, z) => (y < 0.08 ? color(lake).lerp(linen(x, y, z), 0.35) : linen(x, y, z))
   )
@@ -192,14 +235,20 @@ export function cantor(w) {
       side,
       (i, a) => {
         const [x, y, z, r, h] = sleeve[i]
-        const pleat = 1 + 0.056 * Math.cos(6 * a + y) + 0.032 * Math.sin(9 * a - y)
-        return [d * x + r * Math.sin(a) * pleat, y, z + h * Math.cos(a) * pleat]
+        const pleat = 1 + 0.076 * Math.cos(5 * a + y) + 0.029 * Math.sin(9 * a - y)
+        const hang = Math.sin((Math.PI * (i + 1)) / (sleeve.length + 1))
+        return [
+          d * x + r * Math.sin(a) * pleat,
+          y + d * 0.08 * hang,
+          z + h * Math.cos(a) * pleat - 0.09 * hang * d,
+        ]
       },
       (x, y, z, i) => {
         const edge = Math.min(i % side, side - (i % side))
-        if (edge === 0 && y < 1.56) return color(lake)
-        if (edge === 1 && y < 1.83) return color(cream)
-        return linen(x, y, z).multiplyScalar(0.94 + 0.113 * Math.sin(d * 17 * x - 4 * y))
+        const dye = linen(x, y, z).multiplyScalar(0.94 + 0.113 * Math.sin(d * 17 * x - 4 * y))
+        if (edge === 0 && y < 1.56) return dye.lerp(color(lake), 0.42)
+        const shade = 0.29 * Math.max(0, Math.cos(d * 7 * x - 1.6 * y))
+        return dye.lerp(color(0x9c4944), shade)
       }
     )
     m.curl(
@@ -261,16 +310,34 @@ export function cantor(w) {
   )
   const body = m.place(1.23, -0.487, 0.69, base(m.u, m.v))
   const h = part('Колпак запевалы')
-  h.oval([0, 0.183, 0], [0.478, 0.437, 0.464], velvet, [], 28)
-  const skin = (x, y, z) =>
-    color(0xd57966).multiplyScalar(0.94 - 0.28 * Math.abs(x) + 0.077 * Math.sin(17 * x + 22 * y - 7 * z))
-  h.oval([0, 0.135, 0.347], [0.451, 0.254, 0.216], skin, [], 28)
-  h.oval([0, 0.316, -0.09], [0.538, 0.359, 0.511], ink, [], 25)
-  h.oval([0, 0.196, 0.534], [0.094, 0.143, 0.066], skin, [-0.42, 0, 0], 20)
-  const coif = (x, y, z) =>
-    color(0xefe8d3).multiplyScalar(
-      0.86 + 0.08 * Math.cos(22 * x + 14 * y - 9 * z) + 0.046 * Math.sin(59 * x - 5 * y + 12 * z)
-    )
+  h.oval([0, 0.18, 0], [0.478, 0.437, 0.464], velvet, [], 28)
+  const skin = (x, y, z) => {
+    const warmth = 0.41 + 0.16 * Math.sin(8.8 * x + 4 * y) + 0.12 * Math.cos(28 * y - 18 * x)
+    return color(0xb75c52)
+      .lerp(color(0xe9aa93), warmth)
+      .multiplyScalar(0.91 + 0.14 * z + 0.063 * Math.sin(51 * x + 39 * y))
+  }
+  h.oval([0, 0.135, 0.343], [0.443, 0.254, 0.215], skin, [0, -0.08, -0.07], 30)
+  h.oval([0, 0.316, -0.09], [0.538, 0.359, 0.511], 0x1e1e1a, [], 25)
+  sweep(
+    h,
+    [
+      [-0.021, 0.284, 0.474, 0.012, 0.012],
+      [-0.033, 0.234, 0.53, 0.059, 0.047],
+      [-0.051, 0.173, 0.581, 0.082, 0.067],
+      [-0.055, 0.114, 0.589, 0.093, 0.054],
+      [-0.033, 0.077, 0.55, 0.038, 0.022],
+    ],
+    skin,
+    18
+  )
+  const coif = (x, y, z) => {
+    const white = Math.max(0, Math.min(1, 0.51 + 0.73 * z + 0.126 * Math.sin(5 * y + 9 * x)))
+    const threads = 0.059 * Math.cos(53 * x + 19 * y - 17 * z) + 0.035 * Math.sin(98 * y + 12 * z)
+    return color(0x737e7d)
+      .lerp(color(0xf1e7cb), white)
+      .multiplyScalar(0.93 + threads)
+  }
   const brim = [
     [0.453, 0.349, 0.419],
     [0.572, 0.416, 0.51],
@@ -281,68 +348,96 @@ export function cantor(w) {
     [0.326, 0.734, 0.31],
     [0.001, 0.732, 0.001],
   ]
+  const capSides = w.cpu ? 38 : 62
   rings(
     h,
     brim.length,
-    w.cpu ? 38 : 62,
+    capSides,
     (k, a) => {
       const [r, y, d] = brim[k],
         x = r * Math.sin(a)
       return [x, y - 0.14 * x + 0.014 * Math.cos(6 * a), d * Math.cos(a) - 0.038]
     },
-    coif
+    (x, y, z, i) => coif(x, y, z).multiplyScalar(i < capSides ? 0.72 : 1)
   )
-  h.curl(
+  // Two lengths of cloth descend from the band. The near end settles
+  // against the shoulder, while the far edge falls beside the hand.
+  for (const [path, shade] of [
     [
-      [0.198, 0.662, -0.028],
-      [0.574, 0.674, -0.241],
-      [0.796, 0.327, -0.43],
-      [0.814, -0.157, -0.492],
-      [0.713, -0.97, -0.572],
+      [
+        [0.198, 0.662, -0.028, 0.066, 0.044],
+        [0.526, 0.616, -0.129, 0.144, 0.065],
+        [0.681, 0.326, -0.23, 0.175, 0.092],
+        [0.769, -0.132, -0.365, 0.156, 0.071],
+        [0.735, -0.566, -0.406, 0.108, 0.052],
+        [0.704, -0.77, -0.428, 0.012, 0.014],
+      ],
+      1,
     ],
-    [0.091, 0.145, 0.168, 0.131, 0.002],
-    coif,
-    24,
-    10
-  )
+    [
+      [
+        [-0.337, 0.489, 0.252, 0.044, 0.038],
+        [-0.502, 0.262, 0.233, 0.087, 0.052],
+        [-0.543, -0.12, 0.193, 0.067, 0.045],
+        [-0.574, -0.47, 0.261, 0.062, 0.033],
+        [-0.615, -0.789, 0.407, 0.013, 0.014],
+      ],
+      0.7,
+    ],
+  ]) {
+    sweep(
+      h,
+      path,
+      (x, y, z) => coif(x, y, z).multiplyScalar(shade * (0.91 + 0.13 * Math.cos(29 * x + 3 * y))),
+      w.cpu ? 12 : 20
+    )
+  }
   for (const d of [-1, 1]) {
     const x = 0.239 * d
-    h.oval([0.331 * d, 0.108, 0.371], [0.147, 0.165, 0.12], skin, [], 18)
-    h.oval([x, 0.246, 0.48], [0.108, 0.068, 0.058], 0x792220, [0, 0.5 * d, -0.15 * d], 18)
-    h.oval([x, 0.246, 0.5], [0.079, 0.043, 0.046], 0xc58359, [0, 0.43 * d, 0], 16)
-    h.oval([x - 0.014, 0.24, 0.531], [0.046, 0.041, 0.034], 0x170f0c, [], 14)
-    h.oval([x - 0.027, 0.257, 0.561], [0.011, 0.012, 0.009], ivory, [], 8)
+    const near = d > 0
+    const y = near ? 0.228 : 0.252
+    h.oval([0.326 * d, 0.096, 0.36], [0.137, 0.154, 0.132], skin, [0, 0.12 * d, -0.23 * d], 20)
+    h.oval([x, y, 0.489], [near ? 0.097 : 0.073, 0.055, 0.05], 0x702e29, [0, 0.45 * d, -0.13 * d], 18)
+    h.oval(
+      [x - 0.007, y - 0.005, 0.522],
+      [near ? 0.069 : 0.054, 0.028, 0.026],
+      0xbc8d6e,
+      [0, 0.38 * d, -0.16 * d],
+      16
+    )
+    h.oval([x - 0.026, y - 0.003, 0.541], [0.037, 0.027, 0.017], 0x2e1817, [], 14)
+    h.oval([x - 0.036, y + 0.006, 0.557], [0.012, 0.008, 0.004], 0xe8c9a8, [], 8)
     h.curl(
       [
-        [0.144 * d, 0.234, 0.531],
-        [x, 0.195, 0.519],
-        [0.328 * d, 0.216, 0.431],
+        [0.142 * d, y + 0.006, 0.528],
+        [x - 0.014, y - 0.029, 0.545],
+        [0.317 * d, y - 0.007, 0.483],
       ],
-      [0.002, 0.016, 0.005],
-      0xe99679,
+      [0.002, 0.014, 0.002],
+      skin,
       12,
       7
     )
     h.curl(
       [
-        [0.113 * d, 0.288, 0.507],
-        [0.205 * d, 0.321, 0.496],
-        [0.319 * d, 0.311, 0.427],
-        [0.389 * d, 0.268, 0.289],
+        [0.113 * d, y + 0.036, 0.517],
+        [0.205 * d, y + 0.066, 0.537],
+        [0.295 * d, y + 0.043, 0.49],
+        [0.36 * d, y + 0.014, 0.391],
       ],
-      [0.006, 0.022, 0.028, 0.001],
-      lake,
-      12,
-      6
+      [0.004, 0.022, 0.02, 0.001],
+      0x713931,
+      14,
+      7
     )
-    h.oval([0.064 * d, 0.153, 0.572], [0.065, 0.045, 0.047], skin, [], 16)
-    h.oval([0.067 * d, 0.144, 0.612], [0.029, 0.015, 0.011], 0x5c1b18, [0, 0, 0.34 * d], 12)
+    h.oval([0.049 * d - 0.034, 0.116, 0.611], [0.026, 0.013, 0.013], 0x642924, [0, 0, 0.38 * d], 12)
   }
   const hood = mount(h, body, [-0.078, 1.997, 0.004])
   const j = part('Пасть запевалы')
   cantorMouth(j)
   const jaw = mount(j, hood, [0, 0.085, 0.462])
-  const sing = accents(w, 'herald', jaw, 7.2, [0.34, 2.73, 3.94])
+  const closeJaw = cantorJaw(jaw)
+  const sing = accents(w, 'herald', jaw, 7.2, [0.34, 2.73, 3.94], [0, -0.08, 0.19])
   w.animate.push((t) => {
     const beat = (t + 1.31) % 7.2
     const call = pulse(beat, 0.07, 0.34, 1.61, 2.37)
@@ -354,15 +449,13 @@ export function cantor(w) {
       pulse(beat, 2.37, 2.59, 2.65, 2.87) +
       pulse(beat, 3.42, 3.75, 3.8, 4.19)
     hood.rotation.set(
-      0.147 - 0.215 * call - 0.14 * answer - 0.283 * hold + 0.07 * breath,
-      -0.16 + 0.099 * Math.sin(0.814 * t) - 0.14 * answer + 0.082 * hold,
-      -0.071 * Math.cos(1.2 * t) + 0.061 * answer,
+      0.095 - 0.138 * call - 0.09 * answer - 0.169 * hold + 0.043 * breath,
+      -0.16 + 0.071 * Math.sin(0.814 * t) - 0.1 * answer + 0.062 * hold,
+      -0.038 * Math.cos(1.2 * t) + 0.047 * answer,
       'YXZ'
     )
-    jaw.rotation.x = -0.21 + 0.34 * note
-    jaw.rotation.z = 0.035 * answer - 0.022 * call + 0.011 * Math.sin(19 * t) * hold
-    jaw.scale.y = 0.721 + 0.29 * note + 0.023 * Math.sin(t * 21) * hold
-    body.scale.y = 1.23 + 0.032 * note - 0.018 * breath
+    closeJaw(1 - note + 0.027 * Math.sin(t * 21) * hold)
+    body.scale.y = 1.23 + 0.022 * note - 0.012 * breath
     sing(t + 1.31)
   })
 }

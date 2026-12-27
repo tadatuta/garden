@@ -462,9 +462,9 @@ export function orchestra(w, context, output, buffer) {
   let lastTime
   const details = new Map(players.filter((s) => s.event && s.detail).map((s) => [s.object, s]))
   const cues = []
-  w.cue = (name, object) => {
+  w.cue = (name, object, emitter) => {
     if ((events[name] || (name === 'detail' && details.has(object))) && cues.length < 12)
-      cues.push({ name, object })
+      cues.push({ name, object, emitter })
   }
   // A short, blunt cup strike on the platter and the sustained triangle
   // below it. The bell's two nearly coincident modes beat as they fade.
@@ -609,7 +609,7 @@ export function orchestra(w, context, output, buffer) {
         play(source, camera, now, key, rate)
         source.next = now + cuts[key][1] / rate
       }
-    for (const { name, object } of cues) {
+    for (const { name, object, emitter } of cues) {
       if (name === 'detail') {
         const source = details.get(object)
         if (
@@ -624,10 +624,11 @@ export function orchestra(w, context, output, buffer) {
         continue
       }
       const [key, range, gain, pitch] = events[name]
-      point.setFromMatrixPosition(object.matrixWorld)
+      const origin = emitter ?? { point: new T.Vector3(), object }
+      locate(origin, point)
       if (point.distanceTo(camera.position) < range && playing.size < 14) {
         play(
-          { point: new T.Vector3(), object, range, gain, stage: true, event: true },
+          { ...origin, range, gain, stage: true, event: true },
           camera,
           now,
           key,

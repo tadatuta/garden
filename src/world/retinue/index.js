@@ -1,3 +1,4 @@
+import { kneePads, seatOnBank } from './ground.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
 import p158 from './p158.js'
@@ -38,6 +39,8 @@ export function retinue(w) {
     penitent(w, o, role, 32, role.cue)
     const a = o.actor
     if (a.pose !== 'sit') a.bank = w.ground
+    else a.fitGround = () => seatOnBank(a, w.ground)
+    if (a.pose === 'kneel') kneePads(a, w.ground)
     a.listener = true
   }
 }

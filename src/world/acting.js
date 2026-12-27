@@ -490,6 +490,12 @@ export function act(a, t, eye) {
   for (const leg of legs) {
     const { hip, knee, ankle, thigh, d } = leg
     const foot = stride?.feet[d < 0 ? 0 : 1]
+    if (a.support) {
+      // Seated knees point up, unlike an upright walker's forward pole.
+      b[thigh + 2].copy(a.support[thigh + 2])
+      plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2], knee)
+      continue
+    }
     if (a.bank) {
       const rise = seatFoot(a, leg, foot)
       if (kneel) {
@@ -500,8 +506,14 @@ export function act(a, t, eye) {
         joint.copy(bend)
         joint.y += rise
         plantedEnd.copy(tip).applyMatrix4(b[thigh + 2])
-        segment(b[thigh], root, bend, plantedStart, joint)
-        segment(b[thigh + 1], bend, tip, joint, plantedEnd)
+        for (let pass = 0; pass < 3; pass++) {
+          segment(b[thigh], root, bend, plantedStart, joint)
+          segment(b[thigh + 1], bend, tip, joint, plantedEnd)
+          if (!a.kneeGap || pass === 2) break
+          const correction = a.kneeGap(thigh)
+          if (Math.abs(correction) < 0.0007) break
+          joint.y -= clamp(correction, -0.029, 0.029)
+        }
       } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
       continue
     }
@@ -723,7 +735,8 @@ export function act(a, t, eye) {
       plant(b, i, shoulder, elbow, wrist, b[2], hand)
     } else if ((sit && d > 0) || grip) {
       const target = b[i + 2].identity()
-      if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)
+      if (a.support) target.copy(a.support[18])
+      else if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)
       else if (pose === 'lift' && role) {
         const draw = 0.085 * role.braced + 0.025 * (1 + d * wave)
         pivot(
@@ -738,7 +751,7 @@ export function act(a, t, eye) {
           0.08 * role.glance
         )
       }
-      plant(b, i, shoulder, elbow, wrist, b[2], target)
+      plant(b, i, shoulder, elbow, wrist, b[2], target, a.support ? [0.77, 0, -0.71] : undefined)
     } else if (pose === 'balance') {
       // Correct a small lean with the outstretched arm, then the wrist.
       pivot(b[i], b[2], shoulder, -0.038 * breath, -0.14 * sway, d * 0.068 * rest)
@@ -755,6 +768,11 @@ export function act(a, t, eye) {
         turnHand + d * 0.41 * palm,
         0.234 * d * wave
       )
+    }
+    if (a.support && d > 0) {
+      // Keep the weight on the palm and spread fingers as the torso turns.
+      b[finger].copy(b[i + 2])
+      continue
     }
     const curlCue = look.local * (d < 0 ? (cue?.leftCurl ?? 0) : (cue?.rightCurl ?? 0))
     if (sit && d < 0 && !grip && !a.carry && !a.supper) {

@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { randomSeed } from '../src/paint.js'
+import { height, X, Z } from '../src/world/map.js'
+import { terrainY } from '../src/world/grove.js'
+import { retinue } from '../src/world/retinue/index.js'
+import { perform } from '../src/world/rig.js'
+import { arrange } from '../src/world/arrangement.js'
+import { voices } from '../src/acoustics.js'
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const w = {
+    cpu,
+    scene: new T.Scene(),
+    r: randomSeed(2143019306),
+    blocks: [],
+    block(...b) {
+      this.blocks.push(b)
+    },
+    height,
+    paints: [],
+    cast: Array(157),
+    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+  }
+  const p = w.ground.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+  retinue(w)
+  w.cast = w.cast.slice(157)
+  arrange(w)
+  w.scene.updateMatrixWorld()
+  const sound = voices(w).filter((s) => s.actor)
+  assert.equal(w.cast.length, 12)
+  assert.equal(sound.length, 12)
+  assert.equal(new Set(sound.map((s) => s.cue[1])).size, 12)
+  for (const s of sound) assert(s.bone === s.actor.b[s.actor.body.face.slot])
+  const eye = new T.Vector3(X(1718), 12, Z(835))
+  const v = new T.Vector3(),
+    u = new T.Vector3()
+  const probes = w.cast.map((a) => {
+    const { position, joints } = a.o.geometry.attributes
+    const members = [[], [], [], [], [], []]
+    for (let j = 0; j < position.count; j++) {
+      const x = joints.getX(j),
+        y = joints.getY(j)
+      if (position.getY(j) > 0.165) continue
+      const idx =
+        x === 21
+          ? 0
+          : x === 24
+            ? 1
+            : x === 1 || x === 2
+              ? 2
+              : x === 19 || x === 20
+                ? 3
+                : x === 22 || x === 23
+                  ? 4
+                  : x === 18 || x === 26
+                    ? 5
+                    : -1
+      if (idx >= 0)
+        members[idx].push([
+          new T.Vector3().fromBufferAttribute(position, j),
+          a.b[x],
+          a.b[y],
+          joints.getZ(j) / 255,
+        ])
+    }
+    return { a, members, lo: members.map(() => 999), hi: members.map(() => -999) }
+  })
+  for (let f = 0; f <= 320; f++) {
+    const t = f * 0.1
+    perform(w, t, eye)
+    for (const { a, members, lo, hi } of probes) {
+      members.forEach((points, i) => {
+        let min = 999
+        for (const [p, b, c, m] of points) {
+          v.copy(p).applyMatrix4(b).lerp(u.copy(p).applyMatrix4(c), m).applyMatrix4(a.o.matrixWorld)
+          min = Math.min(min, v.y - terrainY(w.ground, v.x, v.z))
+        }
+        lo[i] = Math.min(lo[i], min)
+        hi[i] = Math.max(hi[i], min)
+      })
+    }
+  }
+  let worst = 0
+  for (const { a, lo, hi } of probes) {
+    for (const id of a.pose === 'sit' ? [0, 1, 2, 5] : a.pose === 'kneel' ? [0, 1, 3, 4] : [0, 1]) {
+      assert(lo[id] > -0.003 && hi[id] < 0.009, [a.o.name, id, lo[id], hi[id]].join(' '))
+      worst = Math.max(worst, hi[id])
+    }
+  }
+  console.log(
+    cpu ? 'lite' : 'full',
+    '12 court witnesses, maximum support gap in mm',
+    (worst * 1000).toFixed(2)
+  )
+}

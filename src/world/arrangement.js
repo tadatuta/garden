@@ -179,4 +179,5 @@ export function arrange(w) {
     }
     a.o.rotation.y = yaw + chosen
   }
+  for (const a of people) a.fitGround?.()
 }

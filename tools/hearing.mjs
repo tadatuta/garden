@@ -342,7 +342,7 @@ try {
       }
       const playCue = hall.cue
       const raised = new Set(['croakBill', 'snapBill', 'steel', 'visorBreath', 'lip', 'heel', 'bed'])
-      const beasts = new Set(['bristle', 'snuffle', 'rasp', 'prick', 'rivet'])
+      const beasts = new Set(['bristle', 'snuffle', 'rasp', 'prick', 'rivet', 'quillon'])
       hall.cue = (key, ...args) => {
         const round = beasts.has(key) ? 2 : raised.has(key) ? 1 : 0
         if (round === Math.floor(hall.uniforms.t.value / 21)) playCue(key, ...args)
@@ -356,7 +356,7 @@ try {
           cam.position.copy(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 1.45)))
           cam.lookAt(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 0)))
         }
-        if (t === 59) {
+        if (t === 57) {
           cam.position.copy(endBoard.localToWorld(new T.Vector3(-0.46, 1.51, 3.58)))
           cam.lookAt(endBoard.localToWorld(new T.Vector3(-0.46, 1.51, 1.64)))
         }
@@ -371,7 +371,7 @@ try {
       if (knocks !== 8 + 2 * 3) throw Error('pitcher and shaft modes ' + knocks)
       const levels = [
         0.86, 3.36, 5.9, 8.86, 12.91, 14.71, 27.21, 27.31, 27.46, 34.24, 37.37, 22.06, 22.47, 42.98,
-        45.12, 47.93, 55.097, 59.76,
+        45.12, 47.93, 55.097, 57.7, 59.76,
       ].map((t) =>
         [0, 1].map((c) =>
           stereo

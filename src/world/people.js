@@ -19,6 +19,12 @@ const bell = (x) => Math.exp(-x * x)
 // The crest of the shin and the two heads of the calf stay on opposite
 // sides through a flexed knee. None of the landmarks assume a world Y.
 function limb(m, rows, c, n, axis, d, girth, arm) {
+  // Measure the bend in bind space. A loaded, folded limb has a shorter
+  // muscle belly and a deeper inside crease than the extended partner.
+  const joint = arm ? 9 : 7
+  const at = new T.Vector3().fromArray(rows[joint])
+  const toward = (i) => new T.Vector3().fromArray(rows[i]).sub(at).normalize()
+  const flex = clamp(0.66 * (1 + toward(joint - 3).dot(toward(joint + 3))))
   const g = sweep(m, rows, c, n, axis)
   const { position: p, color: tint } = g.attributes
   for (let i = 0; i < p.count; i++) {
@@ -32,7 +38,7 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
     if (arm) {
       // A rounded cap, biceps and triceps, the flexor crease and the
       // diagonal belly of the brachioradialis down to the wrist.
-      const biceps = patch(7.12, 1.01, 1, 0.57)
+      const biceps = patch(7.12 - 0.17 * flex, 1.1 - 0.19 * flex, 1, 0.57)
       const triceps = patch(6.41, 1.16, -0.89, 0.46)
       const crease = patch(9, 0.59, 1, 0.48)
       const elbow = patch(9, 0.77, -1, 0.44)
@@ -40,6 +46,13 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
       relief = 0.105 * biceps + 0.084 * triceps - 0.113 * crease + 0.129 * elbow + 0.103 * flexor
       shade = 0.136 * crease + 0.056 * elbow - 0.031 * flexor
       rose = 0.127 * bell((j - 9) / 0.83) + 0.049 * bell((j - 13.5) / 0.67)
+      // The two sides of the elbow do not project equally. Let the
+      // ulnar side lead into the subcutaneous ridge along the forearm.
+      const epicondyle = bell((j - 8.97 - 0.22 * s) / 0.65) * bell((Math.abs(s) - 0.96) / 0.29)
+      const ulna = patch(11.57, 1.61, -0.8, 0.38) * bell((s + 0.53) / 0.4)
+      relief +=
+        (0.051 * flex - 0.013) * biceps - 0.046 * flex * crease + 0.073 * epicondyle + 0.048 * ulna
+      shade += (0.053 * flex - 0.021) * crease + 0.024 * epicondyle - 0.033 * ulna
       fade = clamp((14 - j) * 0.51)
     } else {
       const quad = patch(4.42, 1.15, 0.92, 0.59)
@@ -60,6 +73,13 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
       shade =
         0.143 * fold - 0.07 * patella + 0.096 * patch(8, 0.68, 0.96, 0.45) - 0.034 * shin + 0.057 * ankle
       rose = 0.114 * bell((j - 7) / 0.82) + 0.096 * bell((j - 12.67) / 0.55)
+      const tendon = patch(5.18, 1.16, -0.74, 0.36) * bell((Math.abs(s) - 0.64) / 0.34)
+      const socket = patch(6.84, 0.82, 0.64, 0.23) * bell((Math.abs(s) - 0.77) / 0.33)
+      // The deep stoop already has a custom inner arc (below). Avoid
+      // displacing its compressed rows twice, but keep the pigment.
+      if (m.body.pose !== 'bend')
+        relief += (0.048 + 0.026 * flex) * tendon - 0.044 * socket + (0.038 * flex - 0.019) * patella
+      shade += 0.074 * socket - 0.038 * tendon + (0.059 * flex - 0.033) * fold
       fade = clamp((13 - j) * 0.43)
     }
     const gain = 1 + (girth - 1) * fade + relief

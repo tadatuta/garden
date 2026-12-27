@@ -85,6 +85,24 @@ export function torsoStudy(body, k, lite) {
       }
       cool += 0.072 * outer
     }
+    if (j < 3 && (bent || seated || pose === 'kneel') && h > 0.055 && h < 0.295) {
+      // Where the bottom rib closes onto the iliac crest, the near
+      // flank bunches and the other side is drawn out by the twist.
+      const squeeze = (bent ? 1 : 0.61) * (1 - 0.23 * d * Math.sin(yaw * 3))
+      const v = h - 0.143 - 0.24 * x + d * 0.012 + (bent ? 0.012 : 0)
+      const side =
+        wash((x - (bent ? 0.099 : 0.043)) / (bent ? 0.042 : 0.068)) *
+        wash((0.177 - x) / 0.035) *
+        wash((z + 0.079) / 0.091)
+      const crease = bell(v / 0.016)
+      const roll = bell((v + 0.03) / 0.029)
+      const pull = squeeze * side * wash((h - 0.055) / 0.049) * wash((0.295 - h) / 0.05)
+      lateral += pull * (0.005 * roll - 0.0056 * crease)
+      depth += pull * (0.002 * roll - 0.0031 * crease)
+      umber += pull * 0.118 * crease
+      light += pull * 0.052 * roll
+      rose += pull * 0.043 * crease
+    }
     if (bent && z < -0.026 && h > 0.084 && h < 0.534) {
       // Long planes to either side of the spine. Widen the two
       // ridges towards the ribs, then blend into the shoulder blades.

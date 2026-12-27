@@ -1,3 +1,5 @@
+import { fitEggProfile } from './eggProfile.js'
+import { fitRecliningFigure } from './eggReclining.js'
 import { plant } from './acting.js'
 import { pivot } from './rig.js'
 import { lowerValve } from './scenes/mussel.js'
@@ -310,17 +312,13 @@ export function crackedEgg(w) {
     true
   )
   splitShell(m, surface)
-  m.place(1, 0)
+  const shell = m.place(1, 0)
   w.block(X(u), Z(v) - 1, 1.98)
-  for (const [dx, dz, pose, a] of [
-    [-14, 13, 'lift', 0.66],
-    [11, 14, 'bend', -1.07],
-    [-1, 19, 'sit', -0.48],
-    [-17, 26, 'sit', 1.46],
-    [1, 27, 'open', 1.29],
-  ]) {
-    person(w, u + dx, v + dz, 1.84, a, pose, dx < 0 ? 0 : 2)
-  }
+  person(w, 884, 702, 1.84, 0.66, 'lift', 0)
+  person(w, 909, 703, 1.84, -1.07, 'bend', 2)
+  fitEggProfile(w, person(w, 897, 708, 2.54, -1.79, 'stand', 1, shell.position.y + 0.1), shell)
+  person(w, 881, 715, 1.84, 1.46, 'sit', 0)
+  fitRecliningFigure(w, person(w, 899, 716, 1.84, 0, 'open', 1, undefined, -Math.PI / 2), shell)
   tit(w)
 }
 export function mussel(w) {

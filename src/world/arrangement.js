@@ -66,8 +66,6 @@ export function arrange(w) {
       a.o.rotation.y = 5.37
       relocate(a, p.x - 0.32, p.z + 0.44)
     }
-    if (u === 897 && v === 708) a.o.rotation.y = -0.22
-    if (u === 899 && v === 716) relocate(a, p.x + 0.18, p.z + 0.35)
     if (u === 1009 && v === 659) a.o.rotation.y = 0.37
     if (Math.round(u) === 796 && Math.round(v) === 804) a.o.rotation.y += 0.31
     if (Math.round(u) === 1153 && Math.round(v) === 805) a.o.rotation.y += 0.21
@@ -131,7 +129,7 @@ export function arrange(w) {
   // Swivel the seated figure about the hips only if a shin or ankle
   // overlaps another figure at rest. Keep the smallest clear angle.
   for (const a of stable) {
-    if (a.pose !== 'sit' || (a.u === 897 && a.v === 708)) continue
+    if (a.pose !== 'sit') continue
     const scale = a.o.scale.y,
       v = new Vector3(),
       nearby = []

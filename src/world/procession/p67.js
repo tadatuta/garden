@@ -108,11 +108,27 @@ function underpaint(w, o, { b, body }) {
   const c = Math.cos(theta)
   const s = Math.sin(theta)
 
-  // Remove the old wig from the new brim. The back of the neck is the
-  // torso's own mesh and retains its mixed chest and head joints.
-  const hair = (i) => joints.getX(i) === 3 && joints.getY(i) === 2
-  const triangles = []
+  // The wig and upper neck use the same pair of joints. Remove only the
+  // disconnected meshes entirely held by that pair, leaving the neck closed.
   const indices = skin.index.array
+  const component = Int32Array.from({ length: position.count }, (_, i) => i)
+  function root(i) {
+    while (component[i] !== i) {
+      component[i] = component[component[i]]
+      i = component[i]
+    }
+    return i
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const first = root(indices[i])
+    component[root(indices[i + 1])] = first
+    component[root(indices[i + 2])] = first
+  }
+  const headToChest = (i) => joints.getX(i) === 3 && joints.getY(i) === 2
+  const skinIsland = new Uint8Array(position.count)
+  for (let i = 0; i < position.count; i++) if (!headToChest(i)) skinIsland[root(i)] = 1
+  const hair = (i) => !skinIsland[root(i)]
+  const triangles = []
   for (let i = 0; i < indices.length; i += 3) {
     if (!hair(indices[i])) triangles.push(indices[i], indices[i + 1], indices[i + 2])
   }
@@ -121,9 +137,10 @@ function underpaint(w, o, { b, body }) {
   for (let i = 0; i < position.count; i++) {
     if (hair(i)) continue
     const joint = joints.getX(i)
+    const upperNeck = headToChest(i)
     point.fromBufferAttribute(position, i)
     ink.fromBufferAttribute(pigment, i)
-    if (joint >= 3 && joint <= 12) {
+    if (joint >= 3 && joint <= 12 && !upperNeck) {
       const { x, y, z } = point.applyMatrix4(b[29])
       const front = smooth(z, 0.24, 0.71)
       const above = smooth(y, -0.25, 0.41)
@@ -142,7 +159,7 @@ function underpaint(w, o, { b, body }) {
       const { x, y, z } = point
       const along = (y - pelvis) * c + z * s - x * body.dip
       const back = (y - pelvis) * s - z * c - x * Math.sin(body.yaw)
-      const neck = joint === 2 && joints.getY(i) === 3
+      const neck = upperNeck || (joint === 2 && joints.getY(i) === 3)
       const contour = smooth(back, 0.004, 0.064) * smooth(x, -0.023, 0.071)
       const nuchal = wash(x - 0.051 + (along - 0.627) * 0.28, along - 0.63, 0.045, 0.087)
       const scapula = wash(x - 0.113 + 0.25 * (along - 0.448), along - 0.455, 0.057, 0.066)
@@ -159,7 +176,7 @@ function underpaint(w, o, { b, body }) {
         // head lifts. The trapezius and lower neck keep their own weights.
         const upper = smooth(along, 0.637, 0.719)
         point.lerp(centre, 0.38 * upper)
-        joints.setZ(i, Math.round(MathUtils.lerp(joints.getZ(i), 255, upper)))
+        joints.setZ(i, Math.round(MathUtils.lerp(joints.getZ(i), upperNeck ? 0 : 255, upper)))
         position.setXYZ(i, point.x, point.y, point.z)
       }
     }

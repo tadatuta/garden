@@ -194,7 +194,11 @@
 
 [Синий щит](https://tadatuta.github.io/garden/?start=dice&view=shield) · [Рука у ножа](https://tadatuta.github.io/garden/?start=dice&view=hand) · [Горн зайца](https://tadatuta.github.io/garden/?start=dice&view=hunter) · [Добыча](https://tadatuta.github.io/garden/?start=dice&view=quarry)
 
-Охотник сам оказался добычей. Заяц поднимает морду и трубит в горн раз в двенадцать секунд. У шеста два разных плеча. В нашей постановке человек подвешен у верхнего конца, чтобы голова и руки при покачивании оставались над землёй. На картине он висит у нижнего конца. Рядом мышь на коньках занесла синий щит над упавшим игроком. На щите можно рассмотреть ладонь и очки кости.
+На увеличенном фрагменте под горном видны пальцы обеих ног по сторонам древка. [Посмотрите снизу](https://tadatuta.github.io/garden/?start=dice&view=heels), как заяц одной лапой держит шест, другой поддерживает [рог](https://tadatuta.github.io/garden/?start=dice&view=call). На звук рога пленник вздрагивает. Из тёмного следа у бёдер вылетают искры, над ними поднимается дым. Этот порядок движений, интервал в двенадцать секунд и поза скрытой в тени верхней части тела придуманы для прогулки.
+
+Рядом [мышь в горностае](https://tadatuta.github.io/garden/?start=dice&view=ermine) наклонилась к [лицу игрока](https://tadatuta.github.io/garden/?start=dice&view=cheek). У него в волосах своя рука. Вторая [ладонь у ножа](https://tadatuta.github.io/garden/?start=dice&view=pin) раскрыта на дереве. Отдельная [кисть на синем щите](https://tadatuta.github.io/garden/?start=dice&view=oath) держит кость кончиками двух пальцев. Слышно, как сухой щелчок сменяется коротким звоном металла.
+
+`node tools/reversal.mjs` и вариант с `--full` проверяют положение ступней у древка, пальцев над землёй и хвоста у склона, стык рукава с лапой, повторяемость движений и 33 звуковых события за 42 секунды.
 
 [Гонец с письмами](https://tadatuta.github.io/garden/?start=dice&view=seal) · [Отражение у трона](https://tadatuta.github.io/garden/?start=throne&view=mirror)
 

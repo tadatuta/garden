@@ -389,9 +389,17 @@ function pods(w) {
   p.place(1, -0.12, 1.31)
 }
 
+const grottoU = 1305,
+  grottoV = 939
+
+// The eastern wall also borders the landing beneath the gaming table.
+export function grottoWalls(w) {
+  for (const j of [-1, 1]) w.block(X(grottoU) + j * 3.16, Z(grottoV), 1.91)
+}
+
 function cave(w) {
-  const u = 1305,
-    v = 939
+  const u = grottoU,
+    v = grottoV
   const m = new Model(w, u, v, 'Зелёный грот')
   radial(14, (x, z, a, i) => {
     const h = 2.67 + Math.sin(i * 2.41)
@@ -470,7 +478,7 @@ function cave(w) {
   for (const y of [0.13, 0.26, 3.67, 3.76])
     m.ring([-2.32 + 0.052 * y, y, 3.6], 0.671 - y * 0.039, 0.098, y > 3 ? gold : ink)
   m.place(1, 0)
-  for (const j of [-1, 1]) w.block(X(u) + j * 3.16, Z(v), 1.91)
+  grottoWalls(w)
   w.block(X(u) - 2.2, Z(v) + 3.6, 0.71)
   person(w, u + 10, v + 12, 1.84, -0.9, 'sit', 1)
   person(w, u - 11, v + 17, 1.55, 0.41, 'kneel', 0)

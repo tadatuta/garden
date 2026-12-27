@@ -72,6 +72,9 @@ export function view(key, ...args) {
 function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, anchorV = 830) {
   return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(anchorU, anchorV) + elevation }
 }
+function study(degrees, name, u, v, to, at, height, pitch) {
+  return { ...portraitView(name, u, v, to, at, height, pitch, 1483, 936), portraitAngle: degrees }
+}
 export const closeUps = {
   fire: {
     watch: vantage('У двух копейщиков', 1710, 339, 1728, 328, -0.154),
@@ -138,15 +141,20 @@ export const closeUps = {
     flinch: portraitView('Сомкнутые веки', 1376, 955, 1405, 938, 3.92, -0.196, 1483, 936),
     ringlets: portraitView('Под вертелом', 1443, 956, 1419, 938, 4.36, -0.262, 1483, 936),
     skewer: portraitView('Над головами игроков', 1393, 971, 1406, 927, 4.69, -0.184, 1483, 936),
-    tufted: portraitView('У самой рамы', 1375, 935, 1396, 929, 4.76, -0.239, 1483, 936),
-    olive: portraitView('У светлого острия', 1375, 941, 1413, 929, 4.65, -0.045, 1483, 936),
-    pinch: portraitView('Пальцы над лезвием', 1428, 921, 1419, 928, 5.042, -0.198, 1483, 936),
+    tufted: portraitView('У самой рамы', 1368, 916, 1396, 929, 4.88, -0.183, 1483, 936),
+    olive: portraitView('У светлого острия', 1372, 954, 1413, 929, 4.96, -0.132, 1483, 936),
+    pinch: portraitView('Пальцы над лезвием', 1422, 915, 1419, 928, 5.042, -0.198, 1483, 936),
     tufts: portraitView('За хохолками', 1399, 909, 1405, 927, 4.47, -0.275, 1483, 936),
+    fringe: study(29, 'Под тёмной чёлкой', 1369, 950, 1379, 940, 3.777, -0.166),
+    brow: study(24, 'Глаз между кудрями', 1371, 952, 1374, 930, 4.735, -0.264),
+    stooped: study(25, 'Склонённый лоб', 1372, 952, 1389, 930, 4.674, -0.25),
+    flax: study(18, 'Голова под вертелом', 1442, 955, 1423, 929, 4.046, -0.084),
+    shades: study(34, 'За плечами игроков', 1396, 981, 1398, 929, 3.974, -0.053),
     tables: portraitView('Три кости', 1450, 953, 1452, 935, 6.024, -0.608, 1483, 936),
     bill: portraitView('Поднятая доска', 1448, 956, 1453, 935, 4.24, -0.218, 1483, 936),
     helm: portraitView('Глаз под шлемом', 1447, 953, 1451, 928, 3.88, -0.02, 1483, 936),
     talon: portraitView('Синие руки', 1443, 954, 1452, 935, 4.06, -0.215, 1483, 936),
-    finial: portraitView('Навершие шлема', 1428, 920, 1453, 928, 4.26, -0.195, 1483, 936),
+    finial: portraitView('Навершие шлема', 1422, 915, 1453, 928, 4.26, -0.195, 1483, 936),
     candle: portraitView('Свеча над столом', 1478, 963, 1475, 937, 5.04, -0.305, 1483, 936),
     ivory: portraitView('Пятёрка и двойка', 1474, 952, 1483, 936, 5.75, -0.372, 1483, 936),
     pitcher: portraitView('Огонь на кувшине', 1461, 952, 1484, 943, 4.53, -0.292, 1483, 936),

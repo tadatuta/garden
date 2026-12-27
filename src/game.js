@@ -3,7 +3,7 @@ import { movement, remember, modes } from './world/mode.js'
 import { worldClock } from './world/clock.js'
 import { views, entrance } from './world/map.js'
 import * as T from 'three'
-import { clamp, mix } from './paint.js'
+import { framing } from './world/framing.js'
 import { walker, ready } from './walker.js'
 import { assemble } from './world/index.js'
 import { loadPanels } from './world/paint.js'
@@ -27,19 +27,12 @@ export async function game(canvas, input, start, angle) {
   const cpu = profile.lite
   const [panels, indices] = await Promise.all([loadPanels(), loadLevels(cpu), ready])
   let fullScale, fastScale
-  let framing = start === 'world' ? 1 : 0
-  function focalAngle() {
-    return mix(
-      camera.aspect < 1 ? 81 : 62,
-      Math.min(104, (2 * Math.atan(1.072 / camera.aspect) * 180) / Math.PI),
-      framing
-    )
-  }
+  let lens = framing(start, spawnPoint)
   let presented = false
   function resize() {
     presented = false
     camera.aspect = innerWidth / innerHeight
-    camera.fov = focalAngle()
+    camera.fov = lens.angle(camera.aspect)
     camera.updateProjectionMatrix()
     const pixels = innerWidth * innerHeight
     fullScale = profile.resize(innerWidth, innerHeight, devicePixelRatio)
@@ -113,7 +106,9 @@ export async function game(canvas, input, start, angle) {
     if (player) player.arrive(spawnPoint)
     else player = walker(world, camera, spawnPoint)
     input.bind(player)
-    framing = start === 'world' ? 1 : 0
+    lens = framing(start, spawnPoint)
+    camera.fov = lens.angle(camera.aspect)
+    camera.updateProjectionMatrix()
     previousPoint.copy(camera.position)
     previousLook.setFromEuler(new T.Euler(spawnPoint.pitch, spawnPoint.yaw, 0, 'YXZ'))
     resting = 1
@@ -157,8 +152,6 @@ export async function game(canvas, input, start, angle) {
     start = key
     spawnPoint = entrance(key, view)
     reset()
-    camera.fov = focalAngle()
-    camera.updateProjectionMatrix()
   })
   // The compositor retains the presented frame. When the visitor stops
   // in the frozen world there is no reason to relight or redraw it.
@@ -180,9 +173,9 @@ export async function game(canvas, input, start, angle) {
     player.tick(dt)
     const p = camera.position
     world.cove.visible = Math.hypot(p.x + 26, p.z - 8) < 116
-    if (start === 'world') {
-      framing = 1 - clamp(Math.hypot(p.x - spawnPoint.x, p.z - spawnPoint.z) / 18)
-      const fov = focalAngle()
+    if (start === 'world' || spawnPoint.portraitAngle) {
+      lens.move(p, dt)
+      const fov = lens.angle(camera.aspect)
       if (fov !== camera.fov) {
         camera.fov = fov
         camera.updateProjectionMatrix()

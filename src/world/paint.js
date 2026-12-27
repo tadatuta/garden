@@ -445,6 +445,21 @@ export function light(w, panels) {
        light+=warm*(.173+.926*directWax+.18*max(0.,-n.y));
        tint0+=vec3(1.,.846,.471)*.125*reflected*candle.w/(.48+range2);
      }
+     // In the narrow tier behind the hands only the upper faces catch
+     // the fire. Fade the reflected light into the dark timber below.
+     vec3 tier=wp-vec3(40.67,3.48,40.414);
+     if(abs(tier.x)<4.3 && abs(tier.z)<3.7 && abs(tier.y)<3.25){
+       vec2 board=mat2(.994,.1098,-.1098,.994)*tier.xz;
+       float row=(1.-smoothstep(2.59,3.56,abs(board.x+.68)))*
+          (1.-smoothstep(1.08,2.56,abs(board.y-.55)))*
+          (1.-smoothstep(2.18,3.17,abs(tier.y)));
+       float heightInRow=tier.y+.21*board.y;
+       float upper=smoothstep(1.24,1.98,heightInRow+.075*streak);
+       float lip=smoothstep(.23,.93,dot(n,vec3(.61,.52,.59)));
+       float depth=1.-smoothstep(.34,2.01,board.y);
+       light*=1.-row*(.49+.13*depth-.21*upper);
+       light+=row*upper*(.21+.79*lip)*vec3(.47,.28,.118)*(.94+.06*flames);
+     }
      // The bank beneath the mirror has a diagonal edge of warm ochre.
      // Keep the legs in its shadow and pick out the ivory faces and mail.
      vec3 pack=wp-vec3(57.52,.91,36.12);

@@ -5,12 +5,14 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
 import { ready, walker } from '../src/walker.js'
 import { closeUps, bounds } from '../src/world/map.js'
+import { grottoWalls } from '../src/world/garden.js'
 import jug from '../src/world/scenes/dice.js'
 import { tableCast } from './table-cast.mjs'
 
 await ready
 const { w, cpu } = tableCast()
 w.bounds = bounds
+grottoWalls(w)
 jug(w)
 for (const fn of w.animate) fn(0)
 w.scene.updateMatrixWorld()

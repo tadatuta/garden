@@ -453,6 +453,7 @@ export function voices(w) {
   for (const [key, name, gain, range, pitch, at] of [
     ['sableSnarl', 'grunt', 0.104, 6.8, 0.76, 1.83],
     ['leaves', 'brush', 0.053, 4.2, 1.51, 1.98],
+    ['grinBreath', 'huff', 0.083, 6.2, 0.82, 4.51],
   ]) {
     const anchor = w.resonators?.[key]
     if (anchor) add([name, range, gain, 7.2, pitch], anchor, [0, 0, 0], { event: true, cue: [7.2, at] })

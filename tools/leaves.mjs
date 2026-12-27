@@ -36,6 +36,8 @@ for (const cpu of [true, false]) {
     ['readerBreath', 2.6],
     ['profileCry', 3.36],
     ['tiltBreath', 4.12],
+    ['grinBreath', 4.51],
+    ['foldsCry', 6.56],
   ].map(([key, at]) => {
     const anchor = w.resonators[key]
     assert(anchor, key)
@@ -68,10 +70,41 @@ for (const cpu of [true, false]) {
     ]
   }
   const first = frame(0)
+  assert.equal(group.length, 4)
+  const tracks = ['Правая задняя лапа', 'Левая задняя лапа', 'Лапы в щели между инструментами'].map(
+    byName
+  )
+  const hind = tracks.map((o) => {
+    const p = o.geometry.attributes.position
+    let gap = Infinity
+    for (let j = 0; j < p.count; j++) {
+      pos.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld)
+      gap = Math.min(gap, pos.y - terrainY(ground, pos.x, pos.z))
+    }
+    return gap
+  })
+  const foreedge = []
+  const brow = byName('Тёмная морда с белыми усами')
+  const headToBook = new T.Matrix4()
+  const arm = parent.worldToLocal(finger.getWorldPosition(new T.Vector3()))
+  frame(2.3)
+  assert(parent.worldToLocal(finger.getWorldPosition(pos)).x < arm.x - 0.035)
+  frame(4.51)
+  assert(w.resonators.grinBreath.parent.rotation.x > 0.26)
+  frame(6.56)
+  assert(w.resonators.foldsCry.vibration > 0.8)
   for (let j = 0; j <= 72; j++) {
     const here = frame(j * 0.1)
     assert.deepEqual(frame(j * 0.1), here)
     if (j % 6 !== 0 && j !== 26 && j !== 34) continue
+    headToBook.copy(book.matrixWorld).invert().multiply(brow.matrixWorld)
+    const skin = brow.geometry.attributes.position
+    let closest = Infinity
+    for (let k = 0; k < skin.count; k++) {
+      pos.fromBufferAttribute(skin, k).applyMatrix4(headToBook)
+      if (Math.abs(pos.x) < 0.43 && Math.abs(pos.z) < 0.49) closest = Math.min(closest, -pos.y)
+    }
+    foreedge.push(closest)
     for (const a of group) {
       const o = a.o,
         points = skinnedPoints(o)
@@ -95,6 +128,21 @@ for (const cpu of [true, false]) {
       feet.push(...soles)
     }
   }
+  console.log(
+    'rear paws',
+    hind.map(mm),
+    'binding above brow',
+    mm(Math.min(...foreedge)),
+    mm(Math.max(...foreedge))
+  )
+  assert(
+    hind.every((d) => d >= 0 && d < 0.004),
+    'animal foot clearance'
+  )
+  assert(
+    foreedge.every((d) => d >= 0 && d < 0.005),
+    'binding over the brow'
+  )
   const last = frame(7.2)
   assert(first.every((v, i) => Math.abs(v - last[i]) < 0.000001))
   const range = (a) => [mm(Math.min(...a)), mm(Math.max(...a))]

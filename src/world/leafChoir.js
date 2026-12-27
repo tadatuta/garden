@@ -1,3 +1,5 @@
+import { leafFolds } from './leafFolds.js'
+import { leafGrin } from './leafGrin.js'
 import { leafBook } from './leafBook.js'
 import { leafTilt } from './leafTilt.js'
 import { leafSable } from './leafSable.js'
@@ -12,6 +14,8 @@ export function leafChoir(w) {
   const profile = leafProfile(w, parent)
   const beast = leafSable(w, parent, reader)
   const carrier = leafTilt(w, parent)
+  const folded = leafFolds(w, parent)
+  leafGrin(w, parent)
   leafBook(
     w,
     parent,
@@ -24,11 +28,14 @@ export function leafChoir(w) {
   breath(reader, 'readerBreath', 'groan', 2.6, 1.14, 0.091)
   breath(profile, 'profileCry', 'sigh', 3.36, 1.34, 0.092)
   breath(carrier, 'tiltBreath', 'groan', 4.12, 0.76, 0.083)
+  breath(folded, 'foldsCry', 'groan', 6.56, 1.26, 0.097)
   for (const [x, z, r] of [
     [1.93, -0.3, 0.255],
     [2.84, -0.68, 0.28],
     [2.06, -0.95, 0.24],
     [1.45, -1.17, 0.24],
+    [0.84, -1.34, 0.22],
+    [2.79, -1.79, 0.32],
   ]) {
     const p = parent.localToWorld(new Vector3(x, 0, z))
     w.block(p.x, p.z, r)

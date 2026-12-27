@@ -213,6 +213,41 @@ try {
       const order = events.splice(before)
       if (order.join('/') !== 'huff/reed/chain') throw Error('shawm cues ' + order)
       await bellows.startRendering()
+      // Use the four actual mouth anchors and both creatures. Repeated
+      // frames at a breath must not trigger a second voice or page rustle.
+      const { leafChoir } = await import('/src/world/leafChoir.js')
+      const { height } = await import('/src/world/map.js')
+      const { detail: chooseDetail } = await import('/src/forms.js')
+      chooseDetail(true)
+      const choir = {
+        ground: new T.PlaneGeometry(192, 204, 2, 2).rotateX(-Math.PI / 2).translate(0, 0, 16),
+        cpu: true,
+        scene: new T.Scene(),
+        cast: [],
+        paints: [],
+        animate: [],
+        height,
+        block() {},
+        uniforms: { t: { value: 0 } },
+        resonators: { folio: new T.Group() },
+      }
+      choir.scene.add(choir.resonators.folio)
+      leafChoir(choir)
+      choir.scene.updateMatrixWorld()
+      const voices = new Playback(2, rate * 3, rate)
+      const answer = orchestra(choir, voices, voices.destination, buffer)
+      cam.position.set(2.1, 1.8, 1.1)
+      for (let i = 0; i <= 144; i++) {
+        choir.uniforms.t.value = i / 20
+        for (const f of choir.animate) f(i / 20)
+        for (const pose of choir.afterHands) pose(i / 20)
+        choir.scene.updateMatrixWorld()
+        for (let f = 0; f < 3; f++) answer(cam, true)
+      }
+      const replies = events.splice(before)
+      if (replies.join('/') !== 'grunt/brush/groan/sigh/groan/huff/groan')
+        throw Error('choir cues ' + replies)
+      await voices.startRendering()
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

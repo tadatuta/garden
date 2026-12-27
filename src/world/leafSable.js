@@ -163,7 +163,7 @@ function torso(part, figure, cpu, ground) {
         6
       )
     }
-    mount(leg, figure, [0, 0, 0])
+    mount(leg, figure, [0, d < 0 ? 0.0035 : 0, 0])
   }
 }
 
@@ -458,6 +458,27 @@ function pawAndArm(part, figure, anchor, d, cpu) {
     15,
     7
   )
+  // Fold the four fingers down the outside of the deltoid. The thumbs
+  // are already seated against the inside edge beside the neck.
+  const wraps = d < 0 ? [0.046, 0.068, 0.054, 0.036, 0.01] : [0.029, 0.009, 0.025, 0.043, 0.061]
+  const inward = new Vector3(-d * 0.67, -0.83, -0.46).normalize()
+  for (let j = 0; j < hand.shapes.length - 1; j++) {
+    const shape = hand.shapes[j]
+    const index = Math.ceil(j / 2)
+    const p = shape.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const s = MathUtils.smoothstep(p.getZ(i), -0.04, 0.061)
+      const contact = wraps[index]
+      const amount = MathUtils.lerp(wraps[0] * 0.48, contact, s)
+      p.setXYZ(
+        i,
+        p.getX(i) + inward.x * amount,
+        p.getY(i) + inward.y * amount,
+        p.getZ(i) + inward.z * amount
+      )
+    }
+    shape.computeVertexNormals()
+  }
   const handMesh = mount(hand, figure, [0, 0, 0])
   const world = new Vector3()
   const turn = new Quaternion()
@@ -568,7 +589,7 @@ export function leafSable(w, parent, singer) {
     head.rotation.set(0.045 * growl - 0.017 * breath, -0.04 - 0.077 * look, 0.015 * growl)
     jaw.rotation.x = 0.025 * breath + 0.203 * growl - 0.037 * hold
     source.vibration = growl
-    crown.position.set(-0.002, 0.23, -0.032).applyQuaternion(head.quaternion).add(head.position)
+    crown.position.set(-0.002, 0.237, -0.032).applyQuaternion(head.quaternion).add(head.position)
     crown.rotation.z = 0.013 * growl
     right(hold)
     left(hold)

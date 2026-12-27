@@ -1,3 +1,4 @@
+import { gold, seam } from './distant.js'
 import { marsh } from './marsh/index.js'
 import { swan } from './pond/swan.js'
 import { springIvory } from './pond/springIvory.js'
@@ -26,7 +27,7 @@ import { giraffe } from './giraffe.js'
 import { lamina } from './botany.js'
 import { Forms, radial } from '../forms.js'
 
-function spires(w) {
+export function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')
   m.lathe(
     [0, 0, 0],
@@ -46,8 +47,7 @@ function spires(w) {
     28
   )
   m.ring([0, 6.84, 0], 2.99, 0.34, 0x7f792c)
-  m.oval([0, 4.6, 2.55], [1.17, 0.84, 0.21], ink)
-  m.oval([0, 2.96, 3.79], [1.02, 1.19, 0.8], ink)
+  gold(m)
   for (const k of [-1, 1]) {
     m.ring([0.18, 8.9 + k * 1.81, 0.65], 1.61, 0.283, 0xd5a351, [0, 0.28 * k, 0])
     m.rod([0, 7, 1.04], [k * 2.34, 11.6, 0.04], 0.324, 0.016, 0xefce72)
@@ -99,6 +99,7 @@ function spires(w) {
         7
       )
     }
+    seam(t, i, h, g)
     t.place(1, 0, 4.11)
   }
   flock(w, 102, 205, 4, 102, 5.4)

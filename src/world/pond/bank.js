@@ -18,7 +18,7 @@ export function part(w, root, name, draw, x = 0, y = 0, z = 0) {
 
 // Fit the pads to the same triangles as the walker. Keep the correction
 // below the ankle so the upper leg still joins the fixed chest.
-export function fitToes(w, mesh) {
+function fitToes(w, mesh) {
   mesh.updateWorldMatrix(true, false)
   const point = new T.Vector3()
   const p = mesh.geometry.attributes.position
@@ -26,7 +26,8 @@ export function fitToes(w, mesh) {
     const y = p.getY(i)
     if (y > 0.085) continue
     point.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld)
-    const dy = (terrainY(w.ground, point.x, point.z) - mesh.parent.position.y) / mesh.parent.scale.y
+    const dy =
+      (terrainY(w.ground, point.x, point.z) - mesh.matrixWorld.elements[13]) / mesh.parent.scale.y
     p.setY(i, y + (dy - 0.006) * (1 - T.MathUtils.smoothstep(y, 0.016, 0.085)))
   }
   mesh.geometry.computeVertexNormals()
@@ -190,8 +191,8 @@ export function smallBird(w, root, name, i, at, tilt, size, coat, tail, shift = 
   w.animate.push((t) => {
     const s = (t + period - 2.18 - shift - i * 1.46) % period
     const call = pulse(s, 0, 0.11, 0.29, 0.47) + 0.7 * pulse(s, 0.47, 0.56, 0.63, 0.8)
-    head.rotation.y = 0.27 * Math.sin(1.86 * t + i * 4.1)
-    head.rotation.z = 0.12 * Math.sin(t * 2.32 + i) + 0.16 * call
+    head.rotation.y = 0.27 * Math.sin(1.86 * t + i * 4.1 + shift)
+    head.rotation.z = 0.12 * Math.sin(t * 2.32 + i + shift) + 0.16 * call
     jaw.rotation.z = -0.35 * call
     if (s < last && s < 0.26) w.cue?.(i === 3 ? 'croakBill' : 'vineCall', jaw)
     last = s

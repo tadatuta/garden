@@ -604,6 +604,12 @@ export function light(w, panels) {
      float glint=(.072+.104*foliage)*wax*(1.-shade);
      #ifdef FIGURE
        glint=mix(glint*.396,glint*.76,smoothstep(.4,.86,tint0.g));
+       // Broken silver on wet shoulders and hair, below the splash line.
+       if(wp.y<.62 && abs(wp.x-51.05)<1.47 && abs(wp.z-.12)<.9){
+         float wet=1.-smoothstep(.093,.54,wp.y+.131*mark.b);
+         c*=mix(vec3(1.),vec3(.72,.802,.838),wet);
+         c+=vec3(.147,.183,.189)*wet*(.64*sheen+.56*wax+.22*edge);
+       }
      #endif
      c+=vec3(1.,.863,.641)*glint;
      c*=1.-.256*smoothstep(.71,1.,edge);
@@ -866,9 +872,17 @@ export function light(w, panels) {
      float r=length(cut)+.039*sin(7.*theta)+.031*cos(13.*theta)+.022*sin(21.*theta)+.046*frost.x;
      float rim=1.-smoothstep(.005,.038,abs(r-1.02));
      float ripple=sin(37.*r-4.2*time+.52*sin(6.*theta+time)+frost.y*2.);
+     float relative=mod(time-8.54,15.31);
+     float crest=0.;
+     for(int i=0;i<2;i++){
+       float elapsed=relative-(i==0?.18:1.61);
+       float radial=length(wp.xz-(i==0?vec2(51.27,.37):vec2(51.15,-.08)));
+       float ring=abs(radial-.79*elapsed+.031*frost.x);
+       crest+=smoothstep(0.,.08,elapsed)*(1.-smoothstep(.04,1.15,elapsed))*(1.-smoothstep(.002,.036,ring));
+     }
      float foam=smoothstep(.81,1.,ripple)*(.25+.75*chalk);
      vec3 lead=vec3(.008,.014,.019)+ref*(.09+.085*foam)+vec3(.22,.31,.32)*foam*smoothstep(.3,.91,r);
-     slate=mix(lead,slate,smoothstep(.987,1.018,r))+rim*vec3(.19,.23,.245)*chalk;
+     slate=mix(lead+vec3(.193,.245,.251)*crest,slate,smoothstep(.987,1.018,r))+rim*vec3(.19,.23,.245)*chalk;
    }
    c=mix(c,slate,ice);
  }

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 // No physical output device or microphone permission is required.
 const server = await createServer({
   configFile: false,
-  server: { host: '127.0.0.1', port: 0, hmr: false },
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   logLevel: 'error',
   optimizeDeps: { entries: ['src/acoustics.js'] },
 })

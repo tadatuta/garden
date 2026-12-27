@@ -1,4 +1,13 @@
-import { Vector3 } from 'three'
+import {
+  Vector3,
+  InstancedMesh,
+  DynamicDrawUsage,
+  Matrix4,
+  OctahedronGeometry,
+  MeshBasicMaterial,
+  Sphere,
+} from 'three'
+import { color } from '../../paint.js'
 import { Model, ink, ivory } from '../art.js'
 import { X, Z } from '../map.js'
 import { sweep } from '../sculpt.js'
@@ -81,11 +90,12 @@ export function fracture(w) {
       arm,
       [d * 0.176, 1.5205 - d * 0.0416, 0.599],
       [0, 0.12, 1],
-      [d * 0.78, d > 0 ? -0.14 : 0.93, -0.2]
+      [d * 0.78, d > 0 ? -0.236 : 0.47, -0.2]
     )
   })
   a.ice.grips = grips
   a.ice.nose = nose
+  chips(w, nose, 8.54, 15.31)
   const delta = new Vector3()
   ;(w.afterHands ??= []).push((t) => {
     if (a.last !== t) return
@@ -104,7 +114,74 @@ export function fracture(w) {
     a.ice.beat = phase * 4
     const lift = 0.018 * Math.sin(phase * 5) + 0.009 * Math.sin(phase * 9)
     nose.position.y = s * (lift - 0.027 * strain)
-    rider.position.y = s * (-1.426 + 0.67 * lift - 0.063 * strain + 0.012 * a.lurch)
+    rider.position.y = s * (-1.375 + 0.53 * lift - 0.031 * strain + 0.007 * a.lurch)
     sound(t)
   })
+}
+
+// Tilt alternate slabs into the water. The two larger splashes occur
+// on opposite shoulders, with a short delay between individual droplets.
+function chips(w, nose, at, period) {
+  const m = new Model(w, 1544, 591, 'Сколы льда у проруби')
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.39996
+    const r = 1.01 - 0.039 * Math.sin(7 * a) - 0.031 * Math.cos(13 * a) - 0.022 * Math.sin(21 * a)
+    const x = -0.47 + 1.43 * Math.cos(a) * r,
+      z = 0.87 * Math.sin(a) * r
+    const tilt = 0.057 + 0.24 * Math.sin(19 * a)
+    const g = m.box(
+      [x, -0.011, z],
+      [0.073 + 0.048 * Math.cos(a * 3), 0.037, 0.185 + 0.095 * Math.cos(17 * a)],
+      (u, y, v) =>
+        color(0x344351).lerp(
+          color(0xb0bcb5),
+          Math.min(0.86, Math.max(0.04, 0.21 + 9 * y + 0.176 * Math.cos(83 * u + 73 * v)))
+        ),
+      [tilt, -a, 0.07]
+    )
+    const pos = g.attributes.position
+    for (let j = 0; j < pos.count; j++) {
+      const lift = pos.getZ(j) - z
+      pos.setX(j, pos.getX(j) + 0.036 * Math.sin(16 * lift + i))
+    }
+    g.computeVertexNormals()
+  }
+  m.place(1, 0, 0, 0)
+  const n = w.cpu ? 9 : 19
+  const spray = new InstancedMesh(
+    new OctahedronGeometry(1),
+    new MeshBasicMaterial({ color: 0xa0b8b7, opacity: 0.67, transparent: true, depthWrite: false }),
+    n
+  )
+  spray.name = 'Капли у носа конька'
+  spray.instanceMatrix.setUsage(DynamicDrawUsage)
+  spray.boundingSphere = new Sphere(new Vector3(), 1.25)
+  const transform = new Matrix4()
+  spray.position.copy(nose.position)
+  w.scene.add(spray)
+  function scatter(t) {
+    const local = t - at - period * Math.floor((t - at) / period)
+    const second = local > 1
+    const time = local - (second ? 1.61 : 0.18)
+    spray.visible = time >= 0 && time < 0.59
+    if (!spray.visible) return
+    let count = 0
+    for (let j = 0; j < n; j++) {
+      const age = time - 0.017 * (j % 7)
+      if (age <= 0) continue
+      const speed = 1.55 + 0.68 * Math.sin(j * 7.53)
+      const y = age * (speed - 4.905 * age)
+      if (y <= 0) continue
+      const size = 0.007 + 0.003 * Math.cos(j * 15.44)
+      const a = 2.39996 * j
+      const x = (second ? -0.37 : -0.25) + 0.51 * age * Math.cos(a)
+      const z = (second ? -1 : 1) * (0.237 + age * (0.56 + 0.33 * Math.sin(a)))
+      transform.makeScale(size, size * (1 + Math.abs(speed - 9.81 * age)), size).setPosition(x, y, z)
+      spray.setMatrixAt(count++, transform)
+    }
+    spray.count = count
+    spray.instanceMatrix.needsUpdate = true
+  }
+  scatter(0)
+  w.animate.push(scatter)
 }

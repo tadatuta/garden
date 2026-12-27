@@ -28,7 +28,10 @@ for (const cpu of [true, false]) {
   frozenLake(w)
   w.cast = w.cast.slice(188)
   const sources = voices(w).filter((s) => s.actor)
-  const ink = w.cast[1].ice.nose
+  const nose = w.cast[1].ice.nose
+  const spray = w.scene.getObjectByName('Капли у носа конька')
+  let bursts = 0,
+    spraying = false
   const stats = w.cast.map((a) => {
     const { position, joints } = a.o.geometry.attributes
     for (const entry of a.ice.grips) {
@@ -51,6 +54,14 @@ for (const cpu of [true, false]) {
   for (let n = 0; n <= 960; n++) {
     const t = n / 30
     move(t)
+    if (spray.visible && !spraying) bursts++
+    spraying = spray.visible
+    if (spraying)
+      for (let j = 0; j < spray.count; j++) {
+        spray.getMatrixAt(j, M)
+        const drop = p.setFromMatrixPosition(M)
+        assert(drop.y > 0 && drop.y < 0.27 && drop.length() < 1.25)
+      }
     for (const [i, a] of w.cast.entries()) {
       const { b, o } = a,
         stat = stats[i]
@@ -74,7 +85,7 @@ for (const cpu of [true, false]) {
         const grip = r.copy(h.hook)
         if (i === 1) {
           grip.y -= 1.426
-          grip.applyMatrix4(ink.matrixWorld).applyMatrix4(M.copy(o.matrixWorld).invert())
+          grip.applyMatrix4(nose.matrixWorld).applyMatrix4(M.copy(o.matrixWorld).invert())
         }
         let distance = 1e3
         if (n % 4 === 0)
@@ -96,7 +107,8 @@ for (const cpu of [true, false]) {
     assert(s.slots.every((x) => x < 0.09))
     assert(s.grip.every((x) => x > 0.012 && x < 0.021))
   }
-  assert(stats[1].low > 0.02 && stats[1].high < 0.3)
+  assert.equal(bursts, 4)
+  assert(stats[1].low > 0.15 && stats[1].high < 0.3)
   move(32)
   move(32)
   move(0)

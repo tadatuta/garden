@@ -10,7 +10,13 @@ import { voices, locate } from '../src/acoustics.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
+  const edges = []
   const w = {
+    pitSound(x, z, kind, y) {
+      assert.equal(kind, 'skate')
+      assert(y > 0 && y < 0.006)
+      edges.push(new T.Vector3(x, y, z))
+    },
     cpu,
     scene: new T.Scene(),
     cast: Array(104),
@@ -58,11 +64,23 @@ for (const cpu of [true, false]) {
     })
     return { s, feet, low: 10, high: 0, water: 10, lift: 0, near: 100 }
   })
+  const checked = new Set()
   for (let frame = 0; frame <= 321; frame++) {
     const t = frame * 0.089
     for (const f of w.animate) f(t)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    for (const edge of edges) {
+      const near = w.cast.find((a) => a.o.position.distanceTo(edge) < 0.59)
+      const d = near.glide.swing > 0 ? 1 : 0
+      const foot = near.body.legs[d]
+      p.fromArray(foot.ankle)
+        .applyMatrix4(near.b[foot.thigh + 2])
+        .applyMatrix4(near.o.matrixWorld)
+      assert(Math.hypot(edge.x - p.x, edge.z - p.z) < 0.001)
+      checked.add(near)
+    }
+    edges.length = 0
     for (const [i, a] of w.cast.entries()) {
       const r = stats[i]
       assert(locate(r.s, p).y < 0.53)
@@ -88,6 +106,7 @@ for (const cpu of [true, false]) {
       r.high = Math.max(r.high, stance)
     }
   }
+  assert.equal(checked.size, 9)
   for (const [i, r] of stats.entries())
     console.log(
       cpu ? 'lite' : 'full',

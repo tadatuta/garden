@@ -15,6 +15,14 @@ export function balance(a, target) {
     const local = raw - period * Math.floor((raw + 4) / period)
     const cue = role.phrase(local, a.ice.beat)
     a.ice.effort = cue.reach
+    // The outer shin takes the weight before the return stroke. The
+    // rider contracts both forearms while hanging on to the crossbar.
+    const load = a.glide?.swing ?? 0
+    const planes = a.b[27].elements
+    planes[12] = a.glide ? Math.max(0, -load) : 0.42
+    planes[13] = a.glide ? Math.max(0, load) : 0.42
+    planes[14] = a.glide ? cue.reach * role.hand : 0.38 + 0.62 * cue.reach
+    planes[15] = a.glide ? -4 : -5
     return cue
   }
 }

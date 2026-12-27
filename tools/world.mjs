@@ -151,7 +151,7 @@ assert.equal(studies.filter((a) => !a.character?.response && !a.supper && !a.dan
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)
 assert.equal(studies.filter((a) => a.dance).length, 5)
-assert.equal(studies.filter((a) => a.ice).length, 2)
+assert.equal(studies.filter((a) => a.ice).length, 11)
 const limits = {
   reach: 1,
   yaw: 0.15,

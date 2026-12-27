@@ -209,17 +209,27 @@ export const individualVertex = `
         if (!arm && bones[31][2].z>.8)
           mask*=1.-smoothstep(-.245,-.09,p.y-bones[31][2].x);
         p+=normal*radius*mask*(.79*build.y+.63*spread);
-        // Platter procession. Keep the painted highlights on the
+        // Procession and lake. Keep the painted highlights on the
         // contracting muscle bellies and away from the planted joints.
         if(bones[27][3].w < -2.5){
           vec3 load=bones[27][3].xyz;
           float drive=arm?max(0.,bone<16.?-load.z:load.z):(bone<22.?load.x:load.y);
+          if(arm && bones[27][3].w < -4.5)drive=load.z;
           float front=clamp(.5+.5*normal.z,0.,1.);
           float upper=arm?stroke(p.y-1.215,.116):stroke(p.y-.645,.174);
           float lower=arm?stroke(p.y-1.008,.105):stroke(p.y-.335,.123);
           float ridge=upper*front+lower*(1.-front);
           float hollow=upper*(1.-front)+lower*front;
           float relief=(.43+.57*drive)*mask*(ridge-.26*hollow);
+          if(bones[27][3].w < -3.5){
+            // Cool half-tones near a straining knee, a narrow warm
+            // rim at the elbow. Both are painted in the bind frame.
+            float bent=smoothstep(.72,1.28,bones[31][2].z);
+            float height=arm?mix(1.10,.78,bent):mix(.474,.4,bent);
+            float flush=stroke(p.y-height,arm?.084:.098);
+            wash+=flush*(.68+.32*drive)*vec3(.08,-.069,-.06);
+            wash+=ridge*vec3(-.036,.007,.046);
+          }
           p+=normal*radius*relief;
           wash+=vec3(.073,.060,.043)*relief;
         }

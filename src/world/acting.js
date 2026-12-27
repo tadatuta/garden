@@ -231,7 +231,7 @@ function sight(a, t, eye, cue) {
     fixation =
       cue.fix *
       T.MathUtils.smoothstep(forward, -0.24, a.supper ? -0.012 : 0.32) *
-      (a.dance ? 1 : 1 - (a.stride?.weight ?? 0)) *
+      (a.dance || a.glide ? 1 : 1 - (a.stride?.weight ?? 0)) *
       T.MathUtils.smoothstep(ray.length(), 0.08, 0.25)
     if (fixation > 0) {
       // A scripted exchange takes precedence over idle company, even
@@ -424,7 +424,7 @@ export function act(a, t, eye) {
   const bow =
     freedom * look.local * (cue?.incline ?? 0) +
     (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
-    (a.glide ? role.lean * (stoop ? 0.25 : 1) : 0) +
+    (a.glide ? role.lean * (stoop ? 0.25 : 1) + a.glide.pitch + look.local * (cue.incline ?? 0) : 0) +
     (a.dance
       ? role.lean +
         look.local * (cue?.incline ?? 0) +
@@ -440,7 +440,11 @@ export function act(a, t, eye) {
     0.077 * look.agree
   pivot(b[2], b[1], pelvisCentre, bow, turn, steady * 0.073 * sway, 0, 0.008 * breath, 0.005 * breath)
   const [x, y, z] = face.origin
-  const tilt = look.local * (cue?.tilt ?? 0) + 0.092 * drift(t, id, 10, 3.97) + 0.061 * look.swing
+  const tilt =
+    (a.glide?.bank ?? 0) +
+    look.local * (cue?.tilt ?? 0) +
+    0.092 * drift(t, id, 10, 3.97) +
+    0.061 * look.swing
   pivot(
     b[3],
     b[2],
@@ -673,10 +677,10 @@ export function act(a, t, eye) {
     }
     if (a.glide) {
       const lead = d === role.hand
-      const moment = role.shrug * role.braced
+      const moment = role.shrug * role.braced + 0.142 * cue.reach
       out = d * ((stoop ? 0.296 : 0.613) + role.shrug + moment + 0.147 * d * a.glide.swing)
       raise = lead ? -0.34 - 0.25 * a.glide.swing - 0.3 * moment : 0.32 + 0.218 * a.glide.swing
-      bend = -0.24 - 0.38 * role.braced - 0.193 * gesture
+      bend = -0.24 - 0.38 * role.braced - 0.193 * gesture - (lead ? 0.23 : 0.09) * cue.reach
       turnHand = d * (0.44 * a.glide.swing - 0.215)
     }
     if (a.dance) {

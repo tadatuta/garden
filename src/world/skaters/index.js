@@ -1,7 +1,9 @@
+import { balance } from './balance.js'
+import { Vector3 } from 'three'
+import { assign, pulse } from '../rig.js'
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
 import { TAU, randomSeed } from '../../paint.js'
-import { assign } from '../rig.js'
 import { penitent } from '../costume.js'
 import { person } from '../people.js'
 import { sweep } from '../sculpt.js'
@@ -117,6 +119,11 @@ export function skaters(w) {
     penitent(w, o, role, 21.4, 1.32 + n * 2.026)
     const a = o.actor
     blades(w, a)
+    balance(a, [0, -depth, 1.44])
+    const [spread, height, leaning] = role.push
+    const contactPoint = new Vector3()
+    let last
+    const [cycle, hit] = a.character.cue
     const period = 7.815 + role.breath * 0.816
     const stride = { feet: [{}, {}], weight: 1 }
     a.stride = stride
@@ -132,22 +139,46 @@ export function skaters(w) {
       o.position.set(X(u) + sign * rx * sin(angle), depth * s, Z(v) + rz * cos(angle))
       o.rotation.y = Math.atan2(sign * rx * cos(angle), -rz * sin(angle))
       const lean = sin(beat)
+      const elapsed = t - hit
+      const local = elapsed - cycle * Math.floor((elapsed + 4) / cycle)
+      const slip = pulse(local, -0.46, -0.08, 0.14, 0.87)
+      const catchEdge = pulse(local, 0.15, 0.46, 0.54, 1.38)
+      a.ice.beat = beat
+      // The eyes go ahead of the bearing blade. The tracing point
+      // stays on the ice rather than lifting with the knee.
+      a.ice.point.x = 0.148 * lean + role.hand * 0.22 * slip
+      a.ice.point.z = (bent ? 1.81 : 1.43) - 0.15 * slip
+      a.glide.pitch = leaning * (0.67 * cos(2 * beat) + 0.86 * slip - 0.54 * catchEdge)
+      a.glide.bank = sign * 0.052 * sin(angle) ** 2 + role.hand * (0.087 * slip - 0.038 * catchEdge)
+      if (
+        w.pitSound &&
+        last < elapsed &&
+        elapsed - last < 0.37 &&
+        Math.floor((last + 0.16) / cycle) < Math.floor((elapsed + 0.16) / cycle)
+      ) {
+        const foot = a.body.legs[lean > 0 ? 1 : 0]
+        contactPoint.fromArray(foot.ankle)
+        contactPoint.z += foot.d * 0.132 * cos(beat)
+        contactPoint.multiplyScalar(s).applyQuaternion(o.quaternion).add(o.position)
+        w.pitSound(contactPoint.x, contactPoint.z, 'skate', 0.003)
+      }
+      last = elapsed
       a.glide.swing = lean
-      stride.shift = 0.059 * lean
+      stride.shift = (0.044 + 0.12 * spread) * lean + role.hand * (0.025 * slip - 0.018 * catchEdge)
       stride.twist = 0.153 * cos(beat)
       stride.chest = -0.171 * cos(beat)
-      stride.rise = -(bent ? 0.041 : 0.089) - 0.021 * cos(2 * beat)
+      stride.rise = -(bent ? 0.041 : 0.089) - 0.021 * cos(2 * beat) - 0.024 * catchEdge
       for (const [j, foot] of stride.feet.entries()) {
         const d = 2 * j - 1
         // Only one runner is in the air. The bearing blade lies flat
         // through the entire push and tracks the tangent to the turn.
         const lift = Math.max(0, -d * lean)
         const swing = d * cos(beat)
-        foot.x = 0.117 * d * lift * lift
+        foot.x = spread * d * lift * lift * (1 + 0.21 * slip)
         foot.z = 0.132 * swing - 0.087 * lift
-        foot.y = 0.112 * lift * lift
-        foot.pitch = 0.146 * lift * lift
-        foot.yaw = d * (0.028 + 0.23 * lift)
+        foot.y = height * lift * lift * (1 + 0.092 * catchEdge)
+        foot.pitch = 1.25 * height * lift * lift
+        foot.yaw = d * (0.028 + 0.23 * lift + 0.12 * slip)
       }
     }
     glide(0)

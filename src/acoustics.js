@@ -64,6 +64,11 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  fingerCall: ['groan', 7.4, 0.094, 1.21, [0.14, 0.613]],
+  shortBray: ['bellow', 8.5, 0.122, 1.53, [0.478, 0.731]],
+  silverCuff: ['brush', 4.3, 0.041, 1.591, [0.982, 0.296]],
+  silverHuff: ['huff', 6.1, 0.093, 1.124, [0.313, 0.46]],
+  earBrush: ['silk', 4.3, 0.042, 1.316, [0.041, 0.312]],
   millAxle: ['creak', 9.4, 0.13, 0.742, [0.19, 1.264]],
   millBlade: ['sluice', 7.6, 0.087, 1],
   pullCord: ['brush', 4.6, 0.057, 1.63, [0.23, 0.268]],
@@ -698,7 +703,7 @@ export function orchestra(w, context, output, buffer) {
         ? cinders.duration
         : key === 'drum'
           ? 1.063
-          : key === 'groan' && source.event
+          : key === 'groan' && source.event && !source.clip
             ? 0.864
             : (source.clip?.[1] ?? length)
       voice.end = now + duration / rate

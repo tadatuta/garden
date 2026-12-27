@@ -68,22 +68,50 @@ export default function (w) {
   const fruit = w.scene.getObjectByName('Стеклянный шар на плоде')
   if (!fruit || !w.film) return
   openNeck(fruit.geometry)
-  const bore = new T.CylinderGeometry(0.793, 0.83, 3.06, 40, 1, true)
-  bore.rotateZ(-Math.PI / 2).translate(4.04, 1.18, 0)
+  const lip = 5.57,
+    axisY = 1.18,
+    mouthRadius = 0.793,
+    rootRadius = 0.83,
+    length = 3.06
+  const bore = new T.CylinderGeometry(mouthRadius, rootRadius, length, w.cpu ? 28 : 40, 1, true)
+  bore.rotateZ(-Math.PI / 2).translate(lip - length / 2, axisY, 0)
   const tube = new T.Mesh(bore, w.film)
   tube.name = 'Прозрачное горлышко плода'
   fruit.add(tube)
   const m = new Model(w, 563, 773, 'Лицо и мышь в горлышке плода')
   m.oval([2.54, 1.18, 0], [0.293, 0.849, 0.85], 0x382521, [], 26)
   m.ring([2.62, 1.18, 0], 0.836, 0.065, 0xd59b64, [0, Math.PI / 2, 0])
-  m.ring([5.57, 1.18, 0], 0.793, 0.021, (x, y) => color(0x46544c).lerp(color(ivory), clamp(y - 0.66)), [
-    0,
-    Math.PI / 2,
-    0,
-  ])
-  for (const a of [0.19, 0.35, 1.35, -1.45]) {
-    const at = (x) => [x, 1.18 + Math.sin(a) * (0.86 - 0.012 * x), Math.cos(a) * (0.86 - 0.012 * x)]
-    m.curl([at(2.64), at(3.33), at(4.92), at(5.57)], [0.004, 0.012, 0.008, 0.002], 0xcdd6c7, 10, 5)
+  m.ring(
+    [lip, axisY, 0],
+    mouthRadius,
+    0.018,
+    (x, y, z) => {
+      const lowerArc = clamp((axisY + 0.49 - y) * 1.4),
+        litEdge = clamp((x - lip) * 44 + 0.48)
+      return color(0x303c36).lerp(color(0xbbc4af), lowerArc * (0.38 + 0.5 * litEdge) + 0.1 * Math.abs(z))
+    },
+    [0, Math.PI / 2, 0]
+  )
+  // Two close streaks cross the face, between finer glints at the shoulders.
+  // Follow the taper of the glass, including where the strokes meet the lip.
+  for (const [a, start, end, width, tint] of [
+    [1.44, 2.64, 5.45, 0.009, 0xc3c9b8],
+    [0.57, 2.67, lip, 0.017, 0xe0dcc2],
+    [0.41, 2.64, lip, 0.01, 0xb4c2b9],
+    [-1.38, 2.69, 5.49, 0.008, 0xa6b2a5],
+  ]) {
+    const at = (t, bend) => {
+      const x = T.MathUtils.lerp(start, end, t),
+        r = mouthRadius + ((rootRadius - mouthRadius) * (lip - x)) / length
+      return [x, axisY + Math.sin(a + bend) * r, Math.cos(a + bend) * r]
+    }
+    m.curl(
+      [at(0, 0.021), at(0.27, 0), at(0.72, -0.013), at(1, 0.006)],
+      [width * 0.35, width, width * 0.68, width * 0.28],
+      tint,
+      10,
+      5
+    )
   }
   watcher(m)
   // Paws straddle the wet inner wall. The tail falls outside the lip.

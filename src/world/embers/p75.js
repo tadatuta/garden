@@ -315,9 +315,18 @@ function fit(w, a, grasp) {
   for (const part of parts) part.dispose()
 
   const clasp = a.o.children.find((child) => child.name === 'Застёжка · ' + a.o.name)
-  const normal = new Vector3(-0.24, -sin, cos).normalize().multiplyScalar(0.018)
-  clasp.geometry.translate(...normal)
-  a.character.pin = new Vector3(...a.character.pin).add(normal).toArray()
+  const normal = new Vector3(-0.24, -sin, cos).normalize()
+  const anchor = new Vector3(...a.character.pin)
+  const fastener = clasp.geometry.attributes.position
+  for (let i = 0; i < fastener.count; i++) {
+    p.fromBufferAttribute(fastener, i).sub(anchor)
+    const lift = 0.009 + 0.009 * smoothstep(p.dot(normal), -0.005, 0.002)
+    p.add(anchor).addScaledVector(normal, lift)
+    fastener.setXYZ(i, p.x, p.y, p.z)
+  }
+  clasp.geometry.computeVertexNormals()
+  clasp.geometry.computeBoundingSphere()
+  a.character.pin = anchor.addScaledVector(normal, 0.018).toArray()
 }
 
 function spear(w, a) {

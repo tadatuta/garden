@@ -1,113 +1,25 @@
 import assert from 'node:assert/strict'
-import * as T from 'three'
-import { detail } from '../src/forms.js'
-import { randomSeed } from '../src/paint.js'
-import { locate } from '../src/acoustics.js'
-import { bridge } from '../src/world/city.js'
-import { grey } from '../src/world/procession/grey.js'
-import { perform } from '../src/world/rig.js'
-import { X, Z } from '../src/world/map.js'
 import { partition, surface } from './mesh-contact.mjs'
-
-const cpu = !process.argv.includes('--full')
-detail(cpu)
-const w = {
-  cpu,
-  scene: new T.Scene(),
-  cast: Array(53),
-  animate: [],
-  paints: [],
-  r: randomSeed(2143019306),
-  block() {},
-}
-bridge(w)
-w.cast = w.cast.slice(53)
-const { root, horse, rider, walker, rein } = grey(w)
-const { seat, feet, mouth, harness, ears } = horse.userData
-const eye = new T.Vector3()
-const position = (o) => o.getWorldPosition(new T.Vector3())
-function pose(t, full = false) {
-  eye.set(X(1515) + 2 * Math.cos(t), 2.84, Z(225) + 2 * Math.sin(t))
-  for (const update of w.animate) update(t, eye)
-  w.scene.updateMatrixWorld()
-  if (full) perform(w, t, eye)
-}
-pose(0, true)
-const supports = [...feet, ...walker.feet]
-const emitters = new Map([
-  ['argentBreath', rider.mouth],
-  ['vambrace', rider.metal],
-  ['bitRing', harness],
-  ['greyBreath', mouth],
-  ['amberTouch', walker.hand],
-  ['amberBreath', walker.mouth],
-])
-const markers = [...supports, ...emitters.values(), rider.objectTip, rider.rein, ...ears]
-const rest = markers.map(position)
-const deck = w.scene.getObjectByName('Мост и ворота')
-const down = new T.Vector3(0, -1, 0)
-for (const o of supports) {
-  const hit = new T.Raycaster(position(o).addScaledVector(down, -0.1), down).intersectObject(
-    deck,
-    false
-  )[0]
-  assert(hit && Math.abs(hit.distance - 0.1) < 1e-5, o.name)
-}
-const events = []
-w.cue = (key, part, emitter) => {
-  if (!emitters.has(key)) return
-  assert.equal(emitters.get(key), part)
-  assert(locate(emitter, new T.Vector3()).distanceTo(position(part)) < 1e-6)
-  events.push(key)
-}
-const travel = markers.map(() => 0)
-let error = 0
-for (let i = 0; i <= 436; i++) {
-  pose(i / 20)
-  assert(position(seat).distanceTo(position(rider.seat)) < 1e-6)
-  for (const [j, m] of markers.entries()) travel[j] = Math.max(travel[j], position(m).distanceTo(rest[j]))
-  const { line, path } = rein
-  let length = 0
-  for (let k = 1; k < path.length; k++) length += path[k].distanceTo(path[k - 1])
-  error = Math.max(error, Math.abs(length - 0.78))
-  assert(line.localToWorld(path.at(-1).clone()).distanceTo(position(rider.rein)) < 1e-6)
-}
-assert.deepEqual(events, [...emitters.keys()])
-w.cue = null
-assert(error < 0.0001)
-assert(travel.slice(0, supports.length).every((v) => v < 1e-6))
-assert(travel[markers.indexOf(rider.objectTip)] > 0.025 && travel[markers.indexOf(walker.hand)] > 0.01)
-for (const [j, m] of markers.entries()) assert(position(m).distanceTo(rest[j]) < 1e-6, m.name)
-
-function parts(o, bones) {
-  const surfaces = []
-  o.traverse((m) => {
-    if (!m.isMesh) return
-    const s = surface(m, m.geometry.attributes.joints ? bones : null)
-    s.skin()
-    s.hit = partition(s)
-    s.name = m.name
-    surfaces.push(s)
-  })
-  return surfaces
-}
+import { mounted, position, parts, joints } from './mounted.mjs'
+import { grey } from '../src/world/procession/grey.js'
+const { cpu, w, root, walker, seat, feet, ears, pose, events, error } = mounted(
+  grey,
+  1515,
+  0.78,
+  (rider, walker, harness, mouth) => [
+    ['argentBreath', rider.mouth],
+    ['vambrace', rider.metal],
+    ['bitRing', harness],
+    ['greyBreath', mouth],
+    ['amberTouch', walker.hand],
+    ['amberBreath', walker.mouth],
+  ]
+)
 const group = parts(root)
 const neighbours = w.cast.slice(4, 11).flatMap((a) => parts(a.o, a.b))
 // The only allowed contacts inside this group are anatomical joints,
 // the grip, the two attachment points of the rein, and the saddle.
-const connections = new Map()
-function connect(name, ...others) {
-  const get = (n) => {
-    const s = group.find((o) => o.name === n)
-    assert(s, n)
-    return s
-  }
-  const a = get(name)
-  for (const b of others.map(get)) {
-    if (!connections.has(a)) connections.set(a, new Set())
-    connections.get(a).add(b)
-  }
-}
+const { connections, connect } = joints(group)
 const torso = 'Кираса, спина и набедренные пластины'
 const back = 'Корпус, грива и сбруя'
 const clasp = 'Петля у угла рта'

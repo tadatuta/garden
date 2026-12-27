@@ -15,18 +15,84 @@ const maple = (x, y, z) =>
   )
 const edge = 0xfad176,
   patina = 0x704123
+// The upper hand bears on two strings, the lower on a single short one.
+// Coordinates in the frame, measured on the flexed fingers and sacrum.
+// Flat bearing zones leave the knuckles room to close without clipping.
+const bears = {
+  7: [
+    [4.9, 5.27, 0.038],
+    [7.39, 7.68, 0.055],
+  ],
+  8: [
+    [4.9, 5.27, 0.047],
+    [7.39, 7.68, 0.044],
+  ],
+  20: [[6.51, 6.84, 0.092]],
+}
+
+function courseProfile(g, contacts) {
+  const { tubularSegments: n, radialSegments: k } = g.parameters
+  const p = g.attributes.position
+  const pins = [[p.getY(0), p.getY(0), 0], ...contacts, [p.getY(n * (k + 1)), p.getY(n * (k + 1)), 0]]
+  const mode = new Float32Array(n + 1)
+  const weight = new Float32Array(n + 1)
+  let segment = 0
+  for (let j = 1; j < n; j++) {
+    const first = j * (k + 1)
+    const y = p.getY(first)
+    while (segment + 2 < pins.length && y > pins[segment + 1][1]) segment++
+    const [, a, r] = pins[segment],
+      [b, , s] = pins[segment + 1]
+    const f = Math.min(1, (y - a) / (b - a))
+    const z = r + (s - r) * f
+    for (let i = first; i < first + k + 1; i++) p.setZ(i, p.getZ(i) + z)
+    weight[j] = segment === contacts.length ? 1 - f : segment === contacts.length - 1 ? f : 0
+    mode[j] = Math.sin(Math.PI * f) * Math.min(1, (b - a) * 0.41)
+  }
+  return { mode, weight }
+}
+
 // Each course bends between two fixed pins. Keep the small dynamic buffer
 // separate from the carved body, and restore its rest pose when the note dies.
 export function strings(w, name, parent, point, courses, amplitude) {
   const source = resonator(w, name, parent, point)
   const m = new Model(w, 1459, 729, 'Струны · ' + parent.name)
-  const spans = courses.map(([start, end, r, c]) => {
-    const { tubularSegments: n, radialSegments: k } = m.curl([start, end], [r, r], c, 10, 6).parameters
-    return { n, stride: 3 * (k + 1) }
+  const spans = courses.map(([start, end, r, c], i) => {
+    const contact = name === 'harp' && bears[i]
+    const g = m.curl([start, end], [r, r], c, contact ? 64 : 10, 6)
+    const { tubularSegments: n, radialSegments: k } = g.parameters
+    return {
+      n,
+      stride: 3 * (k + 1),
+      ...(contact
+        ? courseProfile(g, contact)
+        : { mode: Float32Array.from({ length: n + 1 }, (_, j) => Math.sin((Math.PI * j) / n)) }),
+    }
   })
   const strings = mount(m, parent, [0, 0, 0])
   const positions = strings.geometry.attributes.position.setUsage(DynamicDrawUsage)
   const rest = positions.array.slice()
+  // Fingertip displacement in the depth direction is independent of the
+  // sound-driven lateral vibration. Do not move either bridge or the hip.
+  if (name === 'harp') {
+    let from = 0
+    const bends = []
+    for (const [i, span] of spans.entries()) {
+      if (span.weight) bends.push({ ...span, from, i })
+      from += span.stride * (span.n + 1)
+    }
+    source.press = (upper, lower) => {
+      for (const { i, from, n, stride, weight } of bends) {
+        const delta = i === 20 ? 0.16 * (lower - 0.85) : 0.164 * (upper - 0.45)
+        for (let j = 1; j < n; j++) {
+          if (!weight[j]) continue
+          for (let k = from + j * stride + 2; k < from + (j + 1) * stride; k += 3)
+            positions.array[k] = rest[k] + weight[j] * delta
+        }
+      }
+      positions.needsUpdate = true
+    }
+  }
   let still = true
   w.animate.push((t) => {
     const power = source.vibration
@@ -34,10 +100,10 @@ export function strings(w, name, parent, point, courses, amplitude) {
     still = !power
     let a = 0
     for (let i = 0; i < spans.length; i++) {
-      const { n, stride } = spans[i]
+      const { n, stride, mode } = spans[i]
       const wave = amplitude * power * Math.sin(t * (24 + i * 0.62) + i * 1.76)
       for (let j = 1; j < n; j++) {
-        const offset = wave * Math.sin((Math.PI * j) / n)
+        const offset = wave * mode[j]
         for (let k = a + j * stride; k < a + (j + 1) * stride; k += 3)
           positions.array[k] = rest[k] + offset
       }
@@ -65,8 +131,10 @@ export function harp(w) {
     [-0.49, 9.28, 0, 0.002, 0.002],
   ]
   sweep(m, box, maple, 28)
-  const foot = (x) => 0.24 + 1.19 * (x + 2.18) + 0.059 * (x + 2.18) ** 2
-  const arch = (x) => 7.81 + 0.135 * (x - 0.71) ** 2 - 0.14 * Math.cos(x * 1.79)
+  const foot = (x) =>
+    0.24 + 1.19 * (x + 2.18) + 0.059 * (x + 2.18) ** 2 - 0.195 * Math.exp(-(((x - 2.03) / 0.7) ** 2))
+  const arch = (x) =>
+    7.81 + 0.135 * (x - 0.71) ** 2 - 0.14 * Math.cos(x * 1.79) + 0.16 * Math.exp(-((x / 0.7) ** 2))
   const post = Array.from({ length: 26 }, (_, j) => {
     const t = j / 25,
       x = -2.21 + t * 4.8

@@ -1,4 +1,6 @@
 import { Model, ivory } from '../art.js'
+import { study } from '../acting.js'
+import { pulse } from '../rig.js'
 import { sweep, placeParts } from '../sculpt.js'
 import { color, clamp } from '../../paint.js'
 
@@ -143,6 +145,29 @@ function perch(w, m, upper) {
   })
 }
 export default function (w) {
+  // The face above the pointing hand dips toward the figure resting on a hand.
+  study(w, 1294, 956, (t) => {
+    const s = t % 19.4
+    const check = pulse(s, 2.3, 3.1, 4.0, 5.5)
+    const returnGaze = pulse(s, 5.0, 5.7, 6.2, 7.4)
+    return {
+      yaw: 0.068 * check - 0.029 * returnGaze,
+      pitch: 0.054 * check,
+      brow: 0.16 * check,
+      smile: 0.083 * returnGaze,
+      breath: 0.14 * pulse(s, 2.1, 2.9, 3.2, 4.5),
+    }
+  })
+  study(w, 1315, 951, (t) => {
+    const s = t % 19.4
+    const notice = pulse(s, 3.15, 3.8, 4.2, 5.1)
+    const soften = pulse(s, 4.3, 5.05, 5.7, 6.9)
+    return {
+      brow: 0.22 * notice - 0.055 * soften,
+      smile: -0.078 * notice + 0.13 * soften,
+      breath: 0.24 * pulse(s, 3.55, 4.4, 4.65, 6.25),
+    }
+  })
   const cave = w.scene.getObjectByName('Зелёный грот')
   if (!cave) return
   const m = new Model(w, 1305, 939, 'Обод стекла и две синие птицы')

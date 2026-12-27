@@ -1,6 +1,8 @@
 import { Vector3 } from 'three'
 import { Model, cream, ink } from '../art.js'
 import { clamp, color } from '../../paint.js'
+import { study } from '../acting.js'
+import { pulse } from '../rig.js'
 
 function goldRibbon(m, points, radii, rows, sides) {
   const shadow = color(0x504529),
@@ -45,6 +47,29 @@ function goldRibbon(m, points, radii, rows, sides) {
 }
 
 export default function (w) {
+  // The bowed face at the upper opening catches an upturned gaze below.
+  // The two people beside them respond a beat apart without leaning in.
+  const beat = (t, ...times) => pulse(t % 23, ...times)
+  study(w, 1076, 764, (t) => {
+    const down = beat(t, 2.8, 3.7, 5.5, 6.8)
+    const reply = beat(t, 4.9, 5.7, 6.5, 7.8)
+    return { pitch: 0.054 * down, brow: 0.11 * down, smile: 0.17 * reply, breath: 0.15 * reply }
+  })
+  study(w, 1079, 776, (t) => {
+    const up = beat(t, 3.6, 4.4, 6.5, 8.2)
+    const sigh = beat(t, 5.5, 6.2, 6.8, 8.4)
+    return { pitch: -0.082 * up, brow: 0.22 * up, smile: 0.13 * sigh, breath: 0.27 * sigh }
+  })
+  study(w, 1068, 772, (t) => {
+    const aside = beat(t, 5.5, 6.2, 6.8, 7.9)
+    const up = beat(t, 6.4, 7.3, 8.2, 9.4)
+    return { yaw: -0.045 * aside, pitch: -0.047 * up, brow: 0.14 * up, breath: 0.18 * up }
+  })
+  study(w, 1065, 764, (t) => {
+    const listen = beat(t, 4.6, 5.4, 6.3, 7.6)
+    return { brow: 0.15 * listen, breath: 0.19 * listen }
+  })
+
   const m = new Model(w, 1077, 745, 'Полумесяц и золотые усики янтарного дома')
   const horn = (x, y, z) => color(0x261e1a).multiplyScalar(0.73 + 0.55 * Math.cos(9 * z - 4 * y))
   // The white stipple fans out across the curved wall on either side of the door.

@@ -1,11 +1,32 @@
 import { Model, ink, ivory } from '../art.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 import { base } from '../map.js'
+import { study } from '../acting.js'
+import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // The duck over the open blue fruit. Coordinates in the painting relative to (890,848).
 // In the round the bent legs are tucked behind the flank, braced against the torn rim.
 export default function (w) {
+  const nodRate = 0.93
+  const watch = (t, start, full, release, end) =>
+    pulse(t % ((6 * Math.PI) / nodRate), start, full, release, end)
+
+  // At the torn rim, the upturned face waits for the berry as the duck dips.
+  study(w, 841, 886, (t) => ({
+    brow: 0.18 * watch(t, 5.66, 6.41, 6.94, 7.73),
+    breath: -0.12 * watch(t, 6.12, 6.63, 7.13, 7.64) + 0.23 * watch(t, 7.38, 8.07, 8.25, 9.46),
+  }))
+  study(w, 851, 890, (t) => ({
+    brow: 0.11 * watch(t, 6.68, 7.23, 7.64, 8.55),
+    breath: 0.15 * watch(t, 7.41, 8.12, 8.4, 9.68),
+  }))
+  study(w, 861, 886, (t) => ({
+    yaw: -0.032 * watch(t, 7.44, 8.18, 8.75, 9.71),
+    brow: -0.08 * watch(t, 7.73, 8.29, 8.56, 9.3),
+    breath: 0.12 * watch(t, 8.15, 8.92, 9.2, 10.32),
+  }))
+
   const body = new Model(w, 855, 877, 'Пёстрая утка на синем плоде')
   const head = new Model(w, 855, 877, 'Ягода между створками клюва')
   const fleck = (x, y, z) => 0.06 * Math.cos(x * 13 + y * 7 - z * 9)
@@ -162,7 +183,7 @@ export default function (w) {
   skull.position.set(-18, 10, 0)
   bird.userData.foley = { profile: ['mallard', 8, 0.067, 17, 0.92, 'silk'], point: [-22, 11, 0] }
   w.animate.push((t) => {
-    const dip = (0.5 + 0.5 * Math.cos(t * 0.93)) ** 6
+    const dip = (0.5 + 0.5 * Math.cos(t * nodRate)) ** 6
     skull.rotation.z = 0.05 + dip * 0.21 + 0.026 * Math.sin(t * 2.7)
     skull.rotation.y = 0.12 * Math.sin(t * 0.74) * (1 - dip)
   })

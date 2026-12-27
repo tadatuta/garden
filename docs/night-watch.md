@@ -80,6 +80,18 @@
 
 При проверке арфы сопоставляем сетку тела после анимации с положением всех 23 струн. Для этого служит `node tools/tension.mjs`. Тест `node tools/courses.mjs` измеряет отклонение кистей от предплечий, расхождение в локтях и смещение хвата после расчёта столкновений, по 301 позе на каждом уровне детализации.
 
+## Закрытая книга
+
+[Вся группа](https://tadatuta.github.io/garden/?start=music&view=leaf) · [Палец над нотами](https://tadatuta.github.io/garden/?start=music&view=reader) · [Когти на плечах](https://tadatuta.github.io/garden/?start=music&view=paws) · [Крышка сверху](https://tadatuta.github.io/garden/?start=music&view=cover) · [Лицо в профиль](https://tadatuta.github.io/garden/?start=music&view=reply) · [Синий оскал](https://tadatuta.github.io/garden/?start=music&view=grin) · [Скрещённые руки](https://tadatuta.github.io/garden/?start=music&view=plea) · [Со стороны арфы](https://tadatuta.github.io/garden/?start=music&view=gloom)
+
+На [стыке лютни и арфы](../public/atlas/14400-172.webp) из темноты выступает сине-чёрная морда со светлым ртом. [Правее](../public/atlas/14400-173.webp) над двумя головами лежит закрытая книга. Видны бордовая крышка и жёлтый обрез, белые усы, клыки, профиль светловолосого человека и скрещённые руки. Внизу [палец указывает в сторону нот](../public/atlas/14400-188.webp). На плечах певчего видны [длинные тёмные когти](../public/atlas/14400-189.webp).
+
+В игре мы отнесли обе лапы к усатому зверю и положили книгу на его голову и макушку соседа. Это трактовка перекрывающихся силуэтов. На верхней крышке использована краска с того же четырёхугольника полотна. Объём переплёта, дальние руки, ноги и спины зверей восстановлены для обхода. Одного певчего из прежнего хора сдвинули вправо, чтобы освободить место возле светловолосого.
+
+Цикл длиной 7,2 секунды придуман для игры. На крик запевалы зверь раскрывает пасть. С наклоном книги шуршат листы. Певчий указывает на знаки, отзывается сосед справа, затем слышны вздох под переплётом и выдох синего зверя. Последней отвечает фигура со скрещёнными руками. У каждой из шести фигур свой источник звука, у книги седьмой.
+
+`node tools/leaves.mjs` проверяет движение двух опор книги, зазор между волосами и крышкой, когтями и кожей плеч, положение ступней, звуковые координаты и остановку времени. `node tools/hearing.mjs` запускает в браузере звуковой граф группы и проверяет последовательность всех семи событий на повторяющихся кадрах.
+
 ## У шалмея
 
 [Вся группа](https://tadatuta.github.io/garden/?start=music&view=shawm) · [Музыкант](https://tadatuta.github.io/garden/?start=music&view=player) · [Человек под шалмеем](https://tadatuta.github.io/garden/?start=music&view=under) · [На корточках](https://tadatuta.github.io/garden/?start=music&view=ears) · [Труба](https://tadatuta.github.io/garden/?start=music&view=pipe) · [Синие когти](https://tadatuta.github.io/garden/?start=music&view=claw) · [На барабане](https://tadatuta.github.io/garden/?start=music&view=hatch) · [Чаша с углями](https://tadatuta.github.io/garden/?start=music&view=smoke)

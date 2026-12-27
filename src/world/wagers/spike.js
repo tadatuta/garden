@@ -519,7 +519,8 @@ function whiskers(w, parent, s) {
   return mount(m, parent, at)
 }
 
-export function spike(w, root, floor) {
+export function spike(w, root, floor, throat) {
+  const resting = throat.y
   const m = new Model(w, 1619, 891, name)
   const surface = trunk(m, floor)
   limbs(m, floor)
@@ -563,7 +564,11 @@ export function spike(w, root, floor) {
     const hear = pulse(t, 9.6, 10.16, 11.01, 12.08)
     const throwOff = pulse(t, 12.18, 12.6, 12.77, 13.48)
     const breath = awake * Math.sin((t - 2.25) * 2.08)
-    head.position.set(pivot[0] + 0.013 * sniff, pivot[1] + 0.02 * answer + 0.02 * throwOff, pivot[2])
+    head.position.set(
+      pivot[0] + 0.013 * sniff,
+      pivot[1] + (throat.y - resting) - 0.019 + 0.02 * answer + 0.02 * throwOff,
+      pivot[2]
+    )
     head.rotation.set(
       0.05 + 0.011 * breath + 0.018 * throwOff,
       0.061 * hear + 0.027 * answer + 0.022 * throwOff * Math.sin(37 * (t - 12.62)),

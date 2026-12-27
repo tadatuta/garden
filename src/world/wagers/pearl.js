@@ -497,7 +497,8 @@ function ear(m, d) {
   }
 }
 
-export function pearl(w, root, floor) {
+export function pearl(w, root, floor, throat) {
+  const resting = throat.y
   const part = (name) => new Model(w, 1619, 891, name)
   const support = part('Пёс с жемчугом')
   legs(support, floor)
@@ -562,7 +563,14 @@ export function pearl(w, root, floor) {
     ribs.position.y = -0.64 * breath
     ribs.position.z = -0.59 * breath
     ribs.scale.set(1, 1 + breath, 1 + 0.62 * breath)
-    skull.position.y = origin[1] + 0.023 * inhale + 0.027 * release + 0.012 * listen + 0.004 * breath
+    skull.position.y =
+      origin[1] +
+      (throat.y - resting) -
+      0.021 +
+      0.023 * inhale +
+      0.027 * release +
+      0.012 * listen +
+      0.004 * breath
     skull.position.z = origin[2] + 0.012 * listen + 0.009 * release
     skull.rotation.copy(gaze)
     skull.rotation.y -= 0.041 * listen + 0.01 * earTurn

@@ -21,8 +21,10 @@ export function hounds(w) {
   w.scene.add(root)
 
   const man = supine(w, root, floor)
-  const near = pearl(w, root, floor)
-  const far = spike(w, root, floor)
+  // The skin is posed first. Let each muzzle ride the local rise of the
+  // throat between breaths, without moving the paws or the shoulders.
+  const near = pearl(w, root, floor, man.userData.contacts.near)
+  const far = spike(w, root, floor, man.userData.contacts.far)
   // Put the intake before the human answer. Delay the plate noise until
   // the muzzle turns back. The existing voices of the throne run independently.
   const cue = (key, part, at, point) => {

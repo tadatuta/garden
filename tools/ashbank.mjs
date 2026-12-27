@@ -42,6 +42,15 @@ for (const cpu of [true, false]) {
     perform(w, actor.character.cue[1], new T.Vector3())
     assert(actor.fixation > 0.65, 'Missing fire response ' + actor.o.name)
   }
+  const pikeman = w.cast[2]
+  assert.equal(pikeman.focusTarget, pair[1])
+  perform(w, pair[1].character.cue[1] + 1.2, new T.Vector3())
+  assert(pikeman.fixation > 0.8, 'Lost the neighbouring guard at the sound of his clasp')
+  const washer = w.cast[4]
+  assert(washer.body.feminine && washer.pose === 'kneel')
+  assert.equal(washer.focusTarget, w.cast[13])
+  perform(w, washer.character.cue[1], new T.Vector3())
+  assert(washer.fixation > 0.73, 'Missed the guard on the far slope')
   const dyer = w.cast[3]
   assert(dyer.body.feminine && dyer.pose === 'bend')
   assert.equal(dyer.character.voice, 'sigh')
@@ -60,6 +69,9 @@ for (const cpu of [true, false]) {
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)
   assert.equal(new Set(sound.map((s) => s.cue[1])).size, 21)
+  const chain = sound.find((s) => s.actor === pikeman)
+  assert.equal(chain.bone, pikeman.b[2])
+  assert.deepEqual(chain.point.toArray(), pikeman.character.pin)
   const eye = new T.Vector3(),
     p = new T.Vector3(),
     m = new T.Matrix4()

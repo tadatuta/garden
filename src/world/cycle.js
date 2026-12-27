@@ -286,8 +286,6 @@ export function play(w, scene, origin) {
     }
     scene.flow.update(beat)
     if (w.pitSound) {
-      if (crossed(8.64)) w.pitSound(origin.x - 1.46, origin.z, 'gulp', origin.y + 10.15)
-      if (crossed(15.38)) w.pitSound(origin.x - 1.46, origin.z, 'swallow', origin.y + 10.03)
       if (crossed(plunges[4].t)) w.pitSound(origin.x + plunges[4].x, origin.z + plunges[4].z, 'dive')
       for (const [start] of heaves)
         if (crossed(start)) w.pitSound(origin.x + 1.03, origin.z + 0.12, 'retch')

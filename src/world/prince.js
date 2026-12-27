@@ -1,3 +1,4 @@
+import { mantle, passage, gulps } from './abyss/mantle.js'
 import { silk, drapeMotion, rustles, fold } from './abyss/silk.js'
 import { restingArm, brace, taps, pad } from './abyss/brace.js'
 import { gildedSeat } from './abyss/seat.js'
@@ -43,47 +44,7 @@ export function furniture(m, w, u, v) {
   silk(m)
 }
 function robes(m) {
-  // A bird in a blue robe seated on the rim, with a braided waist cord.
-  sweep(
-    m,
-    [
-      [-0.137, 8.16, 0.16, 0.36, 0.41],
-      [-0.21, 8.61, 0.2, 0.946, 0.798],
-      [-0.34, 9.09, 0.22, 1.07, 0.942],
-      [-0.47, 9.64, 0.198, 0.88, 0.79],
-      [-0.56, 9.99, 0.197, 0.964, 0.694],
-      [-0.611, 10.19, 0.259, 0.732, 0.59],
-      [-0.774, 10.49, 0.252, 0.486, 0.437],
-      [-0.966, 10.69, 0.23, 0.332, 0.38],
-    ],
-    glaze,
-    35
-  )
-  bind(
-    m.shapes.at(-1),
-    0,
-    17,
-    (_x, y) => T.MathUtils.smoothstep(y, 8.43, 9.57) * (1 - T.MathUtils.smoothstep(y, 10.07, 10.58))
-  )
-  for (const sign of [-1, 1]) {
-    const points = Array.from({ length: 89 }, (_, j) => {
-      const t = (j * TAU) / 88,
-        r = 0.925 + 0.026 * sign * Math.cos(31 * t)
-      return [
-        -0.435 + Math.sin(t) * r,
-        9.52 + 0.063 * Math.sin(t) + 0.027 * sign * Math.sin(31 * t),
-        0.21 + 0.905 * r * Math.cos(t),
-      ]
-    })
-    m.curl(
-      points,
-      points.map(() => 0.031),
-      sign === 1 ? cream : 0x9e442e,
-      164,
-      6
-    )
-    bind(m.shapes.at(-1), 17)
-  }
+  mantle(m)
   feetInClay(m, glaze)
   restingArm(m, glaze)
   feedingArm(m)
@@ -782,10 +743,10 @@ function head(w, u, v, y, chair) {
     },
     { flock }
   )
-  // The legs, bracing arm and cloth occupy eleven slots used by birds in the other mesh.
-  // Share the forearm and throat transforms, keep the flights independent.
+  // The legs, bracing arm, cloth and torso occupy fifteen slots used by birds in the other mesh.
+  // Share the forearm transform, keep the flights independent.
   const seat = actor.b.slice()
-  for (let i = 1; i <= 11; i++) seat[i] = new T.Matrix4()
+  for (let i = 1; i <= 15; i++) seat[i] = new T.Matrix4()
   const billow = drapeMotion(seat, w.judgement.mirrorMount)
   w.judgement.chairBones = seat
   chair.onBeforeRender = (_r, _s, _c, _g, material) => {
@@ -804,6 +765,8 @@ function head(w, u, v, y, chair) {
     [catches[1], 'clutch'],
     ...taps.map((at) => [at, 'rub']),
     ...rustles.map((at) => [at, 'linen']),
+    [gulps[0], 'gulp'],
+    [gulps[1], 'swallow'],
     [8.78, 'iron'],
     [15.565, 'iron'],
     [9.69, 'snap'],
@@ -815,14 +778,16 @@ function head(w, u, v, y, chair) {
     brace(seat, w.judgement.pose)
     billow(w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
-    const { breath, gulp, second } = w.judgement.pose
+    passage(seat, w.judgement.pose)
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation).invert()
     const { t } = w.judgement.pose
     if (w.pitSound && previous != null && t > previous && t - previous <= 0.45) {
       for (const [at, kind] of score) {
         if (at <= previous || at > t) continue
-        if (kind === 'linen') {
+        if (kind === 'gulp' || kind === 'swallow') {
+          contact.set(-1.41, 10.185, 0.209).applyMatrix4(seat[15]).add(chair.position)
+        } else if (kind === 'linen') {
           contact.fromArray(fold).applyMatrix4(seat[10]).add(chair.position)
         } else if (kind === 'rub') {
           contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
@@ -837,18 +802,6 @@ function head(w, u, v, y, chair) {
       }
     }
     previous = t
-    // The bolus passes down the throat after each snap of the beak.
-    pivot(
-      actor.b[17],
-      actor.b[0],
-      [-0.41, 9.69, 0.24],
-      0,
-      0,
-      0.028 * gulp,
-      0.026 * breath,
-      -0.052 * second,
-      0.096 * gulp + 0.035 * breath
-    )
   })
   return o
 }

@@ -759,6 +759,14 @@ export function light(w, panels) {
        c+=vec3(.106,.147,.198)*cool*alcove;
        c+=vec3(.31,.141,.043)*max(0.,dot(n,normalize(vec3(-.75,.541,.725))))*alcove;
      }
+     #ifdef THRONE
+       // Cool reflected light on the blue breast and wrists. The
+       // red stitches, gold and ivory keep the colour of the brazier.
+       float blue=smoothstep(.038,.21,tint.b-tint.r)*smoothstep(8.18,8.97,objectPoint.y);
+       float blueEdge=smoothstep(-.31,.83,dot(n,vec3(.47,.73,.49)));
+       vec3 lapis=c*vec3(.52,.94,1.09)+vec3(.006,.044,.094)*blueEdge*(1.-.58*shade);
+       c=mix(c,lapis,blue);
+     #endif
      #ifdef FEAST
        if(abs(uvInk.z+.22)<.001){
          // Original at 39137 px, rect (37200,13460) to (38100,14360).
@@ -874,6 +882,7 @@ export function light(w, panels) {
   w.feast.defines.FEAST = 1
   w.feast.uniforms.cauldron = { value: panels?.[9] }
   w.earthenware = skin(pigment(10))
+  w.earthenware.defines.THRONE = 1
   w.tableau = skin(pigment(0))
   w.hillPaint = pigment(1)
   w.hillPaint.defines = { HILLS: 1 }

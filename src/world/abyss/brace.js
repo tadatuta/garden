@@ -47,7 +47,25 @@ export function restingArm(m, glaze) {
     [-1.075, 9.231, 1.676, 0.056, 0.102],
     [-1.094, 9.238, 1.667, 0.001, 0.001],
   ]
-  const arm = sweep(m, rows, glaze, n, [1, 0, 0])
+  // Broken strip of pale paint along the inward edge of the upper arm,
+  // and a second one across the backs of the knuckles in the panel.
+  const arm = sweep(
+    m,
+    rows,
+    (x, y, z, i) => {
+      const row = Math.floor(i / n)
+      const [cx, cy, , r] = rows[row]
+      const edge = row < 10 ? (cx - x) / r : (y - cy) / r
+      const shoulder =
+        row < 10
+          ? smoothstep(row, 1, 3) * (1 - smoothstep(row, 6, 9))
+          : smoothstep(row, 11, 15) * (1 - smoothstep(row, 18, 22))
+      const line = smoothstep(edge + 0.036 * Math.sin(106 * y + 47 * z), 0.68, 0.96)
+      return glaze(x, y, z).lerp(color(0xffedb3), (row < 10 ? 0.78 : 0.51) * line * shoulder)
+    },
+    n,
+    [1, 0, 0]
+  )
   const p = arm.attributes.position
   // Conform the underside of the palm to the lip instead of approximating
   // contact with a sphere. Preserve a small skin thickness at the edge.

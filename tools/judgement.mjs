@@ -155,7 +155,7 @@ function frame(t) {
   assert(waveCount.value <= waves.value.length)
   assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
-    ...w.judgement.chairBones.slice(1, 12).flatMap((b) => b.elements),
+    ...w.judgement.chairBones.slice(1, 16).flatMap((b) => b.elements),
     ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
     ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
@@ -243,7 +243,12 @@ for (const [kind, n] of [
 ]) {
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
 }
-for (const event of sounds) if (['swallow', 'gulp'].includes(event.kind)) assert(event.y > 10)
+for (const event of sounds) {
+  if (!['swallow', 'gulp'].includes(event.kind)) continue
+  const time = event.kind === 'gulp' ? 8.64 : 15.38
+  assert(Math.abs((event.seconds % period) - time) < 0.034)
+  assert(event.y > 10 && event.x < origin.x - 1.5 && Math.abs(event.z - origin.z - 0.209) < 1e-5)
+}
 for (const hit of sounds) {
   if (hit.kind === 'linen') {
     assert(Math.abs(hit.y - origin.y - 3.3) < 0.02 && Math.abs(hit.x - origin.x + 3.836) < 0.05)

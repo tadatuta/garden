@@ -120,7 +120,9 @@ export function plant(b, i, p, mid, q, parent, target, elbowDirection) {
 const focus = new T.Vector3(),
   inverse = new T.Matrix4()
 export function eyes(a, out) {
-  return out.fromArray(a.body.face.origin).applyMatrix4(a.o.matrixWorld)
+  if (a.headPoint) out.copy(a.headPoint)
+  else out.fromArray(a.body.face.origin)
+  return out.applyMatrix4(a.o.matrixWorld)
 }
 export function conversations(w) {
   const people = w.cast.filter((a) => a.body && a.pose !== 'ride' && !a.trackMount)

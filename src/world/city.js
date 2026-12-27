@@ -204,7 +204,6 @@ export function bridge(w) {
     }
   }
   m.place(1, 0, 0, 0)
-  const gazePoint = new T.Vector3()
   let ahead
   for (let j = -7; j <= 7; j++) {
     const fugitive = person(
@@ -221,15 +220,8 @@ export function bridge(w) {
     dress(w, fugitive, procession[j + 7], bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
     const react = bridgeStudies[j + 3]
     if (react) {
-      const leader = ahead
-      const { face } = leader.body
       fugitive.actor.study = (t) => react(t % bridgePeriod)
-      // The person ahead has already updated, including the movement of the head.
-      fugitive.actor.focusTarget = () =>
-        gazePoint
-          .fromArray(face.origin)
-          .applyMatrix4(leader.b[face.slot])
-          .applyMatrix4(leader.o.matrixWorld)
+      fugitive.actor.focusTarget = ahead
     }
     ahead = fugitive.actor
     if (j === 4) pennon(w, fugitive)

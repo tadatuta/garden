@@ -105,6 +105,14 @@ export function attach(w, o, update, props = {}) {
 const target = new T.Vector3(),
   direction = new T.Vector3()
 export function perform(w, t, eye) {
+  // Read the previous head pose once for both sides of each exchange.
+  // The actor root already contains this frame's travel or wave motion.
+  for (const a of w.cast ?? []) {
+    const face = a.body?.face
+    if (!face || face.slot == null) continue
+    const local = (a.headPoint ??= new T.Vector3())
+    local.fromArray(face.origin).applyMatrix4(a.b[face.slot])
+  }
   if (t >= (w.nextGlance ?? 0.72)) {
     let best = 5.96,
       watcher

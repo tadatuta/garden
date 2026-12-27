@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { color, clamp, fb } from '../../paint.js'
 import { Model } from '../art.js'
-import { expression } from '../acting.js'
+import { actorAt, expression } from '../acting.js'
 import { assign, attach, bind, blink, drift, pivot, pulse } from '../rig.js'
 import { rings, sweep, surfaceSampler, placeParts, tone } from '../sculpt.js'
 import { eye, ribbon } from '../eyes.js'
@@ -297,39 +297,44 @@ function locks(m) {
   for (const g of m.shapes.slice(start)) bind(g, 1, 11, (_, y) => T.MathUtils.smoothstep(-y, 0.09, 1.19))
 }
 
-function watch({ b, faces }, t) {
+function watch({ b, faces, chuckle }, t) {
   const f = faces[0],
     s = t % 13
-  const glance = pulse(s, 3.1, 3.29, 5.76, 6.03),
-    turn = pulse(s, 3.28, 4.11, 5.93, 7.09)
+  // The first diner's laugh draws the eyes left, toward the opening.
+  // The head follows, and then the mouth tightens and lets go.
+  const [period, at] = chuckle
+  const heard = (t % period) - at
+  const glance = pulse(heard, 0.25, 0.79, 1.89, 2.77),
+    turn = pulse(heard, 0.51, 1.28, 2.14, 3.27)
+  const narrow = pulse(heard, 0.67, 1.26, 2.06, 2.97),
+    press = pulse(heard, 0.96, 1.59, 2.38, 3.48)
   const draw = pulse(s, 5.86, f.breathAt, 6.87, 7.41),
     sigh = pulse(s, 6.53, 7.18, 7.69, 8.78),
     breath = sin(1.32 * t)
-  const closed = blink(t * 0.84, 674),
-    narrow = pulse(s, 3.36, 3.83, 5.73, 6.43)
+  const closed = Math.max(blink(t * 0.84, 674), 0.13 * narrow)
   const down = drift(t, 674, 0, 4.51)
   pivot(
     b[1],
     b[0],
     [0, 0.76, 0],
-    0.018 * down + 0.008 * breath + 0.024 * sigh,
-    0.061 * turn + 0.023 * drift(t, 674, 3, 5.3),
-    0.009 * turn
+    0.018 * down + 0.008 * breath + 0.035 * turn + 0.024 * sigh,
+    -0.073 * turn + 0.023 * drift(t, 674, 3, 5.3),
+    -0.009 * turn
   )
   pivot(b[11], b[1], [0, 0.36, 0], 0, 0.018 * breath, 0.016 * sin(t * 1.09))
   expression(
     b,
     f,
     closed,
-    -0.56 + 0.68 * glance + 0.115 * drift(t, 674, 7, 2.47, 0.077),
-    -0.14 - 0.19 * down - 0.17 * sigh,
-    0.09 * glance + 0.048 * draw - 0.097 * sigh,
-    0.036 + 0.043 * turn - 0.061 * sigh,
-    0.022 + 0.021 * breath + 0.18 * sigh
+    -0.56 - 0.31 * glance + 0.115 * drift(t, 674, 7, 2.47, 0.077),
+    -0.14 - 0.23 * glance - 0.19 * down - 0.17 * sigh,
+    0.18 * glance - 0.28 * press + 0.048 * draw - 0.097 * sigh,
+    0.036 - 0.17 * press - 0.061 * sigh,
+    (0.022 + 0.021 * breath) * (1 - 0.72 * press) + 0.18 * sigh
   )
   // The near lower lid tightens after the eyes move, then releases on the exhale.
   b[nearLid]
-    .makeTranslation(0, f.h * (0.007 * narrow + 0.003 * draw) * (1 - closed), 0)
+    .makeTranslation(0, f.h * (0.016 * narrow + 0.003 * draw) * (1 - closed), 0)
     .premultiply(f.frame)
     .multiply(f.inverse)
     .premultiply(b[lowerLid])
@@ -359,5 +364,6 @@ export function treeFace(w) {
   placeParts(m, 0, face.origin, angles, [h, h, h])
   const head = m.place(1, 0, 0, 9.64)
   head.material = w.flesh
-  attach(w, head, watch, { faces: [face] })
+  const chuckle = actorAt(w, 1528, 554)?.character?.cue ?? [13, 3.1]
+  attach(w, head, watch, { faces: [face], chuckle })
 }

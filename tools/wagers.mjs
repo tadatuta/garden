@@ -70,9 +70,15 @@ let low = Infinity,
   high = -Infinity,
   speed = 0,
   rise = 0
+const track = w.cast.filter((a) => a.study)
+assert.equal(track.length, 4)
+const peaks = track.map(() => 0)
 for (let i = 0; i <= 1260; i++) {
   const t = i / 30
   perform(w, t, eye)
+  track.forEach((a, k) => {
+    peaks[k] = Math.max(peaks[k], a.fixation)
+  })
   w.throwDie(t)
   die.updateMatrixWorld()
   assert(die.matrixWorld.elements.every(Number.isFinite))
@@ -96,5 +102,6 @@ for (let i = 0; i <= 1260; i++) {
 }
 assert.equal(taps.length, 8)
 assert(taps.every((p, i) => !i || p.distanceTo(taps[i - 1]) > 7))
-console.log({ low, high, speed, rise })
+console.log({ low, high, speed, rise, peaks })
+assert(peaks.every((v) => v > 0.2))
 assert(low >= -1 && high <= 16 && speed < 13 && rise > 5)

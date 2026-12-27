@@ -119,7 +119,7 @@ export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, s
   if (!grouped && (x === 1459 || x === 1380)) {
     const lead = x === 1459
     const peer = w.cast.find((a) => a.exchange?.lead === !lead)
-    const bird = lead ? w.rookery.getObjectByName('Щегол · алая маска') : undefined
+    const bird = lead ? w.rookery?.getObjectByName('Щегол · алая маска') : undefined
     actor.exchange = { lead, peer, bird }
     if (peer) peer.exchange.peer = actor
   }

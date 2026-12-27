@@ -1,3 +1,4 @@
+import { Matrix4 } from 'three'
 import { Model, brown, cream, gold, ink } from '../art.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
@@ -30,6 +31,7 @@ export function supper(w, m) {
   m.box([-0.62, 7.094, 5.438], [4.262, 0.048, 0.019], 0xc08043)
   m.box([-0.62, 6.298, 5.647], [4.36, 0.157, 0.061], brown)
   // Wax drips, wick and a small warm centre instead of a row of bulbs.
+  const flames = []
   for (const [i, [x, h, z]] of [
     [-1.375, 0.23, 5.118],
     [0.185, 0.145, 5.063],
@@ -66,11 +68,13 @@ export function supper(w, m) {
     const o = flame.place(0.95, 0, 0, 0.95 * (y + h + 0.093))
     o.position.x += 0.95 * x
     o.position.z += 0.95 * z
+    flames.push(o)
     w.animate.push((t) => {
       o.rotation.z = 0.085 * Math.sin(5 * t + 2 * i) + 0.029 * Math.sin(18.3 * t + i)
       o.scale.y = 0.92 + 0.082 * Math.cos(8.1 * t + i) + 0.047 * Math.sin(4.27 * t)
     })
   }
+  const seats = []
   const guests = [p90, p91, p92, p93]
   for (let i = 0; i < 4; i++) {
     const x = -1.88 + i * 0.843 - (i === 2 ? 0.068 : 0)
@@ -82,11 +86,32 @@ export function supper(w, m) {
       [0.106, -0.043, 0.077, -0.129][i],
       'sit',
       i,
-      i === 0 ? 6.104 : 6.099
+      6.412 * 0.95 + 0.004,
+      0,
+      0,
+      false
     )
     o.position.x = X(1551) + 0.95 * x
     o.position.z = Z(524) + 0.95 * 4.006
+    seats.push(o.actor)
     o.actor.supper = i + 1
+    o.actor.support = {
+      18: new Matrix4().makeTranslation(0.042, 0, 0.023),
+      21: new Matrix4(),
+      24: new Matrix4(),
+    }
     penitent(w, o, guests[i], 19.34, [1.26, 4.13, 7.53, 11.62][i])
+  }
+  // The shared clock is independent of voice playback and of whether
+  // the next chair has just been culled. Each turn starts with the eyes.
+  for (const [i, a] of seats.entries()) {
+    const neighbour = seats[i ^ 1]
+    const flame = flames[i >> 1]
+    a.focusTarget = neighbour
+    a.study = (seconds) => {
+      const { focus, ...cue } = a.character.exchange(seconds % a.character.cue[0])
+      a.focusTarget = focus === 'light' ? flame : neighbour
+      return cue
+    }
   }
 }

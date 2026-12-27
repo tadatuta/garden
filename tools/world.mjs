@@ -147,9 +147,11 @@ for (const a of w.cast) {
 // These cues are authored against coordinates on the panel. Catch a
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
-assert.equal(studies.filter((a) => !a.character?.response).length, 37)
+assert.equal(studies.filter((a) => !a.character?.response && !a.supper).length, 37)
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
+assert.equal(studies.filter((a) => a.supper).length, 4)
 const limits = {
+  reach: 1,
   yaw: 0.15,
   pitch: 0.1,
   tilt: 0.07,
@@ -170,7 +172,7 @@ for (const actor of studies) {
   let prev = {}
   const label = [actor.u, actor.v].join(',')
   const fps = actor.character?.response ? 160 : 30
-  const duration = actor.character?.response ? actor.character.cue[0] : 30
+  const duration = actor.character?.response || actor.supper ? actor.character.cue[0] : 30
   for (let frame = 0; frame <= duration * fps; frame++) {
     const cue = actor.study(frame / fps)
     for (const [field, value] of Object.entries(cue)) {

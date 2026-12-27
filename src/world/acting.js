@@ -230,7 +230,7 @@ function sight(a, t, eye, cue) {
     const forward = ray.z / Math.max(0.001, Math.hypot(ray.x, ray.z))
     fixation =
       cue.fix *
-      T.MathUtils.smoothstep(forward, -0.24, 0.32) *
+      T.MathUtils.smoothstep(forward, -0.24, a.supper ? -0.012 : 0.32) *
       (1 - (a.stride?.weight ?? 0)) *
       T.MathUtils.smoothstep(ray.length(), 0.08, 0.25)
     if (fixation > 0) {
@@ -280,7 +280,8 @@ function sight(a, t, eye, cue) {
     focus.sub(v1.fromArray(face.origin))
     h = Math.atan2(focus.x, focus.z)
     p = -Math.atan2(focus.y, Math.hypot(focus.x, focus.z))
-    weight *= 1 - T.MathUtils.smoothstep(Math.abs(h), 1.252, 1.976)
+    // Neighbours at the long table are directly beside each other.
+    weight *= 1 - T.MathUtils.smoothstep(Math.abs(h), a.supper ? 1.54 : 1.252, 1.976)
   }
   const [pitch, yaw] = face.angles
   const glance = drift(t, id, 14, 2.772, 0.189)
@@ -719,20 +720,21 @@ export function act(a, t, eye) {
       )
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else if (a.supper && d < 0) {
-      // The palm starts above the raised knee. A gesture lifts the
-      // wrist towards the candle while the supporting hand stays put.
-      const emphasis = 0.75 * role.glance + 0.25 * role.lip
+      // Ease over the lip of the table on the outward stroke and
+      // withdraw above it. The supported hand remains on the bench.
+      const reach = cue.reach
+      const lift = 4 * reach * (1 - reach)
       const target = b[i + 2]
       pivot(
         target,
         b[0],
         wrist,
-        -0.38 - 0.37 * emphasis,
-        turnHand,
-        -0.24 * d * emphasis,
-        -0.041 + 0.06 * role.look,
-        0.154 + 0.107 * emphasis + 0.027 * rest,
-        -0.087 + 0.072 * emphasis
+        -0.32 + 0.38 * reach - 0.16 * lift,
+        turnHand * (1 - reach) - 0.54 * reach,
+        0.12 * reach,
+        -0.023 + 0.032 * role.look + 0.035 * reach,
+        0.157 + 0.05 * lift - 0.044 * reach + 0.014 * rest * (1 - reach),
+        -0.062 + 0.166 * reach
       )
       plant(b, i, shoulder, elbow, wrist, b[2], target)
     } else if (a.carry) {

@@ -239,7 +239,7 @@ export function voices(w) {
           : voice === 'chain'
             ? 0.084
             : 0.124
-        add([voice, hardware ? 6.4 : 7.6, gain, cue[0], rate], o, origin, {
+        add([voice, hardware ? 6.4 : 7.6, a.supper ? a.character.gain : gain, cue[0], rate], o, origin, {
           cue,
           event: true,
           actor: a,

@@ -4,7 +4,7 @@ import { Model } from '../src/world/art.js'
 import { supper } from '../src/world/tavern/index.js'
 import { detail } from '../src/forms.js'
 import { perform } from '../src/world/rig.js'
-import { voices } from '../src/acoustics.js'
+import { voices, locate } from '../src/acoustics.js'
 import { conversations } from '../src/world/acting.js'
 import { X, Z } from '../src/world/map.js'
 
@@ -23,6 +23,7 @@ for (const cpu of [true, false]) {
     to = eye.clone()
   const voicesHere = voices(w).filter((s) => s.actor)
   assert.equal(voicesHere.length, 4)
+  assert.equal(new Set(voicesHere.map((v) => v.gain)).size, 4)
   conversations(w)
   const probes = w.cast.map((a) => {
     const { position: p, joints: j } = a.o.geometry.attributes
@@ -34,6 +35,10 @@ for (const cpu of [true, false]) {
     }
     return {
       points,
+      neighbour: 0,
+      light: 0,
+      lip: 0,
+      palm: -Infinity,
       world: inv.clone().multiply(a.o.matrixWorld),
       sole: 10,
       top: 10,
@@ -45,9 +50,26 @@ for (const cpu of [true, false]) {
   })
   for (let frame = 0; frame <= 200; frame++) {
     const t = frame * 0.113
+    for (const f of w.animate) f(t)
+    w.scene.updateMatrixWorld()
     perform(w, t, eye)
     for (const [i, a] of w.cast.entries()) {
       const r = probes[i]
+      const source = voicesHere.find((s) => s.actor === a)
+      const f = a.body.face
+      assert(source.bone === a.b[f.slot])
+      point
+        .set(0, -0.49, 0.73)
+        .multiplyScalar(f.h)
+        .applyMatrix4(f.frame)
+        .applyMatrix4(a.b[f.slot])
+        .applyMatrix4(a.o.matrixWorld)
+      assert(point.distanceTo(locate(source, to)) < 0.00001)
+      r.lip = Math.max(r.lip, a.character.lip)
+      const aim = a.focusTarget === w.cast[i ^ 1] ? 'neighbour' : 'light'
+      if (aim === 'light') assert.equal(a.focusTarget.name, 'Огонь свечи')
+      r[aim] = Math.max(r[aim], a.fixation)
+      let palm = Infinity
       for (const [v, j, k, f] of r.points) {
         from.copy(v).applyMatrix4(a.b[j])
         to.copy(v).applyMatrix4(a.b[k])
@@ -57,6 +79,7 @@ for (const cpu of [true, false]) {
           r.left = Math.min(r.left, x)
           r.right = Math.max(r.right, x)
         }
+        if (j === 18) palm = Math.min(palm, y - 6.412)
         r.sole = Math.min(r.sole, y - 6.412)
         r.top = Math.min(r.top, Math.max(Math.abs(y - 7.125) - 0.0435, Math.abs(z - 5.072) - 0.3665))
         r.wall = Math.min(
@@ -68,7 +91,12 @@ for (const cpu of [true, false]) {
         if (y > 7.16 && y < 7.53)
           r.glass = Math.min(r.glass, Math.hypot(x + 1.88 - 0.843 * i, z - 5.106) - 0.126)
       }
+      r.palm = Math.max(r.palm, palm)
     }
+  }
+  for (const r of probes) {
+    assert(r.lip > 0.02 && r.neighbour > 0.46 && r.light > 0.46, [r.neighbour, r.light, r.lip])
+    assert(r.palm < 0.009, r.palm)
   }
   for (let i = 1; i < 4; i++) {
     const clearance = (probes[i].left - probes[i - 1].right) * 0.95

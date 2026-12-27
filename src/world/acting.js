@@ -428,6 +428,7 @@ export function act(a, t, eye) {
   const turn = steady * (0.224 * chest + rest * 0.056) + (stride?.chest ?? 0)
   const freedom = (a.room ?? 1) * (1 - (stride?.weight ?? 0))
   const bow =
+    (a.restBend ?? 0) +
     freedom * look.local * (cue?.incline ?? 0) +
     (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
     (a.glide ? role.lean * (stoop ? 0.25 : 1) + a.glide.pitch + look.local * (cue.incline ?? 0) : 0) +

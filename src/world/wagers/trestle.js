@@ -81,6 +81,35 @@ export function trestle(w, table) {
     for (const z of [-0.207, 0.207])
       m.oval([x, -0.686, z], [0.022, 0.007, 0.021], 0x332419, [0, 0, 0], 12)
   }
+  // Only heads and shoulders show above the crowd in the painting.
+  // Continue the trestle down in two tiers under the three players.
+  for (const [x, y, z, width, depth, count] of [
+    [0.165, -0.48, 1.085, 2.13, 1.018, 4],
+    [0.338, -0.89, 2.208, 1.34, 1.046, 4],
+  ]) {
+    const spacing = depth / count
+    for (let j = 0; j < count; j++) {
+      const along = z + (j - (count - 1) / 2) * spacing
+      plank([x, y - 0.061, along], [width, 0.122, spacing - 0.002])
+      for (const d of [-1, 1])
+        m.oval([x + d * (width / 2 - 0.164), y, along], [0.013, 0.001, 0.013], 0x412920)
+    }
+    for (const d of [-1, 1]) {
+      const end = x + d * (width / 2 - 0.164)
+      plank([end, y - 0.188, z], [0.143, 0.135, depth - 0.038], [0, 0, 0], 2)
+      for (const side of [-1, 1]) {
+        const along = z + side * (depth * 0.5 - 0.136)
+        const drop = y - 0.247 - foot(end, along) + 0.027
+        plank([end, y - 0.247 - drop * 0.5, along], [0.114, drop, 0.138], [0, 0, 0], 1)
+        m.oval([end, y - 0.382, along + side * 0.068], [0.021, 0.021, 0.006], 0x4e3721)
+      }
+      const p = root.localToWorld(new Vector3(end, 0, z))
+      w.block(p.x, p.z, 0.605)
+    }
+    plank([x, y - 0.497, z - 0.29], [width - 0.19, 0.098, 0.075])
+    const p = root.localToWorld(new Vector3(x, 0, z))
+    w.block(p.x, p.z, 0.61)
+  }
   mount(m, root, [0, 0, 0])
   for (const x of [-1.107, -0.31, 0.485]) {
     const p = root.localToWorld(new Vector3(x, 0, 0))

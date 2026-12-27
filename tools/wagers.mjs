@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { diceTable } from '../src/world/hell.js'
+import { trestle } from '../src/world/wagers/trestle.js'
 import { bettors } from '../src/world/bettors/index.js'
 import { perform } from '../src/world/rig.js'
 import { detail } from '../src/forms.js'
@@ -42,7 +44,7 @@ const w = {
 const die = new T.Object3D()
 die.scale.setScalar(0.89)
 w.scene.add(die)
-w.cast = bettors(w, die)
+w.cast = bettors(w, die, trestle(w, diceTable(w)))
 arrange(w)
 assert.equal(draws, cpu ? 82 : 90)
 const count = cpu ? 17 : 21

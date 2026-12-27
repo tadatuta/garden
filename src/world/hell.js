@@ -594,7 +594,7 @@ function exhale(w, name, actor, period, at) {
 export function gaming(w) {
   const table = diceTable(w)
   behind(w, table)
-  edge(w, table)
+  const { root } = edge(w, table)
   const player = fallen(w)
   const beast = shield(w)
   exhale(w, 'player', player, 21, 3.17)
@@ -663,7 +663,7 @@ export function gaming(w) {
   const seal = messenger.getObjectByName('Письмо в ладони')
   w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
   w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
-  bettors(w, thrown)
+  bettors(w, thrown, root)
   for (let j = 0; j < 8; j++) {
     const u = w.r(1402, 1500),
       v = w.r(966, 997)

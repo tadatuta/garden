@@ -147,12 +147,20 @@ const wrist = new T.Vector3(),
   bone = new T.Vector3(),
   joint = new T.Vector3()
 const last = new T.Vector3()
+const upper = new T.Line3()
+const outward = new T.Vector3()
 let step = 0
 for (let i = 0; i <= 2520; i++) {
   const t = 21 + i / 60
   if (i === 900) eye.copy(root.localToWorld(new T.Vector3(-1.22, -0.2, 5.33)))
   pose(t)
   const self = group[0]
+  // The shoulder socket sits inside the upper chest proxy. The arm
+  // must leave it at the shoulder, even as the fingers draw back.
+  upper.start.fromArray(hand.shoulder).applyMatrix4(self.b[hand.id])
+  upper.end.fromArray(hand.elbow).applyMatrix4(self.b[hand.id])
+  outward.subVectors(upper.start, self.shell[3].local)
+  assert(outward.dot(upper.delta(bone)) > 0, 'elbow turns into chest at ' + t)
   wrist.fromArray(hand.wrist).applyMatrix4(self.b[hand.id + 2])
   bone.fromArray(hand.wrist).applyMatrix4(self.b[hand.id + 1])
   assert(wrist.distanceTo(bone) < 0.0001, 'wrist detached at ' + t)

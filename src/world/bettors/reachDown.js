@@ -27,7 +27,9 @@ export function reachDown(w, root, a, other) {
   const direction = new Vector3(),
     aim = new Vector3()
   const [period, at] = a.character.cue
-  const pole = [-0.74, 0.23, 0.32]
+  // Keep the elbow outside the chest as the hand retreats. The wrist
+  // stays on the same path to the other player throughout the reach.
+  const pole = [-0.38, 0.39, 0.32]
   const turn = new Matrix4(),
     roll = new Matrix4()
   const hinge = new Matrix4().makeTranslation(0, 0.079, 0)

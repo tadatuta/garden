@@ -704,6 +704,11 @@ export function light(w, panels) {
        float rear=(1.-smoothstep(2.8,6.,d))*(1.-front)*smoothstep(.13,.47,span.y);
        float bounce=smoothstep(.05,.96,dot(n,vec3(-.72,.46,-.49))+.11*mark.r);
        reflected+=rear*stroke*(vec3(.07,.052,.033)*bounce+(.14+.37*bounce)*tint0+rim*vec3(.064,.052,.042));
+       // A sliver of the western blaze reaches the three faces at the
+       // end of the span. It falls off before the mounted file.
+       float west=rear*(1.-smoothstep(-3.3,-2.76,span.x));
+       float reflectedFire=smoothstep(-.23,.95,dot(n,vec3(.49,.38,-.78))+.23*mark.r);
+       reflected+=west*stroke*reflectedFire*(.41*tint0+vec3(.075,.05,.027)*flames);
        // On the near lip only the warm paint catches the reflection.
        // The two short strokes remain in the stone as the light flickers.
        float lip=smoothstep(.92,.99,span.z)*(1.-smoothstep(.0,.05,span.y));

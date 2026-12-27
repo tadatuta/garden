@@ -27,6 +27,14 @@ const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 console.timeEnd('Assemble world')
 if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function checkGarden(w) {
+  const shells = []
+  w.scene.traverse((o) => {
+    if (o.name === 'Синяя скорлупа' || o.name === 'Синяя скорлупа за купальщиками') shells.push(o)
+  })
+  assert.equal(shells.length, 1, 'Blue shell swimmer appears twice')
+  assert.ok(shells[0].userData.foley)
+  assert.equal(shells[0].children.filter((o) => o.name.endsWith(' · кисть')).length, 2)
+  assert.equal(shells[0].children.filter((o) => o.name.endsWith(' · голова')).length, 1)
   const acrobat = w.cast.find((a) => a.pose === 'balance')
   const arch = w.scene.getObjectByName('Полый розовый дворец')
   const close = closeUps.crystal.balance

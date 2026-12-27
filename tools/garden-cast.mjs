@@ -37,9 +37,10 @@ function bay(w) {
     -32
   )
 }
-function audit(build) {
+function audit(build, motion = 'near') {
   const w = {
     cpu: true,
+    motion,
     uniforms: {},
     // Roots need a walking surface even when testing the orchard in isolation.
     ground: new T.PlaneGeometry(160, 160).rotateX(-Math.PI / 2),
@@ -101,10 +102,43 @@ function audit(build) {
   })
   const find = (name) => w.scene.getObjectByName(name)
   const stem = find('Ягода на тонком стебле')
+  const supports = []
   if (build === bay) {
+    const drake = find('Селезень · плавучее крыло')
+    const feet = find('Зимородок · опора')
+    assert.equal(feet.parent, drake)
+    supports.push([feet, drake, point(256, 930, 7.04).sub(point(396, 1115, 7.17))])
     assert.equal(sources.filter((s) => s.object.userData.coveVoice).length, 12)
     assert.equal(w.cast.filter((a) => a.covePortrait).length, 36)
     assert.equal(mapped.get(find('Синее животное в прозрачном шаре'))?.name, 'creak')
+    const finch = find('Щегол · грудка и хвост')
+    const wing = finch.children.find((o) => o.userData.wing === 1)
+    for (const [name, parent] of [
+      ['На спине селезня · дальняя фигура', drake],
+      ['На спине селезня · ближняя фигура', drake],
+      ['Слушатель на крыле щегла', wing],
+    ]) {
+      const sitter = find(name)
+      assert.equal(sitter.parent, parent, name)
+      const head = find(name + ' · голова')
+      assert.equal(head.parent, sitter, name)
+      const source = mapped.get(head)
+      assert.ok(source.event && source.cue[0] > 0 && source.cue[0] <= 18, name)
+      assert.equal(source.bone, source.actor.b[source.actor.face.slot], name)
+      assert.ok(head.position.length() < 1.2, name + ' head outside the trunk frame')
+      supports.push([sitter, parent, sitter.position.clone()])
+    }
+    const listeners = w.cast.filter((a) => a.listen)
+    assert.equal(listeners.length, 16)
+    for (const { listen } of listeners) assert.ok(mapped.get(listen.bird)?.cue)
+    const calls = sources.filter((s) => s.object.userData.coveVoiceCue)
+    assert.equal(calls.length, 12)
+    for (const call of calls) {
+      assert.equal(call.event, true)
+      assert.equal(call.second, undefined)
+      assert.deepEqual(call.cue, call.object.userData.coveVoiceCue)
+      assert.ok(call.cue[1] > 0 && call.cue[1] < call.cue[0])
+    }
     assert.equal(stem.parent.name, 'Щегол · алая маска')
     assert.equal(find('Белая цапля у розового плода').parent.name, 'Розовый плод и белая цапля')
   }
@@ -116,10 +150,11 @@ function audit(build) {
     start = new Map(),
     changed = new Set()
   const lids = objects.filter((o) => o.name === 'Веко совы')
-  let blink = false
+  let blink = false,
+    staggered = false
   const gifts = objects.filter((o) => o.name === 'Дары всадников')
   const offsets = new Map()
-  for (let frame = 0; frame <= 180; frame++) {
+  for (let frame = 0; frame <= (build === bay ? 540 : 180); frame++) {
     const t = frame / 15
     for (const animate of w.animate) animate(t, camera.position)
     w.scene.updateMatrixWorld()
@@ -148,7 +183,12 @@ function audit(build) {
       if (!frame) sample.rest.copy(rotation)
       sample.angle = Math.max(sample.angle, sample.rest.angleTo(rotation))
     }
+    if (lids.length === 2 && Math.abs(lids[0].scale.y - lids[1].scale.y) > 0.15) staggered = true
     if (lids.length && lids.every((o) => o.visible && o.scale.y > 0.92)) blink = true
+    for (const [part, parent, offset] of supports) {
+      const actual = part.getWorldPosition(location)
+      assert.ok(actual.distanceTo(parent.localToWorld(offset.clone())) < 1e-6, part.name)
+    }
     if (stem) {
       const expected = point(1255, 704, 9.19)
         .sub(point(1100, 724, 9.23))
@@ -169,9 +209,9 @@ function audit(build) {
     }
   }
   for (const { o, angle, displacement } of moving) assert.ok(angle > 0.02 || displacement > 0.02, o.name)
-  if (build === bay) assert.ok(lids.length === 2 && blink)
+  if (build === bay) assert.ok(lids.length === 2 && blink && staggered)
   for (const s of sources) if (!s.object.isInstancedMesh) assert.ok(changed.has(s), s.object.name)
-  console.log(build.name, {
+  console.log(build.name, motion, {
     actors: w.cast.length,
     voices: sources.length,
     movingSources: changed.size,
@@ -182,4 +222,6 @@ function audit(build) {
 detail(true)
 const areas = { carousel, fruits, garden, bay }
 for (const area of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(areas))
-  audit(areas[area])
+  if (area === 'bay') {
+    for (const mode of ['near', 'posed', 'roam']) audit(bay, mode)
+  } else audit(areas[area])

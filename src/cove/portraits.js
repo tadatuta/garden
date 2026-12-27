@@ -21,8 +21,8 @@ const turn = new Map([
   [1303, -0.83],
   [347, 0.9],
   [1233, -0.42],
-  [802, -0.67],
-  [727, 0.89],
+  [802, -1.12],
+  [727, 1.04],
   [1431, 1.05],
   [1734, -1.16],
   [589, 0.49],
@@ -30,6 +30,23 @@ const turn = new Map([
   [98, 0.62],
   [164, 0.57],
 ])
+// Interpret the two riders as a quiet exchange after the drake calls.
+// The listener inhales after every second dip of the goldfinch.
+const breaths = new Map([
+  [475, [18, 4.16, 'chuckle', 1.08]],
+  [557, [18, 5.62, 'sigh', 0.94]],
+  [901, [17.76, 2.47, 'sigh', 1.04]],
+  [802, [16.8, 6.71, 'sigh', 1.12]],
+  [727, [16.8, 5.03, 'chuckle', 0.96]],
+])
+// Each group hears its own bird. Delays and reactions are an interpretation.
+const listeners = [
+  ['Удод · раскрытый веер', [396, 322, 418, 589, 635]],
+  ['Утка на заднем плане', [98, 164, 155]],
+  ['Зимородок · длинный клюв', [44, 112, 81, 39, 347]],
+  ['Сова · лицевой диск', [298]],
+  ['Щегол · алая маска', [1181, 1303]],
+]
 const focus = new T.Vector3()
 
 function eyes(face, out) {
@@ -54,6 +71,34 @@ function animate(a, t) {
   let brow = 0.28 * y + 0.36 * reaction
   let smile = 0.27 * listening + 0.11 * x
   let closed = blink(t, id)
+  if (f.breathAt != null) {
+    const age = (t % f.breathPeriod) - f.breathAt
+    const exhale = pulse(age, -0.32, -0.08, 0.4, 1.03)
+    part = 0.18 * exhale
+    brow += 0.12 * exhale
+    smile += (f.voice[0] === 'chuckle' ? 0.24 : 0.05) * exhale
+  }
+  if (a.hushed) {
+    closed = Math.max(closed, 0.87 * (1 - reaction))
+    lookY -= 0.37 * (1 - reaction)
+    part *= 0.28
+  }
+  if (a.listen) {
+    const { bird, delay } = a.listen
+    const [period, at] = bird.userData.coveVoiceCue
+    const age = (t + period - at - delay) % period
+    const glance = pulse(age, 0, 0.32, 1.03, 1.78) * (1 - reaction)
+    if (glance > 0) {
+      bird.localToWorld(focus.fromArray(bird.userData.coveVoice))
+      a.o.worldToLocal(focus).applyMatrix4(f.inverse)
+      focus.y -= f.h * f.eyeline
+      const depth = Math.max(0.13, focus.z)
+      lookX += (clamp(Math.atan2(focus.x, depth), -0.74, 0.74) - lookX) * glance
+      lookY += (clamp(Math.atan2(focus.y, Math.hypot(focus.x, depth)), -0.64, 0.64) - lookY) * glance
+      brow += 0.21 * glance
+      part *= 1 - glance
+    }
+  }
   if (a.exchange?.peer) {
     const { lead, peer, bird } = a.exchange
     // Match the goldfinch's existing bill dip in birds.js, then allow time
@@ -116,6 +161,20 @@ export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, s
     grouped,
     covePortrait: true,
   })
+  for (const [name, xs] of listeners) {
+    const i = xs.indexOf(x)
+    if (i < 0) continue
+    const bird = w.rookery?.getObjectByName(name)
+    if (bird?.userData.coveVoiceCue) actor.listen = { bird, delay: 0.12 + 0.163 * i }
+    break
+  }
+  if (!grouped && breaths.has(x)) {
+    const [period, at, sound, pitch] = breaths.get(x)
+    actor.hushed = x === 901
+    actor.face.breathPeriod = period
+    actor.face.breathAt = at
+    actor.face.voice = [sound, 6.3, 0.086, period, pitch]
+  }
   if (!grouped && (x === 1459 || x === 1380)) {
     const lead = x === 1459
     const peer = w.cast.find((a) => a.exchange?.lead === !lead)

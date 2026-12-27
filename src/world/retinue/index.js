@@ -1,3 +1,5 @@
+import { witness } from './watch.js'
+import { period } from '../cycle.js'
 import { kneePads, seatOnBank } from './ground.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
@@ -30,17 +32,20 @@ const rows = [
   [p168, 1654, 797, 0.52],
   [p169, 1767, 804, -0.93],
 ]
+const feminine = new Set([p158, p167, p168])
 export function retinue(w) {
   for (const [i, [role, u, v, angle]] of rows.entries()) {
     // Keep the old two samples per observer for the card table.
     w.r(0, 1)
     w.r(0, 1)
-    const o = person(w, u, v, 1.43, angle, ['sit', 'kneel', 'stand'][i % 3], i % 4)
-    penitent(w, o, role, 32, role.cue)
+    const pose = ['sit', 'kneel', 'stand'][i % 3]
+    const o = person(w, u, v, 1.43, angle, pose, i % 4, undefined, 0, 0, feminine.has(role))
+    penitent(w, o, role, period, role.cue)
     const a = o.actor
     if (a.pose !== 'sit') a.bank = w.ground
     else a.fitGround = () => seatOnBank(a, w.ground)
     if (a.pose === 'kneel') kneePads(a, w.ground)
     a.listener = true
+    witness(w, a)
   }
 }

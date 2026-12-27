@@ -7,7 +7,8 @@ import { terrainY } from '../src/world/grove.js'
 import { retinue } from '../src/world/retinue/index.js'
 import { perform } from '../src/world/rig.js'
 import { arrange } from '../src/world/arrangement.js'
-import { voices } from '../src/acoustics.js'
+import { stageAt, plunges, waterY } from '../src/world/cycle.js'
+import { locate, voices } from '../src/acoustics.js'
 for (const cpu of [true, false]) {
   detail(cpu)
   const w = {
@@ -37,6 +38,19 @@ for (const cpu of [true, false]) {
   const eye = new T.Vector3(X(1718), 12, Z(835))
   const v = new T.Vector3(),
     u = new T.Vector3()
+  assert.equal(new Set(w.cast.map((a) => a.character.response.join())).size, 12)
+  for (const a of w.cast) {
+    for (const impact of [plunges[0], plunges[4]]) {
+      assert(a.study(impact.t - 0.39).fix > 0.7)
+      assert(a.focusTarget.y > waterY)
+      assert.equal(a.study(impact.t).startle, 0)
+      assert(Math.abs(a.focusTarget.y - waterY) < 0.00001)
+      assert(a.study(impact.t + 0.29).blink > 0)
+      assert(a.study(impact.t + 0.29).startle > 0)
+      assert.equal(a.study(impact.t + 2.8).startle, 0)
+    }
+  }
+  const lips = new Map()
   const probes = w.cast.map((a) => {
     const { position, joints } = a.o.geometry.attributes
     const members = [[], [], [], [], [], []]
@@ -70,7 +84,22 @@ for (const cpu of [true, false]) {
   })
   for (let f = 0; f <= 320; f++) {
     const t = f * 0.1
+    w.judgement = { pose: stageAt(t) }
     perform(w, t, eye)
+    for (const source of sound) {
+      const a = source.actor
+      const face = a.body.face
+      const mouth = v
+        .set(0, -0.49, 0.73)
+        .multiplyScalar(face.h)
+        .applyMatrix4(face.frame)
+        .applyMatrix4(a.b[face.slot])
+        .applyMatrix4(a.o.matrixWorld)
+      assert(mouth.distanceTo(locate(source, u)) < 0.0001)
+      assert(source.gain > 0.07 && source.gain < 0.15)
+      lips.set(a, Math.max(lips.get(a) ?? 0, a.character.lip))
+      if (f === 194) assert(a.fixation > 0.5, a.o.name)
+    }
     for (const { a, members, lo, hi } of probes) {
       members.forEach((points, i) => {
         let min = 999
@@ -85,6 +114,7 @@ for (const cpu of [true, false]) {
   }
   let worst = 0
   for (const { a, lo, hi } of probes) {
+    assert(lips.get(a) > 0.01, a.o.name)
     for (const id of a.pose === 'sit' ? [0, 1, 2, 5] : a.pose === 'kneel' ? [0, 1, 3, 4] : [0, 1]) {
       assert(lo[id] > -0.003 && hi[id] < 0.009, [a.o.name, id, lo[id], hi[id]].join(' '))
       worst = Math.max(worst, hi[id])

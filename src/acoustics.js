@@ -233,7 +233,13 @@ export function voices(w) {
         const origin = hardware
           ? pin
           : new T.Vector3(0, -0.49, 0.73).multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
-        add([voice, hardware ? 6.4 : 7.6, voice === 'chain' ? 0.084 : 0.124, cue[0], rate], o, origin, {
+        const reaction = a.character.response
+        const gain = reaction
+          ? 0.076 + 0.043 * reaction[1] + 0.024 * a.character.brace
+          : voice === 'chain'
+            ? 0.084
+            : 0.124
+        add([voice, hardware ? 6.4 : 7.6, gain, cue[0], rate], o, origin, {
           cue,
           event: true,
           actor: a,

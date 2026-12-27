@@ -372,6 +372,7 @@ export function act(a, t, eye) {
   const role = a.character
   if (role) flinch(a, t)
   const cue = a.study?.(t)
+  if (role && cue?.startle) role.braced = Math.max(role.braced, cue.startle)
   const look = sight(a, t, eye, cue)
   const load = a.burden?.(t)
   if (load) {
@@ -466,7 +467,7 @@ export function act(a, t, eye) {
   expression(
     b,
     face,
-    Math.max(blink(t, id), 0.67 * (role?.braced ?? 0)),
+    Math.max(blink(t, id), 0.67 * (role?.braced ?? 0), cue?.blink ?? 0),
     look.horizontal,
     look.vertical,
     look.local * (cue?.brow ?? 0) -
@@ -619,6 +620,12 @@ export function act(a, t, eye) {
         out += d * (0.175 * recoil + 0.082 * role.look)
         raise -= 0.25 * anticipation
         bend -= 0.53 * recoil
+      } else if (pose === 'stand' && cue?.startle) {
+        // A free hand recoils towards the lower ribs. The trailing
+        // arm counterbalances the lean instead of mirroring it.
+        raise -= (front ? 0.325 : 0.095) * cue.startle
+        bend -= (front ? 0.631 : 0.187) * cue.startle
+        out += d * (0.175 * cue.startle + 0.063 * anticipation)
       } else if (pose === 'open' || pose === 'reach') {
         raise += 0.21 * role.pitch - 0.45 * recoil
         out += d * (0.12 * role.look + 0.27 * anticipation)

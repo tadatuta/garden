@@ -9,9 +9,9 @@ import p73, { hollow } from './p73.js'
 import p74, { ford } from './p74.js'
 import p75, { mailGuard } from './p75.js'
 import p76, { eddy } from './p76.js'
-import p77 from './p77.js'
-import p78 from './p78.js'
-import p79 from './p79.js'
+import p77, { ringer } from './p77.js'
+import p78, { hawk } from './p78.js'
+import p79, { fairGuard } from './p79.js'
 import p80 from './p80.js'
 import p81 from './p81.js'
 import p82 from './p82.js'
@@ -101,4 +101,7 @@ export function fugitives(w) {
   ford(w, rank[5], rank[3].actor)
   mailGuard(w, rank[6], rank[0].actor)
   eddy(w, rank[7])
+  ringer(w, rank[8])
+  hawk(w, rank[9])
+  fairGuard(w, rank[10])
 }

@@ -84,6 +84,16 @@ for (const cpu of [true, false]) {
   assert(eddy.character.lip > 0.5)
   perform(w, sigh + 1.8, new T.Vector3())
   assert.equal(eddy.character.lip, 0)
+  const [ringer, hawk, fairGuard] = w.cast.slice(8, 11)
+  for (const a of [ringer, hawk, fairGuard]) {
+    assert(a.focusTarget?.isVector3)
+    const at = a.character.cue[1]
+    perform(w, at - 0.43, new T.Vector3())
+    assert(a.fixation > 0.72, a.o.name + ' missed the slope')
+    perform(w, at + 0.35, new T.Vector3())
+    if (a === ringer) assert(a.character.lip > 0.2)
+    else assert.equal(a.character.voice, 'chain')
+  }
   routes(w, cpu ? 'roam' : 'near')
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)
@@ -95,6 +105,17 @@ for (const cpu of [true, false]) {
     p = new T.Vector3(),
     m = new T.Matrix4()
   const shaft = w.scene.getObjectByName('Пика · Седой страж у костра')
+  const patrol = [
+    [hawk, 0.004, 0.108],
+    [fairGuard, 0.005, 0.097],
+  ].map(([a, offset, lift]) => {
+    const source = sound.find((s) => s.actor === a)
+    assert.equal(source.bone, a.b[2])
+    assert.deepEqual(source.point.toArray(), a.character.pin)
+    const staff = w.scene.getObjectByName('Пика · ' + a.o.name)
+    assert(staff)
+    return { a, staff, offset, lift }
+  })
   const soles = w.cast.flatMap((a) =>
     a.body.legs.map(({ thigh, d }) => {
       const { position, joints } = a.o.geometry.attributes,
@@ -126,6 +147,14 @@ for (const cpu of [true, false]) {
     if (local >= 0 && local < 1.06) lip = Math.max(lip, salter.lip)
     // The spatial player uses only 864 ms of the source at about 0.84x.
     if (local >= 1.06 && local < 2.4) assert.equal(salter.lip, 0)
+    for (const { a, staff, offset, lift } of patrol) {
+      const { x, y, z } = staff.position
+      const gap = offset + lift * (a.stride?.weight ?? 0) * a.o.scale.y
+      assert(
+        Math.abs(y - terrainY(w.ground, x, z) - gap) < 0.0001,
+        staff.name + ' lost the ground at ' + t
+      )
+    }
     assert(shaft.visible)
     const { x, y, z } = shaft.position
     const lift = 0.14 * (pair[1].stride?.weight ?? 0) * pair[1].o.scale.y

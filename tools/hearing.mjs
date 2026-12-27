@@ -194,6 +194,25 @@ try {
       const detail = await close.startRendering()
       const peak = detail.getChannelData(0).reduce((m, x) => Math.max(m, Math.abs(x)), 0)
       if (peak < 0.001 || peak > 1) throw Error('close foley ' + peak)
+      // The shawm is timed by the player's exhale, even if the listener
+      // arrives early. The brass below the foot answers a moment later.
+      const pair = {
+        scene: new T.Scene(),
+        cast: [],
+        uniforms: { t: { value: 0 } },
+        resonators: Object.fromEntries(
+          ['reedLips', 'trumpetBow', 'reed'].map((key) => [key, new T.Group()])
+        ),
+      }
+      const bellows = new Playback(2, rate * 6, rate)
+      const blow = orchestra(pair, bellows, bellows.destination, buffer)
+      for (let i = 0; i <= 180; i++) {
+        pair.uniforms.t.value = i / 20
+        for (let f = 0; f < 4; f++) blow(cam, true)
+      }
+      const order = events.splice(before)
+      if (order.join('/') !== 'huff/reed/chain') throw Error('shawm cues ' + order)
+      await bellows.startRendering()
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

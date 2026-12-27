@@ -347,7 +347,15 @@ export function voices(w) {
   instrument('harp', ['harp', 31, 0.49, 6.4, 0.68], 0.11)
   instrument('lute', ['lute', 28, 0.39, 7.1, 0.93], 1.76)
   instrument('wheel', ['wheel', 31, 0.23, 4.06, 0.466], 0.56)
-  instrument('reed', ['reed', 30, 0.217, 9.82, 0.644], 2.98)
+  // Keep the original reed timbre, range and slot. Once the player is
+  // present, the air column speaks on his exhalation in world time.
+  if (w.resonators?.reedLips)
+    add(['reed', 30, 0.217, 9.6, 0.644], w.resonators.reed, [0, 0, 0], {
+      stage: true,
+      event: true,
+      cue: [9.6, 2.43],
+    })
+  else instrument('reed', ['reed', 30, 0.217, 9.82, 0.644], 2.98)
   instrument('bagpipe', ['reed', 33, 0.193, 12.47, 0.413, 'wheel'], 1.32)
   fixed(['creak', 26, 0.21, 12.2, 0.69], 1563, 524, 5.1, 2.6)
   fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
@@ -427,6 +435,13 @@ export function voices(w) {
       cue: [10.7, 3.24],
       crackle: true,
     })
+  for (const [key, name, gain, range, pitch, at] of [
+    ['reedLips', 'huff', 0.088, 6.4, 1.35, 1.85],
+    ['trumpetBow', 'chain', 0.049, 5.65, 0.83, 3.38],
+  ]) {
+    const anchor = w.resonators?.[key]
+    if (anchor) add([name, range, gain, 9.6, pitch], anchor, [0, 0, 0], { event: true, cue: [9.6, at] })
+  }
   return list.concat(additional)
 }
 // Audio is scheduled against the sound device clock. Animation may skip

@@ -1,3 +1,4 @@
+import { reedCourt } from './reedCourt.js'
 import { litter } from './litter.js'
 import { arrange } from './arrangement.js'
 import { solidField } from './solids.js'
@@ -80,6 +81,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   litter(w)
   tavernPortraits(w)
   captives(w)
+  reedCourt(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   yield 12

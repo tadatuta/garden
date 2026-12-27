@@ -838,7 +838,7 @@ export function light(w, panels) {
        vec3 perp=east+ray*along;
        float mist=smoothstep(-.84,1.18,along)*smoothstep(-.84,1.18,d-along)
                  *exp(-dot(perp,perp))*(1.-smoothstep(-44.6,-42.,wp.z));
-       mist*=1.-smoothstep(-29.,-21.,cameraPosition.z);
+       mist*=smoothstep(-46.35,-44.8,cameraPosition.z)*(1.-smoothstep(-29.,-21.,cameraPosition.z));
        c=mix(c,vec3(.428,.219,.094),mist*(.58+.2*ember));
      }
      gl_FragColor=vec4(mix(c,haze,far),1.);

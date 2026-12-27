@@ -9,6 +9,7 @@ import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
 import { peeper } from './tavern/peeper.js'
 import { lip } from './tavern/lip.js'
+import { hounds } from './wagers/hounds.js'
 import { fallen } from './wagers/fallen.js'
 import { shield } from './wagers/shield.js'
 import { sparks } from './wagers/smoke.js'
@@ -639,6 +640,7 @@ export function gaming(w) {
       thrown = d.place(s, 0.4, 0, base(u, v) + h)
     } else d.place(s, 0.4, 0.6)
   }
+  hounds(w)
   wimple(w)
   const man = debtor(w)
   const helm = inkwell(w)

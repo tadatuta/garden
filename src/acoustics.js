@@ -68,6 +68,15 @@ const events = {
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
+  // Two beasts on opposite sides of the fallen man. Use the dry first
+  // scrape of the links and a lower, longer ring for the overlapping plates.
+  ruff: ['huff', 7.15, 0.109, 0.83, [0.198, 0.439]],
+  rumble: ['purr', 7.8, 0.138, 0.627, [0.769, 1.393]],
+  links: ['chain', 6.1, 0.093, 1.53, [0.634, 0.357]],
+  whiskers: ['huff', 6.4, 0.113, 1.198, [0.932, 0.561]],
+  plates: ['chain', 8.7, 0.16, 0.742, [1.806, 0.594]],
+  gasp: ['sigh', 7.25, 0.145, 1.09, [0.094, 0.531]],
+  spent: ['groan', 8.9, 0.094, 0.81],
   player: ['sigh', 8.2, 0.123, 0.76],
   // The last pair is a window into the existing foley, in seconds.
   // Isolate one pip or scrape without replaying a full roll or chain.

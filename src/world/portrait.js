@@ -78,7 +78,7 @@ const cranium = rawCranium.map((row) => {
       h * t * (1 - t) * (((1 - t) * (c[j] - a[j])) / (c[0] - a[0]) - (t * (d[j] - v)) / (d[0] - b[0]))
   )
 })
-function features(m, k, c, wig, hero, slot) {
+function features(m, k, c, wig, hero, slot, longHair) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
   const shade = color(c),
     pale = k === 0 || k === 2
@@ -235,6 +235,7 @@ function features(m, k, c, wig, hero, slot) {
       )
     }
     for (const g of m.shapes.slice(upper)) bind(g, slot, slot + 6, (x) => 1 - 0.64 * Math.abs(x))
+    const ear = m.shapes.length
     // A returning inner ridge, separated from the concha by a narrow
     // line of shade. The lower end curls into the tragus.
     m.curl(
@@ -266,6 +267,9 @@ function features(m, k, c, wig, hero, slot) {
       12,
       6
     )
+    // A lock passing in front of the ear presses the helix back. Keep
+    // the ridge under the hair rather than flashing through on turns.
+    if (longHair) for (const g of m.shapes.slice(ear)) g.translate(-0.065 * d, 0, -0.018)
   }
   // The lips meet in a fine asymmetric line. Their outer edges merge into
   // the curved muzzle, including the corners of the animated smile.
@@ -327,9 +331,10 @@ export function portrait(m, origin, k, angles, options = {}) {
     inverse: frame.clone().invert(),
     eyeline: k % 2 ? 0.039 : 0.054,
   })
-  features(m, k, c, wig, hero, slot)
+  const length = options.length ?? profiles[k][5]
+  features(m, k, c, wig, hero, slot, length > 1.05)
   const locks = m.shapes.length
-  hair(m, wig, k, options.length ?? profiles[k][5], hero)
+  hair(m, wig, k, length, hero)
   for (const g of m.shapes.slice(locks))
     bind(g, slot, hero ? 0 : 2, (_, y) => T.MathUtils.smoothstep(-y, 0.53, 2.69) * 0.79)
   if (options.beard) {

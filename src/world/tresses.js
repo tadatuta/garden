@@ -142,7 +142,11 @@ export function hair(m, h, k, length, hero) {
       const t = j / (hero ? 38 : 23),
         bend = sin(t * PI)
       const curl = t * (k === 2 ? 14 : 10) + 0.75 * sin(i) + d * 2.5
-      const r = 0.016 + 0.062 * sin(PI * t ** 0.74) ** 0.53 + 0.022 * bend
+      // Round the temple over the ear and taper individual locks over
+      // several rings, so the ends read as strokes in silhouette.
+      const crown = long ? 0.019 * bell((t - 0.16) / 0.11) * bell(c / 0.31) : 0
+      const taper = long ? clamp((1 - t) / (0.146 + 0.03 * cos(phase))) : 1
+      const r = (0.016 + 0.062 * sin(PI * t ** 0.74) ** 0.53 + 0.022 * bend + crown) * taper
       const radius = 0.746 + 0.049 * bend - 0.092 * t + wave * sin(curl) + 0.049 * cos(phase + t * 7)
       const x = s * radius + 0.054 * t * sin(curl + phase)
       const z = -0.073 + c * (radius + 0.098) + 0.047 * t * cos(curl + phase) - (long ? 0.38 : 0.08) * t

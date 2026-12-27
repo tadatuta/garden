@@ -142,12 +142,17 @@ function breast(m) {
       const ripple = 0.0035 * Math.cos(10 * a + 0.76 * j) * pulse(y, 0.06, 0.22, 0.87, 1.13)
       return [mix(l, r, 0.5 + 0.5 * Math.sin(a)), y + ripple, (width + ripple) * Math.cos(a)]
     },
-    (x, y, z, i) =>
-      color(0x10151b)
+    (x, y, z, i) => {
+      const a = (i % n) * ((2 * Math.PI) / n)
+      const back = Math.sin(a)
+      const blue = pulse(y, 0.584, 0.873, 1.021, 1.198)
+      const flank = 1 - Math.abs(back + 0.2 * Math.sin(6 * y))
+      return color(0x10151b)
         .lerp(color(0x563926), smooth(x - y * 0.081, 0.111, 0.312))
-        .lerp(color(lapis), pulse(y, 0.584, 0.873, 1.021, 1.198) * (0.84 - 0.21 * Math.sin(31 * z)))
+        .lerp(color(lapis), blue * (0.39 + 0.58 * smooth(flank, 0.03, 0.95)))
         .lerp(color(ink), smooth(y, 1.128, 1.246))
-        .multiplyScalar(0.89 + 0.26 * random(i, 33))
+        .multiplyScalar(0.93 + 0.16 * random(i, 33))
+    }
   )
   m.wash(body, [279, 471.73, 6.52, 15.3], 0.21)
   chain(body, n, [1, 2, 3], [0.336, 0.58, 0.79])
@@ -212,19 +217,21 @@ function wing(m, d) {
       (x, y, z, i) => {
         const row = Math.floor(i / n)
         const a = i % n
-        const shine = a === 0 || a === 1 ? 1 : 0
-        const tint = color(ink)
-          .lerp(blue, clamp((0.34 + y) * 0.68 - 0.091 * Math.abs(k - 2)))
-          .multiplyScalar(0.77 + 0.35 * random(k, layer) + 0.29 * shine)
-        const end = stations.length - 1
-        if (flight && row > 1 && row < 5 && shine && k === 5) return tint.lerp(pale, 0.43)
-        if (row !== end - 1) return tint
         const angle = (a * 2 * Math.PI) / n
         const outward = Math.cos(angle)
+        const across = -d * Math.sin(angle)
+        const ridge = smooth(outward, 0.08, 0.98) * (0.86 + 0.14 * across)
+        const exposed = smooth(stations[row], 0.22, 0.85)
+        const tint = color(ink)
+          .lerp(blue, clamp((0.34 + y) * 0.68 - 0.091 * Math.abs(k - 2)))
+          .multiplyScalar((0.68 + 0.34 * random(k, layer)) * (0.76 + 0.24 * exposed) + 0.42 * ridge)
+        const end = stations.length - 1
+        if (flight && row > 1 && row < 5 && k === 5) return tint.lerp(pale, 0.43 * ridge)
+        if (row !== end - 1) return tint
         if (flight) {
-          return outward > -0.1 ? tint.lerp(pale, (paleRim ? 0.77 : 0.12) * (0.56 + 0.44 * shine)) : tint
+          return tint.lerp(pale, (paleRim ? 0.77 : 0.12) * smooth(outward, -0.1, 0.9))
         }
-        const edgeLight = smooth(outward, 0.02, 0.72) * (0.76 - 0.24 * d * Math.sin(angle))
+        const edgeLight = smooth(outward, 0.02, 0.72) * (0.76 + 0.24 * across)
         return tint.lerp(pale, (paleRim ? 0.77 : 0.1) * edgeLight)
       }
     )
@@ -400,6 +407,7 @@ function pose(b, t, phase) {
   const sing = pulse(phase, at - 0.73, at, at + 2.57, at + 3.02)
   // After the last note, lean over the spur towards the reply from below.
   const listen = pulse(phase, 9.43, 10.01, 11.28, 12.64)
+  const cock = pulse(phase, 9.46, 9.67, 9.9, 10.31)
   const look = drift(t, 278, 17, 1.639, 0.187)
   const turn = (1 - 0.84 * sing) * (1 - 0.78 * listen) * look + 0.46 * listen
   const nod = drift(t, 278, 18, 1.214, 0.321)
@@ -427,7 +435,7 @@ function pose(b, t, phase) {
     b[3],
     b[2],
     nape,
-    0.137 * nod,
+    0.137 * nod + 0.104 * cock,
     0.658 * turn,
     0.309 * listen - 0.158 * sing - 0.115 * call + 0.083 * nod
   )
@@ -437,7 +445,15 @@ function pose(b, t, phase) {
     .makeScale(1, 1 - shut, 1)
     .setPosition(0, 1.201 * shut, 0)
     .premultiply(b[3])
-  pivot(b[11], b[3], [0.003, 1.232, 0], 0.07 * turn, 0, 0.12 * sing + 0.061 * Math.sin(5.2 * t))
+  const crestRebound = pulse(phase, 9.54, 9.77, 10.01, 10.25)
+  pivot(
+    b[11],
+    b[3],
+    [0.003, 1.232, 0],
+    0.07 * turn - 0.048 * crestRebound,
+    0,
+    0.12 * sing + 0.027 * breath
+  )
   const stretch = pulse(phase, 2.4, 2.96, 3.19, 4.34)
   pivot(
     b[8],
@@ -448,8 +464,13 @@ function pose(b, t, phase) {
     -0.042 * listen + 0.043 * stretch + 0.019 * Math.sin(t * 1.32)
   )
   for (const d of sides) {
+    const fold = pulse(phase - 0.072 * d, 3.19, 3.32, 3.42, 3.72)
     const flare =
-      0.023 + 0.012 * breath + 0.056 * sing + stretch * (0.118 + 0.053 * Math.sin(12.7 * t + d * 0.42))
+      0.023 +
+      0.012 * breath +
+      0.056 * sing +
+      stretch * (0.118 + 0.053 * Math.sin(12.7 * t + d * 0.42)) -
+      0.045 * fold
     pivot(b[d < 0 ? 6 : 7], b[1], [0.116, 0.62, d * 0.13], -d * flare, 0, 0.041 * stretch)
     pivot(
       b[d < 0 ? 9 : 10],

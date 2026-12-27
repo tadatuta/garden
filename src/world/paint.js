@@ -135,7 +135,7 @@ export function light(w, panels) {
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
-        varying vec2 flexion;
+        varying vec4 flexion;
       #endif
 
       #ifdef FLIGHT
@@ -190,7 +190,10 @@ export function light(w, panels) {
        wp=p.xyz;norm=axes*(normal/max(len2,vec3(.00000001)));uvInk=art;
        #if defined(FIGURE) && defined(ARTICULATED)
          embroidery=vec4(0.);
-         flexion=vec2(0.);
+         flexion=vec4(0.);
+         // Offset the original paint sample once per sitter, even when
+         // neighbouring faces share a mesh. The palette is in bind space.
+         if (bones[31][3].w<0.) flexion.zw=bones[31][1].xy*.47;
          // Local paint scale follows the sitter, including on enlarged
          // foreground figures. Only the backs of the bent hips and thighs
          // use the extra paint sample from the group with black birds.
@@ -198,7 +201,7 @@ export function light(w, panels) {
             float h=position.y-bones[31][2].x;
             float waist=smoothstep(-.39,-.21,h)*(1.-smoothstep(.21,.46,h));
             float rear=1.-smoothstep(-.021,.171,position.z-.46*h);
-            flexion=vec2(waist*rear,1./length(modelMatrix[1].xyz));
+            flexion.xy=vec2(waist*rear,1./length(modelMatrix[1].xyz));
          }
          if(bones[31][3].w<0. && bones[27][2].w>1.5 && bones[27][2].w<2.5 && art.z==0.){
             float j=joints.x;
@@ -219,7 +222,7 @@ export function light(w, panels) {
     varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
-        varying vec2 flexion;
+        varying vec4 flexion;
       #endif
       uniform vec3 sun;
     uniform sampler2D incarnate,glazes,varnish,panel,strokes,shadowMapTex,oil,bankTexture,riderShadow,footShadow;
@@ -313,14 +316,18 @@ export function light(w, panels) {
        // Skin studies from the two sitters on the Eden panel. The
        // network of fissures, tonal scumble and red/ochre variation
        // are separate channels. Follow the resting surface at joints.
-       vec3 skinUV=objectPoint*vec3(3.72,3.16,3.53);
+       // Broken strokes turn around the planes of the sitter. The
+       // displacement comes from the ground layer, never from time or
+       // screen position. Reuse the same samples in both detail modes.
+       vec3 slip=vec3(flexion.zw,flexion.z-flexion.w);
+       vec3 skinUV=objectPoint*vec3(5.58,4.74,5.29)+slip+.046*strokeTone;
        vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
          +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
          +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
        if (flexion.y>0.) {
           // Blend pigment, not coordinates. The scales remain fixed
           // through the transition at the waist and down the legs.
-          vec3 bentUV=objectPoint*flexion.y*vec3(1.56,1.41,1.48);
+          vec3 bentUV=objectPoint*flexion.y*vec3(2.18,1.97,2.07)+slip;
           float grain=texture2D(incarnate,bentUV.xy+.11).a*weights.z
              +texture2D(incarnate,bentUV.zy+.33).a*weights.x
              +texture2D(incarnate,bentUV.xz+.71).a*weights.y-.502;
@@ -329,7 +336,7 @@ export function light(w, panels) {
        float flesh=smoothstep(.048,.217,tint.r)*(1.-smoothstep(.008,.132,tint.b-tint.r));
        // Remove the fabric weave only on exposed skin.
        flesh*=smoothstep(.036,.11,abs(uvInk.z+.38));
-       imprint=mix(imprint,distemper.r,.45*flesh);
+       imprint=mix(imprint,distemper.r+.16*distemper.g,.51*flesh);
      #endif
      // Recover the slope in world units from screen derivatives. No
      // precomputed tangents or discontinuity at a projection seam.
@@ -456,8 +463,13 @@ export function light(w, panels) {
        // Let the pale planes stay cool and the hollows catch red lake.
        float fineMask=detail*flesh;
        float crack=max(0.,-distemper.r-.105);
-       tooth=mix(tooth,.074*imprint+.116*distemper.g+.031*streak-.32*crack,fineMask);
-       light+=fineMask*(vec3(.076,.009,-.068)*distemper.b+vec3(.031,.022,.011)*distemper.g);
+       tooth=mix(tooth,.074*imprint+.116*distemper.g+.031*streak-.259*crack,fineMask);
+       // Translucent red lake on the turning planes and thin, cooler
+       // dry-brush marks over the highlights. Retain the ochre underneath.
+       vec3 lake=mix(vec3(.118,.012,-.074),vec3(.063,.018,-.041),lit);
+       vec3 chalk=mix(vec3(.031,.019,.008),vec3(.057,.057,.048),lit);
+       light+=fineMask*(lake*distemper.b+chalk*distemper.g);
+       light-=fineMask*crack*vec3(.014,.049,.061);
        light*=mix(vec3(1.),vec3(.964,.994,.957),fineMask*(1.-night));
      #elif defined(COAT)
        tooth+=imprint*.174*detail;

@@ -17,7 +17,7 @@ const knees = [
 const { clamp, smoothstep } = MathUtils
 
 // Coordinates in the 432 x 1296 study of the original 576 x 1728 crop.
-// The left 576 pixels of the 1536-wide atlas hold this crop.
+// The left 576 pixels of the 2400-wide atlas hold this crop.
 // Sample intact strips of glaze, away from the chair post and the loop.
 // Roll the same pigment round the far side with a shorter, darker highlight.
 function varnish(g, map) {
@@ -25,7 +25,7 @@ function varnish(g, map) {
   const art = new BufferAttribute(new Float32Array(p.count * 3), 3)
   for (let i = 0; i < p.count; i++) {
     const [x, y, weight] = map(p.getX(i), p.getY(i), p.getZ(i), i)
-    art.setXYZ(i, x / 1152, 1 - y / 1296, weight)
+    art.setXYZ(i, x / 1800, 1 - y / 1296, weight)
   }
   g.setAttribute('art', art)
 }

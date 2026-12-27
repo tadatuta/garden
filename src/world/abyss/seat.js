@@ -5,13 +5,13 @@ import { rings } from '../sculpt.js'
 
 const { smoothstep } = MathUtils
 // In the right-hand study (960 x 1728), use half-size source coordinates.
-// The remaining 576 columns carry the blue stockings and their earthenware.
+// The first 576 columns carry the blue stockings and their earthenware.
 export function leaf(g, sample) {
   const p = g.attributes.position
   const attr = new BufferAttribute(new Float32Array(3 * p.count), 3)
   for (let i = 0; i < p.count; i++) {
     const [x, y, w] = sample(p.getX(i), p.getY(i), p.getZ(i), i)
-    attr.setXYZ(i, (288 + x) / 768, 1 - y / 864, w)
+    attr.setXYZ(i, (288 + x) / 1200, 1 - y / 864, w)
   }
   g.setAttribute('art', attr)
 }

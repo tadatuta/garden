@@ -1,3 +1,4 @@
+import { silk, drapeMotion } from './abyss/silk.js'
 import { restingArm, brace, taps, pad } from './abyss/brace.js'
 import { gildedSeat } from './abyss/seat.js'
 import { feetInClay, balance } from './abyss/ewers.js'
@@ -40,42 +41,6 @@ export function furniture(m, w, u, v) {
     68
   )
   silk(m)
-}
-function silk(m) {
-  const knots = [
-    [-1.08, 9.088, 0.32],
-    [-2.32, 8.29, 0.411],
-    [-4.265, 6.15, 1.21],
-    [-5.87, 4.1, 1.83],
-    [-6.23, 1.7, 1.71],
-    [-6.89, 0.42, 1.62],
-    [-7.85, 0.094, 1.59],
-  ]
-  const path = new T.CatmullRomCurve3(knots.map((a) => new T.Vector3(...a)))
-  const drape = (j, a) => {
-    const t = j / 80,
-      v = path.getPoint(t),
-      tangent = path.getTangent(t)
-    const width =
-      0.19 + 0.626 * t + 0.057 * Math.cos(t * 11) + 0.138 * T.MathUtils.smoothstep(t, 0.23, 0.45)
-    const b = width * Math.sin(a),
-      fold = 0.138 * Math.cos(6 * a + 0.63 * Math.sin(9 * t)) + 0.054 * Math.sin(9 * a + 5 * t)
-    const h = (0.29 + 0.51 * t + fold) * Math.cos(a)
-    return [v.x - tangent.y * h, Math.max(-0.038, v.y + tangent.x * h), v.z + b]
-  }
-  rings(m, 81, 40, drape, (x, y, z) =>
-    color(0xd99c89).lerp(color(cream), 0.356 + 0.156 * Math.sin(z * 19 + y * 1.19 + x * 0.58))
-  )
-  for (const a of [1.43, 1.78, 4.42, 4.72]) {
-    const line = Array.from({ length: 41 }, (_, j) => drape(2 * j, a))
-    m.curl(
-      line,
-      line.map(() => 0.021),
-      ivory,
-      78,
-      5
-    )
-  }
 }
 function robes(m) {
   // A bird in a blue robe seated on the rim, with a braided waist cord.
@@ -817,10 +782,11 @@ function head(w, u, v, y, chair) {
     },
     { flock }
   )
-  // The bracing arm and legs occupy eight slots used by birds in the other mesh.
+  // The legs, bracing arm and cloth occupy eleven slots used by birds in the other mesh.
   // Share the forearm and throat transforms, keep the flights independent.
   const seat = actor.b.slice()
-  for (let i = 1; i <= 8; i++) seat[i] = new T.Matrix4()
+  for (let i = 1; i <= 11; i++) seat[i] = new T.Matrix4()
+  const billow = drapeMotion(seat, w.judgement.mirrorMount)
   w.judgement.chairBones = seat
   chair.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return
@@ -846,6 +812,7 @@ function head(w, u, v, y, chair) {
     feed(actor.b, w.judgement.pose)
     balance(seat, w.judgement.pose.t)
     brace(seat, w.judgement.pose)
+    billow(w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
@@ -889,8 +856,8 @@ export function prince(w, u, v) {
   robes(m)
   const chair = feedArms(w, m)
   for (const [x, z, r] of [
-    [-7.48, 1.61, 0.64],
-    [-6.56, 1.69, 0.77],
+    [-6.42, 1.33, 0.68],
+    [-5.52, 1.24, 0.73],
   ])
     w.block(X(u) + x, Z(v) + z, r)
   return head(w, u, v, base(u, v), chair)

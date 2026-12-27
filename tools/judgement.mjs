@@ -155,7 +155,7 @@ function frame(t) {
   assert(waveCount.value <= waves.value.length)
   assert(jet.count <= jet.instanceMatrix.count)
   const snapshot = [
-    ...w.judgement.chairBones.slice(1, 9).flatMap((b) => b.elements),
+    ...w.judgement.chairBones.slice(1, 12).flatMap((b) => b.elements),
     ...parts.flatMap((o) => [...o.matrix.elements, Number(o.visible)]),
     ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),

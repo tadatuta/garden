@@ -575,6 +575,7 @@ function pavilion(w, u, v) {
       [5.26, -0.339],
     ])
       w.block(X(u) + x * d, Z(v) + z, 0.78)
+  return reflection.parent
 }
 
 export function judgement(w, u, v) {
@@ -584,7 +585,16 @@ export function judgement(w, u, v) {
   const shell = membrane(w, u, v)
   const cast = penitents(w, u, v)
   const flow = pitFlow(w, shell.position, cast.face)
-  pavilion(w, u, v)
-  w.judgement = { lower, upper, shell, flow, ...cast, coins: coins(w, u, v), pose: stageAt(0) }
+  const mirrorMount = pavilion(w, u, v)
+  w.judgement = {
+    mirrorMount,
+    lower,
+    upper,
+    shell,
+    flow,
+    ...cast,
+    coins: coins(w, u, v),
+    pose: stageAt(0),
+  }
   play(w, w.judgement, shell.position.clone())
 }

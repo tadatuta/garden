@@ -5,7 +5,7 @@ import p69, { salter } from './p69.js'
 import p70, { brazier } from './p70.js'
 import p71 from './p71.js'
 import p72, { waterside } from './p72.js'
-import p73 from './p73.js'
+import p73, { hollow } from './p73.js'
 import p74 from './p74.js'
 import p75 from './p75.js'
 import p76 from './p76.js'
@@ -81,7 +81,7 @@ export function fugitives(w) {
     // A glance uphill meets the second guard at the fork.
     if (n === 8) yaw = 1.64
     const pose = ['guard', 'guard', 'bend', 'kneel'][i % 4]
-    const o = person(w, u, v, s, yaw, pose, i % 3 ? 5 : 1, undefined, 0, 0, n === 3)
+    const o = person(w, u, v, s, yaw, pose, i % 3 ? 5 : 1, undefined, 0, 0, n === 3 || n === 4)
     const dress = o.actor.pose === 'guard' ? costume : penitent
     dress(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
     o.actor.bank = w.ground
@@ -96,4 +96,5 @@ export function fugitives(w) {
   salter(w, rank[0])
   brazier(w, rank[1])
   waterside(w, rank[3])
+  hollow(w, rank[4], rank[13].actor)
 }

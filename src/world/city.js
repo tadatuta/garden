@@ -222,7 +222,7 @@ export function bridge(w) {
   m.place(1, 0, 0, 0)
   // Even the crown of the low opening is below standing eye height.
   for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
-  let ahead
+  const rank = []
   for (let j = -7; j <= 7; j++) {
     w.r(-3, 3)
     const place = filePosition[j + 7]
@@ -238,13 +238,12 @@ export function bridge(w) {
     )
     const dress = fugitive.actor.pose === 'guard' ? costume : penitent
     dress(w, fugitive, procession[j + 7], bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
+    rank[place] = fugitive
     const react = bridgeStudies[j + 3]
     if (react) {
       fugitive.actor.study = (t) => react(t % bridgePeriod)
-      fugitive.actor.focusTarget = ahead
+      fugitive.actor.focusTarget = rank[place - 1].actor
     }
-    if (j === 5) sideLight(w, fugitive, ahead)
-    ahead = fugitive.actor
     if (j === 4) {
       const { cloth, grip } = pennon(w, fugitive)
       w.animate.push(
@@ -253,6 +252,8 @@ export function bridge(w) {
       )
     }
   }
+  // Each gaze follows physical order, even where the cast IDs cross.
+  sideLight(w, rank[10], rank[9].actor)
   // A red sail in the reflection of the blaze.
   const b = new Model(w, 1634, 222, 'Красный парус')
   b.curl(

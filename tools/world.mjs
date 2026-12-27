@@ -149,14 +149,16 @@ for (const a of w.cast) {
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
 assert.equal(
-  studies.filter((a) => !a.character?.response && !a.supper && !a.dance && !a.ice && !a.choir).length,
-  37
+  studies.filter((a) => !a.character?.response && !a.supper && !a.dance && !a.ice && !a.choir && !a.wager)
+    .length,
+  33
 )
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)
 assert.equal(studies.filter((a) => a.dance).length, 5)
 assert.equal(studies.filter((a) => a.ice).length, 11)
 assert.equal(studies.filter((a) => a.choir).length, 28)
+assert.equal(studies.filter((a) => a.wager).length, cpu ? 17 : 21)
 const limits = {
   reach: 1,
   yaw: 0.15,
@@ -176,16 +178,19 @@ const limits = {
 }
 for (const actor of studies) {
   let peak = 0
-  let prev = actor.choir
-    ? { ...actor.study(choirRound) }
-    : actor.dance || actor.ice
-      ? actor.study(actor.character.cue[0])
-      : {}
+  let prev = actor.wager
+    ? { ...actor.study(21) }
+    : actor.choir
+      ? { ...actor.study(choirRound) }
+      : actor.dance || actor.ice
+        ? actor.study(actor.character.cue[0])
+        : {}
   const label = [actor.u, actor.v].join(',')
-  const fps = actor.choir || actor.character?.response || actor.dance || actor.ice ? 160 : 30
+  const fps =
+    actor.wager || actor.choir || actor.character?.response || actor.dance || actor.ice ? 160 : 30
   const duration = actor.choir
     ? choirRound
-    : actor.character?.response || actor.supper || actor.dance || actor.ice
+    : actor.wager || actor.character?.response || actor.supper || actor.dance || actor.ice
       ? actor.character.cue[0]
       : 30
   for (let frame = 0; frame <= duration * fps; frame++) {

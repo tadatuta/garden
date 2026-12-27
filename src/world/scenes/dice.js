@@ -111,6 +111,7 @@ export default function (w) {
   d.oval([0, 0.103, 0], [0.014, 0.003, 0.014], ink, [], 8)
   d.oval([0.103, 0, 0], [0.003, 0.014, 0.014], ink, [], 8)
   const die = mount(d, jug, [0, -0.049, 1.092])
+  w.jugDie = die
   die.userData.foley = {
     profile: ['dice', 8, 0.145, 13, 0.69, 'chain'],
     point: [0, -0.1, 0.1],

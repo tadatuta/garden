@@ -3,7 +3,7 @@ import { pulse } from '../rig.js'
 
 // Short exhalation measured in 50 ms windows in the existing foley.
 // Leave the non-vocal use of this cut on other rigs unchanged.
-const huff = [
+export const huff = [
   0.45, 0.23, 0.2, 0.18, 0.29, 0.28, 0.44, 0.61, 0.53, 0.21, 0.18, 0.14, 0.23, 0.18, 0.21, 0.28, 0.33,
   0.27, 0.25, 0.2, 0.69, 0.94, 1.0, 0.51, 0.22, 0.41, 0.38, 0.31, 0.31, 0.46, 0.44, 0.11, 0.02, 0,
 ]

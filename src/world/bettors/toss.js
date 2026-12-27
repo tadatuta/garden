@@ -44,6 +44,7 @@ function holder(a, r) {
   const centre = new Vector3(),
     q = new Quaternion(),
     matrix = new Matrix4()
+  const contact = { centre, q }
   return function frame() {
     const l = left(),
       h = right()
@@ -52,7 +53,7 @@ function holder(a, r) {
     normal.crossVectors(forward, across)
     centre.lerpVectors(l, h, 0.5).addScaledVector(normal, r)
     q.setFromRotationMatrix(matrix.makeBasis(across, normal, forward))
-    return { centre, q }
+    return contact
   }
 }
 
@@ -64,18 +65,18 @@ const tosses = [
   [15, 16.42],
 ]
 const offset = 0.529
+export const catches = tosses.map(([, end]) => end - offset)
 export function toss(w, die, a, b) {
-  const extent = die.scale.x * 0.513
+  const extent = die.scale.x * 0.5015
   const pair = [holder(a, extent), holder(b, extent)]
-  const spin = new Quaternion(),
-    axis = new Vector3(1, 0.48, 0.23).normalize()
-  const caught = accents(
-    w,
-    'catch',
-    die,
-    21,
-    tosses.map(([, end]) => end - offset)
-  )
+  const spin = new Quaternion()
+  const axes = [
+    [1, 0.48, 0.23],
+    [-0.73, 0.19, -1],
+    [1, -0.41, -0.39],
+    [-0.92, -0.22, 0.61],
+  ].map((p) => new Vector3(...p).normalize())
+  const caught = accents(w, 'catch', die, 21, catches)
   // Soften the catch through both elbows, then dip just before release.
   // The wrists retain their spacing throughout so the die has two supports.
   for (const [side, actor] of [a, b].entries())
@@ -87,7 +88,7 @@ export function toss(w, die, a, b) {
         const release = ((u - begin + 21.7) % 21) - 0.7
         if (i % 2 === side) bend += pulse(release, -0.61, -0.22, -0.18, 0.05) * 0.082
         else bend += pulse(u - end, -0.021, 0.107, 0.167, 0.631) * 0.102
-        track += pulse(u - begin, -0.287, 0.44, end - begin - 0.44, end - begin + 0.25)
+        track += pulse(release, -0.287, 0.44, end - begin - 0.44, end - begin + 0.25)
       }
       return { bend, track }
     }
@@ -104,7 +105,12 @@ export function toss(w, die, a, b) {
     die.position.lerpVectors(source.centre, dest.centre, v)
     die.position.y += 4.905 * flight * flight * v * (1 - v)
     const blend = MathUtils.smootherstep(v, 0, 1)
-    spin.setFromAxisAngle(axis, (i % 2 ? -1 : 1) * Math.PI * 2 * blend)
+    // Angular momentum is nearly constant in flight. Round the ends
+    // where the fingertips impart spin and catch the descending edge.
+    const ramp = 0.08
+    const edge = Math.min(v, 1 - v)
+    const half = (edge < ramp ? (edge * edge) / (2 * ramp) : edge - ramp / 2) / (1 - ramp)
+    spin.setFromAxisAngle(axes[i], Math.PI * 2 * (v < 0.5 ? half : 1 - half))
     die.quaternion.slerpQuaternions(source.q, dest.q, blend).multiply(spin)
     caught(time)
   }

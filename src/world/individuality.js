@@ -86,7 +86,7 @@ export const individualVertex = `
       a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
       if(bones[27][2].w < -1.5 && hair==0.){
         float flinch=bones[27][2].z;
-        // The choir has a second set of form weights in place of a clasp.
+        // The choir and bettors have a second set of form weights in place of a clasp.
         // The cheekbone turns into the arch over the jaw hinge, the
         // pressure immediately below it increases as the mouth tightens.
         if(bones[27][3].w>2.5){
@@ -94,6 +94,16 @@ export const individualVertex = `
           float plane=front*arch*(malar-.67*hollow);
           float hinge=stroke(x-.435,.205)*stroke(y+.473,.208)*smoothstep(-.12,.38,a.z);
           float bite=profile.y+.42*flinch;
+          if(bones[27][3].w>6.5){
+            // The cheek bunches along a curved fold beside the nose.
+            // Carry the dark glaze around the fold into the jaw plane.
+            float t=clamp((-y-.23)*3.1,0.,1.);
+            float groove=x-.116-.123*t-.037*t*(1.-t)-.018*profile.y;
+            float fold=front*stroke(y+.386,.212)*(.42+.29*age+.39*flinch);
+            float lip=stroke(groove,.046), pad=stroke(groove-.068,.083);
+            a.z+=fold*(.036*pad-.025*lip);
+            if(bone==3.)wash+=fold*(vec3(.11,.055,.028)*pad-vec3(.14,.156,.127)*lip);
+          }
           a.x+=sign(a.x)*(.046*plane*profile.x+.047*hinge*bite);
           a.z+=.059*plane*profile.x+front*chinPad*.039*profile.y;
           a.y-=.023*jaw*profile.y;
@@ -195,7 +205,7 @@ export const individualVertex = `
         if(bones[27][3].w>2.5){
           // The hollow above the clavicle deepens at the intake. Behind
           // it the spine of the scapula slides towards the loaded arm.
-          vec2 relief=bones[27][3].zw-vec2(0.,4.);
+          vec2 relief=bones[27][3].zw-vec2(0.,bones[27][3].w>6.5?8.:4.);
           float tendon=stroke(x-.061+.42*(h-.5),.021)*stroke(h-.531-shift,.058);
           float crest=stroke(h-.433-.33*x-shift,.023)*stroke(x-.115,.083);
           float trap=stroke(h-.475+.43*x-shift,.052)*stroke(x-.051,.051);
@@ -239,6 +249,18 @@ export const individualVertex = `
         if (!arm && bones[31][2].z>.8)
           mask*=1.-smoothstep(-.245,-.09,p.y-bones[31][2].x);
         p+=normal*radius*mask*(.79*build.y+.63*spread);
+        if(arm && bones[27][2].w < -1.5 && bones[27][3].w>6.5){
+          // Follow the change of skin weights along raised, folded and
+          // hanging arms. The warmer elbow separates two cooler planes.
+          float force=bones[27][2].z;
+          float turn=normal.x*sign(p.x)+.31*normal.z;
+          float swell=stroke(turn-.48,.72)*mask;
+          float dip=stroke(turn+.38,.38)*mask;
+          float strain=.51+.28*build.z+.46*force;
+          p+=normal*radius*strain*(swell-.38*dip);
+          wash+=strain*(swell*vec3(.09,.068,.033)-dip*vec3(.091,.072,.045));
+          wash+=stroke(w-.48,.29)*vec3(.078,-.052,-.043);
+        }
         // Procession and lake. Keep the painted highlights on the
         // contracting muscle bellies and away from the planted joints.
         if(bones[27][3].w < -2.5){

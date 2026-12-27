@@ -350,7 +350,7 @@ function flinch(a, t) {
     i = Math.floor(x)
   const curve = role.envelope ?? cuts[role.voice][2]
   role.lip = 0.83 * T.MathUtils.lerp(curve[i] || 0, curve[i + 1] || 0, x - i)
-  if (a.choir) {
+  if (a.choir || a.wager) {
     // Follow the end of the cropped groan used by the spatial player.
     const end = role.voice === 'groan' ? 0.864 : cuts[role.voice][1]
     role.lip *= pulse(local * speed, 0, 0.05, end - 0.16, end)
@@ -377,6 +377,7 @@ export function act(a, t, eye) {
   const steady = a.bather ? 0.18 : a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
   const role = a.character
   if (role) flinch(a, t)
+  const reaction = a.choir ?? a.wager
   const cue = a.study?.(t)
   if (role && cue?.startle) role.braced = Math.max(role.braced, cue.startle)
   if (role && b[27].elements[11] === -2) b[27].elements[10] = role.braced
@@ -493,7 +494,7 @@ export function act(a, t, eye) {
     smile,
     Math.max(role ? role.lip : voice, look.local * (cue?.part ?? 0)),
     narrow,
-    bias + (a.choir?.bias ?? 0) * look.local
+    bias + (reaction?.bias ?? 0) * look.local
   )
   if (a.crown) {
     const [x, y, z] = face.origin
@@ -648,7 +649,7 @@ export function act(a, t, eye) {
       }
       turnHand += d * (0.24 * role.pitch - 0.35 * recoil)
     }
-    if (a.choir && !grip) {
+    if (reaction && !grip) {
       const [side, , , fold, spread] = role.gesture
       const amount = cue.reach * (side === d ? 1 : 0.24) * look.local
       bend -= fold * amount
@@ -706,12 +707,12 @@ export function act(a, t, eye) {
       bend = front ? -0.184 - 0.336 * role.braced : -0.117 - 0.218 * role.glance
       turnHand = d * (0.31 * accent - 0.069)
     }
-    if (kneel && (role?.response || a.choir)) {
+    if (kneel && (role?.response || reaction)) {
       // Palm targets share the chest frame, with a clear midline even
       // when both sets of fingers curl. The elbows still swing freely.
       const target = b[i + 2]
-      const near = a.choir ? a.choir.side === d : d * role.look > 0
-      const lift = (near ? 1 : 0.39) * (role.braced + (a.choir ? 0.36 * cue.reach : 0))
+      const near = reaction ? reaction.side === d : d * role.look > 0
+      const lift = (near ? 1 : 0.39) * (role.braced + (reaction ? 0.36 * cue.reach : 0))
       const open = 0.036 + 0.021 * (1 - (role.clutch ?? 0.45)) + 0.029 * lift
       pivot(
         target,
@@ -720,7 +721,7 @@ export function act(a, t, eye) {
         -0.11 - 0.38 * lift + 0.079 * wave,
         d * (0.127 + 0.117 * role.glance),
         -d * (0.29 + 0.11 * lift),
-        d * (open + (a.choir ? role.gesture[4] * cue.reach * 0.3 : 0)),
+        d * (open + (reaction ? role.gesture[4] * cue.reach * 0.3 : 0)),
         0.092 * lift + 0.036 * d * role.pitch + 0.026 * gesture,
         -0.054 * lift + 0.022 * wave
       )
@@ -729,7 +730,7 @@ export function act(a, t, eye) {
       // Follow the note with the free fingertips. The elbow can relax
       // on the way down rather than stretching the shoulder on the way up.
       const target = b[i + 2]
-      const follow = a.choir && d === a.choir.side ? cue.reach * look.local : 0
+      const follow = reaction && d === reaction.side ? cue.reach * look.local : 0
       const lower =
         0.062 + 0.076 * role.glance + 0.084 * role.braced + follow * (role.gesture?.[3] ?? 0) * 0.28
       pivot(
@@ -772,7 +773,8 @@ export function act(a, t, eye) {
       // would cut through the raised leg on the return from a gesture.
       const hand = b[i + 2]
       const accent = (role?.braced ?? 0) + 0.25 * (role?.glance ?? 0)
-      const lift = Math.min(1, 1.2 * lead + 0.68 * accent)
+      const tuck = a.wager ? cue.reach * role.gesture[3] : 0
+      const lift = clamp(1.2 * lead + 0.68 * accent + 0.42 * tuck, 0, 1)
       const leg = legs[0]
       v1.fromArray(leg.knee).applyMatrix4(b[leg.thigh])
       v1.sub(v2.fromArray(leg.knee))
@@ -783,7 +785,7 @@ export function act(a, t, eye) {
         -0.49 * lift,
         0.28 + 0.22 * lift,
         -0.035 + 0.24 * lift,
-        v1.x - 0.021 * lift,
+        v1.x - 0.021 * lift - 0.086 * tuck,
         v1.y - 0.01 + 0.133 * lift,
         v1.z + 0.025 * lift
       )
@@ -793,16 +795,19 @@ export function act(a, t, eye) {
       if (a.support) target.copy(a.support[18])
       else if (load) target.makeTranslation(0, -load.bend, load.bend * 0.47)
       else if (pose === 'lift' && role) {
+        // Turn the empty palm inwards. The two load-bearing players
+        // use the support frame above instead.
+        const answer = a.wager?.side === d ? cue.reach : 0
         const draw = 0.085 * role.braced + 0.025 * (1 + d * wave)
         pivot(
           target,
           b[0],
           wrist,
-          0.31 * role.pitch,
-          turnHand,
+          0.31 * role.pitch + answer * (role.gesture?.[3] ?? 0),
+          turnHand + d * answer * (0.21 + (role.gesture?.[4] ?? 0)),
           0.16 * d * role.look,
-          d * draw,
-          -draw,
+          d * (draw - 0.046 * answer),
+          -draw + 0.04 * answer,
           0.08 * role.glance
         )
       }

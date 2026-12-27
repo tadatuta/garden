@@ -4,19 +4,28 @@ import { bettors } from '../src/world/bettors/index.js'
 import { perform } from '../src/world/rig.js'
 import { detail } from '../src/forms.js'
 import { voices } from '../src/acoustics.js'
-import { X, Z } from '../src/world/map.js'
+import { arrange } from '../src/world/arrangement.js'
+import { X, Z, height } from '../src/world/map.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
 const taps = []
 let draws = 0
+const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+const vertices = ground.attributes.position
+for (let i = 0; i < vertices.count; i++) vertices.setY(i, height(vertices.getX(i), vertices.getZ(i)))
 const w = {
+  ground,
+  height,
+  blocks: [],
   cpu,
   scene: new T.Scene(),
   paints: [],
   cast: Array(171),
   animate: [],
-  block() {},
+  block(...ball) {
+    this.blocks.push(ball)
+  },
   r(low) {
     // Exercise both paths of the old placement filter. Terrain detail
     // changes how many positions the original shared generator rejected.
@@ -34,6 +43,7 @@ const die = new T.Object3D()
 die.scale.setScalar(0.89)
 w.scene.add(die)
 w.cast = bettors(w, die)
+arrange(w)
 assert.equal(draws, cpu ? 82 : 90)
 const count = cpu ? 17 : 21
 assert.equal(w.cast.length, count)
@@ -41,11 +51,17 @@ assert.equal(new Set(w.cast.map((a) => a.character.name)).size, count)
 const sounds = voices(w).filter((s) => s.actor)
 assert.equal(new Set(sounds.map((s) => s.cue[1])).size, count)
 assert(sounds.every((s) => s.event && s.cue[0] === 21))
+for (const { actor, gain, pitch, bone } of sounds) {
+  assert.equal(gain, actor.character.gain)
+  assert.equal(pitch, actor.character.rate)
+  assert.equal(bone, actor.b[actor.body.face.slot])
+  assert(actor.b[27].elements[15] > 6.5)
+}
 w.scene.updateMatrixWorld()
 const eye = new T.Vector3(X(1540), 2, Z(938))
 const hand = new T.Vector3(),
-  dir = new T.Vector3(),
   last = new T.Vector3(),
+  rotation = new T.Quaternion(),
   inverse = new T.Matrix4()
 const pads = [w.cast[1], w.cast[5]].map((a) =>
   a.body.arms.map(({ finger }) => {
@@ -71,7 +87,20 @@ let low = Infinity,
   speed = 0,
   rise = 0
 const track = w.cast.filter((a) => a.study)
-assert.equal(track.length, 4)
+assert.equal(track.length, count)
+// The neighbouring heads exchange a breath, a turn and an answer.
+const speaker = track[9],
+  listener = track[6]
+assert.equal(speaker.focusTarget, listener)
+assert(speaker.study(speaker.character.cue[1]).fix > 0.7)
+assert(listener.study(speaker.character.cue[1] + 0.57).yaw < -0.1)
+assert(listener.study(listener.character.cue[1] + 0.24).smile > 0.24)
+for (const a of track) {
+  const [mark, delay, , power] = a.character.answer
+  const t = [0.961, 6.041, 12.691, 15.891][mark] + delay
+  assert(a.study(t + 0.22).startle >= 0.75 * power)
+  assert(a.study(t + 0.53).reach >= 0.99 * power)
+}
 const peaks = track.map(() => 0)
 for (let i = 0; i <= 1260; i++) {
   const t = i / 30
@@ -83,6 +112,8 @@ for (let i = 0; i <= 1260; i++) {
   die.updateMatrixWorld()
   assert(die.matrixWorld.elements.every(Number.isFinite))
   if (i) speed = Math.max(speed, die.position.distanceTo(last) * 30)
+  if (i) assert(rotation.angleTo(die.quaternion) < 0.27, 'die snaps in flight')
+  rotation.copy(die.quaternion)
   last.copy(die.position)
   rise = Math.max(rise, die.position.y)
   const u = (t + 0.529) % 21
@@ -95,7 +126,7 @@ for (let i = 0; i <= 1260; i++) {
   if (index < 0) continue
   inverse.copy(die.matrixWorld).invert()
   for (const getGap of pads[index]) {
-    const mm = getGap() * 0.89 * 1000
+    const mm = getGap() * die.scale.x * 1000
     low = Math.min(low, mm)
     high = Math.max(high, mm)
   }
@@ -104,4 +135,4 @@ assert.equal(taps.length, 8)
 assert(taps.every((p, i) => !i || p.distanceTo(taps[i - 1]) > 7))
 console.log({ low, high, speed, rise, peaks })
 assert(peaks.every((v) => v > 0.2))
-assert(low >= -1 && high <= 16 && speed < 13 && rise > 5)
+assert(low >= -1 && high <= 3 && speed < 13 && rise > 5)

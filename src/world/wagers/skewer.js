@@ -63,7 +63,7 @@ function form(m) {
     const notch = bell((v - 0.418) / 0.175) * bell((Math.sin(a) + 1) * 6)
     const ridge = 0.0036 * Math.sin(36 * v + 0.6 * Math.cos(4 * a)) * bell((v - 0.22) / 0.58)
     const r =
-      s * (0.105 + 0.008 * v + ridge + 0.003 * Math.sin(3 * a - 0.6 * v) + 0.046 * lobe - 0.015 * notch)
+      s * (0.105 + 0.008 * v + ridge + 0.003 * Math.sin(3 * a - 0.6 * v) + 0.052 * lobe - 0.015 * notch)
     return [
       0.925 - 0.032 * v + r * Math.sin(a),
       2.615 + 0.174 * v - 0.009 * s * Math.sin(a),

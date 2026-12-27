@@ -1,3 +1,4 @@
+import { edge } from './wagers/edge.js'
 import { behind } from './wagers/behind.js'
 import { reedWood } from './reedWood.js'
 import { luteKeeper } from './luteKeeper.js'
@@ -591,7 +592,9 @@ function exhale(w, name, actor, period, at) {
   })
 }
 export function gaming(w) {
-  behind(w, diceTable(w))
+  const table = diceTable(w)
+  behind(w, table)
+  edge(w, table)
   const player = fallen(w)
   const beast = shield(w)
   exhale(w, 'player', player, 21, 3.17)

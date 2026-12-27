@@ -68,6 +68,12 @@ const events = {
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
+  // Both calls stay at the mouth. A light brush from the tufts
+  // and a short ring at the claw carry less far than the voices.
+  bristle: ['brush', 5.7, 0.079, 1.452, [0.782, 0.416]],
+  snuffle: ['purr', 7.4, 0.134, 0.729, [0.308, 0.67]],
+  rasp: ['croak', 8.2, 0.119, 0.698, [0.113, 0.53]],
+  prick: ['spit', 6.4, 0.145, 1],
   // Individual strikes at the raised board. Keep the full roll and
   // the cup of the other player distinct from these single transients.
   bed: ['dice', 6.2, 0.134, 1.158, [1.919, 0.184]],
@@ -585,6 +591,12 @@ export function orchestra(w, context, output, buffer) {
     [3917, 0.049, 0.89],
     [5638, 0.044, 0.41],
   ]
+  // A gripped rod has a much shorter decay than the free triangle.
+  const spit = [
+    [983, 0.144, 0.171],
+    [2412, 0.118, 0.103],
+    [4423, 0.06, 0.064],
+  ]
   const stoneware = [
     [394, 0.128, 0.162],
     [1088, 0.213, 0.308],
@@ -624,7 +636,10 @@ export function orchestra(w, context, output, buffer) {
     filter.connect(gain).connect(ear).connect(output)
     pan(voice, camera, now, true)
     if (point.x > 38) ear.connect(sustain)
-    if (key === 'stoneware') {
+    if (key === 'spit') {
+      ring(filter, now, spit)
+      voice.end = now + 0.2
+    } else if (key === 'stoneware') {
       ring(filter, now, stoneware)
       voice.end = now + 0.34
     } else if (key === 'triangle' || key === 'handbell') {

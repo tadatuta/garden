@@ -252,9 +252,10 @@ function glass(w, s, x, y, d, r, tip, h) {
   glaze(t.finish())
   s.egg(x + tip, y - h, d, 6, 7, 5, cream)
 }
-export function glaze(m) {
+export function glaze(m, globe = false) {
   m.material = new T.ShaderMaterial({
     uniforms: { sun: m.material.uniforms.sun },
+    defines: globe ? { THIN_GLOBE: 1 } : {},
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
@@ -264,7 +265,17 @@ export function glaze(m) {
     fragmentShader: `varying vec3 vn,dir;uniform vec3 sun;
       void main(){vec3 n=normalize(vn),v=normalize(dir);
       float fres=1.-abs(dot(n,v));float light=pow(max(0.,dot(reflect(-v,n),sun)),65.);
-      gl_FragColor=vec4(vec3(.78,.89,.82)+light,.022+.43*fres*fres+light*.76);}`,
+      #ifdef THIN_GLOBE
+        // A grazing ray crosses both sides from outside but only the far
+        // wall from inside. Keep the transmitted faces legible in both cases.
+        float rim=pow(fres,3.);
+        float film=.012+.34*rim+.61*light;
+        vec3 tint=mix(vec3(.62,.74,.71),vec3(.9,.88,.68),rim);
+        gl_FragColor=vec4(tint+light,film*(gl_FrontFacing?1.:.68));
+      #else
+        gl_FragColor=vec4(vec3(.78,.89,.82)+light,.022+.43*fres*fres+light*.76);
+      #endif
+      }`,
   })
 }
 function riders(w) {

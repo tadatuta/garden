@@ -21,8 +21,8 @@ const turn = new Map([
   [1303, -0.83],
   [347, 0.9],
   [1233, -0.42],
-  [802, -0.67],
-  [727, 0.89],
+  [802, -1.12],
+  [727, 1.04],
   [1431, 1.05],
   [1734, -1.16],
   [589, 0.49],
@@ -36,6 +36,8 @@ const breaths = new Map([
   [475, [18, 4.16, 'chuckle', 1.08]],
   [557, [18, 5.62, 'sigh', 0.94]],
   [901, [17.76, 2.47, 'sigh', 1.04]],
+  [802, [16.8, 6.71, 'sigh', 1.12]],
+  [727, [16.8, 5.03, 'chuckle', 0.96]],
 ])
 // Each group hears its own bird. Delays and reactions are an interpretation.
 const listeners = [

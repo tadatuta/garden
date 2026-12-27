@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Model, ivory } from '../art.js'
 import { sweep, surfaceSampler } from '../sculpt.js'
 import { ribbon } from '../eyes.js'
+import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // Only the old opaque neck, stopper and rim reach past x=5 on this fruit.
@@ -52,6 +53,12 @@ function watcher(m) {
   const surface = surfaceSampler(face, -0.28, 0.17)
   const onFace = (x, y, offset = 0.002) => [x, y, surface(x, y, 0.35) + offset]
   const segments = m.world.cpu ? 10 : 18
+  const features = []
+  const sclera = color(0xc9b89d),
+    iris = color(0x46372b),
+    tint = sclera.clone()
+  const paintEye = (x, y, cx, cy) =>
+    tint.copy(sclera).lerp(iris, clamp((0.023 - Math.hypot(x - cx, y - cy)) * 125))
   for (const side of [-1, 1]) {
     const center = 0.141 * side,
       level = side > 0 ? 0.035 : 0.029
@@ -61,24 +68,26 @@ function watcher(m) {
         y = level + side * t * 0.009 + h * dome * (h > 0 ? 0.022 : 0.014)
       return onFace(x, y, 0.002 + 0.009 * dome * (1 - 0.5 * h * h))
     }
-    ribbon(
+    const white = ribbon(
       m,
       segments,
       4,
       (t, v) => eye(t, 1 - 2 * v),
-      (x, y) => {
-        const iris = Math.hypot(x - center - 0.01, y - level - 0.005)
-        return color(0xc9b89d).lerp(color(0x46372b), clamp((0.023 - iris) * 125))
-      }
+      (x, y) => paintEye(x, y, center + 0.01, level + 0.005)
     )
-    const lid = Array.from({ length: segments + 1 }, (_, i) => eye((2 * i) / segments - 1, 1))
-    m.curl(lid, [0.001, 0.007, 0.006, 0.002], 0x795b47, segments, 5)
-    m.curl(
+    const rim = Array.from({ length: segments + 1 }, (_, i) => eye((2 * i) / segments - 1, 1))
+    const lid = m.curl(rim, [0.001, 0.007, 0.006, 0.002], 0x795b47, segments, 5)
+    const brow = m.curl(
       [onFace(0.06 * side, 0.117), onFace(0.142 * side, 0.135), onFace(0.221 * side, 0.11)],
       [0.004, 0.012, 0.002],
       0x755945,
       12,
       5
+    )
+    features.push(
+      { geometry: white, kind: 'eye', center, level, side },
+      { geometry: lid, kind: 'lid', center, level, side },
+      { geometry: brow, kind: 'brow' }
     )
     m.curl(
       [onFace(0.027 * side, -0.113), onFace(0.049 * side, -0.111), onFace(0.063 * side, -0.101)],
@@ -88,7 +97,7 @@ function watcher(m) {
       5
     )
   }
-  m.curl(
+  const mouth = m.curl(
     [
       onFace(-0.087, -0.21),
       onFace(-0.04, -0.199),
@@ -101,11 +110,55 @@ function watcher(m) {
     16,
     5
   )
+  features.push({ geometry: mouth, kind: 'mouth' })
+
+  // Model merges the feature ranges in shape order into the existing head.
+  let offset = 0
+  for (const shape of m.shapes) {
+    const count = shape.attributes.position.count
+    const feature = features.find(({ geometry }) => geometry === shape)
+    if (feature) {
+      feature.start = offset
+      feature.end = offset + count
+      delete feature.geometry
+    }
+    offset += count
+  }
   const head = m.place()
   head.name = 'Лицо смотрит на мышь'
   head.position.set(2.94, 1.13, 0.164)
   head.rotation.set(0, 1.02, 0, 'YXZ')
-  return head
+  const position = head.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
+  const pigment = head.geometry.attributes.color.setUsage(T.DynamicDrawUsage)
+  const first = features[0].start * 3
+  const rest = position.array.slice(first)
+  let animated = false
+  function express(lookX, lookY, blink, lift, tension) {
+    const active = !!(lookX || lookY || blink || lift || tension)
+    if (!active && !animated) return
+    animated = active
+    for (const { kind, start, end, side, center, level } of features)
+      for (let i = start * 3; i < end * 3; i += 3) {
+        const x = rest[i - first],
+          y = rest[i - first + 1]
+        if (kind === 'brow')
+          position.array[i + 1] = y + lift * (0.006 + 0.009 * clamp(1 - Math.abs(x) / 0.24))
+        else if (kind === 'mouth')
+          position.array[i + 1] = y - 0.008 * tension * clamp(Math.abs(x) / 0.087)
+        else {
+          const seam = level + (side * (x - center) * 0.009) / 0.075 - 0.003
+          position.array[i + 1] = T.MathUtils.lerp(y, seam, 0.98 * blink)
+          if (kind === 'eye')
+            paintEye(x, y, center + 0.01 + lookX, level + 0.005 + lookY).toArray(pigment.array, i)
+        }
+      }
+    for (const attribute of [position, pigment]) {
+      attribute.clearUpdateRanges()
+      attribute.addUpdateRange(first, rest.length)
+      attribute.needsUpdate = true
+    }
+  }
+  return { head, express }
 }
 
 function grip(m) {
@@ -252,14 +305,32 @@ export default function (w) {
   body.add(head)
   head.position.set(4.823, 0.735, 0.38)
   head.userData.foley = { profile: ['brush', 7.6, 0.076, 13, 1.64, 'silk'], point: [-0.37, -0.08, 0] }
-  const face = watcher(m)
+  const { head: face, express } = watcher(m)
   body.add(face)
+  const muzzlePoint = new T.Vector3()
+  const inverseFace = new T.Matrix4()
   w.animate.push((t) => {
     const sniff = (0.5 + 0.5 * Math.cos(1.47 * t)) ** 5
     head.rotation.z = 0.052 * Math.sin(2.49 * t) + sniff * (0.073 * Math.sin(19 * t) - 0.12)
     head.rotation.y = 0.105 * Math.sin(1.31 * t) + sniff * 0.11
-    // The watcher tracks a sniff with a small delay, well inside the rim.
-    const attention = (0.5 + 0.5 * Math.cos(1.47 * (t - 0.44))) ** 4
+    const phase = t % ((2 * Math.PI) / 1.47)
+    const gaze = pulse(phase, 0.12, 0.4, 0.88, 1.69)
+    const attention = pulse(phase, 0.31, 0.84, 1.19, 2.08)
+    // The eyes reach the moving muzzle first. A blink releases the stare.
     face.rotation.set(0.044 * attention, 1.02 + 0.091 * attention, 0.024 * Math.sin(0.83 * t))
+    head.updateMatrix()
+    face.updateMatrix()
+    muzzlePoint
+      .set(-0.464, -0.096, 0)
+      .applyMatrix4(head.matrix)
+      .applyMatrix4(inverseFace.copy(face.matrix).invert())
+    const depth = Math.max(0.01, muzzlePoint.z)
+    express(
+      0.041 * clamp(muzzlePoint.x / depth, -0.5, 0.5) * gaze,
+      0.028 * clamp((muzzlePoint.y - 0.03) / depth, -0.48, 0.48) * gaze,
+      pulse(phase, 1.53, 1.63, 1.66, 1.85),
+      attention,
+      pulse(phase, 0.52, 1.02, 1.29, 1.99)
+    )
   })
 }

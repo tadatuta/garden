@@ -1,14 +1,11 @@
 import { Model } from '../art.js'
 import { Group } from 'three'
 import { sweep, placeParts } from '../sculpt.js'
+import { pulse } from '../rig.js'
 import { clamp, color, TAU } from '../../paint.js'
 import { cuts } from '../../foley.js'
 
-function glance(t, period, start, hold, release) {
-  const elapsed = (t % period) - start
-  const weight = clamp(Math.min(elapsed / 0.19, (hold + release - elapsed) / release))
-  return weight * weight * (3 - 2 * weight)
-}
+const period = 19.1
 
 // The pale cups and hooked red prongs lie under the two small spires.
 // Their backs and the shape of each overlapping valve are inferred.
@@ -210,19 +207,30 @@ export default function (w) {
       }
     let previous = 0
     w.animate.push((t) => {
-      const phase = (t + 13.4) % 19.1
-      if (d > 0 && phase < previous && phase < 0.24) w.cue?.('detail', head)
+      const phase = (t + 13.4) % period
+      // The left bird dips towards the water before the call, then listens
+      // and gives a second dip in the gap after the right bird's warble.
+      if (!right) {
+        const inspect = pulse(phase, 14.44, 15.0, 15.28, 16.0)
+        const listen = pulse(phase, 0.34, 0.93, 1.88, 2.56)
+        const nod = pulse(phase, 2.02, 2.57, 2.82, 3.49)
+        head.rotation.y = 0.17 * inspect + 0.39 * listen + 0.19 * nod
+        head.rotation.z = -0.115 * inspect + 0.048 * listen - 0.153 * nod
+        head.position.y = 0.552 + 0.01 * listen - 0.013 * (inspect + nod)
+        return
+      }
+      if (phase < previous && phase < 0.24) w.cue?.('detail', head)
       previous = phase
       const k = phase * rate * 20,
         i = Math.floor(k),
         env = cuts.warble[2]
-      const trill = d > 0 ? (env[i] || 0) * (1 + i - k) + (env[i + 1] || 0) * (k - i) : 0
-      const outward = right ? glance(t, 8.6, 1.1, 1.16, 0.58) : glance(t, 11.3, 4.6, 0.64, 0.48)
-      const inward = right ? glance(t, 8.6, 5.8, 0.53, 0.48) : glance(t, 11.3, 1.4, 1.17, 0.73)
-      const inspect = right ? 0 : glance(t, 11.3, 5.12, 0.26, 0.56)
-      head.rotation.y = (0.28 * outward - 0.22 * inward) * (1 - 0.55 * trill)
-      head.rotation.z = 0.047 * inward - 0.118 * inspect + 0.16 * trill
-      head.position.y = 0.552 + 0.018 * trill - 0.014 * inspect
+      const trill = (env[i] || 0) * (1 + i - k) + (env[i + 1] || 0) * (k - i)
+      const notice = pulse(phase, 15.06, 15.57, 15.79, 16.48)
+      const intake = pulse(phase > period - 1 ? phase - period : phase, -0.93, -0.41, -0.06, 0.45)
+      const settle = pulse(phase, 2.61, 3.19, 3.48, 4.17)
+      head.rotation.y = 0.16 * intake - 0.19 * notice - 0.28 * settle
+      head.rotation.z = 0.058 * intake - 0.061 * notice + 0.16 * trill - 0.066 * settle
+      head.position.y = 0.552 + 0.007 * intake + 0.018 * trill - 0.008 * settle
       beak.rotation.z = -0.33 * trill
     })
   }

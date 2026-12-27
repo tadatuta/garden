@@ -60,8 +60,7 @@ for (const cpu of [true, false]) {
   const pos = new T.Vector3()
   const eye = butterfly.position.clone().add(new T.Vector3(1, -5, 4))
   const shell = w.scene.getObjectByName('Треснувшее яйцо')
-  const models = people.filter((a) => a.id === 431 || a.id === 432 || a.id === 434)
-  const meshes = [surface(shell), ...models.map((a) => surface(a.o, a.b))]
+  const meshes = [surface(shell), ...people.map((a) => surface(a.o, a.b))]
   const tests = meshes.map((m) => partition(m))
   meshes[0].skin()
   const angles = []
@@ -78,9 +77,9 @@ for (const cpu of [true, false]) {
           const hit = tests[i](meshes[j])
           if (hit)
             assert.fail(
-              models[i - 1].id +
+              people[i - 1].id +
                 ' hits ' +
-                (j ? models[j - 1].id : 'shell') +
+                (j ? people[j - 1].id : 'shell') +
                 ' at ' +
                 t +
                 ' ' +
@@ -89,7 +88,7 @@ for (const cpu of [true, false]) {
         }
         let gap = Infinity
         for (const v of m.points) gap = Math.min(gap, v.y - terrainY(w.ground, v.x, v.z))
-        assert(gap >= -0.001 && gap < 0.012, models[i - 1].id + ' ground ' + gap + ' t=' + t)
+        assert(gap >= -0.001 && gap < 0.012, people[i - 1].id + ' ground ' + gap + ' t=' + t)
       }
     assert(Math.abs(left.rotation.x + right.rotation.x) < 1e-9)
     if (k < 360) angles.push(right.rotation.x)

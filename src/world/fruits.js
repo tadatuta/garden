@@ -1,3 +1,5 @@
+import { fitEggPalm } from './eggPalm.js'
+import { fitEggShadow } from './eggShadow.js'
 import { fitEggRim } from './eggRim.js'
 import { fitEggProfile } from './eggProfile.js'
 import { fitRecliningFigure } from './eggReclining.js'
@@ -316,11 +318,11 @@ export function crackedEgg(w) {
   splitShell(m, surface)
   const shell = m.place(1, 0)
   w.block(X(u), Z(v) - 1, 1.98)
-  person(w, 884, 702, 1.84, 0.66, 'lift', 0)
+  fitEggPalm(w, person(w, 884, 702, 1.84, 0.38, 'open', 0, shell.position.y + 0.1), shell)
   const kneeling = person(w, 909, 703, 3.43, -0.34, 'kneel', 1, base(909, 703) + 0.02)
   fitEggRim(w, kneeling, shell, lining)
   fitEggProfile(w, person(w, 897, 708, 2.54, -1.79, 'stand', 1, shell.position.y + 0.1), shell)
-  person(w, 881, 715, 1.84, 1.46, 'sit', 0)
+  fitEggShadow(w, person(w, 881, 715, 1.84, 1.16, 'sit', 0, shell.position.y + 0.1), shell)
   fitRecliningFigure(w, person(w, 899, 716, 1.84, 0, 'open', 1, undefined, -Math.PI / 2), shell)
   tit(w)
 }

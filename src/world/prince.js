@@ -266,6 +266,8 @@ function feed(b, pose) {
       if (j >= 4) m.multiply(knee)
     }
   }
+  // The clenched knee has been copied into the shin matrices.
+  pivot(b[17], b[0], pin, 0, 0, swing(pose.t))
   // Slot 18 was a temporary knee pivot. The face follows the neck
   // until the upper mandible occludes it, then stays inside the skull.
   const draw = loading ? T.MathUtils.smootherstep(settle, 0.49, 0.807) : 1
@@ -588,19 +590,13 @@ function kettle(f) {
     // The lug has a broad black root and a rubbed edge where the handle turns.
     f.oval([0, 0.161, 0.774 * sign], [0.147, 0.174, 0.061], 0x171b18, [], 21)
     f.oval([0, 0.156, 0.792 * sign], [0.091, 0.136, 0.069], iron, [], 18)
-    f.ring([0, 0.123, 0.886 * sign], 0.088, 0.022, 0x494831, [0, Math.PI / 2, 0], 24)
-    f.curl(
-      [
-        [0, 0.16, 0.816 * sign],
-        [0.04, 0.193, 0.893 * sign],
-        [0.022, 0.147, 0.96 * sign],
-        [0, 0.035, 0.925 * sign],
-      ],
-      [0.018, 0.034, 0.027, 0.013],
-      0x786f49,
-      13,
-      7
-    )
+    const at = (r) => [0, 0.123, r * sign]
+    f.rod(at(0.814), at(0.973), 0.059, 0.056, iron, 23)
+    f.ring(at(0.853), 0.071, 0.015, 0x1c201e, [0, 0, 0], 30)
+    bind(f.ring(at(0.9), 0.077, 0.021, iron, [0, 0, 0], 30), 17)
+    f.ring(at(0.95), 0.068, 0.012, 0x847348, [0, 0, 0], 30)
+    f.oval(at(0.961), [0.073, 0.073, 0.029], iron, [], 22)
+    f.oval([-0.019, 0.154, 0.985 * sign], [0.027, 0.006, 0.004], 0xcaa95a, [0, 0, 0.27], 12)
   }
   for (const g of f.shapes.slice(start)) {
     if (g !== shell) {
@@ -610,23 +606,35 @@ function kettle(f) {
     }
     g.rotateZ(-0.681).translate(0.227, 0.727, -0.097)
   }
-  // The bail passes through the eyes and under the chin.
-  for (const side of [-1, 1]) {
-    f.curl(
-      [
-        [0.302, 0.826, 0.886 * side - 0.097],
-        [0.415, 0.545, 0.882 * side - 0.066],
-        [0.284, -0.149, 0.762 * side],
-        [-0.25, -0.705, 0.642 * side],
-        [-0.917, -0.791, 0.251 * side],
-        [-1.181, -0.664, 0],
-      ],
-      [0.029, 0.034, 0.036, 0.033, 0.028, 0.012],
-      (x, y, z) => color(0x34372b).multiplyScalar(1 + 0.24 * Math.cos(28 * x - 9 * y + 3 * z)),
-      32,
-      9
-    )
-  }
+  // The dark arc under the eye is one piece of iron. Bend forward
+  // around the shoulder before crossing under the open bill.
+  const cheek = (d) => [
+    [pin[0] - 0.017, pin[1] - 0.074, 0.9 * d - 0.097],
+    [0.18, 0.471, 0.91 * d - 0.066],
+    [-0.113, 0.05, 0.955 * d - 0.03],
+    [-0.681, -0.3, 0.904 * d],
+    [-0.994, -0.537, 0.718 * d],
+    [-1.11, -0.698, 0.429 * d],
+    [-1.163, -0.787, 0.221 * d],
+  ]
+  const radii = [0.031, 0.032, 0.034, 0.033, 0.032, 0.029, 0.027]
+  const bail = f.curl(
+    [...cheek(1), [-1.187, -0.822, 0], ...cheek(-1).reverse()],
+    [...radii, 0.028, ...radii.reverse()],
+    (x, y, z) => iron(x, y, z).lerp(color(0xa78e56), 0.1 + 0.11 * fb(24 * x + 13 * z, 21 * y)),
+    94,
+    14
+  )
+  bind(bail, 17)
+  const detail = new T.BufferAttribute(new Float32Array(3 * bail.attributes.position.count), 3)
+  for (let i = 0; i < detail.count; i++) detail.setZ(i, -0.28)
+  bail.setAttribute('art', detail)
+}
+const pin = [0.227 + 0.123 * Math.sin(0.681), 0.727 + 0.123 * Math.cos(0.681), 0.803]
+const clinks = [8.78, 15.565]
+function swing(t) {
+  const dt = t - clinks[t < 13 ? 0 : 1]
+  return 0.064 * pulse(dt, -0.29, 0, 0.19, 1.58) * Math.cos(9 * dt) * Math.exp(-1.69 * Math.max(0, dt))
 }
 function orient(rotation, pose) {
   const { bill, breath, jaw, gulp, second } = pose
@@ -767,8 +775,7 @@ function head(w, u, v, y, chair) {
     ...rustles.map((at) => [at, 'linen']),
     [gulps[0], 'gulp'],
     [gulps[1], 'swallow'],
-    [8.78, 'iron'],
-    [15.565, 'iron'],
+    ...clinks.map((at) => [at, 'iron']),
     [9.69, 'snap'],
     [16.52, 'snap'],
   ]
@@ -794,7 +801,7 @@ function head(w, u, v, y, chair) {
         } else if (kind === 'clutch') {
           contact.set(-3.55, 9.981, 0.533).applyMatrix4(actor.b[21]).add(chair.position)
         } else {
-          if (kind === 'iron') contact.set(0.302, 0.826, 0.789)
+          if (kind === 'iron') contact.fromArray(pin)
           else contact.set(-1.62, 0.102, 0.17)
           contact.applyEuler(o.rotation).add(o.position)
         }

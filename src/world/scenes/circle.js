@@ -1,6 +1,65 @@
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
-import { color, clamp } from '../../paint.js'
+import { rings } from '../sculpt.js'
+import { color, clamp, mix, TAU } from '../../paint.js'
+
+// Span, camber, leading and trailing edges, and depth in each joint's frame.
+const upperWing = [
+  [-0.025, -0.005, 0.038, -0.04, 0.011],
+  [0.019, 0.001, 0.072, -0.108, 0.022],
+  [0.081, 0.009, 0.095, -0.132, 0.026],
+  [0.154, 0.013, 0.104, -0.116, 0.025],
+  [0.222, 0.014, 0.096, -0.084, 0.021],
+  [0.265, 0.012, 0.08, -0.053, 0.016],
+  [0.302, 0.009, 0.019, 0.017, 0.001],
+]
+const outerWing = [
+  [-0.06, 0.004, 0.004, 0.002, 0.001],
+  [-0.036, 0.006, 0.045, -0.054, 0.014],
+  [0.016, 0.009, 0.056, -0.096, 0.018],
+  [0.094, 0.011, 0.042, -0.128, 0.019],
+  [0.188, 0.012, 0.002, -0.158, 0.015],
+  [0.294, 0.006, -0.051, -0.185, 0.01],
+  [0.385, -0.004, -0.121, -0.203, 0.005],
+  [0.464, -0.016, -0.212, -0.213, 0.001],
+]
+
+function flightFeathers(m, profile, d, dark, blue, outer) {
+  const steps = m.world.cpu ? 3 : 6,
+    sides = m.world.cpu ? 8 : 12,
+    samples = (profile.length - 1) * steps
+  const stations = Array.from({ length: samples + 1 }, (_, i) => {
+    const j = Math.min(Math.floor(i / steps), profile.length - 2)
+    return profile[j].map((value, k) => mix(value, profile[j + 1][k], i / steps - j))
+  })
+  const feather = (span, chord) => (outer ? 87 : 103) * span - (outer ? 7.8 : 2.8) * chord
+  const dye = dark.clone()
+  // A smooth leading edge wraps both faces. The trailing margin has the
+  // shallow notches and swept, narrowing tips visible in the painted silhouette.
+  rings(
+    m,
+    stations.length,
+    sides,
+    (i, a) => {
+      const [x, y, front, back, depth] = stations[i]
+      const chord = 0.5 - 0.5 * d * Math.sin(a)
+      const notch = (0.5 + 0.5 * Math.cos(feather(x, 1))) ** 4
+      const relief = Math.min(1, (front - back) * 14) * chord ** 4
+      return [
+        d * x,
+        y + depth * Math.cos(a) * (1 - 0.42 * chord) + 0.003 * (notch - 0.5) * relief,
+        mix(front, back, chord) + 0.011 * notch * relief,
+      ]
+    },
+    (x, _y, _z, i) => {
+      const a = (TAU * (i % sides)) / sides
+      const chord = 0.5 - 0.5 * d * Math.sin(a)
+      const barb = 0.5 + 0.5 * Math.cos(feather(d * x, chord))
+      const coverts = (1 - chord) * Math.max(0, Math.cos(a))
+      return dye.copy(dark).lerp(blue, 0.06 + 0.27 * coverts + 0.15 * barb * chord)
+    }
+  )
+}
 
 // A single black silhouette above the right-hand bathers, atlas 979,417.
 // The forked tail and the blue sheen are a swallow's, by interpretation.
@@ -46,42 +105,8 @@ export default function circle(w) {
   for (const d of [-1, 1]) {
     const arm = model('Плечо ласточки'),
       hand = model('Маховые перья')
-    // The overlapping rows end at a shared carpal joint. The outermost
-    // primaries are swept back more strongly and bend clear of the wrist.
-    const feather = (part, x, z, l, width, angle, hue, y = 0) => {
-      const edge = color(hue)
-      part.oval(
-        [d * x, y, z],
-        [l, 0.009, width],
-        (a, b, c) => edge.clone().lerp(blue, clamp(0.16 + 9 * b + c * 0.64)),
-        [0, d * angle, 0],
-        12
-      )
-    }
-    for (let i = 0; i < 8; i++) {
-      feather(
-        arm,
-        0.045 + i * 0.029,
-        -0.042 + i * 0.007,
-        0.05,
-        0.098,
-        0.26,
-        0x161526,
-        0.012 * Math.sin(i * 0.41)
-      )
-      feather(
-        hand,
-        0.061 + i * 0.018,
-        -0.055 + i * 0.004,
-        0.093 + i * 0.018,
-        0.038,
-        0.46 - i * 0.033,
-        i % 2 ? 0x141522 : 0x1b2034,
-        0.001 * i
-      )
-    }
-    arm.oval([d * 0.145, 0.012, 0.062], [0.168, 0.022, 0.065], mantle, [0, -0.19 * d], 14)
-    hand.oval([d * 0.094, 0.012, 0.046], [0.141, 0.019, 0.059], mantle, [0, 0.32 * d], 14)
+    flightFeathers(arm, upperWing, d, midnight, blue, false)
+    flightFeathers(hand, outerWing, d, midnight, blue, true)
     const shoulder = arm.place(),
       wrist = hand.place()
     shoulder.position.set(d * 0.031, 0.013, 0.014)

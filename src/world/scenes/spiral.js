@@ -1,18 +1,22 @@
 import { Model } from '../art.js'
 import { sweep, join } from '../sculpt.js'
-import { color, clamp } from '../../paint.js'
+import { color, clamp, TAU } from '../../paint.js'
 
-// Four heels break the outline of the mouth. The cool patches above them
-// read here as gathered breeches, shaded where they disappear into the shell.
+// The cool rounded patches at the mouth read here as gathered breeches.
+const clothSamples = [
+  [1182.5, 428.7, 3.4, 7.1],
+  [1185.9, 428.1, 3.1, 8.0],
+  [1189.5, 428.1, 6.5, 9.2],
+  [1198.4, 435.0, 5.9, 7.6],
+]
+
 export default function spiral(w) {
   const shell = w.scene.getObjectByName('Раковина на плечах')
   if (!shell) return
   const folds = new Model(w, 1227, 460, 'Пассажиры раковины')
-  const linen = (x, y, z) =>
-    color(0x46433a).lerp(
-      color(0xc2c9bb),
-      clamp(0.6 * (y - 2.2) - 1.3 * (x + 3) + 0.065 * Math.cos(65 * z + 14 * y))
-    )
+  const clothSides = w.cpu ? 12 : 18
+  const linenShadow = color(0x535a51)
+  const linenLight = color(0xb9c9cf)
   const legs = []
   for (let i = 0; i < 4; i++) {
     const z = (i - 1.5) * 0.315
@@ -38,21 +42,46 @@ export default function spiral(w) {
       16
     )
     join(thigh, [x, y, z], [0.12, 0.13, 0.12])
+    const clothProfile = [
+      [-2.77, top + 0.03, z, 0.11],
+      [-3.05, top + 0.04, z, 0.208, 0.157],
+      [hip + 0.067, top + 0.024, z, 0.212, 0.169],
+      [hip + 0.025, top + 0.002, z, 0.201, 0.168],
+      [hip, top - 0.043, z, 0.182, 0.16],
+      [hip + (x - hip) * 0.11, top - 0.118, z, 0.159, 0.149],
+      [hip + (x - hip) * 0.14, top - 0.129, z, 0.165, 0.153],
+      [hip, top - 0.148, z, 0.124, 0.117],
+    ]
+    const gather = [0, 0, 0.02, 0.045, 0.09, 0.07, 0.035, 0]
+    const crease = (row, side) => {
+      const angle = (TAU * side) / clothSides
+      return gather[row] * (0.5 + 0.5 * Math.cos(3 * angle + 0.33 * row + 0.58 * i)) ** 4
+    }
     const cloth = sweep(
       folds,
-      [
-        [-2.77, top + 0.03, z, 0.11],
-        [-3.05, top + 0.04, z, 0.208, 0.157],
-        [hip + 0.067, top + 0.024, z, 0.212, 0.169],
-        [hip, top - 0.033, z, 0.184, 0.16],
-        [hip + (x - hip) * 0.11, top - 0.118, z, 0.159, 0.149],
-        [hip + (x - hip) * 0.14, top - 0.129, z, 0.165, 0.153],
-        [hip, top - 0.148, z, 0.124, 0.117],
-      ],
-      linen,
-      18
+      clothProfile,
+      (a, b, c, j) => {
+        const row = Math.floor(j / clothSides)
+        const crown = clamp(0.65 + 2.3 * (b - top) - 1.35 * (a - hip) - 0.3 * Math.abs(c - z))
+        return linenShadow.clone().lerp(linenLight, clamp(crown - 2.5 * crease(row, j % clothSides)))
+      },
+      clothSides
     )
-    folds.wash(cloth, [1183 + i * 4.6, 428, 5, 7], 0.42)
+    // Sink the gathers into the cloth while preserving its rim and leg contacts.
+    const p = cloth.attributes.position
+    for (let j = 0; j < p.count; j++) {
+      const row = Math.floor(j / clothSides)
+      const [cx, cy] = clothProfile[row]
+      const radius = 1 - crease(row, j % clothSides)
+      p.setXYZ(
+        j,
+        cx + (p.getX(j) - cx) * radius,
+        cy + (p.getY(j) - cy) * radius,
+        z + (p.getZ(j) - z) * radius
+      )
+    }
+    cloth.computeVertexNormals()
+    folds.wash(cloth, clothSamples[i], 0.42)
     // The origin stays at the knee, keeping the heel and toes on one arc.
     const shin = sweep(
       leg,

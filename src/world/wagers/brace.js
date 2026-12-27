@@ -7,7 +7,7 @@ import { mount } from '../chorus.js'
 
 // Work in the table's frame, with (0,0,0) directly below the centre
 // of the upper bevel. The reverse is obscured on the panel. A pegged
-// oak stretcher carries the two standing figures clear of the lower rails.
+// oak stretcher carries the figures clear of the lower rails.
 export function brace(w, table) {
   const group = new Group()
   group.name = 'За краем стола'
@@ -27,7 +27,7 @@ export function brace(w, table) {
   }
   for (let i = 0; i < 3; i++) {
     const z = -1.104 - 0.346 * i
-    timber([-0.5, -0.059, z], [3.976, 0.118, 0.344])
+    timber([-0.7, -0.059, z], [4.376, 0.118, 0.344])
     for (const x of [-2.237, -1.61, 1.246]) {
       const head = [x, 0.0002, z - 0.01 * Math.sin(x * 52)]
       m.oval(head, [0.024, 0.003, 0.022], 0x362519, [], 10)
@@ -50,7 +50,17 @@ export function brace(w, table) {
       )
     }
   }
-  for (const x of [-2.237, -1.61, 1.246]) {
+  // The helmet is visible behind the bird, between its arms.
+  // Only the two rails underneath them continue to the back.
+  for (const z of [-2.142, -2.488]) {
+    timber([-2.02, -0.059, z], [1.736, 0.118, 0.344])
+    for (const x of [-2.64, -1.61]) m.oval([x, 0.0003, z], [0.018, 0.0017, 0.018], 0x4b2a14, [], 10)
+  }
+  for (const x of [-2.64, -1.61]) {
+    timber([x, -0.192, -2.269], [0.144, 0.149, 0.727])
+    timber([x, -0.479, -2.152], [0.087, 0.095, 0.841], 0.616)
+  }
+  for (const x of [-2.64, -2.237, -1.61, 1.246]) {
     timber([x, -0.192, -1.321], [0.144, 0.149, 1.263])
     const dz = 0.744,
       dy = 0.638
@@ -68,6 +78,10 @@ export function brace(w, table) {
   for (let j = 0; j < 5; j++) {
     const p = group.localToWorld(new Vector3(-2.06 + j * 0.792, 0, -1.521))
     w.block(p.x, p.z, 0.668)
+  }
+  for (const x of [-2.49, -1.67]) {
+    const p = group.localToWorld(new Vector3(x, 0, -2.246))
+    w.block(p.x, p.z, 0.625)
   }
   return group
 }

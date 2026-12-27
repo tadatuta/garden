@@ -109,7 +109,7 @@ function smallDie(w, parent, at, angle, faces, beats, key) {
     let a = 0
     for (const hit of beats) {
       const d = t - hit
-      if (d > -0.16 && d < 0) a = 0.256 * Math.sin(((d + 0.16) * Math.PI) / 0.16) ** 2
+      if (d > -0.16 && d < 0) a = 0.146 * Math.sin(((d + 0.16) * Math.PI) / 0.16) ** 2
       if (d > 0 && d < 0.078) a = -0.058 * Math.sin((d * Math.PI) / 0.078) ** 2
     }
     const r = size * 0.5,
@@ -171,7 +171,7 @@ export function tables(w, root) {
   field(m)
   const board = mount(m, root, [-1.965, 2.355, -1.055])
   const dice = [
-    smallDie(w, board, [-0.547, 0.04, 0.043], -0.287, [1, 3, 2, 6, 4, 5], [1.427, 12.987], 'lip'),
+    smallDie(w, board, [-0.547, 0.04, -0.041], -0.153, [1, 3, 2, 6, 4, 5], [1.427, 12.987], 'lip'),
     smallDie(w, board, [-0.198, 0.04, -0.389], -0.231, [2, 1, 3, 5, 6, 4], [6.415], 'heel'),
     smallDie(
       w,

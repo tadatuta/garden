@@ -68,6 +68,15 @@ const events = {
   pike: ['brush', 9.2, 0.147, 0.983],
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
+  // Individual strikes at the raised board. Keep the full roll and
+  // the cup of the other player distinct from these single transients.
+  bed: ['dice', 6.2, 0.134, 1.158, [1.919, 0.184]],
+  lip: ['dice', 5.6, 0.095, 1.426, [1.302, 0.126]],
+  heel: ['dice', 5.2, 0.117, 1.292, [0.97, 0.111]],
+  steel: ['chain', 6.8, 0.084, 0.957, [0.181, 0.282]],
+  visorBreath: ['huff', 5.8, 0.074, 0.756, [0.957, 0.491]],
+  croakBill: ['crow', 8.4, 0.108, 1.216, [0.118, 0.548]],
+  snapBill: ['dice', 5.14, 0.079, 0.867, [0.241, 0.158]],
   // At the overturned table the dry lick of the wick carries only a
   // few metres. The pottery has its own quick, slightly hollow decay.
   wick: ['brush', 4.9, 0.053, 2.08, [0.158, 0.185]],

@@ -1,3 +1,6 @@
+import { bill } from './bill.js'
+import { helm } from './helm.js'
+import { tables } from './tables.js'
 import { stoat } from './stoat.js'
 import { Vector3 } from 'three'
 import { accents } from '../chorus.js'
@@ -41,5 +44,12 @@ export function behind(w, table) {
   cue('knuckle', bent.userData.fingertips[1], 15.742)
   cue('yelp', beast.userData.mouth, 1.04, 6.116)
   cue('hood', beast.userData.hood, 8.816, 16.142)
-  return { root, bent, bearer, die, beast }
+  const raised = tables(w, root)
+  const watcher = helm(w, root)
+  cue('steel', watcher.userData.steel, 6.16, 15.984)
+  cue('visorBreath', watcher.userData.eye, 13.174)
+  const bird = bill(w, root)
+  cue('croakBill', bird.userData.bill, 1.006, 12.726)
+  cue('snapBill', bird.userData.bill, 6.548, 16.371)
+  return { root, bent, bearer, die, beast, raised, watcher, bird }
 }

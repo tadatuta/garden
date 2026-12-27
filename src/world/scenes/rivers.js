@@ -62,10 +62,24 @@ export default function (w) {
     return mesh
   }
   // Two small silhouettes balanced on the round spouts. The right one has
-  // a pale breast and a trailing dark tail. The song and glances are imagined.
+  // a pale breast, rust wing and a trailing dark tail (atlas tile 56).
+  // The plumage on the hidden flank, song and glances are inferred.
   for (const d of [-1, 1]) {
+    const right = d > 0
     const plumage = (x, y, z) =>
-      color(dark).lerp(color(d > 0 ? 0x3e575b : 0x897663), clamp(0.45 + y * 0.7 - z * 0.38))
+      color(dark).lerp(color(right ? 0x3e575b : 0x897663), clamp(0.45 + y * 0.7 - z * 0.38))
+    const breast = (x, y, z) =>
+      color(0x8d9483).lerp(color(0xf5e8c9), clamp(0.18 + 3.6 * x + 1.05 * y - 2.7 * Math.abs(z)))
+    const covert = (rank) => (x, y, z) =>
+      color(0x293b3b).lerp(
+        color(rank < 3 ? 0xa26448 : 0x736455),
+        clamp(0.26 + 1.2 * x + 1.55 * y + 1.3 * Math.abs(z) - rank * 0.1)
+      )
+    const crown = (x, y, z) => {
+      const cheek = clamp((x + 0.035) * 16) * clamp((0.081 - y) * 21) * clamp((Math.abs(z) - 0.083) * 37)
+      return color(0x17262d).lerp(color(0xd6d8bb), cheek)
+    }
+    const bill = right ? 0x294853 : dark
     const body = m,
       start = m.shapes.length
     for (const z of [-0.072, 0.072]) {
@@ -109,8 +123,8 @@ export default function (w) {
       plumage,
       16
     )
-    body.wash(torso, [d > 0 ? 951 : 864, 198, 9, 9], 0.39)
-    body.oval([0.126, 0.323, 0], [0.111, 0.187, 0.127], d > 0 ? 0xead5ab : 0xbd9567, [0, 0, -0.54], 14)
+    body.wash(torso, right ? [953, 200, 5.4, 6.5] : [864, 198, 9, 9], right ? 0.19 : 0.39)
+    body.oval([0.126, 0.323, 0], [0.111, 0.187, 0.127], right ? breast : 0xbd9567, [0, 0, -0.54], 14)
     for (const side of [-1, 1]) {
       for (let j = 0; j < 5; j++) {
         const z = side * (0.13 - j * 0.008)
@@ -118,11 +132,11 @@ export default function (w) {
           body,
           [
             [0.127, 0.417, z, 0.006],
-            [-0.016, 0.39 - j * 0.023, z, 0.069, 0.041],
+            [-0.016, 0.39 - j * 0.023, z, right && j < 2 ? 0.078 : 0.069, 0.041],
             [-0.23, 0.32 - j * 0.027, z * 0.76, 0.05, 0.022],
             [-0.47 + j * 0.03, 0.21 - j * 0.033, z * 0.38, 0.002],
           ],
-          j === 2 && d > 0 ? 0xadc2ad : plumage,
+          right ? covert(j) : plumage,
           8
         )
       }
@@ -131,10 +145,10 @@ export default function (w) {
         [
           [-0.15, 0.26, 0, 0.016],
           [-0.39, 0.153, 0.036 * side, 0.047, 0.066],
-          [-0.65, 0.118, 0.056 * side, 0.031, 0.059],
-          [-0.92, 0.177 + side * 0.05, 0.09 * side, 0.001],
+          [-0.65, 0.118, (right ? 0.032 : 0.056) * side, 0.031, right ? 0.044 : 0.059],
+          [-0.92, 0.177 + side * (right ? 0.018 : 0.05), (right ? 0.036 : 0.09) * side, 0.001],
         ],
-        plumage,
+        right ? 0x212c2d : plumage,
         10
       )
     }
@@ -144,25 +158,25 @@ export default function (w) {
     bird.rotation.y = d === 1 ? -0.22 : Math.PI + 0.31
     placeParts(body, start, bird.position.toArray(), [0, bird.rotation.y, 0])
     const skull = model('Тёмная шапочка')
-    skull.oval([0.037, 0.061, 0], [0.162, 0.136, 0.132], plumage, [], 16)
+    skull.oval([0.037, 0.061, 0], [0.162, 0.136, 0.132], right ? crown : plumage, [], 16)
     for (const side of [-1, 1]) {
-      skull.oval([0.1, 0.075, side * 0.119], [0.032, 0.032, 0.013], 0xcd9446, [], 10)
+      skull.oval([0.1, 0.075, side * 0.119], [0.032, 0.032, 0.013], right ? 0x505b50 : 0xcd9446, [], 10)
       skull.oval([0.104, 0.074, side * 0.129], [0.023, 0.023, 0.011], dark, [], 9)
       skull.oval([0.111, 0.081, side * 0.139], [0.008, 0.008, 0.004], 0xffebbf, [], 7)
     }
     skull.curl(
       [
         [0.142, 0.079, 0],
-        [0.241, 0.068, 0],
-        [0.407, 0.017, 0],
+        right ? [0.28, 0.064, 0] : [0.241, 0.068, 0],
+        right ? [0.572, 0.017, 0] : [0.407, 0.017, 0],
       ],
       [0.055, 0.035, 0.002],
-      dark,
+      bill,
       13
     )
     const head = mount(skull, bird, 0.166, 0.552, 0)
     const jaw = model('Нижняя половина клюва')
-    jaw.rod([0, 0, 0], [0.222, 0.0, 0], 0.032, 0.002, horn)
+    jaw.rod([0, 0, 0], [right ? 0.4 : 0.222, 0, 0], 0.032, 0.002, right ? 0x263439 : horn)
     const beak = mount(jaw, head, 0.157, 0.023, 0)
     const rate = 1.27
     if (d > 0)

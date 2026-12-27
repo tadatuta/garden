@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Vector3 } from 'three'
 import { plant } from '../acting.js'
 import { pulse } from '../rig.js'
 
-function palm(axis, normal, point) {
+export function palm(axis, normal, point) {
   const y = new Vector3(...axis).normalize()
   const x = new Vector3().crossVectors(y, new Vector3(...normal)).normalize()
   const z = new Vector3().crossVectors(x, y)

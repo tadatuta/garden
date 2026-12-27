@@ -80,11 +80,11 @@ export function whisper(speaker, listener) {
     const cue = hear(t)
     const d = t % 21
     const turn = pulse(d - breath, 0.12, 0.48, 0.63, 1.38)
-    const smile = pulse(d - reply, -0.15, 0.18, 0.35, 1.21)
+    const answer = pulse(d - reply, -0.15, 0.18, 0.35, 1.21)
     cue.tilt -= 0.061 * turn
     cue.yaw -= 0.126 * turn
-    cue.smile += 0.27 * smile
-    cue.squint += 0.24 * smile
+    cue.part += 0.16 * answer
+    cue.squint += 0.16 * answer
     return cue
   }
 }

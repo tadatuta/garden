@@ -1,3 +1,4 @@
+import { reachDown } from './reachDown.js'
 import { sword } from './sword.js'
 import { support, stoop } from './support.js'
 import { corner } from './corner.js'
@@ -13,16 +14,16 @@ import { penitent } from '../costume.js'
 import { seatOnBank, kneePads } from '../retinue/ground.js'
 import { watch, whisper } from './response.js'
 import { toss } from './toss.js'
-import p172 from './p172.js'
+import p172, { finish as leaning } from './p172.js'
 import p173 from './p173.js'
 import p174, { finish as curls } from './p174.js'
 import p175, { finish as profile } from './p175.js'
 import p176 from './p176.js'
 import p177 from './p177.js'
-import p178 from './p178.js'
+import p178, { finish as turnEar } from './p178.js'
 import p179 from './p179.js'
 import p180 from './p180.js'
-import p181 from './p181.js'
+import p181, { finish as behindPalm } from './p181.js'
 import p182, { finish as flinch } from './p182.js'
 import p183 from './p183.js'
 import p184 from './p184.js'
@@ -34,16 +35,16 @@ import p188, { finish as covered } from './p188.js'
 // Two banks around the upturned board. Keep clear of the rear feet,
 // the jug, the horn and the path towards the scrivener.
 const seats = [
-  [p172, 1441, 874, 1.27, 0.64, 'sit', 1],
+  [p172, 1441, 874, 1.32, 0.26, 'stand', 1],
   [p173, 1541, 954, 1.29, -1.38, 'lift', 2],
   [p174, 1512, 870, 1.38, -0.79, 'stand', 1],
   [p175, 1394, 946, 1.31, -1.03, 'stand', 1],
   [p176, 1593, 958, 1.22, -0.48, 'sit', 2],
   [p177, 1472, 882, 1.35, 0.626, 'lift', 3],
-  [p178, 1436, 852, 1.54, -0.22, 'bend', 0],
+  [p178, 1436, 852, 1.29, -0.48, 'stand', 0],
   [p179, 1550, 932, 1.21, 0.11, 'kneel', 1],
   [p180, 1637, 955, 1.49, -1.34, 'sit', 3],
-  [p181, 1420, 853, 1.4, 0.88, 'bend', 1],
+  [p181, 1420, 853, 1.32, -0.27, 'stand', 1],
   [p182, 1456, 895, 1.31, -0.32, 'stand', 1],
   [p183, 1566, 854, 1.47, -0.75, 'lift', 1],
   [p184, 1594, 924, 1.51, 0.15, 'kneel', 3],
@@ -102,6 +103,9 @@ export function bettors(w, die, root) {
     w.r(-2, 2)
   }
   const steps = new Map([
+    [p181, [-1.544, -0.73, 1.113, 0.18]],
+    [p178, [-1.857, -1.306, 2.327, 0.1]],
+    [p172, [-1.486, -2.07, 3.895, 0.51]],
     [p174, [0.86, -0.48, 1.05, 0.33]],
     [p182, [-0.35, -0.48, 1.01, 0.15]],
     [p185, [0.34, -0.89, 2.24, 0.31]],
@@ -140,13 +144,13 @@ export function bettors(w, die, root) {
   const mouth = new Vector3(X(1526), base(1526, 974) + 0.49, Z(974))
   const jug = () => w.jugDie ?? mouth
   for (const [role, target] of [
-    [p172, die],
+    [p172, group.get(p188)],
     [p173, die],
     [p174, group.get(p185)],
     [p175, group.get(p187)],
     [p176, catcher],
     [p177, die],
-    [p178, thrower],
+    [p178, group.get(p172)],
     [p179, jug],
     [p180, group.get(p176)],
     [p181, group.get(p178)],
@@ -190,6 +194,11 @@ export function bettors(w, die, root) {
   nape(w, group.get(p185))
   haft(w, group.get(p185))
   whisper(group.get(p181), group.get(p178))
+  behindPalm(w, group.get(p181))
+  turnEar(w, group.get(p178))
+  leaning(w, group.get(p172))
+  if (w.flesh) stoop(group.get(p172))
+  reachDown(w, root, group.get(p172), group.get(p188))
   toss(w, die, catcher, thrower)
   return crowd
 }

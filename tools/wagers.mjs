@@ -96,7 +96,8 @@ const speaker = track[9],
 assert.equal(speaker.focusTarget, listener)
 assert(speaker.study(speaker.character.cue[1]).fix > 0.7)
 assert(listener.study(speaker.character.cue[1] + 0.57).yaw < -0.1)
-assert(listener.study(listener.character.cue[1] + 0.24).smile > 0.24)
+const intake = listener.study(listener.character.cue[1] + 0.24)
+assert(intake.part > 0.37 && intake.breath < -0.2)
 for (const a of track) {
   const [mark, delay, , power] = a.character.answer
   const t = [0.961, 6.041, 12.691, 15.891][mark] + delay

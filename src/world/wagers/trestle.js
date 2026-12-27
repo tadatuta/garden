@@ -84,6 +84,9 @@ export function trestle(w, table) {
   // Only heads and shoulders show above the crowd in the painting.
   // Continue the trestle down to the broken edge of the table.
   for (const [x, y, z, width, depth, count] of [
+    [-1.461, -0.73, 1.12, 1.108, 1.018, 4],
+    [-1.991, -1.306, 2.27, 0.963, 1.214, 4],
+    [-1.64, -2.07, 3.731, 1.064, 1.692, 5],
     [0.165, -0.48, 1.085, 2.13, 1.018, 4],
     [0.338, -0.89, 2.208, 1.34, 1.046, 4],
     [-0.925, -1.51, 2.208, 1.155, 1.046, 4],

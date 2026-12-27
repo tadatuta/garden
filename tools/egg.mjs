@@ -60,7 +60,7 @@ for (const cpu of [true, false]) {
   const pos = new T.Vector3()
   const eye = butterfly.position.clone().add(new T.Vector3(1, -5, 4))
   const shell = w.scene.getObjectByName('Треснувшее яйцо')
-  const models = people.filter((a) => a.id === 432 || a.id === 434)
+  const models = people.filter((a) => a.id === 431 || a.id === 432 || a.id === 434)
   const meshes = [surface(shell), ...models.map((a) => surface(a.o, a.b))]
   const tests = meshes.map((m) => partition(m))
   meshes[0].skin()

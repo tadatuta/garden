@@ -1,3 +1,4 @@
+import { fitEggRim } from './eggRim.js'
 import { fitEggProfile } from './eggProfile.js'
 import { fitRecliningFigure } from './eggReclining.js'
 import { plant } from './acting.js'
@@ -311,11 +312,13 @@ export function crackedEgg(w) {
     0.18,
     true
   )
+  const lining = m.shapes.find((g) => g !== surface && g.type === 'SphereGeometry')
   splitShell(m, surface)
   const shell = m.place(1, 0)
   w.block(X(u), Z(v) - 1, 1.98)
   person(w, 884, 702, 1.84, 0.66, 'lift', 0)
-  person(w, 909, 703, 1.84, -1.07, 'bend', 2)
+  const kneeling = person(w, 909, 703, 3.43, -0.34, 'kneel', 1, base(909, 703) + 0.02)
+  fitEggRim(w, kneeling, shell, lining)
   fitEggProfile(w, person(w, 897, 708, 2.54, -1.79, 'stand', 1, shell.position.y + 0.1), shell)
   person(w, 881, 715, 1.84, 1.46, 'sit', 0)
   fitRecliningFigure(w, person(w, 899, 716, 1.84, 0, 'open', 1, undefined, -Math.PI / 2), shell)

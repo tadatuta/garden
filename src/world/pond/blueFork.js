@@ -13,25 +13,41 @@ const smooth = MathUtils.smoothstep
 const rump = [-0.173, 0.388, 0]
 const hinge = [0.172, 1.065, 0]
 
-// Both long feathers rise from the same small fan. In profile the shafts
-// separate in height as well as in depth and broaden just before the tips.
+// The two dark blades overlap at the rump and curve up to rounded tips.
 export function blueForkTail(f) {
+  const profile = [
+    [0, 0.027],
+    [0.2, 0.03],
+    [0.4, 0.03],
+    [0.61, 0.029],
+    [0.8, 0.028],
+    [0.93, 0.027],
+    [0.971, 0.025],
+    [0.99, 0.018],
+    [1, 0.001],
+  ]
+  const edge = color(0x30302b)
   for (const d of sides) {
-    const sections = [0, 0.18, 0.34, 0.51, 0.66, 0.8, 0.91, 0.966, 0.987, 1].map((t) => [
-      rump[0] - (1.092 + d * 0.064) * t,
-      rump[1] + (0.475 - d * 0.107) * t - 0.297 * t * (1 - t),
-      d * (0.047 + 0.173 * t),
-      0.008 + (0.025 + 0.02 * t) * (1 - smooth(t, 0.966, 1)),
-      0.015 - 0.009 * t,
+    const sections = profile.map(([t, width]) => [
+      rump[0] - (1.092 + d * 0.072) * t,
+      rump[1] + (0.472 - d * 0.099) * t - (0.215 - d * 0.053) * t * (1 - t),
+      d * (0.041 + 0.179 * t),
+      width,
+      Math.min(0.014 - 0.007 * t, width),
     ])
-    sweep(f, sections, (x, y, z, i) => color(i % 6 === 3 ? 0x26303b : ink), 6)
+    sweep(
+      f,
+      sections,
+      (_, y, z, i) => color(ink).lerp(edge, (i % 6 === 3 ? 0.4 : 0.08) + 0.13 * random(i, 61)),
+      6
+    )
   }
   for (let k = 0; k < 3; k++)
     sweep(
       f,
       [0, 0.32, 0.73, 0.94, 1].map((t) => [
         rump[0] - (0.402 - 0.103 * k) * t,
-        0.354 - 0.013 * k - 0.063 * k * t + 0.047 * t * t,
+        0.354 - 0.013 * k - 0.057 * k * t + (0.031 + 0.012 * k) * t * t,
         0.051 * (k - 1) * (1 + t),
         0.026 - 0.022 * smooth(t, 0.94, 1),
         0.014,
@@ -61,8 +77,8 @@ function breast(m) {
     [1.247, 0.102, 0.117, 0.013],
   ]
   const n = m.world.cpu ? 24 : 48
-  const sky = color(0xa1d3e1),
-    blue = color(0x1e5c81),
+  const sky = color(0x96c5d6),
+    blue = color(0x265c7a),
     dark = color(0x152023)
   const g = rings(
     m,
@@ -78,7 +94,7 @@ function breast(m) {
       ]
     },
     (x, y, z, i) => {
-      const h = y - 0.35 * x + 0.092 * random(i, 43)
+      const h = y - 0.49 * x + 0.071 * random(i, 43)
       return color(pearl)
         .lerp(sky, smooth(h, 0.418, 0.568))
         .lerp(blue, smooth(h, 0.632, 0.742))
@@ -131,7 +147,7 @@ function wing(m, d) {
   const start = m.shapes.length
   // The long black primaries hang past the shorter coverts, bending back
   // towards the tail. The uphill wing is tucked a little higher.
-  const high = d < 0 ? 0.132 : 0
+  const high = d < 0 ? 0.109 : 0
   const rows = [
     [1.143, -0.047, 0.12, 0.005, 0.004],
     [1.083, -0.063, 0.168, 0.121, 0.048],
@@ -144,11 +160,11 @@ function wing(m, d) {
     [0.4, -0.139, 0.183, 0.069, 0.054],
     [0.303 + high * 0.39, -0.207, 0.169, 0.045, 0.034],
     [0.216 + high * 0.68, -0.314, 0.152, 0.038, 0.022],
-    [0.137 + high * 0.89, -0.443, 0.137, 0.041, 0.014],
-    [0.09 + high, -0.539, 0.124, 0.033, 0.008],
-    [0.079 + high, -0.564, 0.12, 0.002, 0.002],
+    [0.123 + high * 0.89, -0.441, 0.137, 0.037, 0.014],
+    [0.071 + high, -0.543, 0.124, 0.024, 0.008],
+    [0.058 + high, -0.575, 0.12, 0.002, 0.002],
   ]
-  const slate = color(0x294348)
+  const slate = color(0x293c38)
   rings(
     m,
     rows.length,
@@ -291,17 +307,17 @@ function face(m) {
       line(
         [
           [0.308, 1.176, 0.175],
-          [0.198, 1.171 + 0.022 * k, 0.194],
-          [0.064, 1.151 + 0.05 * k, 0.169],
-          [0.001, 1.131 + 0.071 * k, 0.144],
+          [0.198, 1.174 + 0.012 * k, 0.194],
+          [0.064, 1.151 + 0.026 * k, 0.169],
+          [0.001, 1.131 + 0.04 * k, 0.144],
         ],
-        [0.002, 0.007, 0.005, 0.001],
-        k === 0 ? 0x8bb1bd : pearl
+        [0.002, 0.005, 0.003, 0.001],
+        k === 1 ? pearl : 0x8bb1bd
       )
     const eye = m.shapes.length
-    m.oval([0.253, 1.268, d * 0.181], [0.046, 0.043, 0.014], 0x4b4737, [], 12)
-    m.oval([0.254, 1.268, d * 0.19], [0.039, 0.039, 0.019], 0x090a0c, [], 12)
-    m.oval([0.244, 1.279, d * 0.208], [0.009, 0.01, 0.005], pearl, [], 8)
+    m.oval([0.253, 1.268, d * 0.181], [0.036, 0.034, 0.014], 0x403a30, [], 12)
+    m.oval([0.254, 1.268, d * 0.19], [0.03, 0.03, 0.019], 0x090a0c, [], 12)
+    m.oval([0.247, 1.277, d * 0.208], [0.007, 0.008, 0.005], pearl, [], 8)
     assign(m, eye, 6)
   }
   assign(m, start, 3)

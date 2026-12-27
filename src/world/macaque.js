@@ -8,15 +8,18 @@ import { animateModel } from './wildlife.js'
 
 const sides = [-1, 1]
 const smooth = T.MathUtils.smoothstep
-const umber = color(0x30231d),
-  tawny = color(0x796042)
+const umber = color(0x292319),
+  tawny = color(0x675333),
+  maskShadow = color(0x45372b),
+  maskLight = color(0x8e795b),
+  pad = 0x574635
 function pelt(x, y, z) {
   const stroke = Math.sin(93 * x - 38 * y + 12 * z) * Math.cos(97 * z + 27 * y)
-  const bib =
-    smooth(x, -0.86, -0.55) * (1 - smooth(Math.abs(z), 0.06, 0.22)) * (1 - smooth(y, 4.42, 4.56))
+  const knee = Math.exp(-(((x + 0.777) / 0.17) ** 2 + ((y - 4.191) / 0.048) ** 2))
+  const turn = smooth(Math.abs(z), 0.18, 0.3)
   return umber
     .clone()
-    .lerp(tawny, clamp(0.35 + 0.14 * stroke + 0.17 * Math.cos(12 * x - 5 * y) + 0.43 * bib))
+    .lerp(tawny, clamp(0.28 + 0.11 * stroke + 0.14 * Math.cos(12 * x - 5 * y) + 0.33 * knee * turn))
 }
 
 // Keep the underside, knuckles and individual foot pads on the actual
@@ -152,10 +155,10 @@ function body(m, mount) {
       m,
       [
         [-0.826, 4.431, 0.118 * d, 0.017],
-        [-0.773, 4.407, 0.15 * d, 0.083],
-        [-0.704, 4.36, 0.187 * d, 0.09],
-        [-0.647, 4.294, 0.209 * d, 0.078],
-        [-0.596, 4.237, 0.234 * d, 0.062],
+        [-0.773, 4.407, 0.15 * d, 0.075],
+        [-0.704, 4.36, 0.187 * d, 0.079],
+        [-0.647, 4.294, 0.209 * d, 0.069],
+        [-0.596, 4.237, 0.234 * d, 0.058],
         [-0.554, 4.19, 0.248 * d, 0.061],
         [x - 0.125, 4.137, 0.244 * d, 0.057],
         [x - 0.067, 4.06, z * d, 0.044],
@@ -171,26 +174,21 @@ function body(m, mount) {
     for (const hind of [false, true]) {
       const u = hind ? -0.868 : x,
         side = hind ? 0.251 : z
-      m.oval(
-        [u + 0.031, 3.931, side * d],
-        [hind ? 0.084 : 0.063, 0.033, 0.049],
-        0x714833,
-        [0, 0, -0.085],
-        18
-      )
+      m.oval([u + 0.031, 3.931, side * d], [hind ? 0.084 : 0.063, 0.033, 0.049], pad, [0, 0, -0.085], 18)
       for (let j = 0; j < 5; j++) {
         const thumb = j === 4
-        const l = (hind ? 0.025 : 0) + [0.084, 0.099, 0.095, 0.074, 0.057][j]
-        const spread = thumb ? -0.039 : (j - 1.5) * 0.021
+        const l = (hind && !thumb ? 0.011 : 0) + [0.073, 0.084, 0.08, 0.06, 0.046][j]
+        const spread = thumb ? -0.028 : (j - 1.5) * 0.018
+        const splay = thumb ? (hind ? 2.25 : 1.15) : 0.54
         digit(
           m,
           (t) => [
-            u + (thumb ? 0.015 : 0.07) + l * t,
-            3.923 + 0.008 * Math.sin(t * Math.PI) - 0.014 * t,
-            d * (side + spread * (1 + (thumb ? 1.24 : 0.6) * t)),
+            u + (thumb ? 0.018 : 0.054) + l * t,
+            3.921 + 0.009 * Math.sin(t * Math.PI) - 0.019 * t,
+            d * (side + spread * (1 + splay * t)),
           ],
           thumb ? 0.014 : 0.011,
-          0x794b37,
+          pad,
           [0, 1, 0]
         )
       }
@@ -225,7 +223,7 @@ function portrait(m) {
     m.world.cpu ? 42 : 29
   )
   locks(m, skull, [-1, -0.43, 0], 0.066)
-  // A bare, warm mask, narrower through the temples than the cheekbones.
+  // A narrow dark mask with a lighter muzzle and lower eyelid.
   const rows = [
     [4.39, -0.454, 0.043, 0.038],
     [4.425, -0.437, 0.094, 0.099],
@@ -247,15 +245,12 @@ function portrait(m) {
       return [x + r * Math.sin(t), y, w * Math.cos(t)]
     },
     (x, y, z) =>
-      color(0x633928).lerp(
-        color(0xbf885f),
-        clamp(0.58 + 0.31 * Math.cos(38 * y) + 0.14 * Math.cos(53 * z))
-      )
+      maskShadow.clone().lerp(maskLight, clamp(0.38 + 0.19 * Math.cos(38 * y) + 0.09 * Math.cos(53 * z)))
   )
-  m.oval([-0.395, 4.476, 0], [0.124, 0.061, 0.112], 0xa97651, [0, 0, -0.137], 27)
-  m.oval([-0.351, 4.522, 0], [0.054, 0.032, 0.059], 0x734330, [0, 0, -0.28], 18)
+  m.oval([-0.395, 4.476, 0], [0.124, 0.055, 0.106], 0x8a785b, [0, 0, -0.137], 27)
+  m.oval([-0.351, 4.522, 0], [0.054, 0.032, 0.059], 0x5b4939, [0, 0, -0.28], 18)
   const jaw = m.shapes.length
-  m.oval([-0.394, 4.423, 0], [0.114, 0.049, 0.094], 0x885035, [0, 0, 0.023], 22)
+  m.oval([-0.394, 4.423, 0], [0.114, 0.046, 0.091], 0x75644d, [0, 0, 0.023], 22)
   m.curl(
     [
       [-0.363, 4.43, -0.089],
@@ -287,11 +282,11 @@ function portrait(m) {
         [-0.274, 4.45, 0.005],
       ],
       [0.001, 0.002, 0.001],
-      0x895435
+      0x6f5941
     )
     // Rolled helix, shaded concha and the smaller inner fold.
-    m.oval([-0.673, 4.548, 0.187 * d], [0.07, 0.085, 0.032], 0x996444, [0, 0.21 * d, -0.21], 23)
-    m.oval([-0.668, 4.546, 0.209 * d], [0.047, 0.06, 0.015], 0x552d20, [0, 0.21 * d, -0.21], 17)
+    m.oval([-0.673, 4.548, 0.187 * d], [0.07, 0.085, 0.027], 0x624e38, [0, 0.21 * d, -0.21], 23)
+    m.oval([-0.668, 4.546, 0.206 * d], [0.047, 0.06, 0.012], 0x3b2e22, [0, 0.21 * d, -0.21], 17)
     curve(
       [
         [-0.62, 4.554, 0.211],
@@ -302,7 +297,7 @@ function portrait(m) {
         [-0.68, 4.482, 0.204],
       ],
       [0.004, 0.012, 0.012, 0.01, 0.007, 0.002],
-      0xb78159
+      0x716147
     )
     curve(
       [
@@ -313,7 +308,7 @@ function portrait(m) {
         [-0.654, 4.567, 0.221],
       ],
       [0.002, 0.01, 0.008, 0.009, 0.001],
-      0x97543c
+      0x5f4a36
     )
     for (let i = 0; i < 26; i++) {
       const f = i / 25,
@@ -329,11 +324,11 @@ function portrait(m) {
           [x - 0.018 + 0.037 * random(i, 7), y - l, z + 0.018],
         ],
         [0.009, 0.012, 0.009, 0.0003],
-        i % 7 === 0 ? 0x967651 : i % 3 === 1 ? 0x76553a : 0x60432e
+        i % 7 === 0 ? 0x695334 : i % 3 === 1 ? 0x55432d : 0x483526
       )
     }
     const tilt = [0, -0.47 * d, 0]
-    m.oval([-0.382, 4.575, 0.079 * d], [0.022, 0.043, 0.061], 0x623423, tilt, 21)
+    m.oval([-0.382, 4.575, 0.079 * d], [0.022, 0.043, 0.061], 0x48372a, tilt, 21)
     curve(
       [
         [-0.364, 4.61, 0],
@@ -342,8 +337,8 @@ function portrait(m) {
         [-0.454, 4.612, 0.164],
         [-0.517, 4.577, 0.169],
       ],
-      [0.006, 0.017, 0.021, 0.014, 0.002],
-      0x4d3324
+      [0.006, 0.014, 0.016, 0.012, 0.002],
+      0x3b3023
     )
     curve(
       [
@@ -353,11 +348,11 @@ function portrait(m) {
         [-0.421, 4.571, 0.146],
       ],
       [0.002, 0.008, 0.007, 0.001],
-      0xc28a60
+      0x8c795d
     )
     const eye = m.shapes.length
     m.oval([-0.365, 4.574, 0.082 * d], [0.018, 0.025, 0.045], 0x211519, tilt, 22)
-    m.oval([-0.352, 4.574, 0.089 * d], [0.008, 0.02, 0.022], 0x925527, tilt, 18)
+    m.oval([-0.352, 4.574, 0.089 * d], [0.008, 0.02, 0.022], 0x6f532d, tilt, 18)
     m.oval([-0.347, 4.576, 0.091 * d], [0.006, 0.015, 0.015], 0x180f10, tilt, 16)
     m.oval([-0.342, 4.585, 0.093 * d], [0.004, 0.005, 0.005], ivory, [], 10)
     curve(

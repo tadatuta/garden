@@ -8,8 +8,8 @@ import { animalMotion } from './wildlife.js'
 
 const bell = (x) => Math.exp(-x * x)
 
-// The sow ahead of the litter has a single high silver ridge. Break up
-// its edge with long, backward slanting bristles, finer over the rump.
+// The brightest strokes run back from the shoulder across the rounded ribs.
+// Only the longer guard hairs break the silhouette along the crest.
 function bristles(m) {
   const skin = m.shapes[0]
   const { position: p, color: c, joints: j, normal: n } = skin.attributes
@@ -22,10 +22,10 @@ function bristles(m) {
       y = p.getY(i),
       z = p.getZ(i)
     if (y < 0.22) continue
-    const ridge = bell((x - 0.22) / 0.64) * clamp((y - 1.04) * 2.6)
+    const ridge = bell((x - 0.17) / 0.67) * clamp((y - 1.04) * 2.6)
     const flank = bell((x + 0.3) / 0.34) * bell((y - 0.71) / 0.23)
-    const shield = bell((x - 0.59 + 0.56 * (y - 1.25)) / 0.23) * bell((y - 1.31) / 0.32)
-    const hip = bell((x + 0.59) / 0.22) * bell((y - 1.31) / 0.239)
+    const shield = bell((x - 0.45 + 0.88 * (y - 1.25)) / 0.3) * bell((y - 1.33) / 0.3)
+    const hip = bell((x + 0.58) / 0.24) * bell((y - 1.31) / 0.18)
     // Taper the last neck rings into the cheeks. Over this short neck the
     // generic sweep doubles back above the socket of the ear.
     const tip = j.getX(i) === 3 ? 1 - j.getZ(i) / 255 : j.getY(i) === 3 ? j.getZ(i) / 255 : 0
@@ -34,12 +34,14 @@ function bristles(m) {
     p.setX(i, mix(x - 0.079 * poll, 0.88 + 0.071 * tip, tuck))
     p.setY(i, mix(y + 0.105 * ridge - 0.11 * flank - 0.134 * poll, 1.107, tuck * 0.86))
     p.setZ(i, z * (1 + 0.09 * shield + 0.085 * flank - 0.85 * tuck))
-    const streak = Math.sin(48 * x + 37 * y + 3 * Math.sin(7 * z) + Math.sin(9 * y))
+    const stroke = 25 * x + 29 * y + 2.2 * Math.sin(5 * Math.abs(z))
+    const streak = clamp(Math.sin(stroke + 0.6 * Math.sin(12 * x))) ** 2
+    const grain = Math.sin(2.13 * stroke + 1.36 * Math.sin(21 * z))
     dye
       .copy(coal)
-      .lerp(ash, clamp(0.19 * clamp((y - 0.33) * 1.65) + 0.39 * ridge + 0.26 * hip + 0.24 * shield))
-      .lerp(silver, 0.42 * shield)
-      .multiplyScalar(1 + 0.13 * streak)
+      .lerp(ash, clamp(0.15 * clamp((y - 0.33) * 1.65) + 0.31 * ridge + 0.19 * hip + 0.21 * shield))
+      .lerp(silver, shield * (0.31 + 0.27 * streak) + 0.12 * hip * streak)
+      .multiplyScalar(0.95 + 0.09 * grain)
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
   skin.computeVertexNormals()
@@ -66,10 +68,10 @@ function bristles(m) {
       z = p.getZ(i)
     const up = n.getY(i)
     if (x < -0.98 || x > 0.79 || y < 0.91 || up < -0.13) continue
-    const ridge = clamp((up - 0.1) * 1.2) * bell((x - 0.19) / 0.83)
+    const ridge = clamp((up - 0.19) * 1.36) * bell((x - 0.16) / 0.72)
     if (random(i, 18) > (m.world.cpu ? 0.27 : 0.5) * (0.52 + 1.6 * ridge)) continue
-    const length = (0.083 + 0.154 * ridge) * (0.62 + random(i, 15) * 0.67)
-    const dx = length * (0.78 + 0.27 * random(i, 22))
+    const length = (0.066 + 0.168 * ridge) * (0.62 + random(i, 15) * 0.67)
+    const dx = length * (0.87 + 0.29 * random(i, 22))
     const dz = n.getZ(i) * 0.032
     const shine = random(i, 27)
     dye
@@ -82,7 +84,7 @@ function bristles(m) {
         [x - 0.37 * dx, y + 0.49 * length, z + 0.41 * dz],
         [x - dx, y + length, z + dz],
       ],
-      [0.006, 0.006 + 0.005 * ridge, 0.0002],
+      [0.004, 0.004 + 0.004 * ridge, 0.0002],
       () => dye,
       5,
       4
@@ -111,11 +113,12 @@ function snout(m) {
         z = p.getZ(i)
       if (ear) {
         const f = clamp((y - 1.205) / 0.21)
-        p.setXYZ(i, x + 0.102 + 0.006 * f, y + 0.239 * f, z * 1.21)
+        const fold = bone === 6 ? 0.035 : 0.094
+        p.setXYZ(i, x + 0.102 - fold * f * f, y + (0.245 - 0.25 * fold) * f, z * 1.21)
         dye
           .fromBufferAttribute(c, i)
           .lerp(soot, 0.37)
-          .lerp(lead, 0.38 * f * f)
+          .lerp(lead, 0.46 * f * f)
       } else {
         const tip = clamp((x - 1.23) / 0.41)
         const mid = z - 0.086 * (x - 1.012)
@@ -199,12 +202,14 @@ function curls(m) {
   const path = [
     [-0.95, 1.204, 0],
     [-1.163, 1.121, 0],
-    [-1.301, 1.127, 0.003],
+    [-1.298, 1.118, 0.003],
   ]
+  // The root dips from the rump and rises into an open double turn.
   for (let i = 0; i <= 22; i++) {
     const t = i / 22,
-      a = 10.4 * t - 1.08
-    path.push([-1.344 - 0.186 * t + 0.097 * Math.cos(a), 1.234 + 0.108 * Math.sin(a), 0.08 * t])
+      a = 10.5 * t - 1.11,
+      radius = mix(0.103, 0.049, t)
+    path.push([-1.348 - 0.186 * t + radius * Math.cos(a), 1.222 + radius * Math.sin(a), 0.103 * t])
   }
   const tail = m.curl(path, [0.044, 0.027, 0.016, 0.013, 0.012, 0.008, 0.002], 0x29231c, 55, 7)
   bind(tail, 10, 11, (x) => clamp((-x - 1.084) * 6))

@@ -62,8 +62,12 @@ function model(f, g, face) {
       front = ramp(depth, 1.6, 7.4) * (1 - ramp(side, 12, 16.7)) * (1 - ramp(depth, 13, 17)),
       back = ramp(-depth, 2.4, 8.1) * (1 - ramp(side, 11, 16))
     const arch = sin(0.126 * side),
-      collar = bell((h - 740.2 + 3.3 * arch) / 1.22, (side - 7.9) / 7.4),
-      valley = bell((h - 738.4 + 3.4 * arch) / 1.66, (side - 6.8) / 7.7),
+      // The near collarbone runs out to the loaded shoulder. The far
+      // clavicle turns away with the ribcage and catches less light.
+      brace = ramp(-u, 2, 13),
+      collarLine = h - 740.2 + 3.3 * arch - 1.08 * brace,
+      collar = bell(collarLine / 1.36, (side - 7.9) / 7.4) * (0.74 + 0.32 * brace),
+      valley = bell((collarLine + 1.86) / 1.93, (side - 6.8) / 7.7),
       hollow = bell((h - 738.2) / 1.7, side / 1.92),
       tendon = bell((h - 731.6) / 6.1, (side - 1.6 - 0.32 * (736 - h)) / 1.07),
       // The braced arm draws the outer end of the pectoral up towards
@@ -162,18 +166,19 @@ function model(f, g, face) {
         seat = ramp(y, 764, 774) * (1 - ramp(y, 788, 795)) * (1 - arm),
         glute = seat * ramp(rear, -1, 7) * bell((across - 7.4) / 5.95, (y - 785.6) / 7.29),
         cleft = seat * ramp(rear, 2, 8) * bell(across / 1.84, (y - 787.2) / 6.32),
-        flank = seat * bell((across - 15) / 2.72, (y - 783.7) / 6.18) * bell(rear / 7),
-        // In the panel a short umber stroke runs under the belly. Let it
-        // taper before the outer thigh so the hip has one continuous arc.
-        crease = y - 785.6 + 0.28 * side - 0.06 * u,
-        lap = seat * ramp(depth, 5, 10) * (1 - ramp(depth, 13, 17)),
-        tuck = lap * bell((side - 6.5) / 5.48, crease / 1.72),
-        roll = lap * bell((side - 7.9) / 5.81, (crease + 2.63) / 2.4)
-      relief += 1.43 * glute - 0.81 * cleft + 0.65 * flank + 0.43 * roll - 0.58 * tuck
-      light += 0.061 * glute + 0.038 * flank + 0.044 * roll - 0.098 * tuck
+        flank = seat * bell((across - 15) / 2.72, (y - 783.7) / 6.18) * bell(rear / 7)
+      // Follow the oblique fold from the soft belly into the raised side
+      // of the lap. The rest of the hip rolls into the near thigh.
+      const crease = y - 791.1 - 0.39 * (x - 150),
+        lap = (1 - arm) * ramp(depth, 5, 9) * (1 - ramp(depth, 14, 19)),
+        tuck = lap * bell((x - 150.6) / 7.2, crease / 1.82),
+        roll = lap * bell((x - 147.7) / 8.2, (crease + 3.1) / 3.16)
+      relief += 1.43 * glute - 0.81 * cleft + 0.65 * flank + 0.61 * roll - 0.68 * tuck
+      light += 0.061 * glute + 0.038 * flank + 0.045 * roll - 0.083 * tuck
       rose += 0.55 * glute + 0.39 * flank + 0.81 * tuck
       shade += 0.39 * tuck + 0.33 * cleft
     }
+    let spread = 0
     if (x > 152) {
       const dy = y - (near ? 807 : 803),
         along = 0.8 * (x - 184) + 0.6 * dy,
@@ -190,15 +195,19 @@ function model(f, g, face) {
         outer = ramp(abs(z), 7.8, 12.4) * bell((along + 19) / 12, (across - 0.95) / 4.2),
         tendon = bell((along + 5.2) / 4.2, (across - 4.7) / 2.15),
         inner = (1 - ramp(abs(z), 0.82, 4.9)) * bell((along + 23) / 19.3),
-        leg = ramp(x, 152, 165) * (1 - ramp(x, 201, 210)) * (1 - ramp(across, 9, 13))
+        leg = ramp(x, 152, 165) * (1 - ramp(x, 201, 210)) * (1 - ramp(across, 9, 13)),
+        // Widen the loaded side near the ground and soften the crest.
+        splay = leg * outer * bell((y - 801) / 10.9) * ramp(z, 5, 12)
+      spread = 1.28 * splay
       relief +=
         leg *
-        (0.61 * knee -
-          0.27 * bend +
-          0.46 * calf +
-          0.26 * shin +
-          0.53 * thigh +
-          free * (0.42 * quadriceps + 0.65 * outer - 0.19 * tendon))
+          (0.61 * knee -
+            0.27 * bend +
+            0.46 * calf +
+            0.26 * shin +
+            0.53 * thigh +
+            free * (0.3 * quadriceps + 0.5 * outer - 0.19 * tendon)) -
+        0.34 * splay * ramp(n.getY(i), 0.28, 0.78)
       light += leg * (0.054 * knee - 0.111 * bend + 0.061 * shin + 0.045 * thigh + 0.039 * outer)
       rose += leg * (1.09 * knee + 0.67 * bend + 0.42 * bell(along / 5.62))
       shade += leg * (0.17 * inner + 0.089 * tendon + 0.115 * bend)
@@ -210,7 +219,7 @@ function model(f, g, face) {
       i,
       p.getX(i) + n.getX(i) * relief - 0.26 * neck * dx,
       p.getY(i) + n.getY(i) * relief - fall,
-      z + n.getZ(i) * relief + neck * (1.62 - 0.27 * z)
+      z + n.getZ(i) * relief + spread + neck * (1.62 - 0.27 * z)
     )
 
     // Thin earth and madder over the pale ground. Vary the thickness
@@ -231,7 +240,11 @@ function model(f, g, face) {
   g.computeVertexNormals()
   g.boundingBox = null
   f.surface(g, 0.29)
-  bind(g, 0, chest, (_, y) => 1 - ramp(f.oy - y, 741, 777))
+  bind(g, 0, chest, (x, y, z) => {
+    const v = f.oy - y,
+      load = (1 - ramp(f.ox + x, 123, 133)) * ramp(z, 4, 9)
+    return (1 - ramp(v, 741, 777)) * (1 - load * ramp(v, 747, 767))
+  })
   for (let i = 0; i < p.count; i++) {
     const y = f.oy - p.getY(i)
     if (y < 734)
@@ -256,13 +269,18 @@ function extremity(f, g) {
       z = p.getZ(i)
     let flush
     if (foot) {
-      const heel = ramp(217 - f.ox - x, 0, 5)
-      const side = z > 4 ? 1 : -1
+      const at = f.ox + x,
+        side = z > 4 ? 1 : -1,
+        centre = 4 + 6.9 * side,
+        heel = ramp(217 - at, 0, 5),
+        pad = bell((at - 216.3) / 2.62, (z - centre) / 3.13),
+        sole = ramp(f.oy - y, 829 + 2 * side, 833 + 2 * side),
+        instep = bell((at - 221.1) / 2.23, (z - centre) / 2.36) * (1 - sole)
       p.setXYZ(
         i,
         x + 0.6 * heel,
-        y + (f.oy - 830.4 - 2 * side - y) * 0.34 * heel,
-        z + (4 + 6.9 * side - z) * 0.31 * heel
+        y + (f.oy - 830.4 - 2 * side - y) * 0.34 * heel - 0.64 * pad * sole + 0.43 * instep,
+        z + (centre - z) * 0.31 * heel + (z - centre) * 0.11 * pad
       )
       flush = 0.23 * heel + 0.48 * ramp(f.ox + x, 224, 230)
     } else {
@@ -272,14 +290,18 @@ function extremity(f, g) {
         knuckle = bell((u - 5.72) / 1.38),
         fold = ramp(u, 3, 12),
         seat = g.interior ? 0 : ramp(-u, 0.39, 2.02),
-        across = (support ? -v : v) * (1 - 0.27 * fold - 0.49 * seat),
+        pad = support ? bell((u - 2.45) / 2.36, v / 3.16) : 0,
+        across = (support ? -v : v) * (1 - 0.27 * fold - 0.49 * seat + 0.21 * pad),
         run = u * (1 - 0.5 * seat),
         weight = support ? 0 : ramp(u, 0, 6)
       p.setXYZ(
         i,
         wrist[0] + ax * run - ay * across - weight * (0.62 * fold + 0.18 * h),
         wrist[1] - ay * run - ax * across - weight * 0.62 * fold,
-        wrist[2] + h * (1 - 0.48 * seat) + 0.15 * knuckle - weight * (0.54 * across + 0.26 * fold)
+        wrist[2] +
+          h * (1 - 0.48 * seat - 0.22 * pad) +
+          0.15 * knuckle -
+          weight * (0.54 * across + 0.26 * fold)
       )
       flush = 0.33 * knuckle + 0.41 * fold
     }
@@ -418,44 +440,44 @@ export function adam(f, start, face) {
   face.breathAt = 4.12
   return ({ b }, t) => {
     const s = t % 13,
-      attend = pulse(s, 2.61, 3.82, 6.19, 7.94),
-      lift = pulse(s, 2.83, face.breathAt, 4.23, 6.19),
-      ease = pulse(s, 5.47, 6.49, 7.52, 9.2),
-      breath = lift + (1 - lift) * 0.164 * sin(1.68 * t + 0.39 * sin(t * 0.72)),
+      glance = pulse(s, 2.18, 2.8, 5.14, 6.11),
+      attend = pulse(s, 2.69, 3.94, 4.76, 6.72),
+      lift = pulse(s, 2.89, face.breathAt, face.breathAt, 6.25),
+      ease = pulse(s, 5.86, 6.72, 7.57, 9.2),
+      release = pulse(s, face.breathAt, 4.54, 4.87, 5.77),
+      breath = lift + (1 - lift) * 0.114 * sin((6 * Math.PI * s) / 13),
       rest = drift(t, seed, 4, 3.1)
     // He braces on the planted palm, lifts his sternum and exhales.
     pivot(
       b[chest],
       b[0],
       diaphragm,
-      0.015 * breath,
-      0.048 * attend,
-      0.022 * breath - 0.011 * ease,
-      0.71 * breath,
-      1.46 * breath,
-      0.25 * breath
+      -0.012 * breath,
+      0.037 * attend,
+      0.025 * breath - 0.011 * ease,
+      0.49 * breath,
+      1.42 * breath,
+      0.42 * breath
     )
     pivot(
       b[face.slot],
       b[chest],
       neck,
-      -0.073 * attend + 0.041 * ease + 0.026 * rest,
-      0.097 + 0.162 * attend + 0.195 * ease + 0.027 * drift(t, seed, 9, 3.3),
-      0.097 * attend - 0.079 * ease + 0.018 * rest
+      -0.053 * attend + 0.042 * ease + 0.013 * rest,
+      0.13 + 0.14 * attend + 0.191 * ease + 0.019 * drift(t, seed, 9, 3.3),
+      0.12 * attend - 0.064 * ease + 0.012 * rest
     )
     // The eyes reach the blessing first, then turn towards Eve as the
     // head follows. Keep the jaw open briefly after the breath.
-    const glance = pulse(s, 2.64, 2.89, 5.38, 5.72),
-      release = pulse(s, 4.06, 4.52, 4.91, 5.72)
     expression(
       b,
       face,
       Math.max(blink(t, seed), 0.88 * pulse(s, 5.41, 5.51, 5.57, 5.83)),
-      0.41 + 0.28 * glance + 0.16 * ease + 0.074 * drift(t, seed, 14, 2.4),
-      0.12 + 0.61 * glance - 0.31 * ease + 0.11 * rest,
-      0.61 * pulse(s, 2.72, 3.47, 4.18, 5.49) + 0.14 * rest,
-      0.236 * ease + 0.061 * rest,
-      0.28 * lift + 0.33 * release
+      0.43 + 0.21 * glance + 0.16 * ease + 0.055 * drift(t, seed, 14, 2.4),
+      0.27 + 0.56 * glance - 0.33 * ease + 0.071 * rest,
+      0.49 * glance + 0.078 * rest,
+      0.14 * ease + 0.04 * rest,
+      0.21 * lift + 0.34 * release
     )
   }
 }

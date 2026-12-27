@@ -55,9 +55,12 @@ function body(m) {
     [0.327, 0.752, 0.752, 0.081, 0.501],
     [0.375, 0.794, 0.794, 0.059, 0.499],
   ]
-  const chest = color(0x422b19),
-    buff = color(0xe2d2a8),
-    mantle = color(0x453d2c)
+  const chest = color(0x3e2819),
+    grey = color(0x827e6c),
+    buff = color(0xb5aa8c),
+    mantle = color(0x484332),
+    neck = color(0x302b1b),
+    collar = color(ivory)
   const n = m.world.cpu ? 24 : 40
   const breast = rings(
     m,
@@ -71,16 +74,20 @@ function body(m) {
     },
     (x, y, z, i) => {
       const j = Math.floor(i / n)
-      if (j >= 22 && j <= 24 && Math.abs(z) > 0.053 && x > 0.355) return color(ivory)
-      const flank = color(0x8b8371)
-        .lerp(buff, smooth(-x, 0.22, 0.46))
-        .lerp(mantle, smooth(y, 0.37, 0.472))
+      const rump = smooth(-x, 0.235, 0.477)
+      const mantleEdge = y - 0.06 * rump + 0.012 * Math.cos(12 * x)
+      const flank = grey
+        .clone()
+        .lerp(buff, rump)
+        .lerp(mantle, smooth(mantleEdge, 0.378, 0.484))
         .lerp(chest, Math.max(smooth(x + 0.13 * (y - 0.29), 0.319, 0.429), smooth(j, 15, 21)))
-        .lerp(color(0x253121), smooth(y, 0.58, 0.721) * smooth(j, 20, 25))
-      const bars = Math.sin(172 * y + 32 * x + 2.21 * Math.sin(x * 21 + 28 * z))
-      return flank.multiplyScalar(
-        0.86 + 0.19 * random(i, 24) + 0.068 * bars + 0.112 * smooth(y, 0.244, 0.324)
-      )
+        .lerp(neck, smooth(y, 0.57, 0.72) * smooth(j, 20, 25))
+      const bars = Math.cos(135 * (y - 0.08 * x * x) + 1.5 * Math.cos(21 * x + 29 * Math.abs(z)))
+      const flankBars = (1 - smooth(mantleEdge, 0.356, 0.475)) * (1 - smooth(x, 0.24, 0.36))
+      flank.multiplyScalar(0.91 + 0.12 * random(i, 24) + 0.045 * bars * flankBars)
+      // The cream band thins onto the throat and breaks at the nape.
+      const band = smooth(j, 21, 22.5) * (1 - smooth(j, 23.5, 25))
+      return flank.lerp(collar, band * smooth(x, 0.347, 0.392) * (1 - 0.32 * smooth(x, 0.454, 0.49)))
     }
   )
   chain(breast, n, [1, 1, 2, 3], [0, 15 / 29, 24 / 29, 28 / 29])
@@ -102,7 +109,10 @@ function tail(m) {
         [x + 0.037, y - 0.035, 0.187 * s, 0.017, 0.035],
         [x, y, 0.194 * s, 0.002, 0.005],
       ],
-      (x, y, z, k) => color(k % 10 < 6 ? jet : 0xe3cd98).multiplyScalar(0.92 + 0.18 * random(i, k)),
+      (x, y, z, k) =>
+        color(jet)
+          .lerp(color(0xa79777), smooth(-Math.sin((TAU * (k % 10)) / 10), 0.04, 0.65))
+          .multiplyScalar(0.92 + 0.18 * random(i, k)),
       10
     )
   }
@@ -142,8 +152,8 @@ function wing(m, d) {
     [0.362, 0.483, 0.412, 0.068, 0.14],
     [0.389, 0.44, 0.436, 0.004, 0.128],
   ]
-  const dark = color(0x221f19),
-    olive = color(0x594d32)
+  const dark = color(0x231f18),
+    olive = color(0x53503d)
   rings(
     m,
     rows.length,
@@ -155,11 +165,10 @@ function wing(m, d) {
     (x, y, z, i) =>
       dark
         .clone()
-        .lerp(olive, smooth(x, -0.39, -0.14))
-        .multiplyScalar(0.84 + 0.24 * random(i, d))
+        .lerp(olive, smooth(x, -0.4, -0.115))
+        .multiplyScalar(0.91 + 0.14 * random(i, d))
   )
-  // Follow the changing camber of the wing. The pale wedge above the
-  // black speculum occupies only the outer two secondaries on each side.
+  // The small cream slash lies on the sloping edge of the black wing patch.
   const n = m.world.cpu ? 8 : 13
   function feather(from, to, angle, slope, width, tint, lift) {
     rings(
@@ -202,7 +211,7 @@ function wing(m, d) {
       const f = j / 6,
         seed = j + row * 7
       const x = 0.14 + 0.181 * row - 0.02 * f
-      const shade = [0x51422e, 0x493c28, 0x54472d, 0x554833][seed % 4]
+      const shade = [0x514b38, 0x47422f, 0x58513d, 0x504b3a][seed % 4]
       feather(
         x,
         x - (row ? 0.24 : 0.311) - 0.11 * random(seed, 11) - 0.038 * f,
@@ -213,8 +222,8 @@ function wing(m, d) {
         0.006 + 0.003 * row
       )
     }
-  feather(0.108, -0.069, 2.592, -0.838, 0.226, 0x101513, 0.022)
-  feather(0.12, -0.036, 2.463, -0.795, 0.145, ivory, 0.028)
+  feather(0.096, -0.105, 2.592, -0.79, 0.224, 0x141410, 0.022)
+  feather(0.079, -0.045, 2.463, -0.73, 0.109, 0xe6d9b7, 0.028)
   for (const g of m.shapes.slice(first))
     bind(g, d < 0 ? 4 : 5, d < 0 ? 7 : 8, (x) => smooth(-x, 0.05, 0.32))
 }
@@ -240,8 +249,8 @@ function head(m) {
     (i, a) => section(rows[i], a),
     (x, y, z, i) =>
       color(0x342817)
-        .lerp(color(0x203120), 0.52 * smooth(y, 0.771, 0.828) + 0.24 * Math.cos(x * 42 + z * 13))
-        .multiplyScalar(0.9 + 0.245 * random(i, 38))
+        .lerp(color(0x272c1b), smooth(y, 0.78, 0.86) * (0.33 + 0.12 * Math.cos(x * 42 + z * 13)))
+        .multiplyScalar(0.94 + 0.16 * random(i, 38))
   )
   join(skull, [0.412, 0.762, 0], [0.194, 0.129, 0.183])
   for (const d of sides) {
@@ -397,6 +406,8 @@ export function springIvory(m) {
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const lift = pulse(u, at - 0.41, at + 0.13, at + 1.16, at + 1.88)
       const dip = pulse(u, 8.6, 9.51, 10.28, 11.03)
+      const check = pulse(u, 8.08, 8.31, 8.42, 8.6)
+      const toss = pulse(u, 11.03, 11.27, 11.32, 11.65)
       const swallow = pulse(u, 10.99, 11.44, 11.7, 12.53)
       const shake = pulse(u, 1.16, 1.44, 1.94, 2.4)
       const stroke = (TAU * (t - paddle.first)) / paddle.period
@@ -454,19 +465,16 @@ export function springIvory(m) {
         [0.441, 0.445, 0],
         0,
         0.33 * turn,
-        -0.78 * dip + 0.064 * lift + 0.055 * drift(t, id, 31, 2.1) * (1 - dip),
+        -0.78 * dip + 0.064 * lift + 0.095 * toss + 0.055 * drift(t, id, 31, 2.1) * (1 - dip),
         0.064 * dip,
         0.036 * lift + 0.014 * call
       )
-      pivot(
-        b[3],
-        b[2],
-        [0.401, 0.72, 0],
-        0.126 * turn,
-        0.72 * turn,
-        -0.584 * dip + 0.335 * swallow + 0.064 * call + 0.087 * drift(t, id, 33, 1.56, 0.21) * (1 - dip)
-      )
-      const shut = 0.96 * blink(t, id)
+      // Look down before reaching. Once the bill clears the water, tip it up
+      // quickly and let the slower swallow finish the motion.
+      const nod = -0.584 * dip - 0.113 * check + 0.153 * toss + 0.335 * swallow + 0.064 * call
+      const pitchDrift = 0.087 * drift(t, id, 33, 1.56, 0.21) * (1 - dip)
+      pivot(b[3], b[2], [0.401, 0.72, 0], 0.126 * turn, 0.72 * turn, nod + pitchDrift)
+      const shut = 0.96 * Math.max(blink(t, id), 0.43 * swallow)
       b[6]
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, eyeY * shut, 0)

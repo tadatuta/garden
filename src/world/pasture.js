@@ -29,6 +29,14 @@ export const litterSites = [
   [424, 282, 0.82, 3.23],
   [412, 294, 0.87, 3.12],
 ]
+export const ridgeSites = [
+  [285, 247, 0.47, 2.77, 'stag', 0xab7b43, 'Лань на ближнем склоне'],
+  [343, 231, 0.46, 2.31, 'horse', 0x4d4840, 'Серая голова за рогами'],
+  [390, 222, 0.52, 0.12, 'stag', 0xa5a083, 'Светлая лань у леса'],
+  [42, 344, 0.52, 2.35, 'stag', 0x37281e, 'Тёмная спина в роще'],
+  [65, 341, 0.46, 2.81, 'goat', 0x71472b, 'Короткие рога у леса'],
+  [303, 275, 0.69, -2.36, 'cat', 0x8f6038, 'Хищник над добычей'],
+]
 export function reachRadius(kind) {
   // Include the turn of the neck while grazing, antlers, horn and the
   // end of the moving tail. A short camera cylinder cannot cover these.
@@ -43,7 +51,7 @@ export function bankPosition(u, v) {
   return u === 81 && v === 382 ? [76, 387.5] : [u, v]
 }
 function clearings() {
-  const areas = herd.map(([u, v, s, , kind]) => {
+  const areas = [...herd, ...ridgeSites].map(([u, v, s, , kind]) => {
     const [a, b] = bankPosition(u, v)
     return [X(a), Z(b), s * reachRadius(kind)]
   })

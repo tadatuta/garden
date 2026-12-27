@@ -119,6 +119,7 @@ const events = {
   steel: ['chain', 6.8, 0.084, 0.957, [0.181, 0.282]],
   visorBreath: ['huff', 5.8, 0.074, 0.756, [0.957, 0.491]],
   croakBill: ['crow', 8.4, 0.108, 1.216, [0.118, 0.548]],
+  vineCall: ['warble', 6.5, 0.066, 1.31, [0.08, 0.62]],
   snapBill: ['dice', 5.14, 0.079, 0.867, [0.241, 0.158]],
   // At the overturned table the dry lick of the wick carries only a
   // few metres. The pottery has its own quick, slightly hollow decay.

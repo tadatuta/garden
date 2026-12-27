@@ -9,13 +9,12 @@ import { alert, animalMotion } from './wildlife.js'
 const ease = MathUtils.smoothstep
 const bell = (x) => Math.exp(-x * x)
 
-// The little animal emerging from the pool has a high round shoulder,
-// a silver belly and a rump that narrows straight into a dark paddle.
+// The pale flank follows the belly into the dark rump and paddle.
 function coat(m, beast) {
   const skin = m.shapes[0]
   m.shapes = m.shapes.filter((g) => g === skin || g.attributes.joints.getX(0) >= 12)
-  const back = color(0x282821),
-    belly = color(0xe5d9ac),
+  const back = color(0x2a2a24),
+    belly = color(0xb5af90),
     dye = color(0)
   for (const g of m.shapes) {
     const { position: p, color: c } = g.attributes
@@ -28,10 +27,10 @@ function coat(m, beast) {
       const hind = 1 - ease(x, -0.65, -0.14)
       const rib = bell((x + 0.13) / 0.45)
       const centre = 0.817 - 0.025 * rib
-      const band = bell((x - 0.09) / 0.75) * bell((y - 0.512) / 0.299)
+      const flank = bell((x - 0.09) / 0.82) * bell((y - 0.55 - 0.1 * x) / 0.35)
       const grain = Math.sin(78 * y - 25 * x + Math.sin(32 * z)) * Math.cos(37 * z + 13 * x)
       const lift = ease(y, 0.19, 0.6)
-      const arch = 0.192 * chest + 0.038 * rib - 0.061 * hind
+      const arch = 0.192 * chest + (0.038 + 0.028 * ease(y, 0.53, 0.96)) * rib - 0.061 * hind
       // Widen the lower legs and webbing independently of the spread of the paws.
       const side = Math.sign(z)
       const ankle = bell((y - 0.205) / 0.127)
@@ -48,7 +47,7 @@ function coat(m, beast) {
       )
       dye
         .copy(back)
-        .lerp(belly, clamp(0.025 + 0.78 * band + 0.207 * chest * leg + 0.083 * chest * lift))
+        .lerp(belly, clamp(0.025 + 0.81 * flank + 0.16 * chest * leg + 0.055 * chest * lift))
         .multiplyScalar(1 + 0.094 * grain - 0.32 * leg)
       c.setXYZ(i, dye.r, dye.g, dye.b)
     }
@@ -99,8 +98,14 @@ function coat(m, beast) {
     if (v.x < -0.64 || v.x > 0.71 || v.y < 0.47 || v.y > 1.188 || Math.abs(v.z) < 0.21) continue
     if (placed.some((w) => w.distanceToSquared(v) < 0.015)) continue
     placed.push(v.clone())
-    const r = 0.012 + 0.014 * random(k, 13)
-    const spot = m.oval([0, 0, 0], [r * 0.86, r * 1.25, 0.006], 0x353129, [0, 0, 0.63 * random(k, 7)], 8)
+    const r = 0.015 + 0.021 * random(k, 13)
+    const spot = m.oval(
+      [0, 0, 0],
+      [r * (0.62 + 0.32 * random(k, 17)), r, 0.005],
+      0x3c3b30,
+      [0, 0, 1.4 * random(k, 7)],
+      8
+    )
     spot.applyQuaternion(q.setFromUnitVectors(up, new Vector3().fromBufferAttribute(n, i)))
     spot.translate(v.x, v.y, v.z)
     bind(spot, 1, j.getY(i), j.getZ(i) / 255)
@@ -109,46 +114,51 @@ function coat(m, beast) {
 
 function head(m) {
   const start = m.shapes.length
+  // The forehead is domed and turns down directly into the blunt nose.
+  const skull = color(0x24251f),
+    cheek = color(0x665f4e)
   sweep(
     m,
     [
       [0.709, 0.865, 0, 0.088, 0.109],
       [0.776, 0.891, 0, 0.232, 0.216],
-      [0.868, 0.913, 0, 0.309, 0.301],
-      [0.988, 0.92, 0, 0.344, 0.347],
-      [1.113, 0.915, 0, 0.347, 0.356],
-      [1.238, 0.901, 0, 0.32, 0.326],
-      [1.318, 0.882, 0, 0.278, 0.277],
-      [1.385, 0.855, 0, 0.219, 0.198],
-      [1.432, 0.82, 0, 0.18, 0.132],
-      [1.49, 0.794, 0, 0.144, 0.097],
-      [1.548, 0.792, 0, 0.075, 0.061],
-      [1.569, 0.794, 0, 0.001, 0.001],
+      [0.868, 0.928, 0, 0.309, 0.301],
+      [0.988, 0.956, 0, 0.344, 0.367],
+      [1.113, 0.955, 0, 0.35, 0.397],
+      [1.226, 0.936, 0, 0.332, 0.369],
+      [1.308, 0.902, 0, 0.287, 0.304],
+      [1.368, 0.869, 0, 0.228, 0.233],
+      [1.423, 0.833, 0, 0.169, 0.146],
+      [1.47, 0.797, 0, 0.113, 0.093],
+      [1.513, 0.787, 0, 0.066, 0.052],
+      [1.537, 0.787, 0, 0.001, 0.001],
     ],
     (x, y, z) =>
-      color(0x24251f).lerp(
-        color(0x837963),
-        clamp(
-          0.1 +
-            0.28 * bell((x - 1.23) / 0.175) * bell((y - 0.785) / 0.13) +
-            0.081 * Math.sin(84 * y + 15 * x) * Math.cos(48 * z)
-        )
-      ),
+      skull
+        .clone()
+        .lerp(
+          cheek,
+          clamp(
+            0.1 +
+              0.24 * bell((x - 1.19) / 0.175) * bell((y - 0.844) / 0.16) +
+              0.081 * Math.sin(84 * y + 15 * x) * Math.cos(48 * z)
+          )
+        ),
     m.world.cpu ? 24 : 44,
     [0, 1, 0]
   )
-  bind(m.oval([1.32, 0.681, 0], [0.208, 0.076, 0.146], 0x413f35, [0, 0, 0.147], 21), 5)
-  bind(m.oval([1.382, 0.72, 0], [0.146, 0.034, 0.125], 0x663a34, [0, 0, 0.09], 18), 5)
-  m.oval([1.548, 0.817, 0], [0.054, 0.059, 0.102], 0x1e1b16, [], 19)
+  bind(m.oval([1.3, 0.684, 0], [0.193, 0.076, 0.146], 0x34332b, [0, 0, 0.147], 21), 5)
+  bind(m.oval([1.364, 0.72, 0], [0.128, 0.032, 0.115], 0x493731, [0, 0, 0.09], 18), 5)
+  m.oval([1.516, 0.79, 0], [0.051, 0.053, 0.092], 0x201e18, [], 19)
   for (const d of [-1, 1]) {
-    m.oval([1.59, 0.827, 0.051 * d], [0.012, 0.026, 0.021], 0x0d0c09, [0.41 * d, -0.296 * d, 0], 12)
-    m.oval([1.468, 0.777, 0.088 * d], [0.09, 0.072, 0.085], 0x564f3e, [], 17)
+    m.oval([1.555, 0.805, 0.048 * d], [0.011, 0.02, 0.02], 0x0d0c09, [0.41 * d, -0.296 * d, 0], 12)
+    m.oval([1.434, 0.774, 0.086 * d], [0.077, 0.065, 0.077], 0x3c392d, [], 17)
     m.curl(
       [
         [1.284, 0.682, 0.178 * d],
-        [1.394, 0.698, 0.139 * d],
-        [1.469, 0.707, 0.111 * d],
-        [1.537, 0.729, 0.032 * d],
+        [1.376, 0.698, 0.137 * d],
+        [1.438, 0.705, 0.103 * d],
+        [1.503, 0.729, 0.032 * d],
       ],
       [0.001, 0.011, 0.006, 0.001],
       0x201914,
@@ -157,25 +167,25 @@ function head(m) {
     )
     const eye = m.shapes.length
     const axis = [0, 0.693 * d, 0]
-    m.oval([1.317, 0.928, 0.262 * d], [0.087, 0.069, 0.028], 0x544933, axis, 18)
-    m.oval([1.328, 0.927, 0.273 * d], [0.066, 0.057, 0.029], 0x261d12, axis, 18)
-    m.oval([1.34, 0.93, 0.284 * d], [0.049, 0.047, 0.024], 0x100f0d, axis, 20)
-    m.oval([1.369, 0.95, 0.29 * d], [0.009, 0.016, 0.009], 0xf7eaca, axis, 10)
+    m.oval([1.305, 0.928, 0.275 * d], [0.077, 0.052, 0.03], 0x494635, axis, 18)
+    m.oval([1.321, 0.927, 0.289 * d], [0.059, 0.043, 0.027], 0x272219, axis, 18)
+    m.oval([1.333, 0.929, 0.299 * d], [0.043, 0.037, 0.023], 0x100f0d, axis, 20)
+    m.oval([1.354, 0.944, 0.307 * d], [0.007, 0.012, 0.007], 0xe4dcc2, axis, 10)
     assign(m, eye, d < 0 ? 8 : 9)
     // Short tactile bristles, swept back from the pads to the cheeks.
     const whiskers = m.shapes.length
     for (let i = 0; i < 9; i++) {
       const y = 0.757 + 0.049 * random(i, d)
-      const x = 1.433 + 0.075 * random(i, 41)
+      const x = 1.406 + 0.07 * random(i, 41)
       m.curl(
         [
           [x, y, d * 0.136],
-          [x + 0.014, y + 0.014, d * 0.193],
-          [x - 0.013, y + 0.012, d * 0.244],
-          [x - 0.095 + 0.05 * random(i, 12), y - 0.035 + 0.012 * i, d * (0.308 + 0.068 * random(i, 7))],
+          [x + 0.014, y + 0.014, d * 0.166],
+          [x - 0.013, y + 0.012, d * 0.203],
+          [x - 0.075 + 0.05 * random(i, 12), y - 0.026 + 0.009 * i, d * (0.238 + 0.046 * random(i, 7))],
         ],
-        [0.0035, 0.0028, 0.0018, 0.0002],
-        i % 3 ? 0xb1a889 : 0x493c2f,
+        [0.0026, 0.0019, 0.0011, 0.0002],
+        i % 3 ? 0x655c49 : 0x493c2f,
         9,
         4
       )
@@ -200,8 +210,8 @@ function paddle(m) {
     ],
     (x, y, z) =>
       color(0x292821).lerp(
-        color(0x695d46),
-        clamp(0.11 + 0.121 * Math.sin(85 * z + 8 * x) + 0.15 * bell((y - 0.46) / 0.147))
+        color(0x5a5341),
+        clamp(0.09 + 0.095 * Math.sin(85 * z + 8 * x) + 0.12 * bell((y - 0.46) / 0.147))
       ),
     m.world.cpu ? 14 : 24,
     [0, 1, 0]

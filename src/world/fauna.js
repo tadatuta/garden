@@ -1,3 +1,4 @@
+import { spiral, course } from './spiral.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { X, Z } from './map.js'
@@ -231,6 +232,12 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
   )
   const { lerp, smoothstep } = T.MathUtils
   const eden = u === 102 || u === 104 || u === 374
+  if (eden) {
+    spiral(u, path)
+    birds.boundingSphere.radius = 16
+  }
+  const forward = new T.Vector3(),
+    back = new T.Vector3()
   const neighbours = eden
     ? path.slice(0, -1).map(({ r, y }, i) => {
         const ahead = path[i + 1]
@@ -243,7 +250,7 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
     const following = eden ? smoothstep(t, 0.23, 0.83) : 0
     for (let i = 0; i < n; i++) {
       const { a, r, y, phase, speed, rate } = path[i],
-        turn = a + t * speed
+        turn = a + t * speed + (eden ? 0.007 * Math.sin(t * 0.47 + phase) : 0)
       const bank = phase + 1.23 * t,
         beat = phase + t * rate + 0.34 * Math.sin(bank)
       const power = 0.07 + 0.93 * T.MathUtils.smoothstep(Math.sin(0.69 * bank + 0.47 * i), -0.81, -0.17)
@@ -274,7 +281,21 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
           pitch = lerp(pitch, Math.cos(ahead.phase + 1.23 * earlier), 0.48 * answer)
         }
       }
-      pose.rotation.set(-0.101 * pitch, -turn, 0.184 + 0.104 * roll, 'YXZ')
+      if (eden) {
+        pose.scale.setScalar(u === 374 ? 0.8 : 0.69)
+        course(path[i], u, turn, pose.position)
+        pose.position.y +=
+          0.139 * Math.sin(bank) + 0.103 * Math.sin(turn * 2) - 0.021 * power * Math.sin(beat)
+        course(path[i], u, turn + 0.007, forward)
+          .sub(course(path[i], u, turn - 0.007, back))
+          .normalize()
+        pose.rotation.set(
+          -Math.asin(forward.y) - 0.062 * pitch,
+          Math.atan2(forward.x, forward.z),
+          0.152 + 0.119 * roll,
+          'YXZ'
+        )
+      } else pose.rotation.set(-0.101 * pitch, -turn, 0.184 + 0.104 * roll, 'YXZ')
       pose.updateMatrix()
       birds.setMatrixAt(i, pose.matrix)
     }

@@ -117,7 +117,8 @@ function feed(b, pose, hold) {
     const swing = loading ? 1 - T.MathUtils.smootherstep(lift, 0.21, 0.669) : ready
     const roll = (first ? 0.17 : -0.13) * empty
     const x = (palm.x - support[0]) * empty - 0.37 * arc
-    const y = (palm.y - support[1]) * empty + 0.072 * bill * (1 - empty)
+    const raise = loading ? pulse(lift, 0.292, 0.478, 0.772, 0.916) : 0
+    const y = (palm.y - support[1]) * empty + 0.072 * bill * (1 - empty) + 0.098 * raise
     const z = (palm.z - support[2]) * empty
     const pitch = 0.055 * empty - 0.084 * arc - 0.049 * catchWeight
     if (hold) {
@@ -601,12 +602,12 @@ function kettle(f) {
     [-0.113, 0.05, 0.955 * d - 0.03],
     [-0.681, -0.3, 0.904 * d],
     [-0.994, -0.537, 0.718 * d],
-    [-1.11, -0.698, 0.429 * d],
-    [-1.163, -0.787, 0.221 * d],
+    [-1.135, -0.763, 0.429 * d],
+    [-1.19, -0.91, 0.221 * d],
   ]
   const radii = [0.031, 0.032, 0.034, 0.033, 0.032, 0.029, 0.027]
   const bail = f.curl(
-    [...cheek(1), [-1.187, -0.822, 0], ...cheek(-1).reverse()],
+    [...cheek(1), [-1.207, -0.934, 0], ...cheek(-1).reverse()],
     [...radii, 0.028, ...radii.reverse()],
     (x, y, z) => iron(x, y, z).lerp(color(0xa78e56), 0.1 + 0.11 * fb(24 * x + 13 * z, 21 * y)),
     94,
@@ -619,9 +620,15 @@ function kettle(f) {
 }
 const pin = [0.227 + 0.123 * Math.sin(0.681), 0.727 + 0.123 * Math.cos(0.681), 0.803]
 const clinks = [8.78, 15.565]
+function admission(t) {
+  return pulse(t, 11.32, 11.7, 12.07, 12.7) + pulse(t, 23.54, 24.47, 25.44, 26.35)
+}
 function swing(t) {
   const dt = t - clinks[t < 13 ? 0 : 1]
-  return 0.064 * pulse(dt, -0.29, 0, 0.19, 1.58) * Math.cos(9 * dt) * Math.exp(-1.69 * Math.max(0, dt))
+  return (
+    0.033 * admission(t) +
+    0.064 * pulse(dt, -0.29, 0, 0.19, 1.58) * Math.cos(9 * dt) * Math.exp(-1.69 * Math.max(0, dt))
+  )
 }
 function orient(rotation, pose) {
   const { bill, breath, jaw, gulp, second } = pose
@@ -693,15 +700,15 @@ function head(w, u, v, y, chair) {
       const { flutter, t, jaw, gulp } = w.judgement.pose
       // Open before the hands reach the lower jaw, then ease the
       // tongue back up behind the wrists.
-      const admit = pulse(t, 11.32, 11.7, 12.07, 12.7) + pulse(t, 23.54, 24.47, 25.44, 26.35)
+      const admit = admission(t)
       pivot(
         b[19],
         b[0],
-        [-0.591, -0.084, 0.07],
+        [-0.591 + 0.541 * admit, -0.084, 0.07],
         0,
         0,
         0.283 * jaw +
-          0.43 * admit -
+          0.27 * admit -
           0.296 * (pulse(t, 8.8, 10, 11.39, 11.92) + pulse(t, 15.95, 16.92, 23.42, 24.88))
       )
       const closed =

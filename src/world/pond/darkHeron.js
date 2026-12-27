@@ -77,49 +77,32 @@ function face(m) {
     )
     m.oval(p(0.741, 1.459, 0.115), [0.042, 0.036, 0.017], 0x14110c, [0, 0.24 * d], 16)
     const eye = m.shapes.length
-    m.oval(p(0.743, 1.459, 0.124), [0.032, 0.03, 0.015], 0xb79551, [0, 0.24 * d], 16)
+    m.oval(p(0.743, 1.459, 0.124), [0.032, 0.03, 0.015], 0x76552e, [0, 0.24 * d], 16)
     m.oval(p(0.747, 1.46, 0.132), [0.021, 0.022, 0.011], 0x0d0c0b, [0, 0.24 * d], 15)
-    m.oval(p(0.755, 1.471, 0.14), [0.006, 0.006, 0.005], 0xfff4c9, [], 9)
+    m.oval(p(0.755, 1.471, 0.14), [0.004, 0.004, 0.003], 0xb69b65, [], 9)
     assign(m, eye, 6)
-    const crest = m.shapes.length
-    for (let k = 0; k < 3; k++) {
-      const z = 0.015 + k * 0.026
-      m.curl(
-        [
-          p(0.704, 1.542, z),
-          p(0.633, 1.571 - 0.006 * k, z),
-          p(0.561, 1.581 - 0.01 * k, z),
-          p(0.493 - 0.023 * k, 1.59 - 0.028 * k, z),
-        ],
-        [0.013, 0.017, 0.009, 0.0005],
-        k === 1 ? 0x443c29 : 0x212321,
-        10,
-        5
-      )
-    }
-    assign(m, crest, 14)
   }
   assign(m, start, 3)
 }
 
-// A sickle in silhouette. The lower mandible ends before the
-// inward hook so that it can swing open without passing through the tip.
+// The painted bill rises out of the crown before folding into a thin hook.
+// The lower mandible ends before the inward turn.
 function bill(m) {
   const path = [
     [0.786, 1.419, 0.066, 0.066],
-    [0.855, 1.424, 0.064, 0.06],
-    [0.93, 1.412, 0.053, 0.048],
-    [1.005, 1.383, 0.044, 0.041],
-    [1.075, 1.339, 0.036, 0.036],
-    [1.14, 1.277, 0.031, 0.031],
-    [1.19, 1.203, 0.028, 0.028],
-    [1.225, 1.123, 0.025, 0.026],
-    [1.243, 1.041, 0.023, 0.025],
-    [1.24, 0.97, 0.022, 0.023],
-    [1.225, 0.913, 0.021, 0.021],
-    [1.196, 0.865, 0.019, 0.016],
-    [1.158, 0.836, 0.011, 0.009],
-    [1.11, 0.819, 0.001, 0.001],
+    [0.866, 1.488, 0.059, 0.055],
+    [0.905, 1.577, 0.05, 0.047],
+    [0.966, 1.662, 0.041, 0.039],
+    [1.045, 1.726, 0.035, 0.032],
+    [1.133, 1.765, 0.03, 0.027],
+    [1.226, 1.77, 0.025, 0.023],
+    [1.31, 1.735, 0.022, 0.019],
+    [1.378, 1.675, 0.02, 0.016],
+    [1.419, 1.599, 0.018, 0.014],
+    [1.435, 1.515, 0.015, 0.011],
+    [1.422, 1.453, 0.011, 0.008],
+    [1.388, 1.403, 0.006, 0.005],
+    [1.343, 1.366, 0.001, 0.001],
   ]
   const n = m.world.cpu ? 12 : 20
   for (const lower of [false, true]) {
@@ -149,13 +132,13 @@ function bill(m) {
         return soot
           .clone()
           .lerp(lower ? brass : slate, 0.08 + shine)
-          .lerp(brass, 0.77 * pulse(y, 0.818, 0.839, 0.86, 0.89))
+          .lerp(brass, 0.24 * pulse(y, 1.365, 1.383, 1.4, 1.438))
       }
     )
     bind(shell, lower ? 12 : 3)
   }
   for (const d of sides) {
-    bind(m.oval([0.899, 1.44, d * 0.051], [0.031, 0.008, 0.008], 0x0b0a08, [0, 0.16 * d, -0.17], 11), 3)
+    bind(m.oval([0.869, 1.489, d * 0.052], [0.026, 0.007, 0.006], 0x0b0a08, [0, 0.16 * d, 0.78], 11), 3)
   }
 }
 
@@ -183,7 +166,7 @@ function wing(m, d) {
         seed = k + layer * 11
       const root = 0.293 - 0.117 * layer + 0.063 * u
       const tip = 0.975 - 0.227 * layer - 0.145 * u + 0.022 * random(seed, 54)
-      const pearl = layer === 1 ? 0.53 + 0.41 * random(seed, 29) : layer ? 0.124 : 0.24
+      const pearl = layer === 1 ? 0.27 + 0.38 * random(seed, 29) : layer ? 0.08 : 0.14
       const dye = soot.clone().lerp(k % 3 ? slate : brass, 0.061 + 0.24 * random(seed, 37))
       rings(
         m,
@@ -336,7 +319,6 @@ export function darkHeron(m) {
         -0.189 * turn,
         0.046 * breath + 0.134 * listen
       )
-      pivot(b[14], b[3], [0.682, 1.544, 0], 0, 0, -0.12 * listen - 0.127 * call + 0.048 * breath)
     },
   }
 }

@@ -12,6 +12,8 @@ const black = color(0x101014)
 const slate = color(0x4f5551)
 const bronze = color(0x574126)
 const cream = color(0xffefb7)
+const breastGold = color(0x9a8957)
+const ivory = color(0xd2c4a9)
 const hinge = [0.134, 1.136, 0]
 const rump = [-0.133, 0.622, 0]
 
@@ -43,33 +45,33 @@ function breast(m) {
     return [back + r + (r + lift) * Math.cos(a), y, -(w + lift) * Math.sin(a)]
   }
   const g = rings(m, rows.length, n, at, (x, y, z, i) => {
-    const bib = smooth(x, -0.035, 0.223) * pulse(y, 0.54, 0.78, 0.918, 1.027)
+    const bib = smooth(x, -0.035, 0.231) * pulse(y, 0.57, 0.818, 0.951, 1.035)
     return black
       .clone()
-      .lerp(slate, 0.21 + 0.78 * bib)
+      .lerp(slate, 0.17 + 0.56 * bib)
       .lerp(bronze, smooth(y, 0.87, 1.084))
-      .lerp(cream, 0.35 * bib)
+      .lerp(breastGold, 0.63 * bib)
       .multiplyScalar(0.72 + 0.5 * random(i, 45))
   })
   chain(g, n, [1, 2, 3], [5 / 15, 9 / 15, 11 / 15])
-  for (let i = 4; i <= 9; i++) {
+  for (let i = 5; i <= 9; i++) {
     for (let k = -3; k <= 3; k++) {
       const seed = i * 7 + k
-      const a = k * 0.319 + 0.142 * (i % 2) + 0.07 * random(seed)
-      const size = 0.076 + 0.081 * random(seed, 9)
+      const a = k * 0.292 + 0.122 * (i % 2) + 0.096 * random(seed)
+      const size = 0.044 + 0.067 * random(seed, 9)
       const mark = [-1, -0.5, 0, 0.54, 1].map((v) => {
         const [x, y, z] = at(i, a + size * v, 0.002)
         return [
           x,
-          y + 0.009 * v * v + 0.004 * v + 0.013 * (random(seed, 2) - 0.5),
+          y + 0.007 * v * v + 0.006 * v + 0.022 * (random(seed, 2) - 0.5),
           z,
-          0.001 + 0.005 * (1 - v * v),
+          0.001 + 0.0038 * (1 - v * v),
         ]
       })
       const g = sweep(
         m,
         mark,
-        () => slate.clone().lerp(cream, 0.21 + 0.76 * random(seed, 4)),
+        () => breastGold.clone().lerp(cream, (0.18 + 0.63 * random(seed, 4)) * smooth(i, 4, 8)),
         5,
         [0, 1, 0]
       )
@@ -119,15 +121,14 @@ function wing(m, d) {
       8
     )
   }
-  // Overlapping scallops curl around the shoulder. Only the ends of
-  // the outer row catch the narrow strokes of white in the portrait.
+  // The pale ends form short broken strokes across the folded coverts.
   const n = m.world.cpu ? 8 : 12
   const steps = m.world.cpu ? 7 : 10
   for (let row = 0; row < 4; row++) {
     for (let j = 0; j < 5; j++) {
       const a = 0.664 + 0.428 * j + 0.169 * (row % 2)
       const foot = 5.14 - 0.775 * row + 0.113 * j + 0.172 * random(j, row)
-      const shine = (0.6 + 0.4 * random(row, j)) * (1 - row * 0.242)
+      const shine = (0.44 + 0.56 * random(row, j)) * [0.83, 0.48, 0.27, 0.14][row]
       rings(
         m,
         steps,
@@ -145,10 +146,10 @@ function wing(m, d) {
         (x, y, z, i) => {
           const t = Math.floor(i / n) / (steps - 1)
           const v = Math.cos((TAU * i) / n)
-          const edge = smooth(t, 0.758, 0.894) * smooth(v, -0.11, 0.84)
+          const edge = pulse(t, 0.804, 0.88, 0.94, 1) * smooth(v, 0.14, 0.89)
           return tint(x, y, z, i)
             .multiplyScalar(0.82 + 0.257 * v)
-            .lerp(cream, shine * edge)
+            .lerp(ivory, shine * edge)
         }
       )
     }
@@ -160,7 +161,7 @@ function wing(m, d) {
 function tail(m) {
   for (const d of sides) {
     for (let j = 0; j < 3; j++) {
-      const z = d * (0.023 + 0.042 * j)
+      const z = d * (0.019 + 0.038 * j)
       const path = [
         [-0.088, 0.668, z, 0.036, 0.041],
         [-0.151, 0.53, z, 0.072, 0.043],
@@ -173,12 +174,13 @@ function tail(m) {
         [-0.91, 0.146, z * 1.14, 0.012, 0.011],
         [-0.986, 0.176, z * 1.12, 0.009, 0.008],
         [-1.026, 0.21, z * 1.06, 0.002, 0.002],
-      ].slice(0, 11 - 2 * j)
+      ].slice(0, 11 - 2 * j - (d > 0 ? 1 : 0))
       for (const [i, p] of path.entries()) {
         const t = smooth(i, 1, path.length - 1)
         p[1] -= (0.028 * j + 0.014 * d) * t
-        p[3] *= 1 - t * t * 0.84
+        p[3] *= 1 - t * t * 0.91
       }
+      path.at(-1)[4] = 0.002
       const g = sweep(m, path, (x, y, z, i) => black.clone().lerp(slate, i % 8 === 1 ? 0.31 : 0.048), 8)
       bind(g, 1, 11, (x, y) => smooth(-y, -0.628, -0.441))
     }
@@ -276,11 +278,11 @@ function jaws(m) {
         const v = Math.sin((TAU * i) / n)
         const shade = 0.92 + 0.081 * Math.sin(104 * y - 8 * x) + 0.11 * random(i, 48)
         if (v < -0.01 && x > 0.15) return color(0x351b17).multiplyScalar(shade)
-        const pale = d > 0 ? smooth(x - 0.15 * (y - 1.14), 0.177, 0.492) : 0
+        const pale = d > 0 ? smooth(x - 0.62 * (y - 1.14), 0.186, 0.446) : 0
         return bronze
           .clone()
-          .lerp(color(0xd2c4a9), pale)
-          .lerp(cream, (d > 0 ? 0.25 : 0.99) * smooth(x, 0.118, 0.204) * (1 - smooth(v, 0.017, 0.269)))
+          .lerp(ivory, pale)
+          .lerp(cream, (d > 0 ? 0.24 : 0.91) * smooth(x, 0.118, 0.204) * (1 - smooth(v, 0.017, 0.269)))
           .multiplyScalar(shade)
       }
     )
@@ -380,9 +382,9 @@ function face(m, d) {
     [
       [...p(0.099, 1.228, 0.136), 0.002],
       [...p(0.172, 1.268, 0.154), 0.026, 0.021],
-      [...p(0.26, 1.299, 0.151), 0.037, 0.037],
-      [...p(0.32, 1.298, 0.14), 0.041, 0.052],
-      [...p(0.386, 1.279, 0.127), 0.042, 0.039],
+      [...p(0.26, 1.299, 0.151), 0.028, 0.027],
+      [...p(0.32, 1.298, 0.14), 0.031, 0.039],
+      [...p(0.386, 1.279, 0.127), 0.029, 0.028],
       [...p(0.423, 1.278, 0.115), 0.012, 0.017],
       [...p(0.44, 1.283, 0.107), 0.002],
     ],

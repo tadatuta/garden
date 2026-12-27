@@ -7,17 +7,20 @@ import { alert } from './wildlife.js'
 const { sin, cos, abs } = Math
 const sides = [-1, 1]
 const soft = MathUtils.smoothstep
-const charcoal = color(0x19191a),
-  grey = color(0x656458),
-  fawn = color(0x85725c)
+const charcoal = color(0x211f1b),
+  grey = color(0x666457),
+  fawn = color(0x7a6649),
+  pale = color(0xc7b48a),
+  earShade = color(0x584031)
 function coat(x, y, z) {
-  const nap = sin(135 * y - 37 * x + 3 * sin(29 * z)) * cos(65 * z + 26 * x)
-  const saddle = soft(y, 0.18, 0.47) * (1 - soft(x, -0.12, 0.32))
+  const crown = y - 0.38 * (x + 0.16) ** 2
+  const nap = sin(151 * crown - 19 * x + 3 * sin(29 * z)) * cos(51 * z + 12 * x)
+  const saddle = soft(crown, 0.245, 0.476) * (1 - soft(x, -0.072, 0.301))
   const throat = soft(x, 0.19, 0.43) * (1 - soft(y, 0.17, 0.28))
   return charcoal
     .clone()
-    .lerp(grey, clamp(0.12 + 0.55 * saddle + 0.11 * nap + 0.1 * sin(29 * y + x * 12 + abs(z) * 6)))
-    .lerp(fawn, 0.5 * throat)
+    .lerp(grey, clamp(0.11 + 0.52 * saddle + 0.08 * nap + 0.07 * sin(29 * crown + x * 12 + abs(z) * 6)))
+    .lerp(fawn, 0.3 * throat)
 }
 
 // One continuous arched back. Guard hairs grow backwards from the same
@@ -47,7 +50,8 @@ function body(m) {
     m.world.cpu ? 18 : 32,
     (j, t) => {
       const [x, y, h, w] = profile[j]
-      return [x, y - h * sin(t), w * cos(t)]
+      const v = sin(t)
+      return [x, y - h * v, w * cos(t) * (1 - 0.105 * v)]
     },
     coat
   )
@@ -81,7 +85,7 @@ function body(m) {
     normal.normalize()
     side.set(0, normal.z, -normal.y).normalize()
     tip
-      .set(-1, -0.13 + 0.24 * random(i, 3), 0)
+      .set(-1, 0.76 * (root.x + 0.16) - 0.18 + 0.23 * random(i, 3), 0)
       .projectOnPlane(normal)
       .normalize()
     const tint = coat(root.x, root.y, root.z).multiplyScalar(0.82 + 0.51 * random(i, 9))
@@ -130,7 +134,7 @@ function body(m) {
       m.oval(
         [0.399 - 0.011 * k * k, 0.02, d * 0.09 + 0.028 * k],
         [0.044, 0.032, 0.019],
-        0x39312b,
+        (x, y) => coat(x, y, 0).lerp(pale, 0.75 * soft(y, 0.023, 0.047) * soft(x, 0.363, 0.414)),
         [0, -0.12 * k, -0.05],
         10
       )
@@ -145,10 +149,10 @@ function body(m) {
   }
   bind(
     m.oval(
-      [-0.404, 0.164, 0],
-      [0.086, 0.063, 0.063],
-      (_, y) => color(0xbbaa8a).lerp(charcoal, soft(y, 0.14, 0.218)),
-      [0, 0, 0.56],
+      [-0.409, 0.159, 0],
+      [0.085, 0.047, 0.058],
+      (x, y, z) => coat(x, y, z).lerp(pale, (1 - soft(x, -0.476, -0.407)) * (1 - soft(y, 0.132, 0.161))),
+      [0, 0, 0.38],
       16
     ),
     12
@@ -158,18 +162,18 @@ function body(m) {
 // Fold each ear into a shallow spoon with a dark outer lip. Colour the
 // hollow on the inside of the actual shell so it turns with the ear.
 function ear(m, x, y, d) {
-  const tilt = d > 0 ? 1.098 : 0.694,
+  const tilt = d > 0 ? 1.031 : 0.772,
     a = sin(tilt),
     b = cos(tilt)
   const rows = [
     [0, 0.022],
-    [0.048, 0.038],
-    [0.103, 0.049],
-    [0.17, 0.054],
-    [0.242, 0.051],
-    [0.292, 0.04],
-    [0.345, 0.022],
-    [0.376, 0.002],
+    [0.048, 0.033],
+    [0.103, 0.043],
+    [0.17, 0.049],
+    [0.242, 0.044],
+    [0.292, 0.031],
+    [0.345, 0.016],
+    [0.376 + (d < 0 ? 0.012 : -0.014), 0.002],
   ]
   const count = m.world.cpu ? 14 : 22
   const g = rings(
@@ -188,8 +192,8 @@ function ear(m, x, y, d) {
       const inner = soft(sin(t), 0.2, 0.67) * soft(row, 0.5, 2) * (1 - soft(row, 5, 7))
       return charcoal
         .clone()
-        .lerp(grey, 0.26 * abs(cos(t)))
-        .lerp(color(0x945e51), inner * (0.65 + 0.16 * sin(34 * v + 17 * z)))
+        .lerp(grey, 0.21 * abs(cos(t)))
+        .lerp(earShade, inner * (0.7 + 0.15 * sin(34 * v + 17 * z)))
     }
   )
   bind(g, d < 0 ? 2 : 3)
@@ -213,20 +217,23 @@ function face(m, x, y) {
     ].map(([a, b, h, w]) => [x + a, y + b, 0, h, w]),
     (u, v, z) => {
       const ring = Math.hypot((u - x - 0.09) * 0.76, v - y - 0.025)
-      return coat(u, v, z).lerp(fawn, 0.47 * (1 - soft(ring, 0.024, 0.068)) * soft(abs(z), 0.08, 0.123))
+      return coat(u, v, z).lerp(fawn, 0.32 * (1 - soft(ring, 0.022, 0.061)) * soft(abs(z), 0.08, 0.123))
     },
     m.world.cpu ? 20 : 32
   )
   bind(skull, 1)
-  bind(m.oval([x + 0.146, y - 0.113, 0], [0.083, 0.033, 0.063], 0x85735c, [], 15), 8)
-  bind(m.oval([x + 0.233, y - 0.056, 0], [0.021, 0.019, 0.031], 0x573a32, [], 14), 9)
+  bind(
+    m.oval([x + 0.146, y - 0.113, 0], [0.083, 0.033, 0.063], () => fawn, [], 15),
+    8
+  )
+  bind(m.oval([x + 0.233, y - 0.056, 0], [0.021, 0.019, 0.031], 0x40302a, [], 14), 9)
   for (const d of sides) {
     ear(m, x, y, d)
     const point = (u, v, z) => [x + u, y + v, d * z]
     const turn = [0, d * 0.42, 0]
     bind(m.oval(point(0.091, 0.025, 0.132), [0.035, 0.028, 0.016], 0x51341e, turn, 16), 6)
     bind(m.oval(point(0.095, 0.026, 0.138), [0.028, 0.025, 0.013], 0x100e0e, turn, 14), 6)
-    bind(m.oval(point(0.106, 0.035, 0.147), [0.005, 0.005, 0.003], 0xfbe6ba, turn, 8), 6)
+    bind(m.oval(point(0.106, 0.035, 0.147), [0.003, 0.004, 0.003], 0xb7a781, turn, 8), 6)
     bind(
       m.curl(
         [point(0.056, 0.031, 0.144), point(0.087, 0.052, 0.134), point(0.127, 0.023, 0.122)],
@@ -243,7 +250,7 @@ function face(m, x, y) {
       m.oval(
         point(0.19, -0.085, 0.04),
         [0.056, 0.04, 0.05],
-        (u, v, z) => coat(u, v, z).lerp(fawn, 0.41),
+        (u, v, z) => coat(u, v, z).lerp(fawn, 0.23),
         [],
         14
       ),
@@ -269,7 +276,7 @@ function face(m, x, y) {
             point(0.212 + 0.03 * k, -0.09 + 0.035 * k, spread),
           ],
           [0.0017, 0.001, 0.0002],
-          k % 2 ? 0x86725b : 0xb09976,
+          k % 2 ? 0x554534 : 0x796448,
           8,
           4
         ),
@@ -302,6 +309,7 @@ export function rabbitGrazer(m, x, y) {
       const reply = pulse(t - (sentry?.noticedAt ?? -50), 0.49, 0.83, 2.17, 3.38)
       const own = Math.max(pulse(u, 1, 1.41, 3.7, 4.81), pulse(t - (a.noticedAt ?? -50), 0, 0.36, 2, 3))
       const still = Math.max(own, reply)
+      const glance = eye ? alert(a, t, eye) : 0
       const breath = sin(5.28 * t + 0.37 * sin(2 * t)) * (1 - 0.59 * still)
       // The two rustles peak 0.46 and 1.15 seconds into the brush cut.
       // The alternate silk recording has one shorter, earlier accent.
@@ -322,7 +330,7 @@ export function rabbitGrazer(m, x, y) {
         b[0],
         [x - 0.141, y - 0.04, 0],
         0,
-        (eye ? 0.48 * alert(a, t, eye) : 0) + 0.25 * still,
+        0.36 * glance + 0.147 * reply,
         0.53 * (still - own) - feed * (0.082 + 0.052 * tug),
         0,
         0.005 * breath
@@ -338,7 +346,7 @@ export function rabbitGrazer(m, x, y) {
           b[1],
           [x - 0.024, y + 0.095, 0.059 * d],
           d * (0.08 + 0.14 * flick),
-          d * 0.22 * drift(t, id, 9 + d, 2.03),
+          d * 0.16 * drift(t, id, 9 + d, 2.03) + 0.31 * glance,
           0.17 * flick - (0.796 + 0.09 * d) * still
         )
         pivot(

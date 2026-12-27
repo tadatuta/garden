@@ -28,7 +28,7 @@ for (const cpu of [true, false]) {
   const titActor = titMesh.actor
   const eyeNear = titMesh.position.clone().add(new T.Vector3(1, 0, 1))
   assert.deepEqual(titActor.beast.voiceCue, [8, 3.1])
-  assert.deepEqual(titActor.rustle.userData.foley.cue, [8, 5.14])
+  assert.deepEqual(titActor.wingSound.cue, [8, 5.14])
   titMesh.updateMatrixWorld()
   titActor.update(titActor, 0, eyeNear)
   const restBones = titActor.b.map((b) => b.clone())

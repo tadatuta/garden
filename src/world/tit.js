@@ -340,7 +340,7 @@ function hang(actor, t, eye) {
       0.16 * open
     )
   }
-  actor.rustle.position.set(-0.42, -1.39, 0.43).applyMatrix4(b[8])
+  actor.wingSound.anchor.position.set(-0.42, -1.39, 0.43).applyMatrix4(b[8])
 }
 
 export function tit(w) {
@@ -422,8 +422,11 @@ export function tit(w) {
   const bird = m.place(1, 0, 1.04, height)
   const rustle = new T.Object3D()
   rustle.name = 'Маховые перья синицы'
-  rustle.userData.foley = { profile: ['wings', 6.4, 0.07, period, 1.34], cue: [period, 5.14] }
-  bird.actor.rustle = rustle
+  bird.actor.wingSound = {
+    anchor: rustle,
+    profile: ['wings', 6.4, 0.07, period, 1.34],
+    cue: [period, 5.14],
+  }
   bird.add(rustle)
   return bird
 }

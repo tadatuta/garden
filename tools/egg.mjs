@@ -1,3 +1,4 @@
+import { solidField } from '../src/world/solids.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
@@ -38,10 +39,27 @@ for (const cpu of [true, false]) {
   for (const fn of w.after) fn()
   arrange(w)
   w.scene.updateMatrixWorld()
+  // Both thistles are on the outside. Their untransformed seed heads
+  // used to register as large obstacles between the legs inside the egg.
+  const shellForms = w.forms.find((f) => f.mesh.name === 'Треснувшее яйцо')
+  for (const centre of [
+    [-1.496, 6.603, 0.467],
+    [3.273, 0.596, 2.426],
+  ]) {
+    assert(
+      shellForms.solids.some(
+        (s) => s.radius > 0.3 && new T.Vector3(...s.centre).distanceTo(new T.Vector3(...centre)) < 1e-5
+      )
+    )
+  }
+  solidField(w)
   conversations(w)
   const butterfly = w.scene.getObjectByName('Бабочка на синем соцветии')
   const [left, right] = butterfly.children
   const sources = voices(w)
+  const wing = sources.find((s) => s.object?.name === 'Маховые перья синицы')
+  assert.deepEqual(wing.cue, [8, 5.14])
+  assert.equal(sources.filter((s) => s.detail).length, 1)
   const [stroke, at] = sources.find((s) => s.object === butterfly).cue
   const people = w.cast.filter((a) => a.body)
   assert.equal(people.length, 5)
@@ -63,12 +81,14 @@ for (const cpu of [true, false]) {
   const meshes = [surface(shell), ...people.map((a) => surface(a.o, a.b))]
   const tests = meshes.map((m) => partition(m))
   meshes[0].skin()
+  const watched = new Set()
   const angles = []
   for (let k = 0; k <= 720; k++) {
     const t = (k * period) / 360
     for (const fn of w.animate) fn(t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    for (const a of people) if (a.fixation > 0.04) watched.add(a)
     if (k % 12 === 0)
       for (let i = 1; i < meshes.length; i++) {
         const m = meshes[i]
@@ -95,6 +115,7 @@ for (const cpu of [true, false]) {
     else assert(Math.abs(right.rotation.x - angles[k % 360]) < 1e-9)
     for (const s of sources) assert(Number.isFinite(locate(s, pos).lengthSq()))
   }
+  for (const a of people) if (a.focusTarget) assert(watched.has(a), a.id + ' gaze')
   for (let cycle = 0; cycle < 3; cycle++) {
     const cue = cycle * 120 + Math.round((at * 120) / stroke)
     assert(angles[cue + 1] > angles[cue - 1])

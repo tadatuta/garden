@@ -31,6 +31,7 @@ export function placeParts(m, begin, xyz, angles, scale = [1, 1, 1]) {
     new T.Vector3(...scale)
   )
   for (let j = begin; j < m.shapes.length; j++) m.shapes[j].applyMatrix4(matrix)
+  return matrix
 }
 // Elliptical sections orthogonal to the centre line. Use the binormal
 // from the previous sample to parallel-transport the plane through joints.

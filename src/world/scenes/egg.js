@@ -193,8 +193,14 @@ export default function (w) {
     breathCue(w, u, v, period, peak + at, 'sigh', rate, 0.058)
   const seated = actorAt(w, 897, 708)
   const atRim = actorAt(w, 899, 716)
-  const thorax = new Vector3()
-  const butterfly = () => body.localToWorld(thorax.set(-11, 0, 0))
+  // The butterfly is behind the kneeling sitter. As it spreads its wings,
+  // the downward glance follows the raised knee in the foreground.
+  const knee = new Vector3()
+  const foreground = () => {
+    if (!atRim) return
+    const leg = atRim.body.legs.find((l) => l.d > 0)
+    return knee.fromArray(leg.knee).applyMatrix4(atRim.b[leg.thigh]).applyMatrix4(atRim.o.matrixWorld)
+  }
 
   study(
     w,
@@ -227,7 +233,7 @@ export default function (w) {
         squint: 0.19 * hold,
       }
     },
-    butterfly
+    foreground
   )
   study(
     w,

@@ -89,7 +89,16 @@ function thistle(m, at, size, angle, seed) {
       5
     )
   }
-  placeParts(m, start, at, [0, -0.24, angle], [size, size, size])
+  const matrix = placeParts(m, start, at, [0, -0.24, angle], [size, size, size])
+  // Model collects these records later, independently of the vertex buffers.
+  // Transform the bounds once, without moving the shared station arrays.
+  const move = (p) => new T.Vector3(...p).applyMatrix4(matrix).toArray()
+  for (const g of m.shapes.slice(start)) {
+    const shape = g.interior
+    if (!shape) continue
+    if (shape.centre) g.interior = { centre: move(shape.centre), radius: size * shape.radius }
+    else g.interior = { from: move(shape.from), to: move(shape.to), width: size * shape.width }
+  }
 }
 export function splitShell(m, surface) {
   fissures(m, surface)

@@ -1,5 +1,6 @@
+import { sitterPigment } from './people.js'
 import * as T from 'three'
-import { color, TAU } from '../paint.js'
+import { color, TAU, clamp } from '../paint.js'
 import { cream, ink, gold, teal } from './art.js'
 
 // A cut through the wall, with separate faces on the jambs. The plate
@@ -21,8 +22,8 @@ function chamber(m, sections, centre, upper) {
   for (const inside of [false, true]) {
     const ochre = color(upper ? 0xb56535 : 0xb57336),
       light = color(0xe5a15c)
-    const umber = color(0x331b11),
-      honey = color(0x79421f)
+    const umber = color(0x180f0c),
+      honey = color(0x482213)
     wall(
       n,
       inside,
@@ -95,10 +96,10 @@ export function amberHouse(m) {
   const upper = [
     [6.32, 2.48, 0],
     [6.38, 2.52, 0],
-    [6.42, 2.53, 0.51],
-    [6.63, 2.63, 0.72],
-    [7.15, 2.75, 0.76],
-    [7.87, 2.72, 0.72],
+    [6.42, 2.53, 0.32],
+    [6.63, 2.63, 0.49],
+    [7.15, 2.75, 0.61],
+    [7.87, 2.72, 0.57],
     [8.26, 2.64, 0.57],
     [8.36, 2.61, 0.39],
     [8.43, 2.57, 0],
@@ -115,7 +116,7 @@ export function amberHouse(m) {
       [2.6, 6.32],
       [0, 6.32],
     ],
-    0x57311b,
+    0x28150d,
     80
   )
   m.lathe(
@@ -126,7 +127,7 @@ export function amberHouse(m) {
       [2.96, 0.64],
       [0, 0.64],
     ],
-    0x542a16,
+    0x28170e,
     64
   )
   for (const side of [-1, 1]) {
@@ -142,6 +143,34 @@ export function amberHouse(m) {
       30,
       8
     )
+    // The black tips cross the sides of the ochre cup. Their outer
+    // edges taper below the hinge on each side of the crescent.
+    m.curl(
+      [
+        [side * 1.53, 7.27, 2.26],
+        [side * 1.96, 6.68, 2.13],
+        [side * 2.48, 6.01, 2.08],
+        [side * 3.31, 5.12, 1.99],
+      ],
+      [0.034, 0.101, 0.066, 0.005],
+      ink,
+      24,
+      8
+    )
+    for (let row = 0; row < 3; row++) {
+      const y = 6.79 + row * 0.46,
+        r = row ? 2.736 : 2.66
+      for (let j = 0; j < 11; j++) {
+        const a = side * (0.72 + 0.159 * j + 0.066 * (row % 2))
+        m.oval(
+          [Math.sin(a) * r, y, Math.cos(a) * r],
+          [0.083, 0.143, 0.038],
+          j % 3 ? 0x753219 : 0x522519,
+          [0, a, 0.21 * side],
+          8
+        )
+      }
+    }
     for (let row = 0; row < 6; row++)
       for (let j = 0; j < 13; j++) {
         const y = 1.3 + j * 0.19 + 0.09 * (row % 2),
@@ -244,6 +273,29 @@ export function amberHouse(m) {
       ink,
       36,
       8
+    )
+  }
+}
+
+// The dark rooms are lit through the two openings. Paint the falloff on
+// the bind pose so the edge of the light moves with the head and hands.
+export function chamberLight(w, o, exposure) {
+  const tint = sitterPigment(w, o)
+  const { position, joints } = o.geometry.attributes
+  const { face, pelvis } = o.actor.body
+  for (let i = 0; i < tint.count; i++) {
+    const bone = joints.getX(i)
+    const hand = bone === 15 || bone === 18 || bone === 25 || bone === 26
+    const leg = bone >= 19 && bone <= 24
+    const h = clamp((position.getY(i) - pelvis) / (face.origin[1] - pelvis))
+    const light = hand ? 0.74 : leg ? 0 : h * h * (3 - 2 * h)
+    const warm = 1 - light
+    const value = exposure * (0.126 + 0.87 * light)
+    tint.setXYZ(
+      i,
+      tint.getX(i) * value,
+      tint.getY(i) * value * (0.97 - 0.17 * warm),
+      tint.getZ(i) * value * (0.88 - 0.25 * warm)
     )
   }
 }

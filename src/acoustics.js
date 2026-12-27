@@ -385,7 +385,8 @@ export function voices(w) {
   }
   w.scene.traverse((o) => {
     const f = o.userData.foley
-    if (f) add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event })
+    if (f)
+      add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event || !!f.cue, cue: f.cue })
     if (known.has(o) || o.userData.wing) return
     if (o.userData.coveVoice) {
       const profile = match(birds, o.name) || animals.bird

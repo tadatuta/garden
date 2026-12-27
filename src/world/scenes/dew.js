@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Model, ivory } from '../art.js'
+import { Model } from '../art.js'
 import { sweep, surfaceSampler } from '../sculpt.js'
 import { ribbon } from '../eyes.js'
 import { pulse } from '../rig.js'
@@ -179,6 +179,205 @@ function grip(m) {
   }
 }
 
+const sniffPeriod = (2 * Math.PI) / 1.47
+
+function mouse(m, mount, floor) {
+  const cpu = m.world.cpu,
+    ash = color(0x55584f),
+    slate = color(0x3d423d),
+    charcoal = color(0x1e211d),
+    tint = ash.clone()
+  const coat = (x, y, z) =>
+    tint
+      .copy(slate)
+      .lerp(charcoal, 0.87 * T.MathUtils.smoothstep(x, 4.85, 5.32))
+      .lerp(ash, 0.26 * clamp((y - 0.76) * 3.4) + 0.048 * (1 + Math.sin(69 * x + 27 * z)))
+  const attach = (parent, name, at = [0, 0, 0]) => {
+    const part = m.place()
+    part.name = name
+    part.position.set(...at)
+    parent.add(part)
+    return part
+  }
+  const back = sweep(
+    m,
+    [
+      [4.76, 0.757, 0.36, 0.085, 0.09],
+      [4.87, 0.765, 0.36, 0.179, 0.153],
+      [4.99, 0.794, 0.359, 0.219, 0.177],
+      [5.1, 0.819, 0.359, 0.261, 0.205],
+      [5.21, 0.838, 0.358, 0.276, 0.218],
+      [5.32, 0.828, 0.358, 0.255, 0.208],
+      [5.43, 0.81, 0.358, 0.209, 0.176],
+      [5.53, 0.788, 0.36, 0.126, 0.117],
+      [5.58, 0.777, 0.36, 0.035, 0.039],
+    ],
+    coat,
+    cpu ? 12 : 24
+  )
+  m.wash(back, [620.2, 764.45, 12, 10.65], 0.16)
+  const torso = attach(mount, 'Спина мыши')
+  const ribs = torso.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
+  const rest = ribs.array.slice()
+  const lift = new Float32Array(ribs.count)
+  for (let i = 0; i < ribs.count; i++)
+    lift[i] = clamp((5.38 - ribs.getX(i)) / 0.4) * clamp((ribs.getY(i) - 0.59) / 0.36)
+
+  for (const [hind, side, x, z] of [
+    [false, -1, 4.78, 0.246],
+    [false, 1, 4.84, 0.483],
+    [true, -1, 5.31, 0.236],
+    [true, 1, 5.38, 0.462],
+  ]) {
+    const y = floor(x, z)
+    const limb = hind
+      ? [
+          [5.32, 0.782, 0.36 + 0.13 * side, 0.109, 0.079],
+          [5.3, y + 0.157, z + 0.034 * side, 0.08, 0.058],
+          [x + 0.057, y + 0.07, z, 0.053, 0.039],
+          [x + 0.021, y + 0.032, z, 0.026, 0.027],
+        ]
+      : [
+          [4.94, 0.724, 0.36 + 0.112 * side, 0.076, 0.067],
+          [x + 0.077, y + 0.181, z + 0.017 * side, 0.067, 0.044],
+          [x + 0.08, y + 0.092, z, 0.044, 0.032],
+          [x + 0.036, y + 0.03, z, 0.022, 0.024],
+        ]
+    sweep(m, limb, coat, cpu ? 8 : 14)
+    const pad = hind ? 0.09 : 0.064
+    const first = m.shapes.length
+    m.oval([x, 0.022, z], [pad, 0.022, hind ? 0.043 : 0.034], 0x3e3c35, [], 14)
+    for (let toe = -1; toe <= 1; toe++)
+      m.oval(
+        [x - pad + 0.019 + 0.012 * Math.abs(toe), 0.011, z + 0.022 * toe],
+        [0.032, 0.011, 0.013],
+        0x454237,
+        [0, 0.14 * toe, 0],
+        10
+      )
+    for (const shape of m.shapes.slice(first)) {
+      const p = shape.attributes.position
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + floor(p.getX(i), p.getZ(i)))
+      shape.computeVertexNormals()
+    }
+  }
+  attach(mount, 'Лапы мыши на стекле')
+
+  m.curl(
+    [
+      [0, 0, 0],
+      [0.191, -0.033, 0.023],
+      [0.412, -0.09, 0.086],
+      [0.635, -0.177, 0.194],
+      [0.85, -0.242, 0.327],
+      [1.04, -0.271, 0.441],
+      [1.216, -0.279, 0.511],
+      [1.329, -0.27, 0.529],
+    ],
+    [0.047, 0.039, 0.033, 0.026, 0.019, 0.012, 0.007, 0.001],
+    0x272823,
+    43,
+    8
+  )
+  const tail = attach(mount, 'Хвост мыши', [5.455, 0.8, 0.36])
+  const fur = (x, y, z) => coat(x + 4.823, y + 0.746, z + 0.36)
+  const nose = [-0.467, -0.092, 0]
+  const muzzle = sweep(
+    m,
+    [
+      [-0.471, -0.091, 0, 0.019, 0.025],
+      [-0.433, -0.086, 0, 0.039, 0.048],
+      [-0.368, -0.066, 0, 0.06, 0.071],
+      [-0.305, -0.037, 0, 0.086, 0.099],
+      [-0.239, -0.007, 0, 0.112, 0.127],
+      [-0.169, 0.015, 0, 0.143, 0.149],
+      [-0.098, 0.017, 0, 0.158, 0.162],
+      [-0.024, 0.01, 0, 0.149, 0.15],
+      [0.075, 0.002, 0, 0.099, 0.106],
+      [0.121, 0, 0, 0.021, 0.023],
+    ],
+    fur,
+    cpu ? 12 : 22
+  )
+  m.wash(muzzle, [613.8, 768.5, 8.7, 5.8], 0.19)
+  m.oval(nose, [0.026, 0.022, 0.028], 0x252823, [], 12)
+  for (const s of [-1, 1]) {
+    m.oval([-0.254, 0.03, 0.126 * s], [0.034, 0.029, 0.019], 0x121713, [0, -0.42 * s, 0], 14)
+    m.oval([-0.265, 0.039, 0.139 * s], [0.006, 0.005, 0.004], 0x77786a, [], 9)
+    for (let j = -1; j <= 1; j++)
+      m.curl(
+        [
+          [-0.402, -0.064 + 0.012 * j, 0.051 * s],
+          [-0.421, -0.066 + 0.025 * j, 0.126 * s],
+          [-0.452 + 0.047 * j, -0.06 + 0.036 * j, (0.205 - 0.025 * Math.abs(j)) * s],
+        ],
+        [0.0028, 0.0019, 0.0007],
+        0x6c6c60,
+        9,
+        4
+      )
+  }
+  const head = attach(mount, 'Мышь принюхивается', [4.823, 0.746, 0.36])
+  head.userData.foley = {
+    profile: ['brush', 7.6, 0.076, 3 * sniffPeriod, 1.64],
+    point: nose,
+    cue: [3 * sniffPeriod, 0.12],
+    event: true,
+  }
+  const ears = []
+  const pinna = color(0x48453c),
+    fold = color(0x252a24)
+  for (const side of [-1, 1]) {
+    const lean = side > 0 ? 1 : -0.47
+    const cup = (x, y) => Math.exp(-(((x - 0.49 * y * lean) / 0.029) ** 2 + ((y - 0.105) / 0.073) ** 2))
+    const inner = (z) => clamp((z * side - 0.022) / 0.031)
+    const ear = sweep(
+      m,
+      [
+        [0, 0, 0, 0.035, 0.024],
+        [0.022 * lean, 0.044, 0.019 * side, 0.047, 0.028],
+        [0.047 * lean, 0.084, 0.028 * side, 0.057, 0.031],
+        [0.071 * lean, 0.128, 0.034 * side, 0.056, 0.028],
+        [0.09 * lean, 0.164, 0.034 * side, 0.043, 0.022],
+        [0.104 * lean, 0.188, 0.026 * side, 0.023, 0.013],
+        [0.106 * lean, 0.199, 0.019 * side, 0.003, 0.005],
+      ],
+      (x, y, z) => tint.copy(fold).lerp(pinna, (1 - 0.83 * cup(x, y)) * inner(z)),
+      cpu ? 9 : 16
+    )
+    const p = ear.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const z = p.getZ(i)
+      p.setZ(i, z - 0.015 * side * cup(p.getX(i), p.getY(i)) * inner(z))
+    }
+    ear.computeVertexNormals()
+    ears.push(attach(head, 'Ухо мыши', [-0.12 + (side > 0 ? 0.034 : -0.027), 0.107, 0.117 * side]))
+  }
+
+  function sniff(phase) {
+    const inhale = pulse(phase, 0.055, 0.119, 0.25, 0.55),
+      twitch = inhale * Math.sin(30 * (phase - 0.088)),
+      listen = pulse(phase, 1.95, 2.24, 2.44, 2.89)
+    head.position.x = 4.823 - 0.019 * inhale
+    head.position.y = 0.746 + 0.013 * twitch + 0.015 * listen
+    head.rotation.z = 0.045 * twitch - 0.029 * inhale - 0.032 * listen
+    head.rotation.y = -0.035 * inhale + 0.096 * listen
+    ears[0].rotation.x = -0.095 * pulse(phase, 1.92, 2.08, 2.16, 2.56)
+    ears[1].rotation.z = 0.084 * pulse(phase, 2.09, 2.25, 2.33, 2.69)
+    tail.rotation.set(0, 0.022 * listen, 0.018 * pulse(phase, 2.17, 2.44, 2.61, 3.08))
+
+    const expansion = 0.019 * inhale + 0.012 * pulse(phase, 2.66, 3.07, 3.3, 4.04)
+    for (let i = 0; i < ribs.count; i++) {
+      const at = 3 * i
+      const breath = expansion * lift[i]
+      ribs.array[at + 1] = rest[at + 1] + breath
+      ribs.array[at + 2] = rest[at + 2] + 2 * breath * (rest[at + 2] - 0.36)
+    }
+    ribs.needsUpdate = true
+  }
+  return { head, nose, sniff }
+}
+
 export default function (w) {
   const fruit = w.scene.getObjectByName('Стеклянный шар на плоде')
   if (!fruit || !w.film) return
@@ -187,8 +386,9 @@ export default function (w) {
     axisY = 1.18,
     mouthRadius = 0.793,
     rootRadius = 0.83,
-    length = 3.06
-  const bore = new T.CylinderGeometry(mouthRadius, rootRadius, length, w.cpu ? 28 : 40, 1, true)
+    length = 3.06,
+    boreSides = w.cpu ? 28 : 40
+  const bore = new T.CylinderGeometry(mouthRadius, rootRadius, length, boreSides, 1, true)
   bore.rotateZ(-Math.PI / 2).translate(lip - length / 2, axisY, 0)
   const tube = new T.Mesh(bore, w.film)
   tube.name = 'Прозрачное горлышко плода'
@@ -229,91 +429,24 @@ export default function (w) {
     )
   }
   grip(m)
-  // Paws straddle the wet inner wall. The tail falls outside the lip.
-  const coat = (x, y) =>
-    color(0x352b24).lerp(color(0xb5a180), clamp(0.1 + y * 0.62 + 0.08 * Math.sin(42 * x)))
-  const back = sweep(
-    m,
-    [
-      [4.73, 0.734, 0.38, 0.097, 0.117],
-      [4.9, 0.73, 0.38, 0.218, 0.182],
-      [5.13, 0.797, 0.38, 0.29, 0.235],
-      [5.31, 0.82, 0.38, 0.292, 0.24],
-      [5.49, 0.807, 0.38, 0.218, 0.178],
-      [5.58, 0.76, 0.38, 0.054, 0.063],
-    ],
-    coat,
-    22
-  )
-  m.wash(back, [619, 765, 11, 8], 0.25)
-  for (const s of [-1, 1]) {
-    const z = 0.38 + s * 0.134,
-      y = 1.18 - Math.sqrt(0.79 ** 2 - z * z)
-    for (const x of [4.84, 5.29]) {
-      m.oval([x, y + 0.12, z], [0.077, 0.133, 0.061], coat, [0, 0, -0.32], 10)
-      m.oval([x - 0.064, y + 0.023, z], [0.097, 0.03, 0.044], 0x594136, [0.47, 0, 0], 10)
-    }
-  }
-  m.curl(
-    [
-      [5.46, 0.808, 0.38],
-      [5.76, 0.698, 0.384],
-      [6.14, 0.174, 0.389],
-      [6.45, 0.01, 0.56],
-      [6.68, 0.016, 0.631],
-    ],
-    [0.044, 0.035, 0.021, 0.014, 0.004],
-    0x352c27,
-    30
-  )
   const body = m.place()
-  const fur = (x, y) => coat(x, y + 0.734)
-  const muzzle = sweep(
-    m,
-    [
-      [0.07, 0, 0, 0.115],
-      [-0.081, 0.01, 0, 0.197],
-      [-0.22, -0.016, 0, 0.152],
-      [-0.41, -0.095, 0, 0.058],
-      [-0.465, -0.096, 0, 0.022],
-    ],
-    fur,
-    18
-  )
-  m.wash(muzzle, [614, 768, 5, 5], 0.25)
-  m.oval([-0.464, -0.096, 0], [0.038, 0.028, 0.034], 0x241b1a, [], 10)
-  for (const s of [-1, 1]) {
-    m.oval([-0.137, 0.168, 0.132 * s], [0.076, 0.126, 0.049], fur, [s * 0.3, 0, 0.31], 14)
-    m.oval([-0.149, 0.18, 0.162 * s], [0.052, 0.082, 0.032], 0x774c43, [s * 0.3, 0, 0.31], 10)
-    m.oval([-0.245, 0.033, 0.135 * s], [0.038, 0.039, 0.029], 0x100e0c, [], 12)
-    m.oval([-0.264, 0.047, 0.156 * s], [0.009, 0.009, 0.008], ivory, [], 7)
-    for (let j = -1; j <= 1; j++)
-      m.curl(
-        [
-          [-0.392, -0.083, 0.045 * s],
-          [-0.425, -0.082 + 0.021 * j, 0.163 * s],
-          [-0.49 + 0.05 * j, -0.105 + 0.064 * j, 0.291 * s],
-        ],
-        [0.005, 0.003, 0.001],
-        0x8f8871,
-        7,
-        4
-      )
+  // The paws rest on the same facets as the visible inner wall.
+  const step = (2 * Math.PI) / boreSides
+  const floor = (x, z) => {
+    const radius = mouthRadius + ((rootRadius - mouthRadius) * (lip - x)) / length
+    const a = Math.floor(Math.asin(z / radius) / step) * step,
+      b = a + step
+    const along = (z / radius - Math.sin(a)) / (Math.sin(b) - Math.sin(a))
+    return axisY - radius * T.MathUtils.lerp(Math.cos(a), Math.cos(b), along)
   }
-  const head = m.place()
-  head.name = 'Мышь принюхивается'
-  body.add(head)
-  head.position.set(4.823, 0.735, 0.38)
-  head.userData.foley = { profile: ['brush', 7.6, 0.076, 13, 1.64, 'silk'], point: [-0.37, -0.08, 0] }
+  const { head, nose, sniff } = mouse(m, body, floor)
   const { head: face, express } = watcher(m)
   body.add(face)
   const muzzlePoint = new T.Vector3()
   const inverseFace = new T.Matrix4()
   w.animate.push((t) => {
-    const sniff = (0.5 + 0.5 * Math.cos(1.47 * t)) ** 5
-    head.rotation.z = 0.052 * Math.sin(2.49 * t) + sniff * (0.073 * Math.sin(19 * t) - 0.12)
-    head.rotation.y = 0.105 * Math.sin(1.31 * t) + sniff * 0.11
-    const phase = t % ((2 * Math.PI) / 1.47)
+    const phase = t % sniffPeriod
+    sniff(phase)
     const gaze = pulse(phase, 0.12, 0.4, 0.88, 1.69)
     const attention = pulse(phase, 0.31, 0.84, 1.19, 2.08)
     // The eyes reach the moving muzzle first. A blink releases the stare.
@@ -321,7 +454,7 @@ export default function (w) {
     head.updateMatrix()
     face.updateMatrix()
     muzzlePoint
-      .set(-0.464, -0.096, 0)
+      .set(...nose)
       .applyMatrix4(head.matrix)
       .applyMatrix4(inverseFace.copy(face.matrix).invert())
     const depth = Math.max(0.01, muzzlePoint.z)

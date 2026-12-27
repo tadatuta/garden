@@ -372,7 +372,7 @@ export function diceTable(w) {
     plank([3.49 * d, 0, -0.383], [0.105, 2.77, 0.4], wood)
     plank([0, 1.35 * d, -0.383], [6.937, 0.137, 0.397], wood)
   }
-  // Four strokes and their cross-cut, then a single ring. Each has
+  // The crossed strokes are on the near leaf. The single ring has
   // a pale exposed lip just above the shadow of the blade.
   const score = (x, y, u, v, r) => {
     for (const [dy, shade] of [
@@ -391,11 +391,6 @@ export function diceTable(w) {
         5
       )
   }
-  for (let i = 0; i < 4; i++) {
-    const x = -2.84 + 0.087 * i
-    score(x, 1.08 + 0.02 * Math.sin(i * 2), x - 0.036 + 0.009 * i, 1.43 - 0.011 * i, 0.012)
-  }
-  score(-3.08, 1.205, -2.484, 1.296, 0.012)
   m.ring([-3.165, 1.052, 0.15], 0.042, 0.007, 0xe1c694, [0, 0, 0.27], 16)
   score(-3.61, 0.59, -2.34, 0.812, 0.005)
   score(-2.32, 0.812, -1.97, 0.9, 0.004)

@@ -661,6 +661,7 @@ export function act(a, t, eye) {
         raise += rest[0]
         bend += rest[1]
         turnHand += rest[2]
+        out += d * (rest[3] ?? 0)
       }
       const [side, , , fold, spread] = role.gesture
       const amount = cue.reach * (side === d ? 1 : 0.24) * look.local

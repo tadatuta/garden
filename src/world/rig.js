@@ -119,6 +119,7 @@ export function perform(w, t, eye) {
     for (const a of w.cast || []) {
       if (
         (!a.body && !a.beast) ||
+        a.eyesCovered ||
         a.pace ||
         (a.pose === 'ride' && !a.freeLook) ||
         t - (a.noticedAt ?? -50) < 15

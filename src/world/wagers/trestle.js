@@ -82,10 +82,13 @@ export function trestle(w, table) {
       m.oval([x, -0.686, z], [0.022, 0.007, 0.021], 0x332419, [0, 0, 0], 12)
   }
   // Only heads and shoulders show above the crowd in the painting.
-  // Continue the trestle down in two tiers under the three players.
+  // Continue the trestle down to the broken edge of the table.
   for (const [x, y, z, width, depth, count] of [
     [0.165, -0.48, 1.085, 2.13, 1.018, 4],
     [0.338, -0.89, 2.208, 1.34, 1.046, 4],
+    [-0.925, -1.51, 2.208, 1.155, 1.046, 4],
+    [-0.391, -1.97, 3.421, 1.42, 1.068, 4],
+    [0.05, -2.263, 4.516, 1.132, 1.048, 4],
   ]) {
     const spacing = depth / count
     for (let j = 0; j < count; j++) {
@@ -96,6 +99,13 @@ export function trestle(w, table) {
     }
     for (const d of [-1, 1]) {
       const end = x + d * (width / 2 - 0.164)
+      if (y < -2.2) {
+        const drop = y - foot(end, z) + 0.03
+        plank([end, y - drop / 2 - 0.043, z], [0.145, drop - 0.086, depth - 0.07], [0, 0, 0], 2)
+        const p = root.localToWorld(new Vector3(end, 0, z))
+        w.block(p.x, p.z, 0.608)
+        continue
+      }
       plank([end, y - 0.188, z], [0.143, 0.135, depth - 0.038], [0, 0, 0], 2)
       for (const side of [-1, 1]) {
         const along = z + side * (depth * 0.5 - 0.136)
@@ -106,7 +116,7 @@ export function trestle(w, table) {
       const p = root.localToWorld(new Vector3(end, 0, z))
       w.block(p.x, p.z, 0.605)
     }
-    plank([x, y - 0.497, z - 0.29], [width - 0.19, 0.098, 0.075])
+    if (y > -1.7) plank([x, y - 0.497, z - 0.29], [width - 0.19, 0.098, 0.075])
     const p = root.localToWorld(new Vector3(x, 0, z))
     w.block(p.x, p.z, 0.61)
   }

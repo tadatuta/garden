@@ -8,6 +8,8 @@ export function surface(o, bones, include) {
     q = new T.Vector3(),
     skin = () => {
       for (let i = 0; i < p.count; i++) {
+        // Some creatures deform their vertex buffer directly, without bones.
+        if (!bones && p.version) source[i].fromBufferAttribute(p, i)
         const pt = v[i].copy(source[i])
         if (bones)
           pt.applyMatrix4(bones[j.getX(i)]).lerp(

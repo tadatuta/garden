@@ -384,6 +384,61 @@ try {
         if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 || (i >= 6 && i <= 14) ? l <= r : r <= l))
           throw Error('candle stereo ' + JSON.stringify(levels))
       }
+      {
+        // Left ear towards the waterwheel, right ear towards the rider.
+        // The last second holds the pose. Only the room tail may linger.
+        const { westBank } = await import('/src/world/procession/westBank.js')
+        const quay = {
+          cpu: true,
+          scene: new T.Scene(),
+          paints: [],
+          cast: [],
+          animate: [],
+          uniforms: { t: { value: 0 } },
+          block() {},
+        }
+        westBank(quay)
+        const race = new Playback(2, rate * 23, rate)
+        const listen = orchestra(quay, race, race.destination, buffer)
+        cam.position.set(39.98, 2.28, -41.22)
+        cam.rotation.set(0, 0, 0)
+        const pose = (t) => {
+          quay.uniforms.t.value = t
+          for (const update of quay.animate) update(t)
+          quay.scene.updateMatrixWorld()
+          listen(cam, true)
+        }
+        let fired = 0
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          fired++
+          return start.apply(this, args)
+        }
+        pose(0)
+        const beats = Array.from({ length: 459 }, (_, i) => race.suspend((i + 1) / 20))
+        const wash = race.startRendering()
+        for (const [i, wait] of beats.entries()) {
+          await wait
+          pose(Math.min((i + 1) / 20, 21.8))
+          await race.resume()
+        }
+        const rendered = await wash
+        AudioBufferSourceNode.prototype.start = start
+        const energy = (t) =>
+          [0, 1].map((channel) => {
+            const samples = rendered.getChannelData(channel).subarray(t * rate, (t + 0.24) * rate)
+            return Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
+          })
+        const blade = energy(0.55),
+          snort = energy(7.62)
+        if (
+          fired !== 27 ||
+          blade[0] <= blade[1] ||
+          snort[0] >= snort[1] ||
+          energy(4.75)[1] < 0.00001 ||
+          Math.max(...energy(22.65)) > 0.00001
+        )
+          throw Error('Wheel stereo ' + JSON.stringify({ fired, blade, snort }))
+      }
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

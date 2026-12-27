@@ -231,7 +231,7 @@ function sight(a, t, eye, cue) {
     fixation =
       cue.fix *
       T.MathUtils.smoothstep(forward, -0.24, a.supper ? -0.012 : 0.32) *
-      (1 - (a.stride?.weight ?? 0)) *
+      (a.dance ? 1 : 1 - (a.stride?.weight ?? 0)) *
       T.MathUtils.smoothstep(ray.length(), 0.08, 0.25)
     if (fixation > 0) {
       // A scripted exchange takes precedence over idle company, even
@@ -425,7 +425,11 @@ export function act(a, t, eye) {
     freedom * look.local * (cue?.incline ?? 0) +
     (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
     (a.glide ? role.lean * (stoop ? 0.25 : 1) : 0) +
-    (a.dance ? role.lean + 0.056 * Math.sin(2 * Math.PI * a.beat) : 0) +
+    (a.dance
+      ? role.lean +
+        look.local * (cue?.incline ?? 0) +
+        (role.gait?.[2] ?? 0.056) * Math.sin(2 * Math.PI * a.beat)
+      : 0) +
     (role && stoop ? -0.236 + 0.38 * role.brace - 0.101 * role.build[1] : 0) +
     steady * (role?.braced ?? 0) * 0.136 +
     (a.bather?.tilt ?? 0) +
@@ -678,7 +682,9 @@ export function act(a, t, eye) {
     if (a.dance) {
       const front = d === role.hand
       const accent = Math.sin(a.beat * Math.PI + 0.58 * d)
-      raise = front ? -0.561 - 0.456 * role.glance - 0.215 * accent : 0.18 + 0.217 * accent
+      raise = front
+        ? -0.561 - 0.456 * role.glance - 0.215 * accent
+        : 0.18 + (role.gait?.[0] ?? 0.217) * accent
       out = d * (0.15 + role.shrug * (0.72 + 0.24 * accent))
       bend = front ? -0.184 - 0.336 * role.braced : -0.117 - 0.218 * role.glance
       turnHand = d * (0.31 * accent - 0.069)
@@ -827,4 +833,5 @@ export function act(a, t, eye) {
           (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
     )
   }
+  if (a.dance) a.dance.follow(b, cue)
 }

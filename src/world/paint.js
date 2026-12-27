@@ -50,6 +50,7 @@ export function light(w, panels) {
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
+    processionLights: { value: [new T.Vector3(0, -50, 0), new T.Vector3(0, -50, 0)] },
     sink: { value: new T.Vector3() },
     grain: { value: paper() },
     sun: { value: sun },
@@ -245,6 +246,7 @@ export function light(w, panels) {
     ${arrivalFragment}
     uniform float soulHem;
     uniform vec3 sink;
+    uniform vec3 processionLights[2];
     uniform sampler2D nearShadow;
     uniform mat4 localMatrix;
     // Filtered depth comparison. The blocker distance broadens the penumbra
@@ -423,6 +425,18 @@ export function light(w, panels) {
      float city=1.-smoothstep(-47.,-12.,wp.z);
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     // Two moving flames, shared by the ivory, the masks and the
+     // uncovered figures. Keep the pool of light on the upper plate.
+     if(wp.y>11.12 && wp.y<16.6 && abs(wp.x-53.03)<8.2 && abs(wp.z+7.92)<8.2){
+       for(int i=0;i<2;i++){
+         vec3 ray=processionLights[i]-wp;
+         float d2=dot(ray,ray);
+         float wick=.98+.064*sin(time*15.+float(i))+.033*cos(time*21.);
+         float wrap=max(0.,.12+dot(ray,n)*inversesqrt(.001+d2));
+         float amber=wick*wrap*(1.-smoothstep(2.87,8.2,d2))/(.23+d2);
+         light+=amber*(i==0?vec3(.92,.475,.119):vec3(.36,.158,.046));
+       }
+     }
      // The two short tallow flames are in front of the faces. Their
      // reflected amber also washes the cups and the umber half-shell.
      vec3 alcove=wp-vec3(51.48,7.11,-3.08);

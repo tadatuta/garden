@@ -209,6 +209,20 @@ export const individualVertex = `
         if (!arm && bones[31][2].z>.8)
           mask*=1.-smoothstep(-.245,-.09,p.y-bones[31][2].x);
         p+=normal*radius*mask*(.79*build.y+.63*spread);
+        // Platter procession. Keep the painted highlights on the
+        // contracting muscle bellies and away from the planted joints.
+        if(bones[27][3].w < -2.5){
+          vec3 load=bones[27][3].xyz;
+          float drive=arm?max(0.,bone<16.?-load.z:load.z):(bone<22.?load.x:load.y);
+          float front=clamp(.5+.5*normal.z,0.,1.);
+          float upper=arm?stroke(p.y-1.215,.116):stroke(p.y-.645,.174);
+          float lower=arm?stroke(p.y-1.008,.105):stroke(p.y-.335,.123);
+          float ridge=upper*front+lower*(1.-front);
+          float hollow=upper*(1.-front)+lower*front;
+          float relief=(.43+.57*drive)*mask*(ridge-.26*hollow);
+          p+=normal*radius*relief;
+          wash+=vec3(.073,.060,.043)*relief;
+        }
       }
     }
     return p;

@@ -165,6 +165,32 @@ export function soundscape() {
   // Each onset comes from the simulation. Noise is shaped only once the
   // listener is within range, even when dozens of people are swimming.
   const sprays = {
+    // Six close textures on the Tree Man's plate. Separate the dull
+    // heel from the toe. The long gown has only the rustle of its train.
+    sole: [
+      [0, 385, 138, 0.045, 1.6],
+      [0.058, 974, 463, 0.017, 1.21],
+    ],
+    boot: [
+      [0, 498, 192, 0.078, 2.7],
+      [0.064, 1191, 592, 0.035, 3.7],
+    ],
+    hem: [
+      [0, 1291, 344, 0.022, 0.68],
+      [0.117, 710, 1620, 0.014, 1.3],
+    ],
+    talon: [
+      [0, 2140, 817, 0.033, 5.3],
+      [0.027, 1441, 672, 0.027, 4.7],
+    ],
+    clog: [
+      [0, 843, 361, 0.07, 4.6],
+      [0.086, 626, 255, 0.037, 2.7],
+    ],
+    pad: [
+      [0, 274, 116, 0.056, 0.82],
+      [0.038, 1033, 377, 0.023, 1.9],
+    ],
     // A soft palm impact, the skitter of the claws, then the sleeve
     // settling. The beak has two quick, dry transients of its own.
     clutch: [
@@ -229,13 +255,14 @@ export function soundscape() {
       [0.085, 624, 1540, 0.041, 1.9],
     ],
   }
+  const plate = new Set(['sole', 'boot', 'hem', 'talon', 'clog', 'pad'])
   function water(camera, x, z, kind, y = 0) {
     if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
     const dx = x - camera.position.x,
       dz = z - camera.position.z
     const d = Math.hypot(dx, dz, camera.position.y - y)
     const range =
-      kind === 'web' || kind === 'fin'
+      plate.has(kind) || kind === 'web' || kind === 'fin'
         ? 4
         : kind === 'sip' || kind === 'jug'
           ? 5

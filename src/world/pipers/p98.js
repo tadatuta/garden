@@ -136,8 +136,9 @@ function habit(m) {
           trim = j === 3 || j === 8 || abs(j - 5.5) * 0.84 < cos(a * 12) + 0.52
         const warp = sin(a * 23 + 0.042 * j + 0.26 * sin(a * 7)),
           weft = cos(2.14 * j + 2 * a)
-        return color(j < 2 ? soot : trim ? (j === 8 ? 0xa87b43 : brass) : top ? 0x425331 : pine)
-          .multiplyScalar(0.91 + 0.16 * fold(j, a) + 0.08 * warp + 0.05 * weft)
+        return color(
+          j < 2 ? soot : trim ? (j === 8 ? 0xa87b43 : brass) : top ? 0x425331 : pine
+        ).multiplyScalar(0.91 + 0.16 * fold(j, a) + 0.08 * warp + 0.05 * weft)
       }
     )
   }
@@ -189,7 +190,7 @@ function keeper(m) {
     },
     (_, y, z, i) => {
       const row = Math.floor(i / n),
-        a = (i % n) * TAU / n
+        a = ((i % n) * TAU) / n
       return color(row < 7 ? linen : row === 7 ? brass : row < 10 ? 0xbfb298 : soot).multiplyScalar(
         0.88 + 0.09 * cos(11 * a + 0.43 * row) + 0.05 * sin(85 * y + 14 * z) + 0.06 * sin(a)
       )
@@ -221,10 +222,11 @@ function keeper(m) {
     },
     (_, y, z, i) => {
       const row = Math.floor(i / n),
-        a = (i % n) * TAU / n,
+        a = ((i % n) * TAU) / n,
         ruff = cos(19 * a + 0.39 * row) + 0.32 * cos(7 * a - 0.27 * row)
-      return color(row < 2 ? 0x482b20 : row === 2 ? 0x946245 : row === 3 ? 0xc4a276 : 0xe7ce9e)
-        .multiplyScalar(0.96 + (row < 6 ? 0.17 : 0.05) * ruff - 0.08 * sin(a))
+      return color(
+        row < 2 ? 0x482b20 : row === 2 ? 0x946245 : row === 3 ? 0xc4a276 : 0xe7ce9e
+      ).multiplyScalar(0.96 + (row < 6 ? 0.17 : 0.05) * ruff - 0.08 * sin(a))
     }
   )
   for (const d of [-1, 1]) {

@@ -1,3 +1,4 @@
+import { partner } from './partner.js'
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
 import { penitent } from '../costume.js'
@@ -73,6 +74,13 @@ function creature(w, sculpt, i) {
         pivot(b[19 + 3 * j], b[0], [x, 0.09, 0], foot.pitch, foot.yaw, 0, foot.x, foot.y, foot.z)
       }
       role.animate(a, t, phase, signal)
+      if (role.light && w.uniforms?.processionLights) {
+        const { slot, point } = role.light
+        w.uniforms.processionLights.value[i === 0 ? 0 : 1]
+          .fromArray(point)
+          .applyMatrix4(b[slot])
+          .applyMatrix4(o.matrixWorld)
+      }
     },
     { masque: role }
   )
@@ -82,6 +90,7 @@ function creature(w, sculpt, i) {
 export function circleOfPipes(w) {
   for (const [i, [mask, role]] of duets.entries()) {
     const first = creature(w, mask, i)
+    const guide = w.cast.at(-1)
     const u = 1563 + 57 * sin((i * TAU) / 5)
     const v = 524 + 39 * cos((i * TAU) / 5)
     const second = person(
@@ -91,29 +100,50 @@ export function circleOfPipes(w) {
       [0.82, 0.91, 0.84, 0.89, 0.81][i],
       0,
       'stand',
-      [3, 1, 4, 0, 5][i],
+      [4, 1, 3, 5, 0][i],
       floor
     )
-    penitent(w, second, role, 23.71, 3.27 + i * 4.43)
+    penitent(w, second, role, 23.71, guide.masque.cue[1] + (role.reply ?? 2.03))
     second.scale.setScalar(second.scale.y)
     const dancer = second.actor
-    dancer.dance = true
+    partner(dancer, guide, i)
     const stride = { weight: 1, feet: [{}, {}] }
     dancer.stride = stride
     for (const [j, o] of [first, second].entries()) {
-      const a = j ? dancer : w.cast.at(-2)
-      const offset = (TAU * i) / 5 - j * 0.273
+      const a = j ? dancer : guide
+      // The shell belongs at the left rim, not behind the chanter.
+      // The two invented pairs pass behind the bag at the opening.
+      const offset = [0, 1.692, 2.845, 4.903, 3.714][i] - j * [0.186, 0.227, 0.238, 0.201, 0.243][i]
       a.frequency = [1.632, 1.414, 1.768, 1.516, 1.683][i] * (j ? 1.039 : 1)
+      // A sole lands at the integer beat. Sample the planted location
+      // analytically, so a dropped frame cannot drag a footfall forward.
+      const phase0 = j ? role.step / PI : i * 0.25
+      const sound = j ? 'sole' : ['boot', 'hem', 'talon', 'clog', 'pad'][i]
+      let lastBeat
       function dance(t) {
         const angle = offset + rate * t
         o.position.set(X(1551) + 0.95 + radius * sin(angle), floor, Z(524) + radius * cos(angle))
         o.rotation.y = angle + PI / 2
-        a.beat = t * a.frequency + (j ? role.step / PI : i * 0.25)
+        a.beat = t * a.frequency + phase0
+        const count = Math.floor(a.beat)
+        if (w.pitSound && lastBeat < count && a.beat - lastBeat < 0.62) {
+          const leg = count % 2
+          const [x, , z] = j ? a.body.legs[leg].ankle : [(leg * 2 - 1) * 0.139, 0, 0]
+          const contact = offset + ((count - phase0 + 0.5) * rate) / a.frequency
+          const dist = radius - x * o.scale.y
+          w.pitSound(
+            X(1551) + 0.95 + dist * sin(contact) + z * o.scale.y * cos(contact),
+            Z(524) + dist * cos(contact) - z * o.scale.y * sin(contact),
+            sound,
+            floor
+          )
+        }
+        lastBeat = a.beat
         if (!j) return
         const phase = PI * a.beat
         stride.swing = cos(phase) * 0.21
         stride.rise = -0.042 - 0.015 * cos(2 * phase)
-        stride.shift = -0.032 * sin(phase)
+        stride.shift = -(role.gait?.[1] ?? 0.032) * sin(phase)
         stride.twist = 0.095 * cos(phase)
         stride.chest = -0.123 * cos(phase)
         a.body.legs.forEach(({ ankle: [x, , z] }, k) =>

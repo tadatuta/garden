@@ -147,9 +147,10 @@ for (const a of w.cast) {
 // These cues are authored against coordinates on the panel. Catch a
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
-assert.equal(studies.filter((a) => !a.character?.response && !a.supper).length, 37)
+assert.equal(studies.filter((a) => !a.character?.response && !a.supper && !a.dance).length, 37)
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)
+assert.equal(studies.filter((a) => a.dance).length, 5)
 const limits = {
   reach: 1,
   yaw: 0.15,
@@ -169,10 +170,10 @@ const limits = {
 }
 for (const actor of studies) {
   let peak = 0
-  let prev = {}
+  let prev = actor.dance ? actor.study(actor.character.cue[0]) : {}
   const label = [actor.u, actor.v].join(',')
-  const fps = actor.character?.response ? 160 : 30
-  const duration = actor.character?.response || actor.supper ? actor.character.cue[0] : 30
+  const fps = actor.character?.response || actor.dance ? 160 : 30
+  const duration = actor.character?.response || actor.supper || actor.dance ? actor.character.cue[0] : 30
   for (let frame = 0; frame <= duration * fps; frame++) {
     const cue = actor.study(frame / fps)
     for (const [field, value] of Object.entries(cue)) {
@@ -186,7 +187,7 @@ for (const actor of studies) {
           if (point.isVector3) assert(Number.isFinite(point.lengthSq()), label + ' invalid landmark')
         }
       }
-      if (frame === 0) assert(Math.abs(value) < 1e-6, label)
+      if (frame === 0) assert(Math.abs(value - (prev[field] ?? 0)) < 1e-6, label)
       assert(Math.abs(value - (prev[field] ?? 0)) < 0.1, label + ' ' + field + ' jump')
       peak = Math.max(peak, Math.abs(value))
     }

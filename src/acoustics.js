@@ -79,6 +79,7 @@ const events = {
   horn: ['reed', 21, 0.206, 1.326],
   drum: ['drum', 28, 0.41, 0.91],
   triangle: ['triangle', 21, 0.23, 1.02],
+  handbell: ['handbell', 8.4, 0.168, 1],
   herald: ['groan', 18, 0.18, 1.21],
 }
 function match(list, name) {
@@ -239,12 +240,23 @@ export function voices(w) {
           : voice === 'chain'
             ? 0.084
             : 0.124
-        add([voice, hardware ? 6.4 : 7.6, a.supper ? a.character.gain : gain, cue[0], rate], o, origin, {
-          cue,
-          event: true,
-          actor: a,
-          bone: a.b[hardware ? 2 : face.slot],
-        })
+        add(
+          [
+            voice,
+            hardware ? 6.4 : 7.6,
+            a.supper || a.dance ? (a.character.gain ?? gain) : gain,
+            cue[0],
+            rate,
+          ],
+          o,
+          origin,
+          {
+            cue,
+            event: true,
+            actor: a,
+            bone: a.b[hardware ? 2 : face.slot],
+          }
+        )
         continue
       }
       const eden = o.name === 'Сотворение Евы'
@@ -453,14 +465,24 @@ export function orchestra(w, context, output, buffer) {
     if ((events[name] || (name === 'detail' && details.has(object))) && cues.length < 12)
       cues.push({ name, object })
   }
-  function ring(bus, t) {
-    // Inharmonic partials of a steel triangle struck at one corner.
-    for (const [hz, amp, tail] of [
-      [1967, 0.126, 1.4],
-      [2846, 0.061, 1.13],
-      [3917, 0.049, 0.89],
-      [5638, 0.044, 0.41],
-    ]) {
+  // A short, blunt cup strike on the platter and the sustained triangle
+  // below it. The bell's two nearly coincident modes beat as they fade.
+  const bronze = [
+    [696, 0.052, 0.64],
+    [1395, 0.146, 1.14],
+    [1400, 0.079, 0.86],
+    [1712, 0.068, 0.53],
+    [2936, 0.064, 0.33],
+    [4387, 0.053, 0.062],
+  ]
+  const steel = [
+    [1967, 0.126, 1.4],
+    [2846, 0.061, 1.13],
+    [3917, 0.049, 0.89],
+    [5638, 0.044, 0.41],
+  ]
+  function ring(bus, t, modes) {
+    for (const [hz, amp, tail] of modes) {
       const osc = context.createOscillator(),
         g = context.createGain()
       osc.frequency.value = hz
@@ -492,8 +514,8 @@ export function orchestra(w, context, output, buffer) {
     filter.connect(gain).connect(ear).connect(output)
     pan(voice, camera, now, true)
     if (point.x > 38) ear.connect(sustain)
-    if (key === 'triangle') {
-      ring(filter, now)
+    if (key === 'triangle' || key === 'handbell') {
+      ring(filter, now, key === 'triangle' ? steel : bronze)
       voice.end = now + 1.5
     } else {
       const [offset, length, curve] = cuts[key]

@@ -101,6 +101,7 @@ try {
           bell.updateMatrixWorld()
         }
         if ([10, 119, 120, 320].includes(i)) w.cue('detail', visitor)
+        if (i === 128) w.cue('handbell', bell)
         if (i === 147) w.cue('drum', bell)
         if (i === 178) w.cue('herald', bell)
         if (i === 225) w.cue('horn', w.resonators.horn)

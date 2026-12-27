@@ -432,13 +432,13 @@ export default function sculpt(m) {
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, 1.697 * shut, 0)
         .premultiply(b[3])
-      // Reuse the spatial metal strike, at the lip when the clapper hits.
+      // Place the bronze strike, at the lip when the clapper hits.
       const hit = at + Math.floor((elapsed - strikeAt) / period) * period + strikeAt
       if (o && m.world.cue && t - previous < 0.4 && previous < hit && t >= hit) {
         o.updateWorldMatrix(true, false)
         bellSource.position.fromArray(lip).applyMatrix4(b[2]).applyMatrix4(o.matrixWorld)
         bellSource.updateMatrixWorld()
-        m.world.cue('triangle', bellSource)
+        m.world.cue('handbell', bellSource)
       }
       previous = t
     },

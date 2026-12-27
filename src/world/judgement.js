@@ -249,26 +249,35 @@ function membrane(w, u, v) {
     local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
     vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
-    fragmentShader: `uniform sampler2D oil,grain; uniform float wash;varying vec3 wp,n,local;
+    fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,local;
     varying float swell;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
-      vec3 N=normalize(n);
-      vec2 p=vec2(local.x+.46*local.z,local.y-.26*local.z);
-      float coarse=texture2D(oil,p*vec2(.46,.29)).g-.5;
-      float streak=texture2D(grain,vec2(p.x*.52+p.y*.171,p.y*.084)).r-.5;
+      // Curved, crossed brush tracks in the unmoving pigment layer.
+      // Project along two diagonals so the strokes wrap behind the seat.
+      vec2 p=vec2(local.x+.56*local.z,local.y-.19*local.z);
+      vec2 q=vec2(local.z-.65*local.x,local.y+.21*local.x);
+      vec3 base=texture2D(oil,p*vec2(.4,.28)).rgb-.5;
+      float coarse=base.g;
+      float sweep=p.x+.47*p.y-.124*p.x*p.x;
+      float streak=texture2D(grain,vec2(sweep*.69,p.y*.084)).r-.5;
+      float tracks=texture2D(varnish,vec2(sweep*1.67,p.y*.098)).g-.47;
+      float crosshatch=texture2D(varnish,vec2((q.y-.69*q.x)*.81,q.x*.13)).r-.53;
+      float tooth=.79*tracks+.64*crosshatch+.18*coarse;
+      vec3 N=normalize(n+.077*base+.026*tooth);
       float f=clamp(abs(dot(eye,N)),0.,1.);
       float rim=pow(1.-f,2.7);
       float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65+.86*wash,.49-.42*wash,.781)))+.053*streak,0.,1.),64.);
-      float core=.12+.065*local.y+.46*coarse+.306*streak;
-      vec3 c=mix(vec3(.019,.061,.122),vec3(.165,.382,.527),core);
-      c+=vec3(.216,.298,.33)*rim+vec3(.91,.765,.416)*flare;
-      float glint=smoothstep(.75,1.,rim);
-      c+=glint*vec3(.419,.359,.281);
+      float core=.09+.056*local.y+.58*coarse+.34*streak+.64*tooth;
+      vec3 c=mix(vec3(.014,.031,.071),vec3(.124,.278,.441),clamp(core,0.,1.));
+      float warm=smoothstep(-.15,.84,N.x-.41*N.y);
+      c+=vec3(.081,.137,.174)*rim+vec3(.72,.64,.42)*flare;
+      float glint=smoothstep(.81,.99,rim)*(1.+tooth);
+      c+=glint*mix(vec3(.08,.14,.21),vec3(.54,.38,.21),warm);
       c+=vec3(.15,.22,.28)*swell*(.9+.36*streak);
       float lip=1.-smoothstep(3.19,3.246,local.y);
-      c+=vec3(.52,.62,.74)*lip;
-      float opacity=gl_FrontFacing?.217+.54*rim+.51*flare+.37*coarse+.171*streak+.23*lip:.84;
+      c+=vec3(.23,.21,.17)*lip;
+      float opacity=gl_FrontFacing?.24+.51*rim+.47*flare+.38*coarse+.14*streak+.17*lip+.26*tooth:.81;
       gl_FragColor=vec4(c,opacity);
     }`,
   })

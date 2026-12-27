@@ -1,9 +1,39 @@
 import { Model, ink, cream } from '../art.js'
+import { study } from '../acting.js'
+import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // The fork under the feet crosses the rose-coloured fruit. Work in the
 // same atlas units as the owl, about the low point of the bough.
 export default function (w) {
+  // The lifted hands stay on the fruit stems as the owl opens its wings.
+  // The nearer pair glance up first, then the raised figures ease their breath.
+  // The exchange follows every second wing stretch.
+  const wingBeat = (t, start, full, release, end) => pulse(t % 13.12, start, full, release, end)
+  study(w, 1262, 747, (t) => {
+    const up = wingBeat(t, 0.43, 1.16, 1.91, 2.72)
+    const across = wingBeat(t, 2.38, 2.98, 3.34, 4.02)
+    return {
+      pitch: -0.052 * up + 0.019 * across,
+      yaw: 0.046 * across,
+      brow: 0.15 * up,
+      breath: -0.13 * up + 0.2 * wingBeat(t, 2.71, 3.39, 3.67, 4.6),
+    }
+  })
+  study(w, 1274, 747, (t) => {
+    const up = wingBeat(t, 0.89, 1.54, 2.23, 3.06)
+    const across = wingBeat(t, 2.86, 3.4, 3.8, 4.53)
+    return { pitch: -0.038 * up, yaw: -0.04 * across, brow: 0.1 * up, smile: 0.08 * across, breath: 0.15 * across }
+  })
+  study(w, 1259, 742, (t) => ({
+    brow: 0.11 * wingBeat(t, 1.26, 1.89, 2.43, 3.18),
+    breath: 0.14 * wingBeat(t, 2.65, 3.33, 3.62, 4.5),
+  }))
+  study(w, 1277, 742, (t) => ({
+    brow: -0.08 * wingBeat(t, 1.66, 2.16, 2.59, 3.24),
+    breath: 0.16 * wingBeat(t, 3.25, 3.85, 4.16, 4.98),
+  }))
+
   const perch = new Model(w, 1268, 745, 'Развилка под лапами совы')
   const spray = new Model(w, 1268, 745, 'Синие трилистники на ветке')
   const bark = (x, y, z) =>

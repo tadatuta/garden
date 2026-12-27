@@ -222,6 +222,12 @@ export function bridge(w) {
       )
     }
   }
+  // The first mesh for each pose can be a member of this procession.
+  // Keep its original geometry for later sitters before fitting individual
+  // hands, pikes and hair. Cloning without children leaves the clasp here.
+  for (const [key, template] of w.poses) {
+    if (rank.includes(template)) w.poses.set(key, template.clone(false))
+  }
   // Each gaze follows physical order, even where the cast IDs cross.
   sentinel(w, rank[3], rank[2].actor)
   hauler(w, rank[0], rank[1].actor)

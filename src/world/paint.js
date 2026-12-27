@@ -680,6 +680,27 @@ export function light(w, panels) {
      c+=vec3(1.,.863,.641)*glint;
      c*=1.-.256*smoothstep(.71,1.,edge);
      c+=mix(vec3(.81,.874,.784),vec3(1.,.61,.24),night)*pow(edge,3.)*(.056+.24*night)*(.42+lit+heat+goldLight);
+     // At the span the fire is behind the column. The rear rank falls
+     // into a common shadow. Only broken strokes on the leading edges of
+     // metal, manes and brows catch light reflected off the river.
+     if(abs(wp.z+43.8)<1.3 && abs(wp.x-49.44)<5.7){
+       vec3 span=wp-vec3(49.44,1.565,-43.8);
+       float mask=(1.-smoothstep(.86,1.28,abs(span.z)))*
+             (1.-smoothstep(5.17,5.65,abs(span.x)))*
+             smoothstep(-.25,.02,span.y)*(1.-smoothstep(2.09,2.59,span.y));
+       float front=smoothstep(-.27,.22,span.z);
+       float high=smoothstep(.26,.87,span.y+.04*mark.r);
+       float stroke=clamp(.74+.61*mark.g+.43*streak,.17,1.2);
+       float rim=smoothstep(.22,.94,dot(n,vec3(-.62,.74,.26))+.14*mark.r);
+       float bright=smoothstep(.14,.51,max(tint0.r,tint0.g));
+       float returnLight=high*front*stroke*(.58+1.3*rim)*bright;
+       float low=.16+.18*high;
+       vec3 reflected=c*mix(low,.54+.48*high,front);
+       reflected+=tint0*returnLight*vec3(.81,.79,.56);
+       reflected+=rim*high*stroke*(.054+.049*front)*vec3(1.,.79,.45)*flames;
+       reflected-=.61*max(reflected-vec3(.81),vec3(0.));
+       c=mix(c,reflected,mask);
+     }
      c+=foliage*vec3(.22,.174,.027)*(1.-night)*(1.-shade)*pow(goldLight,3.)*(1.-facing);
      if(uvInk.z<-.5){
       if(uvInk.z< -1.5)c=tint0*(1.+.18*sin(time*4.+wp.x)+.091*sin(time*6.4+wp.z));

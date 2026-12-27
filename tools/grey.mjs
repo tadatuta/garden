@@ -135,6 +135,23 @@ connect(
 connect('Золотистый профиль', 'Нижняя губа')
 connect('Плечо и согнутая ближняя рука', 'Собирающиеся пальцы')
 connect('Дальняя рука у бедра', 'Дальняя кисть')
+// Each pair of thighs shares a mesh. Test left and right independently.
+const sockets = []
+for (const [legs, hip] of [
+  ['Бёдра, поножи и стремена', torso],
+  ['Опоры под согнутым корпусом', 'Согнутый корпус и затылок'],
+]) {
+  const pelvis = group.find((o) => o.name === hip)
+  for (const side of [-1, 1]) {
+    const leg = surface(root.getObjectByName(legs), null, (a, b, c) => side * (a.z + b.z + c.z) > 0)
+    leg.skin()
+    partition(leg)
+    sockets.push((t) => {
+      leg.skin()
+      assert(pelvis.hit(leg), [legs, side, t])
+    })
+  }
+}
 const phases = [
   0, 0.73, 2.13, 3.57, 4.3, 5.67, 6.52, 7.24, 8.33, 9.47, 10.66, 11.37, 11.65, 12.26, 13.13, 14.64, 15.69,
   16.19, 16.58, 16.74, 16.91, 17.28, 17.82, 18.14, 18.69, 19.22, 19.65, 19.81, 20.15, 20.4, 21.8,
@@ -143,16 +160,31 @@ let checks = 0
 for (const t of phases) {
   pose(t, true)
   for (const p of [...group, ...neighbours]) p.skin()
+  for (const socket of sockets) socket(t)
   for (const [i, a] of group.entries()) {
     for (const b of [...group.slice(i + 1), ...neighbours]) {
       const hit = a.hit(b)
       const join = connections.get(a)?.has(b) || connections.get(b)?.has(a)
       assert(Boolean(hit) === Boolean(join), [a.name, b.name, t, hit?.point.toArray()])
-      if (hit && a.name === back && b.name === torso) assert(hit.point.distanceTo(position(seat)) < 0.23)
+      if (hit && a.name === back && b.name === torso) assert(hit.point.distanceTo(position(seat)) < 0.075)
       checks++
     }
-    if (['Четыре опорные ноги', 'Опоры под согнутым корпусом'].includes(a.name))
-      assert(Math.abs(a.box.min.y - 1.565) < 0.002)
+    const pads =
+      a.name === 'Четыре опорные ноги'
+        ? feet
+        : a.name === 'Опоры под согнутым корпусом'
+          ? walker.feet
+          : null
+    if (pads) {
+      assert(a.box.min.y >= 1.5645, a.name)
+      for (const pad of pads) {
+        const at = position(pad)
+        const touches = a.points.some(
+          (p) => Math.abs(p.y - at.y) < 0.002 && Math.hypot(p.x - at.x, p.z - at.z) < 0.056
+        )
+        assert(touches, [a.name, pad.name, t])
+      }
+    }
   }
 }
 console.log({ cpu, events, checks, phases: phases.length, error })

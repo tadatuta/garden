@@ -205,7 +205,7 @@ const bridgeStudies = [
 
 // Preserve the original random draws and actor IDs. The rear row
 // follows the edge opposite both mounted groups.
-const rearRow = [-3.62, -4.92, -3.92, null, null, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75]
+const rearRow = [-3.62, -4.92, -3.92, -4.92, -5.14, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75]
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)

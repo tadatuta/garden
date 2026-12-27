@@ -30,10 +30,27 @@ export function distanceDetail(w, cache) {
     let levels = sources.get(g)
     if (!levels) {
       const { array: indices } = g.index
+      let checked = false
       const reduce = (ratio, error) => {
         const key = cache && keyFor(g, s, ratio, error)
         let result = cache?.get(key)
         if (!result) {
+          // A clipped triangle can refer to an excised vertex. Catch it
+          // before passing the array into WASM, once per uncached mesh.
+          if (!checked) {
+            const count = g.attributes.position.count
+            for (let i = 0; i < indices.length; ++i) {
+              if (indices[i] >= count)
+                throw new RangeError(
+                  (object.name || g.uuid) +
+                    ' triangle ' +
+                    Math.floor(i / 3) +
+                    ' references vertex ' +
+                    indices[i]
+                )
+            }
+            checked = true
+          }
           result = MeshoptSimplifier.simplify(
             indices,
             g.attributes.position.array,

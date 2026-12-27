@@ -248,6 +248,60 @@ try {
       if (replies.join('/') !== 'grunt/brush/groan/sigh/groan/huff/groan')
         throw Error('choir cues ' + replies)
       await voices.startRendering()
+      // The two animals answer from opposite sides. Play the real clips,
+      // including the short windows within a longer breath or chain sound.
+      const { hounds } = await import('/src/world/wagers/hounds.js')
+      const pack = {
+        scene: new T.Scene(),
+        cpu: true,
+        cast: [],
+        paints: [],
+        animate: [],
+        block() {},
+        uniforms: { t: { value: 0 } },
+      }
+      const { root } = hounds(pack)
+      // Move the listening test beyond the ambient chain beside the throne.
+      root.position.x += 80
+      cam.position.copy(root.position).add(new T.Vector3(2.8, 1.56, 0))
+      cam.lookAt(root.position)
+      const bank = new Playback(2, rate * 18, rate)
+      const listenOnBank = orchestra(pack, bank, bank.destination, buffer)
+      const bankCalls = []
+      AudioBufferSourceNode.prototype.start = function (time, offset, duration) {
+        const key = Object.keys(cuts).find(
+          (k) => offset >= cuts[k][0] && offset + duration <= cuts[k][0] + cuts[k][1] + 1e-4
+        )
+        bankCalls.push([time, key])
+        start.call(this, time, offset, duration)
+      }
+      const pauses = Array.from({ length: 359 }, (_, i) => bank.suspend((i + 1) / 20))
+      const track = bank.startRendering()
+      for (const [i, wait] of pauses.entries()) {
+        await wait
+        const t = (pack.uniforms.t.value = (i + 1) / 20)
+        for (const f of pack.animate) f(t)
+        pack.scene.updateMatrixWorld()
+        listenOnBank(cam, true)
+        await bank.resume()
+      }
+      const audio = await track
+      AudioBufferSourceNode.prototype.start = start
+      if (bankCalls.map((c) => c[1]).join('/') !== 'huff/chain/sigh/huff/purr/groan/chain')
+        throw Error('bank ' + JSON.stringify(bankCalls))
+      const energy = bankCalls.map(([t]) =>
+        [0, 1].map((ch) =>
+          audio
+            .getChannelData(ch)
+            .subarray(t * rate, (t + 0.21) * rate)
+            .reduce((sum, x) => sum + x * x, 0)
+        )
+      )
+      if (
+        energy.some((pair) => Math.max(...pair) < 1e-6) ||
+        (energy[0][0] - energy[0][1]) * (energy[6][0] - energy[6][1]) >= 0
+      )
+        throw Error('bank stereo ' + JSON.stringify(energy))
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

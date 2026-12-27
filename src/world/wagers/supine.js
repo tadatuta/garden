@@ -301,7 +301,7 @@ function likeness(m, floor) {
   for (const g of m.shapes.slice(start)) g.applyMatrix4(headLocal.clone().invert().multiply(inverse))
   const sample = surfaceSampler(head, -0.64, -0.38)
   const jawWeight = (x, y, z) =>
-    smoothstep(-y, 0.487, 0.751) * (1 - smoothstep(Math.abs(x), 0.052, 0.42)) * smoothstep(z, 0.234, 0.61)
+    smoothstep(-y, 0.479, 0.555) * (1 - smoothstep(Math.abs(x), 0.076, 0.4)) * smoothstep(z, 0.264, 0.585)
   const span = 0.206
   const mouthShape = (t) => {
     const x = span * t
@@ -376,7 +376,7 @@ function likeness(m, floor) {
     8,
     (t, v) => {
       const [x, y, z] = mouthShape(t)
-      return [x, y + 0.003 * (1 - 2 * v), z - (0.014 + 0.041 * Math.sin(v * Math.PI)) * (1 - t * t)]
+      return [x, y + 0.003 * (1 - 2 * v), z + (0.004 + 0.014 * Math.sin(v * Math.PI)) * (1 - t * t)]
     },
     (x, y, z, i) => {
       const v = Math.floor(i / 29) / 8
@@ -397,7 +397,7 @@ function likeness(m, floor) {
     const x = 0.05 * j + 0.008
     const [, y, z] = mouthShape(x / span)
     m.oval(
-      [x, y - 0.018 - 0.006 * Math.abs(j), z - 0.032],
+      [x, y - 0.014 - 0.006 * Math.abs(j), z + 0.005],
       [0.024, 0.024 - 0.0018 * Math.abs(j), 0.016],
       j % 2 ? 0xc2a685 : 0xdcc4a2,
       [0, 0.24 * j, -0.03 * j],
@@ -593,7 +593,7 @@ export function supine(w, root, floor) {
       -0.219 + 0.51 * look
     )
     const part = 0.31 + 0.49 * draw + 0.3 * sigh + 0.075 * breath - 0.161 * swallow
-    jaw.makeRotationX(0.27 * part).setPosition(0, -(0.114 + 0.098 * part) * face.h, 0.003)
+    jaw.makeRotationX(0.19 * part).setPosition(0, -(0.081 + 0.074 * part) * face.h, 0.003)
     bones[slot + 8].copy(bones[slot]).multiply(face.frame).multiply(jaw).multiply(face.inverse)
     lowerMouth.copy(mouth).applyMatrix4(bones[slot + 8])
     soundMouth.copy(mouth).applyMatrix4(bones[slot]).lerp(lowerMouth, 0.5)

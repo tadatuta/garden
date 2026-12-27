@@ -425,6 +425,26 @@ export function light(w, panels) {
      float city=1.-smoothstep(-47.,-12.,wp.z);
      vec3 fire=vec3(1.34,.54,.133)*(heat+.074)*flames*(.74+.55*city);
      light=mix(light,vec3(.38,.426,.51)+.38*lit+.104*n.y+fire,night);
+     // The bank beneath the mirror has a diagonal edge of warm ochre.
+     // Keep the legs in its shadow and pick out the ivory faces and mail.
+     vec3 pack=wp-vec3(57.52,.91,36.12);
+     if(abs(pack.x)<4. && abs(pack.z)<3.8 && pack.y<3.55){
+       float pool=1.-smoothstep(5.,14.,dot(pack.xz,pack.xz));
+       float bank=pack.z-.47*pack.x+.13*streak;
+       if(abs(uvInk.z+1.)<.002){
+         float edge=smoothstep(.25,.74,bank);
+         vec3 earth=mix(vec3(.096,.031,.014),vec3(.369,.205,.054),edge);
+         float under=1.-smoothstep(.08,.91,abs(pack.z));
+         tint0=mix(tint0,earth*(1.+.32*mark.r+.15*streak-.42*under),.87*pool);
+       }
+       vec3 fromHead=pack-vec3(1.22,.48,0.);
+       float glow=1.-smoothstep(.04,2.36,dot(fromHead,fromHead));
+       float fall=1.-smoothstep(.17,1.43,bank-.85*pack.y);
+       light*=1.-.33*pool*(1.-fall)*(1.-smoothstep(.53,1.17,pack.y));
+       light+=vec3(.41,.262,.128)*glow*(.69+.19*n.x+.12*n.y);
+       float high=pow(max(dot(n,normalize(view+vec3(.61,.82,.31))),0.),12.);
+       light+=vec3(.284,.259,.207)*high*pool*smoothstep(.64,1.28,pack.y)*(1.-smoothstep(2.65,3.55,pack.y));
+     }
      // Reflected colour of the ivory drumhead and the two maple cases.
      // Local pools taper off before the ice and leave the skyline black.
      if(wp.x>40. && wp.x<64. && wp.z>12. && wp.z<26. && wp.y>1.){

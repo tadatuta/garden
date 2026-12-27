@@ -23,38 +23,72 @@ function fallAt(t) {
   return firstContact + speed * dt + (0.39 * dt * dt) / (1 + dt)
 }
 
+// The outstretched hand of the inverted second figure arrives first.
+// Keep the two falls separate even at the closest point of the handoff.
+const handAt = 19.76
+const secondDepth = 5.031 - waterline
+const descent = 2.62
+export function secondFall(t) {
+  if (t < handAt) return secondDepth * Math.max(0, 1 + (t - handAt) / descent) ** 2
+  const dt = t - handAt
+  // Match the entry velocity, then slow the submerged torso.
+  return secondDepth + ((2 * secondDepth) / descent) * dt * (0.55 + 0.45 / (1 + dt))
+}
+
 export const plunges = [
   { t: contact + 0.01, x: -0.193, z: 0.325, force: 0.66 },
   { t: contact + 0.063, x: 0.376, z: -0.137, force: 0.54 },
   { t: contact + 1.47, x: -0.19, z: 0.036, force: 1.24 },
   { t: contact + 2.33, x: 0.264, z: 0.81, force: 0.89 },
+  { t: handAt, x: -0.537, z: 0.803, force: 0.45 },
+  { t: handAt + 0.23, x: 0.19, z: 0.32, force: 1.37 },
+  { t: handAt + 0.69, x: -0.11, z: -0.19, force: 0.84 },
+  { t: handAt + 1.38, x: 0.17, z: -0.18, force: 0.37 },
 ]
 
 // A single score, sampled in world seconds. Each replacement starts out
 // occluded (under the surface or inside the bronze seat), never in mid-air.
 export function stageAt(seconds) {
   const t = seconds % period
-  const bill = pulse(t, 4, 6.8, 7.5, 11.4)
-  const swallow = smootherstep(t, 5.7, 10.1)
-  const lift = smootherstep(t, 20.4, 27.86)
-  const flutter = pulse(t, 4, 5.8, 8.3, 11.1) + pulse(t, 21, 23.3, 25.3, 28)
+  // Two different intervals of effort, separated by a short catch.
+  // Changing the captive's bind transform is safe only while hidden.
+  const turn = t >= 10.4 && t < 17.5 ? 1 : 0
+  const loading = (t >= 10.4 && t < 13.01) || t >= 17.5
+  const bill = pulse(t, 4, 6.8, 7.5, 10.28) + 0.88 * pulse(t, 11.84, 13.29, 14.26, 16.94)
+  const swallow = turn ? smootherstep(t, 13.1, 16.89) : smootherstep(t, 5.7, 10.1)
+  const lift = turn ? smootherstep(t, 10.49, 12.96) : smootherstep(t, 21.34, 27.86)
+  const flutter =
+    pulse(t, 4, 5.8, 8.3, 10.28) + pulse(t, 10.82, 12.64, 15.31, 17.29) + pulse(t, 21.72, 23.3, 25.3, 28)
   const jaw =
     pulse(t, 4.4, 5.86, 6.25, 7.41) +
     0.71 * pulse(t, 7.264, 8, 8.22, 9.16) +
+    0.86 * pulse(t, 11.42, 12.87, 13.48, 14.3) +
+    0.66 * pulse(t, 14.23, 14.88, 15.44, 16.73) +
     0.73 * pulse(t, 22, 25, 25.5, 27.86)
-  const carry = -0.23 * bill + 0.62 * pulse(t, 8.67, 13.34, 21.4, 27.86)
-  const breath = pulse(t, 7, 11.6, 13.4, 17.9)
+  const gulp = pulse(t, 8.18, 8.64, 8.76, 9.59) + pulse(t, 14.77, 15.38, 15.51, 16.59)
+  const carry =
+    -0.23 * bill + 0.64 * pulse(t, 8.6, 10.47, 10.58, 12.96) + 0.62 * pulse(t, 15.19, 18.24, 21.34, 27.86)
+  const breath = pulse(t, 7, 11.6, 13.4, 16.3) + 0.84 * pulse(t, 16.35, 17.8, 18.65, 21.26)
   const reach = pulse(t, 7.6, 11.75, 12.3, 15.2)
   const slip = pulse(t, 10.8, fallStart, 14.1, 16.8)
-  const release = pulse(t, 13.7, 15.22, 17.1, 19.12)
-  const recoil = pulse(t, 14.1, 17.2, 20.1, 24.8)
-  const incoming = t >= 19
-  const refill = incoming ? 1 - smootherstep(t, 19.4, 27.6) : 0
-  const drop = incoming ? -5.56 * refill : fallAt(t)
+  const first = pulse(t, 13.7, 15.22, 17.1, 18.19)
+  const second = pulse(t, 16.72, 17.86, 21.1, 22.17)
+  const release = Math.max(first, second)
+  const recoil = pulse(t, 14.1, 16.01, 16.21, 17.83)
+  // The replacement pair descends through the seat, at full scale.
+  const incoming = t >= 20
+  const refill = incoming ? 1 - smootherstep(t, 21.84, 27.78) : 0
+  const drop = incoming ? -5.58 * refill : fallAt(t)
+  const upperDrop = t < 22.16 ? secondFall(t) : -5.58 * refill
   const gather = incoming ? 1 - smootherstep(t, 22.6, 27.86) : smootherstep(t, 13.34, 15.5)
   const shiver = release * Math.sin(5.37 * t)
   return {
     t,
+    turn,
+    loading,
+    gulp,
+    second,
+    upperDrop,
     bill,
     swallow,
     lift,
@@ -192,6 +226,8 @@ export function ducatAt(t, f) {
 }
 
 export function play(w, scene, origin) {
+  // The inside of the sealed seat hides both returns, including their shadows.
+  if (w.uniforms.soulSeat) w.uniforms.soulSeat.value = origin.y + 6.4
   let previous
   function poseAt(seconds) {
     const pose = (scene.pose = stageAt(seconds))
@@ -199,20 +235,29 @@ export function play(w, scene, origin) {
     // Keep the full painted column of three coins and the open mouth in
     // the still mode. In motion neither liquid nor gold hangs suspended.
     const beat = (pose.beat = w.motion === 'still' ? 11.63 : t)
-    const stretch = 1 + slip * 0.09 - recoil * 0.18
+    const stretch =
+      1 +
+      slip * 0.09 -
+      recoil * 0.132 +
+      0.114 * pulse(t, 16.3, 18.25, 19.1, 20.36) -
+      0.16 * pulse(t, 20.3, 21.98, 22.6, 25.08)
     scene.shell.scale.set(1 - 0.037 * breath, stretch, 1 + 0.029 * breath)
     scene.shell.position.y = origin.y - 6.31 * (stretch - 1)
     const { wash, aperture } = scene.shell.material.uniforms
     wash.value = breath
-    aperture.value = release + 0.45 * pulse(t, 21, 23.9, 24.7, 27.9)
+    aperture.value = Math.max(release, 0.63 * pulse(t, 23, 25, 26.1, 27.9))
     if (w.uniforms.soulHem) w.uniforms.soulHem.value = scene.shell.position.y + 3.19 * (stretch - 1)
-    const size = 1 - 0.619 * smootherstep(refill, 0.245, 1)
-    scene.lower.scale.setScalar(size)
-    scene.lower.position.set(origin.x, origin.y - drop + foot * (1 - size), origin.z - 0.51 * refill)
+    scene.lower.position.set(origin.x, origin.y - drop, origin.z)
     scene.lower.rotation.y = -0.205 * gather + 0.04 * pose.shiver
-    scene.lower.visible = drop < 6.1 && refill < 0.995
-    scene.upper.position.y = origin.y - 0.172 * pose.reach + 0.668 * recoil
-    scene.upper.position.z = origin.z + 0.181 * recoil
+    scene.lower.visible = drop < 6.1 && drop > -5.47
+    const { second, upperDrop } = pose
+    scene.upper.position.set(
+      origin.x - 0.117 * second,
+      origin.y - 0.172 * pose.reach + 0.47 * recoil - upperDrop,
+      origin.z + 0.181 * recoil - 0.204 * second
+    )
+    scene.upper.rotation.y = -0.41 * second
+    scene.upper.visible = upperDrop < 10.21 && upperDrop > -1.74
     for (const coin of scene.coins) {
       coin.visible = false
       coin.position.copy(origin)
@@ -230,7 +275,9 @@ export function play(w, scene, origin) {
     }
     scene.flow.update(beat)
     if (w.pitSound) {
-      if (crossed(8.64)) w.pitSound(origin.x - 1.46, origin.z, 'gulp')
+      if (crossed(8.64)) w.pitSound(origin.x - 1.46, origin.z, 'gulp', origin.y + 10.15)
+      if (crossed(15.38)) w.pitSound(origin.x - 1.46, origin.z, 'swallow', origin.y + 10.03)
+      if (crossed(plunges[4].t)) w.pitSound(origin.x + plunges[4].x, origin.z + plunges[4].z, 'dive')
       for (const [start] of heaves)
         if (crossed(start)) w.pitSound(origin.x + 1.03, origin.z + 0.12, 'retch')
       for (const hit of scene.flow.sounds)

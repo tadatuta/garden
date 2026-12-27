@@ -46,6 +46,7 @@ export function light(w, panels) {
   const u = (w.uniforms = {
     time: { value: 0 },
     soulHem: { value: 0 },
+    soulSeat: { value: 0 },
     sink: { value: new T.Vector3() },
     grain: { value: paper() },
     sun: { value: sun },
@@ -131,7 +132,7 @@ export function light(w, panels) {
         vertexRig +
         individualVertex +
         coveVertex +
-        `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;
+        `attribute vec3 art;attribute float wind;uniform float time;uniform mat4 sm;uniform float soulSeat;
       varying vec3 wp,norm,tint,uvInk,lightCoord,objectPoint,restAxis;
       #if defined(FIGURE) && defined(ARTICULATED)
         varying vec4 embroidery;
@@ -180,6 +181,9 @@ export function light(w, panels) {
          tint=individualDye(color,art.z);
        #endif
        vec4 p=transform*vec4(form,1.);
+       #ifdef SOUL
+         p.y=min(p.y,soulSeat);
+       #endif
        p.x+=gust*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
        restAxis=normal;
        objectPoint=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));

@@ -182,6 +182,18 @@ export function soundscape() {
       [0.16, 231, 747, 0.23, 2.9],
       [0.288, 289, 824, 0.091, 6],
     ],
+    dive: [
+      [0, 1850, 736, 0.086, 1.6],
+      [0.19, 765, 98, 0.26, 0.63],
+      [0.28, 1890, 446, 0.19, 0.9],
+      [0.43, 171, 431, 0.17, 3.6],
+      [0.69, 487, 148, 0.1, 2.2],
+    ],
+    swallow: [
+      [0, 282, 127, 0.27, 3.6],
+      [0.073, 184, 86, 0.23, 2.7],
+      [0.246, 112, 205, 0.18, 3.3],
+    ],
     gulp: [
       [0, 376, 117, 0.3, 4.2],
       [0.116, 115, 268, 0.31, 2.9],
@@ -197,11 +209,11 @@ export function soundscape() {
       [0.085, 624, 1540, 0.041, 1.9],
     ],
   }
-  function water(camera, x, z, kind) {
+  function water(camera, x, z, kind, y = 0) {
     if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
     const dx = x - camera.position.x,
       dz = z - camera.position.z
-    const d = Math.hypot(dx, dz, camera.position.y)
+    const d = Math.hypot(dx, dz, camera.position.y - y)
     const range = kind === 'web' || kind === 'fin' ? 4 : kind === 'sip' ? 5 : kind === 'paddle' ? 6 : 15
     if (d >= range || !sprays[kind]) return
     const pan = ctx.createStereoPanner()

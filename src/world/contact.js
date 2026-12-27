@@ -21,14 +21,14 @@ export function localSun(w) {
   const make = () =>
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { time: u.time },
+      uniforms: { time: u.time, soulSeat: u.soulSeat },
       colorWrite: false,
       vertexShader:
         vertexRig +
         individualVertex +
         `
       attribute float wind;
-      uniform float time;
+      uniform float time, soulSeat;
       void main(){
         vec4 p=vec4(position,1.);
         #ifdef ARTICULATED
@@ -36,6 +36,9 @@ export function localSun(w) {
           p=deformation()*p;
         #endif
         p=modelMatrix*p;
+        #ifdef SOUL
+          p.y=min(p.y,soulSeat);
+        #endif
         p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
@@ -43,7 +46,10 @@ export function localSun(w) {
     })
   const solid = make(),
     flexible = skin(make()),
-    creation = skin(make(), creationSlots)
+    creation = skin(make(), creationSlots),
+    soul = skin(make())
+  soul.defines.SOUL = 1
+  soul.defaultAttributeValues.wind = [0]
   solid.defaultAttributeValues.wind = [0]
   flexible.defaultAttributeValues.wind = [0]
   creation.defaultAttributeValues.wind = [0]
@@ -64,7 +70,13 @@ export function localSun(w) {
       )
         return
       const flexibleBody = o.material.defines?.ARTICULATED && o.geometry.hasAttribute('joints')
-      const surface = flexibleBody ? (o.material.defines.CREATION ? creation : flexible) : solid
+      const surface = flexibleBody
+        ? o.material.defines.CREATION
+          ? creation
+          : o.material.defines.SOUL
+            ? soul
+            : flexible
+        : solid
       const proxy = new T.Mesh(o.geometry, surface)
       proxy.matrixWorldAutoUpdate = false
       proxy.matrixAutoUpdate = false
@@ -117,6 +129,7 @@ export function localSun(w) {
     solid.dispose()
     flexible.dispose()
     creation.dispose()
+    soul.dispose()
     depthScene.clear()
     proxies.length = 0
   }

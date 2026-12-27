@@ -162,11 +162,14 @@ for (let k = 0; k <= period * 60; k++) {
   }
   if (k === 349) {
     assert(jet.count > 14 && coins.every((o) => o.visible))
-    assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
     assert(joints(left)[13].elements.some((x, i) => x !== joints(left)[0].elements[i]))
     same(joints(right)[3].elements, joints(hood)[13].elements)
     same(joints(right)[13].elements, joints(hood)[14].elements)
   }
+  if ([10.2, 17.1].includes(t % period))
+    assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
+  if (t === 20) assert(upper.visible && !lower.visible && upper.position.y < reference - 6)
+  if (t === 22) assert(!upper.visible && !lower.visible)
   if (t === 16) assert(lower.position.y < reference - 1.79 && jet.count > 8)
   if (t === 19) assert(!lower.visible)
   if (t === 23) assert(lower.visible && lower.position.y > reference + 2)
@@ -188,6 +191,8 @@ hits.forEach(({ seconds, x, z }, i) => {
 })
 for (const [kind, n] of [
   ['gulp', 1],
+  ['swallow', 1],
+  ['dive', 1],
   ['plunge', 1],
   ['retch', heaves.length],
   ['pour', heaves.length],
@@ -210,6 +215,28 @@ for (const [k, hit] of plunges.slice(0, 2).entries()) {
     gap = Math.min(gap, Math.hypot(point.x - hit.x, point.y - waterline, point.z - hit.z))
   }
   assert(gap < 0.046, 'splash missed the foot')
+}
+// The second body enters upside down. Check the blended skin against
+// the actual point of impact, not just the offset of the root node.
+{
+  const hit = plunges[4]
+  frame(hit.t)
+  const { position, joints: weights } = upper.geometry.attributes
+  const q = new T.Vector3(),
+    r = new T.Vector3()
+  let gap = Infinity,
+    lowest = Infinity
+  for (let i = 0; i < position.count; i++) {
+    q.fromBufferAttribute(position, i)
+    r.copy(q).applyMatrix4(joints(upper)[weights.getY(i)])
+    q.applyMatrix4(joints(upper)[weights.getX(i)])
+      .lerp(r, weights.getZ(i) / 255)
+      .applyMatrix4(upper.matrix)
+      .sub(origin)
+    lowest = Math.min(lowest, q.y)
+    gap = Math.min(gap, Math.hypot(q.x - hit.x, q.y - waterline, q.z - hit.z))
+  }
+  assert(gap < 0.025 && Math.abs(lowest - waterline) < 0.025, 'splash missed the hand')
 }
 for (const { s, p, vy, life } of flow.tracks) {
   assert(life > 0)

@@ -1,4 +1,4 @@
-import { captiveBody } from './abyss/captive.js'
+import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar } from './abyss/fan.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
@@ -154,6 +154,12 @@ function robes(m) {
     glaze,
     35
   )
+  bind(
+    m.shapes.at(-1),
+    0,
+    17,
+    (_x, y) => T.MathUtils.smoothstep(y, 8.43, 9.57) * (1 - T.MathUtils.smoothstep(y, 10.07, 10.58))
+  )
   for (const sign of [-1, 1]) {
     const points = Array.from({ length: 89 }, (_, j) => {
       const t = (j * TAU) / 88,
@@ -171,6 +177,7 @@ function robes(m) {
       164,
       6
     )
+    bind(m.shapes.at(-1), 17)
   }
   // Long angular knee, stocking and the small bronze foot.
   sweep(
@@ -283,14 +290,15 @@ function follow(g, joints) {
   }
 }
 
+const loadAngle = new T.Euler(),
+  loadScale = new T.Vector3()
 function feed(b, pose) {
-  const { t, swallow, lift, flutter, bill, carry } = pose
-  const kick = flutter * Math.sin(4.82 * t)
-  const strength =
-    t < 16
-      ? 1 - T.MathUtils.smootherstep(swallow, 0.56, 0.985)
-      : T.MathUtils.smootherstep(lift, 0.04, 0.51)
+  const { loading, swallow, lift, bill, carry, turn } = pose
+  const strength = loading
+    ? T.MathUtils.smootherstep(lift, 0.04, 0.51)
+    : 1 - T.MathUtils.smootherstep(swallow, 0.56, 0.985)
   for (let side = 0; side < 2; side++) {
+    const kick = captiveEffort(pose, side)
     const knee = b[17 + side]
     pivot(
       knee,
@@ -303,25 +311,34 @@ function feed(b, pose) {
     for (let j = side === 0 ? 0 : 4; j < spine.length; j++) {
       const m = b[limbs[side][j]]
       const x = spine[j]
-      if (t < 16) {
-        const target = x + 4.126 * swallow
+      if (!loading) {
+        // Draw a length through the gape, pause on the hips, then pull
+        // the last shin through. Each bite travels in the same direction.
+        const pull =
+          0.56 * T.MathUtils.smootherstep(swallow, 0, 0.48) +
+          0.44 * T.MathUtils.smootherstep(swallow, 0.43, 1)
+        const target = x + 4.24 * pull
         const inside =
           T.MathUtils.smootherstep(target, -0.82, -0.06) * T.MathUtils.smootherstep(swallow, 0, 0.11)
         const width = 1 - 0.999 * inside
-        m.makeScale(1, width, width).setPosition(
-          Math.min(-0.022, target) - x,
+        // Shrink only the section already inside the opaque head.
+        const short = 1 - 0.999 * T.MathUtils.smootherstep(target, -0.16, 0.05)
+        m.makeScale(short, width, width).setPosition(
+          Math.min(-0.022, target) - x * short,
           0.284 * inside + 0.072 * bill * width,
           -0.045 * inside
         )
       } else {
         // A fresh victim is lifted from the shadow under the chin, feet
         // trailing over the moving sleeve. The transfer is hidden in the robe.
-        const width = 0.001 + 0.999 * Math.sqrt(lift)
-        m.makeScale(Math.max(0.001, lift), width, width).setPosition(
-          0.29 * (1 - lift),
-          -(1 - lift) * (0.78 - 0.192 * x * Math.sqrt(lift)),
-          0.32 * (1 - lift)
-        )
+        const reach = T.MathUtils.smootherstep(lift, 0, 0.34)
+        const rise = T.MathUtils.smootherstep(lift, 0.1, 1)
+        const angle = (1 - rise) * (0.38 + 0.06 * turn)
+        const roll = 0.19 * (1 - rise) * (turn ? -1 : 1)
+        const width = 0.001 + 0.999 * reach
+        m.makeRotationFromEuler(loadAngle.set(roll, 0, angle))
+        m.scale(loadScale.set(width, width, width))
+        m.setPosition(0.83 * (1 - reach), -2.38 * (1 - reach) - 0.61 * (reach - rise), 0.14 * (1 - rise))
       }
       if (j >= 4) m.multiply(knee)
     }
@@ -652,16 +669,16 @@ function head(w, u, v, y, chair) {
     w,
     o,
     ({ b }) => {
-      const { flutter, t, jaw } = w.judgement.pose
+      const { flutter, t, jaw, gulp } = w.judgement.pose
       pivot(b[19], b[0], [-0.591, -0.084, 0.07], 0, 0, 0.312 * jaw)
       const closed =
         0.988 *
         (pulse(t, 7.61, 7.83, 8.08, 8.54) +
           pulse(t, 12.26, 12.36, 12.419, 12.647) +
+          pulse(t, 15.02, 15.19, 15.42, 15.79) +
           pulse(t, 18.4, 18.51, 18.55, 18.75) +
           pulse(t, 23.26, 23.49, 23.57, 24.08))
       b[20].makeScale(1, 1 - closed, 1).setPosition(0, 0.419 * closed, 0)
-      const gulp = pulse(t, 8.18, 8.64, 8.76, 9.59)
       const shudder = flutter * Math.sin(t * 13.26) + 0.54 * gulp * Math.sin(t * 22)
       pivot(
         b[31],
@@ -682,9 +699,22 @@ function head(w, u, v, y, chair) {
   w.judgement.heel = actor.b[30]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
-    const { bill, breath, jaw } = w.judgement.pose
+    const { bill, breath, jaw, gulp, second } = w.judgement.pose
     o.rotation.y = -0.067 + 0.118 * bill
-    o.rotation.z = -0.149 * bill + 0.052 * breath + 0.041 * jaw
+    o.rotation.z = -0.149 * bill + 0.052 * breath + 0.041 * jaw - 0.087 * gulp + 0.061 * second
+    o.rotation.x = 0.035 * second - 0.021 * gulp
+    // The bolus passes down the throat after each snap of the beak.
+    pivot(
+      actor.b[17],
+      actor.b[0],
+      [-0.41, 9.69, 0.24],
+      0,
+      0,
+      0.028 * gulp,
+      0.026 * breath,
+      -0.052 * second,
+      0.096 * gulp + 0.035 * breath
+    )
   })
   return o
 }

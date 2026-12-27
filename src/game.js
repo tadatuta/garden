@@ -79,7 +79,7 @@ export async function game(canvas, input, start, angle) {
   input.onPace(changePace)
   progress.value = 18
   world.step = input.sound.step
-  world.pitSound = (x, z, kind) => input.sound.water(camera, x, z, kind)
+  world.pitSound = (x, z, kind, y) => input.sound.water(camera, x, z, kind, y)
   world.chime = (x, z, k) => input.sound.ducat(camera, x, z, k)
   cacheReflection(world)
   let player

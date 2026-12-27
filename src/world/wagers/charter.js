@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { randomSeed } from '../../paint.js'
+import { mount } from '../chorus.js'
+import { pulse } from '../rig.js'
 import { Model, ivory } from '../art.js'
 import { terrainY } from '../grove.js'
 import { base, X, Z } from '../map.js'
@@ -15,8 +17,13 @@ function leaf(u, v, relief = 0) {
   const flutes = 0.008 * Math.sin(14 * u - 2 * v) + 0.005 * Math.sin(29 * u + v * 4)
   const r = 0.204 + relief + flutes * (0.25 + fall * 1.66)
   return [
-    x + 0.034 * fall - 0.021 * q,
-    top - 0.204 + r * Math.cos(a) - fall * (0.995 - 0.102 * u) + 0.009 * fall * Math.sin(u * 17),
+    x + 0.034 * fall - 0.021 * q + 0.0021 * Math.sin(v * 29 + 9 * u),
+    top -
+      0.204 +
+      r * Math.cos(a) -
+      fall * (0.995 - 0.102 * u) +
+      0.009 * fall * Math.sin(u * 17) +
+      0.073 * fall * (u - 0.5),
     0.352 +
       Math.min(0, v - 0.16) +
       r * Math.sin(a) +
@@ -43,10 +50,11 @@ function lettering(m) {
       if (i) indices.push(k - 2, k, k - 1, k - 1, k, k + 1)
     }
   }
-  for (let i = 0; i < 7; i++) {
-    const limit = i === 6 ? 0.504 : pen(0.842, 0.929)
+  // Four long broken runs, then two short ones near the top fold.
+  // No legible words on the panel.
+  for (const [i, limit] of [0.873, 0.851, 0.862, 0.837, 0.176, 0.169].entries()) {
     let next = pen(0.047, 0.081)
-    const base = 0.142 + i * 0.095
+    const base = 0.164 + i * 0.099 + (i > 3 ? 0.069 : 0)
     while (next < limit) {
       const count = Math.floor(pen(3, 10))
       const dye = pen(0.61, 1.35)
@@ -119,7 +127,7 @@ function lettering(m) {
   }
   g.setIndex(indices)
   g.computeVertexNormals()
-  const ochre = new T.Color(0x573e2c)
+  const ochre = new T.Color(0x45362c)
   m.ink(g, (x, y, z, i) => ochre.clone().multiplyScalar(ink[i]))
 }
 function parchment(m) {
@@ -132,7 +140,14 @@ function parchment(m) {
       p.setXYZ(j * (across + 1) + i, ...leaf(i / across, j / down))
     }
   g.computeVertexNormals()
-  m.ink(g, 0xeadcb9)
+  m.ink(g, (x, y, z) => {
+    const thread =
+      Math.sin(x * 349 + 2 * Math.sin(78 * y + 43 * z)) + 0.63 * Math.sin(359 * (z - y) + 6 * x)
+    const fold = Math.exp(-(((z - 0.54) / 0.043) ** 2))
+    return new T.Color(0xf1e4c9).multiplyScalar(
+      0.94 + 0.061 * thread + 0.09 * fold + 0.047 * Math.cos(15 * x + 3 * y)
+    )
+  })
   for (const edge of [0, 1]) {
     const path = Array.from({ length: 20 }, (_, j) => leaf(edge, j / 19))
     m.curl(
@@ -144,27 +159,55 @@ function parchment(m) {
     )
   }
   lettering(m)
-  for (const [i, v] of [0.34, 0.636].entries()) {
-    const pin = leaf(0.967, v, 0.003)
-    const [x, y, z] = pin
-    const cx = x + 0.209,
-      cy = y - 0.048,
-      cz = z + 0.058
-    for (const side of [-1, 1]) {
+  const hole = leaf(0.632, 0.589, 0.004)
+  m.oval(hole, [0.011, 0.008, 0.002], 0x554532, [], 10)
+}
+
+// Each narrow strip passes behind its wax disc and reappears at the
+// far edge. Both strips swing about the punctures, with a short delay.
+function seals(w, paper) {
+  const tags = [0.34, 0.636].map((v, i) => {
+    const pin = leaf(0.962, v, 0.004)
+    const m = new Model(w, 1742, 949, i ? 'Нижняя печать' : 'Верхняя печать')
+    const cx = 0.19 + 0.018 * i,
+      cy = -0.069 - 0.014 * i,
+      cz = 0.071
+    for (const d of [-1, 1]) {
+      const r = d * 0.006
       m.curl(
-        [leaf(0.94, v + 0.029 * side, 0.005), [x + 0.06, y + 0.021 * side, z + 0.015], [cx, cy, cz]],
-        [0.009, 0.008, 0.006],
+        [
+          [0, r, 0],
+          [0.072, r - 0.017, 0.027],
+          [cx, cy + r, cz - 0.016],
+          [cx + 0.089, cy - 0.034 + r, cz - 0.01],
+        ],
+        [0.006, 0.007, 0.007, 0.004],
         ivory,
-        7,
+        12,
         6
       )
     }
-    m.oval([cx, cy, cz], [0.075, 0.072, 0.021], 0xa73620, [0.04, 0, i * 0.65], 16)
-    m.ring([cx, cy, cz + 0.014], 0.054, 0.007, 0xc54b33, [0, 0, 0], 21)
-    for (const s of [-1, 1])
-      m.oval([cx + s * 0.014, cy, cz + 0.021], [0.011, 0.033, 0.004], 0x7d271d, [0, 0, 0.45 * s], 8)
+    const wax = (x, y, z) =>
+      new T.Color(0xca4021).multiplyScalar(
+        0.85 + 0.11 * Math.sin(x * 274 - y * 97) + 0.09 * Math.sin(y * 172 + z * 179)
+      )
+    m.oval([cx, cy - 0.003, cz - 0.008], [0.076, 0.074, 0.024], 0x672d18, [0.05, 0, 0.32], 20)
+    m.oval([cx, cy, cz + 0.003], [0.074, 0.071, 0.022], wax, [0.053, 0, 0.33 * i], 26)
+    m.ring([cx, cy, cz + 0.012], 0.061, 0.005, 0xc34126, [0, 0, 0], 26)
+    return mount(m, paper, pin)
+  })
+  const move = (seconds) => {
+    for (const [i, tag] of tags.entries()) {
+      const t = (seconds + 21 - 0.119 * i) % 21
+      const sway = pulse(t, 2.73, 3.17, 3.27, 4.31) + 0.56 * pulse(t, 13.53, 14.42, 14.71, 15.63)
+      tag.rotation.z = -0.081 * sway + 0.027 * pulse(t, 3.52, 4.06, 4.27, 5.36)
+      tag.rotation.y = -0.077 * sway
+    }
   }
+  move(0)
+  w.animate.push(move)
 }
+
 export function charter(w) {
   const m = new Model(w, 1742, 949, 'Грамота с двумя печатями')
   parchment(m)
@@ -177,5 +220,7 @@ export function charter(w) {
       m.rod([x, y - 0.028, z], [x, 0.83, z], 0.043, 0.068, 0x4f2d23, 9)
       m.oval([x, 0.745, z], [0.077, 0.043, 0.077], 0x77513a, [], 10)
     }
-  return m.place()
+  const page = m.place()
+  seals(w, page)
+  return page
 }

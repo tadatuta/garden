@@ -56,7 +56,7 @@ const principals = [
   [/Свинья/, ['grunt', 13, 0.28, 11, 0.61, 'silk']],
   [/Неясыть у источника/, ['owl', 21, 0.32, 15, 1.06, 'wings']],
   [/Голова совы/, ['owl', 25, 0.39, 13, 0.72, 'wings']],
-  [/Колпица на коньках/, ['mallard', 15, 0.21, 16, 0.72, 'brush']],
+  [/Колпица на коньках/, ['croak', 11.6, 0.136, 13.1, 0.81, 'huff']],
   [/Химера с добычей/, ['crow', 29, 0.39, 14, 0.53, 'wings']],
   [/Рыжая птица на ветке/, ['warble', 23, 0.22, 11, 1.53, 'silk']],
   [/Рыба с рыболовом/, ['creak', 24, 0.24, 16, 0.72, 'wings']],
@@ -244,7 +244,7 @@ export function voices(w) {
           [
             voice,
             hardware ? 6.4 : 7.6,
-            a.supper || a.dance ? (a.character.gain ?? gain) : gain,
+            a.supper || a.dance || a.ice ? (a.character.gain ?? gain) : gain,
             cue[0],
             rate,
           ],

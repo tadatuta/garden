@@ -1,6 +1,7 @@
 import { penitent } from './costume.js'
 import p189 from './skaters/p189.js'
-import p190 from './skaters/p190.js'
+import { fracture } from './skaters/fracture.js'
+import { balance, hold, accents } from './skaters/balance.js'
 import { Group } from 'three'
 import { color } from '../paint.js'
 import { mount } from './chorus.js'
@@ -12,10 +13,11 @@ import { sweep } from './sculpt.js'
 // In the middle distance of the panel a single giant skate is used as
 // a sledge. The metal runner touches the plane of the ice at both heels.
 export function frozenLake(w) {
-  for (const [u, v, s, yaw] of [
-    [1668, 589, 1.18, 0.129],
-    [1544, 591, 0.751, -0.468],
-  ]) {
+  const u = 1668,
+    v = 589,
+    s = 1.18,
+    yaw = 0.129
+  {
     const m = new Model(w, u, v, 'Конёк на замёрзшем озере')
     sweep(
       m,
@@ -48,23 +50,46 @@ export function frozenLake(w) {
       27,
       9
     )
-    for (const x of [u === 1544 ? -1.393 : -1.186, 0.824]) {
-      m.box([x, 0.38, 0], [0.231, 0.09, 1.14], brown)
+    // Two continuous iron runners curl up over the ochre plank.
+    // The rear yoke pulls taut in the man's hands, behind his knees.
+    for (const d of [-1, 1]) {
+      const pts = [
+        [-1.24, 0.258, 0.451 * d],
+        [-0.901, 0.791, 0.454 * d],
+        [-0.692, 0.841, 0.455 * d],
+        [1.764, 0.876, 0.455 * d],
+        [2.127, 0.789, 0.441 * d],
+        [2.032, 0.252, 0.424 * d],
+      ]
+      m.curl(pts, [0.028, 0.019, 0.014, 0.014, 0.019, 0.026], 0x594f42, 38, 8)
+      m.curl(
+        pts.map(([x, y, z]) => [x, y + 0.012, z]),
+        pts.map(() => 0.006),
+        0xc8bd97,
+        38,
+        6
+      )
       m.curl(
         [
-          [x, 0.371, -0.556],
-          [x, 0.685, -0.637],
-          [x, 0.782, 0],
-          [x, 0.691, 0.513],
-          [x, 0.372, 0.561],
+          [0.879, 0.214, 0.469 * d],
+          [0.929, 0.668, 0.458 * d],
+          [0.902, 0.862, 0.454 * d],
         ],
-        [0.057, 0.048, 0.052, 0.048, 0.06],
+        [0.026, 0.017, 0.012],
         ink,
-        24,
-        9
+        12,
+        7
       )
-      m.ring([x, 0.631, 0.531], 0.083, 0.018, gold, [0, 0, 0])
-      for (const d of [-1, 1]) m.oval([x, 0.453, d * 0.56], [0.035, 0.046, 0.031], cream, [], 9)
+      m.oval([0.88, 0.223, 0.475 * d], [0.119, 0.11, 0.022], ivory, [], 13)
+      for (const [x, y, z] of [pts[0], pts.at(-1), [0.88, 0.223, 0.503 * d]]) {
+        m.oval([x, y, z], [0.041, 0.041, 0.034], ink, [], 9)
+        m.oval([x - 0.008, y + 0.007, z + 0.026 * d], [0.023, 0.023, 0.013], gold, [], 9)
+      }
+      const h = [0.069, 1.124, 0.338 * d]
+      m.rod([1.895, 0.866, 0.451 * d], h, 0.011, 0.015, 0x867660, 9)
+      m.rod(h, [0.071, 0.298, 0.354 * d], 0.009, 0.007, 0x524938, 8)
+      m.rod([0.069, 1.124, 0.263 * d], [0.069, 1.124, 0.419 * d], 0.019, 0.018, brown, 10)
+      m.ring(h, 0.035, 0.009, gold, [0, 0, 0], 12)
     }
     for (const d of [-1, 1]) {
       m.curl(
@@ -83,30 +108,47 @@ export function frozenLake(w) {
       w.block(X(u) + 1.324 * s * d * Math.cos(yaw), Z(v) - 1.324 * s * d * Math.sin(yaw), 0.707 * s)
     }
     const sled = m.place(s, yaw, 0.653, 0)
-    const rider = person(
-      w,
-      u,
-      v,
-      s * 1.125,
-      yaw - Math.PI / 2 + 0.107,
-      u === 1668 ? 'bend' : 'sit',
-      u === 1668 ? 1 : 4,
-      0.372 * s
+    const rider = person(w, u, v, s * 1.125, yaw - Math.PI / 2, 'bend', 1, 0.372 * s)
+    rider.scale.setScalar(s * 1.125)
+    penitent(w, rider, p189, 15.31, 4.28)
+    const a = rider.actor
+    a.sled = true
+    a.stride = {
+      weight: 0,
+      feet: a.body.legs.map(({ d }) => ({ x: 0, y: -0.012, z: d < 0 ? 0.103 : -0.061, pitch: 0 })),
+    }
+    balance(a, [0.06, 0.15, 1.12])
+    const grips = a.body.arms.map((arm) =>
+      hold(
+        a,
+        arm,
+        [(0.338 * arm.d) / 1.125, (1.124 - 0.372) / 1.125, -0.069 / 1.125],
+        [0, -0.18, -1],
+        [arm.d * 0.79, -0.62, 0.64]
+      )
     )
-    const role = u === 1668 ? p189 : p190
-    penitent(w, rider, role, 15.31, u === 1668 ? 4.28 : 8.54)
-    rider.actor.sled = true
+    a.ice.grips = grips
+    ;(w.afterHands ??= []).push((t) => {
+      if (a.last === t) for (const bar of grips) bar.place()
+    })
+    const sound = accents(w, a, [
+      [-0.31, 'skate', sled, [-1.35, 0.011, 0]],
+      [-0.072, 'buckle', sled, [0.069, 1.124, 0.338]],
+    ])
     // Let the blade run a little in its own groove. Rider and runner
     // share the displacement and stay inside the original collision hull.
     w.animate.push((t) => {
       const slide = 0.123 * s * Math.sin(t * 0.81 + u)
-      rider.actor.lurch = Math.sin(t * 0.81 + u)
+      a.ice.beat = t * 0.81 + u
+      a.lurch = Math.sin(a.ice.beat)
       sled.position.x = X(u) + slide * Math.cos(yaw)
       sled.position.z = Z(v) - slide * Math.sin(yaw)
       rider.position.x = sled.position.x
       rider.position.z = sled.position.z
+      sound(t)
     })
   }
+  fracture(w)
   spoonbill(w)
   const m = new Model(w, 1603, 552, 'Следы полозьев')
   // Long cuts with unequal twin tracks. Interrupted chords keep clear
@@ -126,6 +168,7 @@ export function frozenLake(w) {
           z + (r + 0.082 * d) * (Math.cos(a + t) - Math.cos(a)) + 0.071 * d,
         ])
       }
+      if (points.some(([x, , z]) => Math.hypot((x + 5.18) / 2.01, (z - 4.68) / 1.33) < 1)) continue
       m.curl(
         points,
         points.map((p, k) => 0.009 * Math.sin(k * 0.261) + 0.0003),
@@ -138,262 +181,257 @@ export function frozenLake(w) {
   m.place(1, 0, 0, 0)
 }
 
-// Below the yellow skate, Bosch gives a spoonbill a pair of tied shoes,
-// a pale bow and four arrows. One blade stays on the ice during the push.
 export function spoonbill(w) {
   const u = 1698,
     v = 603,
     rx = 1.55,
-    rz = 0.64
+    rz = 0.64,
+    dark = 0x221b14,
+    horn = 0x191a17
   const part = (name) => new Model(w, u, v, name)
-  const feathers = (x, y, z) =>
-    color(0x634735).multiplyScalar(0.82 + 0.51 * y + 0.09 * Math.sin(x * 54 + z * 39 - y * 18))
-  const black = 0x242328,
-    steel = 0xb4c8c7
+  const sides = w.cpu ? 12 : 24
+  const pigment =
+    (hex, grain, amplitude = 0.12) =>
+    (x, y, z) =>
+      color(hex).multiplyScalar(
+        1 + amplitude * Math.sin(grain(x, y, z)) + 0.045 * Math.sin(97 * x + 51 * z)
+      )
+  const plumage = (x, y, z) => {
+    const stroke = Math.sin(71 * (x - 0.38 * y) + 32 * z) + 0.32 * Math.sin(132 * x - 20 * y)
+    const shoulder = Math.exp(-((x - 0.38 * y + 0.067) ** 2 * 76 + (y - 0.65) ** 2 * 22))
+    return color(0x3e2819)
+      .lerp(color(0xaaa083), 0.89 * shoulder)
+      .multiplyScalar(0.89 + 0.14 * stroke)
+  }
+  const wingDye = (x, y, z) => plumage(x + 0.17, y + 0.57, z + 0.13)
+  const keratin = pigment(horn, (x, y, z) => 9 * x + 83 * z - 36 * y, 0.18)
+  const leather = pigment(0x221e18, (x, y, z) => 42 * x + 61 * y + 29 * z)
+  const iron = pigment(0x999f8e, (x, y) => 7 * x + 65 * y, 0.19)
+  const ash = pigment(0x9a8250, (x, y, z) => 6 * x + 89 * y + 104 * z, 0.2)
+  const antler = pigment(0xcac3a1, (x, y, z) => 19 * x + 61 * y + 89 * z)
+
   const trail = part('Двойной росчерк на льду')
   for (const d of [-1, 1]) {
-    const pts = []
-    for (let j = 0; j <= 88; j++) {
-      const a = (2 * Math.PI * j) / 88
-      pts.push([(rx + 0.122 * d) * Math.sin(a), 0.008, (rz + 0.122 * d) * Math.cos(a)])
+    for (let j = 0; j < 8; j++) {
+      const angles = Array.from({ length: 7 }, (_, k) => ((j + 0.075 * d) * Math.PI) / 4 + k * 0.105)
+      const points = angles.map((a) => [
+        (rx + 0.14 * d) * Math.sin(a),
+        0.006,
+        (rz + 0.14 * d) * Math.cos(a),
+      ])
+      trail.curl(points, [0.0005, 0.002, 0.004, 0.003, 0.001, 0.0004], 0x5e737c, 10, 4)
     }
-    trail.curl(
-      pts,
-      pts.map((_, j) => 0.004 + 0.003 * Math.cos(j * 1.27)),
-      0x6e828f,
-      88,
-      4
-    )
   }
   trail.place(1, 0, 0, 0)
+
   const root = new Group()
   root.name = 'Колпица на коньках'
   w.scene.add(root)
-  const m = part('Лучник с колчаном')
+  const body = part('Лучник с колчаном')
   sweep(
-    m,
+    body,
     [
-      [-0.128, -0.16, 0, 0.018],
-      [-0.128, -0.112, 0, 0.154, 0.149],
-      [-0.086, 0.031, 0, 0.221, 0.201],
-      [-0.024, 0.247, 0, 0.278, 0.196],
-      [0.029, 0.476, 0, 0.26, 0.184],
-      [0.128, 0.631, 0, 0.184, 0.144],
-      [0.198, 0.668, 0, 0.131, 0.118],
-      [0.278, 0.685, 0, 0.06],
+      [-0.194, -0.233, 0, 0.012],
+      [-0.188, -0.168, 0, 0.096, 0.1],
+      [-0.146, -0.055, 0, 0.156, 0.181],
+      [-0.103, 0.128, 0, 0.213, 0.216],
+      [-0.065, 0.314, 0, 0.218, 0.207],
+      [0.003, 0.478, 0, 0.204, 0.18],
+      [0.113, 0.594, 0, 0.178, 0.151],
+      [0.242, 0.642, 0, 0.143, 0.129],
+      [0.354, 0.681, 0, 0.103, 0.091],
+      [0.421, 0.697, 0, 0.029],
     ],
-    feathers,
-    23
+    plumage,
+    sides
   )
-  const chest = mount(m, root, [0, 0.741, 0])
-  // The near arm hangs almost to the heel. Keep the shafts in the fist
-  // while the shoulder rocks and the other hand steadies the bow.
+  const chest = mount(body, root, [0, 0.755, 0])
+
   const wing = part('Крыло со стрелами')
-  sweep(
+  const quills = sweep(
     wing,
     [
-      [0.023, 0.106, -0.021, 0.052],
-      [-0.045, 0.023, 0.03, 0.164, 0.105],
-      [-0.161, -0.19, 0.066, 0.218, 0.131],
-      [-0.224, -0.394, 0.076, 0.182, 0.121],
-      [-0.326, -0.619, 0.098, 0.141, 0.108],
-      [-0.489, -0.823, 0.13, 0.072],
-      [-0.53, -0.851, 0.13, 0.031],
+      [0.089, 0.048, -0.034, 0.012],
+      [0.02, 0.016, 0.001, 0.112, 0.074],
+      [-0.081, -0.111, 0.049, 0.143, 0.087],
+      [-0.172, -0.281, 0.067, 0.157, 0.095],
+      [-0.235, -0.429, 0.075, 0.145, 0.089],
+      [-0.32, -0.614, 0.091, 0.107, 0.071],
+      [-0.467, -0.772, 0.103, 0.066, 0.053],
+      [-0.515, -0.821, 0.114, 0.027, 0.033],
     ],
-    feathers,
-    17
+    wingDye,
+    sides
   )
-  // Broad overlapping primaries under two shorter rows of coverts.
-  const umber = [0x483126, 0x583a29, 0x62452f, 0x714d36]
-  const russet = [0x896747, 0x947052, 0x715039, 0x815a3d]
-  const mantle = [0xc1a47b, 0x9c7955, 0xb8936b, 0xad8660]
-  for (const [row, palette] of [umber, russet, mantle].entries()) {
-    for (let j = 0; j < 8; j++) {
-      const fan = (j - 3.5) / 3.5
-      const x = -0.232 + row * 0.103 + fan * 0.122
-      const y = -0.354 + row * 0.191
-      const z = 0.183 - 0.053 * fan ** 2 - 0.012 * row
-      const length = 0.437 - 0.076 * row - 0.055 * fan ** 2
-      sweep(
-        wing,
-        [
-          [x, y + 0.049, z - 0.078, 0.018, 0.012],
-          [x - 0.038, y - 0.052, z, 0.047, 0.026],
-          [x - 0.091, y - length * 0.53, z + 0.028, 0.046, 0.025],
-          [x - 0.183 + fan * 0.019, y - length * 0.87, z + 0.022, 0.031, 0.015],
-          [x - 0.232 + fan * 0.017, y - length, z + 0.008, 0.002, 0.002],
-        ],
-        palette[(j + row) % 4],
-        8
-      )
-    }
+  // The mantle fibres follow the folded wing's surface down to the hand.
+  const surface = quills.attributes.position
+  for (let j = -sides / 4 + 1; j < sides / 4; j++) {
+    const stride = j < 0 ? 1 : 0
+    const points = Array.from({ length: 5 }, (_, k) => {
+      const ring = (j + sides + stride * Math.floor(k / 2)) % sides
+      const i = (k + 1) * sides + ring
+      return [surface.getX(i), surface.getY(i), surface.getZ(i) + 0.003]
+    })
+    wing.curl(points, [0.0008, 0.004, 0.003, 0.0017, 0.0005], wingDye, 11, 5)
   }
-  wing.oval([-0.531, -0.831, 0.14], [0.093, 0.076, 0.072], brown, [], 13)
+  wing.oval([-0.512, -0.816, 0.11], [0.067, 0.057, 0.056], dark, [], 13)
   for (let j = 0; j < 4; j++) {
-    const x = -0.589 + j * 0.026
-    const dx = -0.446 + j * 0.078
-    const dy = 0.815 + j * 0.026
-    const shaft = (t, r) => [x + t * dx, -0.861 + dy * t, 0.179, r, 0.008]
-    wing.rod(shaft(-0.056), shaft(1), 0.009, 0.006, j < 2 ? 0xb7b19a : ivory, 6)
+    const x = -0.541 + j * 0.022
+    const dx = -0.36 + j * 0.077
+    const dy = 0.93 + j * 0.018
+    const shaft = (t, r) => [x + t * dx, -0.847 + dy * t, 0.149 + j * 0.013, r, 0.008]
+    wing.rod(shaft(-0.026), shaft(1), 0.004, 0.005, 0xb8b39b, 6)
     sweep(
       wing,
-      [shaft(0.804, 0.005), shaft(0.91, 0.026), shaft(0.976, 0.018), shaft(0.983, 0.003)],
-      j % 2 ? ivory : 0xc5b895,
-      7
+      [shaft(0.805, 0.003), shaft(0.879, 0.013), shaft(0.949, 0.015), shaft(0.996, 0.002)],
+      j % 2 ? 0xd7cfaf : 0xbcb698,
+      8
     )
-    wing.rod(shaft(0.79), shaft(0.81), 0.01, 0.01, brown, 6)
-    const y = -0.794 - j * 0.031
+    const y = -0.781 - j * 0.018
     wing.curl(
       [
-        [-0.481, y, 0.143],
-        [-0.509, y, 0.204],
-        [-0.569, y - 0.009, 0.216],
-        [-0.612, y - 0.014, 0.186],
+        [-0.476, y, 0.122],
+        [-0.502, y + 0.006, 0.17],
+        [-0.558, y - 0.006, 0.165],
       ],
-      [0.023, 0.02, 0.018, 0.012],
-      0x976c48,
-      9,
-      6
+      [0.016, 0.017, 0.006],
+      leather,
+      8,
+      5
     )
   }
-  wing.curl(
-    [
-      [-0.591, -0.837, 0.134],
-      [-0.637, -0.78, 0.191],
-      [-0.574, -0.79, 0.221],
-    ],
-    [0.034, 0.026, 0.016],
-    0xb38964,
-    9,
-    7
-  )
-  const arm = mount(wing, chest, [0.077, 0.525, 0.125])
+  const arm = mount(wing, chest, [0.081, 0.486, 0.14])
 
   const bow = part('Костяной лук')
   bow.curl(
     [
-      [0.013, -0.076, 0.186],
-      [-0.16, -0.286, 0.099],
-      [-0.179, -0.194, 0.017],
-      [-0.048, -0.023, 0.002],
+      [-0.238, -0.409, 0.148],
+      [-0.161, -0.291, 0.082],
+      [-0.033, -0.181, 0.036],
+      [0.012, -0.112, 0.014],
     ],
-    [0.114, 0.089, 0.075, 0.042],
-    feathers,
-    17,
-    11
+    [0.08, 0.073, 0.051, 0.036],
+    plumage,
+    16,
+    9
   )
-  const arch = (a) => [1.164 * a, -0.282 * a * a - 0.164 * a, 0]
+  const arch = (a) => [1.33 * a - 0.326, -0.365 * a * a - 0.394 * a, 0]
   const path = Array.from({ length: 25 }, (_, j) => arch(j / 12 - 1))
   bow.curl(
     path,
-    path.map((_, j) => 0.025 - 0.0015 * Math.abs(12 - j)),
-    cream,
-    32,
+    path.map((_, j) => 0.021 - 0.0012 * Math.abs(12 - j)),
+    antler,
+    35,
     8
   )
   for (let j = -6; j <= 6; j++) {
-    if (!j) continue
-    const a = j / 7
-    const [x, y] = arch(a)
-    bow.rod([x, y, 0], [x + 0.022 * a, y + 0.066 - 0.035 * Math.abs(a), 0], 0.019, 0.002, ivory, 6)
+    const a = j / 7,
+      [x, y] = arch(a)
+    bow.rod([x, y, 0], [x + 0.014 * a, y + 0.049 - 0.019 * Math.abs(a), 0], 0.014, 0.004, antler, 6)
   }
-  for (const d of [-1, 1]) {
-    const [x, y] = arch(d)
+  const left = arch(-1),
+    right = arch(1)
+  for (const [d, [x, y]] of [
+    [-1, left],
+    [1, right],
+  ])
     bow.curl(
-      [arch(d * 0.974), [x, y, 0], [x + d * 0.046, y - d * 0.046, 0]],
-      [0.009, 0.013, 0.002],
-      ivory,
-      7,
-      6
+      [arch(d * 0.964), [x, y, 0], [x + d * 0.055, y + 0.038, 0]],
+      [0.01, 0.009, 0.002],
+      antler,
+      8,
+      5
     )
-  }
-  bow.rod(arch(-1), arch(1), 0.005, 0.005, 0xb9ad90, 5)
-  bow.rod(arch(-0.104), arch(0.104), 0.032, 0.032, brown, 10)
-  bow.oval([0, -0.03, 0.023], [0.084, 0.051, 0.043], brown, [], 11)
+  bow.rod(left, right, 0.004, 0.004, 0xb3ae94, 5)
+  bow.oval([0.02, -0.117, 0.014], [0.062, 0.035, 0.036], dark, [], 11)
   for (let j = 0; j < 4; j++) {
-    const x = j * 0.032 - 0.048
+    const x = j * 0.025 - 0.019
     bow.curl(
       [
-        [x, -0.034, 0.034],
-        [x, 0.032, 0.019],
-        [x, 0.032, -0.028],
-        [x, -0.012, -0.038],
+        [x, -0.127, 0.036],
+        [x, -0.086, 0.023],
+        [x, -0.087, -0.022],
       ],
-      [0.022, 0.021, 0.017, 0.011],
-      0xad815a,
-      9,
+      [0.017, 0.016, 0.009],
+      leather,
+      8,
       6
     )
   }
-  const grip = mount(bow, chest, [0.01, 0.684, -0.321])
-  const h = part('Ложковидный клюв')
-  h.oval([0.136, 0, 0], [0.257, 0.164, 0.159], black, [0, 0, -0.18], 25)
-  // The upper mandible narrows to a black ribbon before the spatulate tip.
+  const grip = mount(bow, chest, [0.224, 0.868, -0.228])
+
+  const bill = part('Ложковидный клюв')
+  bill.oval([0.105, 0.006, 0], [0.287, 0.171, 0.167], keratin, [0, 0, -0.16], 25)
   sweep(
-    h,
+    bill,
     [
-      [0.186, -0.022, 0, 0.081, 0.125],
-      [0.322, -0.038, 0, 0.069, 0.104],
-      [0.447, -0.059, 0, 0.038, 0.061],
-      [0.705, -0.063, 0, 0.029, 0.047],
-      [0.897, -0.076, 0, 0.043, 0.088],
-      [1.092, -0.098, 0, 0.075, 0.152],
-      [1.223, -0.126, 0, 0.071, 0.135],
-      [1.288, -0.162, 0, 0.047, 0.083],
-      [1.302, -0.181, 0, 0.002, 0.006],
+      [0.173, -0.026, 0, 0.082, 0.128],
+      [0.355, -0.062, 0, 0.062, 0.104],
+      [0.502, -0.085, 0, 0.029, 0.065],
+      [0.727, -0.091, 0, 0.023, 0.055],
+      [0.933, -0.099, 0, 0.031, 0.079],
+      [1.115, -0.118, 0, 0.05, 0.142],
+      [1.262, -0.132, 0, 0.048, 0.169],
+      [1.382, -0.159, 0, 0.036, 0.12],
+      [1.44, -0.178, 0, 0.004, 0.018],
     ],
-    0x18191c,
-    21
+    keratin,
+    sides
   )
   for (const d of [-1, 1]) {
-    h.oval([0.163, -0.084, d * 0.114], [0.15, 0.043, 0.034], 0xc9c2a3, [0, 0, -0.226], 16)
-    h.oval([0.354, -0.027, d * 0.084], [0.033, 0.009, 0.013], ink, [0, 0, -0.175], 11)
-    h.curl(
+    bill.curl(
       [
-        [0.109, 0.052, d * 0.146],
-        [0.194, 0.092, 0.135 * d],
-        [0.269, 0.056, 0.114 * d],
+        [-0.123, -0.059, d * 0.082],
+        [-0.057, -0.096, d * 0.116],
+        [0.069, -0.119, d * 0.125],
+        [0.208, -0.126, d * 0.127],
+        [0.36, -0.114, d * 0.087],
+        [0.493, -0.105, d * 0.056],
       ],
-      [0.004, 0.014, 0.002],
-      0x534c40,
-      10,
-      6
+      [0.002, 0.009, 0.016, 0.009, 0.004, 0.001],
+      0xb2ae94,
+      17,
+      7
     )
-    h.oval([0.208, 0.041, d * 0.142], [0.036, 0.036, 0.022], 0x967340, [], 12)
-    h.oval([0.212, 0.041, d * 0.153], [0.028, 0.028, 0.021], ink, [], 12)
-    h.oval([0.225, 0.052, d * 0.172], [0.008, 0.008, 0.005], ivory, [], 8)
+    bill.oval([0.342, -0.027, d * 0.09], [0.035, 0.008, 0.009], dark, [0, 0, -0.17], 11)
+    bill.oval([0.075, 0.042, d * 0.157], [0.033, 0.03, 0.022], 0x534838, [], 13)
+    bill.oval([0.08, 0.043, d * 0.17], [0.023, 0.023, 0.017], 0x100f0c, [], 12)
+    bill.oval([0.087, 0.049, d * 0.185], [0.009, 0.005, 0.003], 0xe3dfc7, [], 8)
   }
-  const head = mount(h, chest, [0.187, 0.659, 0])
+  const head = mount(bill, chest, [0.373, 0.71, 0])
   const lower = part('Подклювье колпицы')
   sweep(
     lower,
     [
-      [0, 0, 0, 0.039, 0.09],
-      [0.144, -0.012, 0, 0.023, 0.061],
-      [0.399, -0.014, 0, 0.019, 0.043],
-      [0.585, -0.036, 0, 0.023, 0.079],
-      [0.792, -0.094, 0, 0.044, 0.136],
-      [0.899, -0.117, 0, 0.043, 0.123],
-      [0.982, -0.119, 0, 0.003, 0.012],
+      [0, 0, 0, 0.035, 0.092],
+      [0.195, -0.004, 0, 0.022, 0.066],
+      [0.412, -0.004, 0, 0.016, 0.052],
+      [0.608, -0.015, 0, 0.017, 0.077],
+      [0.786, -0.047, 0, 0.026, 0.136],
+      [0.942, -0.061, 0, 0.027, 0.16],
+      [1.066, -0.098, 0, 0.021, 0.107],
+      [1.125, -0.104, 0, 0.003, 0.017],
     ],
-    black,
-    17
+    keratin,
+    sides
   )
   for (const d of [-1, 1])
     lower.curl(
       [
-        [0.592, -0.043, 0.078 * d],
-        [0.795, -0.097, 0.135 * d],
-        [0.911, -0.118, 0.114 * d],
-        [0.973, -0.12, 0.021 * d],
+        [0.406, 0.007, 0.05 * d],
+        [0.62, -0.004, 0.081 * d],
+        [0.796, -0.032, 0.138 * d],
+        [0.936, -0.055, 0.161 * d],
+        [1.056, -0.083, 0.116 * d],
+        [1.12, -0.092, 0.024 * d],
       ],
-      [0.003, 0.008, 0.008, 0.002],
-      0xafa88e,
-      12,
+      [0.0005, 0.002, 0.006, 0.005, 0.003, 0.001],
+      0xa29c80,
+      16,
       6
     )
-  const jaw = mount(lower, head, [0.296, -0.089, 0])
-  // Acoustics measures this voice at [0.3, 1.4, 0] in the anchor frame.
+  const jaw = mount(lower, head, [0.309, -0.1, 0])
+  // Acoustics adds [0.3, 1.4, 0] in the anchor's local frame.
   const throat = new Group()
   throat.position.set(0, -1.48, 0)
   head.add(throat)
@@ -401,115 +439,150 @@ export function spoonbill(w) {
   root.voiceAnchor = throat
   w.resonators ??= {}
   w.resonators.spoonbill = throat
+
   const legs = [-1, 1].map((d) => {
-    const f = part('Шнурованный конёк')
-    f.box([0.057, 0.067, 0], [0.58, 0.049, 0.163], 0xd5a450)
+    const shoe = part('Шнурованный конёк')
     sweep(
-      f,
+      shoe,
       [
-        [-0.227, 0.052, 0, 0.005],
-        [-0.203, 0.032, 0, 0.017, 0.011],
-        [-0.16, 0.024, 0, 0.024, 0.011],
-        [-0.128, 0.024, 0, 0.024, 0.011],
-        [0.241, 0.024, 0, 0.024, 0.011],
-        [0.279, 0.024, 0, 0.024, 0.011],
-        [0.349, 0.033, 0, 0.019, 0.011],
-        [0.408, 0.061, 0, 0.015, 0.009],
-        [0.448, 0.113, 0, 0.002],
+        [-0.244, 0.061, 0, 0.006, 0.035],
+        [-0.217, 0.071, 0, 0.039, 0.071],
+        [-0.155, 0.071, 0, 0.048, 0.097],
+        [-0.067, 0.069, 0, 0.047, 0.103],
+        [0.176, 0.062, 0, 0.041, 0.093],
+        [0.314, 0.055, 0, 0.029, 0.072],
+        [0.401, 0.07, 0, 0.008, 0.028],
       ],
-      steel,
+      ash,
+      sides
+    )
+    const runner = sweep(
+      shoe,
+      [
+        [-0.255, 0.048, 0, 0.005, 0.006],
+        [-0.225, 0.026, 0, 0.012, 0.009],
+        [-0.175, 0.011, 0, 0.011, 0.01],
+        [-0.122, 0.011, 0, 0.011, 0.01],
+        [0.209, 0.011, 0, 0.011, 0.009],
+        [0.298, 0.014, 0, 0.011, 0.009],
+        [0.375, 0.032, 0, 0.012, 0.008],
+        [0.421, 0.058, 0, 0.01, 0.007],
+        [0.45, 0.109, 0, 0.002],
+      ],
+      iron,
       12
     )
+    runner.computeBoundingBox()
+    runner.translate(0, -runner.boundingBox.min.y, 0)
     sweep(
-      f,
+      shoe,
       [
-        [-0.213, 0.129, 0, 0.029, 0.036],
-        [-0.164, 0.174, 0, 0.084, 0.071],
-        [-0.071, 0.192, 0, 0.116, 0.089],
-        [0.05, 0.161, 0, 0.088, 0.085],
-        [0.223, 0.141, 0, 0.048, 0.079],
-        [0.263, 0.129, 0, 0.006, 0.012],
+        [-0.217, 0.133, 0, 0.022, 0.034],
+        [-0.174, 0.172, 0, 0.066, 0.072],
+        [-0.086, 0.188, 0, 0.093, 0.09],
+        [0.01, 0.162, 0, 0.079, 0.091],
+        [0.156, 0.136, 0, 0.046, 0.087],
+        [0.242, 0.127, 0, 0.025, 0.068],
+        [0.278, 0.118, 0, 0.005, 0.015],
       ],
-      black,
-      13
+      leather,
+      sides
     )
     for (let j = 0; j < 3; j++) {
-      const x = -0.133 + j * 0.144
-      f.curl(
+      const x = -0.151 + j * 0.146
+      shoe.curl(
         [
-          [x, 0.076, -0.09],
-          [x + 0.027, 0.189, -0.076],
-          [x + 0.046, 0.309 - j * 0.054, 0],
-          [x + 0.027, 0.189, 0.079],
-          [x, 0.076, 0.09],
+          [x, 0.078, -0.089],
+          [x + 0.034, 0.169, -0.075],
+          [x + 0.027, 0.274 - j * 0.047, 0],
+          [x + 0.026, 0.172, 0.076],
+          [x + 0.017, 0.076, 0.089],
         ],
-        [0.006, 0.009, 0.009, 0.008, 0.006],
-        ivory,
+        [0.005, 0.008, 0.008, 0.007, 0.004],
+        0xbeb59a,
         13,
         5
       )
-      f.oval([x, 0.07, 0.082], [0.018, 0.018, 0.009], ink, [], 7)
+      for (const side of [-1, 1])
+        shoe.oval([x + 0.005, 0.073, side * 0.098], [0.016, 0.012, 0.006], dark, [], 8)
     }
-    const skate = mount(f, root, [0, 0, 0])
-    function segment(name, r) {
-      const a = part(name)
+    const skate = mount(shoe, root, [0, 0, 0])
+    function segment(name, r, tip) {
+      const limb = part(name)
       sweep(
-        a,
+        limb,
         [
-          [0, 0, 0, r],
-          [0.25, 0, 0, r * 1.13],
-          [0.55, 0, 0, r],
-          [0.91, 0, 0, r * 0.743],
-          [1, 0, 0, r * 0.68],
+          [-0.16, 0, 0, r * 0.23],
+          [0.033, 0, 0, r],
+          [0.29, 0, 0, r * 1.03],
+          [0.57, 0, 0, r * 0.88],
+          [0.85, 0, 0, tip],
+          [1.05, 0, 0, tip * 0.78],
+          [1.17, 0, 0, 0.004],
         ],
-        feathers,
-        15
+        pigment(0x352318, (x, y, z) => 23 * x + 65 * y + 37 * z, 0.19),
+        sides
       )
-      a.oval([1, 0, 0], [0.137, r * 0.681, r * 0.684], feathers, [], 13)
-      const p = mount(a, root, [0, 0, 0])
-      return (x, y, x1, y1) => {
-        p.position.set(x, y, d * 0.117)
-        p.scale.x = Math.hypot(x1 - x, y1 - y)
-        p.rotation.z = Math.atan2(y1 - y, x1 - x)
+      const mesh = mount(limb, root, [0, 0, 0])
+      return (x, y, z, endX, endY, endZ) => {
+        const dx = endX - x,
+          dy = endY - y,
+          dz = endZ - z,
+          length = Math.hypot(dx, dy, dz)
+        mesh.position.set(x, y, z)
+        mesh.scale.x = length
+        mesh.rotation.set(0, -Math.atan2(dz, dx), Math.asin(dy / length), 'YXZ')
       }
     }
-    const thigh = segment('Бедро лучника', 0.127),
-      leg = segment('Голень лучника', 0.086)
-    return (t, h) => {
-      const kick = d * Math.sin(t),
-        lift = Math.max(0, d * Math.cos(t))
-      const x = kick * (0.368 + 0.042 * Math.cos(t / 3)) - 0.12,
-        y = 0.206 + 0.124 * lift * lift
-      skate.position.set(x, y - 0.206, d * 0.117)
-      skate.rotation.y = d * 0.185 * lift
-      skate.rotation.z = -0.148 * lift * lift
-      // Two-link inverse kinematics, with the knee on the forward side.
-      const dx = x + 0.108,
-        dy = y - h,
-        len = Math.hypot(dx, dy)
-      const reach = Math.sqrt(Math.max(0, 0.409 ** 2 - (len * 0.5) ** 2))
-      const kx = (x - 0.108) * 0.5 - (dy * reach) / len,
-        ky = (h + y) * 0.5 + (dx * reach) / len
-      thigh(-0.108, h, kx, ky)
-      leg(kx, ky, x, y)
+    const thigh = segment('Бедро лучника', 0.138, 0.101),
+      shin = segment('Голень лучника', 0.098, 0.071)
+    return (phase, h, lean) => {
+      const kick = d * Math.sin(phase),
+        swing = Math.max(0, d * Math.cos(phase)),
+        lift = swing * swing,
+        stride = 0.432,
+        x = kick * stride + 0.009,
+        z = d * (0.146 + 0.047 * lift)
+      skate.position.set(x, 0.119 * lift, z)
+      skate.rotation.set(0, d * 0.14 * lift, -0.123 * lift)
+
+      const ankleX = x - 0.073 + 0.024 * lift,
+        ankleY = 0.211 + 0.121 * lift,
+        hipX = -0.133,
+        hipY = h - 0.059,
+        hipZ = d * 0.104 + lean * 0.047,
+        dx = ankleX - hipX,
+        dy = ankleY - hipY,
+        span = Math.hypot(dx, dy),
+        upper = 0.359,
+        lower = 0.368,
+        along = (upper * upper - lower * lower + span * span) / (2 * span),
+        reach = Math.sqrt(Math.max(0, upper * upper - along * along)),
+        kneeX = hipX + (dx * along - dy * reach) / span,
+        kneeY = hipY + (dy * along + dx * reach) / span,
+        kneeZ = (z + hipZ) * 0.5
+      thigh(hipX, hipY, hipZ, kneeX, kneeY, kneeZ)
+      shin(kneeX, kneeY, kneeZ, ankleX, ankleY, z)
     }
   })
+
   function glide(t) {
     const a = t * 0.743,
-      phase = a * 6
+      phase = 6 * a + Math.PI / 2,
+      bend = Math.sin(a) ** 4,
+      load = -Math.cos(phase),
+      h = 0.761 - 0.033 * Math.sin(phase) ** 2 - 0.023 * bend
     root.position.set(X(u) + rx * Math.sin(a), 0, Z(v) + rz * Math.cos(a))
     root.rotation.y = Math.atan2(rz * Math.sin(a), rx * Math.cos(a))
-    const bend = Math.sin(a) ** 4
-    const h = 0.755 - 0.038 * Math.cos(2 * phase) - 0.032 * bend
     chest.position.y = h
-    chest.rotation.z = -0.139 + 0.045 * Math.sin(2 * phase)
-    chest.rotation.x = -0.119 * bend - 0.066 * Math.cos(phase)
-    arm.rotation.z = -0.084 + 0.109 * Math.sin(phase - 0.34)
-    grip.rotation.z = 0.027 * Math.sin(phase + 0.61)
-    head.rotation.y = 0.212 * Math.sin(0.84 * t) + 0.16 * bend
-    head.rotation.z = 0.036 * Math.cos(2 * phase - 0.7) + 0.064 * throat.vibration
-    jaw.rotation.z = -0.009 - 0.143 * throat.vibration
-    for (const step of legs) step(phase, h)
+    chest.rotation.z = -0.153 + 0.025 * Math.cos(2 * phase)
+    chest.rotation.x = -0.083 * bend + 0.102 * load
+    arm.rotation.z = -0.061 + 0.039 * Math.sin(phase - 0.34)
+    grip.rotation.z = 0.024 * Math.sin(phase + 0.61)
+    head.rotation.y = 0.112 * Math.sin(0.84 * t) + 0.11 * bend
+    head.rotation.z = 0.079 + 0.025 * Math.cos(2 * phase - 0.7) + 0.053 * throat.vibration
+    jaw.rotation.z = -0.01 - 0.108 * throat.vibration
+    for (const step of legs) step(phase, h, load)
   }
   glide(0)
   w.animate.push(glide)

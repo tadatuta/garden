@@ -858,6 +858,18 @@ export function light(w, panels) {
    slate=mix(slate,reflected,.169+.38*pow(1.-facing,3.04));
    slate+=vec3(.45,.548,.59)*edgeIce*smoothstep(.46,.664,chalk);
    slate+=vec3(.196,.219,.206)*smoothstep(.364,.521,frost.y+chalk*.195);
+   // A single fracture around the foundering skate. Debris in the
+   // foreground follows this outline, while the dark centre still reflects.
+   vec2 cut=(wp.xz-vec2(51.05,.12))/vec2(1.43,.87);
+   if(dot(cut,cut)<1.74){
+     float theta=atan(cut.y,cut.x);
+     float r=length(cut)+.039*sin(7.*theta)+.031*cos(13.*theta)+.022*sin(21.*theta)+.046*frost.x;
+     float rim=1.-smoothstep(.005,.038,abs(r-1.02));
+     float ripple=sin(37.*r-4.2*time+.52*sin(6.*theta+time)+frost.y*2.);
+     float foam=smoothstep(.81,1.,ripple)*(.25+.75*chalk);
+     vec3 lead=vec3(.008,.014,.019)+ref*(.09+.085*foam)+vec3(.22,.31,.32)*foam*smoothstep(.3,.91,r);
+     slate=mix(lead,slate,smoothstep(.987,1.018,r))+rim*vec3(.19,.23,.245)*chalk;
+   }
    c=mix(c,slate,ice);
  }
  gl_FragColor=vec4(c,1.);

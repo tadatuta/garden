@@ -165,6 +165,25 @@ export function soundscape() {
   // Each onset comes from the simulation. Noise is shaped only once the
   // listener is within range, even when dozens of people are swimming.
   const sprays = {
+    skate: [
+      [0, 2820, 1360, 0.039, 6.4],
+      [0.032, 1492, 660, 0.025, 2.8],
+    ],
+    buckle: [
+      [0, 1368, 508, 0.066, 6.4],
+      [0.062, 3118, 1355, 0.037, 4.6],
+    ],
+    floe: [
+      [0, 561, 176, 0.074, 2.6],
+      [0.039, 1615, 736, 0.035, 4.4],
+      [0.194, 228, 93, 0.041, 1.18],
+    ],
+    wash: [
+      [0, 326, 192, 0.066, 1.18],
+      [0.06, 984, 518, 0.053, 2.6],
+      [0.14, 2341, 1340, 0.028, 0.77],
+    ],
+
     // Six close textures on the Tree Man's plate. Separate the dull
     // heel from the toe. The long gown has only the rustle of its train.
     sole: [
@@ -255,6 +274,7 @@ export function soundscape() {
       [0.085, 624, 1540, 0.041, 1.9],
     ],
   }
+  const frozen = new Set(['skate', 'floe', 'buckle', 'wash'])
   const plate = new Set(['sole', 'boot', 'hem', 'talon', 'clog', 'pad'])
   function water(camera, x, z, kind, y = 0) {
     if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
@@ -266,7 +286,7 @@ export function soundscape() {
         ? 4
         : kind === 'sip' || kind === 'jug'
           ? 5
-          : kind === 'paddle'
+          : kind === 'paddle' || frozen.has(kind)
             ? 6
             : 15
     if (d >= range || !sprays[kind]) return

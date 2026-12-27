@@ -111,7 +111,7 @@ console.log({
 assert.equal(seen, 69)
 console.log(acquired.size, 'of', directed.length, 'gaze targets acquired')
 if (mode === 'posed') {
-  assert.equal(directed.length, 56)
+  assert.equal(directed.length, 58)
   for (const a of directed) assert(acquired.has(a), 'target outside field of view ' + a.u + ',' + a.v)
 }
 w.dispose()

@@ -57,7 +57,7 @@ for (const cpu of [true, false]) {
     }
     if (f % 10) continue
     for (const p of pieces) p.skin()
-    if (f === 0 || f === 960 || f === 1410)
+    if (f === 0 || f === 700 || f === 960 || f === 1210 || f === 1410)
       for (const [i, a] of pieces.entries())
         for (const b of seat) {
           const hit = a.hit(b)
@@ -69,9 +69,12 @@ for (const cpu of [true, false]) {
       assert(!pieces[i].hit(pieces[i + 1]), 'Ankle intersects clay')
       assert(!pieces[i].hit(pieces[i + 2]), 'Ankle intersects handle')
     }
-    // Enclose the turned post with a cylinder up to the lip.
+    // Distance to the two visible faces of the square upright.
     for (const p of pieces[1].points)
-      clearance = Math.min(clearance, Math.hypot(p.x + 1.59, p.z - 1.52) - 0.125)
+      clearance = Math.min(
+        clearance,
+        Math.hypot(Math.max(Math.abs(p.x + 1.59) - 0.128, 0), Math.max(Math.abs(p.z - 1.52) - 0.121, 0))
+      )
   }
   console.log({ cpu, clearance, peaks })
   assert(clearance > 0.002)

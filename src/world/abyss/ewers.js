@@ -12,11 +12,12 @@ const positions = [
 ]
 const knees = [
   [-2.628, 8.064, 1.966],
-  [-3.021, 8.08, 0.294],
+  [-3.021, 8.08, -0.039],
 ]
 const { clamp, smoothstep } = MathUtils
 
 // Coordinates in the 432 x 1296 study of the original 576 x 1728 crop.
+// The left 576 pixels of the 1536-wide atlas hold this crop.
 // Sample intact strips of glaze, away from the chair post and the loop.
 // Roll the same pigment round the far side with a shorter, darker highlight.
 function varnish(g, map) {
@@ -24,7 +25,7 @@ function varnish(g, map) {
   const art = new BufferAttribute(new Float32Array(p.count * 3), 3)
   for (let i = 0; i < p.count; i++) {
     const [x, y, weight] = map(p.getX(i), p.getY(i), p.getZ(i), i)
-    art.setXYZ(i, x / 432, 1 - y / 1296, weight)
+    art.setXYZ(i, x / 1152, 1 - y / 1296, weight)
   }
   g.setAttribute('art', art)
 }
@@ -130,10 +131,11 @@ export function feetInClay(m, glaze) {
     const [kx, ky] = knees[side]
     const path = [
       [-0.34, 8.46, side ? -0.249 : 0.631, 0.392, 0.319],
-      [-0.824, 8.516, side ? 0.055 : 1.51, 0.373, 0.279],
-      [-1.158, 8.53, side ? 0.148 : 1.954, 0.341, 0.256],
-      [-1.509, 8.521, side ? 0.209 : 2.071, 0.33, 0.252],
-      [kx + 0.539, 8.375, z, 0.339, 0.275],
+      [-0.824, 8.516, side ? -0.392 : 0.911, 0.373, 0.279],
+      [-1.158, 8.53, side ? -0.369 : 1.031, 0.341, 0.256],
+      [-1.509, 8.521, side ? -0.324 : 1.078, 0.33, 0.252],
+      [-1.892, 8.48, side ? -0.245 : 1.193, 0.329, 0.228],
+      [kx + 0.539, 8.375, side ? 0.36 : 1.594, 0.305, 0.218],
       [kx + 0.211, 8.302, z, 0.293, 0.259],
       [kx + 0.066, 8.244, z, 0.257, 0.235],
       [kx, ky + 0.09, z, 0.229, 0.21],
@@ -150,7 +152,7 @@ export function feetInClay(m, glaze) {
       [x + 0.161 * Math.sin(slope), y - 0.161, z, 0.107, 0.103],
     ]
     if (side) {
-      for (const p of path) if (p[0] < -2) p[2] -= 0.142 * smoothstep(p[1], y, ky - 0.4)
+      for (const p of path) if (p[0] < -2) p[2] -= 0.475 * smoothstep(p[1], y, ky - 0.4)
     }
     const calf = sweep(
       m,

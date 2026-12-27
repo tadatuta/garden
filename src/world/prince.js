@@ -1,3 +1,4 @@
+import { gildedSeat } from './abyss/seat.js'
 import { feetInClay, balance } from './abyss/ewers.js'
 import { soot } from './abyss/soot.js'
 import { portrait } from './portrait.js'
@@ -6,7 +7,7 @@ import { flight, soar, originAt } from './abyss/fan.js'
 import { stageAt, catches, plunges } from './cycle.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
-import { Model, ivory, gold, brown, ink, cream } from './art.js'
+import { Model, ivory, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
 import { TAU, color, fb, randomSeed } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
@@ -14,12 +15,7 @@ import { attach, assign, bind, palette, pivot, pulse } from './rig.js'
 
 const woad = 0x3686b1,
   sky = 0x6d98ab,
-  deep = 0x152e43,
-  edge = 0xeeba57
-const brass = (x, y, z) =>
-  color(0xcf903a).multiplyScalar(
-    0.93 + 0.078 * Math.sin(17 * x + 13 * z) + 0.041 * Math.cos(56 * y) + 0.11 * Math.cos(2 * y)
-  )
+  deep = 0x152e43
 const glaze = (x, y, z) =>
   color(woad)
     .lerp(color(deep), 0.24 + 0.18 * Math.sin(9 * x + 6 * y + 4 * z))
@@ -27,86 +23,7 @@ const glaze = (x, y, z) =>
       1.07 + 0.085 * fb(27 * x + 9 * z, 6 * y - 13 * z) + 0.054 * Math.sin(35 * x + 28 * y + 17 * z)
     )
 export function furniture(m, w, u, v) {
-  for (const a of [-1, 1])
-    for (const b of [-1, 1]) {
-      const x = 1.59 * a,
-        z = 1.52 * b
-      m.lathe(
-        [x, 0, z],
-        [
-          [0.03, -0.28],
-          [0.18, -0.14],
-          [0.172, 0.09],
-          [0.129, 0.23],
-          [0.156, 0.36],
-          [0.091, 0.49],
-          [0.125, 5.76],
-          [0.165, 5.91],
-          [0.136, 6.03],
-          [0.186, 6.17],
-          [0.139, 6.31],
-          [0.107, 8.76],
-          [0.155, 8.96],
-          [0.092, 9.38],
-          [0.002, 9.56],
-        ],
-        brass,
-        27
-      )
-      for (const y of [0.29, 0.54, 5.87, 6.16, 8.76, 9.04])
-        m.ring([x, y, z], y < 5 ? 0.139 : 0.161, 0.027, y < 5 ? brown : edge, undefined, 22)
-      m.rod([x, 6.16, z], [x * 0.78, 6.48, z * 0.78], 0.081, 0.165, brass)
-      m.oval([x, 9.17, z], [0.143, 0.182, 0.143], gold, [], 14)
-      w.block(X(u) + x, Z(v) + z, 0.204)
-    }
-  // The lip curls back into an open bronze chamber. Light catches the
-  // polished outer bead and sinks into the oxide on the inner surface.
-  const rim = m.shapes.length
-  m.lathe(
-    [0, 0, 0],
-    [
-      [1.51, 6.29],
-      [1.691, 6.32],
-      [1.794, 6.49],
-      [1.972, 8.77],
-      [2.072, 8.91],
-      [2.074, 9.048],
-      [2.026, 9.115],
-      [1.917, 9.118],
-      [1.817, 9.026],
-      [1.823, 8.904],
-      [1.61, 6.48],
-      [1.51, 6.29],
-    ],
-    brass,
-    112
-  )
-  for (const [y, r, c] of [
-    [6.393, 1.778, brown],
-    [6.55, 1.803, edge],
-    [6.622, 1.813, 0x8f5622],
-    [8.79, 1.99, brown],
-    [8.95, 2.069, edge],
-  ])
-    m.ring([0, y, 0], r, 0.04, c, undefined, 102)
-  // Lower the front of the seat under the thighs. Carry the turned
-  // mouldings along the same curve so the gold lines stay continuous.
-  for (const geometry of m.shapes.slice(rim)) {
-    const p = geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        y = p.getY(i),
-        z = p.getZ(i)
-      const facing = (-0.887 * x + 0.462 * z) / Math.hypot(x, z)
-      const drop = 1.262 * T.MathUtils.smoothstep(facing, 0.37, 0.716)
-      p.setY(i, y - drop * T.MathUtils.smoothstep(y, 6.76, 8.77))
-    }
-    geometry.computeVertexNormals()
-  }
-  for (let i = 0; i < 48; i++) {
-    const a = (i * TAU) / 48
-    m.oval([1.826 * Math.sin(a), 6.716, 1.826 * Math.cos(a)], [0.039, 0.058, 0.039], edge, [], 9)
-  }
+  gildedSeat(m, w, u, v)
   m.lathe(
     [0, 0, 0],
     [
@@ -125,8 +42,8 @@ export function furniture(m, w, u, v) {
 }
 function silk(m) {
   const knots = [
-    [-1.08, 9.088, 0.745],
-    [-2.32, 8.29, 0.988],
+    [-1.08, 9.088, 0.32],
+    [-2.32, 8.29, 0.411],
     [-4.265, 6.15, 1.21],
     [-5.87, 4.1, 1.83],
     [-6.23, 1.7, 1.71],

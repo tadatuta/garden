@@ -6,9 +6,9 @@ import p70, { brazier } from './p70.js'
 import p71, { redGuard } from './p71.js'
 import p72, { waterside } from './p72.js'
 import p73, { hollow } from './p73.js'
-import p74 from './p74.js'
-import p75 from './p75.js'
-import p76 from './p76.js'
+import p74, { ford } from './p74.js'
+import p75, { mailGuard } from './p75.js'
+import p76, { eddy } from './p76.js'
 import p77 from './p77.js'
 import p78 from './p78.js'
 import p79 from './p79.js'
@@ -98,4 +98,7 @@ export function fugitives(w) {
   redGuard(w, rank[2], rank[1].actor)
   waterside(w, rank[3])
   hollow(w, rank[4], rank[13].actor)
+  ford(w, rank[5], rank[3].actor)
+  mailGuard(w, rank[6], rank[0].actor)
+  eddy(w, rank[7])
 }

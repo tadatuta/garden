@@ -65,6 +65,25 @@ for (const cpu of [true, false]) {
     perform(w, start + 1.3, new T.Vector3())
     assert.equal(dyer.character.lip, 0)
   }
+  const [ford, guard, eddy] = w.cast.slice(5, 8)
+  assert.equal(ford.focusTarget, dyer)
+  assert.equal(guard.focusTarget, pair[0])
+  assert(eddy.focusTarget.isVector3)
+  const pool = eddy.focusTarget
+  assert(Math.abs(terrainY(w.ground, pool.x, pool.z) - pool.y) < 0.001)
+  for (const a of [ford, guard]) {
+    const other = a.focusTarget
+    const at = other.character.cue[1]
+    perform(w, at + 1.7, new T.Vector3())
+    assert(a.fixation > 0.63, 'Lost the neighbouring voice ' + a.o.name)
+  }
+  const sigh = eddy.character.cue[1]
+  perform(w, sigh - 0.55, new T.Vector3())
+  assert(eddy.fixation > 0.75 && eddy.character.lip === 0)
+  perform(w, sigh + 0.34, new T.Vector3())
+  assert(eddy.character.lip > 0.5)
+  perform(w, sigh + 1.8, new T.Vector3())
+  assert.equal(eddy.character.lip, 0)
   routes(w, cpu ? 'roam' : 'near')
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)

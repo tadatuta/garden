@@ -271,12 +271,126 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
   }
 }
 
+// Medial distance, half width, reach, flexion of the distal joint.
+// Paint the nail and its narrow rim directly across the dorsal arc.
+const digits = [
+  [0.078, 0.031, 0.172, 0.016],
+  [0.022, 0.0225, 0.166, 0.023],
+  [-0.022, 0.0205, 0.153, 0.025],
+  [-0.062, 0.018, 0.142, 0.023],
+  [-0.097, 0.0155, 0.123, 0.019],
+]
+function toes(m, d, x, dy, z) {
+  const sides = m.world.cpu ? 12 : 20
+  for (const [medial, width, tip, curl] of digits) {
+    const bend = curl * (d < 0 ? 0.87 : 1.22)
+    const profile = [
+      [0, 0.38],
+      [0.21, 1.1],
+      [0.43, 1.04],
+      [0.55, 0.92],
+      [0.64, 0.99],
+      [0.72, 0.94],
+      [0.81, 0.94],
+      [0.88, 0.87],
+      [0.945, 0.68],
+      [0.986, 0.38],
+      [1, 0],
+    ]
+    const root = 0.047 - 0.068 * medial
+    const base = z + 0.064 + medial * d
+    const paint = color(0)
+    rings(
+      m,
+      profile.length,
+      sides,
+      (j, theta) => {
+        const [t, r] = profile[j]
+        const h = -Math.sin(theta)
+        const pad = Math.max(0, -h) * bell(t - 0.81, 0.124)
+        const height = width * r * (0.94 + 0.18 * pad)
+        return [
+          x + root + (tip - root) * t + h * height * (0.66 - 0.41 * t),
+          dy +
+            1.059 -
+            0.055 * t -
+            bend * smoothstep(t, 0.52, 1) +
+            0.005 * bell(t - 0.51, 0.16) +
+            h * height,
+          base +
+            0.009 * (t - 0.46) +
+            d * medial * (0.066 * t - 0.26 * (1 - smoothstep(t, 0, 0.48))) +
+            width * r * Math.cos(theta),
+        ]
+      },
+      (_, __, ___, i) => {
+        const t = profile[Math.floor(i / sides)][0]
+        const h = -Math.sin((2 * Math.PI * (i % sides)) / sides)
+        const nail = bell(t - 0.818, 0.123) * smoothstep(h, 0.59, 0.86)
+        const fold = bell(t - 0.565, 0.049) * smoothstep(h, 0, 1)
+        return paint
+          .copy(ochre)
+          .lerp(ground, 0.4)
+          .lerp(ivory, 0.37 + 0.08 * h)
+          .lerp(umber, 0.52 * fold + 0.42 * bell(t - 0.64, 0.049))
+          .lerp(ivory, 0.96 * nail)
+      }
+    )
+  }
+}
+function legs(m, limb) {
+  for (const d of [-1, 1]) {
+    const x = d * 0.118,
+      z = 0.068 - d * 0.146,
+      dy = d * 0.041
+    const first = m.shapes.length
+    const g = limb(m, [
+      [x - 0.153, 3.532, z, 0.139, 0.162],
+      [x - 0.166, 3.365, z, 0.207, 0.199],
+      [x - 0.116, 3.14, z, 0.221, 0.215],
+      [x - 0.013, 2.839, z, 0.192, 0.189],
+      [x + 0.131, 2.565, z, 0.142, 0.147],
+      [x + 0.195, 2.431 + dy, z, 0.133, 0.132],
+      [x + 0.206, 2.365 + dy, z, 0.127, 0.125],
+      [x + 0.176, 2.286 + dy, z, 0.114, 0.112],
+      [x + 0.094, 2.091 + dy, z, 0.131, 0.133],
+      [x + 0.041, 1.936 + dy, z, 0.124, 0.127],
+      [x - 0.023, 1.723 + dy, z, 0.094, 0.086],
+      [x - 0.103, 1.473 + dy, z, 0.069, 0.066],
+      [x - 0.137, 1.35 + dy, z, 0.074, 0.068],
+      [x - 0.143, 1.282 + dy, z, 0.08, 0.07],
+      [x - 0.121, 1.215 + dy, z, 0.087, 0.077],
+      [x - 0.081, 1.166 + dy, z, 0.078, 0.078],
+      [x - 0.03, 1.127 + dy, z, 0.07, 0.093],
+      [x + 0.019, 1.087 + dy, z, 0.071, 0.113],
+      [x + 0.056, 1.055 + dy, z, 0.06, 0.118],
+      [x + 0.082, 1.036 + dy, z, 0.042, 0.107],
+      [x + 0.098, 1.024 + dy, z, 0.021, 0.078],
+      [x + 0.107, 1.016 + dy, z, 0.001, 0.001],
+    ])
+    toes(m, d, x, dy, z)
+    for (const part of m.shapes.slice(first))
+      bind(part, 0, d < 0 ? 14 : 15, (_, y) => 1 - smoothstep(y, 2.27, 2.49))
+    const c = g.attributes.color,
+      p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      // Curve the foot across the leg after the sweep. Parallel transport
+      // through a sideways bend would turn the ball away from the toes.
+      const h = p.getY(i) - dy
+      const along = (p.getX(i) - x) * 0.78 - (h - 1.1) * 0.62
+      const lateral = -0.086 * (1 - smoothstep(h, 1.53, 2.33)) + 0.155 * smoothstep(along, -0.188, 0.101)
+      p.setZ(i, p.getZ(i) + lateral)
+      const shade = 0.98 - 0.128 * Math.exp(-((p.getY(i) - 2.347) ** 2) / 0.018)
+      c.setXYZ(i, c.getX(i) * shade, c.getY(i) * shade, c.getZ(i) * shade)
+    }
+  }
+}
 // Model the patella, the front edge of the tibia and both calf bellies
 // directly in the continuous leg surface. Keep the water contacts in place.
-function fallingLegs(m, legs) {
+function fallingLegs(m, limb) {
   const first = m.shapes.length
   const pigment = color(0)
-  legs(m)
+  legs(m, limb)
   for (const g of m.shapes.slice(first)) {
     const { position: p, color: c, joints } = g.attributes
     const d = joints.getY(0) === 14 ? -1 : 1
@@ -306,6 +420,11 @@ function fallingLegs(m, legs) {
       const ankle = bell(y - 1.338 - 0.19 * medial, 0.043) * bell(x + 0.133, 0.041)
       const instep = bell(y - 1.119, 0.133) * bell(z - 0.042, 0.103) * smoothstep(x, -0.092, 0.134)
       const sculpt = smoothstep(y, 1.208, 1.277) * (1 - smoothstep(y, 2.99, 3.17))
+      const arch = bell(y - 1.134, 0.078) * bell(x + 0.098, 0.066) * smoothstep(medial, 0.011, 0.096)
+      const heel = bell(y - 1.244, 0.059) * bell(x + 0.206, 0.047)
+      const cords =
+        instep *
+        (bell(z - 0.082 + 0.58 * (y - 1.09), 0.015) + 0.65 * bell(z - 0.025 + 0.58 * (y - 1.09), 0.012))
       const depth =
         0.021 * knee +
         0.018 * shin -
@@ -316,15 +435,16 @@ function fallingLegs(m, legs) {
         0.012 * thigh +
         0.009 * inner
       const width = 0.012 * ankle + 0.009 * calf - 0.006 * hollow
-      p.setX(i, p.getX(i) + sculpt * depth)
+      p.setX(i, p.getX(i) + sculpt * depth + 0.019 * arch + 0.005 * cords)
       p.setZ(i, p.getZ(i) + d * sculpt * (0.011 * inner + width * Math.tanh(23 * medial)))
       // Tuck the two exposed rims inside the rotating pelvic section.
       // The taper ends above the knees, retaining both water contacts.
       const hip = smoothstep(p.getY(i), 3.004, 3.54)
       p.setX(i, p.getX(i) * (1 - hip * 0.93) - 0.122 * hip)
       p.setZ(i, p.getZ(i) * (1 - hip * 0.93) + 0.164 * hip)
-      const warm = 0.19 * knee + 0.19 * ankle + 0.12 * bell(y - 1.069, 0.112)
+      const warm = 0.23 * heel + 0.19 * knee + 0.19 * ankle + 0.12 * bell(y - 1.069, 0.112)
       const shadow =
+        0.34 * arch +
         0.22 * hollow +
         0.17 * calf +
         0.13 * shinShade +
@@ -332,41 +452,28 @@ function fallingLegs(m, legs) {
         0.19 * smoothstep(medial, 0.052, 0.139) * smoothstep(y, 2.22, 2.75) +
         0.15 * smoothstep(medial, -0.018, 0.075) * bell(y - 2.74, 0.45)
       const light =
-        0.34 * shin + 0.22 * knee + 0.29 * thigh + 0.18 * inner + 0.13 * heelCord + 0.31 * instep
+        0.34 * shin +
+        0.22 * knee +
+        0.29 * thigh +
+        0.18 * inner +
+        0.13 * heelCord +
+        0.21 * instep +
+        0.27 * cords
       pigment.fromBufferAttribute(c, i)
       glaze(pigment, p.getX(i), p.getY(i), p.getZ(i), warm, shadow, light).multiplyScalar(
         (d < 0 ? 1.018 : 0.81) + 0.124 * light - 0.1 * shadow
       )
       c.setXYZ(i, pigment.r, pigment.g, pigment.b)
     }
-    if (g.type !== 'TubeGeometry') {
-      g.computeVertexNormals()
-      join(g, [-0.149, 3.233, 0.095], [0.566, 0.428, 0.478])
-    }
-  }
-  for (const d of [-1, 1]) {
-    const start = m.shapes.length
-    for (let j = -2; j <= 2; j++) {
-      const x = 0.118 * d + 0.139 - 0.009 * Math.abs(j),
-        y = 1.018 + 0.041 * d,
-        z = 0.068 - 0.146 * d + 0.078 + 0.043 * j
-      const size = 1 + 0.085 * d * j
-      m.oval(
-        [x, y, z],
-        [0.019 * size, 0.007, 0.012 * size],
-        d < 0 ? 0xd9ad83 : 0xbd926b,
-        [0, 0, -0.25],
-        9
-      )
-    }
-    assign(m, start, d < 0 ? 14 : 15)
+    g.computeVertexNormals()
+    join(g, [-0.149, 3.233, 0.095], [0.566, 0.428, 0.478])
   }
 }
 
-export function lower(m, { limb, legs, skin }) {
+export function lower(m, { limb, skin }) {
   trunk(m, skin)
   for (const hand of hands) reach(m, limb, skin, hand)
-  fallingLegs(m, legs)
+  fallingLegs(m, limb)
   const head = m.shapes.length
   portrait(m, [0.423, 4.478, 0.749], 1, [0.231, -0.354, -0.36], {
     size: 0.279,

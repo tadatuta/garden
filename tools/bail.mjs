@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { height } from '../src/world/map.js'
+import horn from '../src/world/scenes/throne.js'
 import { prince } from '../src/world/prince.js'
-import { period } from '../src/world/cycle.js'
+import { contactPad } from '../src/world/abyss/crook.js'
+import { period, catches } from '../src/world/cycle.js'
 import { partition, surface } from './mesh-contact.mjs'
 
 // Split by palette, leaving the two pivot hubs out of the collision
@@ -24,6 +26,7 @@ const w = {
   uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 }, arrival: { value: 1 } },
 }
 prince(w, 1718, 835)
+horn(w)
 for (const f of w.after) f()
 w.scene.updateMatrixWorld()
 const { chair, chairBones, head } = w.judgement
@@ -63,7 +66,25 @@ function section(o, include) {
 }
 const bail = section(head, (id, x, y) => id === 17 && y < 0.686)
 const face = section(head, (id, x, y) => id !== 17 && (y < 0.753 || id >= 16))
-const body = section(chair, (id, x, y) => y > 8.43 && x < 0.55)
+// The hand is in the captive's local frame, so never select it by
+// bind height. The elbow and upper arm are in the chair frame.
+const body = section(chair, (id, x, y) => id < 16 && y > 8.43 && x < 0.55)
+const carrying = section(chair, (id) => id === 16 || id === 17)
+const lap = section(chair, (id, x, y) => id < 12 && y > 7.93 && x < 0)
+const pad = new T.Vector3()
+const closest = new T.Vector3()
+const grab = new Set()
+const brass = mesh(w.judgement.horn)
+const bell = surface(
+  w.judgement.horn,
+  undefined,
+  (a, b, c) =>
+    // Only the little ring and the knot intentionally touch the palm.
+    Math.min(a.x, b.x, c.x) < 1.104 || Math.max(a.y, b.y, c.y) < -0.37
+)
+bell.hit = partition(bell)
+const captive = section(head, (id) => id === 16 || id === 18 || (id >= 22 && id <= 30))
+
 // Measure the two fans in head space. A nod alone should not count
 // towards the downward movement of the unsupported vane ends.
 const tips = [[], []]
@@ -80,16 +101,37 @@ const pin = new T.Vector3(0.227 + 0.123 * Math.sin(0.681), 0.727 + 0.123 * Math.
 w.pitSound = (_x, _z, kind) => {
   if (kind === 'iron') taps.push(w.judgement.pose.t)
 }
-for (let i = 0; i <= period * 30; i++) {
-  const t = i / 30
+const samples = Array.from({ length: period * 30 + 1 }, (_, i) => i / 30)
+samples.push(...catches)
+for (const t of samples.sort((a, b) => a - b)) {
   for (const f of w.animate) f(t)
   actor.update(actor, t)
   w.scene.updateMatrixWorld()
-  for (const s of [bail, face, body]) s.skin()
+  for (const s of [bail, face, body, carrying, lap, brass, bell, captive]) s.skin()
+  for (const [left, right] of [
+    [brass, captive],
+    [brass, lap],
+    [bell, carrying],
+  ]) {
+    const hit = left.hit(right)
+    assert(!hit, 'Horn collision at ' + t + 's ' + JSON.stringify(hit))
+  }
   assert(pin.clone().applyMatrix4(actor.b[17]).distanceTo(pin) < 1e-7)
-  for (const s of [face, body]) {
+  for (const s of [face, body, carrying]) {
     const hit = bail.hit(s)
     assert(!hit, 'Bail collision at ' + t + 's ' + JSON.stringify(hit))
+  }
+  for (const s of [face, lap]) {
+    const hit = carrying.hit(s)
+    assert(!hit, 'Feeding arm collision at ' + t + 's ' + JSON.stringify(hit))
+  }
+  if (t === 0 || catches.includes(t)) {
+    pad.fromArray(contactPad).applyMatrix4(chairBones[16]).applyMatrix4(chair.matrixWorld)
+    let gap = Infinity
+    for (const { tri } of face.tris)
+      gap = Math.min(gap, tri.closestPointToPoint(pad, closest).distanceTo(pad))
+    assert(gap < 0.007, 'Captive missed the palm at ' + t + 's, gap ' + gap)
+    grab.add(t)
   }
   if (taps.at(-1) === w.judgement.pose.t) {
     assert(actor.b[17].elements[1] > 0.056)
@@ -107,5 +149,6 @@ for (let i = 0; i <= period * 30; i++) {
     assert(actor.b[31].equals(actor.b[0]))
   }
 }
-console.log({ cpu, taps })
+assert.equal(grab.size, 3)
+console.log({ cpu, taps, grab })
 assert.equal(taps.length, 2)

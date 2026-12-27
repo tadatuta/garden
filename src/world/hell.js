@@ -576,16 +576,27 @@ function folio(b) {
     layer.computeVertexNormals()
   }
 }
+// A posed sculpture is not a standard crowd rig. Read the lip joint
+// after its animation so a playing voice follows the mouth as it opens.
+function exhale(w, name, actor, period, at) {
+  const source = resonator(w, name, actor, actor.userData.mouth.toArray())
+  const cue = accents(w, name, source, period, [at])
+  w.animate.push((time) => {
+    source.position.copy(actor.userData.mouth)
+    cue(time)
+  })
+}
 export function gaming(w) {
   diceTable(w)
   const player = fallen(w)
   const beast = shield(w)
-  const throat = resonator(w, 'player', player, [-0.78, 1.83, 0.982])
-  w.animate.push(accents(w, 'player', throat, 21, [3.17]))
+  exhale(w, 'player', player, 21, 3.17)
   const nose = beast.getObjectByName('Мышь под капюшоном')
-  const badge = beast.getObjectByName('Щит с рукой и игральной костью')
-  w.animate.push(accents(w, 'mouse', nose, 21, [7.16, 18.51]))
-  w.animate.push(accents(w, 'badge', badge, 21, [2.43, 14.12]))
+  const hand = beast.getObjectByName('Рука и игральная кость на щите')
+  const knife = beast.getObjectByName('Нож на щите')
+  w.animate.push(accents(w, 'mouse', nose, 21, [7.16, 18.51], [-0.65, -0.25, 0]))
+  w.animate.push(accents(w, 'pip', hand, 21, [2.43], [-0.483, 0.985, -0.017]))
+  w.animate.push(accents(w, 'badge', knife, 21, [14.12], [0, 0.48, -0.09]))
   for (const [x, z, r] of [
     [-0.65, 0.62, 0.52],
     [0.32, 1.38, 0.74],

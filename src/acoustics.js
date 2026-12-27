@@ -69,8 +69,13 @@ const events = {
   tench: ['brush', 7.2, 0.134, 1.422],
   peacock: ['crow', 15, 0.24, 1.23],
   player: ['sigh', 8.2, 0.123, 0.76],
-  mouse: ['huff', 6.8, 0.113, 1.732],
-  badge: ['chain', 8, 0.093, 1.327],
+  // The last pair is a window into the existing foley, in seconds.
+  // Isolate one pip or scrape without replaying a full roll or chain.
+  mouse: ['huff', 6.2, 0.098, 1.732, [0.958, 0.425]],
+  pip: ['dice', 5.7, 0.117, 1.144, [0.681, 0.194]],
+  badge: ['chain', 7.2, 0.091, 1.226, [0.196, 0.342]],
+  sling: ['creak', 6.2, 0.079, 1.197, [0.199, 0.684]],
+  singe: ['brush', 5.6, 0.082, 1.548, [0.143, 0.499]],
   hunted: ['groan', 9, 0.105, 1.156],
   messenger: ['sigh', 7.7, 0.124, 0.912],
   seal: ['silk', 6, 0.133, 1.225],
@@ -598,7 +603,7 @@ export function orchestra(w, context, output, buffer) {
           ? 1.063
           : key === 'groan' && source.event
             ? 0.864
-            : length
+            : (source.clip?.[1] ?? length)
       voice.end = now + duration / rate
       voice.curve = curve
       if (!source.crackle && source.object?.vibration != null) voice.resonance = envelope(key)
@@ -622,7 +627,7 @@ export function orchestra(w, context, output, buffer) {
         colour.gain.value = 1.45 + 2.1 * random(seed, 72)
         fade.connect(colour).connect(filter)
       } else fade.connect(filter)
-      sample.start(now, source.crackle ? 0 : offset, duration)
+      sample.start(now, source.crackle ? 0 : offset + (source.clip?.[0] ?? 0), duration)
       sample.stop(voice.end + 0.01)
       const marks = source.actor?.beast?.clacks
       if (marks) {
@@ -698,12 +703,12 @@ export function orchestra(w, context, output, buffer) {
         }
         continue
       }
-      const [key, range, gain, pitch] = events[name]
+      const [key, range, gain, pitch, clip] = events[name]
       const origin = emitter ?? { point: new T.Vector3(), object }
       locate(origin, point)
       if (point.distanceTo(camera.position) < range && playing.size < 14) {
         play(
-          { ...origin, range, gain, stage: true, event: true },
+          { ...origin, range, gain, clip, stage: true, event: true },
           camera,
           now,
           key,

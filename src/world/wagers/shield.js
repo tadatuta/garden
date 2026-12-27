@@ -1,8 +1,9 @@
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU, color, clamp } from '../../paint.js'
 import { Model, cream, ink, ivory } from '../art.js'
-import { rings, sweep, placeParts } from '../sculpt.js'
+import { rings, sweep, placeParts, surfaceSampler } from '../sculpt.js'
 import { pulse, random } from '../rig.js'
 import { base, height, X, Z } from '../map.js'
 import { terrainY } from '../grove.js'
@@ -10,26 +11,93 @@ import { terrainY } from '../grove.js'
 const steel = 0xabb2aa,
   soot = 0x231c1b
 const fleece = (x, y, z) =>
-  color(0xf5e7c6).multiplyScalar(0.97 + 0.043 * Math.sin(36 * x + 58 * z + 22 * y))
+  color(0xf5e7c6)
+    .lerp(color(0xaf9674), 0.24 * clamp(0.42 + 0.39 * Math.sin(4 * x - 3 * y + 4 * z)))
+    .multiplyScalar(
+      0.99 + 0.031 * Math.sin(61 * x + 43 * z + 77 * y) + 0.016 * Math.sin(151 * z - 106 * y)
+    )
 const black = (x, y, z) =>
-  color(0x231e20).multiplyScalar(0.92 + 0.24 * Math.sin(38 * x + 36 * z - 24 * y))
+  color(0x231e20)
+    .lerp(color(0x513c32), 0.2 * clamp(0.54 + 0.58 * Math.sin(9 * x + 12 * z - 6 * y)))
+    .multiplyScalar(0.95 + 0.096 * Math.sin(43 * x + 31 * z - 16 * y))
 
 // The reversed ermine pattern follows the surface of each bent limb.
 function ermine(m, points, radii, pale = false) {
-  const g = m.curl(points, radii, pale ? fleece : black, pale ? 48 : 24, 16)
-  const { tubularSegments: n, radialSegments: s } = g.parameters
-  const p = g.attributes.position
+  const dye = pale ? fleece : black
+  const g = m.curl(points, radii, dye, pale ? 62 : 32, 20)
+  const { path, tubularSegments: n, radialSegments: s } = g.parameters
+  const { position: p, color: pigment } = g.attributes
+  const center = new Vector3(),
+    depth = new Vector3(),
+    offset = new Vector3()
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    path.getPointAt(t, center)
+    const tangent = g.tangents[i]
+    depth.set(0, 0, 1).addScaledVector(tangent, -tangent.z).normalize()
+    const interior = Math.sin(Math.PI * t) ** 2
+    for (let j = 0; j <= s; j++) {
+      const k = i * (s + 1) + j,
+        a = (TAU * j) / s
+      const nap = Math.sin(5 * a + 1.6 * t) + 0.43 * Math.cos(7 * a - 9 * t)
+      const crease = Math.sin(23 * t + Math.sin(2 * a)) * Math.cos(a + 1.8 * t)
+      offset
+        .fromBufferAttribute(p, k)
+        .sub(center)
+        .multiplyScalar(1 + interior * (0.035 * nap + 0.029 * crease))
+      if (pale) offset.addScaledVector(depth, -0.63 * interior * offset.dot(depth))
+      offset.add(center)
+      p.setXYZ(k, offset.x, offset.y, offset.z)
+      dye(offset.x, offset.y, offset.z)
+        .multiplyScalar(1 + interior * (0.028 * nap + 0.07 * crease))
+        .toArray(pigment.array, 3 * k)
+    }
+  }
+  g.computeVertexNormals()
+  const normal = g.attributes.normal
+  for (let i = 0; i <= n; i++) {
+    const first = i * (s + 1),
+      last = first + s
+    offset.fromBufferAttribute(normal, first).add(depth.fromBufferAttribute(normal, last)).normalize()
+    normal.setXYZ(first, offset.x, offset.y, offset.z)
+    normal.setXYZ(last, offset.x, offset.y, offset.z)
+  }
+  // Lay the tiny reversed marks against the curved pile so they follow the bends.
+  const stroke = new BufferGeometry(),
+    vertices = [],
+    indices = []
+  const tip = new Vector3(),
+    root = new Vector3()
+  const sample = (row, col) => {
+    const r = Math.floor(row),
+      c = Math.floor(col),
+      f = row - r,
+      u = col - c
+    const a = r * (s + 1) + ((c + s) % s)
+    tip.fromBufferAttribute(p, a).lerp(offset.fromBufferAttribute(p, a + 1), u)
+    root.fromBufferAttribute(p, a + s + 1).lerp(offset.fromBufferAttribute(p, a + s + 2), u)
+    tip.lerp(root, f).addScaledVector(offset.fromBufferAttribute(normal, a), 0.0033)
+    vertices.push(tip.x, tip.y, tip.z)
+  }
   for (let i = 0; i < (pale ? 10 : 7); i++) {
     const count = pale ? 8 - Math.floor(i / 3) : 9
     for (let j = 0; j < count; j++) {
-      const row = Math.round(
-        n * ((pale ? 0.106 : 0.12) + (i + 0.2 * random(i, j)) * (pale ? 0.043 : 0.097))
-      )
-      const k = row * (s + 1) + Math.round((s * (j + 0.5 * (i % 2))) / count)
-      const r = 0.013 + 0.005 * random(k, 5)
-      m.oval([p.getX(k), p.getY(k), p.getZ(k)], [r, r * 1.17, r], pale ? soot : cream, [], 6)
+      const row = n * ((pale ? 0.106 : 0.12) + (i + 0.35 * random(i, j)) * (pale ? 0.067 : 0.097))
+      const col = (s * (j + 0.5 * (i % 2) + 0.23 * random(j, i))) / count
+      const size = 0.83 + 0.42 * random(j, i + 13)
+      const k = vertices.length / 3
+      sample(row, col)
+      sample(row - 0.017 * n * size, col - 0.032 * s)
+      sample(row + 0.004 * n, col - 0.021 * s * size)
+      sample(row + 0.011 * n * size, col + 0.019 * s)
+      sample(row - 0.006 * n, col + 0.015 * s * size)
+      for (let b = 1; b <= 4; b++) indices.push(k, k + b, k + (b % 4) + 1)
     }
   }
+  stroke.setAttribute('position', new BufferAttribute(new Float32Array(vertices), 3))
+  stroke.setIndex(indices)
+  stroke.computeVertexNormals()
+  m.ink(stroke, pale ? soot : cream)
 }
 
 function mantle(m) {
@@ -209,22 +277,18 @@ function arms(m) {
     ],
     [0.174, 0.293, 0.251, 0.18, 0.113]
   )
-  m.oval([-0.435, 2.324, 0.969], [0.176, 0.087, 0.142], soot, [0, 0.3, 0.15])
-  for (let i = 0; i < 4; i++) {
-    const z = 0.84 + 0.068 * i
-    m.curl(
-      [
-        [-0.44, 2.34, z],
-        [-0.511, 2.389, z],
-        [-0.609 - 0.032 * Math.sin(i), 2.398, z + 0.01],
-        [-0.657, 2.357, z + 0.03],
-      ],
-      [0.043, 0.041, 0.026, 0.007],
-      soot,
-      10,
-      7
-    )
-  }
+  sweep(
+    m,
+    [
+      [-0.318, 2.258, 1.029, 0.107, 0.112],
+      [-0.409, 2.291, 0.993, 0.091, 0.129],
+      [-0.502, 2.306, 0.964, 0.074, 0.121],
+      [-0.575, 2.3, 0.953, 0.042, 0.094],
+      [-0.615, 2.278, 0.946, 0.012, 0.025],
+    ],
+    black,
+    16
+  )
   ermine(
     m,
     [
@@ -236,9 +300,21 @@ function arms(m) {
     [0.21, 0.272, 0.218, 0.115]
   )
   const first = m.shapes.length
-  m.rod([0, -0.946, 0], [0, -0.222, 0], 0.012, 0.103, steel, 6)
+  const bevel = (x, y, z) =>
+    color(0x74736a).lerp(color(0xe0dac4), clamp(0.72 + 4.1 * x - 10.6 * z + 0.13 * Math.sin(39 * y)))
+  sweep(
+    m,
+    [
+      [0, -0.947, 0, 0.003, 0.002],
+      [0, -0.762, 0, 0.045, 0.013],
+      [0, -0.461, 0, 0.077, 0.024],
+      [0, -0.222, 0, 0.098, 0.032],
+    ],
+    bevel,
+    8
+  )
   m.rod([0, -0.222, 0], [0, 0.518, 0], 0.055, 0.043, 0x543327, 10)
-  m.oval([0, 0.531, 0], [0.095, 0.076, 0.084], steel)
+  m.oval([0, 0.531, 0], [0.095, 0.076, 0.084], bevel)
   m.ring([0, 0.535, 0.036], 0.064, 0.011, cream, [0, 0, 0], 16)
   m.curl(
     [
@@ -295,116 +371,172 @@ function part(parent, m, xyz) {
 
 function mouse(w, body) {
   const m = new Model(w, 1483, 936, 'Мышь под капюшоном')
-  const fur = (x, y, z) =>
-    color(0xc7ae7f)
-      .lerp(color(ivory), clamp(-0.62 * x - y * 1.4))
-      .multiplyScalar(0.94 + 0.073 * Math.sin(z * 79 + y * 45))
+  const fur = (x, y, z) => {
+    const jaw = clamp(0.26 - 2.4 * y - 0.29 * x)
+    const cheek = clamp(1 - 6.3 * Math.abs(x + 0.39) - 7.4 * Math.abs(y + 0.13))
+    return color(0x9e8760)
+      .lerp(color(0xddd0ad), jaw)
+      .lerp(color(0xe8d9b7), 0.49 * cheek)
+      .multiplyScalar(
+        0.975 +
+          0.044 * Math.sin(56 * z + 37 * y - 15 * x + 1.5 * Math.sin(11 * x)) +
+          0.022 * Math.cos(138 * z - 94 * y - 5 * x)
+      )
+  }
+  const face = sweep(
+    m,
+    [
+      [0.18, 0.066, 0, 0.007],
+      [0.112, 0.056, 0, 0.217, 0.223],
+      [0.028, 0.044, 0, 0.287, 0.285],
+      [-0.086, 0.023, 0, 0.337, 0.308],
+      [-0.168, 0.008, 0, 0.336, 0.305],
+      [-0.237, -0.021, 0, 0.312, 0.276],
+      [-0.303, -0.06, 0, 0.26, 0.225],
+      [-0.364, -0.105, 0, 0.213, 0.184],
+      [-0.423, -0.151, 0, 0.162, 0.151],
+      [-0.519, -0.208, 0, 0.115, 0.129],
+      [-0.595, -0.242, 0, 0.076, 0.098],
+      [-0.638, -0.255, 0, 0.046, 0.063],
+      [-0.666, -0.266, 0, 0.007],
+    ],
+    fur,
+    w.cpu ? 16 : 32
+  )
+  const skin = surfaceSampler(face, -0.3, 0.3)
+  const pad = (x, y, z) =>
+    color(0xb88763).lerp(color(0x6c4e36), clamp(7 * (-x - 0.61) + 6 * (y + 0.251) + 1.7 * Math.abs(z)))
+  m.oval([-0.641, -0.253, 0], [0.044, 0.034, 0.058], pad, [0, 0, 0.2])
   sweep(
     m,
     [
-      [0.162, 0.051, 0, 0.17],
-      [0.023, 0.036, 0, 0.311, 0.29],
-      [-0.164, 0.01, 0, 0.337, 0.303],
-      [-0.282, -0.044, 0, 0.286, 0.247],
-      [-0.387, -0.126, 0, 0.196, 0.172],
-      [-0.517, -0.209, 0, 0.117, 0.13],
-      [-0.628, -0.253, 0, 0.058, 0.074],
-      [-0.663, -0.266, 0, 0.012],
+      [0.422, 0.105, 0, 0.008],
+      [0.382, 0.108, 0, 0.207, 0.211],
+      [0.293, 0.091, 0, 0.333, 0.345],
+      [0.169, 0.064, 0, 0.379, 0.374],
+      [0.063, 0.071, 0, 0.345, 0.349],
+      [-0.038, 0.096, 0, 0.287, 0.288],
+      [-0.088, 0.109, 0, 0.248, 0.242],
     ],
-    fur,
-    26
+    fleece,
+    w.cpu ? 16 : 30
   )
-  m.oval([-0.641, -0.253, 0], [0.052, 0.044, 0.064], 0xa87a57)
-  m.oval([0.129, 0.061, 0], [0.352, 0.38, 0.379], fleece, [0, 0, 0.35], 25)
+  const socket = new Model(w, 1483, 936, 'Взгляд мыши')
+  const whiskers = []
+  const eyesX = -0.262,
+    eyesY = 0.027
   for (const d of [-1, 1]) {
     const z = (a) => d * a
     m.curl(
       [
-        [-0.621, -0.28, z(0.039)],
-        [-0.509, -0.278, z(0.082)],
-        [-0.382, -0.224, z(0.122)],
+        [-0.638, -0.279, z(0.034)],
+        [-0.54, -0.289, z(0.072)],
+        [-0.468, -0.276, z(0.101)],
+        [-0.407, -0.25, z(0.122)],
       ],
-      [0.004, 0.012, 0.002],
-      0x764a34,
+      [0.002, 0.008, 0.006, 0.001],
+      0x796044,
       12
     )
-    m.oval([-0.622, -0.241, z(0.052)], [0.012, 0.009, 0.011], ink, [], 8)
-    for (let i = 0; i < 5; i++) {
-      const v = i * 0.046
-      m.curl(
-        [
-          [-0.487, -0.241 + v * 0.4, z(0.084)],
-          [-0.672, -0.248 + v * 0.78, z(0.277)],
-          [-0.881, -0.293 + v * 1.5, z(0.398)],
-          [-1.003 + 0.032 * i, -0.386 + 2 * v, z(0.446)],
-        ],
-        [0.007, 0.005, 0.003, 0.0006],
-        i % 2 ? cream : ivory,
-        12,
-        4
-      )
+    m.oval([-0.65, -0.245, z(0.05)], [0.013, 0.008, 0.008], 0x514031, [], 8)
+    for (let j = 0; j < 3; j++) {
+      const x = -0.572 + 0.041 * j,
+        y = -0.24 + 0.02 * j
+      m.oval([x, y, z(skin(x, y, 0.117) + 0.005)], [0.009, 0.006, 0.005], 0x9d896c, [], 8)
     }
-    // A thin ochre ear stands in front of the roll of the hood.
+
+    // A stiff pointed ochre piece projects from the pale hood.
+    const ochre = (x, y, z) =>
+      color(0xb39431)
+        .lerp(color(0xe0c564), clamp(0.42 + 3.8 * (-x - 0.07) + 0.29 * y))
+        .multiplyScalar(0.99 + 0.046 * Math.sin(87 * y - 77 * x + 41 * z))
     sweep(
       m,
       [
-        [-0.076, -0.193, z(0.22), 0.017],
-        [-0.083, 0.031, z(0.28), 0.081, 0.034],
-        [-0.139, 0.262, z(0.318), 0.127, 0.038],
-        [-0.201, 0.498, z(0.344), 0.172, 0.033],
-        [-0.181, 0.603, z(0.337), 0.085, 0.021],
-        [-0.133, 0.718, z(0.31), 0.004],
+        [-0.052, -0.192, z(0.218), 0.008],
+        [-0.056, -0.079, z(0.268), 0.061, 0.025],
+        [-0.084, 0.111, z(0.309), 0.098, 0.03],
+        [-0.123, 0.302, z(0.339), 0.111, 0.027],
+        [-0.159, 0.506, z(0.349), 0.125, 0.023],
+        [-0.173, 0.621, z(0.338), 0.096, 0.015],
+        [-0.137, 0.718, z(0.314), 0.003, 0.004],
       ],
-      0xd8ad3c,
-      16
+      ochre,
+      w.cpu ? 8 : 14
     )
     m.curl(
       [
-        [-0.041, -0.09, z(0.236)],
-        [-0.087, 0.167, z(0.316)],
-        [-0.119, 0.406, z(0.368)],
-        [-0.111, 0.606, z(0.354)],
+        [-0.109, -0.095, z(0.278)],
+        [-0.179, 0.096, z(0.323)],
+        [-0.224, 0.319, z(0.349)],
+        [-0.267, 0.526, z(0.353)],
+        [-0.137, 0.717, z(0.316)],
       ],
-      [0.006, 0.018, 0.028, 0.002],
-      0xf2d573,
-      14
+      [0.004, 0.008, 0.01, 0.01, 0.001],
+      0xd1b35c,
+      20,
+      5
     )
-    m.oval([-0.257, 0.029, z(0.252)], [0.111, 0.098, 0.043], 0x745235, [0, -0.28 * d, 0], 18)
+
+    const at = (x, y, lift = 0) => [x, y, z(skin(x, y, 0.254) + lift)]
+    const orbit = skin(eyesX, eyesY, 0.265) - 0.024
+    m.oval(at(eyesX, eyesY, -0.008), [0.105, 0.092, 0.045], 0xa28e69, [0, -0.28 * d, 0], 18)
     m.curl(
       [
-        [-0.371, 0.036, z(0.212)],
-        [-0.301, 0.129, z(0.247)],
-        [-0.187, 0.145, z(0.282)],
-        [-0.127, 0.099, z(0.298)],
+        at(-0.348, 0.031, 0.009),
+        at(-0.313, 0.093, 0.021),
+        at(-0.25, 0.119, 0.026),
+        at(-0.191, 0.095, 0.017),
+        at(-0.171, 0.036, 0.009),
       ],
-      [0.009, 0.032, 0.029, 0.005],
+      [0.004, 0.014, 0.019, 0.016, 0.003],
       fur,
-      13
+      18
     )
-    for (let j = 0; j < 5; j++) {
-      const v = 0.029 * j
+    m.curl(
+      [at(-0.344, 0.016, 0.014), at(-0.291, -0.045, 0.018), at(-0.224, -0.05, 0.008), at(-0.177, 0.004)],
+      [0.003, 0.01, 0.009, 0.002],
+      0x8e7654,
+      12
+    )
+    for (let j = 0; j < (w.cpu ? 2 : 4); j++) {
+      const v = 0.025 * j
       m.curl(
-        [
-          [-0.12, 0.331, z(0.087 + v)],
-          [-0.247, 0.314, z(0.121 + v)],
-          [-0.391, 0.135 + v, z(0.168 + v)],
-        ],
-        [0.027, 0.017, 0.001],
-        ivory,
-        10,
+        [at(-0.132 - v, 0.266, 0.004), at(-0.249 - v, 0.205, 0.005), at(-0.344 - v, 0.112, 0.001)],
+        [0.003, 0.008, 0.0008],
+        0xe9dbbc,
+        13,
         5
       )
     }
+    socket.oval([0, 0, z(orbit + 0.009)], [0.079, 0.075, 0.055], 0x211b13, [0, -0.29 * d, 0], 20)
+    socket.oval([-0.014, -0.005, z(orbit + 0.054)], [0.056, 0.052, 0.017], 0x4d3826, [], 16)
+    socket.oval([-0.02, 0.003, z(orbit + 0.066)], [0.043, 0.041, 0.011], 0x14120e, [], 16)
+    socket.oval([-0.037, 0.029, z(orbit + 0.074)], [0.016, 0.013, 0.007], ivory, [], 10)
+    socket.oval([0.008, -0.018, z(orbit + 0.069)], [0.006, 0.004, 0.004], 0xb1a689, [], 8)
+
+    const fan = new Model(w, 1483, 936, d > 0 ? 'Ближние вибриссы мыши' : 'Дальние вибриссы мыши')
+    const origin = [-0.53, -0.207, z(0.107)]
+    for (let j = 0; j < 5; j++) {
+      const v = j * 0.043
+      fan.curl(
+        [
+          [0.023 * j, -0.043 + 0.26 * v, z(0.018 + 0.04 * v)],
+          [-0.15, -0.065 + 0.63 * v, z(0.168 + 0.16 * v)],
+          [-0.333, -0.102 + 1.4 * v, z(0.279 + 0.28 * v)],
+          [-0.49 + 0.034 * j, -0.183 + 2.13 * v, z(0.348 + 0.27 * v)],
+        ],
+        [0.0048, 0.0042, 0.0021, 0.0005],
+        j % 2 ? cream : ivory,
+        15,
+        5
+      )
+    }
+    whiskers.push([fan, origin])
   }
   const head = part(body, m, [0.321, 3.062, 1.474])
-  const eyes = new Model(w, 1483, 936, 'Взгляд мыши')
-  for (const d of [-1, 1]) {
-    eyes.oval([0, 0, 0.271 * d], [0.09, 0.081, 0.067], 0x130f0c, [0, -0.29 * d, 0], 18)
-    eyes.oval([-0.023, -0.022, 0.324 * d], [0.051, 0.027, 0.013], 0x493a2b, [], 10)
-    eyes.oval([-0.039, 0.024, 0.328 * d], [0.021, 0.018, 0.013], ivory, [], 10)
-    eyes.oval([0.017, 0.017, 0.337 * d], [0.008, 0.007, 0.006], cream, [], 8)
-  }
-  return [head, part(head, eyes, [-0.262, 0.027, 0])]
+  const eyes = part(head, socket, [eyesX, eyesY, 0])
+  return [head, eyes, whiskers.map(([fan, origin]) => part(head, fan, origin))]
 }
 
 function badge(w, body) {
@@ -667,7 +799,6 @@ function badge(w, body) {
   )
   const edge = part(disk, knife, [0.021, 0.012, 0.316])
   edge.rotation.z = -0.74
-  disk.userData.knife = edge
   w.animate.push((t) => {
     const u = t % 21
     const catchDie = pulse(u, 2.27, 2.43, 2.5, 2.94)
@@ -687,7 +818,7 @@ export function shield(w) {
   m.oval([1.762, 0.798, 1.631], [0.081, 0.116, 0.022], cream, [0, 0.11, -0.523])
   m.rod([1.704, 0.697, 1.624], [1.519, 0.431, 1.526], 0.018, 0.028, cream)
   const body = m.place(1, 0.11)
-  const [head, eyes] = mouse(w, body)
+  const [head, eyes, whiskers] = mouse(w, body)
   const disk = badge(w, body)
   const plume = new Model(w, 1483, 936, 'Горностаевый хвост')
   ermine(
@@ -723,9 +854,18 @@ export function shield(w) {
       pulse(u, 4.14, 4.21, 4.254, 4.438) +
       pulse(u, 11.655, 11.72, 11.779, 11.942) +
       pulse(u, 17.34, 17.418, 17.483, 17.637)
-    eyes.scale.y = 1 - 0.96 * close
-    eyes.position.x = -0.262 + 0.017 * flick
-    eyes.position.y = 0.027 + 0.011 * flick - 0.015 * sniff
+    eyes.scale.y = 1 - 0.94 * close
+    eyes.position.x = -0.262 + 0.011 * flick
+    eyes.position.y = 0.027 + 0.008 * flick - 0.009 * sniff
+    const firstSniff = pulse(u, 6.92, 7.15, 7.2, 7.43)
+    const secondSniff = pulse(u, 18.26, 18.5, 18.56, 18.78)
+    for (let i = 0; i < whiskers.length; i++) {
+      const d = i === 0 ? -1 : 1
+      const breathTwitch = 0.006 * Math.sin(phase * 29 + d * 0.55)
+      const twitch = 0.037 * firstSniff + 0.043 * secondSniff
+      whiskers[i].rotation.y = d * (twitch + breathTwitch - 0.023 * listen)
+      whiskers[i].rotation.z = 0.032 * sniff - 0.065 * twitch + breathTwitch
+    }
     disk.rotation.set(
       -0.222 + 0.034 * listen,
       -0.297 - 0.036 * sniff,

@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
 import { skinCage } from '../anatomy.js'
@@ -21,6 +21,8 @@ const c = Math.cos(0.34),
 const board = (x, y, z) => [x, 1.56 + c * y - s * z, s * y + c * z]
 const wrist = board(-1.79, -1.11, 0.241)
 const throat = [-0.375, 1.625, 0.672]
+const ribBase = [1.032, 0.924, 0.541]
+const boardLift = (y, z) => Math.max(0, 0.148 + 0.008 * smoothstep(y, 0.34, 1.1) + s * (y - 1.56) - c * z)
 const floor = (w, x, z) => {
   const u = X(1483) + x * Math.cos(0.11) + z * Math.sin(0.11)
   const v = Z(936) - x * Math.sin(0.11) + z * Math.cos(0.11)
@@ -61,11 +63,27 @@ function trunk(m) {
       const u = Math.sin(a),
         f = Math.cos(a),
         width = Math.abs(u)
-      const sternum = 0.045 * bell(width - 0.51, 0.35) * bell(x - 0.34, 0.24)
-      const ribs = 0.033 * bell(x - 0.505 - width * 0.38, 0.117)
-      const collar = 0.037 * bell(x - 0.079 + width * 0.215, 0.071) * bell(width - 0.5, 0.41)
-      const navel = 0.04 * bell(u, 0.114) * bell(x - 1.24, 0.087)
-      const depth = f * (h + (f > 0 ? sternum + ribs + collar - navel : -0.026 * bell(u, 0.17)))
+      const pec = (0.059 - 0.016 * u) * bell(width - 0.49, 0.33) * bell(x - 0.29 + 0.09 * u, 0.24)
+      const sternum = 0.023 * bell(u, 0.18) * bell(x - 0.26, 0.24)
+      const ribs = 0.039 * bell(x - 0.505 - width * 0.38, 0.135)
+      const ribHollows =
+        0.014 * bell(width - 0.65, 0.29) * bell(x - 0.76, 0.24) * Math.cos(32 * x - 7 * width)
+      const collar = 0.042 * bell(x - 0.079 + width * 0.215, 0.082) * bell(width - 0.5, 0.41)
+      const navel = 0.052 * bell(u, 0.147) * bell(x - 1.24, 0.106)
+      const abdomen = 0.039 * bell(width - 0.29, 0.22) * bell(x - 1.17 - 0.24 * u, 0.37)
+      const tendon = 0.041 * bell(width - 0.39 - 0.63 * (x + 0.44), 0.15) * bell(x + 0.404, 0.178)
+      // The shoulder blades, lumbar groove and iliac crest turn with the back.
+      const blade =
+        (0.077 + 0.023 * u) * bell(width - 0.59 - 0.51 * (x - 0.24), 0.23) * bell(x - 0.27, 0.33)
+      const spine = 0.046 * bell(u, 0.16) * bell(x - 0.83, 0.73)
+      const back = 0.042 * bell(width - 0.29, 0.19) * bell(x - 1.13, 0.57)
+      const crest = 0.069 * bell(width - 0.59, 0.32) * bell(x - 1.68 - 0.17 * u, 0.32)
+      const depth =
+        f *
+        (h +
+          (f > 0
+            ? pec + sternum + ribs + ribHollows + collar + abdomen + tendon - navel
+            : blade - spine + back + crest))
       const across = r * u * Math.cos(roll) + depth * Math.sin(roll)
       return [x + 0.406 * across, y + 0.914 * across, z + depth * Math.cos(roll) - r * u * Math.sin(roll)]
     },
@@ -95,9 +113,9 @@ function leg(m, d) {
     m,
     [
       row(hip, knee, 0.191, 0.417, 0.348),
-      row(hip, knee, 0.334, 0.409, 0.344),
-      row(hip, knee, 0.517, 0.367, 0.312),
-      row(hip, knee, 0.724, 0.31, 0.27),
+      row(hip, knee, 0.334, 0.423, 0.348),
+      row(hip, knee, 0.517, 0.392, 0.316),
+      row(hip, knee, 0.724, 0.322, 0.27),
       row(hip, knee, 0.879, 0.279, 0.249),
       row(hip, knee, 0.957, 0.263, 0.245),
       [...knee, 0.276, 0.246],
@@ -127,16 +145,16 @@ function leg(m, d) {
 
 function arm(m, near) {
   const shoulder = near ? [-0.244, 0.809, 0.385] : [0.279, 2.074, 0.823]
-  const elbow = near ? [-0.945, 0.348, 0.019] : [0.882, 2.968, 0.975]
-  const end = near ? wrist : [-0.047, 2.845, 0.8]
+  const elbow = near ? [-0.945, 0.348, 0.019] : [0.63, 3.13, 0.91]
+  const end = near ? wrist : [-0.676, 2.469, 0.618]
   m.body.arms.push({ shoulder })
   const g = sweep(
     m,
     [
       row(shoulder, elbow, 0.085, 0.263, 0.256),
-      row(shoulder, elbow, 0.222, 0.247, 0.245),
-      row(shoulder, elbow, 0.379, 0.212, 0.205),
-      row(shoulder, elbow, 0.571, 0.193, 0.199),
+      row(shoulder, elbow, 0.222, 0.256, 0.248),
+      row(shoulder, elbow, 0.379, 0.229, 0.219),
+      row(shoulder, elbow, 0.571, 0.204, 0.207),
       row(shoulder, elbow, 0.811, 0.161, 0.164),
       row(shoulder, elbow, 0.932, 0.151, 0.153),
       [...elbow, 0.162, 0.158],
@@ -152,12 +170,15 @@ function arm(m, near) {
     20,
     [0, -s, c]
   )
-  chain(g, 20, [2, 13, 0], [0.04, 0.47, 0.861])
-  if (!near) {
+  if (near) chain(g, 20, [2, 13, 0], [0.04, 0.47, 0.861])
+  else {
+    // The hand lies over the crown, and the forearm yields when the head turns.
+    chain(g, 20, [2, 3], [0.44, 0.916])
     const start = m.shapes.length
     hand(m, [0.21, 0.16, 0], [0, 0.16, 0], 1, skin, true, 1, 0.18)
     for (const part of m.shapes.slice(start)) part.translate(0, -0.16, 0)
-    placeParts(m, start, end, [0, 0, 0.207], [3.89, 3.89, 3.89])
+    placeParts(m, start, end, [0, 0.137, 0.312], [3.89, 3.89, 3.89])
+    assign(m, start, 3)
   }
   return { g, n: 20, cut: 0, port: near ? 0 : 1 }
 }
@@ -167,21 +188,59 @@ function arm(m, near) {
 function palm(m) {
   const point = (l, w, z) => board(-1.79 - 0.658 * l - 0.753 * w, -1.11 - 0.753 * l + 0.658 * w, z)
   const back = [0, s, -c]
-  sweep(
+  const profile = [
+    [-0.047, 0.248, 0.086, 0.074],
+    [0, 0.241, 0.101, 0.089],
+    [0.087, 0.239, 0.122, 0.088],
+    [0.162, 0.231, 0.145, 0.082],
+    [0.239, 0.22, 0.161, 0.074],
+    [0.294, 0.212, 0.163, 0.067],
+    [0.334, 0.207, 0.139, 0.047],
+    [0.359, 0.207, 0.087, 0.009],
+  ]
+  const steps = m.world.cpu ? 3 : 5
+  const sides = m.world.cpu ? 20 : 28
+  const samples = profile.flatMap((p, j) =>
+    j === profile.length - 1
+      ? [p]
+      : Array.from({ length: steps }, (_, i) => blend(p, profile[j + 1], i / steps))
+  )
+  const tone = color(skin)
+  const palmCreases = (l, w) => {
+    const life = bell(l - 0.104 - 0.81 * (w - 0.065) ** 2 * 10, 0.015) * bell(w - 0.042, 0.067)
+    const head = bell(l - 0.201 + 0.25 * w + 1.95 * w * w, 0.018) * bell(w, 0.095)
+    const heart = bell(l - 0.254 - 0.18 * w + 2.05 * w * w, 0.012) * bell(w + 0.058, 0.083)
+    return 0.8 * life + 0.88 * head + heart
+  }
+  rings(
     m,
-    [
-      [-0.047, 0.248, 0.086, 0.074],
-      [0, 0.241, 0.101, 0.089],
-      [0.087, 0.239, 0.122, 0.088],
-      [0.162, 0.231, 0.145, 0.082],
-      [0.239, 0.22, 0.161, 0.074],
-      [0.294, 0.212, 0.163, 0.067],
-      [0.334, 0.207, 0.139, 0.047],
-      [0.359, 0.207, 0.087, 0.009],
-    ].map(([l, z, r, h]) => [...point(l, 0, z), r, h]),
-    skin,
-    20,
-    back
+    samples.length,
+    sides,
+    (i, a) => {
+      const [l, z, r, h] = samples[i]
+      const w = r * Math.sin(a),
+        face = Math.cos(a)
+      const thenar = 0.035 * bell(w - 0.083, 0.049) * bell(l - 0.114, 0.083)
+      const heel = 0.022 * bell(w + 0.071, 0.053) * bell(l - 0.103, 0.088)
+      const pads = 0.019 * bell(l - 0.275, 0.064) * bell(w, 0.15)
+      const hollow = 0.022 * bell(w + 0.009, 0.069) * bell(l - 0.193, 0.085)
+      const fold = 0.011 * bell(w, 0.076) * bell(l - 0.026, 0.014)
+      const relief = thenar + heel + pads - hollow - fold - 0.007 * palmCreases(l, w)
+      return point(l, w, z + h * face + relief * Math.max(0, face) ** 0.7)
+    },
+    (_x, _y, _z, i) => {
+      const [l, , r] = samples[Math.floor(i / sides)]
+      const a = (TAU * (i % sides)) / sides
+      const w = r * Math.sin(a),
+        face = Math.max(0, Math.cos(a))
+      const crease = face * palmCreases(l, w)
+      const flush =
+        face * (0.41 * bell(l - 0.278, 0.074) + 0.49 * bell(w - 0.089, 0.064) * bell(l - 0.145, 0.09))
+      return tone
+        .clone()
+        .lerp(color(0xba6e4c), flush)
+        .multiplyScalar(0.91 + 0.08 * face - 0.27 * crease + 0.056 * fb(w * 39, l * 16))
+    }
   )
   for (let j = 0; j < 4; j++) {
     const length = [0.309, 0.354, 0.322, 0.248][j]
@@ -206,24 +265,11 @@ function palm(m) {
     skin,
     back
   )
-  for (let i = 0; i < 2; i++) {
-    m.curl(
-      [
-        point(0.156 + i * 0.043, 0.104, 0.281),
-        point(0.172 + i * 0.047, 0.048, 0.307 - i * 0.014),
-        point(0.193 + i * 0.048, -0.021, 0.304 - i * 0.014),
-        point(0.221 + i * 0.042, -0.091, 0.275 - i * 0.009),
-      ],
-      [0.001, 0.004, 0.004, 0.001],
-      0xb37e56,
-      9,
-      5
-    )
-  }
 }
 
 function knife(m) {
-  const along = (t) => board(-2.938 + t, -1.596 + 0.157 * t, 0.14 + 0.413 * t)
+  // Follow the board from the embedded point through the palm above the fingers.
+  const along = (t) => board(-2.938 + t, -1.456 + 0.154 * t, 0.143 + 0.137 * t)
   const steel = 0xa8a89a
   sweep(
     m,
@@ -259,7 +305,9 @@ function likeness(m) {
     length: 0.538,
   })
   const f = m.faces[0],
-    p = new Vector3()
+    p = new Vector3(),
+    mouth = new Vector3()
+  let mouthSamples = 0
   for (const g of m.shapes.slice(start)) {
     const { position: v, color: j, joints } = g.attributes
     if (joints.getY(0) === 2) continue
@@ -269,15 +317,22 @@ function likeness(m) {
         a = Math.abs(x),
         front = smoothstep(z, 0.21, 0.55)
       const brow = front * bell(a - 0.142, 0.144) * bell(y - 0.192, 0.066)
-      const mouth = front * bell(y + 0.496, 0.13) * bell(a - 0.199, 0.1)
+      const corners = front * bell(y + 0.496, 0.13) * bell(a - 0.199, 0.1)
       const lids = front * bell(y + 0.062, 0.054) * bell(a - 0.264, 0.209)
+      const cheek = front * bell(a - 0.364, 0.14) * bell(y + 0.215, 0.11)
+      const hollow = front * bell(a - 0.373 + 0.22 * (y + 0.41), 0.113) * bell(y + 0.41, 0.108)
       const stubble = front * smoothstep(-y, 0.332, 0.656) * (1 - bell(x, 0.229) * bell(y + 0.486, 0.092))
-      p.y += 0.047 * brow - (0.045 - 0.111 * x) * mouth
-      p.z += 0.059 * front * bell(x, 0.112) * bell(y + 0.244, 0.123)
+      p.y += (0.047 + 0.071 * x) * brow - (0.045 - 0.111 * x) * corners
+      p.z += 0.059 * front * bell(x, 0.112) * bell(y + 0.244, 0.123) + 0.032 * cheek - 0.055 * hollow
       p.x *= 1 - 0.105 * smoothstep(-y, 0.391, 0.887)
       p.multiplyScalar(f.h).applyMatrix4(f.frame)
       v.setXYZ(i, p.x, p.y, p.z)
-      const shade = 1 - 0.37 * lids - stubble * (0.274 + 0.17 * fb(47 * x, 73 * y))
+      if (joints.getX(i) === f.slot + 9 && joints.getZ(i) === 0) {
+        mouth.add(p)
+        mouthSamples++
+      }
+      const shade =
+        1 - 0.37 * lids - 0.181 * hollow + 0.089 * cheek - stubble * (0.274 + 0.17 * fb(47 * x, 73 * y))
       j.setXYZ(
         i,
         j.getX(i) * shade,
@@ -287,7 +342,12 @@ function likeness(m) {
     }
     g.computeVertexNormals()
   }
-  return f
+  // The centre of the lip seam uses the same jaw matrix as its visible vertices.
+  mouth.divideScalar(mouthSamples)
+  const clearance = boardLift(mouth.y, mouth.z)
+  mouth.y -= s * clearance
+  mouth.z += c * clearance
+  return { face: f, lipSeam: mouth }
 }
 
 export function fallen(w) {
@@ -305,17 +365,30 @@ export function fallen(w) {
     ],
     [leg(m, -1), leg(m, 1), arm(m, true), arm(m, false)],
     (p, col) => {
-      const joint = bell(p.x - 3.29, 0.291) * bell(p.y - 1.63, 0.409)
-      const under = bell(p.x + 0.227, 0.362) * bell(p.y - 1.614, 0.352)
+      const { x, y, z } = p
+      const joint = bell(x - 3.29, 0.291) * bell(y - 1.63, 0.409)
+      const under = bell(x + 0.227, 0.362) * bell(y - 1.614, 0.352)
+      const breast = bell(x - 0.42, 0.107) * bell(y - 0.98, 0.124) * smoothstep(z, 0.76, 0.917)
+      const navel = bell(x - 1.35, 0.13) * bell(y - 0.9, 0.15) * smoothstep(z, 0.88, 1.02)
+      const back = bell(x - 0.67, 0.68) * bell(y - 1.06, 0.37) * (1 - smoothstep(z, 0.31, 0.56))
+      const shin = bell(y - 1.37 + 0.78 * (x - 3.37), 0.091) * bell(x - 3.87, 0.51)
+      const strokes = fb(x * 11 + z * 3, y * 15 - z * 6)
       col.multiplyScalar(
-        0.994 - 0.23 * under - 0.145 * bell(p.x - 1.643, 0.737) + 0.042 * fb(p.x * 8, p.y * 14)
+        0.994 -
+          0.23 * under -
+          0.134 * bell(x - 1.643, 0.737) -
+          0.285 * breast -
+          0.143 * navel -
+          0.14 * back +
+          0.09 * shin +
+          0.079 * strokes
       )
-      col.y *= 1 - 0.092 * joint
-      col.z *= 1 - 0.184 * joint
+      col.y *= 1 - 0.105 * joint - 0.14 * breast
+      col.z *= 1 - 0.188 * joint - 0.23 * breast + 0.044 * back
     }
   )
   palm(m)
-  const face = likeness(m)
+  const { face, lipSeam } = likeness(m)
   assign(m, 0, 0)
   const mesh = m.place(1, 0.11)
   mesh.material = w.flesh
@@ -328,8 +401,7 @@ export function fallen(w) {
       const ground = floor(w, x, z)
       p.setY(i, Math.max(ground, y + ground * (1 - smoothstep(y, 0.378, 1.3))))
     } else if (x < 1.15) {
-      const limit = 0.148 + 0.008 * smoothstep(y, 0.34, 1.1)
-      const lift = Math.max(0, limit + s * (y - 1.56) - c * z)
+      const lift = boardLift(y, z)
       p.setY(i, y - s * lift)
       p.setZ(i, z + c * lift)
     }
@@ -338,7 +410,9 @@ export function fallen(w) {
   const blade = new Model(w, 1483, 936, 'Нож в доске')
   knife(blade)
   mount(blade, mesh, [0, 0, 0])
-  const b = palette()
+  const b = palette(),
+    expansion = new Matrix4()
+  const mouth = (mesh.userData.mouth = new Vector3())
   mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return
     material.uniforms.bones.value = b
@@ -346,31 +420,54 @@ export function fallen(w) {
   }
   const move = (time) => {
     const t = time % 21
-    const lift = pulse(t, 2.71, 3.62, 4.21, 6.069)
     const look = pulse(t, 8.17, 8.69, 12.18, 13.89)
     const close = pulse(t, 13.47, 13.83, 14.35, 15.24)
-    const breath = 0.5 - 0.5 * Math.cos((5 * TAU * t) / 21)
-    const air = 0.019 * breath + 0.029 * lift
-    pivot(b[2], b[1], [1.032, 0.924, 0.541], 0, -0.004 * breath, -0.011 * lift, 0, 0.008 * breath, air)
-    pivot(b[13], b[0], wrist, 0, 0, 0, 0, 0, air * 0.25)
+    const intake = pulse(t, 2.44, 3.06, 3.18, 3.87)
+    const cry = pulse(t, 3.02, 3.21, 3.43, 4.04)
+    const release = pulse(t, 3.43, 4.04, 4.58, 5.92)
+    const recovery = pulse(t, 5.18, 5.47, 5.62, 6.41)
+    const cycle = (TAU * t) / 21
+    const breath = 0.5 - 0.5 * Math.cos(5 * cycle + 0.63 * Math.sin(cycle))
+    const air = 0.018 * breath * (1 - 0.7 * intake) + 0.024 * intake - 0.011 * release + 0.01 * recovery
+    pivot(
+      b[2],
+      b[1],
+      ribBase,
+      0.007 * release,
+      -0.004 * breath,
+      -0.016 * intake + 0.009 * release,
+      0,
+      0.008 * breath,
+      air
+    )
+    const spread = 0.006 * breath + 0.011 * intake - 0.005 * release
+    const depth = 0.008 * breath + 0.017 * intake - 0.006 * release
+    expansion
+      .makeScale(1, 1 + spread, 1 + depth)
+      .setPosition(0, -ribBase[1] * spread, -ribBase[2] * depth)
+    b[2].multiply(expansion)
+    pivot(b[13], b[0], wrist, 0, 0, 0, 0, 0, Math.max(0, air) * 0.25)
     pivot(
       b[3],
       b[2],
       throat,
-      0.038 * look - 0.091 * lift,
-      0.091 * look + 0.103 * lift,
-      0.021 * close - 0.042 * lift
+      0.038 * look - 0.046 * intake - 0.05 * cry + 0.024 * release,
+      0.091 * look + 0.092 * intake + 0.021 * cry,
+      0.021 * close - 0.034 * intake - 0.022 * cry + 0.018 * release
     )
     expression(
       b,
       face,
-      Math.max(close, blink(t, 1483) * pulse(t, 0, 0.39, 20.6, 21)),
+      Math.max(close, 0.69 * cry, blink(t, 1483) * pulse(t, 0, 0.39, 20.6, 21)),
       -0.719 + 1.246 * look,
-      -0.273 - 0.417 * look + 0.572 * lift,
-      0.19 + 0.504 * lift,
-      -0.539,
-      0.311 + 0.213 * breath + 0.362 * lift
+      -0.273 - 0.417 * look + 0.569 * intake,
+      0.19 + 0.37 * intake + 0.33 * cry,
+      -0.539 - 0.193 * cry,
+      0.16 + 0.17 * breath + 0.16 * intake + 0.61 * cry + 0.14 * recovery,
+      0.19 + 0.15 * release,
+      -0.22 - 0.26 * cry
     )
+    mouth.copy(lipSeam).applyMatrix4(b[face.slot + 9])
   }
   move(0)
   w.animate.push(move)

@@ -13,6 +13,13 @@ function perch(w, m, upper) {
   const blue = upper ? 0x194558 : 0x30778a,
     black = 0x151d1c
   const plumage = (x, h) => color(0x0c212e).lerp(color(blue), clamp((h - 0.14) * 5))
+  const breast = (x, h) => {
+    const warm = color(0xab6951).lerp(color(0xd9b795), clamp((x - 0.045) * 8))
+    return warm.lerp(plumage(x, h), clamp((h - 0.161 - 0.41 * x) * 17))
+  }
+  const foldedWing = (x, h) =>
+    color(0x112c36).lerp(color(0x286d76), clamp((h - 0.15) * 5 + (x + 0.08) * 0.8))
+  const coverts = upper ? [plumage, blue] : [foldedWing, 0x235669]
   const body = sweep(
     m,
     [
@@ -23,11 +30,11 @@ function perch(w, m, upper) {
       [0.16, 0.288, 0, 0.08, 0.075],
       [0.208, 0.29, 0, 0],
     ],
-    plumage,
+    upper ? plumage : breast,
     16
   )
-  m.wash(body, upper ? [1270, 845, 8, 5] : [1273, 874, 8, 5], 0.44)
-  m.oval([0.087, 0.185, 0], [0.104, 0.047, 0.079], upper ? 0xcab889 : 0x9e5038, [0, 0, 0.56], 12)
+  m.wash(body, upper ? [1270, 845, 8, 5] : [1273, 874, 8, 5], upper ? 0.44 : 0.28)
+  if (upper) m.oval([0.087, 0.185, 0], [0.104, 0.047, 0.079], 0xcab889, [0, 0, 0.56], 12)
   for (const s of [-1, 1]) {
     const f = s * 0.046
     m.curl(
@@ -53,7 +60,23 @@ function perch(w, m, upper) {
         6,
         5
       )
-    m.oval([-0.056, 0.264, 0.083 * s], [0.196, 0.09, 0.044], plumage, [0, 0, 0.31], 13)
+    if (upper) {
+      m.oval([-0.056, 0.264, 0.083 * s], [0.196, 0.09, 0.044], plumage, [0, 0, 0.31], 13)
+    } else {
+      // The painted fold narrows into the tail, leaving a strip of warm breast exposed.
+      sweep(
+        m,
+        [
+          [-0.335, 0.149, s * 0.043, 0],
+          [-0.234, 0.206, s * 0.086, 0.039, 0.023],
+          [-0.091, 0.257, s * 0.105, 0.066, 0.035],
+          [0.035, 0.283, s * 0.091, 0.055, 0.032],
+          [0.105, 0.265, s * 0.066, 0],
+        ],
+        foldedWing,
+        w.cpu ? 8 : 12
+      )
+    }
     for (let k = 0; k < 5; k++) {
       const tail = upper ? 0.29 : -0.043
       const x = -0.57 + k * 0.03
@@ -66,19 +89,19 @@ function perch(w, m, upper) {
             [x, tail + k * 0.024, f * 1.36, 0.005, 0.018],
             [x - 0.03, tail + k * 0.026, f * 1.34, 0],
           ],
-          k ? blue : black,
+          k ? blue : upper ? black : 0x1a4055,
           8
         )
-      const h = 0.32 - k * 0.031
+      const h = 0.32 - k * (upper ? 0.031 : 0.024)
       sweep(
         m,
         [
           [0.048, h, s * 0.11, 0],
-          [-0.121, h - 0.049, s * 0.119, 0.025, 0.014],
+          [-0.121, h - 0.049, s * (upper ? 0.119 : 0.13), 0.025, 0.014],
           [-0.216, h - 0.073, s * 0.086, 0.018, 0.009],
           [-0.347 + k * 0.028, h - 0.116, s * 0.041, 0],
         ],
-        k % 2 ? blue : plumage,
+        coverts[k % 2],
         8
       )
     }

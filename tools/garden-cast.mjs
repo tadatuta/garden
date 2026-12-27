@@ -132,7 +132,7 @@ function audit(build, motion = 'near') {
     assert.equal(listeners.length, 16)
     for (const { listen } of listeners) assert.ok(mapped.get(listen.bird)?.cue)
     const calls = sources.filter((s) => s.object.userData.coveVoiceCue)
-    assert.equal(calls.length, 11)
+    assert.equal(calls.length, 12)
     for (const call of calls) {
       assert.equal(call.event, true)
       assert.equal(call.second, undefined)

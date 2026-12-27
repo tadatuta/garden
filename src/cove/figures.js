@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Studio, point } from './studio.js'
+import { Studio, point, rind } from './studio.js'
 import { clamp } from '../paint.js'
 import { palm, limb, modelTorso, refineTorso } from './anatomy.js'
 import { drift, pulse, random } from '../world/rig.js'
@@ -763,26 +763,36 @@ function pair(w) {
 }
 function blueShell(w) {
   const f = pose(w, 'Синяя скорлупа', 10.05, ochre)
-  f.s.loft(
-    'v',
-    [
-      [812, 1701, 1733, 10.06, 16],
-      [824, 1666, 1764, 10.06, 51],
-      [859, 1620, 1799, 10.06, 89],
-      [915, 1591, 1821, 10.06, 115],
-      [971, 1584, 1825, 10.06, 116],
-      [1050, 1622, 1786, 10.06, 79],
-      [1080, 1710, 1712, 10.06, 2],
-    ],
-    (u, v) => (v < 868 && u > 1656 && u < 1787 ? 0x17242c : v > 950 ? 0x1d4e61 : null)
+  rind(
+    f.s,
+    [1706, 951, 10.06],
+    [122, 143, 116],
+    0.68,
+    [0.045, -0.84, -0.54],
+    0x1d4e61,
+    0x10202b,
+    0x798584
   )
+  // The shell hides the shoulders from the front. Continue both arms
+  // down to a shared neck and rib cage for the view through the opening.
+  f.torso([
+    [877, 1706, 1725, 9, -0.478],
+    [894, 1695, 1732, 14, -0.411],
+    [913, 1672, 1754, 25, -0.335],
+    [949, 1677, 1745, 29, -0.24],
+    [988, 1681, 1743, 28, -0.17],
+    [1024, 1688, 1737, 22, -0.13],
+    [1038, 1702, 1721, 9, -0.11],
+  ])
   f.face(1715, 863, 39, 38, 0x46311f, -0.33, -0.491)
   f.path([
+    [1684, 913, 15, -0.339],
     [1673, 880, 13, -0.448],
     [1663, 822, 11, -0.51],
     [1664, 798, 16, -0.522],
   ])
   f.path([
+    [1740, 913, 15, -0.341],
     [1744, 879, 16, -0.44],
     [1765, 833, 11, -0.525],
     [1762, 808, 14, -0.531],

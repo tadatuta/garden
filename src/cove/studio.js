@@ -165,3 +165,54 @@ export class Studio {
     return m
   }
 }
+// Sweep from the rear pole of the shell to the lip, curl the lip inward,
+// then return along a darker lining. Coordinates remain on the study rays.
+export function rind(studio, centre, radii, opening, axis, outer, inner, edge) {
+  const [u, v, d] = centre,
+    [rx, ry, rz] = radii
+  const normal = new T.Vector3(...axis).normalize()
+  const across = new T.Vector3().crossVectors(normal, new T.Vector3(0, 1, 0)).normalize()
+  const up = new T.Vector3().crossVectors(normal, across)
+  const n = studio.world.cpu ? 48 : 88
+  const rows = n / 2,
+    last = 2 * rows + 4
+  const g = new T.PlaneGeometry(1, 1, n, last)
+  const vertex = new T.Vector3()
+  for (let j = 0; j <= last; j++) {
+    const turn = clamp((j - rows) / 4)
+    const theta =
+      Math.PI -
+      ((Math.PI - opening) * Math.min(rows, j, last - j)) / rows -
+      0.027 * Math.sin(Math.PI * turn)
+    for (let i = 0; i <= n; i++) {
+      const angle = (-Math.PI * 2 * i) / n
+      const radius = 1 - 0.062 * turn + 0.003 * Math.cos(17 * angle) * Math.sin(theta)
+      vertex
+        .copy(normal)
+        .multiplyScalar(Math.cos(theta))
+        .addScaledVector(across, Math.sin(theta) * Math.cos(angle))
+        .addScaledVector(up, Math.sin(theta) * Math.sin(angle))
+        .multiplyScalar(radius)
+      const pos = point(u + rx * vertex.x, v + ry * vertex.y, d * (1 + (rz * vertex.z) / focal))
+      g.attributes.position.setXYZ(j * (n + 1) + i, ...pos)
+    }
+  }
+  g.computeVertexNormals()
+  const normals = g.attributes.normal
+  for (let j = 0; j <= last; j++) {
+    const a = j * (n + 1),
+      b = a + n
+    vertex
+      .fromBufferAttribute(normals, a)
+      .add(new T.Vector3().fromBufferAttribute(normals, b))
+      .normalize()
+    normals.setXYZ(a, ...vertex)
+    normals.setXYZ(b, ...vertex)
+  }
+  return studio.apply(g, (x, y, z, i) => {
+    const row = Math.floor(i / (n + 1))
+    if (row > rows + 3) return [inner, 0.04]
+    if (row > rows) return [edge, 0.13]
+    return [outer, 0.92 * clamp((z - d) * -5) * clamp((sheet[0] - x) / 26)]
+  })
+}

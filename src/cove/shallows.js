@@ -1,7 +1,7 @@
 import { articulate, wing } from './wings.js'
 import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
-import { Studio, point } from './studio.js'
+import { Studio, point, rind } from './studio.js'
 import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
@@ -426,22 +426,69 @@ function knot(w) {
   float(s, 1598, 1388, d, 0.009)
   const p = new Studio(w, 'Розовый плод и белая цапля')
   const z = 5.65
-  oval(p, 2067, 1082, z, 242, 248, 217, [0xc2706b, 0.94], 30)
-  {
-    // The plume atlas ends just inside the contour of this fruit. Let
-    // its pigment take over before sampling beyond the scan's edge.
-    const { uv, dye } = p.shapes[0].attributes
-    for (let k = 0; k < uv.count; k++) dye.setW(k, dye.getW(k) * clamp((1 - uv.getX(k)) * 28))
-  }
+  rind(p, [2067, 1082, z], [242, 248, 217], 0.56, [-0.51, 0.12, -0.86], 0xc2706b, 0x52272a, 0xe19985)
   for (const x of [1938, 2003]) {
     portrait(p, x, 1097, 5.13, 38, 53, 0x804323, x === 1938 ? 0.271 : 0.11)
-    oval(p, x + 11, 1187, 5.17, 54, 59, 51, [0xbc8667, 0.79])
+    const front = x === 2003
+    const shift = front ? 0 : 0.13
+    const skin = front ? 0xe1c69c : 0xad7d54
+    p.loft(
+      'v',
+      [
+        [1123, x - 8, x + 12, 5.13, 9],
+        [1144, x - 13, x + 17, 5.15, 15],
+        [1167, x - 31, x + 42, 5.18 + shift, 30],
+        [1191, x - 29, x + 47, 5.23 + shift, 32],
+        [1220, x - 23, x + 54, 5.38 + shift, 33],
+        [1238, x + 4, x + 52, 5.48 + shift, 18],
+        [1245, x + 24, x + 27, 5.5 + shift, 1],
+      ],
+      [skin, 0.54],
+      24
+    )
+    for (let strand = 0; strand < 6; strand++) {
+      const u = x + 22 + strand * 2.6
+      p.hose(
+        [
+          [u - 5, 1073, 5.155],
+          [u, 1113, 5.175],
+          [u + 2, 1145, 5.175 + shift],
+          [u + 9, 1175 + strand * 3, 5.245 + shift],
+        ],
+        [4.1, 5.4, 4.6, 0.54],
+        front ? 0xac834e : 0x633825,
+        6
+      )
+    }
   }
+  // The near fingers curl over the fork, leaving the thumb behind it.
+  for (let i = 0; i < 4; i++) {
+    const x = 1707 + i * 3.2
+    p.hose(
+      [
+        [x + 4, 1136 - i, 5.133],
+        [x, 1127 - i, 5.128],
+        [x - 4, 1125 - i, 5.14],
+        [x - 6, 1131 - i, 5.154],
+      ],
+      [2.2, 2.1, 1.8, 1.2],
+      0xd2ab87,
+      6
+    )
+  }
+  p.hose(
+    [
+      [1951, 1173, 5.32],
+      [1914, 1167, 5.24],
+      [1883, 1169, 5.13],
+    ],
+    [16, 16, 14],
+    [0xd4b08e, 0.78]
+  )
   line(
     p,
     5.13,
     [
-      [1951, 1173, 17],
       [1883, 1169, 14],
       [1822, 1173, 13],
       [1714, 1135, 8],
@@ -499,6 +546,7 @@ function knot(w) {
     m.rotation.y = 0.134 * drift(t, 1905, 1, 3.42)
     m.rotation.z = 0.04 * Math.sin(t * 1.75) + 0.19 * dip
   })
+  neck.userData.coveVoiceCue = [17.4, 4.37]
   p.portraits.push(neck)
   for (let i = 0; i < 11; i++) {
     const a = (i - 5) * 0.265,

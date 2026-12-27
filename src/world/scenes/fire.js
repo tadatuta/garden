@@ -46,22 +46,52 @@ export default function (w) {
       color(0xffedab).lerp(color(0xb87132), clamp(0.24 * (y - 1.5) + 0.39 * Math.abs(x + 0.24)))
     )
   )
-  // A hooded onlooker, the fire picking out just the rear edge of the cloak.
-  const hem = (x, y, z) => color(0x151316).lerp(color(0xaf6025), clamp((0.74 - z) * 6))
-  m.lathe(
-    [-0.24, 1.58, 0.79],
-    [
-      [0, 0],
-      [0.139, 0],
-      [0.1, 0.29],
-      [0.124, 0.42],
-      [0.073, 0.5],
-      [0, 0.52],
-    ],
-    hem,
-    12
-  )
-  m.oval([-0.24, 2.135, 0.79], [0.076, 0.108, 0.086], hem)
+  // Tile 62 shows a dark figure against the slit, with the head slightly off centre.
+  const cloakX = -0.24,
+    cloakY = 1.58,
+    cloakZ = 0.79
+  const drape = (angle, h) => 0.67 * Math.cos(3 * angle + 1.2 * h) + 0.33 * Math.sin(5 * angle - 2 * h)
+  const soot = color(0x131516),
+    firelight = color(0x694026)
+  const hem = (x, y, z) => {
+    const h = (y - cloakY) / 0.52
+    const fold = drape(Math.atan2(x - cloakX, cloakZ - z), h)
+    const bounce = clamp((cloakZ - z) * 5.1) * (0.44 + 0.25 * fold)
+    return soot.clone().lerp(firelight, bounce)
+  }
+  const profile = [
+    [0, 0],
+    [0.139, 0],
+    [0.1, 0.29],
+    [0.124, 0.42],
+    [0.073, 0.5],
+    [0, 0.52],
+  ]
+  const cloak = m.lathe([cloakX, cloakY, cloakZ], profile, hem, 12)
+  const cloth = cloak.attributes.position
+  for (let j = 0; j < cloth.count; j++) {
+    const x = cloth.getX(j) - cloakX,
+      z = cloth.getZ(j) - cloakZ,
+      h = (cloth.getY(j) - cloakY) / 0.52
+    const rise = clamp(h * 5)
+    const fold = drape(Math.atan2(x, -z), h) * (0.13 - 0.08 * h) * rise
+    cloth.setX(j, cloakX + x * (1 + fold) - 0.025 * h * h)
+    cloth.setZ(j, cloakZ + z * (1 - 0.19 * rise + fold) + 0.015 * Math.sin(Math.PI * h))
+  }
+  cloak.computeVertexNormals()
+  // Join the normals at the duplicated longitude on the front of the cloak.
+  const normals = cloak.attributes.normal
+  const lastRow = normals.count - profile.length
+  for (let j = 0; j < profile.length; j++) {
+    const opposite = lastRow + j
+    const x = normals.getX(j) + normals.getX(opposite),
+      y = normals.getY(j) + normals.getY(opposite),
+      z = normals.getZ(j) + normals.getZ(opposite)
+    const length = Math.hypot(x, y, z) || 1
+    normals.setXYZ(j, x / length, y / length, z / length)
+    normals.setXYZ(opposite, x / length, y / length, z / length)
+  }
+  m.oval([cloakX - 0.025, 2.135, cloakZ], [0.076, 0.108, 0.086], hem, [0.09, 0, 0.14])
   m.rod([0, 3.4, -0.87], [0, 3.4, -1.6], 0.17, 0.14, iron)
   const house = m.place(1, 0, 0, 0)
   house.userData.foley = { profile: ['creak', 8.1, 0.18, 21, 0.72, 'chain'], point: [0, 3.4, -1.18] }

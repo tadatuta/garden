@@ -1,5 +1,5 @@
 import { CubicBezierCurve3, Vector3, MathUtils } from 'three'
-import { color, TAU } from '../../paint.js'
+import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { rings } from '../sculpt.js'
@@ -17,60 +17,83 @@ export default function (w) {
     new Vector3(1.22, -0.538, 0),
     new Vector3(0.947, -1.128, 0)
   )
-  const point = (t, r, a) => {
+  const point = (t, r, a, advance = 0) => {
     const p = tube.getPoint(t),
       d = tube.getTangent(t)
-    return [p.x - d.y * r * Math.cos(a), p.y + d.x * r * Math.cos(a), r * Math.sin(a)]
+    const flare = MathUtils.smoothstep(t, 0.77, 1)
+    const tilt = 0.4 * flare
+    const cross = r * Math.cos(a)
+    const depth = r * (1 - 0.18 * flare) * Math.sin(a)
+    const along = advance * Math.cos(tilt) - depth * Math.sin(tilt)
+    return [
+      p.x - d.y * cross + d.x * along,
+      p.y + d.x * cross + d.y * along,
+      depth * Math.cos(tilt) + advance * Math.sin(tilt),
+    ]
   }
   const radius = (t) => 0.035 + 0.054 * t + 0.158 * t ** 7
-  const metal = (x, y, z) =>
-    color(0xa16a2a)
-      .lerp(color(0xffdf89), 0.16 + 0.49 * Math.max(0, Math.cos(22 * z + 4 * x + 5 * y)) ** 6)
-      .multiplyScalar(0.94 + 0.09 * Math.sin(64 * x - 48 * y + 39 * z))
-  const outside = rings(m, 49, 36, (j, a) => point(j / 48, radius(j / 48), a), metal)
-  m.wash(outside, [1648, 669, 22, 24], 0.29)
-  // Reverse the winding down the throat. Only the rolled lip catches light.
-  rings(
-    m,
-    43,
-    36,
-    (j, a) => {
-      const t = 1 - j / 42
-      return point(t, radius(t) - 0.016, a)
-    },
-    (x, y, z) => color(0x1e120d).lerp(color(0xba8141), 0.37 * Math.max(0, -y - 0.83) * 3.3)
-  )
-  rings(
-    m,
-    7,
-    36,
-    (j, a) => {
-      const theta = (Math.PI * j) / 6
-      return point(1 + 0.005 * Math.sin(theta), radius(1) + 0.008 * (Math.cos(theta) - 1), a)
-    },
-    (x, y, z) => metal(x, y, z).multiplyScalar(1.7)
-  )
-  for (const [t, depth, bead] of [
-    [0.021, 0.018, 0.018],
-    [0.117, 0.032, 0.024],
-    [0.149, 0.009, 0.008],
-    [0.566, 0.008, 0.008],
-    [0.58, 0.008, 0.012],
-    [0.596, 0.008, 0.008],
-    [0.989, 0.01, 0.015],
-  ]) {
-    rings(
-      m,
-      13,
-      32,
-      (j, a) => {
-        const arc = (TAU * j) / 12,
-          u = t - depth * Math.cos(arc)
-        return point(u, radius(u) + bead * Math.sin(arc), a)
-      },
-      (x, y, z) => metal(x, y, z).multiplyScalar(1.42)
-    )
+  // Carry the raised ferrule and the paired ridges at the bend in the wall itself.
+  const collars = [
+    [0.022, 0.019, 0.015],
+    [0.117, 0.023, 0.018],
+    [0.566, 0.009, 0.009],
+    [0.592, 0.009, 0.008],
+  ]
+  const steps = w.cpu ? 20 : 36
+  const sides = w.cpu ? 20 : 32
+  const stations = Array.from({ length: steps + 1 }, (_, j) => j / steps)
+  for (const [centre, width] of collars) {
+    for (const part of [-1, -0.55, 0, 0.55, 1]) stations.push(centre + width * part)
   }
+  const profile = [...new Set(stations)]
+    .sort((a, b) => a - b)
+    .map((t) => {
+      let ridge = 0
+      for (const [centre, width, height] of collars) {
+        ridge += height * (1 - MathUtils.smoothstep(Math.abs(t - centre), 0, width))
+      }
+      return { t, r: radius(t) + ridge, ridge, advance: 0 }
+    })
+  // Continue the same metal over the rolled edge and into the shaded bore.
+  const lipStart = profile.length
+  const lipSteps = w.cpu ? 5 : 8
+  for (let j = 1; j <= lipSteps; j++) {
+    const arc = (Math.PI * j) / lipSteps
+    profile.push({ t: 1, r: radius(1) - 0.01 * (1 - Math.cos(arc)), advance: 0.013 * Math.sin(arc) })
+  }
+  const boreStart = profile.length
+  for (let j = steps - 1; j >= 0; j--) {
+    const t = j / steps
+    profile.push({ t, r: radius(t) - 0.02, advance: 0 })
+  }
+  const metal = (x, y, z) => color(0x8b632d).lerp(color(0xd8a858), 0.34 + fb(11 * x, 9 * y + 3 * z))
+  const shell = rings(
+    m,
+    profile.length,
+    sides,
+    (j, a) => {
+      const { t, r, advance } = profile[j]
+      return point(t, r, a, advance)
+    },
+    (x, y, z, i) => {
+      const j = Math.floor(i / sides),
+        a = (TAU * (i % sides)) / sides
+      const { t, ridge } = profile[j]
+      if (j >= boreStart) {
+        const rimLight = MathUtils.smoothstep(t, 0.77, 1) * (0.38 + 0.23 * Math.cos(a + 0.7))
+        return color(0x241a13).lerp(color(0x987342), rimLight)
+      }
+      const sheen = Math.max(0, Math.cos(a - 1.05 - 0.23 * t))
+      const polish = 0.48 * sheen ** 4 + 0.33 * sheen ** 18
+      const edge = j >= lipStart ? 0.16 : 9 * ridge
+      return metal(x, y, z)
+        .lerp(color(0xe7c46e), polish + edge)
+        .multiplyScalar(0.84 + 0.16 * sheen + 0.1 * fb(26 * z + 12 * x, 6 * t + 15 * y))
+    }
+  )
+  m.wash(shell, [1648, 669, 22, 24], 0.29)
+  const art = shell.attributes.art
+  for (let i = lipStart * sides; i < art.count; i++) art.setZ(i, 0)
   const anchors = []
   for (const [t, r] of [
     [0.12, 0.034],

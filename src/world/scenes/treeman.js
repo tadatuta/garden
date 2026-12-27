@@ -1,49 +1,70 @@
 import { Model } from '../art.js'
 import { rings, sweep } from '../sculpt.js'
-import { color } from '../../paint.js'
+import { color, mix, TAU } from '../../paint.js'
 
 export default function (w) {
   const m = new Model(w, 1551, 524, 'Дупло и перевязь на правом стволе')
-  // Build the splintered lip out from the existing trunk. The darkness
-  // inside the break is a painted recess, leaving the core intact.
-  const rim = [
-    [0, 0.88, 0x211714],
-    [0.43, 0.89, 0x342419],
-    [0.67, 0.93, 0x5c4731],
-    [0.71, 1.05, 0x806441],
-    [0.75, 1.14, 0xd4b785],
-    [0.82, 1.16, 0xffebc3],
-    [0.91, 1.12, 0xe0c798],
-    [1, 1.02, 0xd1bb93],
-    [1.15, 0.62, 0xb29b78],
-    [0.88, 0.33, 0x947b5e],
+  // Trace the torn opening in tile 126, from the right edge clockwise.
+  const outline = [
+    [404, 394],
+    [405, 438],
+    [398, 487],
+    [391, 507],
+    [382, 485],
+    [355, 420],
+    [346, 427],
+    [333, 449],
+    [325, 454],
+    [312, 444],
+    [297, 415],
+    [296, 389],
+    [309, 361],
+    [325, 345],
+    [337, 352],
+    [350, 363],
+    [368, 370],
+    [379, 379],
+    [395, 373],
+    [405, 370],
+    [406, 383],
   ]
-  const edge = (j, a) => {
-    const [s, z] = rim[j]
-    const x = 0.55 * s * (Math.cos(a) + 0.049 * Math.sin(5 * a))
-    const y = 2.16 - 0.81 * s * (Math.sin(a) + 0.15 * Math.cos(a * 7) + 0.053 * Math.sin(a * 17))
-    return [3.55 + x - 0.19 * (y - 2.16), y, z - 0.79 * x * x + 0.045 * s * Math.cos(13 * a)]
-  }
-  const hollow = rings(m, rim.length, 72, edge, (x, y, z, k) =>
-    color(rim[Math.floor(k / 72)][2]).multiplyScalar(0.94 + 0.086 * Math.sin(65 * x + 8 * y))
+  // Dark wood sits behind the rolled lip. The outer rows sink into the trunk.
+  const rim = [
+    [0, 0.85, 0x221a15],
+    [0.48, 0.87, 0x34271b],
+    [0.74, 0.91, 0x53402c],
+    [0.9, 1.01, 0x6d563d],
+    [0.98, 1.12, 0x9e8762],
+    [1.04, 1.14, 0xcdbd9b],
+    [1.15, 1.07, 0xc6b998],
+    [1.25, 0.87, 0xbeb08f],
+    [1.29, 0.36, 0xb3a280],
+  ]
+  const sides = outline.length * (w.cpu ? 2 : 3)
+  const woodGrain = (x, y) => 0.62 * Math.sin(96 * x + 4 * y) + 0.38 * Math.sin(154 * x - 3 * y)
+  const hollow = rings(
+    m,
+    rim.length,
+    sides,
+    (j, a) => {
+      const [s, z] = rim[j]
+      const k = (a * outline.length) / TAU,
+        i = Math.floor(k),
+        segment = k - i
+      const [u, v] = outline[i],
+        [nextU, nextV] = outline[(i + 1) % outline.length]
+      const x = (mix(u, nextU, segment) - 351) * 0.0098 * s,
+        y = (397 - mix(v, nextV, segment)) * 0.0091 * s
+      return [3.55 + x, 2.16 + y, z - 0.66 * x * x + 0.029 * s * woodGrain(x, y)]
+    },
+    (x, y, z, k) => {
+      const row = Math.floor(k / sides)
+      const shaded = Math.max(0, x - 3.53) * (row < 6 ? 0.41 : 0.15)
+      const grain = 0.09 * woodGrain(x - 3.55, y - 2.16)
+      return color(rim[row][2]).multiplyScalar(1 - shaded + grain)
+    }
   )
-  m.wash(hollow, [1608, 484, 18, 26], 0.33)
-  for (let i = 0; i < 17; i++) {
-    const a = i * 2.4,
-      [x, y, z] = edge(5, a)
-    const h = -Math.sin(a) * (0.26 + 0.19 * Math.sin(i * 7))
-    m.curl(
-      [
-        [x, y, z],
-        [x - 0.22 * h, y + h, z - 0.079],
-        [x - 0.31 * h, y + 1.81 * h, z - 0.33],
-      ],
-      [0.021, 0.032, 0.002],
-      i % 2 ? 0xffeac1 : 0xaf946f,
-      8,
-      5
-    )
-  }
+  m.wash(hollow, [1609.5, 489, 19, 27], 0.24)
 
   const linen = (x, y, z) =>
     color(0xbdbda6).multiplyScalar(

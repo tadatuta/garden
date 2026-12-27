@@ -1,6 +1,6 @@
 import { Matrix4, Sphere, Vector3 } from 'three'
 import { terrainY } from './grove.js'
-import { limbs } from './clearance.js'
+import { supportedPose } from './supportedPose.js'
 import { height } from './map.js'
 import { pivot } from './rig.js'
 
@@ -181,12 +181,10 @@ export function fitRecliningFigure(w, o, shell) {
   a.restYaw = -0.3
   a.fitGround = fitPose
   fitPose()
-  const update = a.update
   function applyPose() {
     for (const i of supported) b[i].copy(fixed[i])
   }
-  a.update = (actor, t, eye, distance) => {
-    update(actor, t, eye, distance)
+  supportedPose(w, a, (_, t) => {
     correction.copy(b[3]).invert()
     const cue = a.study?.(t)
     pivot(
@@ -203,14 +201,5 @@ export function fitRecliningFigure(w, o, shell) {
     correction.premultiply(head)
     for (let i = 3; i <= 12; i++) b[i].premultiply(correction)
     applyPose()
-    for (let i = 3; i <= 12; i++) fixed[i].copy(b[i])
-  }
-  // The crowd solver can move a free wrist or knee. Keep the fixed
-  // contacts and use the corrected outline for the neighbouring figures.
-  ;(w.afterHands ??= []).push((t) => {
-    if (a.last !== t) return
-    applyPose()
-    for (let i = 3; i <= 12; i++) b[i].copy(fixed[i])
-    limbs(a)
   })
 }

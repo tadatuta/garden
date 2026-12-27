@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { expression } from './acting.js'
-import { limbs } from './clearance.js'
+import { supportedPose } from './supportedPose.js'
 import { terrainY } from './grove.js'
 import { height } from './map.js'
 import { blink, drift, pivot } from './rig.js'
@@ -208,13 +208,10 @@ export function fitEggRim(w, o, shell, lining) {
     return { thigh, planted }
   })
 
-  const original = a.update
-  const saved = b.slice(1, 27).map(() => new T.Matrix4())
   const neck = [face.origin[0], face.origin[1] - 0.108, face.origin[2] - 0.018]
   const pelvisPivot = [body.hips, pelvis, 0]
 
-  a.update = (actor, t, eye, distance) => {
-    original(actor, t, eye, distance)
+  supportedPose(w, a, (_, t) => {
     const breath = b[31].elements[7]
     const attention = drift(t, id, 59, 5.23)
     const watch = 0.24 * (a.study?.(t)?.fix ?? 0)
@@ -256,16 +253,5 @@ export function fitEggRim(w, o, shell, lining) {
 
     for (const { thigh, planted } of feet)
       for (let j = 0; j < planted.length; j++) b[thigh + j].copy(planted[j])
-
-    for (let j = 1; j < 27; j++) saved[j - 1].copy(b[j])
-  }
-
-  // Other actors see the pose during clearance. Restore the planted
-  // joints afterwards so breathing and neighbouring gestures cannot drag
-  // the grounded feet or the fingers away from the fracture.
-  ;(w.afterHands ??= []).push((t) => {
-    if (a.last !== t) return
-    for (let j = 1; j < 27; j++) b[j].copy(saved[j - 1])
-    limbs(a)
   })
 }

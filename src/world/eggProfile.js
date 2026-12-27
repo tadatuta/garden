@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
-import { limbs } from './clearance.js'
+import { supportedPose } from './supportedPose.js'
 import { terrainY } from './grove.js'
 import { height } from './map.js'
 import { blink, drift, pivot, pulse } from './rig.js'
@@ -26,7 +26,6 @@ export function fitEggProfile(w, o, shell) {
   const inverse = new Matrix4()
   const shellToBody = new Matrix4()
   const sample = new Vector3()
-  const posed = b.slice(1, 27).map(() => new Matrix4())
   const facing = o.rotation.y
 
   o.name = 'Профиль у пролома яйца'
@@ -92,7 +91,6 @@ export function fitEggProfile(w, o, shell) {
   fitFloor()
   actor.fitGround = fitFloor
 
-  const update = actor.update
   const target = new Vector3()
   const fingers = new Vector3()
   const palms = new Vector3()
@@ -132,8 +130,7 @@ export function fitEggProfile(w, o, shell) {
     }
   }
 
-  actor.update = (a, t, eye, distance) => {
-    update(a, t, eye, distance)
+  supportedPose(w, actor, (a, t, eye) => {
     const breath = b[31].elements[7]
     const cue = a.study?.(t)
     const attention = pulse(t - (a.noticedAt ?? -10), 0.12, 0.49, 0.81, 1.64)
@@ -161,12 +158,5 @@ export function fitEggProfile(w, o, shell) {
     )
     plantFeet()
     plantHands(breath)
-    for (let i = 1; i <= 26; i++) posed[i - 1].copy(b[i])
-  }
-
-  ;(w.afterHands ??= []).push((t) => {
-    if (actor.last !== t) return
-    for (let i = 1; i <= 26; i++) b[i].copy(posed[i - 1])
-    limbs(actor)
   })
 }

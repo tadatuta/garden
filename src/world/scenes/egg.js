@@ -1,12 +1,15 @@
 import { PlaneGeometry, Vector3, CatmullRomCurve3 } from 'three'
 import { Model, ink, cream } from '../art.js'
-import { actorAt, study } from '../acting.js'
+import { actorAt, breathCue, study } from '../acting.js'
 import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // Tile 151 shows the ochre forewing overlapping a paler hindwing.
 const tilt = 0.47
 const wingRate = 0.83
+const stroke = (2 * Math.PI) / wingRate
+const peak = stroke / 4
+const period = 3 * stroke
 const studyScale = 0.259
 const rootU = 779 + 345 * studyScale
 const rootV = 570 + 168 * studyScale
@@ -166,7 +169,11 @@ export default function (w) {
   const body = m.place(0.0156)
   body.position.add(new Vector3(-2.69, 7.13, 0.58))
   body.rotation.z = tilt
-  body.userData.foley = { profile: ['silk', 8.9, 0.064, 14, 1.46, 'brush'], point: [-11, 0, 0] }
+  body.userData.foley = {
+    profile: ['silk', 8.9, 0.064, stroke, 1.46],
+    point: [-11, 0, 0],
+    cue: [stroke, peak - 0.82],
+  }
   const wings = [-1, 1].map((d) => {
     const leaf = wing(new Model(w, 898, 689, 'Крыло бабочки'), d)
     body.add(leaf)
@@ -175,7 +182,15 @@ export default function (w) {
   })
   // Faces crowd under the broken rim on tiles 167–168. Every third wing
   // spread passes through the group as an intake, a look and a delayed reply.
-  const beat = (t) => (t % ((6 * Math.PI) / wingRate)) - Math.PI / (2 * wingRate)
+  const beat = (t) => (t % period) - peak
+  for (const [u, v, at, rate] of [
+    [884, 702, 0.31, 1.13],
+    [909, 703, 1.73, 0.94],
+    [897, 708, 2.24, 1.06],
+    [881, 715, 2.38, 0.97],
+    [899, 716, 3.13, 1.03],
+  ])
+    breathCue(w, u, v, period, peak + at, 'sigh', rate, 0.058)
   const seated = actorAt(w, 897, 708)
   const atRim = actorAt(w, 899, 716)
   const thorax = new Vector3()
@@ -227,6 +242,7 @@ export default function (w) {
         pitch: -0.042 * aside,
         brow: 0.12 * aside,
         smile: 0.16 * answer,
+        breath: 0.12 * answer,
         fix: 0.44 * pulse(k, 0.59, 1.09, 1.72, 2.32),
       }
     },
@@ -264,8 +280,10 @@ export default function (w) {
 
   // A brief spread followed by a smaller settling motion. The feet stay set.
   w.animate.push((t) => {
-    const open = (0.5 + 0.5 * Math.sin(t * wingRate)) ** 9
-    const spread = 0.13 + 0.025 * Math.sin(t * 1.3) + open * (0.28 + 0.11 * Math.sin(t * 8))
+    // Five slow folds and 29 small tremors return with the third spread.
+    const phase = ((t % period) * wingRate) / 3
+    const open = (0.5 + 0.5 * Math.sin(phase * 3)) ** 9
+    const spread = 0.13 + 0.025 * Math.sin(phase * 5) + open * (0.28 + 0.11 * Math.sin(phase * 29))
     wings[0].rotation.x = -spread
     wings[1].rotation.x = spread
   })

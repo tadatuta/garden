@@ -294,7 +294,7 @@ function cherryPool(w) {
   for (let j = 0; j < 7; j++)
     person(w, 688 + 11 * j, 624 - 6 * Math.sin(j), 1.31, j * 0.74, j % 2 ? 'lift' : 'swim', j % 3, -0.669)
 }
-function shell(w) {
+export function crackedEgg(w) {
   const u = 898,
     v = 689
   const m = new Model(w, u, v, 'Треснувшее яйцо')
@@ -460,7 +460,7 @@ function bubble(w) {
 }
 export function fruits(w) {
   cherryPool(w)
-  shell(w)
+  crackedEgg(w)
   mussel(w)
   bubble(w)
 }

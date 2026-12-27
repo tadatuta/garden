@@ -162,6 +162,19 @@ export function conversations(w) {
 export function actorAt(w, u, v) {
   return w.cast?.find((a) => a.body?.face && Math.abs(a.u - u) < 0.01 && Math.abs(a.v - v) < 0.01)
 }
+// Cached poses share a bind frame. A timed voice belongs to one sitter.
+export function breathCue(w, u, v, period, at, voice, rate, gain = 0.097) {
+  const actor = actorAt(w, u, v)
+  if (!actor) return
+  const face = {
+    ...actor.body.face,
+    breathPeriod: period,
+    breathAt: at,
+    voice: [voice, 7.6, gain, period, rate],
+  }
+  actor.body = { ...actor.body, face }
+}
+
 export function study(w, u, v, cue, target) {
   const a = actorAt(w, u, v)
   if (a) {

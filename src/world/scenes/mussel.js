@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Model } from '../art.js'
-import { actorAt, study } from '../acting.js'
+import { breathCue, study } from '../acting.js'
 import { height, X, Z } from '../map.js'
 import { pulse } from '../rig.js'
 import { color, clamp } from '../../paint.js'
@@ -166,15 +166,8 @@ export default function (w) {
   for (const [u, v, at, voice, rate] of [
     [716, 746, 3.24, 'huff', 0.92],
     [767, 754, 4.23, 'sigh', 1.12],
-  ]) {
-    const actor = actorAt(w, u, v)
-    // Portrait geometry is cached across sitters of the same build.
-    const face = { ...actor.body.face }
-    actor.body = { ...actor.body, face }
-    face.breathPeriod = 12.8
-    face.breathAt = at
-    face.voice = [voice, 7.6, 0.097, 12.8, rate]
-  }
+  ])
+    breathCue(w, u, v, 12.8, at, voice, rate)
 
   w.animate.push((t) => {
     lid.rotation.z = 0.013 * pulse(t % 12.8, 1.4, 2.04, 2.51, 3.8)

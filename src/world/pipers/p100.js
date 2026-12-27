@@ -1,8 +1,8 @@
 import { MathUtils } from 'three'
-import { TAU, color, clamp } from '../../paint.js'
+import { color, clamp } from '../../paint.js'
 import { rings, sweep, surfaceSampler } from '../sculpt.js'
 import { ribbon } from '../eyes.js'
-import { assign, bind, blink, drift, pivot } from '../rig.js'
+import { assign, bind, blink, drift, pivot, pulse } from '../rig.js'
 
 const { sin, cos, exp, abs } = Math,
   { smoothstep } = MathUtils
@@ -10,6 +10,7 @@ const bell = (x) => exp(-x * x)
 const pearl = 0xf1e8d0,
   thread = 0xc5aa71
 const tilt = (g) => bind(g, 2, 3, (_, y) => smoothstep(y, 1.17, 1.39))
+const lipCenter = [0, 1.466, 0.276]
 
 // The long face is set deep inside a black coif. Concentrate the meridians
 // on the ridge of the nose, and draw both eyelids on the resulting surface.
@@ -40,28 +41,34 @@ function singer(m) {
   const face = rings(
     m,
     profile.length,
-    52,
+    m.world?.cpu ? 36 : 56,
     (j, t) => {
       const [y, r, z, b] = profile[j]
       t -= 0.59 * sin(t)
       const x = r * sin(t),
         d = abs(x),
-        eye = bell((d - 0.038) / 0.024)
+        eye = bell((d - 0.038) / 0.024),
+        front = smoothstep(cos(t), 0.04, 0.63)
       const depth =
         b * bell(x / 0.013) +
         0.011 * bell((d - 0.014) / 0.008) * bell((y - 1.505) / 0.007) +
         0.009 * bell((d - 0.052) / 0.025) * bell((y - 1.525) / 0.026) +
         eye * (0.004 * bell((y - 1.575) / 0.009) - 0.008 * bell((y - 1.553) / 0.012)) -
-        0.004 * bell((d - 0.023 + 0.47 * (y - 1.49)) / 0.005) * bell((y - 1.48) / 0.018)
-      return [x, y, 0.161 + (z - 0.161) * cos(t) + depth]
+        0.004 * bell((d - 0.023 + 0.47 * (y - 1.49)) / 0.005) * bell((y - 1.48) / 0.018) +
+        0.005 * bell((y - 1.431) / 0.013) * bell(x / 0.032) -
+        0.004 * bell((y - 1.479) / 0.009) * bell(x / 0.007)
+      return [x, y, 0.161 + (z - 0.161) * cos(t) + front * depth]
     },
     (x, y, z) =>
       color(0xc1865c)
+        .lerp(color(0xe2ac79), 0.53 * bell((y - 1.531) / 0.043) * bell(x / 0.017))
+        .lerp(color(0xe1a16f), 0.34 * bell((y - 1.544) / 0.014) * bell((abs(x) - 0.054) / 0.019))
         .lerp(color(0xb14c39), 0.49 * bell((y - 1.514) / 0.016) * bell((abs(x) - 0.049) / 0.02))
         .lerp(color(0x643324), 0.64 * bell((y - 1.555) / 0.014) * bell((abs(x) - 0.04) / 0.026))
         .lerp(color(0x34241b), smoothstep(y + 0.006 * cos(x * 84), 1.599, 1.619))
         .multiplyScalar(
-          (0.72 + 0.28 * smoothstep(z, 0.212, 0.275)) * (1 - 0.26 * smoothstep(y, 1.594, 1.627))
+          (0.72 + 0.28 * smoothstep(z, 0.212, 0.275)) * (1 - 0.26 * smoothstep(y, 1.594, 1.627)) +
+            0.022 * sin(76 * y + 63 * x + 4 * sin(61 * z))
         )
   )
   const front = surfaceSampler(face, 1.409, 1.66)
@@ -73,11 +80,12 @@ function singer(m) {
       9,
       5
     )
-  m.oval([0, 1.543, 0.124], [0.143, 0.18, 0.114], 0x2b2020, [], 18)
+  m.oval([0, 1.543, 0.124], [0.135, 0.17, 0.114], 0x292121, [], 18)
+  m.oval([0, 1.413, 0.176], [0.06, 0.075, 0.063], 0x754634, [], 12)
   for (const d of [-1, 1]) {
     const curve = (t, v) => {
       const x = d * (0.039 + 0.022 * t),
-        y = 1.55 - 0.002 * t + (0.014 * v - 0.005) * (1 - t * t)
+        y = 1.55 - 0.003 * t + (0.014 * v - 0.005) * (1 - t * t) + d * 0.0017
       return [x, y, front(x, y, 0.24) + 0.001 + 0.004 * (1 - t * t)]
     }
     const lid = ribbon(
@@ -94,7 +102,7 @@ function singer(m) {
       }
     )
     const arch = (x) => clamp(1 - ((abs(x) - 0.039) / 0.022) ** 2)
-    bind(lid, 3, 5, (x, y, z, i) => (arch(x) * Math.floor(i / 21)) / 7)
+    bind(lid, 7, 5, (x, y, z, i) => (arch(x) * Math.floor(i / 21)) / 7)
     for (const upper of [0, 1]) {
       const rim = m.curl(
         Array.from({ length: 9 }, (_, i) => curve(i / 4 - 1, upper)),
@@ -103,7 +111,7 @@ function singer(m) {
         12,
         5
       )
-      bind(rim, 3, 5, (x) => upper * arch(x))
+      bind(rim, 7, 5, (x) => upper * arch(x))
     }
     const pen = (p, r, c) =>
       line(
@@ -168,11 +176,12 @@ function singer(m) {
       18,
       4,
       (u, v) => {
-        const t = -u,
+        const t = side < 0 ? u : -u,
           x = 0.028 * t,
           k = 1 - t * t
         const y =
-          1.466 +
+          lipCenter[1] +
+          0.0015 * t +
           k *
             (side === 0
               ? 0.003 * (2 * v - 1)
@@ -187,14 +196,14 @@ function singer(m) {
     )
     bind(
       lip,
-      3,
+      7,
       4,
       (x, y, z, i) =>
         (1 - (x / 0.028) ** 2) *
         (side === 0 ? 1 - Math.floor(i / 19) / 4 : side < 0 ? 1 - Math.floor(i / 19) / 5 : 0)
     )
   }
-  assign(m, first, 3)
+  assign(m, first, 7)
 }
 
 export default function sculpt(m) {
@@ -216,8 +225,17 @@ export default function sculpt(m) {
     bind(
       sweep(
         m,
-        leg.map(([y, r]) => [x, y, -0.02, r, r * 0.88]),
-        (x, y) => color(y > 0.174 && y < 0.195 ? 0x493836 : 0x252326),
+        leg.map(([y, r]) => [
+          x + d * 0.018 * smoothstep(y, 0.15, 0.37),
+          y,
+          -0.02 - 0.033 * bell((y - 0.28) / 0.14),
+          r,
+          r * 0.88,
+        ]),
+        (x, y, z) =>
+          color(0x252326)
+            .lerp(color(0x493836), 0.75 * bell((y - 0.18) / 0.016))
+            .multiplyScalar(0.83 + 0.25 * smoothstep(z, -0.05, 0.04) + 0.04 * sin(145 * y + 19 * x)),
         12
       ),
       foot,
@@ -293,17 +311,16 @@ export default function sculpt(m) {
         return [r * f * sin(t), y + 0.016 * k * sin(9 * t), 0.91 * r * f * cos(t)]
       },
       (_, y, z, i) =>
-        color([1, 3].includes(Math.floor(i / 72)) ? thread : pearl).multiplyScalar(
-          1 - 0.36 * smoothstep(y, 0.29, 0.44)
-        )
+        color([1, 3].includes(Math.floor(i / 72)) ? thread : pearl)
+          .lerp(color(0x9c8d73), 0.28 * smoothstep(y, 0.27, 0.4) * (0.5 + 0.5 * sin(55 * z + 31 * y)))
+          .multiplyScalar(1 - 0.36 * smoothstep(y, 0.29, 0.44))
     ),
     2,
     6,
     (_, y) => 1 - smoothstep(y, 0.25, 0.455)
   )
 
-  // Both leaves of the mantle meet over the forehead and below the belly.
-  // The opening angle changes independently from the contour of the egg.
+  // The light edges meet over the brow and at the bottom of the dark opening.
   const mantle = [
     [0.397, 0.174, 0.19, 0],
     [0.437, 0.246, 0.263, 0],
@@ -329,17 +346,19 @@ export default function sculpt(m) {
   ]
   const seam = (u, j) => {
     const [y, r, z, a] = mantle[j],
-      t = Math.PI - u * (Math.PI - a)
+      t = Math.PI - u * (Math.PI - a),
+      front = smoothstep(abs(u), 0.57, 1)
     const pleat =
       (0.035 * cos(9 * t + y * 1.9) + 0.019 * sin(16 * t - 3 * y)) *
-      (0.26 + 0.74 * smoothstep(y, 1, 1.65))
+        (0.26 + 0.74 * smoothstep(y, 1, 1.65)) +
+      0.027 * front * sin(29 * t + 3 * y) * bell((y - 1.18) / 0.48)
     return [
-      r * sin(t) * (1 + pleat),
+      r * (sin(t) * (1 + pleat) + 0.022 * bell((y - 1.31) / 0.42)),
       y,
       z * cos(t) * (1 + pleat) + 0.048 * smoothstep(y, 1.36, 1.71) * (1 - cos(t)) * 0.5,
     ]
   }
-  const N = 80,
+  const N = m.world?.cpu ? 38 : 80,
     rows = mantle.length - 1
   tilt(
     ribbon(
@@ -353,16 +372,23 @@ export default function sculpt(m) {
         const bone = color(0xd4c2a1)
           .lerp(color(0xf2ead3), smoothstep(y, 0.45, 1.56))
           .lerp(color(0xa3b0ac), (0.18 + 0.125 * cos(26 * z + 4 * y)) * bell((y - 1.22) / 0.44))
+          .lerp(
+            color(0x918268),
+            0.28 * bell((x - 0.062 + 0.12 * z) / 0.07) * (1 - smoothstep(z, -0.4, -0.24))
+          )
         if (dist === 0 || (dist === N / 2 - 1 && j < 17)) bone.lerp(color(0x878879), 0.37)
         return bone.multiplyScalar(
-          0.82 + 0.18 * smoothstep(y, 0.43, 0.81) + 0.036 * cos(x * 33 + z * 24 + 4 * y)
+          0.82 +
+            0.18 * smoothstep(y, 0.43, 0.81) +
+            0.036 * cos(x * 33 + z * 24 + 4 * y) +
+            0.023 * sin(103 * x + 56 * z + 4 * sin(16 * y))
         )
       }
     )
   )
   for (const d of [-1, 1]) {
     const hem = mantle.slice(1, 17).map((_, j) => seam(d, j + 1))
-    tilt(m.curl(hem, [0.008, 0.012, 0.014, 0.019, 0.011], pearl, 40, 8))
+    tilt(m.curl(hem, [0.008, 0.012, 0.014, 0.019, 0.011], d < 0 ? 0xe1d9be : pearl, 40, 8))
     tilt(
       m.curl(
         hem.map(([x, y, z], i) => [x + d * 0.005, y, z + 0.008 + 0.01 * sin((Math.PI * i) / 18)]),
@@ -374,11 +400,7 @@ export default function sculpt(m) {
     )
   }
   const rear = mantle.slice(1, -1).map((_, i) => seam(0, i + 1))
-  tilt(m.curl(rear, [0.003, 0.006, 0.007, 0.003], 0xb4a384, 32, 6))
-  for (const j of [4, 6, 8, 10, 12, 14, 16]) {
-    const [x, y, z] = seam(0, j)
-    tilt(m.oval([x, y, z - 0.004], [0.011, 0.02, 0.01], thread, [], 8))
-  }
+  tilt(m.curl(rear, [0.002, 0.004, 0.005, 0.002], 0xb4a384, 32, 6))
   const blue = [
     0.19, 0.256, 0.304, 0.349, 0.413, 0.456, 0.47, 0.451, 0.408, 0.338, 0.259, 0.172, 0.158, 0.151, 0.14,
     0.108, 0,
@@ -387,17 +409,22 @@ export default function sculpt(m) {
     rings(
       m,
       blue.length,
-      44,
+      m.world?.cpu ? 28 : 44,
       (j, t) => {
         const [y, r] = mantle[j],
-          k = 1 + 0.017 * cos(13 * t + 1.8 * y)
+          ridge = bell((abs(sin(t)) - 0.21 + 0.14 * cos(5 * y)) / 0.09),
+          k = 1 + 0.017 * cos(13 * t + 1.8 * y) + 0.024 * ridge * bell((y - 0.94) / 0.31)
         return [r * 0.89 * sin(t), y, blue[j] * k * cos(t)]
       },
       (x, y, z) =>
         color(0x0b2034)
           .lerp(color(0x286480), smoothstep(y, 0.62, 1.33))
+          .lerp(
+            color(0x42748a),
+            0.31 * bell((x + 0.035 + 0.041 * sin(y * 7)) / 0.038) * bell((y - 1.21) / 0.16)
+          )
           .multiplyScalar(
-            (0.87 + 0.09 * cos(x * 37 + 1.4 * y) + 0.16 * cos(x * 7)) *
+            (0.87 + 0.09 * cos(x * 37 + 1.4 * y) + 0.16 * cos(x * 7) + 0.026 * cos(83 * x + 19 * y)) *
               (1 - 0.52 * smoothstep(y, 1.34, 1.45))
           )
     )
@@ -434,23 +461,37 @@ export default function sculpt(m) {
     name: 'Певчая в скорлупе',
     voice: 'owl',
     rate: 1.14,
-    origin: [0, 1.466, 0.273],
-    joint: 3,
+    gain: 0.132,
+    origin: lipCenter,
+    joint: 4,
+    grip: { slot: 2, point: seam((2 * Math.round(N * 0.42)) / N - 1, 7) },
     animate(a, t, step, signal) {
       const b = a.b,
         beat = sin(step),
         gaze = drift(t, 100, 2, 3.8)
+      const [period, at] = a.masque.cue
+      const elapsed = (t - at + period) % period
+      const reply = pulse(elapsed, 1.42, 2.07, 2.68, 3.66)
+      const breath = pulse((elapsed + 0.48) % period, 0, 0.37, 0.43, 0.78)
       pivot(
         b[3],
         b[2],
         [0, 1.36, 0.058],
-        0.036 * cos(2 * step) - 0.151 * signal,
-        0.211 * gaze + 0.043 * beat,
-        0.049 * beat
+        0.029 * cos(2 * step) - 0.086 * signal + 0.031 * breath,
+        0.075 * gaze + 0.039 * beat - 0.064 * reply,
+        0.035 * beat + 0.032 * reply
       )
-      pivot(b[4], b[3], [0, 1.466, 0.27], 0, 0, 0, 0, -0.012 * signal, 0.004 * signal)
-      pivot(b[5], b[3], [0, 1.545, 0.26], 0, 0, 0, 0, -0.014 * blink(t, 100))
-      pivot(b[6], b[2], [0, 0.435, 0], 0.045 * cos(step * 2), 0.114 * beat, 0.082 * cos(step))
+      pivot(b[7], b[3], [0, 1.415, 0.183], -0.043 * signal + 0.075 * reply, -0.118 * reply + 0.036 * gaze)
+      pivot(b[4], b[7], lipCenter, 0, 0, 0, 0, -0.012 * signal - 0.003 * breath, 0.004 * signal)
+      pivot(b[5], b[7], [0, 1.545, 0.26], 0, 0, 0, 0, -0.014 * clamp(blink(t, 100) + 0.18 * signal))
+      pivot(
+        b[6],
+        b[2],
+        [0, 0.435, 0],
+        0.035 * cos(step * 2 - 0.35),
+        0.083 * sin(step - 0.42),
+        0.071 * cos(step - 0.28)
+      )
     },
   }
 }

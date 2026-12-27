@@ -1,6 +1,5 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
-import { gold } from '../art.js'
 import { ribbon } from '../eyes.js'
 import { assign, bind, blink, chain, drift, pivot, random } from '../rig.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
@@ -12,17 +11,17 @@ const skin = 0xdea480,
   hair = 0x503124
 const neck = [0, 1.556, 0.129],
   knot = [0, 1.811, 0.033],
-  mouth = [0, 1.614, 0.261]
+  mouth = [0, 1.614, 0.258]
 
 // The front and back of each hoop are at different heights. At the tip of
 // the train they have become the sole and ridge of one long folded shell.
 function gown(m) {
   const hoops = [
-    [0.046, -0.548, 0.046, -0.548, 0],
-    [0.046, -0.453, 0.083, -0.458, 0.035],
-    [0.046, -0.31, 0.137, -0.322, 0.082],
-    [0.046, -0.18, 0.217, -0.222, 0.134],
-    [0.047, -0.058, 0.319, -0.156, 0.17],
+    [0.014, -0.548, 0.014, -0.548, 0],
+    [0.014, -0.453, 0.055, -0.458, 0.028],
+    [0.015, -0.31, 0.111, -0.322, 0.071],
+    [0.018, -0.18, 0.195, -0.222, 0.121],
+    [0.024, -0.058, 0.295, -0.156, 0.166],
     [0.055, 0.082, 0.407, -0.125, 0.204],
     [0.079, 0.185, 0.511, -0.112, 0.217],
     [0.153, 0.273, 0.61, -0.112, 0.22],
@@ -42,36 +41,37 @@ function gown(m) {
     [1.483, 0.15, 1.483, 0.006, 0.098],
     [1.487, 0.078, 1.487, 0.078, 0],
   ]
-  const pleat = (j, a) => cos(10 * a + 0.27 * j) + 0.47 * sin(17 * a - 0.47 * j)
+  const pleat = (j, a) => cos(7 * a + 0.27 * j) + 0.47 * sin(13 * a - 0.31 * j)
   const hoop = (j, a) => {
     const [y, z, b, c, w] = hoops[j],
-      fold = 1 + (j < 14 ? 0.055 : 0.023) * pleat(j, a)
-    const drape = j === 20 || j === 14 ? 0.012 * cos(2 * a) : 0
+      wrinkle = pleat(j, a),
+      fold = 1 + (j < 14 ? 0.065 : 0.023) * wrinkle,
+      hem = 0.008 * sin(3 * a + 0.35 * j) * smoothstep(j, 0, 3) * (1 - smoothstep(j, 4, 8)),
+      drape = (j === 20 || j === 14 ? 0.012 * cos(2 * a) : 0) + hem
     return [
-      0.106 * exp(-0.094 * j * j) + w * fold * sin(a),
+      0.106 * exp(-0.094 * j * j) + w * (fold + 0.045 * cos(3 * a - j * 0.3)) * sin(a),
       lerp(y, b, 0.5 - 0.5 * cos(a)) - drape,
-      lerp(z, c, 0.5 - 0.5 * fold * cos(a)),
+      lerp(z, c, 0.5 - 0.5 * cos(a)) + 0.16 * (z - c) * (fold - 1) * cos(a),
     ]
   }
   const n = m.world.cpu ? 40 : 60
-  rings(m, hoops.length, n, hoop, (x, y, z, i) => {
+  const skirt = rings(m, hoops.length, n, hoop, (x, y, z, i) => {
     const j = Math.floor(i / n),
-      a = (i * 2 * Math.PI) / n
-    const silk = color(0x9e6326)
-      .lerp(color(0xa8a043), smoothstep(y, 0.15, 1))
-      .lerp(color(0x55531c), smoothstep(y, 1.04, 1.19))
-    const stitch = 0.5 + 0.5 * cos(12 * a) * cos(j * 1.5)
-    if (j > 14 && j < 21 && cos(a) > 0.93) silk.lerp(color(0xc0882f), 0.82 * stitch)
+      a = (i * 2 * Math.PI) / n,
+      glaze = 0.5 + 0.5 * sin(3 * a + 1.17 * j) * cos(0.64 * j - 5 * a),
+      light = 0.5 + 0.5 * cos(2 * a - 0.8 + 0.054 * j)
+    const silk = color(0x67421f)
+      .lerp(color(0x9f8a3b), smoothstep(y, 0.035, 0.86))
+      .lerp(color(0x62551b), smoothstep(y, 0.96, 1.28))
+      .lerp(color(0xcab169), 0.25 * glaze * light)
+      .lerp(color(0x342b14), 0.44 * (1 - light))
     return silk.multiplyScalar(
-      0.75 + 0.16 * random(i, j) + 0.16 * pleat(j, a) + 0.2 * stitch - 0.19 * cos(a)
+      0.91 + 0.12 * random(i, j) + 0.15 * pleat(j, a) + 0.12 * glaze - 0.15 * cos(a)
     )
   })
-  for (const j of [14, 20]) {
-    const p = Array.from({ length: n + 1 }, (_, i) => hoop(j, (i * 2 * Math.PI) / n))
-    m.curl(p, [0.009, 0.009], j === 20 ? pearl : gold, n, 6)
-    m.oval(p[0], [0.016, 0.022, 0.012], gold, [], 9)
-    m.oval([0, p[0][1], p[0][2] + 0.008], [0.011, 0.017, 0.009], 0x882d1b, [], 8)
-  }
+  bind(skirt, 0, 2, (_, y) => smoothstep(y, 0.025, 0.48))
+  const collar = Array.from({ length: n + 1 }, (_, i) => hoop(20, (i * 2 * Math.PI) / n))
+  m.curl(collar, [0.006, 0.006], 0xd6c496, n, 6)
   const throat = sweep(
     m,
     [
@@ -101,7 +101,7 @@ function sleeve(m, d) {
     [0.217, 1.161, 0.223, 0.043],
     [0.218, 1.145, 0.256, 0.04],
   ]
-  const wrist = raised ? [0.166, 1.283, 0.426] : [-0.27, 0.925, 0.018]
+  const wrist = raised ? [0.166, 1.283, 0.426] : [-0.255, 0.972, -0.213]
   const lower = raised
     ? [
         [0.213, 1.161, 0.292, 0.04],
@@ -111,27 +111,37 @@ function sleeve(m, d) {
         [0.166, 1.283, 0.426, 0.031],
       ]
     : [
-        [0.241, 1.143, 0.01, 0.044],
-        [0.255, 1.097, -0.004, 0.039],
-        [0.266, 1.003, 0.002, 0.033],
-        [0.27, 0.949, 0.013, 0.027],
-        [0.27, 0.944, 0.015, 0.032],
-        [0.27, 0.925, 0.018, 0.031],
+        [0.242, 1.143, -0.034, 0.044],
+        [0.254, 1.105, -0.083, 0.039],
+        [0.259, 1.043, -0.141, 0.033],
+        [0.257, 0.996, -0.188, 0.028],
+        [0.257, 0.989, -0.196, 0.031],
+        [0.255, 0.972, -0.213, 0.029],
       ]
   const rows = (raised ? arm : arm.slice(0, 6)).concat(lower)
-  rows.push(raised ? [0.165, 1.286, 0.43, 0] : [0.27, 0.921, 0.019, 0])
+  rows.push(raised ? [0.165, 1.286, 0.43, 0] : [0.254, 0.969, -0.216, 0])
   sweep(
     m,
     rows.map(([x, y, z, r], j) => [d * x, y, !raised && j < 6 ? 0.078 - j * 0.008 : z, r]),
     (x, y, z, i) =>
-      color(i >= 12 * (rows.length - 3) ? gold : 0x807526).multiplyScalar(
-        0.93 + 0.19 * cos(i * 2.62) + 0.08 * sin(y * 71)
-      ),
+      color(i >= 12 * (rows.length - 3) ? 0xa28848 : 0x80712d)
+        .lerp(color(0xb1994e), 0.24 + 0.24 * cos(x * 51 + y * 15 + z * 19))
+        .multiplyScalar(0.89 + 0.12 * cos(i * 2.62) + 0.085 * sin(y * 71)),
     12
   )
-  // A counting gesture with two raised fingers and the others turning in.
-  const hand = ([x, y, z, r, h]) => [wrist[0] + d * x, wrist[1] + (raised ? y : -y), wrist[2] + z, r, h]
-  sweep(
+  // The foremost hand lifts two fingers. The other palm opens behind the hip.
+  const hand = ([x, y, z, r, h]) => [
+    wrist[0] + d * x,
+    wrist[1] + (raised ? y : -0.82 * y + 0.35 * z),
+    wrist[2] + (raised ? z : -0.55 * y + 0.94 * z),
+    r,
+    h,
+  ]
+  const flesh = (x, y, z) =>
+    color(skin)
+      .lerp(color(0xa95338), 0.18 + 0.16 * sin(34 * y + 18 * z))
+      .multiplyScalar(0.94 + 0.085 * cos(42 * x - 23 * z))
+  const palm = sweep(
     m,
     [
       [0, -0.012, -0.009, 0.023, 0.022],
@@ -139,23 +149,23 @@ function sleeve(m, d) {
       [0, 0.063, 0.019, 0.017, 0.037],
       [0, 0.077, 0.017, 0.008, 0.022],
     ].map(hand),
-    skin,
+    flesh,
     10
   )
   for (let i = 0; i < 4; i++) {
     const z = 0.043 - 0.016 * i,
-      f = raised && i < 2 ? 1 : 0.46,
-      spread = raised ? 0.021 - i * 0.013 : 0.006
+      f = raised ? [0.91, 1, 0.65, 0.46][i] : [0.54, 0.66, 0.57, 0.41][i],
+      spread = (raised ? 0.025 : 0.012) - i * 0.011
     sweep(
       m,
       [
         [0, 0.059, z, 0.01],
-        [0.003, 0.088, z + 0.22 * spread, 0.009],
-        [0.02 * (f - 1), 0.103 + 0.01 * f, z + 0.66 * spread, 0.008],
-        [0.065 * (f - 1), 0.083 + (0.058 - 0.006 * i) * f, z + spread, 0.006],
-        [0.07 * (f - 1), 0.088 + (0.058 - 0.006 * i) * f, z + spread, 0],
+        [0.003, 0.075 + 0.014 * f, z + 0.22 * spread, 0.009],
+        [0.02 * (f - 1), 0.088 + 0.024 * f, z + 0.66 * spread, 0.008],
+        [0.054 * (f - 1), 0.088 + (0.048 - 0.005 * i) * f, z + spread, 0.006],
+        [0.061 * (f - 1), 0.092 + (0.048 - 0.005 * i) * f, z + spread, 0],
       ].map(hand),
-      skin,
+      flesh,
       6
     )
   }
@@ -167,13 +177,19 @@ function sleeve(m, d) {
       [-0.028, 0.078, -0.039, 0.009],
       [-0.039, 0.086, -0.033, 0],
     ].map(hand),
-    skin,
+    flesh,
     7
   )
   for (const g of m.shapes.slice(start))
     bind(g, 2, raised ? 10 : 11, (_, y, z) =>
       raised ? smoothstep(z, 0.2, 0.343) : smoothstep(1.4 - y, 0.035, 0.183)
     )
+  if (!raised) {
+    const p = palm.attributes.position
+    let back = 20
+    for (let i = 21; i < 30; i++) if (p.getZ(i) < p.getZ(back)) back = i
+    return { slot: 11, point: new Vector3().fromBufferAttribute(p, back).toArray() }
+  }
 }
 
 function visage(m) {
@@ -206,13 +222,16 @@ function visage(m) {
       const [y, w, f, b, n = 0] = profile[j]
       a -= 0.6 * sin(a)
       const x = w * sin(a),
-        u = Math.abs(x)
+        u = Math.abs(x),
+        nose = x + 0.003 * smoothstep(y, 1.639, 1.669)
       const bump = (cx, cy, w, h) => exp(-(((u - cx) / w) ** 2 + ((y - cy) / h) ** 2))
       const relief =
-        n * exp(-((x / 0.012) ** 2)) +
+        n * exp(-((nose / 0.013) ** 2)) +
         0.012 * bump(0.012, 1.645, 0.008, 0.007) -
         0.006 * bump(0.032, 1.689, 0.021, 0.014) +
-        0.006 * bump(0.045, 1.666, 0.022, 0.016)
+        0.009 * bump(0.045, 1.665, 0.021, 0.018) +
+        0.006 * bump(0.022, 1.593, 0.021, 0.013) -
+        0.007 * bump(0.042, 1.631, 0.014, 0.021)
       return [x, y, lerp(b, f, 0.5 + 0.5 * cos(a)) + Math.max(0, cos(a)) * relief]
     },
     (x, y, z) =>
@@ -224,7 +243,8 @@ function visage(m) {
         .multiplyScalar(
           1 -
             0.28 * exp(-(((Math.abs(x) - 0.032) / 0.021) ** 2 + ((y - 1.691) / 0.012) ** 2)) -
-            0.13 * smoothstep(y, 1.717, 1.759)
+            0.13 * smoothstep(y, 1.717, 1.759) +
+            0.045 * sin(119 * x + 63 * y + 7 * z)
         )
   )
   const sample = surfaceSampler(face, 1.585, 1.723),
@@ -278,7 +298,7 @@ function visage(m) {
       4
     )
   }
-  const line = (t, d) => pt(0.022 * t, 1.612 + (0.003 + 0.003 * d) * (1 - t * t), 0.002)
+  const line = (t, d) => pt(0.022 * t, 1.612 - 0.0014 * t + (0.003 + 0.003 * d) * (1 - t * t), 0.002)
   bind(
     ribbon(m, 16, 1, (t, v) => line(t, 1.5 * v - 0.68), 0x4b211e),
     3,
@@ -295,14 +315,16 @@ function visage(m) {
     )
     if (d < 0) bind(lip, 3, 5, (x) => 1 - (x / 0.022) ** 2)
   }
+  return line(0, 0)
 }
 
 function bonnet(m) {
   // Ribbed linen folded into two tall, forward-curving points.
   const linen = (x, y, z, i) =>
-    color(0xa6b6a7)
-      .lerp(color(pearl), smoothstep(y, 1.75, 1.94))
-      .multiplyScalar(0.96 + 0.092 * cos(i * Math.PI * 0.5))
+    color(0x798b83)
+      .lerp(color(0xc3c8b0), smoothstep(y, 1.72, 1.99))
+      .lerp(color(pearl), 0.25 + 0.2 * cos(22 * z + 17 * x - 13 * y))
+      .multiplyScalar(0.95 + 0.091 * cos(i * 1.57) + 0.074 * sin(42 * x - 17 * y + 26 * z))
   rings(
     m,
     13,
@@ -329,17 +351,28 @@ function bonnet(m) {
         11,
         6
       )
-    m.oval([0.087 * d, 1.653, 0.155], [0.009, 0.014, 0.009], pearl, [], 8)
+    sweep(
+      m,
+      [
+        [0.074 * d, 1.687, 0.149, 0],
+        [0.084 * d, 1.681, 0.155, 0.009, 0.006],
+        [0.088 * d, 1.665, 0.15, 0.013, 0.008],
+        [0.083 * d, 1.651, 0.149, 0.008, 0.006],
+        [0.074 * d, 1.645, 0.151, 0],
+      ],
+      skin,
+      9
+    )
     sweep(
       m,
       [
         [0.056 * d, 1.769, 0.146, 0.058, 0.116],
         [0.071 * d, 1.813, 0.141, 0.076, 0.135],
         [0.097 * d, 1.858, 0.155, 0.072, 0.12],
-        [0.129 * d, 1.922, 0.181, 0.063, 0.098],
-        [0.154 * d, 2.005, 0.207, 0.044, 0.071],
-        [0.17 * d, 2.072, 0.231, 0.022, 0.037],
-        [0.17 * d, 2.103, 0.25, 0],
+        [0.129 * d, 1.922, 0.181, 0.053, 0.084],
+        [0.154 * d, 2.005 - 0.012 * d, 0.207 + 0.012 * d, 0.035, 0.058],
+        [0.17 * d, 2.071 - 0.016 * d, 0.222 + 0.021 * d, 0.016, 0.028],
+        [0.166 * d, 2.102 - 0.019 * d, 0.231 + 0.026 * d, 0],
       ],
       linen,
       32
@@ -358,14 +391,11 @@ function bonnet(m) {
     (x, y, z, i) => (i < 48 ? color(0x637476) : linen(x, y, z, i)),
     24
   )
-  for (let j = -5; j <= 5; j++)
-    m.oval(
-      [0.114 * sin(j * 0.26), 1.762, 0.14 + 0.147 * cos(j * 0.26)],
-      [0.006, 0.007, 0.006],
-      pearl,
-      [],
-      6
-    )
+  const seam = Array.from({ length: 21 }, (_, i) => {
+    const a = (i - 10) * 0.19
+    return [0.114 * sin(a), 1.768 - 0.008 * cos(a), 0.14 + 0.148 * cos(a)]
+  })
+  m.curl(seam, [0.003, 0.003], 0x9b9f8c, 20, 5)
   const path = new CatmullRomCurve3(
     [
       knot,
@@ -400,17 +430,19 @@ function bonnet(m) {
 
 export default function sculpt(m) {
   gown(m)
-  for (const d of [-1, 1]) sleeve(m, d)
+  const grip = sleeve(m, -1)
+  sleeve(m, 1)
   const head = m.shapes.length
-  visage(m)
+  const lips = visage(m)
   const pins = bonnet(m)
   assign(m, head, 3)
   return {
     name: 'Дама с белыми рогами',
     voice: 'sigh',
     rate: 1.17,
-    origin: mouth,
-    joint: 3,
+    origin: lips,
+    joint: 12,
+    grip,
     animate({ b }, t, step, signal) {
       const bow = 0.099 + 0.044 * sin(step) - 0.127 * signal,
         turn = 0.113 + 0.142 * drift(t, 96, 2, 3.4)
@@ -421,6 +453,7 @@ export default function sculpt(m) {
         .setPosition(0, 1.688 * (1 - squint), 0)
         .premultiply(b[3])
       pivot(b[5], b[3], mouth, 0, 0, 0, 0, -0.009 * signal, 0.003 * signal)
+      pivot(b[12], b[3], lips, 0, 0, 0, 0, -0.0045 * signal, 0.0015 * signal)
       pivot(b[6], b[3], knot, -0.61 * bow, -0.64 * turn)
       for (let j = 7; j <= 9; j++)
         pivot(
@@ -431,8 +464,16 @@ export default function sculpt(m) {
           0.063 * cos(2 * t - j),
           0.074 * sin(3 * t - j)
         )
-      pivot(b[10], b[2], [0.215, 1.146, 0.238], -0.154 * signal + 0.064 * cos(step), 0.058 * sin(step))
-      pivot(b[11], b[2], [-0.146, 1.415, 0.072], 0.13 * sin(step))
+      const accent = drift(t, 96, 4, 2.83)
+      pivot(
+        b[10],
+        b[2],
+        [0.215, 1.146, 0.238],
+        -0.147 * signal + 0.039 * cos(step),
+        0.046 * accent,
+        0.032 * signal
+      )
+      pivot(b[11], b[2], [-0.216, 1.15, -0.028], 0.048 * sin(step) + 0.025 * accent, -0.039 * signal)
     },
   }
 }

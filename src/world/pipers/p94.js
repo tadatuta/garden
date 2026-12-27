@@ -547,6 +547,7 @@ export default function sculpt(m) {
     origin: [0, 1.711, 0.142],
     joint: 3,
     grip: { slot: 10, point: grip },
+    light: { slot: 7, point: wick },
     animate({ b }, t, step, signal) {
       const turn = 0.13 * drift(t, 94, 1, 2.7) + 0.24 * signal,
         nod = 0.027 * sin(2 * step) - 0.086 * signal

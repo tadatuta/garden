@@ -1,6 +1,7 @@
-import { MathUtils } from 'three'
+import { MathUtils, Object3D } from 'three'
+import { cuts } from '../../foley.js'
 import { color } from '../../paint.js'
-import { assign, bind, blink, drift, pivot, random } from '../rig.js'
+import { assign, bind, blink, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep, placeParts } from '../sculpt.js'
 
 const { sin, cos } = Math,
@@ -8,10 +9,23 @@ const { sin, cos } = Math,
 const ink = 0x231b19,
   brass = 0xc99450,
   ivory = 0xf2dda8
+const bellRoot = [0, 0.94, 0.152],
+  tilt = 0.29,
+  bellPoint = (depth) => [0, bellRoot[1] - depth * sin(tilt), bellRoot[2] + depth * cos(tilt)],
+  lip = bellPoint(0.342),
+  hanger = bellPoint(0.142),
+  croakRate = 0.76,
+  strikeAt = 0.44
 const moss = (x, y, z, i) =>
-  color(0x394432).lerp(color(0xa49e57), 0.34 + 0.19 * cos(x * 41 + z * 23) + 0.33 * random(i))
+  color(0x343b29).lerp(
+    color(0xa49e57),
+    0.38 + 0.18 * cos(36 * x + 11 * y + 25 * z) * sin(21 * z - 17 * y) + 0.17 * random(i)
+  )
 const russet = (x, y, z, i) =>
-  color(0x65291e).lerp(color(0xb84e2c), 0.46 + 0.24 * cos(53 * x + 7 * y) + 0.19 * random(i))
+  color(0x65291e).lerp(
+    color(0xb84e2c),
+    0.46 + 0.16 * cos(53 * x + 7 * y) + 0.09 * sin(171 * y + 16 * z) + 0.12 * random(i)
+  )
 
 function doublet(m) {
   const coat = [
@@ -43,7 +57,11 @@ function doublet(m) {
       const [y, r] = coat[j],
         k = 1 - smooth(y, 0.41, 0.737)
       const f = r * (1 + (0.023 + 0.057 * k) * cos(12 * t + 2 * y) + 0.017 * sin(19 * t - y))
-      return [f * sin(t), y + k * (0.025 * sin(6 * t) + 0.029 * cos(t)), f * 0.91 * cos(t) - 0.023]
+      return [
+        f * sin(t),
+        y + k * (0.025 * sin(6 * t) + 0.029 * cos(t)),
+        f * 0.91 * cos(t) - 0.023 + 0.018 * smooth(y, 0.75, 1.21),
+      ]
     },
     (x, y, z, i) => {
       const j = Math.floor(i / n)
@@ -83,7 +101,7 @@ function doublet(m) {
         8,
         6
       )
-      m.oval([u, 0.017, z], [0.026, 0.016, 0.033], 0xa98946, [], 8)
+      m.oval([u, 0.017, z], [0.026, 0.016, 0.033], moss, [0, 0.23 * k, 0], 8)
     }
     bind(
       sweep(
@@ -107,7 +125,7 @@ function doublet(m) {
       (_, y) => smooth(y, 0.13, 0.46)
     )
     assign(m, start, id)
-    // Puffed sleeves drawn in at the wrist, fingers curled over the horn.
+    // Puffed sleeves drawn in at the wrist, fingers curled about the bell.
     sweep(
       m,
       [
@@ -128,14 +146,16 @@ function doublet(m) {
       [1, 0, 0]
     )
     m.oval([d * 0.19, 0.901, 0.339], [0.065, 0.07, 0.077], moss, [], 10)
+    const fingers = m.shapes.length
     for (let k = -1; k <= 1; k++) {
-      const y = 0.906 + 0.041 * k
+      const y = 0.906 + 0.041 * k,
+        reach = 0.011 * (1 - k * k)
       m.curl(
         [
           [d * 0.218, y, 0.349],
           [d * 0.204, y, 0.409],
-          [d * 0.173, y + 0.008, 0.44],
-          [d * 0.139, y + 0.018, 0.427],
+          [d * (0.173 - reach), y + 0.008, 0.44 + reach],
+          [d * (0.139 - reach), y + 0.018, 0.427 + reach],
         ],
         [0.022, 0.021, 0.016, 0.009],
         moss,
@@ -143,6 +163,19 @@ function doublet(m) {
         6
       )
     }
+    m.curl(
+      [
+        [d * 0.171, 0.881, 0.358],
+        [d * 0.134, 0.867, 0.371],
+        [d * 0.123, 0.868, 0.397],
+      ],
+      [0.024, 0.019, 0.009],
+      moss,
+      8,
+      6
+    )
+    for (const g of m.shapes.slice(fingers))
+      bind(g, 2, d < 0 ? 9 : 10, (_, y, z) => smooth(z, 0.358, 0.425))
   }
 }
 
@@ -150,7 +183,7 @@ function doublet(m) {
 // the hollow so its inside catches a thin reflection of the clapper.
 function bell(m) {
   const start = m.shapes.length,
-    root = [0, 0.94, 0.152]
+    sides = m.world.cpu ? 28 : 48
   const profile = [
     [0, 0.073],
     [0.083, 0.104],
@@ -159,6 +192,8 @@ function bell(m) {
     [0.15, 0.121],
     [0.223, 0.146],
     [0.287, 0.191],
+    [0.295, 0.203],
+    [0.301, 0.203],
     [0.318, 0.223],
     [0.336, 0.228],
     [0.345, 0.219],
@@ -171,21 +206,25 @@ function bell(m) {
   rings(
     m,
     profile.length,
-    36,
+    sides,
     (j, t) => {
       const [z, r] = profile[j]
-      return [-r * sin(t), r * cos(t), z]
+      const hammered = r * (1 + 0.009 * cos(7 * t + z * 18) + 0.004 * sin(13 * t - z * 12))
+      return [-hammered * sin(t), hammered * cos(t), z]
     },
     (x, y, z, i) => {
-      const j = Math.floor(i / 36)
-      return color(j > 10 ? 0x44201a : [3, 8, 9].includes(j) ? 0xf0bc68 : 0xb36739).multiplyScalar(
-        0.86 + 0.23 * cos(12 * x + 5 * y) + 0.14 * random(i)
-      )
+      const j = Math.floor(i / sides)
+      return color(j > 12 ? 0x442c20 : [3, 7, 10, 11].includes(j) ? 0xdca85e : 0x9b623b)
+        .lerp(
+          color(0x55614a),
+          (j > 12 ? 0.24 : 0.43) * smooth(sin(42 * x + 16 * z) * cos(31 * y - 25 * z), 0.32, 0.91)
+        )
+        .multiplyScalar(0.85 + 0.14 * cos(12 * x + 5 * y) + 0.15 * random(i))
     }
   )
-  bind(m.rod([0, 0, 0.142], [0, 0, 0.335], 0.016, 0.023, ink), 6)
-  bind(m.oval([0, 0, 0.331], [0.048, 0.048, 0.05], brass, [], 12), 6)
-  placeParts(m, start, root, [0.29, 0, 0])
+  bind(m.rod([0, 0, 0.142], [0, 0, 0.33], 0.013, 0.019, ink), 6)
+  bind(m.oval([0, 0, 0.329], [0.048, 0.048, 0.047], 0x8e623a, [], 12), 6)
+  placeParts(m, start, bellRoot, [tilt, 0, 0])
 }
 
 function briars(m) {
@@ -222,7 +261,8 @@ function briars(m) {
 }
 
 function frog(m) {
-  const start = m.shapes.length
+  const start = m.shapes.length,
+    sides = m.world.cpu ? 28 : 48
   // The two broad lips follow the same curve round the corners of the jaw.
   const jaw = [
     [1.348, 0.07, 0.077],
@@ -237,46 +277,67 @@ function frog(m) {
     [1.507, 0.289, 0.272],
     [1.525, 0.307, 0.284],
     [1.578, 0.311, 0.274],
-    [1.636, 0.285, 0.223],
+    [1.618, 0.303, 0.238],
+    [1.649, 0.277, 0.208],
     [1.687, 0.239, 0.16],
     [1.705, 0.155, 0.117],
     [1.709, 0, 0],
   ]
+  const headSection = ([y, w, r], t) => {
+    const front = cos(t),
+      side = sin(t),
+      contour = 1 + 0.022 * cos(7 * t - 12 * y) + 0.009 * sin(17 * t + 26 * y)
+    return [w * side * contour, y + 0.032 * front - 0.026 * side ** 2, 0.045 + r * front * contour]
+  }
   for (const rows of [jaw, crown]) {
     const lower = rows === jaw
     const g = rings(
       m,
       rows.length,
-      36,
-      (j, t) => {
-        const [y, w, r] = rows[j],
-          f = cos(t)
-        return [w * sin(t), y + 0.032 * f - 0.026 * sin(t) ** 2, 0.045 + r * f]
-      },
+      sides,
+      (j, t) => headSection(rows[j], t),
       (x, y, z, i) => {
-        const j = Math.floor(i / 36)
+        const j = Math.floor(i / sides)
         if (lower ? j >= 4 : j <= 1) return color((lower ? j === 5 : j === 0) ? 0x52201c : ink)
-        if (lower) return color(j === 3 ? ivory : 0xaf975d)
+        if (lower)
+          return color(j === 3 ? 0xd6c089 : 0x9d8957).multiplyScalar(
+            0.84 + 0.18 * random(i) + 0.08 * sin(42 * x)
+          )
         return moss(x, y, z, i)
       }
     )
     bind(g, lower ? 4 : 3)
   }
-  bind(m.oval([0, 1.478, 0.18], [0.174, 0.036, 0.115], 0xa5433d, [], 12), 4)
+  bind(m.oval([0, 1.473, 0.19], [0.149, 0.028, 0.102], 0x863c31, [], 12), 4)
   bind(
     m.oval(
-      [0, 1.346, 0.16],
-      [0.183, 0.134, 0.133],
-      (x, y) => color(0xe0c586).multiplyScalar(0.9 + 0.09 * sin(94 * x + 6 * y)),
+      [0, 1.354, 0.155],
+      [0.173, 0.114, 0.123],
+      (x, y, z, i) =>
+        color(0xd6b779).multiplyScalar(
+          0.82 + 0.11 * sin(67 * x + 9 * y + 20 * z) + 0.13 * smooth(z, 0.16, 0.27) + 0.09 * random(i)
+        ),
       [],
       22
     ),
     5
   )
+  // Low, irregular glands on the crown and behind the eyes are part of
+  // the silhouette from the hidden side of the platter.
+  const nodules = m.world.cpu ? 12 : 27
+  for (let i = 0; i < nodules; i++) {
+    const row = 3 + (i % 4),
+      t = Math.PI * (0.68 + 0.66 * random(i, 28)),
+      [x, y, z] = headSection(crown[row], t),
+      radius = 0.01 + 0.014 * random(i, 31)
+    m.oval([x * 0.977, y, 0.045 + (z - 0.045) * 0.966], [radius, radius * 0.73, radius], moss, [], 7)
+  }
   for (const d of [-1, 1]) {
     const x = d * 0.184
     m.oval([x, 1.681, 0.101], [0.111, 0.12, 0.12], moss, [], 14)
-    m.oval([d * 0.069, 1.61, 0.294], [0.014, 0.009, 0.01], ink, [], 8)
+    m.oval([d * 0.257, 1.612, 0.005], [0.061, 0.038, 0.119], moss, [-0.24, 0.45 * d, 0], 12)
+    m.oval([d * 0.069, 1.61, 0.294], [0.02, 0.013, 0.014], moss, [], 9)
+    m.oval([d * 0.071, 1.613, 0.307], [0.013, 0.006, 0.006], ink, [0.3, 0.2 * d, -0.3 * d], 8)
     m.curl(
       [
         [d * 0.277, 1.594, 0.156],
@@ -292,8 +353,13 @@ function frog(m) {
     const eye = m.shapes.length
     for (const [h, r, v, c] of [
       [0.091, 0.085, 0.082, ink],
-      [0.103, 0.074, 0.067, brass],
-      [0.117, 0.06, 0.021, ink],
+      [
+        0.103,
+        0.074,
+        0.066,
+        (x, y, z, i) => color(0x825328).lerp(color(0xdeaa51), 0.42 + 0.54 * random(i)),
+      ],
+      [0.117, 0.06, 0.018, ink],
     ]) {
       m.oval([x + 0.56 * d * h, 1.697, 0.101 + 0.828 * h], [r, v, 0.024], c, [0, 0.594 * d, 0], 13)
     }
@@ -308,35 +374,52 @@ export default function sculpt(m) {
   bell(m)
   briars(m)
   frog(m)
+  const bellSource = new Object3D(),
+    [, , croak] = cuts.croak
+  let previous
   return {
     name: 'Жаба-звонарь',
     voice: 'croak',
-    rate: 0.82,
-    origin: [0, 1.514, 0.305],
-    joint: 3,
-    animate({ b }, t, step, signal) {
-      const breath = 0.04 * sin(4 * t) + 0.38 * signal,
-        shut = 0.94 * blink(t, 102)
+    rate: croakRate,
+    gain: 0.142,
+    origin: [0, 1.515, 0.314],
+    joint: 4,
+    grip: { slot: 2, point: lip },
+    animate({ b, o, masque }, t, step, signal) {
+      const [period, at = 0] = masque?.cue ?? [],
+        elapsed = t - at,
+        local = period ? elapsed - period * Math.floor((elapsed + 0.5) / period) : -0.5,
+        frame = Math.max(0, local) * croakRate * 20,
+        i = Math.floor(frame),
+        call = MathUtils.lerp(croak[i] || 0, croak[i + 1] || 0, frame - i),
+        anticipation = pulse(local, -0.24, -0.07, 0.18, 0.51),
+        breath = 0.028 * sin(4.1 * t) + 0.11 * anticipation + 0.29 * call,
+        shut = 0.95 * Math.max(blink(t, 102), 0.36 * call)
       pivot(
         b[3],
         b[2],
         [0, 1.351, 0.022],
-        0.031 * cos(step * 2) - 0.16 * signal,
-        0.21 * drift(t, 102, 2, 3),
-        0.036 * sin(step)
+        0.028 * cos(step * 2) + 0.071 * anticipation - 0.127 * call,
+        0.19 * drift(t, 102, 2, 3.9) * (1 - 0.78 * signal),
+        0.028 * sin(step)
       )
-      pivot(b[4], b[3], [0, 1.48, -0.113], 0.016 + 0.205 * signal)
+      pivot(b[4], b[3], [0, 1.48, -0.113], 0.012 + 0.17 * call)
       b[5]
-        .makeScale(1 + breath, 1 + breath, 1 + breath)
-        .setPosition(0, -1.392 * breath, -0.063 * breath)
+        .makeScale(1 + 0.45 * breath, 1 + 0.74 * breath, 1 + breath)
+        .setPosition(0, -1.417 * 0.74 * breath, -0.063 * breath)
         .premultiply(b[4])
+      const sinceStrike = Math.max(0, local - strikeAt),
+        strike = pulse(local, 0.19, strikeAt, strikeAt, 0.69),
+        rebound = -0.14 * sin(35 * sinceStrike) * Math.exp(-7 * sinceStrike)
       pivot(
         b[6],
         b[2],
-        [0, 0.898, 0.288],
-        0.052 * cos(step * 2),
-        (0.31 + 0.28 * signal) * sin(step - 0.45)
+        hanger,
+        0.028 * cos(step * 2),
+        0.15 * sin(step - 0.45) * (1 - strike) + 0.75 * strike + rebound
       )
+      for (const d of [-1, 1])
+        pivot(b[d < 0 ? 9 : 10], b[2], [d * 0.19, 0.901, 0.363], 0.025 * call, -d * 0.105 * anticipation)
       pivot(
         b[7],
         b[2],
@@ -349,6 +432,15 @@ export default function sculpt(m) {
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, 1.697 * shut, 0)
         .premultiply(b[3])
+      // Reuse the spatial metal strike, at the lip when the clapper hits.
+      const hit = at + Math.floor((elapsed - strikeAt) / period) * period + strikeAt
+      if (o && m.world.cue && t - previous < 0.4 && previous < hit && t >= hit) {
+        o.updateWorldMatrix(true, false)
+        bellSource.position.fromArray(lip).applyMatrix4(b[2]).applyMatrix4(o.matrixWorld)
+        bellSource.updateMatrixWorld()
+        m.world.cue('triangle', bellSource)
+      }
+      previous = t
     },
   }
 }

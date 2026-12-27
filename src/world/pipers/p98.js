@@ -10,6 +10,10 @@ const brass = 0xc8984f,
   linen = 0xece2c4,
   pine = 0x274032
 const grip = [0.313, 1.19, 0.393],
+  flame = [grip[0], 0.946, grip[2]],
+  wick = [grip[0], 0.904, grip[2]],
+  mouth = [0, 1.564, 0.285],
+  jaw = [0, 1.564, 0.258],
   throat = [0, 1.48, 0.069]
 
 function habit(m) {
@@ -34,6 +38,24 @@ function habit(m) {
       ),
       foot
     )
+    for (const toe of [-1, 1]) {
+      const u = x + 0.024 * d + 0.027 * toe
+      bind(
+        sweep(
+          m,
+          [
+            [u, 0.069, 0.166, 0.016],
+            [u, 0.068, 0.207, 0.017, 0.013],
+            [u + 0.011 * d, 0.06, 0.247, 0.012, 0.011],
+            [u + 0.009 * d, 0.034, 0.266, 0],
+          ],
+          (_, y, z) => color(z < 0.224 ? 0x9b5a32 : y > 0.053 ? horn : soot),
+          8,
+          [0, 1, 0]
+        ),
+        foot
+      )
+    }
     bind(
       sweep(
         m,
@@ -112,9 +134,10 @@ function habit(m) {
         const j = Math.floor(i / n),
           a = (i * TAU) / n,
           trim = j === 3 || j === 8 || abs(j - 5.5) * 0.84 < cos(a * 12) + 0.52
-        return color(j < 2 ? soot : trim ? brass : top ? 0x425331 : pine).multiplyScalar(
-          0.91 + 0.19 * fold(j, a) + 0.069 * sin(i * 34)
-        )
+        const warp = sin(a * 23 + 0.042 * j + 0.26 * sin(a * 7)),
+          weft = cos(2.14 * j + 2 * a)
+        return color(j < 2 ? soot : trim ? (j === 8 ? 0xa87b43 : brass) : top ? 0x425331 : pine)
+          .multiplyScalar(0.91 + 0.16 * fold(j, a) + 0.08 * warp + 0.05 * weft)
       }
     )
   }
@@ -138,7 +161,8 @@ function habit(m) {
 }
 
 function keeper(m) {
-  const start = m.shapes.length
+  const start = m.shapes.length,
+    n = m.world.cpu ? 36 : 56
   // A linen coif folded back over the nape and turned under at the face.
   const rows = [
     [-0.21, 1.481, 0, 0],
@@ -157,16 +181,19 @@ function keeper(m) {
   rings(
     m,
     rows.length,
-    48,
+    n,
     (j, t) => {
       const [z, y, w, h] = rows[j],
         f = 1 + 0.026 * cos(11 * t + 0.43 * j) + 0.017 * sin(16 * t)
       return [w * cos(t) * f, y + h * sin(t) * f, z + 0.024 * sin(t) + 0.018 * cos(t * 2)]
     },
-    (_, y, z, i) =>
-      color(i < 336 ? linen : i < 384 ? brass : i < 480 ? 0xbfb298 : soot).multiplyScalar(
-        0.91 + 0.09 * cos((i * TAU * 11) / 48) + 0.047 * sin(85 * y + 14 * z)
+    (_, y, z, i) => {
+      const row = Math.floor(i / n),
+        a = (i % n) * TAU / n
+      return color(row < 7 ? linen : row === 7 ? brass : row < 10 ? 0xbfb298 : soot).multiplyScalar(
+        0.88 + 0.09 * cos(11 * a + 0.43 * row) + 0.05 * sin(85 * y + 14 * z) + 0.06 * sin(a)
       )
+    }
   )
   // A heart-shaped facial disc with a dark border of interrupted rays.
   const disc = [
@@ -182,28 +209,31 @@ function keeper(m) {
   rings(
     m,
     disc.length,
-    48,
+    n,
     (j, t) => {
       const [z, r] = disc[j],
         h = sin(t)
       return [
-        0.119 * r * cos(t) * (1 + 0.19 * h),
-        1.605 + 0.128 * r * (h - 0.35 * Math.max(0, h) ** 14),
-        z + 0.009 * r * h,
+        0.119 * r * cos(t) * (1 + 0.27 * h),
+        1.605 + 0.128 * r * (h - 0.39 * Math.max(0, h) ** 14),
+        z + 0.009 * r * h + 0.004 * r * cos(t * 2),
       ]
     },
-    (_, y, z, i) =>
-      color(i < 144 ? 0x472218 : i < 192 ? 0x945338 : 0xce8d57).multiplyScalar(
-        0.95 + 0.13 * cos(i * PI) + 0.07 * sin(i * 13)
-      )
+    (_, y, z, i) => {
+      const row = Math.floor(i / n),
+        a = (i % n) * TAU / n,
+        ruff = cos(19 * a + 0.39 * row) + 0.32 * cos(7 * a - 0.27 * row)
+      return color(row < 2 ? 0x482b20 : row === 2 ? 0x946245 : row === 3 ? 0xc4a276 : 0xe7ce9e)
+        .multiplyScalar(0.96 + (row < 6 ? 0.17 : 0.05) * ruff - 0.08 * sin(a))
+    }
   )
   for (const d of [-1, 1]) {
     const x = d * 0.049
-    m.oval([x, 1.625, 0.266], [0.04, 0.045, 0.017], 0x502f22, [], 14)
+    m.oval([x, 1.625, 0.265], [0.038, 0.041, 0.019], 0xa6825c, [], 14)
     const eye = m.shapes.length
-    m.oval([x, 1.625, 0.278], [0.03, 0.033, 0.016], 0xf6bb4f, [], 13)
-    m.oval([x, 1.625, 0.287], [0.022, 0.026, 0.012], 0x191415, [], 12)
-    m.oval([x - 0.006, 1.634, 0.299], [0.006, 0.007, 0.003], linen, [], 7)
+    m.oval([x, 1.625, 0.279], [0.029, 0.032, 0.015], 0x63452b, [], 13)
+    m.oval([x, 1.625, 0.287], [0.025, 0.027, 0.011], 0x191415, [], 12)
+    m.oval([x - 0.007, 1.634, 0.297], [0.004, 0.005, 0.003], 0xe8d5a8, [], 7)
     assign(m, eye, 4)
     m.curl(
       [
@@ -214,7 +244,7 @@ function keeper(m) {
         [x * 2, 1.698, 0.243],
       ],
       [0.004, 0.012, 0.014, 0.011, 0],
-      0xe5b173,
+      0xefdbb7,
       12,
       7
     )
@@ -227,7 +257,7 @@ function keeper(m) {
           [d * 0.105 * sin(a), 1.592 - 0.107 * cos(a), 0.247],
         ],
         [0, 0.006, 0.001],
-        0x673620,
+        j % 2 ? 0x97734f : 0xb18d61,
         5,
         5
       )
@@ -237,9 +267,10 @@ function keeper(m) {
     sweep(
       m,
       [
-        [0, 1.565, 0.252, 0.027],
-        [0, 1.566, 0.293, 0.024, 0.015],
-        [0, 1.56, 0.326, 0],
+        [0, 1.565, 0.252, 0.023],
+        [0, 1.562, 0.285, 0.018, 0.015],
+        [0, 1.552, 0.309, 0.009, 0.009],
+        [0, 1.548, 0.319, 0],
       ],
       0x4a2e22,
       10,
@@ -251,11 +282,12 @@ function keeper(m) {
     m,
     [
       [0, 1.608, 0.26, 0.022],
-      [0, 1.594, 0.289, 0.028, 0.024],
-      [0, 1.574, 0.318, 0.017, 0.015],
-      [0, 1.538, 0.331, 0],
+      [0, 1.592, 0.29, 0.023, 0.021],
+      [0, 1.574, 0.316, 0.017, 0.013],
+      [0, 1.551, 0.326, 0.008, 0.006],
+      [0, 1.541, 0.321, 0],
     ],
-    (x, y) => color(y < 1.56 ? soot : horn),
+    (x, y) => color(y < 1.555 ? 0x53372a : y < 1.58 ? horn : 0xb79261),
     12,
     [1, 0, 0]
   )
@@ -283,22 +315,27 @@ function keeper(m) {
 function lantern(m) {
   const start = m.shapes.length
   const [x, y, z] = grip
-  sweep(
-    m,
-    [
-      [0.14, 1.292, 0.019, 0.09],
-      [0.248, 1.223, 0.05, 0.123],
-      [0.293, 1.109, 0.115, 0.127],
-      [0.305, 1.09, 0.187, 0.106],
-      [x, 1.128, 0.259, 0.078],
-      [x, 1.137, 0.279, 0.087],
-      [x, 1.149, 0.296, 0.08],
-      [x, 1.151, 0.301, 0],
-    ],
-    (x, y, z, i) =>
-      color(i < 80 ? pine : i < 112 ? brass : soot).multiplyScalar(0.97 + 0.14 * sin(1.57 * i)),
-    16,
-    [1, 0, 0]
+  bind(
+    sweep(
+      m,
+      [
+        [0.14, 1.292, 0.019, 0.09],
+        [0.248, 1.223, 0.05, 0.123],
+        [0.293, 1.109, 0.115, 0.127],
+        [0.305, 1.09, 0.187, 0.106],
+        [x, 1.128, 0.259, 0.078],
+        [x, 1.137, 0.279, 0.087],
+        [x, 1.149, 0.296, 0.08],
+        [x, 1.151, 0.301, 0],
+      ],
+      (x, y, z, i) =>
+        color(i < 80 ? pine : i < 112 ? brass : soot).multiplyScalar(0.97 + 0.14 * sin(1.57 * i)),
+      16,
+      [1, 0, 0]
+    ),
+    2,
+    6,
+    (x, y, z, i) => MathUtils.smoothstep(Math.floor(i / 16), 0, 3)
   )
   sweep(
     m,
@@ -377,10 +414,13 @@ function lantern(m) {
     m.ring([x, h, z], h > 1.05 ? 0.036 : 0.099, 0.006, brass, undefined, 12)
   for (let k = 0; k < 6; k++) {
     const a = ((k + 0.5) * PI) / 3,
-      p = (h) => [x + 0.091 * sin(a), h, z + 0.091 * cos(a)]
-    m.rod(p(0.836), p(1.011), 0.008, 0.007, brass, 6)
+      p = (h, r) => [x + r * sin(a), h, z + r * cos(a)]
+    m.rod(p(0.836, 0.091), p(1.011, 0.091), 0.008, 0.007, k % 2 ? brass : horn, 6)
+    m.rod(p(0.849, 0.091), p(0.866, 0.091), 0.013, 0.01, 0x9a6941, 6)
+    m.oval(p(1.069, 0.066), [0.009, 0.006, 0.009], soot, [], 6)
   }
   m.rod(base, [x, 0.905, z], 0.031, 0.026, linen, 10)
+  m.rod([x, 0.902, z], [x + 0.004, 0.917, z], 0.004, 0.003, soot, 6)
   const light = sweep(
     m,
     [
@@ -406,33 +446,43 @@ export default function sculpt(m) {
     name: 'Сипуха с фонарём',
     voice: 'owl',
     rate: 0.91,
-    origin: [0, 1.57, 0.303],
-    joint: 3,
+    gain: 0.146,
+    origin: mouth,
+    joint: 5,
+    grip: { slot: 7, point: flame },
+    light: { slot: 8, point: flame },
     animate({ b }, t, step, signal) {
+      const watch = drift(t, 98, 1, 2.43, 0.31),
+        listen = drift(t, 98, 2, 3.3, 0.38),
+        glance = MathUtils.smootherstep(watch, 0.38, 0.71),
+        call = MathUtils.smoothstep(signal, 0.26, 0.94)
       pivot(
         b[3],
         b[2],
         throat,
-        0.07 * cos(step * 2) - 0.146 * signal,
-        0.46 * drift(t, 98, 1, 2.43),
-        0.1 * sin(t * 1.41)
+        0.024 * cos(step * 2) + 0.14 * glance - 0.139 * call,
+        0.34 * watch + 0.085 * listen,
+        0.018 * sin(step) + 0.111 * listen - 0.065 * call,
+        0.012 * listen,
+        0.015 * call,
+        0.02 * call
       )
       const shut = blink(t, 98) * 0.96
       b[4]
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, 1.625 * shut, 0)
         .premultiply(b[3])
-      pivot(b[5], b[3], [0, 1.564, 0.258], 0.47 * signal)
-      pivot(b[6], b[2], [0.213, 1.252, 0.044], 0.071 * cos(step) - 0.17 * signal)
+      pivot(b[5], b[3], jaw, call * (0.51 + 0.034 * sin(t * 29)))
+      pivot(b[6], b[2], [0.213, 1.252, 0.044], 0.048 * cos(step) - 0.086 * signal - 0.072 * glance)
       pivot(
         b[7],
         b[6],
         grip,
-        0.133 * sin(step - 0.4) + 0.17 * signal,
-        0.14 * sin(0.85 * t),
-        0.068 * cos(step)
+        0.101 * sin(step - 0.53) + 0.085 * signal,
+        0.088 * sin(0.85 * t),
+        0.048 * cos(step - 0.24)
       )
-      pivot(b[8], b[7], [0.313, 0.9, 0.393], 0.23 * cos(19 * t), 0, 0.15 * sin(15 * t))
+      pivot(b[8], b[7], wick, 0.16 * cos(19 * t) - 0.16 * cos(step), 0, 0.13 * sin(15 * t))
     },
   }
 }

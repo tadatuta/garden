@@ -1,0 +1,89 @@
+import { Group, Vector3 } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { color, fb } from '../../paint.js'
+import { Model } from '../art.js'
+import { mount } from '../chorus.js'
+import { terrainY } from '../grove.js'
+import { height } from '../map.js'
+import { placeParts } from '../sculpt.js'
+
+// The crowd hides the lower half of both beasts. Set them on the
+// timberwork behind the players so they can still be seen from the bank.
+export function trestle(w, table) {
+  const root = new Group()
+  root.name = 'Над левым краем стола'
+  root.position.set(-5.811, 2.17, -1.755)
+  table.add(root)
+  root.updateWorldMatrix(true, false)
+  const m = new Model(w, 1407, 810, 'Козлы за игроками')
+  const brown = color(0x744226)
+  function plank(at, size, rotation = [0, 0, 0], grain = 0) {
+    const first = m.shapes.length
+    const g = mergeVertices(new RoundedBoxGeometry(...size, w.cpu ? 2 : 4, 0.009))
+    m.ink(g, (x, y, z) => {
+      const v = grain === 0 ? x : grain === 1 ? y : z
+      const u = grain === 0 ? z - 0.8 * y : x - 0.53 * z
+      const seam = 143 * u + 4.2 * fb(4 * v, u * 8)
+      const rubbed = Math.abs(y) / (size[1] * 0.5)
+      return brown
+        .clone()
+        .multiplyScalar(0.57 + 0.16 * Math.sin(seam) + 0.44 * fb(4 * v, 53 * u) + 0.22 * rubbed)
+    })
+    placeParts(m, first, at, rotation)
+  }
+  const foot = (x, z) => {
+    const p = root.localToWorld(new Vector3(x, 0, z))
+    return (w.ground ? terrainY(w.ground, p.x, p.z) : height(p.x, p.z)) - p.y
+  }
+  for (let i = -1; i <= 1; i++) {
+    const z = 0.351 * i
+    plank([-0.32, -0.068, z], [2.212, 0.136, 0.349])
+    for (const x of [-1.319, 0.681]) {
+      m.oval([x, 0, z], [0.016, 0.0008, 0.016], 0x37291c, [], 12)
+      m.oval([x, 0.0005, z], [0.012, 0.00063, 0.011], 0xa07442, [], 12)
+    }
+  }
+  for (const x of [-1.131, 0.51]) {
+    plank([x, -0.214, 0], [0.178, 0.156, 1.12], [], 2)
+    for (const d of [-1, 1]) {
+      const z = d * 0.481
+      const drop = -foot(x, z) + 0.037 - 0.24
+      plank(
+        [x, -0.24 - drop * 0.5, z - d * 0.116],
+        [0.132, Math.hypot(drop, 0.232), 0.128],
+        [Math.atan2(-d * 0.232, drop), 0, 0],
+        1
+      )
+      const post = new Vector3(x, -0.637, z - d * 0.162)
+      m.rod([x - 0.094, post.y, post.z], [x + 0.094, post.y, post.z], 0.021, 0.021, 0x241910, 12)
+      for (const side of [-1, 1])
+        m.oval([x + side * 0.093, post.y, post.z], [0.006, 0.024, 0.024], 0x99652d, [], 14)
+      for (let k = 0; k < 5; k++) {
+        const line = Array.from({ length: 6 }, (_, j) => {
+          const t = j / 5
+          return [
+            x + 0.024 * (k - 2) + 0.004 * Math.sin(4 * t + k),
+            -0.33 - t * (drop - 0.21),
+            d * (0.3135 + (0.232 * (0.09 + t * (drop - 0.21))) / drop),
+          ]
+        })
+        m.curl(line, [0.0001, 0.0015, 0.001, 0.0001], k % 2 ? 0x8d5126 : 0x372417, 9, 4)
+      }
+    }
+    plank([x, -0.637, 0], [0.137, 0.118, 0.704], [], 2)
+    plank([x, -1.806, 0], [0.107, 0.131, 0.922], [], 2)
+  }
+  plank([-0.31, -0.624, 0], [1.96, 0.127, 0.111])
+  for (const d of [-1, 1]) {
+    plank([-0.31 + 0.524 * d, -1.213, 0], [0.094, 1.331, 0.087], [0, 0, -0.444 * d], 1)
+    const x = -0.31 + 0.82 * d
+    for (const z of [-0.207, 0.207]) m.oval([x, -0.686, z], [0.022, 0.007, 0.021], 0x332419, [], 12)
+  }
+  mount(m, root, [0, 0, 0])
+  for (const x of [-1.107, -0.31, 0.485]) {
+    const p = root.localToWorld(new Vector3(x, 0, 0))
+    w.block(p.x, p.z, 0.727)
+  }
+  return root
+}

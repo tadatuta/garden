@@ -8,11 +8,20 @@ import { pulse } from '../rig.js'
 export default function (w) {
   const group = w.scene.getObjectByName('Сотворение Евы')
   const m = new Study(w, 230, 830, 'Отворот розовой мантии', 232, 835)
-  const columns = 54,
-    rows = 48
+  const columns = w.cpu ? 36 : 54,
+    rows = w.cpu ? 30 : 48
   const fold = (u, t) => {
     const line = u * 19 + 2.1 * Math.sin(t * 2.7 + u) - 1.35 * t
     return Math.cos(line) + 0.36 * Math.cos(2 * line + 0.8) + 0.27 * Math.sin(u * 53 - 4 * t)
+  }
+  // The pale fold in tile 194 sweeps toward the viewer's left as it falls.
+  // Its broad face rolls into a much narrower red crease on the right.
+  function diagonal(u, t) {
+    const offset = u - (0.43 - 0.23 * t ** 0.8)
+    const weight = clamp((t - 0.12) / 0.28) * clamp((1 - t) / 0.13) * clamp(u * 9) * clamp((1 - u) * 9)
+    const face = weight * Math.exp(-((offset / (0.105 - 0.027 * t)) ** 2))
+    const crease = weight * Math.exp(-(((offset - 0.104 + 0.027 * t) / 0.043) ** 2))
+    return [face, crease]
   }
   function point(u, t, inside = 0) {
     const tuck = clamp(t / 0.17)
@@ -22,7 +31,9 @@ export default function (w) {
     const azimuth = mix(-0.66 + 0.39 * t, 0.99 + 0.73 * t, u) + 0.063 * Math.sin(t * 6)
     // Let the selvage curl back into the skirt, leaving a line of shade.
     const turn = clamp((t - 0.932) / 0.068)
-    const pleat = mix(-3.5, 4.1 + 1.21 * fold(u, t), tuck) - inside - 3.4 * turn ** 2
+    const [face, crease] = diagonal(u, t)
+    const roll = 2.65 * face * (1 - 0.58 * crease)
+    const pleat = mix(-3.5, 4.1 + 1.21 * fold(u, t), tuck) + roll - inside - 3.4 * turn ** 2
     return m.p(
       236 - 4 * clamp((y - 751) / 80) + (1.276 * radius + pleat) * Math.sin(azimuth),
       y - inside * 0.46 - 1.16 * turn ** 2,
@@ -42,9 +53,12 @@ export default function (w) {
     m.ink(cloth, (x, y, z, j) => {
       const u = (j % (columns + 1)) / columns
       const t = Math.floor(j / (columns + 1)) / rows
+      const [face, crease] = diagonal(u, t)
       const rosy = color(lining ? 0x933c42 : 0xc25258)
       return rosy
         .lerp(color(lining ? 0xdf8c87 : 0xffc3aa), 0.76 - 0.56 * u ** 2)
+        .lerp(color(lining ? 0xcd7c72 : 0xf5d3b7), (lining ? 0.28 : 0.72) * face)
+        .lerp(color(lining ? 0x7d3935 : 0xa54b48), 0.58 * crease)
         .multiplyScalar(0.97 + 0.066 * fold(u, t) - 0.09 * Math.exp(-t * 7))
     })
     if (!lining) m.wash(cloth, [221, 734, 42, 67], 0.15)

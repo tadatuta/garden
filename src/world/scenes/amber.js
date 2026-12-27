@@ -1,5 +1,48 @@
+import { Vector3 } from 'three'
 import { Model, cream, ink } from '../art.js'
-import { color } from '../../paint.js'
+import { clamp, color } from '../../paint.js'
+
+function goldRibbon(m, points, radii, rows, sides) {
+  const shadow = color(0x504529),
+    faceGold = color(0xab8d43),
+    edgeGold = color(0xe8cc78),
+    tint = color(0)
+  const g = m.curl(points, radii, 0x504529, rows, sides)
+  const { path, tubularSegments, radialSegments } = g.parameters
+  const { position, normal, color: pigment } = g.attributes
+  const centre = new Vector3(),
+    across = new Vector3(),
+    face = new Vector3(),
+    p = new Vector3(),
+    n = new Vector3()
+  const depth = 0.47
+  for (let row = 0; row <= tubularSegments; row++) {
+    const t = row / tubularSegments,
+      tangent = g.tangents[row]
+    path.getPointAt(t, centre)
+    across.set(tangent.y, -tangent.x, 0).normalize()
+    face.crossVectors(across, tangent)
+    for (let side = 0; side <= radialSegments; side++) {
+      const i = row * (radialSegments + 1) + side
+      p.fromBufferAttribute(position, i).sub(centre)
+      p.addScaledVector(face, (depth - 1) * p.dot(face)).add(centre)
+      position.setXYZ(i, p.x, p.y, p.z)
+      n.fromBufferAttribute(normal, i)
+      const front = n.dot(face),
+        edge = n.dot(across)
+      n.addScaledVector(face, front * (1 / depth - 1)).normalize()
+      normal.setXYZ(i, n.x, n.y, n.z)
+      // The painted gold gathers at one lip and turns olive in the overlap.
+      const light = clamp(0.39 + 0.46 * front + 0.22 * edge)
+      const rim = clamp((edge + 0.28) * 0.72) * clamp((front + 0.12) * 1.47)
+      tint
+        .copy(shadow)
+        .lerp(faceGold, light)
+        .lerp(edgeGold, rim * 0.66)
+      pigment.setXYZ(i, tint.r, tint.g, tint.b)
+    }
+  }
+}
 
 export default function (w) {
   const m = new Model(w, 1077, 745, 'Полумесяц и золотые усики янтарного дома')
@@ -48,7 +91,8 @@ export default function (w) {
     26,
     9
   )
-  m.curl(
+  goldRibbon(
+    m,
     [
       pin,
       [2.7, 5.65, 2.94],
@@ -59,12 +103,12 @@ export default function (w) {
       [1.62, 5.86, 3.35],
       [1.52, 5.49, 3.33],
     ],
-    [0.051, 0.044, 0.078, 0.045, 0.032, 0.041, 0.024, 0.004],
-    gold,
+    [0.051, 0.044, 0.094, 0.051, 0.028, 0.044, 0.024, 0.004],
     50,
     9
   )
-  m.curl(
+  goldRibbon(
+    m,
     [
       [2.47, 5.17, 3.13],
       [1.88, 4.99, 3.08],
@@ -74,7 +118,6 @@ export default function (w) {
       [2.17, 6.03, 2.89],
     ],
     [0.009, 0.043, 0.024, 0.032, 0.006],
-    gold,
     28,
     7
   )

@@ -82,7 +82,7 @@ export function lift(w, members) {
   const [front, inward] = support(flank, -1.215, -0.412)
   const [back, away] = support(flank, 1.718, -0.086)
   const lowerNeck = underFish(m.actor)
-  const chin = reach(left, -1, [-0.57, -1, 0.11])
+  const chin = reach(left, -1, [-0.71, -1, 0.11])
   const tail = reach(right, -1, [-0.81, -0.94, 0.29])
   const take = reach(mid, -1, [0.18, -1, -0.55])
   const give = reach(right, 1, [0.04, -1, 0.73])

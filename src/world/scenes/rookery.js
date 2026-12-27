@@ -1,5 +1,42 @@
-import { Studio, point } from '../../cove/studio.js'
+import { Studio, point, sheet } from '../../cove/studio.js'
+import { clamp, mix, TAU } from '../../paint.js'
 import { pulse } from '../rig.js'
+
+function darkBib(head, d, segments) {
+  // The painted stripe follows the forward edge of the throat into the breast.
+  head.loft(
+    'v',
+    [
+      [1170, 1090, 1101, d, 6],
+      [1177, 1083, 1097, d, 10],
+      [1186, 1075, 1096, d, 13],
+      [1197, 1066, 1092, d, 17],
+      [1210, 1055, 1086, d, 16],
+      [1222, 1045, 1079, d, 11],
+      [1231, 1046, 1071, d, 6],
+      [1235, 1052, 1060, d, 2],
+      [1238, 1050, 1050.4, d, 0.16],
+    ],
+    (u, v, z, i) => {
+      const angle = (TAU * (i % (segments + 1))) / segments
+      const f = 0.5 - 0.5 * Math.cos(angle)
+      const stripe = clamp((f - 0.48) / 0.38)
+      const gold = stripe * stripe * (3 - 2 * stripe)
+      const fade = clamp((v - 1190) / 45)
+      const r = Math.round(mix(0x20, mix(0xe4, 0xa8, fade), gold))
+      const g = Math.round(mix(0x2d, mix(0xc8, 0x96, fade), gold))
+      const b = Math.round(mix(0x34, mix(0x7d, 0x65, fade), gold))
+      return [(r << 16) | (g << 8) | b, 0.12 + 0.49 * Math.max(0, Math.sin(angle))]
+    },
+    segments
+  )
+  const { brush, uv } = head.shapes.at(-1).attributes
+  for (let i = 0; i < brush.count; i++) {
+    const across = (i % (segments + 1)) / segments
+    const along = ((1 - uv.getY(i)) * sheet[1] - 1170) / 100
+    brush.setXYZW(i, across, along, 1, 0.34)
+  }
+}
 
 export default function rookery(w) {
   const black = w.cove.getObjectByName('Чёрная птаха на ягоде')
@@ -17,24 +54,19 @@ export default function rookery(w) {
     const bib = dark ? 0xe1c780 : 0x983f27
     const cap = dark ? 0x18252a : 0xd8c9a9
     head.egg(x - 3, y + 1, d, 13, 11.5, 11, (u, v) => [v > y + 5 && u > x - 5 ? bib : cap, 0.24], 0.45)
-    head.hose(
-      dark
-        ? [
-            [1099, 1172, d],
-            [1086, 1194, d],
-            [1069, 1215, d],
-            [1048, 1229, d],
-          ]
-        : [
-            [1193, 1175, d],
-            [1184, 1196, d],
-            [1187, 1226, d],
-            [1182, 1250, d],
-          ],
-      dark ? [5, 10, 8, 1] : [4, 5, 9, 2],
-      (u, v) => [v > y + 46 ? (dark ? 0xafa262 : 0x743024) : bib, 0.32],
-      10
-    )
+    if (dark) darkBib(head, d, w.cpu ? 8 : 10)
+    else
+      head.hose(
+        [
+          [1193, 1175, d],
+          [1184, 1196, d],
+          [1187, 1226, d],
+          [1182, 1250, d],
+        ],
+        [4, 5, 9, 2],
+        (u, v) => [v > y + 46 ? 0x743024 : bib, 0.32],
+        10
+      )
     head.loft(
       'x',
       [

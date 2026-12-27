@@ -21,6 +21,17 @@ function walkingRadius(a) {
 function obstacles(w) {
   const shapes = w.blocks.map(([x, z, r], owner) => ({ x, z, r, owner }))
   for (const a of w.cast) {
+    // A bent figure can project both shoulders and elbows well ahead
+    // of its feet. Keep the walking corridor clear at the hip as well.
+    if (a.pose === 'bend' && a.body?.arms) {
+      a.o.updateMatrixWorld(true)
+      for (const { shoulder, elbow } of a.body.arms) {
+        for (const joint of [shoulder, elbow]) {
+          const { x, z } = new T.Vector3(...joint).applyMatrix4(a.o.matrixWorld)
+          shapes.push({ x, z, r: 0.142 * a.o.scale.y })
+        }
+      }
+    }
     if (a.collider == null) {
       if (a.body && a.u && a.pose !== 'ride' && !a.trackMount) {
         const { x, y, z } = a.o.position

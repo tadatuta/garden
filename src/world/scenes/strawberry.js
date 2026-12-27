@@ -1,33 +1,62 @@
-import { CatmullRomCurve3, Vector3 } from 'three'
+import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import { Model, ivory } from '../art.js'
 import { sweep } from '../sculpt.js'
-import { color, clamp } from '../../paint.js'
+import { color, clamp, TAU } from '../../paint.js'
 
 // The fork above the figure leaning on the strawberry reads as a headdress.
 // Coordinates in the study, relative to the head, with an inferred folded back.
 const point = (x, y, z) => [x - 480, 416 - y, z]
 const root = point(428, 351, 9)
-function vane(m, rows, blue) {
+function vane(m, rows, finish) {
   const stations = [[...root, 2], ...rows.map(([x, y, z, r]) => [...point(x, y, z), r])]
   const spine = new CatmullRomCurve3(stations.map((row) => new Vector3(...row)))
-  const path = spine.getPoints(4 * rows.length).map((p, i) => {
-    const k = Math.min(rows.length - 1, Math.floor(i / 4))
-    const r = stations[k][3] + (stations[k + 1][3] - stations[k][3]) * (i / 4 - k)
-    return [...p, r, 0.39 * r]
+  const samples = finish && m.world.cpu ? 3 : 4
+  const sides = finish && m.world.cpu ? 8 : 12
+  const path = spine.getPoints(samples * rows.length).map((p, i) => {
+    const station = i / samples
+    const k = Math.min(rows.length - 1, Math.floor(station))
+    const r = MathUtils.lerp(stations[k][3], stations[k + 1][3], station - k)
+    return [...p, r, (finish ? 0.24 : 0.39) * r]
   })
   const g = sweep(
     m,
     path,
-    (x, y, z, i) => {
-      const t = Math.floor(i / 12) / (path.length - 1)
-      const fold = Math.sin((i * Math.PI) / 6)
-      const shade = blue ? (t > 0.72 ? 0x103952 : t > 0.67 ? 0xeacd79 : ivory) : 0x803d28
-      return color(shade)
-        .lerp(color(0x45221c), clamp(0.94 - 1.9 * t))
-        .multiplyScalar(0.86 + 0.18 * fold + 0.06 * Math.cos((i * Math.PI) / 3))
+    (_x, _y, _z, i) => {
+      const t = Math.floor(i / sides) / (path.length - 1)
+      const angle = ((i % sides) * TAU) / sides
+      const across = Math.sin(angle)
+      if (!finish)
+        return color(0x803d28)
+          .lerp(color(0x45221c), clamp(0.94 - 1.9 * t))
+          .multiplyScalar(0.86 + 0.18 * across + 0.06 * Math.cos(2 * angle))
+
+      // The painted ivory folds warm toward the rim before the two longer tips turn blue.
+      const edge = Math.abs(across) ** 5
+      const tip = t + 0.07 * across
+      const gold = MathUtils.smoothstep(tip, 0.53, 0.72)
+      const blue = finish === 'blue' ? MathUtils.smoothstep(tip - 0.08 * edge, 0.68, 0.83) : 0
+      return color(ivory)
+        .lerp(color(0x956552), 1 - MathUtils.smoothstep(t, 0.06, 0.51))
+        .lerp(color(0xe4c878), gold * (0.42 + 0.44 * edge))
+        .lerp(color(0x13364b).lerp(color(0x37627a), edge * 0.42), blue)
+        .multiplyScalar(0.91 + 0.1 * Math.cos(angle) ** 4 + 0.09 * across)
     },
-    12
+    sides
   )
+  if (finish) {
+    const { position } = g.attributes
+    for (let i = 0; i < path.length; i++) {
+      const fold = path[i][3] * Math.sin((Math.PI * i) / (path.length - 1))
+      for (let j = 0; j < sides; j++) {
+        const angle = (j * TAU) / sides
+        const across = Math.sin(angle)
+        const rise = fold * (0.17 * Math.cos(angle) ** 5 + 0.12 * across ** 2 + 0.09 * across)
+        const k = i * sides + j
+        position.setZ(k, position.getZ(k) + rise)
+      }
+    }
+    g.computeVertexNormals()
+  }
   g.computeBoundingBox()
   const { min, max } = g.boundingBox
   m.wash(
@@ -40,13 +69,14 @@ function vane(m, rows, blue) {
     ],
     0.46
   )
-  m.curl(
-    stations.map(([x, y, z, r]) => [x, y, z + 0.36 * r]),
-    [0.8, 1.1, 0.26],
-    blue ? 0xd4b576 : 0xa55c35,
-    22,
-    5
-  )
+  if (!finish)
+    m.curl(
+      stations.map(([x, y, z, r]) => [x, y, z + 0.36 * r]),
+      [0.8, 1.1, 0.26],
+      0xa55c35,
+      22,
+      5
+    )
 }
 
 export default function (w) {
@@ -56,28 +86,20 @@ export default function (w) {
   const hat = new Model(w, 1020, 950, 'Двуцветные перья у земляники')
   const red = 0x743623
   hat.oval(point(478, 377, -9), [31, 12, 35], red, [0, 0, -0.13], 22)
-  vane(
-    hat,
-    [
-      [457, 365, -5, 10],
-      [505, 362, -11, 17],
-      [547, 357, -6, 14],
-      [582, 350, 5, 8],
-      [602, 330, 10, 0],
-    ],
-    false
-  )
-  vane(
-    hat,
-    [
-      [442, 387, -3, 10],
-      [441, 432, -5, 15],
-      [438, 481, 2, 14],
-      [425, 514, 12, 8],
-      [404, 529, 21, 0],
-    ],
-    false
-  )
+  vane(hat, [
+    [457, 365, -5, 10],
+    [505, 362, -11, 17],
+    [547, 357, -6, 14],
+    [582, 350, 5, 8],
+    [602, 330, 10, 0],
+  ])
+  vane(hat, [
+    [442, 387, -3, 10],
+    [441, 432, -5, 15],
+    [438, 481, 2, 14],
+    [425, 514, 12, 8],
+    [404, 529, 21, 0],
+  ])
   vane(
     hat,
     [
@@ -86,7 +108,7 @@ export default function (w) {
       [512, 341, 20, 9],
       [534, 333, 17, 0],
     ],
-    true
+    'blue'
   )
   vane(
     hat,
@@ -96,7 +118,7 @@ export default function (w) {
       [426, 444, 20, 10],
       [417, 471, 22, 0],
     ],
-    true
+    'blue'
   )
   vane(
     hat,
@@ -105,7 +127,7 @@ export default function (w) {
       [453, 382, 28, 7],
       [463, 391, 31, 0],
     ],
-    true
+    'cream'
   )
   for (const [x, y, z] of [
     [524, 364, -4],

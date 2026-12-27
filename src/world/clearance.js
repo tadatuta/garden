@@ -244,7 +244,7 @@ const pool = [],
 // Sample along real bone segments, not solely at joints. Each person
 // sees the already resolved arms of the preceding partner. Rebuild the
 // outlines from scratch at each tick so that a correction never accumulates.
-function limbs(a) {
+export function limbs(a) {
   const outline = (a.outline ??= [])
   let n = 0
   function mark(j, start, finish, r, count, first = 1) {

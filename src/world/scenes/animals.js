@@ -59,6 +59,33 @@ function brush(w, actor, bone, root, pale) {
   return tuft
 }
 
+// A thin ivory stroke crosses the bank, with a warmer edge inside the bend.
+// Flatten the bundle between its two attachments and carry the colour along the strands.
+function shapeTail(arc) {
+  const { path, tubularSegments: rows, radialSegments: sides } = arc.parameters
+  const { position, normal, color: pigment } = arc.attributes
+  for (let row = 0; row <= rows; row++) {
+    const t = row / rows
+    const centre = path.getPointAt(t)
+    const depth = 1 - 0.38 * Math.sin(Math.PI * t)
+    for (let side = 0; side <= sides; side++) {
+      const i = row * (sides + 1) + side
+      const z = normal.getZ(i) / depth
+      const length = Math.hypot(normal.getX(i), normal.getY(i), z)
+      position.setZ(i, centre.z + (position.getZ(i) - centre.z) * depth)
+      normal.setXYZ(i, normal.getX(i) / length, normal.getY(i) / length, z / length)
+      const fibre = Math.cos((side * 6 * Math.PI) / sides + 0.65 * Math.sin(5 * t))
+      const light = 0.11 * normal.getY(i) + 0.095 * fibre
+      pigment.setXYZ(
+        i,
+        pigment.getX(i) * (1 + light),
+        pigment.getY(i) * (1 + light),
+        pigment.getZ(i) * (1 + light)
+      )
+    }
+  }
+}
+
 export default function animals(w) {
   const elephant = w.cast.find((a) => a.beast?.kind === 'elephant')
   if (elephant) brush(w, elephant, elephant.b[23], [-2.31, 1.07, 0.07], false)
@@ -75,10 +102,11 @@ export default function animals(w) {
   const arc = m.curl(
     [root, [-1.29, 1.677, -0.092], [-1.56, 1.669, -0.142], turn, [-1.749, 1.367, -0.208], end],
     [0.069, 0.044, 0.032, 0.024, 0.021, 0.029],
-    (x, y, z) => color(0xd4bf8d).lerp(color(ivory), clamp((y - 1.24) * 1.9 - z)),
+    (x, y, z) => color(0xb7a47b).lerp(color(0xfff2d4), clamp((y - 1.16) * 2.15 - 0.4 * z)),
     44,
     12
   )
+  shapeTail(arc)
   m.wash(arc, [93, 370, 11, 1.3], 0.17)
   const stem = m.place()
   u.o.add(stem)

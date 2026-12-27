@@ -1,5 +1,5 @@
 import { Model, ink, ivory } from '../art.js'
-import { surfaceSampler, sweep } from '../sculpt.js'
+import { rings, surfaceSampler, sweep } from '../sculpt.js'
 import { base } from '../map.js'
 import { clamp, color } from '../../paint.js'
 
@@ -75,18 +75,40 @@ export default function (w) {
       14
     )
   }
-  // Pale scallops on the breast fan out along the curved section.
-  const breast = surfaceSampler(flank.clone().scale(-1, 1, 1), -10, 5, 0)
-  for (let i = 0; i < 5; i++) {
-    for (let k = -4; k <= 4; k++) {
-      const y = -8.8 + i * 2.36,
-        z = k * 2.4 + 1.2 * (i % 2)
-      const scallop = [-1, 0, 1].map((d) => {
-        const py = y + 0.84 * Math.abs(d),
-          pz = z + d * 1.15
-        return [-breast(pz, py, 0) + 0.25 * Math.abs(d), py, pz]
-      })
-      body.curl(scallop, [0.04, 0.27, 0.04], i % 2 ? 0xd0c6a2 : 0x5c5646, 6, 4)
+  // The rounded breast coverts have ash-grey faces and thin pale lower lips.
+  // Sink their shoulders into the flank and continue the stagger around the breast.
+  const breast = surfaceSampler(flank.clone().scale(-1, 1, 1), -11, 7, 0),
+    sections = w.cpu ? 5 : 7,
+    sides = w.cpu ? 5 : 7,
+    ash = color(0x8c8d79),
+    pale = color(0xc4c0a4)
+  for (let row = 0; row < 5; row++) {
+    const span = row < 2 ? 3 : 4
+    for (let col = -span; col <= span; col++) {
+      const grain = Math.cos(2.7 * col + 4.2 * row),
+        y = -8.8 + row * 2.9 + 0.25 * grain,
+        z = col * 2.65 + 1.325 * (row % 2),
+        width = 1.23 + 0.13 * grain
+      rings(
+        body,
+        sections,
+        sides,
+        (j, a) => {
+          const u = (2 * j) / (sections - 1) - 1,
+            roll = 1 - u * u,
+            py = y + 0.9 * u * u - 0.56 * roll * Math.sin(a),
+            pz = z + width * u
+          return [-breast(pz, py, 0) + 0.17 - roll * (0.23 + 0.31 * Math.cos(a)), py, pz]
+        },
+        (x, y, z, i) => {
+          const a = (2 * Math.PI * (i % sides)) / sides,
+            lip = clamp(Math.sin(a) * 1.16)
+          return ash
+            .clone()
+            .lerp(pale, lip * 0.73)
+            .multiplyScalar(0.96 + 0.13 * grain + fleck(x, y, z))
+        }
+      )
     }
   }
 

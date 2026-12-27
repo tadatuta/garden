@@ -2,17 +2,19 @@ import * as T from 'three'
 import { Model } from '../art.js'
 import { clamp, color, randomSeed } from '../../paint.js'
 
-// The stippled fans above the thorn cup. Spread the five painted crowns
-// in depth, giving each spray a woody spine and folded, two-sided leaves.
+// The olive and straw fans above the thorn cup (atlas tiles 5 and 21).
 export default function (w) {
   const r = randomSeed(610322)
   const tree = new Model(w, 610, 322, 'Деревце в чаше розовой башни')
-  const bark = (x, y, z) => color(0x453021).lerp(color(0xaf9853), clamp(0.11 * y + 0.12 * z))
+  const bark = (_x, y, z) => color(0x453b26).lerp(color(0xa09353), clamp(0.11 * y + 0.12 * z))
+  const leafShadow = color(0x726438),
+    leafOlive = color(0xa8aa53),
+    leafGold = color(0xe4d787)
   const leaf = new T.BufferGeometry()
   leaf.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [0, 0, 0, -0.46, 0.51, 0, 0, 0.65, 0.24, 0.46, 0.51, 0, 0, 1, 0.08, 0, 0.55, -0.15],
+      [0, 0, 0, -0.47, 0.54, 0, 0, 0.65, 0.22, 0.43, 0.58, 0, 0.13, 1, 0.02, 0, 0.55, -0.13],
       3
     )
   )
@@ -35,25 +37,46 @@ export default function (w) {
       7
     )
     for (let j = 0; j < 20; j++) {
-      const a = j * 2.4,
-        reach = width * Math.sqrt((j + 0.5) / 20)
-      const dx = Math.sin(a) * reach,
-        dz = Math.cos(a) * reach,
-        dy = width * Math.sqrt(1 - j / 20)
-      const end = [x + dx, y + dy, z + dz]
-      tree.rod(fork, end, 0.019, 0.006, bark, 5)
+      const spread = (j + 0.5) / 20,
+        a = j * 2.4 + x,
+        reach = width * Math.sqrt(spread) * (0.92 + 0.08 * Math.cos(j * 1.71))
+      const dx = Math.sin(a) * reach + 0.12 * x * spread,
+        dz = 0.71 * Math.cos(a) * reach,
+        dy = width * (Math.sqrt(1 - spread) - 0.18 * spread)
+      // Bare spines arch into the fans, then bend down toward the loose outer leaves.
+      let centres
+      if (!w.cpu || j % 4 !== 2) {
+        const twig = tree.curl(
+          [fork, [x + dx * 0.44, y + dy * 0.62 + 0.27 * reach, z + dz * 0.44], [x + dx, y + dy, z + dz]],
+          [0.019, 0.011, 0.003],
+          bark,
+          4,
+          4
+        )
+        const { path, tubularSegments } = twig.parameters
+        centres = path.getSpacedPoints(tubularSegments)
+      }
       for (let k = 0; k < 10; k++) {
-        const u = 0.36 + 0.07 * k
-        const angle = a + k * 2.4
+        // Keep each leaf's seeded values even when it is skipped on lite.
+        const length = r(0.135, 0.238),
+          turn = r(0.45, 1.56),
+          pigment = r(0.05, 0.68)
+        if (!centres || (w.cpu ? k % 2 === 0 : k === 2 || k === 6)) continue
+        const station = (0.4 + 0.065 * k) * (centres.length - 1),
+          segment = Math.floor(station)
+        const p = centres[segment].clone().lerp(centres[segment + 1], station - segment)
         const g = leaf
           .clone()
-          .scale(0.109, r(0.135, 0.238), 0.14)
-          .rotateZ(r(0.45, 1.56))
-          .rotateY(angle)
-          .translate(x + dx * u, y + dy * u, z + dz * u)
-        const shade = color(0x50502a).lerp(color(0xd7c86e), r(0.05, 0.68) + 0.26 * dy)
+          .scale(0.109, length * (0.91 + 0.16 * spread), 0.14)
+          .rotateZ(turn + 0.7 * spread * (k / 9))
+          .rotateY(a + k * 2.4)
+          .translate(p.x, p.y, p.z)
+        const shade = leafShadow
+          .clone()
+          .lerp(leafOlive, clamp(0.34 + pigment * 0.86 + 0.2 * dy))
+          .lerp(leafGold, clamp((pigment - 0.33) * 1.45 + 0.15 * dy))
         tree.ink(g, (_x, _y, _z, i) =>
-          shade.clone().multiplyScalar([0.67, 0.91, 1.15, 0.95, 1.27, 0.76][i])
+          shade.clone().multiplyScalar([0.72, 0.94, 1.12, 0.97, 1.2, 0.8][i])
         )
       }
     }

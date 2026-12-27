@@ -1,5 +1,5 @@
 import { Model, ink, cream } from '../art.js'
-import { color } from '../../paint.js'
+import { clamp, color } from '../../paint.js'
 
 // The fork under the feet crosses the rose-coloured fruit. Work in the
 // same atlas units as the owl, about the low point of the bough.
@@ -8,25 +8,38 @@ export default function (w) {
   const spray = new Model(w, 1268, 745, 'Синие трилистники на ветке')
   const bark = (x, y, z) =>
     color(0x77752d).multiplyScalar(0.8 + 0.18 * Math.sin(x * 0.27 + y * 0.5) + 0.028 * z)
-  perch.wash(
-    perch.curl(
-      [
-        [-36, 16, -14],
-        [-27, 6, -5],
-        [-11, 1, 0],
-        [0, 0, 0],
-        [11, 1, 0],
-        [24, 5, -6],
-        [39, 2, -15],
-      ],
-      [0.15, 1, 1.74, 2.05, 1.77, 1.36, 0.22],
-      bark,
-      36,
-      10
-    ),
-    [1240, 675, 75, 12],
-    0.29
+  const fork = perch.curl(
+    [
+      [-36, 16, -14],
+      [-27, 6, -5],
+      [-11, 1, 0],
+      [0, 0, 0],
+      [11, 1, 0],
+      [24, 5, -6],
+      [39, 2, -15],
+    ],
+    [0.15, 1, 1.74, 2.05, 1.77, 1.36, 0.22],
+    0x77752d,
+    36,
+    10
   )
+  // Olive strokes follow the fork along its length and around its far side.
+  const { position, normal, color: pigment } = fork.attributes
+  const underside = color(0x383a20),
+    flank = color(0x777634),
+    crest = color(0xaca25d),
+    shade = underside.clone()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      up = normal.getY(i),
+      angle = Math.atan2(normal.getZ(i), up)
+    const grain = Math.cos(3 * angle + 0.39 * Math.sin(x * 0.13))
+    const light = clamp(0.62 + 0.46 * up + 0.12 * grain)
+    const ridge = clamp((up - 0.35) / 0.65) * (0.57 + 0.17 * Math.sin(x * 0.17))
+    shade.copy(underside).lerp(flank, light).lerp(crest, ridge)
+    pigment.setXYZ(i, shade.r, shade.g, shade.b)
+  }
+  perch.wash(fork, [1240, 675, 75, 12], 0.29)
   // Paired recurved spines at the lower edge of the husk.
   for (const side of [-1, 1]) {
     const path = [

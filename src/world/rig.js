@@ -1,4 +1,4 @@
-import { clearLimbs } from './clearance.js'
+import { clearLimbs, limbs } from './clearance.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
 
@@ -156,4 +156,7 @@ export function perform(w, t, eye) {
   // A neighbouring elbow can redirect a wrist at the last step. Finish
   // shared props only after both poses have reached their final positions.
   if (w.afterHands) for (const follow of w.afterHands) follow(t)
+  // The contact pass replants mounted hands. Retain the final outlines for neighbouring poses.
+  if (w.afterHands)
+    for (const a of w.cast ?? []) if ((a.seat || a.trackMount) && a.outline && a.last === t) limbs(a)
 }

@@ -149,12 +149,12 @@ function reach(b, arm, palm) {
       aim.set(-0.21, 0.112 + 0.066 * reply, 1).normalize()
       normal.set(-1, -0.073, 0)
       end.set(-0.245, y + 0.216, 0.476)
-      e.set(-0.208, y + 0.302 + 0.009 * breath + 0.012 * listen, 0.177)
+      e.set(-0.284, y + 0.302 + 0.009 * breath + 0.012 * listen, 0.177)
     } else {
       aim.set(-0.37, 1, -0.41 - 0.08 * listen).normalize()
       normal.set(-1, -0.1, 0.16)
       end.set(0.202, y + 0.282 + 0.032 * listen, 0.275 - 0.018 * reply)
-      e.set(0.211, y + 0.19 + 0.01 * breath, 0.012 + 0.024 * reply)
+      e.set(0.216, y + 0.308 + 0.006 * breath, -0.018 + 0.014 * reply)
     }
     edge.crossVectors(normal, aim).normalize()
     normal.crossVectors(aim, edge)

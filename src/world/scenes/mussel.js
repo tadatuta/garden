@@ -20,13 +20,21 @@ function valve(m, d) {
   const g = new T.PlaneGeometry(1, 1, n, rows.length - 1)
   const p = g.attributes.position
   const colors = []
+  const upper = d > 0
+  const shadow = color(upper ? 0x10191d : 0x090f12)
+  const slate = color(upper ? 0x536166 : 0x283b42)
+  const glint = color(upper ? 0x9ba8a2 : 0x607778)
+  const ochre = color(0xac9766)
+  const nacreShade = color(0x455256)
+  const nacreLight = color(0xb4cfd0)
+  const nacreWarm = color(0xd4c5a2)
   for (let i = 0; i <= n; i++) {
     const u = (1 - cos((PI * i) / n)) / 2
     const x = reach * (2 * u - 1)
     const span = sin((PI * i) / n)
     const width = span * (1.07 + 1.03 * u)
-    const edge = pivot + d * (d > 0 ? 0.48 : 0.91) * u
-    const depth = span * (d > 0 ? 1.26 : 0.79)
+    const edge = pivot + d * (upper ? 0.48 : 0.91) * u
+    const depth = span * (upper ? 1.26 : 0.79)
     rows.forEach(([s, h], j) => {
       const exterior = j <= arch
       // Fine, oblique growth lines fan out from the hinge on both faces.
@@ -34,20 +42,30 @@ function valve(m, d) {
       const ridge = exterior ? (0.5 + 0.5 * cos(growth)) ** 3 : 0
       const y = edge + d * depth * (h + 0.018 * ridge)
       p.setXYZ(j * (n + 1) + i, x, y, d * width * s)
+      // Dark arcs sit under broken grey and ochre strokes at the broad end.
+      const curve = u / (1 + 0.35 * h)
+      const band = (0.5 + 0.5 * cos(39 * curve + 0.64 * sin(12 * u + h))) ** 4
+      const streak = 0.5 + 0.5 * sin(26 * u - 13 * h + 1.4 * s)
+      const sheen = clamp((u - 0.3) * 1.44) * (0.42 + 0.58 * sin(PI * u))
+      const rim = Math.abs(s)
       const dye = exterior
-        ? color(0x080e16)
-            .lerp(color(d > 0 ? 0x58696a : 0x323e46), clamp(0.92 * u + 0.16 * h))
-            .lerp(color(0x919481), ridge * u * 0.34)
-        : color(0x494639)
-            .lerp(color(0xb2d2ca), clamp(0.2 + 0.95 * u - 0.5 * h))
-            .lerp(color(0xf4e1ae), 0.23 + 0.2 * sin(25 * u + 6 * s))
-      if (j === arch + 1 || j === rows.length - 2) dye.setRGB(0.1, 0.11, 0.13)
+        ? shadow
+            .clone()
+            .lerp(slate, clamp(0.78 * u + 0.2 * h - 0.29 * band * span))
+            .lerp(glint, ridge * sheen * (0.16 + 0.53 * streak))
+            .lerp(ochre, sheen * band * streak * (upper ? 0.23 : 0.09))
+        : nacreShade
+            .clone()
+            .lerp(nacreLight, clamp(0.18 + 0.41 * u + 0.45 * rim - 0.19 * h))
+            .lerp(nacreWarm, 0.18 * (0.5 + 0.5 * sin(24 * curve + 3 * h)))
+      if (j === arch + 1 || j === rows.length - 2) dye.copy(shadow)
+      if (j === arch + 2 || j === rows.length - 3) dye.lerp(ochre, 0.23 * span)
       colors[j * (n + 1) + i] = dye
     })
   }
   g.computeVertexNormals()
   m.ink(g, (x, y, z, i) => colors[i])
-  m.wash(g, d > 0 ? [679, 699, 104, 38] : [679, 734, 104, 25], 0.54)
+  m.wash(g, upper ? [679, 699, 104, 38] : [679, 734, 104, 25], 0.54)
   for (let i = arch * (n + 1); i < p.count; i++) g.attributes.art.setZ(i, 0)
 }
 

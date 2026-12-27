@@ -1,64 +1,111 @@
 import { PlaneGeometry, Vector3, CatmullRomCurve3 } from 'three'
 import { Model, ink, cream } from '../art.js'
-import { color } from '../../paint.js'
+import { clamp, color } from '../../paint.js'
 
-// The dark abdomen points down to the left of the blue flower. Use the insect's
-// long axis as the hinge, and trace both lobes in pixels of the study.
+// Tile 151 shows the ochre forewing overlapping a paler hindwing.
 const tilt = 0.47
+const studyScale = 0.259
+const rootU = 779 + 345 * studyScale
+const rootV = 570 + 168 * studyScale
+const forewing = [
+  [644, 303],
+  [546, 318],
+  [451, 327],
+  [411, 294],
+  [375, 243],
+  [348, 182],
+  [316, 138],
+  [335, 109],
+  [345, 77],
+  [391, 91],
+  [457, 115],
+  [524, 143],
+  [574, 181],
+  [621, 229],
+  [656, 290],
+]
+const hindwing = [
+  [646, 294],
+  [552, 277],
+  [475, 245],
+  [419, 192],
+  [386, 111],
+  [375, 65],
+  [391, 50],
+  [395, 24],
+  [390, 3],
+  [425, 7],
+  [469, 28],
+  [516, 53],
+  [564, 99],
+  [606, 154],
+  [646, 219],
+  [661, 282],
+]
+const fromTile = ([x, y]) =>
+  new Vector3((787.5 + x / 8 - rootU) / studyScale, (rootV - 576 - y / 8) / studyScale, 0)
+const hinge = fromTile([628, 310])
+const overlapEdge = forewing.slice(8).map(fromTile)
+
 function wing(m, side) {
-  const edge = new CatmullRomCurve3(
-    [
-      [-24, 0, 0],
-      [-94, 24, 0],
-      [-106, 44, 0],
-      [-104, 98, 0],
-      [-88, 162, 0],
-      [-70, 153, 0],
-      [-49, 186, 0],
-      [-12, 154, 0],
-      [-2, 111, 0],
-      [11, 65, 0],
-      [7, 28, 0],
-      [1, 0, 0],
-    ].map((p) => new Vector3(...p))
-  )
-  const point = (u, v) => {
-    const p = edge.getPoint(u)
-    return [
-      p.x * v - 10 * (1 - v),
-      p.y * v,
-      side * (3 + 8 * Math.sin(Math.PI * v) + v * (1.4 * Math.sin(u * 42) + 3)),
-    ]
-  }
-  const g = new PlaneGeometry(1, 1, 44, 20)
-  for (let i = 0; i <= 44; i++)
-    for (let j = 0; j <= 20; j++) g.attributes.position.setXYZ(j * 45 + i, ...point(1 - i / 44, j / 20))
-  g.computeVertexNormals()
-  m.ink(g, (x, y, z, i) => {
-    const u = 1 - (i % 45) / 44,
-      v = Math.floor(i / 45) / 20
-    const band = Math.abs(y - 0.51 * x - 116) < 11
-    const mottled = band && Math.cos(x * 0.15) > 0
-    return color(v > 0.92 || mottled ? 0x332d23 : band ? 0xe3cf90 : 0xbf915d).multiplyScalar(
-      0.65 + 0.29 * v + 0.085 * Math.cos(u * 42)
+  const around = m.world.cpu ? 23 : 36
+  const across = m.world.cpu ? 9 : 13
+  for (const outline of [hindwing, forewing]) {
+    const fore = outline === forewing
+    const edge = new CatmullRomCurve3(outline.map(fromTile))
+    const g = new PlaneGeometry(1, 1, around, across)
+    const { position } = g.attributes
+    for (let i = 0; i <= around; i++) {
+      const u = 1 - i / around
+      const tip = edge.getPoint(u)
+      for (let j = 0; j <= across; j++) {
+        const v = 0.009 + (0.991 * j) / across
+        const depth = 3 + 7 * Math.sin(Math.PI * v) + v * (fore ? 6 : 1.5)
+        const ribs = 0.65 * Math.sin(10 * Math.PI * u) * Math.sin(Math.PI * v)
+        position.setXYZ(
+          j * (around + 1) + i,
+          hinge.x + (tip.x - hinge.x) * v,
+          hinge.y + (tip.y - hinge.y) * v,
+          side * (depth + ribs)
+        )
+      }
+    }
+    g.computeVertexNormals()
+    m.ink(g, (x, y, _z, i) => {
+      const u = 1 - (i % (around + 1)) / around
+      const v = Math.floor(i / (around + 1)) / across
+      const paleBand = y > 45 + 0.33 * x && y < 62 + 0.33 * x
+      const rim = v > 0.81 && u > 0.22 && u < 0.9
+      const pigment = rim ? 0x353025 : paleBand ? 0xd8c78b : fore ? 0xb78b5b : 0xa89b76
+      return color(pigment).multiplyScalar(0.78 + 0.19 * v + 0.055 * Math.sin(10 * Math.PI * u) * v)
+    })
+    // Both lobes carry the painted marks through the folding motion.
+    g.computeBoundingBox()
+    const { min, max } = g.boundingBox
+    m.wash(
+      g,
+      [
+        rootU + min.x * studyScale,
+        rootV - max.y * studyScale,
+        (max.x - min.x) * studyScale,
+        (max.y - min.y) * studyScale,
+      ],
+      0.9
     )
-  })
-  // Register the actual bands and eyespots in the resting pose before folding.
-  g.rotateZ(tilt)
-  g.computeBoundingBox()
-  const { min, max } = g.boundingBox,
-    k = 0.259
-  m.wash(
-    g,
-    [779 + (345 + min.x) * k, 570 + (168 - max.y) * k, (max.x - min.x) * k, (max.y - min.y) * k],
-    0.9
-  )
-  g.rotateZ(-tilt)
-  const rim = Array.from({ length: 56 }, (_, i) => point(i / 55, 1))
-  m.curl(rim, [0.4, 1.1, 1.6, 1.1, 0.4], ink, 64, 5)
-  for (let i = 1; i < 12; i++) {
-    const path = Array.from({ length: 9 }, (_, j) => point(i / 12, 0.073 + j * 0.115))
-    m.curl(path, [0.86, 0.57, 0.28], i === 5 ? ink : 0x765232, 10, 5)
+    if (!fore) {
+      // Continue the pale pigment under the forewing where the atlas cannot see it.
+      const { art } = g.attributes
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i)
+        const next = overlapEdge.findIndex((p) => p.x > x)
+        if (next < 1) continue
+        const a = overlapEdge[next - 1],
+          b = overlapEdge[next]
+        const edgeY = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x)
+        art.setZ(i, art.getZ(i) * clamp((position.getY(i) - edgeY + 2) / 8))
+      }
+    }
+    g.rotateZ(-tilt)
   }
   return m.place()
 }

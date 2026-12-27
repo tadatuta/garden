@@ -1,6 +1,6 @@
 import { Model } from '../art.js'
 import { rings, sweep } from '../sculpt.js'
-import { color, randomSeed } from '../../paint.js'
+import { clamp, color, randomSeed } from '../../paint.js'
 
 export default function horizon(w) {
   // The rightmost outcrop (atlas x 343–387) has a pale folded lip.
@@ -30,25 +30,42 @@ export default function horizon(w) {
   )
   rock.wash(lip, [345, 121, 42, 48], 0.55)
 
-  // A ridged horn emerges from the overhang and turns up at the point.
+  // The dark horn (atlas 343–361, 123–137) has a broad heel and a raised rim.
+  // Flatten the hidden depth so the painted ridges read as folds in one surface.
   const horn = [
-    [-0.25, 5.5, 3.31, 0.13],
-    [-0.94, 5.86, 3.84, 0.44],
-    [-1.58, 6.07, 4.03, 0.38],
-    [-2.24, 6.45, 4.04, 0.27],
-    [-2.72, 6.94, 3.87, 0.16],
-    [-2.9, 7.47, 3.75, 0],
+    [-0.25, 5.5, 3.31, 0.13, 0.13],
+    [-0.54, 5.64, 3.58, 0.34, 0.29],
+    [-0.94, 5.86, 3.84, 0.45, 0.32],
+    [-1.58, 6.07, 4.03, 0.38, 0.27],
+    [-2.24, 6.45, 4.04, 0.27, 0.2],
+    [-2.62, 6.82, 3.93, 0.21, 0.16],
+    [-2.83, 7.2, 3.8, 0.17, 0.12],
+    [-2.9, 7.47, 3.75, 0, 0],
   ]
+  const hornSides = w.cpu ? 12 : 24
   sweep(
     rock,
     horn,
-    (x, y, z) => color(0x0e2d48).lerp(color(0x668e92), 0.27 * (y - 5.5) + 0.28 * (z - 3.4)),
-    16
+    (_x, y, _z, i) => {
+      const a = (2 * Math.PI * (i % hornSides)) / hornSides
+      const grain = 0.065 * Math.cos(5 * a + 0.7 * (y - 5.5)) + 0.04 * Math.cos(8 * a)
+      const rim = clamp((y - 7.02) / 0.45)
+      const pigment = clamp(0.14 + 0.12 * Math.sin(a) + grain + 0.62 * rim)
+      return color(0x102e45).lerp(color(0x87a4a1), pigment)
+    },
+    hornSides
   )
-  for (const k of [-1, 1]) {
-    const ridge = horn.map(([x, y, z, r]) => [x + 0.32 * k * r, y + 0.38 * k * r, z + 0.82 * r])
-    rock.curl(ridge, [0.03, 0.08, 0.07, 0.05, 0.025, 0], k === 1 ? 0x436c78 : 0x112d41, 16)
-  }
+  sweep(
+    rock,
+    [
+      [-1.74, 6.33, 4.13, 0.12, 0.11],
+      [-1.51, 6.42, 4.13, 0.085, 0.07],
+      [-1.34, 6.51, 4.09, 0.045, 0.035],
+      [-1.31, 6.6, 4.06, 0, 0],
+    ],
+    () => color(0x294f61),
+    w.cpu ? 5 : 8
+  )
   const ledge = rock.place(1, -0.44)
 
   const grove = new Model(w, 366, 184, 'Рощица на синей скале')

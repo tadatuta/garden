@@ -1,40 +1,34 @@
 import { Model } from '../art.js'
-import { color, clamp } from '../../paint.js'
+import { color, clamp, fb } from '../../paint.js'
 
-// Behind the blackberry, only the brow, hands and blue rim clear the water.
-// Read the blue silhouette as a hollow shell, with its mouth tipped forwards.
+// Behind the blackberry, a brow and two hands rise from a blue shell.
+// Its curved opening tips toward the viewer.
 export default function (w) {
   const part = (name) => new Model(w, 727, 641, name)
   const m = part('Синяя скорлупа за купальщиками')
-  const glaze = (x, y, z) =>
-    color(0x072438).lerp(color(0x4787a0), clamp(0.24 + x * 0.005 + y * 0.004 + z * 0.001))
-  const shell = m.lathe(
-    [0, 0, 0],
-    [
-      [0, -35],
-      [65, -32],
-      [77, -17],
-      [79, 1],
-      [77, 15],
-      [71, 31],
-      [62, 47],
-      [51, 60],
-      [40, 68],
-      [37, 70],
-      [35, 70],
-      [33, 68],
-      [35, 65],
-      [47, 57],
-      [58, 44],
-      [65, 28],
-      [71, 12],
-      [72, -5],
-      [65, -25],
-      [0, -27],
-    ],
-    glaze,
-    64
-  )
+  const profile = [
+    [0, -35],
+    [65, -32],
+    [77, -17],
+    [79, 1],
+    [77, 15],
+    [71, 31],
+    [62, 47],
+    [51, 60],
+    [40, 68],
+    [37, 70],
+    [35, 70],
+    [33, 68],
+    [35, 65],
+    [47, 57],
+    [58, 44],
+    [65, 28],
+    [71, 12],
+    [72, -5],
+    [65, -25],
+    [0, -27],
+  ]
+  const shell = m.lathe([0, 0, 0], profile, 0x0b2b45, 64)
   const p = shell.attributes.position
   for (let i = 0; i < p.count; i++) {
     const z = p.getZ(i),
@@ -44,14 +38,38 @@ export default function (w) {
     p.setZ(i, z * 0.89)
   }
   shell.computeVertexNormals()
-  m.wash(shell, [704, 591, 40, 24], 0.48)
+  // Sample the blue belly below the opening, clear of the swimmer and water.
+  m.wash(shell, [714, 603, 19, 9], 0.31)
+  const navy = color(0x0a2942),
+    blue = color(0x32617a),
+    ochre = color(0xa58169),
+    lip = color(0xd6c7a4),
+    hollow = color(0x091c2b),
+    pigment = navy.clone()
+  const rimProfile = [0.18, 0.58, 1, 0.52]
+  const { art, color: dye } = shell.attributes
   for (let i = 0; i < p.count; i++) {
-    const row = i % 20
-    if (row >= 8) shell.attributes.art.setZ(i, 0)
-    if (row >= 9) {
-      const c = row < 12 ? color(0x9ab7ad) : color(0x081820)
-      shell.attributes.color.setXYZ(i, c.r, c.g, c.b)
+    const row = i % profile.length
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const grain = fb(0.092 * x + 0.021 * y, 0.087 * z - 0.016 * y)
+    const front = clamp((z + 4) / 37)
+    const shoulder = clamp(1 - Math.abs(x - (62 - 0.48 * y)) / 26) * front
+    if (row < 8) {
+      pigment.copy(navy).lerp(blue, clamp(0.23 + 0.26 * front + 0.64 * shoulder + 0.22 * grain))
+      const stroke = shoulder * clamp((y - 14) / 32) * clamp(0.73 + 0.46 * grain)
+      pigment.lerp(ochre, 0.62 * stroke)
+    } else {
+      art.setZ(i, 0)
+      if (row < 12) {
+        const light = clamp(0.07 + 0.72 * front + 0.28 * shoulder + 0.13 * grain)
+        pigment.copy(navy).lerp(lip, rimProfile[row - 8] * light)
+      } else {
+        pigment.copy(hollow).lerp(blue, clamp((15 - row) * (0.064 + 0.032 * grain)))
+      }
     }
+    dye.setXYZ(i, pigment.r, pigment.g, pigment.b)
   }
   const skin = (x, y, z) =>
     color(0x805539).lerp(color(0xeed5ac), clamp(0.16 + 0.011 * (y - 36) + z * 0.014 - x * 0.004))

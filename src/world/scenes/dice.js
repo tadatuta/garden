@@ -3,15 +3,23 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Model, cream, ink } from '../art.js'
 import { mount, accents } from '../chorus.js'
 import { base } from '../map.js'
-import { color } from '../../paint.js'
+import { clamp, color } from '../../paint.js'
 
 // The fallen pale jug below the board, crop [1512,962,23,27].
 // Turn it around the potter's axis first. The lip folds back into a hollow neck.
 export default function (w) {
   const part = (name) => new Model(w, 1526, 974, name)
   const m = part('Опрокинутый кувшин')
-  const glaze = (x, y, z) =>
-    color(0x49677b).lerp(color(0xf6e6c5), 0.53 - 0.77 * z - 0.32 * x + 0.043 * Math.cos(79 * y + 3 * x))
+  const slate = color(0x345b75)
+  const pearl = color(0xe9e0c7)
+  // The broad pearl patch turns into blue around the belly and foot.
+  const glaze = (x, y, z) => {
+    const facing = (-0.41 * x - 0.91 * z) / Math.max(0.24, Math.hypot(x, z))
+    const belly = Math.exp(-(((y + 0.02) / 0.36) ** 2))
+    const foot = 1 - clamp((y + 0.58) / 0.23)
+    const turning = 0.023 * Math.sin(49 * y + 6 * x) + 0.019 * Math.sin(31 * y - 9 * z)
+    return slate.clone().lerp(pearl, clamp(0.47 + 0.36 * facing + 0.16 * belly - 0.14 * foot + turning))
+  }
   const outer = [
     [0, -0.58],
     [0.255, -0.58],
@@ -49,14 +57,14 @@ export default function (w) {
       [0.25, -0.487],
       [0, -0.488],
     ],
-    (_, y) => color(0x1c2027).lerp(color(0x92816b), Math.max(0, (y - 0.7) * 1.7)),
+    (x, y, z) => color(0x242529).lerp(glaze(x, y, z), clamp((y - 0.83) / 0.4) ** 2),
     48
   )
   for (const [r, y, c] of [
-    [0.354, -0.542, 0x657982],
-    [0.25, 0.61, 0xa4aca3],
-    [0.235, 1.064, 0x587180],
-    [0.238, 1.097, cream],
+    [0.354, -0.542, 0x577788],
+    [0.25, 0.61, 0x8a9a9c],
+    [0.235, 1.064, 0x4c6373],
+    [0.238, 1.097, 0xa4aeaa],
     [0.253, 1.214, cream],
   ])
     m.ring([0, y, 0], r, 0.014, c)
@@ -69,8 +77,13 @@ export default function (w) {
     [0.264, 0.953, -0.31],
     [0.119, 0.996, -0.162],
   ]
-  m.curl(strap, [0.088, 0.054, 0.047, 0.045, 0.053, 0.08], glaze, 32, 12)
-  for (const p of [strap[0], strap.at(-1)]) m.oval(p, [0.092, 0.128, 0.096], glaze, [], 14)
+  const handleGlaze = (x, y, z) => {
+    const join = clamp(Math.abs(y - 0.62) / 0.39)
+    const edge = clamp(0.46 - 3.6 * (0.76 * x + 0.65 * z))
+    return slate.clone().lerp(glaze(x, y, z), 0.12 + 0.59 * join + 0.23 * edge)
+  }
+  m.curl(strap, [0.088, 0.054, 0.047, 0.045, 0.053, 0.08], handleGlaze, 32, 12)
+  for (const p of [strap[0], strap.at(-1)]) m.oval(p, [0.092, 0.128, 0.096], handleGlaze, [], 14)
   // In local coordinates +Z now runs out of the mouth.
   for (const g of m.shapes) g.rotateX(Math.PI / 2)
   m.wash(body, [1520, 964, 12, 13], 0.24)

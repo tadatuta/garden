@@ -100,7 +100,7 @@ function side(b, { hip, knee, ankle, thigh: i, d }, { shoulder, elbow, wrist, id
     // of each knee, with the thumbs above and elbows tucked in.
     p.set(0.179 * d, joint.y - 0.054 + 0.009 * answer, joint.z - 0.078).applyMatrix4(b[1])
     s.fromArray(shoulder).applyMatrix4(b[2])
-    const x = 0.226 * d
+    const x = (d > 0 ? 0.233 : 0.226) * d
     const a2 = length - (x - s.x) ** 2,
       c2 = reach - (x - p.x) ** 2
     const y = p.y - s.y,

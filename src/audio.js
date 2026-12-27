@@ -251,6 +251,16 @@ export function soundscape() {
       [0.07, 281, 1710, 0.092, 3.8],
       [0.16, 730, 180, 0.11, 0.9],
     ],
+    // Soft membrane sounds, shorter and quieter than the impacts below.
+    slip: [
+      [0, 305, 126, 0.085, 2.8],
+      [0.119, 734, 242, 0.047, 2.1],
+    ],
+    peel: [
+      [0, 452, 198, 0.064, 3.1],
+      [0.073, 215, 378, 0.056, 2.4],
+      [0.17, 617, 307, 0.028, 1.8],
+    ],
     plunge: [
       [0, 975, 124, 0.22, 0.5],
       [0.057, 2200, 640, 0.15, 0.9],
@@ -296,7 +306,7 @@ export function soundscape() {
         ? 4
         : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
           ? 5
-          : kind === 'paddle' || frozen.has(kind)
+          : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
             ? 6
             : 15
     if (d >= range || !sprays[kind]) return

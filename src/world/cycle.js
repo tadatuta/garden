@@ -36,6 +36,13 @@ export function secondFall(t) {
   return secondDepth + ((2 * secondDepth) / descent) * dt * (0.55 + 0.45 / (1 + dt))
 }
 
+// The two contractions follow the throat and breast. Their crests
+// travel only downwards. The second leaves less time before hand entry.
+const strokes = [
+  [9.82, fallStart, 'slip'],
+  [16.56, handAt - 1.15, 'peel'],
+]
+
 export const plunges = [
   { t: contact + 0.01, x: -0.193, z: 0.325, force: 0.66 },
   { t: contact + 0.063, x: 0.376, z: -0.137, force: 0.54 },
@@ -89,6 +96,10 @@ export function stageAt(seconds) {
   const drop = incoming ? -5.58 * refill : fallAt(t)
   const upperDrop = t < 22.16 ? secondFall(t) : -5.58 * refill
   const gather = incoming ? 1 - smootherstep(t, 22.6, 27.86) : smootherstep(t, 13.34, 15.5)
+  const [onset, off] = strokes[t < 15 ? 0 : 1]
+  const progress = MathUtils.clamp((t - onset) / (off - onset), 0, 1)
+  const pressure = pulse(t, onset, onset + 0.44, off, off + 0.37)
+  const crest = pressure > 0 ? 6.24 - 2.81 * progress : 6.24
   const shiver = release * Math.sin(5.37 * t)
   return {
     t,
@@ -100,6 +111,8 @@ export function stageAt(seconds) {
     gulp,
     second,
     upperDrop,
+    pressure,
+    crest,
     bill,
     swallow,
     lift,
@@ -254,7 +267,9 @@ export function play(w, scene, origin) {
       0.16 * pulse(t, 20.3, 21.98, 22.6, 25.08)
     scene.shell.scale.set(1 - 0.037 * breath, stretch, 1 + 0.029 * breath)
     scene.shell.position.y = origin.y - 6.31 * (stretch - 1)
-    const { wash, aperture } = scene.shell.material.uniforms
+    const { wash, aperture, pressure, crest } = scene.shell.material.uniforms
+    pressure.value = pose.pressure
+    crest.value = pose.crest
     wash.value = breath
     aperture.value = Math.max(release, 0.63 * pulse(t, 23, 25, 26.1, 27.9))
     if (w.uniforms.soulHem) w.uniforms.soulHem.value = scene.shell.position.y + 3.19 * (stretch - 1)
@@ -286,6 +301,11 @@ export function play(w, scene, origin) {
     }
     scene.flow.update(beat)
     if (w.pitSound) {
+      for (const [, at, kind] of strokes) {
+        if (!crossed(at)) continue
+        const y = scene.shell.position.y + 3.19 * stretch
+        w.pitSound(origin.x, origin.z, kind, y)
+      }
       if (crossed(plunges[4].t)) w.pitSound(origin.x + plunges[4].x, origin.z + plunges[4].z, 'dive')
       for (const [start] of heaves)
         if (crossed(start)) w.pitSound(origin.x + 1.03, origin.z + 0.12, 'retch')

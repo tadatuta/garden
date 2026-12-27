@@ -375,9 +375,9 @@ function princeEye(f, side) {
     [0.227, 0.751, 0x201e1b, 1],
     [0.266, 0.711, 0x100f10, 1],
     [0.273, 0.724, 0x503321, 1],
-    [0.287, 0.721, 0x9d4d32, 0.84],
-    [0.307, 0.694, 0xa9734a, 0.55],
-    [0.316, 0.679, 0x442c21, 0.29],
+    [0.283, 0.721, 0x9d4d32, 0.84],
+    [0.294, 0.706, 0x933d28, 0.55],
+    [0.303, 0.694, 0x562f20, 0.29],
     [0.342, 0.668, 0xd9b677, 0],
     [0.397, 0.556, 0xe0c79d, 0],
     [0.432, 0.321, 0x9d7c56, 0],
@@ -395,7 +395,14 @@ function princeEye(f, side) {
     (x, y, z, i) => {
       const j = Math.floor(i / n)
       const glint = j >= 3 && j <= 5 ? 0.25 * Math.sin(i * 2.41) + 0.08 * Math.cos(i * 5.66) : 0
-      return color(rim[j][2]).multiplyScalar(1 + glint - 0.48 * (y - 0.447))
+      const dye = color(rim[j][2]).multiplyScalar(1 + glint - 0.48 * (y - 0.447))
+      if (j < 8) return dye
+      // The dark arch sweeps out towards the bill. Break its outer
+      // contour into short, dry strokes above the red inner lid.
+      const stroke = fb(43 * x + 27 * y, 18 * y)
+      const arch = T.MathUtils.smoothstep(y - 0.29 * x + 0.036 * stroke, 0.592, 0.781)
+      const shadow = j === 8 ? 0.21 : j > 11 ? 0.46 : 0.94
+      return dye.lerp(color(0x262a21), arch * shadow).multiplyScalar(0.89 + 0.24 * stroke)
     }
   )
   const gloss = new T.BufferAttribute(new Float32Array(3 * disc.attributes.position.count), 3)
@@ -405,7 +412,7 @@ function princeEye(f, side) {
   const first = f.shapes.length
   f.oval(
     [-0.078, 0.509, 0.832 * side],
-    [0.036, 0.026, 0.012],
+    [0.024, 0.018, 0.012],
     ivory,
     [-0.24 * side, -0.12 * side, 0.46],
     14
@@ -462,8 +469,7 @@ function plumage(f, side) {
         const span = Math.sin(a)
         const breadth = width * (0.025 + (0.36 + 0.7 * Math.sin(3.08 * t)) * (1 - t * t * t))
         const cross = breadth * span * (1 + 0.089 * Math.sin(j * 7.4 + grain + span))
-        const raised =
-          breadth * (0.24 * Math.cos(a) - 0.21 * Math.abs(span) + 0.13 * Math.cos(a) ** 8)
+        const raised = breadth * (0.24 * Math.cos(a) - 0.21 * Math.abs(span) + 0.13 * Math.cos(a) ** 8)
         return [
           root.x + cross * x + raised * y * tangent.z,
           root.y + cross * y - raised * x * tangent.z,
@@ -473,7 +479,7 @@ function plumage(f, side) {
       (x, y, z, i) => {
         const j = Math.floor(i / n)
         const t = j / (rows - 1)
-        const u = (i % n) * TAU / n
+        const u = ((i % n) * TAU) / n
         const streak = Math.sin(3.62 * j + grain + 1.39 * Math.abs(Math.sin(u)))
         const light = 0.85 + 0.082 * streak + 0.19 * Math.cos(u)
         return base
@@ -483,8 +489,11 @@ function plumage(f, side) {
           .lerp(milk, ridge * Math.max(0, Math.cos(u)) ** 19 * (0.39 + 0.55 * t))
       }
     )
-    bind(g, 0, 31, (_x, _y, _z, i) =>
-      sway * T.MathUtils.smootherstep(Math.floor(i / n) / (rows - 1), 0.19, 0.98)
+    bind(
+      g,
+      0,
+      31,
+      (_x, _y, _z, i) => sway * T.MathUtils.smootherstep(Math.floor(i / n) / (rows - 1), 0.19, 0.98)
     )
   }
   // Ochre under the eye. Follow the curve of the skull and tuck the
@@ -516,19 +525,20 @@ function plumage(f, side) {
     const a = rand(-0.024, 0.024)
     const d = rand(-0.027, 0.027)
     const end = rand(-0.069, 0.043)
-    const s = 0.72 + 0.28 * Math.sin(k * Math.PI)
+    const strand = j % 3 === 1 && k > 0.27
+    const s = strand ? 0.38 : 0.72 + 0.28 * Math.sin(k * Math.PI)
     const tone = k < 0.25 ? 0x3b433c : k < 0.64 ? 0x7a8073 : 0xb4ad91
     vane(
       [
-        [-0.364, 0.66 - 0.18 * k, 0.593],
-        [-0.546, 0.673 - 0.34 * k, 0.719 + d],
-        [-0.791 + 0.092 * k, 0.649 - 0.578 * k, 0.587 + d],
-        [-1.254 + 0.578 * k + end, 0.621 - 0.795 * k + a, 0.372 + 0.147 * k + d],
+        [-0.348, 0.685 - 0.146 * k, 0.621],
+        [-0.546, 0.691 - 0.34 * k, 0.721 + d + (strand ? 0.057 : 0)],
+        [-0.791 + 0.092 * k, 0.649 - 0.578 * k, 0.587 + d + (strand ? 0.072 : 0)],
+        [-1.254 + 0.578 * k + end, 0.621 - 0.795 * k + a, 0.372 + 0.147 * k + d + (strand ? 0.061 : 0)],
       ],
       s * rand(0.019, 0.034),
-      tone,
+      strand ? 0xffefc9 : tone,
       rand(0.45, 0.78),
-      j % 3 === 0 ? 0.95 : 0.43
+      strand ? 1 : j % 3 === 0 ? 0.73 : 0.25
     )
   }
   // Short pale strokes against the soot under the kettle.
@@ -541,12 +551,16 @@ function plumage(f, side) {
         [x, 0.717 - 0.144 * k, 0.474],
         [x - 0.06, 0.808 - 0.042 * k, 0.63],
         [x - 0.244, 0.916 - 0.161 * k, 0.605],
-        [x - 0.339 + rand(-0.047, 0.025), 1.045 - 0.173 * k + rand(-0.045, 0.057), 0.392 + rand(-0.025, 0.069)],
+        [
+          x - 0.339 + rand(-0.047, 0.025),
+          1.045 - 0.173 * k + rand(-0.045, 0.057),
+          0.392 + rand(-0.025, 0.069),
+        ],
       ],
-      rand(0.029, 0.046),
-      i % 5 === 0 ? 0x524531 : 0xe1c691,
+      rand(0.017, 0.036),
+      i % 4 === 0 ? 0x312c25 : 0xe1c691,
       0.39,
-      0.8
+      i % 4 === 0 ? 0.13 : 0.9
     )
   }
 }
@@ -694,6 +708,7 @@ function head(w, u, v, y, chair) {
     [0.847, 0.743, 0.681],
     (x, y, z) =>
       color(0xe5ce9f)
+        .lerp(color(0xd8a145), 0.57 * Math.exp(-((x + 0.06) ** 2 * 8 + (y - 0.093) ** 2 * 11)))
         .lerp(color(0x594530), T.MathUtils.smoothstep(y + 0.084 * x, 0.559, 0.947))
         .multiplyScalar(0.951 + 0.115 * fb(9 * x + 2 * z, 7 * y)),
     [0, 0, 0.091],

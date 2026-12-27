@@ -47,6 +47,16 @@ export const individualVertex = `
     return 1.-smoothstep(0.,halfWidth,abs(d));
   }
   vec3 individualShape(vec3 p){
+    #ifdef FEAST
+      // Fold the cornea and its flecks into the tilted plane of the
+      // prince's eyelid. A vertical squash alone leaves a dark shelf
+      // projecting through the shut lid when seen from the pit.
+      if(joints.y==20.){
+        float rim=.711+.054*(p.x+.157);
+        float depth=max(0.,abs(p.z)-rim);
+        p.z-=sign(p.z)*depth*(1.-smoothstep(.015,.81,bones[20][1].y));
+      }
+    #endif
     if(bones[31][3].w>=0.)return p;
     float bone=joints.x;
     vec4 build=bones[27][0];

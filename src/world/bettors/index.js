@@ -18,24 +18,20 @@ import p172, { finish as leaning } from './p172.js'
 import p173 from './p173.js'
 import p174, { finish as curls } from './p174.js'
 import p175, { finish as profile } from './p175.js'
-import * as shadow176 from './p176.js'
+import p176, { finish as fringe } from './p176.js'
 import p177 from './p177.js'
 import p178, { finish as turnEar } from './p178.js'
 import p179 from './p179.js'
-import * as shadow180 from './p180.js'
+import p180, { finish as flax } from './p180.js'
 import p181, { finish as behindPalm } from './p181.js'
 import p182, { finish as flinch } from './p182.js'
-import * as shadow183 from './p183.js'
-import * as shadow184 from './p184.js'
+import p183, { finish as arched } from './p183.js'
+import p184, { finish as bowed } from './p184.js'
 import p185, { finish as nape } from './p185.js'
 import p186 from './p186.js'
 import p187, { finish as appeal } from './p187.js'
 import p188, { finish as covered } from './p188.js'
 
-const p176 = shadow176.default
-const p183 = shadow183.default
-const p184 = shadow184.default
-const p180 = shadow180.default
 // Two banks around the upturned board. Keep clear of the rear feet,
 // the jug, the horn and the path towards the scrivener.
 const seats = [
@@ -201,16 +197,15 @@ export function bettors(w, die, root) {
   flinch(w, group.get(p182))
   nape(w, group.get(p185))
   haft(w, group.get(p185))
-  for(const role of [shadow176,shadow183,shadow184,shadow180]) {
-    const a = group.get(role.default)
-    role.finish?.(w, a)
-    if (w.flesh && role.finish) stoop(a)
-  }
+  fringe(w, group.get(p176))
+  arched(w, group.get(p183))
+  bowed(w, group.get(p184))
+  flax(w, group.get(p180))
   whisper(group.get(p181), group.get(p178))
   behindPalm(w, group.get(p181))
   turnEar(w, group.get(p178))
   leaning(w, group.get(p172))
-  if (w.flesh) for (const role of [p172, p178, p181]) stoop(group.get(role))
+  if (w.flesh) for (const role of [p172, p178, p181, p176, p180, p183, p184]) stoop(group.get(role))
   reachDown(w, root, group.get(p172), group.get(p188))
   toss(w, die, catcher, thrower)
   return crowd

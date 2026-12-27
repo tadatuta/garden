@@ -1,3 +1,4 @@
+import { bareHead } from './portrait.js'
 import { BufferAttribute, Color, MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -65,43 +66,19 @@ function stain(tint, x, y, z) {
 }
 
 function sculpt(w, a) {
-  const source = a.o.geometry
-  const g = source.clone()
-  g.sitter = source.sitter
-  const { position, joints, color: pigment, normal } = g.attributes
+  const { geometry, isCap, followsNeck, install } = bareHead(w, a)
+  const { position, joints, color: pigment } = geometry.attributes
   const { slot, inverse, frame, h } = a.body.face
-  const capWeight = (i) => joints.getX(i) === slot && joints.getY(i) === 2
-  let first = 0,
-    last = 0
-  for (let i = 0; i < position.count;) {
-    if (!capWeight(i)) {
-      i++
-      continue
-    }
-    const start = i
-    while (i < position.count && capWeight(i)) i++
-    if (i - start > last - first) [first, last] = [start, i]
-  }
-  const oldCap = (i) => i >= first && i < last
-  const keep = []
-  const tris = source.index.array
-  for (let i = 0; i < tris.length; i += 3) {
-    const p = tris[i],
-      q = tris[i + 1],
-      r = tris[i + 2]
-    if (!oldCap(p) && !oldCap(q) && !oldCap(r)) keep.push(p, q, r)
-  }
-  g.setIndex(keep)
   const p = new Vector3()
   const tint = new Color()
   for (let i = 0; i < position.count; i++) {
     const j = joints.getX(i),
       other = joints.getY(i)
-    if (oldCap(i)) continue
+    if (isCap(i)) continue
     tint.fromBufferAttribute(pigment, i)
-    if (j < slot || j > slot + 9 || capWeight(i)) {
+    if (j < slot || j > slot + 9 || followsNeck(i)) {
       // Carry the warm ground and the subdued shadow down the throat.
-      tint.lerp(earth, j === 2 || capWeight(i) ? 0.48 : 0.35)
+      tint.lerp(earth, j === 2 || followsNeck(i) ? 0.48 : 0.35)
     } else {
       p.fromBufferAttribute(position, i)
         .applyMatrix4(inverse)
@@ -131,15 +108,7 @@ function sculpt(w, a) {
     pigment.setXYZ(i, tint.r, tint.g, tint.b)
   }
 
-  g.computeVertexNormals()
-  const previous = source.attributes.normal
-  for (let i = 0; i < normal.count; i++) {
-    if (joints.getX(i) === slot && joints.getY(i) === slot && !oldCap(i)) continue
-    normal.setXYZ(i, previous.getX(i), previous.getY(i), previous.getZ(i))
-  }
-  g.computeBoundingSphere()
-  for (const [key, cached] of w.poses ?? []) if (cached === a.o) w.poses.set(key, a.o.clone(false))
-  a.o.geometry = g
+  install()
 }
 
 function hair(m, slot) {
@@ -152,10 +121,11 @@ function hair(m, slot) {
     const ridge =
       0.18 +
       front * (0.37 + 0.092 * sin(angle + 0.4) + 0.052 * cos(3 * angle - 0.3)) -
-      0.71 * back +
+      0.82 * back +
       0.146 * bell((side - 0.95) / 0.21) -
       0.11 * bell((side - 1.34) / 0.14) +
-      0.018 * sin(11 * angle)
+      0.044 * sin(11 * angle) +
+      0.028 * sin(18 * angle)
     const arc = acos(ridge) * clamp(along, 0.001, 1.025)
     const breadth = sin(arc)
     const wave = breadth * (0.025 * cos(12 * angle - 15 * along) + 0.012 * sin(21 * angle - 22 * along))
@@ -192,11 +162,11 @@ function hair(m, slot) {
       return scalp(
         position + width * (0.088 * (t - 0.5) + 0.04 * cos(q)),
         angle + (width * (0.112 * (t - 0.5) + 0.049 * sin(q))) / (0.4 + position),
-        -0.022 + (0.041 + 0.014 * grain) * sin(PI * t)
+        -0.022 + (0.053 + 0.022 * grain) * sin(PI * t)
       )
     })
     const dye = roots.clone().lerp(locks, 0.16 + grain * 0.25 + 0.11 * Math.max(0, cos(angle + 0.79)))
-    m.curl(path, [0.001, 0.013 * width, 0.019 * width, 0.011 * width, 0.001], dye, 15, 6)
+    m.curl(path, [0.001, 0.026 * width, 0.034 * width, 0.022 * width, 0.001], dye, 15, 6)
   }
   for (const g of m.shapes) bind(g, slot, 2, (_, y) => 0.08 * smoothstep(-y, 0.24, 0.52))
 }

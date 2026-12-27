@@ -1,3 +1,4 @@
+import { bareHead } from './portrait.js'
 import { BufferAttribute, Color, MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -40,35 +41,13 @@ const hair = color(0x483321)
 const strand = color(0x7a5b3a)
 
 function repaint(w, a) {
-  const source = a.o.geometry
-  const geometry = source.clone()
-  geometry.sitter = source.sitter
-  const { position, joints, color: pigment, normal } = geometry.attributes
-  const { slot, frame, inverse, h } = a.body.face
-  const followsNeck = (i) => joints.getX(i) === slot && joints.getY(i) === 2
-  let start = 0,
-    end = 0
-  // The scalp is the longest contiguous run of head-to-neck weights.
-  // Preserve the shorter run that joins the throat to the shoulders.
-  for (let i = 0; i < position.count; i++) {
-    if (!followsNeck(i)) continue
-    const first = i
-    while (i < position.count && followsNeck(i)) i++
-    if (i - first > end - start) [start, end] = [first, i]
-  }
-  const isScalp = (i) => i >= start && i < end
-  const keep = []
-  const original = source.index.array
-  for (let i = 0; i < original.length; i += 3) {
-    const [j, k, l] = [original[i], original[i + 1], original[i + 2]]
-    if (!isScalp(j) && !isScalp(k) && !isScalp(l)) keep.push(j, k, l)
-  }
-  geometry.setIndex(keep)
-
+  const { geometry, isCap, followsNeck, install } = bareHead(w, a)
+  const { position, joints, color: pigment } = geometry.attributes
+  const { slot, inverse, frame, h } = a.body.face
   const point = new Vector3(),
     tint = new Color()
   for (let i = 0; i < position.count; i++) {
-    if (isScalp(i)) continue
+    if (isCap(i)) continue
     const primary = joints.getX(i) - slot
     const secondary = joints.getY(i) - slot
     point.fromBufferAttribute(position, i)
@@ -122,15 +101,7 @@ function repaint(w, a) {
     }
     pigment.setXYZ(i, tint.r, tint.g, tint.b)
   }
-  geometry.computeVertexNormals()
-  const old = source.attributes.normal
-  for (let i = 0; i < normal.count; i++) {
-    if (joints.getX(i) === slot && joints.getY(i) === slot) continue
-    normal.setXYZ(i, old.getX(i), old.getY(i), old.getZ(i))
-  }
-  geometry.computeBoundingSphere()
-  for (const [key, cached] of w.poses ?? []) if (cached === a.o) w.poses.set(key, a.o.clone(false))
-  a.o.geometry = geometry
+  install()
 }
 
 function locks(w, a) {
@@ -173,13 +144,13 @@ function locks(w, a) {
       const t = j / 11
       const spiral = phase + t * 4.87
       return scalp(
-        s + breadth * (0.077 * cos(spiral) + 0.083 * (t - 0.5)),
+        s + breadth * (0.079 * cos(spiral) + 0.083 * (t - 0.5)),
         angle + (0.092 * breadth * sin(spiral)) / (0.37 + s),
-        -0.033 + 0.071 * sin(PI * t)
+        -0.033 + 0.086 * sin(PI * t)
       )
     })
-    const dye = hair.clone().lerp(strand, 0.21 + 0.28 * random(i, 164))
-    m.curl(path, [0.001, 0.016 * breadth, 0.021 * breadth, 0.013 * breadth, 0.001], dye, 13, 6)
+    const dye = hair.clone().lerp(strand, 0.11 + 0.25 * random(i, 164))
+    m.curl(path, [0.001, 0.032 * breadth, 0.047 * breadth, 0.023 * breadth, 0.001], dye, 13, 6)
   }
   for (const g of m.shapes) {
     bind(g, slot, 2, (_, y) => 0.043 * smoothstep(-y, 0.21, 0.59))

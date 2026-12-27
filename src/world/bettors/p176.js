@@ -1,3 +1,4 @@
+import { bareHead } from './portrait.js'
 import { BufferAttribute, Color, MathUtils, Vector3 } from 'three'
 import { color, TAU } from '../../paint.js'
 import { Model } from '../art.js'
@@ -40,32 +41,13 @@ const root = color(0x292218)
 const highlight = color(0x614c30)
 
 function portrait(w, a) {
-  const source = a.o.geometry
-  const geometry = source.clone()
-  geometry.sitter = source.sitter
-  const { position, normal, joints, color: pigment } = geometry.attributes
-  const { frame, inverse, slot, h } = a.body.face
-  const p = new Vector3()
-  const tint = new Color()
-  let first = 0,
-    last = 0
+  const { geometry, isCap, install } = bareHead(w, a)
+  const { position, joints, color: pigment } = geometry.attributes
+  const { slot, inverse, frame, h } = a.body.face
+  const p = new Vector3(),
+    tint = new Color()
   for (let i = 0; i < position.count; i++) {
-    if (joints.getX(i) !== slot || joints.getY(i) !== 2) continue
-    const start = i
-    while (i < position.count && joints.getX(i) === slot && joints.getY(i) === 2) i++
-    if (i - start > last - first) [first, last] = [start, i]
-  }
-  const removed = (i) => i >= first && i < last
-  const indices = source.index.array
-  const kept = []
-  for (let i = 0; i < indices.length; i += 3) {
-    const triangle = [indices[i], indices[i + 1], indices[i + 2]]
-    if (!triangle.some(removed)) kept.push(...triangle)
-  }
-  geometry.setIndex(kept)
-
-  for (let i = 0; i < position.count; i++) {
-    if (removed(i)) continue
+    if (isCap(i)) continue
     const bone = joints.getX(i)
     const partner = joints.getY(i)
     tint.fromBufferAttribute(pigment, i)
@@ -121,16 +103,7 @@ function portrait(w, a) {
     pigment.setXYZ(i, tint.r, tint.g, tint.b)
   }
 
-  geometry.computeVertexNormals()
-  // Retain the smoothed normal field of the shoulders and lid ribbons.
-  const before = source.attributes.normal
-  for (let i = 0; i < normal.count; i++) {
-    if (joints.getX(i) === slot && joints.getY(i) === slot && !removed(i)) continue
-    normal.setXYZ(i, before.getX(i), before.getY(i), before.getZ(i))
-  }
-  geometry.computeBoundingSphere()
-  for (const [key, cached] of w.poses ?? []) if (cached === a.o) w.poses.set(key, a.o.clone(false))
-  a.o.geometry = geometry
+  install()
 }
 
 // The fringe sweeps diagonally across one brow. A thinner lock lies
@@ -148,7 +121,7 @@ function fringe(w, a) {
       0.33 * front -
       0.27 * fringe -
       0.62 * Math.max(0, -cos(signed)) -
-      0.17 * temple +
+      0.21 * temple +
       0.028 * sin(29 * signed) +
       0.025 * sin(17 * signed + 0.9)
     const y = acos(edge) * clamp(s, 0.001, 1.04)
@@ -174,17 +147,40 @@ function fringe(w, a) {
           0.19 + 0.093 * sin(73 * x + 43 * z + 23 * y + 3.4 * sin(6 * y)) + 0.15 * smoothstep(y, 0.39, 1)
         )
   )
-  const locks = w.cpu ? 42 : 81
+  const locks = w.cpu ? 77 : 142
   for (let i = 0; i < locks; i++) {
     const angle = (i * 2.399963) % TAU
-    const start = 0.18 + 0.64 * random(i, 327)
-    const length = Math.min(1.013 - start, 0.17 + 0.22 * random(i, 93))
+    const start = 0.088 + 0.69 * random(i, 327)
+    const length = Math.min(1.037 - start, 0.26 + 0.29 * random(i, 93))
     const path = Array.from({ length: 9 }, (_, j) => {
       const t = j / 8
-      return scalp(start + length * t, (angle + 0.29 * t + TAU) % TAU, -0.004 + 0.031 * sin(Math.PI * t))
+      return scalp(
+        start + length * t,
+        (angle + 0.19 * t + 0.079 * sin(t * Math.PI) + TAU) % TAU,
+        -0.019 + 0.053 * sin(Math.PI * t)
+      )
     })
     const tint = root.clone().lerp(highlight, 0.12 + 0.2 * random(i, 753))
-    m.curl(path, [0.001, 0.011, 0.013, 0.008, 0.001], tint, 9, 5)
+    m.curl(path, [0.001, 0.017, 0.026, 0.015, 0.001], tint, 9, 5)
+  }
+  // A broken, tapered lower edge keeps the fringe separate from
+  // the forehead at grazing angles, with a gap above each ear.
+  for (let i = 0; i < 31; i++) {
+    const angle = -1.15 + (2.24 * (i + random(i, 217) * 0.68)) / 31
+    const length = 0.24 + random(i, 192) * 0.09
+    const path = Array.from({ length: 9 }, (_, j) => {
+      const u = j / 8
+      const q = scalp(0.734 + length * u, angle + 0.086 * u, -0.032 + 0.058 * sin(u * Math.PI))
+      q[1] -= u * u * (0.077 + 0.059 * random(i, 612))
+      return q
+    })
+    m.curl(
+      path,
+      [0.003, 0.026, 0.023, 0.012, 0.0004],
+      root.clone().lerp(highlight, 0.15 + 0.24 * random(i, 412)),
+      9,
+      5
+    )
   }
   for (const g of m.shapes) {
     bind(g, slot, 2, (_, y) => 0.04 * smoothstep(-y, 0.2, 0.48))

@@ -31,7 +31,12 @@ const w = {
   animate: [],
   after: [],
   block() {},
-  uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 }, arrival: { value: 1 } },
+  uniforms: {
+    sink: { value: new T.Vector3() },
+    soulHem: { value: 0 },
+    arrival: { value: 1 },
+    secondCaptive: { value: 0 },
+  },
 }
 prince(w, 1718, 835)
 horn(w)
@@ -201,6 +206,7 @@ for (let k = 0; k <= period * 60; k++) {
   const current = frame(t)
   const phase = t % period
   const { pressure, crest } = shell.material.uniforms
+  assert.equal(w.uniforms.secondCaptive.value, Number(phase >= 10.4 && phase < 17.5))
   if (pressure.value > 0) {
     const y = shell.position.y + crest.value * shell.scale.y
     if (lastCrest == null) passes.push(phase)
@@ -276,6 +282,8 @@ for (const [kind, n] of [
   ['slip', 1],
   ['peel', 1],
   ['clutch', 2],
+  ['shortGasp', 1],
+  ['caughtBreath', 1],
   ['rub', 2],
   ['linen', 4],
   ['iron', 2],
@@ -329,6 +337,11 @@ for (const hit of sounds) {
     )
   }
   if (hit.kind === 'rub') assert(Math.abs(hit.y - origin.y - 9.132) < 1e-5 && hit.z > origin.z + 1.7)
+  if (hit.kind === 'shortGasp' || hit.kind === 'caughtBreath') {
+    const at = hit.kind === 'shortGasp' ? catches[0] + 0.107 : catches[1] + 0.196
+    assert(Math.abs((hit.seconds % period) - at) < 0.034)
+    assert(hit.y > origin.y + 8 && hit.y < origin.y + 10.5 && hit.x < origin.x - 1)
+  }
   if (hit.kind === 'clutch') {
     assert(hit.x < origin.x - 3 && hit.y < origin.y + 9.4 && hit.y > origin.y + 8.2)
   }

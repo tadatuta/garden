@@ -25,6 +25,17 @@ for (const cpu of [true, false]) {
     block() {},
   }
   const titMesh = tit(w)
+  const titActor = titMesh.actor
+  const eyeNear = titMesh.position.clone().add(new T.Vector3(1, 0, 1))
+  assert.deepEqual(titActor.beast.voiceCue, [8, 3.1])
+  assert.deepEqual(titActor.rustle.userData.foley.cue, [8, 5.14])
+  titMesh.updateMatrixWorld()
+  titActor.update(titActor, 0, eyeNear)
+  const restBones = titActor.b.map((b) => b.clone())
+  for (let k = 1; k <= 480; k++) {
+    titActor.update(titActor, k / 30, eyeNear)
+    if (k % 240 === 0) titActor.b.forEach((bone, i) => assert(bone.equals(restBones[i])))
+  }
   const { position, joints } = titMesh.geometry.attributes
   let head = 0,
     toes = 0

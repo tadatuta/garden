@@ -5,7 +5,9 @@ import { furniture } from '../src/world/prince.js'
 import { Model } from '../src/world/art.js'
 import { palette } from '../src/world/rig.js'
 import { feetInClay, balance } from '../src/world/abyss/ewers.js'
-import { catches, period, plunges } from '../src/world/cycle.js'
+import { mantle, passage } from '../src/world/abyss/mantle.js'
+import { seatBoard } from '../src/world/abyss/seat.js'
+import { catches, period, plunges, stageAt } from '../src/world/cycle.js'
 import { parts } from './mounted.mjs'
 import { partition, surface } from './mesh-contact.mjs'
 
@@ -30,6 +32,40 @@ for (const cpu of [true, false]) {
     fixed.add(mesh)
   }
   const seat = parts(fixed)
+  const [hips] = parts(new T.Mesh(mantle(m)), bones)
+  const [board] = parts(new T.Mesh(seatBoard(m)))
+  const ray = new T.Ray(new T.Vector3(), new T.Vector3(0, -1, 0))
+  const point = new T.Vector3()
+  for (let j = 0; j < 16; j++) {
+    const a = (Math.PI * j) / 8
+    ray.origin.set(-0.14 + 0.4 * Math.cos(a), 8.31, 0.209 + 0.4 * Math.sin(a))
+    const floor = [hips, board].map(({ tris }) =>
+      Math.max(
+        ...tris.map(({ tri }) => ray.intersectTriangle(tri.a, tri.b, tri.c, false, point)?.y ?? -Infinity)
+      )
+    )
+    const gap = floor[0] - floor[1]
+    assert(gap >= 0 && gap < 0.01, 'Seat gap ' + gap)
+  }
+  function checkHips() {
+    hips.skin()
+    assert(!hips.hit(board))
+    for (const i of [0, 3]) {
+      const leg = pieces[i]
+      assert(hips.hit(leg))
+      assert(!leg.hit(board))
+      for (const p of leg.points.slice(0, cpu ? 22 : 42)) {
+        ray.origin.copy(p)
+        for (const dir of [-1, 1]) {
+          ray.direction.set(dir, 0, 0)
+          assert(
+            hips.tris.some(({ tri }) => ray.intersectTriangle(tri.a, tri.b, tri.c, false, point)),
+            'Exposed thigh root'
+          )
+        }
+      }
+    }
+  }
   const rest = []
   for (const i of [0, 3]) {
     const jar = pieces[i + 1]
@@ -56,7 +92,9 @@ for (const cpu of [true, false]) {
       if (t < 4 || t >= 28) assert(dx < 1e-7)
     }
     if (f % 10) continue
+    passage(bones, stageAt(t))
     for (const p of pieces) p.skin()
+    if (f % 30 === 0) checkHips()
     if (f === 0 || f === 700 || f === 960 || f === 1210 || f === 1410)
       for (const [i, a] of pieces.entries())
         for (const b of seat) {

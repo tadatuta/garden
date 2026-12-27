@@ -92,6 +92,49 @@ function upright(m, x, z) {
   ])
 }
 
+// The back of the throne is hidden. Continue the dark inner face in
+// turned wood. The bore follows the off-centre haunches at the top
+// and the bell of the well below. The front falls away under the legs.
+export function seatBoard(m) {
+  const profile = [
+    [1.773, 7.68],
+    [1.777, 7.788],
+    [1.675, 7.847],
+    [1.48, 7.915],
+    [1.07, 8.031],
+    [0.81, 8.102],
+    [0.637, 8.128],
+    [0.508, 8.139],
+    [0.353, 8.137],
+    [0.324, 8.133],
+    [0.306, 8.118],
+    [0.301, 8.081],
+    [0.313, 7.999],
+    [0.417, 7.864],
+    [0.687, 7.68],
+    [1.773, 7.68],
+  ]
+  const board = rings(
+    m,
+    profile.length,
+    m.world.cpu ? 48 : 96,
+    (j, a) => {
+      const [r, h] = profile[j]
+      const shift = 1 - smoothstep(r, 0.53, 1.62)
+      return [r * Math.sin(a) - 0.14 * shift, h, r * Math.cos(a) + 0.209 * shift]
+    },
+    (x, y, z) => {
+      const edge = smoothstep(Math.hypot(x + 0.14, z - 0.209), 0.4, 1.63)
+      const grain = fb(4 * x + 2 * z, 72 * z + Math.sin(x * 7))
+      return color(0x45180a)
+        .lerp(color(0xb96929), edge)
+        .multiplyScalar(0.86 + 0.19 * grain)
+    }
+  )
+  leaf(board, (x, y, z) => [277 + 64 * x, 728 + 17 * z, 0.44 * smoothstep(y, 7.82, 8.07)])
+  return board
+}
+
 export function gildedSeat(m, w, u, v) {
   for (const x of [-1.59, 1.59]) {
     for (const z of [-1.52, 1.52]) {
@@ -172,4 +215,5 @@ export function gildedSeat(m, w, u, v) {
     p.setY(i, y - 1.24 * smoothstep(f, 0.597, 0.718) * smoothstep(y, 7.01, 8.97))
   }
   chamber.computeVertexNormals()
+  seatBoard(m)
 }

@@ -1,7 +1,7 @@
 import { BufferAttribute, MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { bind, pivot, pulse } from '../rig.js'
-import { sweep } from '../sculpt.js'
+import { join, sweep } from '../sculpt.js'
 import { catches, plunges } from '../cycle.js'
 
 // From the viewer's side the right-hand pot overlaps the second. The long
@@ -130,7 +130,13 @@ export function feetInClay(m, glaze) {
     const [x, y, z, slope] = positions[side]
     const [kx, ky] = knees[side]
     const path = [
-      [-0.34, 8.46, side ? -0.249 : 0.631, 0.392, 0.319],
+      // Begin both legs inside the pelvis. Seen up the well the far
+      // haunch turns back into the body, clear of the seat board.
+      [0.053, 8.568, side ? -0.083 : 0.492, 0.059, 0.064],
+      [-0.091, 8.546, side ? -0.163 : 0.577, 0.253, 0.208],
+      [-0.253, 8.531, side ? -0.245 : 0.653, 0.345, 0.282],
+      [-0.412, 8.519, side ? -0.314 : 0.729, 0.378, 0.309],
+      [-0.611, 8.516, side ? -0.368 : 0.818, 0.389, 0.304],
       [-0.824, 8.516, side ? -0.392 : 0.911, 0.373, 0.279],
       [-1.158, 8.53, side ? -0.369 : 1.031, 0.341, 0.256],
       [-1.509, 8.521, side ? -0.324 : 1.078, 0.33, 0.252],
@@ -157,9 +163,13 @@ export function feetInClay(m, glaze) {
     const calf = sweep(
       m,
       path,
-      (x, y, z) => glaze(x, y, z).multiplyScalar(side ? 0.72 : 1.19),
+      (x, y, z) => {
+        const shade = smoothstep(x, -1.72, -0.28) * (1 - smoothstep(y, 8.17, 8.71))
+        return glaze(x, y, z).multiplyScalar((side ? 0.72 : 1.19) * (1 - 0.48 * shade))
+      },
       m.world.cpu ? 22 : 42
     )
+    join(calf, [-0.33, 8.63, side ? -0.195 : 0.599], [0.86, 0.65, 0.628], 0.86)
     varnish(calf, (a, b, c) => {
       const t = clamp((b - y) / (ky - y), 0, 1)
       const axis = x + (kx - x) * t + 0.069 * Math.sin(Math.PI * t)
@@ -175,6 +185,12 @@ export function feetInClay(m, glaze) {
       ]
     })
     bind(calf, 0, 1 + side, (_x, y) => 1 - smoothstep(y, ky - 0.33, ky + 0.11))
+    // Follow the bottom of the swallow wave, fading to a planted knee.
+    const { position: p, joints } = calf.attributes
+    for (let i = 0; i < p.count; i++) {
+      const w = smoothstep(p.getX(i), -1.43, -0.68) * smoothstep(p.getY(i), 8.486, 9.103)
+      if (w) joints.setXYZ(i, 0, 12, Math.round(255 * w))
+    }
     ewer(m, side)
   }
 }

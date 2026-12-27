@@ -31,6 +31,19 @@ const deposit = color(0x804d37)
 const hairDark = color(0x2c241c)
 const hairLight = color(0x665138)
 const [, , sigh] = cuts.sigh
+// The lips use the recorded levels directly. The chest and brows respond
+// to the broader contour of the same exhale.
+const breathCurve = sigh.map(
+  (_, i) =>
+    ((sigh[i - 3] ?? 0) +
+      (sigh[i - 2] ?? 0) * 2 +
+      (sigh[i - 1] ?? 0) * 3 +
+      sigh[i] * 4 +
+      (sigh[i + 1] ?? 0) * 3 +
+      (sigh[i + 2] ?? 0) * 2 +
+      (sigh[i + 3] ?? 0)) /
+    16
+)
 
 function model(a) {
   const { body, b, o } = a
@@ -203,7 +216,7 @@ export function waterside(w, o) {
     const audible = playhead * speed
     const sample = audible * 20
     const i = Math.floor(sample)
-    const exhale = lerp(sigh[i] ?? 0, sigh[i + 1] ?? 0, sample - i)
+    const exhale = lerp(breathCurve[i] ?? 0, breathCurve[i + 1] ?? 0, sample - i)
     intake = pulse(time, -1.24, -0.37, -0.06, 0.3)
     outward = pulse(audible, 0.025, 0.34, 0.76, 1.28)
     settle = pulse(audible, 0.75, 1.17, 1.44, 2.24)
@@ -213,13 +226,13 @@ export function waterside(w, o) {
       yaw: 0.044 * intake - 0.039 * settle,
       pitch: -0.071 * intake + 0.037 * settle,
       tilt: 0.059 * outward - 0.027 * settle,
-      incline: -0.042 * intake + 0.049 * settle,
+      incline: -0.042 * intake + 0.042 * settle,
       brow: 0.22 * intake - 0.25 * exhale,
       smile: -0.13 * intake - 0.12 * exhale,
       squint: 0.25 * outward + 0.15 * exhale,
       breath: 0.29 * intake - 0.39 * exhale,
       part: 0.053 * intake * (1 - exhale),
-      blink: 0.74 * pulse(time, 0.87, 1.01, 1.1, 1.29),
+      blink: 0.56 * pulse(time, 0.78, 1.2, 1.25, 1.7),
       leftCurl: 0.13 * intake - 0.1 * outward,
       rightCurl: -0.17 * outward + 0.11 * settle,
     }

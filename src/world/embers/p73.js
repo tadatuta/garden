@@ -29,11 +29,11 @@ const light = color(0xd4a47d)
 const ash = color(0x706459)
 const sepia = color(0x302820)
 const hairLight = color(0x775541)
-const [ , sighLength, contour] = cuts.sigh
+const [, sighLength, contour] = cuts.sigh
 
 // Match the spatial player's 180 ms fade in the original sample's time.
-const sigh = contour.map((level, i) =>
-  level * MathUtils.clamp((sighLength - i / 20) / (0.18 * role.rate), 0, 1)
+const sigh = contour.map(
+  (level, i) => level * MathUtils.clamp((sighLength - i / 20) / (0.18 * role.rate), 0, 1)
 )
 
 function portrait(a, bone, p, pigment, dye) {
@@ -115,7 +115,11 @@ function limb(body, bone, p, pigment) {
   const arm = bone < 19 || bone >= 25
   const stroke = fb(31 * x + 21 * z, 26 * y - 7 * z)
   if (arm) {
-    const { elbow: [ex, ey, ez], wrist: [wx, wy, wz], d } = body.arms[Number(bone === 26 || (bone >= 16 && bone <= 18))]
+    const {
+      elbow: [ex, ey, ez],
+      wrist: [wx, wy, wz],
+      d,
+    } = body.arms[Number(bone === 26 || (bone >= 16 && bone <= 18))]
     const elbow = blend(x - ex, y - ey, 0.072, 0.046)
     const ridge = blend(x - wx - d * 0.021, z - wz + 0.48 * (wy - y), 0.044, 0.04)
     const hands = Number(bone === 15 || bone === 18 || bone >= 25)
@@ -125,7 +129,10 @@ function limb(body, bone, p, pigment) {
       .lerp(copper, (0.28 * elbow + 0.21 * hands) * (0.75 + 0.4 * stroke))
       .lerp(light, 0.23 * ridge * (0.81 + 0.38 * stroke))
   } else {
-    const { knee: [, ky, kz], ankle: [, ay, az] } = body.legs[Number(bone >= 22)]
+    const {
+      knee: [, ky, kz],
+      ankle: [, ay, az],
+    } = body.legs[Number(bone >= 22)]
     const knee = blend(y - ky, z - kz, 0.075, 0.069)
     const shin = blend(y - 0.066, z - 0.5 * (az + kz), 0.046, 0.133)
     const heel = blend(y - ay, z - az, 0.069, 0.082)
@@ -162,8 +169,8 @@ function fairArms(a, g) {
     for (let j = 0; j < 3; j++) {
       const point = points.get(g.index.getX(i + j))
       if (point) {
-        point.adjacent.add(g.index.getX(i + (j + 1) % 3))
-        point.adjacent.add(g.index.getX(i + (j + 2) % 3))
+        point.adjacent.add(g.index.getX(i + ((j + 1) % 3)))
+        point.adjacent.add(g.index.getX(i + ((j + 2) % 3)))
       }
     }
   }
@@ -250,7 +257,9 @@ export function hollow(w, o, guard) {
     seat.y += body.pelvis
     aim.normalize()
     turn.setFromUnitVectors(rest[Number(side > 0)], aim)
-    turn.premultiply(roll.setFromAxisAngle(aim, side < 0 ? -0.27 - 0.18 * reach : 0.31 + 0.53 * catchBreath))
+    turn.premultiply(
+      roll.setFromAxisAngle(aim, side < 0 ? -0.27 - 0.18 * reach : 0.31 + 0.53 * catchBreath)
+    )
     seat.sub(offset.fromArray(wrist).applyQuaternion(turn))
     target.makeRotationFromQuaternion(turn).setPosition(seat).premultiply(b[2])
   }
@@ -267,17 +276,17 @@ export function hollow(w, o, guard) {
     return {
       fix: 0.79 * listen,
       yaw: 0.074 * listen - 0.05 * lower,
-      pitch: -0.107 * intake + 0.09 * lower,
+      pitch: -0.097 * intake + 0.09 * lower,
       tilt: -0.049 * catchBreath + 0.021 * release,
-      incline: -0.038 * intake + 0.056 * release,
-      breath: 0.39 * intake - 0.41 * release,
-      brow: 0.28 * listen + 0.14 * intake - 0.23 * release,
+      incline: -0.038 * intake + 0.044 * release,
+      breath: 0.38 * intake - 0.39 * release,
+      brow: 0.215 * listen + 0.09 * intake - 0.23 * release,
       smile: -0.14 * catchBreath - 0.11 * release,
-      squint: 0.095 + 0.25 * release,
+      squint: 0.083 * listen + 0.25 * release,
       part: 0.097 * intake,
-      blink: 0.63 * pulse(beat, 1.22, 1.42, 1.47, 1.68),
+      blink: 0.42 * pulse(beat, 1.02, 1.36, 1.46, 1.79),
       leftCurl: -0.19 * reach,
-      rightCurl: 0.26 * catchBreath - 0.094 * release,
+      rightCurl: 0.23 * catchBreath - 0.094 * release,
     }
   }
 }

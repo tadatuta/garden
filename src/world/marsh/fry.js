@@ -93,6 +93,18 @@ export function fry(w, profile, u, v, size, yaw) {
     m.oval([x, y + b * 0.27, d * z], [lens * 1.18, lens, 1.75], 0xc69746, [], 10)
     m.oval([x + 0.4, y + b * 0.27, d * (z + 1.2)], [lens * 0.76, lens * 0.82, 1.16], 0x16100f, [], 9)
     m.oval([x + 0.7, y + b * 0.27 + 0.8, d * (z + 2.18)], [0.76, 0.68, 0.48], 0xffedb6, [], 7)
+    // A narrow operculum behind each eye, opening before the jump.
+    const gill = sweep(
+      m,
+      [
+        [x - 9, y + b * 0.6, d * z * 0.82, 0.38],
+        [x - 6, y, d * (z + 0.25), 1.47],
+        [x - 8, y - b * 0.55, d * z * 0.9, 0.42],
+      ],
+      fin,
+      7
+    )
+    bind(gill, d < 0 ? 7 : 8)
     if (barbels)
       m.curl(
         [
@@ -154,7 +166,18 @@ export function fry(w, profile, u, v, size, yaw) {
       pivot(b[2], b[1], [-16, 0, 0], 0, 0.29 * thrust * Math.sin(wave - 0.73))
       pivot(b[6], b[2], [root, h, 0], 0, 0.51 * thrust * Math.sin(wave - 1.91))
       b[3].copy(b[1])
-      for (const d of sides)
+      for (const d of sides) {
+        pivot(
+          b[d < 0 ? 7 : 8],
+          b[1],
+          [eye[0] - 6, eye[1], d * eye[3]],
+          0,
+          d * (0.087 * (1 + breath) + 0.19 * thrust),
+          0,
+          0,
+          0,
+          d * (0.23 + 0.49 * breath + 0.6 * thrust)
+        )
         pivot(
           b[d < 0 ? 4 : 5],
           b[1],
@@ -163,6 +186,7 @@ export function fry(w, profile, u, v, size, yaw) {
           d * 0.36 * Math.sin(wave),
           0.19 * Math.cos(wave)
         )
+      }
     },
     {
       beast: {

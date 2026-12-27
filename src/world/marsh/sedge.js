@@ -64,7 +64,12 @@ export function sedge(w, ducks) {
         z = cz + rz * d * Math.sin(a)
       if (!clear(x, z)) continue
       const height = (1.18 - d * 0.64) * r(0.19, 0.68)
-      const shade = green.clone().lerp(umber, r()).lerp(bronze, r(0, 0.58))
+      // Keep the lit edge as a narrow broken band on both islets.
+      const rim = Math.max(0, (d - 0.73) / 0.27)
+      const shade = green
+        .clone()
+        .lerp(umber, r())
+        .lerp(bronze, r(0, 0.48) + 0.29 * rim)
       const blades = w.cpu ? 6 : 11
       for (let k = 0; k < blades; k++) {
         const dir = k * 2.4 + a,
@@ -80,7 +85,7 @@ export function sedge(w, ducks) {
           h,
           shade,
           r(0.006, 0.054),
-          0.05 * h
+          (0.039 + 0.034 * rim) * h
         )
       }
       // Fine green-gold panicles above the sedge.

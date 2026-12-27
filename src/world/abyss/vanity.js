@@ -14,9 +14,12 @@ import { assign, attach, bind, blink, chain, drift, pivot, pulse } from '../rig.
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 
 const skin = 0xefd0ac
-const { smoothstep } = MathUtils
+const { clamp, lerp, smoothstep } = MathUtils
 const bell = (x, w) => Math.exp(-((x / w) ** 2))
 const neck = [-0.011, 0.731, -0.128]
+const croakAt = 21.68
+const gazePoint = new Vector3(),
+  targetPoint = new Vector3()
 
 // She leans on the near palm. The opposite hand lies along the thigh.
 // Use one connected skin from the neck to the ankles and both wrists.
@@ -369,13 +372,17 @@ function visage(m) {
   return face
 }
 
-function gaze({ b, id, body: { face } }, seconds) {
+function gaze({ b, id, o, body: { face } }, seconds, reflection) {
   const t = seconds % period,
     active = pulse(t, 4, 5.2, 26.8, 28)
   const startle = pulse(t, 15.74, 16.08, 16.33, 17.66)
   const draw = pulse(t, 17.14, face.breathAt, 18.84, 21.53)
   const lower = pulse(t, 18.72, 20.34, 23.24, 26.13)
   const blinkAtSplash = pulse(t, 15.79, 15.88, 16.03, 16.28)
+  const checkToad = 0.66 * pulse(t - croakAt, 0.12, 0.74, 1.56, 2.86)
+  const checkMirror = reflection
+    ? 0.48 * (pulse(t, 5.05, 6.46, 14.54, 15.74) + pulse(t, 23.81, 25.11, 25.74, 27.59))
+    : 0
   const glance = active * drift(t, id, 19, 3.93)
   const air = active * Math.sin(1.36 * t + 0.17 * Math.sin(0.7 * t))
   pivot(
@@ -396,27 +403,47 @@ function gaze({ b, id, body: { face } }, seconds) {
     b[j + 2].identity()
   }
   for (let j = 19; j <= 26; j++) b[j].identity()
+  const focus = checkMirror + checkToad
+  let pitch = 0,
+    yaw = 0
+  if (focus > 0) {
+    gazePoint.set(0, 0, 0)
+    if (checkMirror > 0) {
+      reflection.localToWorld(targetPoint.set(0.065, -0.07, 0.24))
+      gazePoint.addScaledVector(o.worldToLocal(targetPoint), checkMirror)
+    }
+    if (checkToad > 0) {
+      targetPoint.set(-0.005, 0.661, 0.004).applyMatrix4(b[28])
+      gazePoint.addScaledVector(targetPoint, checkToad)
+    }
+    gazePoint.multiplyScalar(1 / focus).sub(targetPoint.fromArray(face.origin).applyMatrix4(b[2]))
+    const { x, y, z } = gazePoint
+    pitch = clamp(Math.atan2(-y, Math.hypot(x, z)) - face.angles[0], -0.6, 0.9)
+    yaw = clamp(Math.atan2(x, z) - face.angles[1], -0.75, 0.75)
+  }
   pivot(
     b[face.slot],
     b[2],
     neck,
-    0.15 * lower - 0.082 * startle - 0.038 * draw,
-    0.128 * startle + 0.024 * glance,
+    0.15 * lower - 0.082 * startle - 0.038 * draw + 0.17 * focus * pitch,
+    0.128 * startle + 0.024 * glance + 0.25 * focus * yaw,
     0.065 * lower - 0.09 * startle
   )
   expression(
     b,
     face,
     Math.max(active * blink(t, id), blinkAtSplash, 0.21 + 0.5 * lower),
-    0.17 * glance + 0.71 * startle,
-    -0.29 - 0.48 * lower + 0.32 * draw,
+    lerp(0.17 * glance + 0.71 * startle, clamp(1.45 * yaw, -0.92, 0.92), focus),
+    lerp(-0.29 - 0.48 * lower + 0.32 * draw, clamp(-1.4 * pitch, -0.94, 0.94), focus),
     0.52 * startle - 0.39 * lower,
     -0.27 - 0.18 * draw,
-    0.065 + 0.41 * draw + 0.23 * startle
+    0.065 + 0.41 * draw + 0.23 * startle,
+    0.26 * checkToad
   )
 }
 
 export function vanity(w, u, v) {
+  const reflection = w.scene.getObjectByName('Отражение в бронзе')
   const m = new Model(w, u - 33, v + 6, 'Перед выпуклым зеркалом')
   const body = figure(m)
   body.face = visage(m)
@@ -426,7 +453,7 @@ export function vanity(w, u, v) {
   mesh.material = w.flesh
   mesh.geometry.sitter = body
   if (w.ground) fitPads(w.ground, mesh, 0.103, 0.32, 0)
-  mesh.actor = attach(w, mesh, gaze, {
+  mesh.actor = attach(w, mesh, (a, t) => gaze(a, t, reflection), {
     body,
     pose: 'sit',
     u: m.u,
@@ -436,6 +463,6 @@ export function vanity(w, u, v) {
   })
   w.block(mesh.position.x, mesh.position.z, 0.184 * mesh.scale.y)
   const rasp = resonator(w, 'toad', mesh, [-0.011, 0.636, 0.042])
-  w.animate.push(accents(w, 'toad', rasp, period, [21.68]))
+  w.animate.push(accents(w, 'toad', rasp, period, [croakAt]))
   return mesh
 }

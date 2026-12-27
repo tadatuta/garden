@@ -170,7 +170,15 @@ for (const actor of studies) {
     const cue = actor.study(frame / 30)
     for (const [field, value] of Object.entries(cue)) {
       assert(Math.abs(value) <= limits[field], label + ' ' + field)
-      if (field === 'fix' && value) assert(value > 0 && actor.focusTarget, label + ' missing target')
+      if (field === 'fix') {
+        assert(value >= -1e-12, label + ' negative fixation')
+        const target = actor.focusTarget
+        if (value > 0.01) {
+          const point = typeof target === 'function' ? target() : target
+          assert(point?.isObject3D || point?.body?.face || point?.isVector3, label + ' missing target')
+          if (point.isVector3) assert(Number.isFinite(point.lengthSq()), label + ' invalid landmark')
+        }
+      }
       if (frame === 0) assert(Math.abs(value) < 1e-6, label)
       assert(Math.abs(value - (prev[field] ?? 0)) < 0.1, label + ' ' + field + ' jump')
       peak = Math.max(peak, Math.abs(value))

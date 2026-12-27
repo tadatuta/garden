@@ -172,6 +172,7 @@ export function harpFigure(w) {
   const neck = [face.origin[0], face.origin[1] - 0.089, face.origin[2] - 0.032]
   const high = reach(b, arms[0], onHarp(course(7) + 0.04, 7.273, 0.088), new Vector3(-0.95, 0, 0.21))
   const low = reach(b, arms[1], onHarp(course(20) - 0.192, 6.571, 0.086), new Vector3(0.11, -0.68, 0.88))
+  const harp = w.resonators?.harp
 
   // A long, drawn-in waist, hollow cheeks and deep umber hair.
   // These shape and pigment parameters belong to this portrait only.
@@ -185,13 +186,25 @@ export function harpFigure(w) {
     const air = Math.sin(phase) + 0.16 * Math.sin(2 * phase - 0.62)
     const effortAt = (t + 2.8) % 11.9
     const strain = pulse(effortAt, 3.1, 3.74, 4.42, 6.32)
+    const brace = pulse(effortAt, 3.39, 4.05, 4.67, 6.49)
+    const vibration = smooth(harp?.vibration ?? 0, 0.05, 0.68)
     // The chin lifts after the shoulders and hangs for a moment on the release.
     const chin = pulse(effortAt, 3.29, 4.01, 4.8, 6.62)
     const sway = Math.sin(1.03 * t + 0.46 * Math.cos(0.53 * t))
     const glance = drift(t, id, 16, 3.8)
     const lift = 0.005 * air + 0.013 * strain
-    pivot(b[1], b[0], hips, 0, 0.32, -0.21, 0.22 + 0.01 * sway, lift, 0.008 * sway)
-    pivot(b[2], b[1], hips, 0.014 * air, -0.115 + 0.027 * strain, -0.247 + 0.018 * sway, 0, lift * 0.47)
+    // Weight passes to the higher grip just after the lower hand tightens.
+    pivot(b[1], b[0], hips, 0, 0.32, -0.21, 0.22 + 0.01 * sway - 0.008 * brace, lift, 0.008 * sway)
+    pivot(
+      b[2],
+      b[1],
+      hips,
+      0.014 * air,
+      -0.115 + 0.027 * strain,
+      -0.247 + 0.018 * sway + 0.018 * (strain - brace),
+      0,
+      lift * 0.47
+    )
     pivot(
       b[3],
       b[2],
@@ -205,13 +218,14 @@ export function harpFigure(w) {
       face,
       Math.max(blink(t, id), 0.21 + 0.44 * strain),
       0.35 * glance,
-      -0.54,
+      -0.54 + 0.14 * chin - 0.075 * vibration,
       -0.41 - 0.31 * strain,
       -0.61,
-      0.19 + 0.12 * air + 0.39 * strain
+      0.19 + 0.12 * air + 0.39 * chin,
+      0.09 * brace + 0.09 * vibration
     )
-    high(strain, Math.sin(12.6 * t))
-    low(strain, Math.sin(10.3 * t + 0.82))
+    high(brace + 0.12 * vibration * (1 - brace), Math.sin(12.6 * t))
+    low(strain + 0.23 * vibration * (1 - strain), Math.sin(10.3 * t + 0.82))
     // One calf trails the other. The toes hang below the heels, and
     // the small swing of the legs lags behind the pelvis.
     const trail = Math.sin(1.03 * t - 0.61)

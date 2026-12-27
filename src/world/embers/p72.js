@@ -230,7 +230,7 @@ export function waterside(w, o) {
       brow: 0.22 * intake - 0.25 * exhale,
       smile: -0.13 * intake - 0.12 * exhale,
       squint: 0.25 * outward + 0.15 * exhale,
-      breath: 0.29 * intake - 0.39 * exhale,
+      breath: 0.28 * intake - 0.36 * exhale,
       part: 0.053 * intake * (1 - exhale),
       blink: 0.56 * pulse(time, 0.78, 1.2, 1.25, 1.7),
       leftCurl: 0.13 * intake - 0.1 * outward,

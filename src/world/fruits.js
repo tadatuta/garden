@@ -15,7 +15,7 @@ import { tit } from './tit.js'
 const red = 0xa33121,
   leaf = 0x576527
 // Thick, hollow ovoid with a real aperture. Local +Z points through the opening.
-export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
+export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0, egg = false) {
   // Turn back the lip to show a lighter, ridged inner lining. Both
   // surfaces follow the same torn edge, including the hollows between ribs.
   const cols = 104,
@@ -47,12 +47,21 @@ export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
         p.setXYZ(k, ...point((TAU * i) / cols, j / rows, inner))
         if (j && i) idx.push(k - cols - 2, k - 1, k - cols - 1, k - cols - 1, k - 1, k)
       }
+    // The concave lining faces the occupants through the fracture.
+    if (inner && egg) idx.reverse()
     g.setIndex(idx)
     g.computeVertexNormals()
     m.ink(g, (x, y, z, i) => {
       const t = Math.floor(i / (cols + 1)) / rows,
         phi = (TAU * (i % (cols + 1))) / cols
       const streak = 0.5 + 0.5 * Math.cos(phi * 17 + 1.47 * t)
+      if (inner && egg) {
+        // Tiles 167–168: a narrow light lip gives way to warm umber.
+        const light = Math.exp(-t * 10) * (0.78 + 0.16 * streak)
+        return color(0x3a2a21)
+          .lerp(color(0xa67a4e), 0.39 * (1 - t) + 0.09 * streak)
+          .lerp(color(c), light)
+      }
       return color(c)
         .lerp(
           color(cream),
@@ -76,6 +85,7 @@ export function husk(m, pos, dims, c, opening, tilt, box, ragged = 0) {
       lip.attributes.position.setXYZ(i + j * (cols + 1), ...point((TAU * i) / cols, 0, !!j))
   lip.computeVertexNormals()
   m.ink(lip, color(c).lerp(color(cream), 0.38))
+  if (egg) return surface
   for (let i = 0; i < 17; i++) {
     const path = Array.from({ length: 14 }, (_, j) =>
       point((TAU * i - (1.47 * j) / 29) / 17, j / 29, true)
@@ -296,7 +306,8 @@ function shell(w) {
     0.831,
     -0.34,
     [854, 639, 100, 107],
-    0.18
+    0.18,
+    true
   )
   splitShell(m, surface)
   m.place(1, 0)

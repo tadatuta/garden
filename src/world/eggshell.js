@@ -39,7 +39,7 @@ function fissures(m, surface) {
       if (j === 21 && span > 7) fracture(u, y + v, 4, r * 0.61, noise() > 0.5 ? 0.832 : -0.832)
     }
     crack.computeVertexNormals()
-    m.ink(crack, 0x65655a)
+    m.ink(crack, 0x517985)
   }
   const noise = randomSeed(898)
   for (let i = 0; i < 17; i++)

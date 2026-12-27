@@ -23,7 +23,17 @@ for (const cpu of [true, false]) {
     0.831,
     -0.34,
     [854, 639, 100, 107],
-    0.18
+    0.18,
+    true
+  )
+  const lining = egg.shapes.find((g) => g !== surface && g.type === 'SphereGeometry')
+  const { color: dye, normal: inward } = lining.attributes
+  const middle = ((surface.parameters.widthSegments + 1) * surface.parameters.heightSegments) / 2
+  assert(dye.getX(middle) < dye.getX(0) * 0.6)
+  assert(
+    new T.Vector3()
+      .fromBufferAttribute(inward, middle)
+      .dot(new T.Vector3().fromBufferAttribute(surface.attributes.normal, middle)) < -0.99
   )
   const start = egg.shapes.length
   splitShell(egg, surface)

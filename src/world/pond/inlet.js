@@ -1,3 +1,6 @@
+import { azure } from './azure.js'
+import { cliff } from './cliff.js'
+import { lip } from './lip.js'
 import * as T from 'three'
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
@@ -93,7 +96,7 @@ export const shore = [
   [378, 522, 0.79, -2.97, 'Петля у основания', 'snake'],
   [374, 535, 0.86, 3.04, 'Панцирь с ножками', 'shell'],
   [361, 528, 0.69, -2.7, 'Тёмный у кромки', 'newt'],
-  [367, 549, 1.62, 0.94, 'Две шеи', 'twins'],
+  [367, 549, 1.62, 0.94, 'Три шеи на отмели', 'fork'],
   [361, 541, 0.81, -0.31, 'Взмах у воды', 'frog'],
   [353, 546, 0.78, 2.4, 'Лягушка у развилки', 'frog'],
   [346, 551, 0.71, -0.36, 'Малый пловец', 'newt'],
@@ -127,7 +130,7 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
   const shell = kind === 'shell',
     snake = kind === 'snake',
     frog = kind === 'frog',
-    twin = kind === 'twins'
+    forked = kind === 'fork'
   const coat = i === 4 ? 0x8a8558 : i === 12 ? 0x673223 : i % 3 ? 0x221e19 : 0x15252a
   const grain = (x, y, z) =>
     color(coat).lerp(color(0xac985e), 0.055 + 0.053 * Math.sin(147 * x + 47 * y + 91 * z))
@@ -182,7 +185,7 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
               5
             )
         }
-    if (twin || i === 11)
+    if (forked || i === 11)
       for (let k = 0; k < 8; k++)
         f.rod(
           [-0.17 + k * 0.039, 0.17, 0],
@@ -196,7 +199,7 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
 
   let tail
   if (!frog && !shell) {
-    const l = snake ? 1.14 : twin ? 0.97 : 0.54
+    const l = snake ? 1.14 : forked ? 0.97 : 0.54
     tail = part(
       w,
       root,
@@ -236,8 +239,8 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
       }
       o.geometry.computeVertexNormals()
     }
-  for (const d of twin ? [-1, 1] : [0]) {
-    const h = twin ? 0.491 : snake ? 0.207 : frog ? 0.115 : 0.089
+  for (const d of forked ? [-1, 0, 1] : [0]) {
+    const h = forked ? 0.449 + 0.132 * d : snake ? 0.207 : frog ? 0.115 : 0.089
     const head = part(
       w,
       root,
@@ -247,17 +250,17 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
           [
             [0, 0, 0],
             [0.079, h * 0.42, 0.03 * d],
-            [0.135, h, 0.101 * d],
-            [0.203, h + 0.016, 0.106 * d],
+            [0.135, h, 0.151 * d],
+            [0.203, h + 0.016, 0.154 * d],
           ],
           [0.067, 0.046, 0.043, 0.03],
           grain,
           14,
           8
         )
-        f.oval([0.171, h, 0.101 * d], [0.102, frog ? 0.081 : 0.055, frog ? 0.095 : 0.057], grain, [], 13)
+        f.oval([0.171, h, 0.151 * d], [0.102, frog ? 0.081 : 0.055, frog ? 0.095 : 0.057], grain, [], 13)
         for (const k of [-1, 1]) {
-          const p = 0.101 * d + (frog ? 0.071 : 0.042) * k
+          const p = 0.151 * d + (frog ? 0.071 : 0.042) * k
           f.oval([0.193, h + 0.037, p], [0.019, 0.02, 0.015], 0xb2853d, [], 10)
           f.oval([0.201, h + 0.039, p + 0.01 * k], [0.009, 0.014, 0.007], 0x100f0c, [], 8)
         }
@@ -275,9 +278,11 @@ function crawler(w, [u, v, size, yaw, name, kind], i) {
         look = pulse(s, at - 0.66, at, at + 0.31, at + 1.43)
       head.rotation.z = 0.103 * Math.sin(2 * t + i) + 0.23 * look
       head.rotation.y = 0.147 * Math.sin(1.81 * t + i + d) + 0.19 * d * look
-      if (tail) tail.rotation.y = (swims ? 1 : 0.22) * (0.143 * Math.sin(2.4 * t + i) + 0.13 * look)
+      if (tail && d === 0)
+        tail.rotation.y = (swims ? 1 : 0.22) * (0.143 * Math.sin(2.4 * t + i) + 0.13 * look)
       if (swims) root.position.y = size * (-0.082 + 0.021 * Math.sin(2.5 * t + i))
-      if (prev < at && s >= at && s - at < 0.18) w.cue?.(frog ? 'toad' : twin ? 'gulp' : 'bristle', head)
+      if (prev < at && s >= at && s - at < 0.18)
+        w.cue?.(frog ? 'toad' : forked ? 'gulp' : 'bristle', head)
       prev = s
     })
   }
@@ -288,11 +293,127 @@ export function inlet(w) {
   const rock = (x, y, z) =>
     color(0x53342b).lerp(
       color(0xd09a64),
-      0.43 + 0.2 * Math.sin(y * 13 + z) + 0.16 * Math.sin(6 * x + z) + 0.12 * z
+      T.MathUtils.clamp(
+        0.21 +
+          0.16 * y +
+          0.093 * z +
+          0.077 * Math.sin(y * 19 - 4 * x + z) +
+          0.093 * Math.cos(6 * x - 3 * z) -
+          0.37 * Math.exp(-3 * x * x) * Math.max(0, 2.64 - y),
+        0,
+        1
+      )
     )
-  for (const d of [-1, 1]) m.oval([1.16 * d, 1.02, 0], [0.63, 1.96, 1.15], rock, [0, 0, 0.113 * d], 22)
-  m.oval([0, 2.23, 0], [1.69, 0.91, 1.21], rock, [0, 0, -0.09], 25)
-  m.oval([0, 0.94, -0.42], [1.35, 1.65, 0.63], 0x160f12, [], 21)
-  m.place(1, 0, 1.59)
+  // Two joint planes at the schist ledge. Keep the bearing areas
+  // flat, roughen the exposed edges and the sides behind the arch.
+  const slab = (x, y, z, w, h, d, pigment) => {
+    const roof = y > 2,
+      left = x < -1
+    const block = new T.BoxGeometry(w, h, d, 30, 22, 18)
+    const v = block.attributes.position,
+      smooth = T.MathUtils.smoothstep
+    const r = roof ? 0.41 : 0.284
+    const edge = (p, l) => T.MathUtils.clamp(p, r - l / 2, l / 2 - r)
+    for (let i = 0; i < v.count; i++) {
+      const a = v.getX(i),
+        b = v.getY(i),
+        c = v.getZ(i)
+      const u = x + a,
+        t = y + b
+      // Fade the rounded overhang out around the feet. The left
+      // creature coils tightly around the lower exposed arris.
+      const fixed = roof
+        ? (1 - smooth(Math.abs(u + 0.91), 0.8, 1.27)) * smooth(t, 2.56, 2.95) * smooth(c, 0.19, 0.65)
+        : left
+          ? (1 - smooth(u, -1.48, -0.98)) *
+            (1 - smooth(Math.abs(t - 1.02), 0.69, 0.94)) *
+            smooth(c, 0.81, 1.04)
+          : (1 - smooth(Math.abs(u - 1.192), 0.42, 0.6)) *
+            (1 - smooth(t, 1.89, 2.26)) *
+            smooth(c, 0.79, 1.13)
+      const free = 1 - fixed
+      const ax = edge(a, w),
+        by = edge(b, h),
+        cz = edge(c, d)
+      const len = Math.hypot(a - ax, b - by, c - cz)
+      const fold =
+        Math.sin(5.23 * u + 3.27 * t + 1.23 * c) + 0.36 * Math.sin(14.9 * u + 10.46 * t - 6 * c)
+      const wear = free * ((r + 0.056 * fold) / Math.max(0.01, len) - 1)
+      const arch = roof
+        ? 0.41 * (1 - smooth(Math.abs(u), 0, 1.33)) * (1 - smooth(b, -h * 0.5, h * 0.35))
+        : 0
+      const dx = roof
+        ? 0.23 * b - 0.19 * Math.sin(c)
+        : 0.093 * Math.sin(3 * t + u) + 0.168 * Math.cos(1.53 * t)
+      v.setXYZ(
+        i,
+        u + (a - ax) * wear + free * dx,
+        t + (b - by) * wear + free * ((roof ? 0.18 * u : 0) + 0.052 * fold + arch),
+        z + c + (c - cz) * wear + free * (0.084 * fold + 0.118 * Math.cos(u * 2.71 + t))
+      )
+    }
+    block.computeVertexNormals()
+    m.ink(block, pigment)
+  }
+  slab(-1.36, 0.777, 0.024, 1.36, 2.54, 2.4, rock)
+  slab(1.196, 1.164, -0.075, 1.24, 3.53, 2.6, rock)
+  slab(-0.117, 2.54, -0.046, 3.96, 1.16, 2.892, (x, y, z) =>
+    rock(x, y, z).lerp(color(0xd0aa63), 0.36 + 0.23 * Math.cos(4 * x + y))
+  )
+  m.oval([0, 0.94, -0.42], [1.35, 1.65, 0.72], 0x160f12, [], 21)
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4
+    m.oval(
+      [0.66 * Math.sin(a), 1.59 + 0.24 * Math.cos(a), 0.16 + 0.46 * Math.cos(a)],
+      [0.22, 0.28, 0.33],
+      0x3e271e,
+      [],
+      13
+    )
+  }
+  m.oval([-0.82, 1.34, -0.94], [1.66, 2.47, 1.02], rock, [0, 0, 0.31], 22)
+  m.oval([1.08, 2.39, -0.54], [1.08, 2.19, 0.98], rock, [0, 0, -0.17], 22)
+  // The fruit stem rises behind the animal, through the broken
+  // ochre edge. The roots and the return toward the palm are hidden.
+  for (const d of [-1, 1]) {
+    const p = (u, k = 0) => [
+      -1.16 + d * (0.19 + 0.72 * u * u) + k,
+      2.94 + 2.31 * u,
+      -0.11 + 0.15 * Math.cos(4 * u),
+    ]
+    m.curl([p(0), p(0.42), p(0.79), p(1)], [0.041, 0.029, 0.014, 0.002], 0x433a23, 17, 7)
+    for (let i = 0; i < 7; i++) {
+      const u = 0.18 + 0.109 * i,
+        k = (i % 2 ? 1 : -1) * (0.19 + 0.078 * Math.sin(i)),
+        start = p(u),
+        end = p(u + 0.11, k)
+      m.rod(start, end, 0.016, 0.006, 0x564425, 6)
+      m.oval(end, [0.059, 0.064, 0.061], i % 2 ? 0xc14321 : 0xa22c18, [], 10)
+      for (let j = 0; j < 12; j++) {
+        const a = j * 2.4,
+          r = 0.073 + 0.174 * Math.sin(j * 0.39)
+        const leaf = [
+          end[0] + Math.cos(a) * r,
+          end[1] + 0.109 + 0.137 * Math.sin(j * 1.1),
+          end[2] + Math.sin(a) * r,
+        ]
+        m.rod(end, leaf, 0.005, 0.001, 0x525429, 5)
+        m.oval(leaf, [0.023, 0.085, 0.045], j % 3 ? 0x4a5e27 : 0x828039, [0, a, 0.64 * Math.sin(j)], 8)
+      }
+    }
+  }
+  const cave = m.place(1, 0, 1.59)
+  for (const d of [-1, 1]) w.block(cave.position.x + d * 1.395, cave.position.z + 0.33, 0.94)
+  for (const [name, draw, x, y, z] of [
+    ['Голубой панцирь', azure, -0.91, 3.12, 1.03],
+    ['Ящерица на стене', cliff, 1.192, 1.343, 1.225],
+    ['Завиток под навесом', lip, -2.044, 1.02, 1.229],
+  ]) {
+    const root = new T.Group()
+    root.name = name
+    root.position.set(x, y, z)
+    cave.add(root)
+    draw(w, root)
+  }
   shore.forEach((row, i) => crawler(w, row, i))
 }

@@ -104,6 +104,7 @@ for (const a of track) {
 // The new figures stand behind the upper edge of the tipped table.
 // Sweep a sphere around all eight corners during each of the four throws.
 const behind = new T.Box3(new T.Vector3(-1.5, -0.01, -1.9), new T.Vector3(1.35, 3.2, 0.62))
+const raised = new T.Box3(new T.Vector3(-2.91, -0.01, -2.7), new T.Vector3(-1.3, 2.53, -0.26))
 const axis = new T.Vector3(0, 1, 0)
 const table = new T.Vector3(X(1483), base(1483, 936), Z(936))
 const centre = new T.Vector3(-0.531, 2.17, 0.64)
@@ -119,7 +120,11 @@ for (let i = 0; i <= 1260; i++) {
   w.throwDie(t)
   die.updateMatrixWorld()
   ball.copy(die.position).sub(table).applyAxisAngle(axis, -0.11).sub(centre)
-  clearance = Math.min(clearance, behind.distanceToPoint(ball) - die.scale.x * 0.51 * Math.sqrt(3))
+  clearance = Math.min(
+    clearance,
+    Math.min(raised.distanceToPoint(ball), behind.distanceToPoint(ball)) -
+      die.scale.x * 0.51 * Math.sqrt(3)
+  )
   assert(die.matrixWorld.elements.every(Number.isFinite))
   if (i) speed = Math.max(speed, die.position.distanceTo(last) * 30)
   if (i) assert(rotation.angleTo(die.quaternion) < 0.27, 'die snaps in flight')

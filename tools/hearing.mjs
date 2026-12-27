@@ -316,7 +316,10 @@ try {
       const board = diceTable(hall)
       board.position.x += 80
       const group = behind(hall, board).root
-      const room = new Playback(2, rate * 21, rate)
+      // In the ensemble the woman breathes across the three quick
+      // strikes. Render a second pass at the same distance with only
+      // the board, the bird and the helmet on the left.
+      const room = new Playback(2, rate * 42, rate)
       const hear = orchestra(hall, room, room.destination, buffer)
       cam.position.copy(group.localToWorld(new T.Vector3(0, 2, 1.32)))
       cam.lookAt(group.localToWorld(new T.Vector3(0, 2, -0.9)))
@@ -326,7 +329,12 @@ try {
         knocks++
         strike.apply(this, args)
       }
-      const holds = Array.from({ length: 419 }, (_, i) => room.suspend((i + 1) / 20))
+      const playCue = hall.cue
+      const raised = new Set(['croakBill', 'snapBill', 'steel', 'visorBreath', 'lip', 'heel', 'bed'])
+      hall.cue = (key, ...args) => {
+        if (raised.has(key) === hall.uniforms.t.value > 21) playCue(key, ...args)
+      }
+      const holds = Array.from({ length: 839 }, (_, i) => room.suspend((i + 1) / 20))
       const sound = room.startRendering()
       for (const [i, wait] of holds.entries()) {
         await wait
@@ -339,7 +347,9 @@ try {
       const stereo = await sound
       OscillatorNode.prototype.start = strike
       if (knocks !== 8) throw Error('pitcher modes ' + knocks)
-      const levels = [0.86, 3.36, 5.9, 8.86, 12.91, 14.71].map((t) =>
+      const levels = [
+        0.86, 3.36, 5.9, 8.86, 12.91, 14.71, 27.21, 27.31, 27.46, 34.24, 37.37, 22.06, 22.47,
+      ].map((t) =>
         [0, 1].map((c) =>
           stereo
             .getChannelData(c)
@@ -348,7 +358,7 @@ try {
         )
       )
       for (const [i, [l, r]] of levels.entries()) {
-        if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 ? l <= r : r <= l))
+        if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 || i >= 6 ? l <= r : r <= l))
           throw Error('candle stereo ' + JSON.stringify(levels))
       }
       const channels = [result.getChannelData(0), result.getChannelData(1)]

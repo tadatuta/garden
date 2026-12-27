@@ -173,11 +173,11 @@ export function glassblower(w, o, ahead) {
   a.carry = (side, wrist, target) => {
     const near = side > 0
     seat.set(
-      near ? 0.204 - 0.015 * lift : -0.219,
+      near ? 0.204 - 0.015 * lift : -0.269,
       near ? -0.013 + 0.061 * lift : -0.074 + 0.024 * release,
       near ? 0.181 + 0.019 * lift : 0.048
     )
-    direction.set(near ? -0.25 - 0.13 * lift : 0.012, -0.97, near ? 0.34 + 0.26 * lift : -0.125)
+    direction.set(near ? -0.25 - 0.13 * lift : -0.16, -0.97, near ? 0.34 + 0.26 * lift : -0.125)
     direction.transformDirection(slope)
     turn.setFromUnitVectors(rest[Number(near)], direction)
     turn.premultiply(roll.setFromAxisAngle(direction, near ? 0.55 + 0.19 * lift : -0.19))

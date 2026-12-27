@@ -153,8 +153,8 @@ function breast(m) {
   chain(body, n, [1, 2, 3], [0.336, 0.58, 0.79])
 }
 
-// Wrap the layers of feathers over the folded shoulder. The small silver
-// crescents in the panel are the turned edges of the shorter coverts.
+// The painting shows staggered pale crescents on the shorter coverts.
+// Continue their raised, asymmetrical rims across the far wing.
 function wing(m, d) {
   const start = m.shapes.length
   const n = m.world.cpu ? 6 : 10
@@ -175,11 +175,11 @@ function wing(m, d) {
   )
   function vane(k, top, bottom, span, layer) {
     const flight = layer === 0
-    const silver = flight ? k >= 5 : k === 1 || k === 2 || (k === 3 && layer % 2 === 0)
+    const paleRim = flight ? k >= 5 : k === 1 + (layer % 2) || (layer <= 3 && k === 2 + (layer % 2))
     const blue = color(0x235272),
       pale = color(0xe6e2be)
     const u0 = flight ? (k - 3) * 0.289 : (k - 2) * 0.382 + 0.04 * (layer % 2)
-    const stations = flight ? [0, 0.15, 0.37, 0.61, 0.8, 0.944, 1] : [0, 0.34, 0.69, 0.918, 0.95, 1]
+    const stations = flight ? [0, 0.15, 0.37, 0.61, 0.8, 0.944, 1] : [0, 0.34, 0.69, 0.92, 0.97, 1]
     const widths = flight ? [0.64, 0.91, 1, 0.97, 0.53, 0.189, 0.017] : [0.54, 0.91, 1, 0.91, 0.76, 0.012]
     rings(
       m,
@@ -192,7 +192,10 @@ function wing(m, d) {
         const crown = smooth(y, 0.27, 0.716)
         const w = 0.251 * (0.16 + 0.84 * arc) * (1 - 0.73 * crown)
         const taper = widths[j]
-        const u = u0 * (0.83 + 0.17 * t) - d * Math.sin(a) * span * taper
+        const across = -d * Math.sin(a)
+        const outward = Math.cos(a)
+        const rim = flight ? 0 : taper * pulse(t, 0.69, 0.94, 0.97, 1)
+        const u = u0 * (0.83 + 0.17 * t) + across * span * taper
         const x = 0.009 + 0.218 * y - 0.042 * (1 - arc) + u * w + 0.015 * Math.sin(Math.PI * t) * u0
         const z =
           0.132 +
@@ -200,10 +203,11 @@ function wing(m, d) {
           0.061 * crown +
           (0.032 + 0.093 * arc - 0.042 * crown) * (1 - u * u) +
           0.009 * layer +
-          0.014 * taper * Math.cos(a) -
+          0.014 * taper * outward +
+          0.009 * rim * Math.max(0, outward) -
           0.036 * (1 - smooth(t, 0, 0.42)) -
           0.136 * smooth(y, 0.52, 0.688)
-        return [x, y + (flight ? 0 : 0.036 * t * taper * Math.sin(a) ** 2), d * z]
+        return [x, y + rim * (0.039 * across ** 2 + 0.012 * across), d * z]
       },
       (x, y, z, i) => {
         const row = Math.floor(i / n)
@@ -214,9 +218,14 @@ function wing(m, d) {
           .multiplyScalar(0.77 + 0.35 * random(k, layer) + 0.29 * shine)
         const end = stations.length - 1
         if (flight && row > 1 && row < 5 && shine && k === 5) return tint.lerp(pale, 0.43)
-        if (row === end - 1 && Math.cos((a * 2 * Math.PI) / n) > -0.1)
-          return tint.lerp(pale, (silver ? 0.77 : 0.12) * (0.56 + 0.44 * shine))
-        return tint
+        if (row !== end - 1) return tint
+        const angle = (a * 2 * Math.PI) / n
+        const outward = Math.cos(angle)
+        if (flight) {
+          return outward > -0.1 ? tint.lerp(pale, (paleRim ? 0.77 : 0.12) * (0.56 + 0.44 * shine)) : tint
+        }
+        const edgeLight = smooth(outward, 0.02, 0.72) * (0.76 - 0.24 * d * Math.sin(angle))
+        return tint.lerp(pale, (paleRim ? 0.77 : 0.1) * edgeLight)
       }
     )
   }

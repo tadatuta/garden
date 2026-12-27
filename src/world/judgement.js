@@ -226,22 +226,31 @@ function membrane(w, u, v) {
   rings(m, profile.length, 96, point, blue)
   const shell = m.place()
   shell.material = new T.ShaderMaterial({
-    uniforms: { ...w.uniforms, wash: { value: 0 }, aperture: { value: 0 } },
+    uniforms: {
+      ...w.uniforms,
+      wash: { value: 0 },
+      aperture: { value: 0 },
+      pressure: { value: 0 },
+      crest: { value: 6.24 },
+    },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 wp,n,local;
-   uniform float aperture, wash;
+   uniform float aperture, pressure, crest;
+   varying float swell;
    void main(){
     local=position;
     float band=1.-smoothstep(3.19,4.28,local.y);
-    float wave=exp(-pow(abs(local.y-6.12+wash*2.38)*3.,2.));
+    float offset=(local.y-crest)*3.;
+    swell=pressure*exp(-offset*offset);
     float radial=length(local.xz);
-    local.xz*=1.+aperture*band*.75/max(.36,radial)+.057*wave*wash;
+    local.xz*=1.+aperture*band*.75/max(.36,radial)+.057*swell;
     local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
     vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
     fragmentShader: `uniform sampler2D oil,grain; uniform float wash;varying vec3 wp,n,local;
+    varying float swell;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
       vec3 N=normalize(n);
@@ -256,7 +265,7 @@ function membrane(w, u, v) {
       c+=vec3(.216,.298,.33)*rim+vec3(.91,.765,.416)*flare;
       float glint=smoothstep(.75,1.,rim);
       c+=glint*vec3(.419,.359,.281);
-      c+=vec3(.15,.22,.28)*wash*exp(-pow(abs(local.y-5.9+wash*2.05)*3.12,2.));
+      c+=vec3(.15,.22,.28)*swell*(.9+.36*streak);
       float lip=1.-smoothstep(3.19,3.246,local.y);
       c+=vec3(.52,.62,.74)*lip;
       float opacity=gl_FrontFacing?.217+.54*rim+.51*flare+.37*coarse+.171*streak+.23*lip:.84;

@@ -26,6 +26,20 @@ for (const cpu of [true, false]) {
   }
   bridge(w)
   w.cast = w.cast.slice(53)
+  // Build this span first so all four shared templates originate here.
+  // A fitted hand or a guard's new helmet must not reach the next group.
+  for (const key of ['bend3m', 'bend5m', 'guard3m', 'guard5m']) {
+    const template = w.poses.get(key)
+    assert(template && !w.cast.some((a) => a.o === template), key + ' still points to a sitter')
+    assert.equal(template.children.length, 0, key + ' retained a personal accessory')
+  }
+  for (const [id, key] of [
+    [55, 'bend5m'],
+    [61, 'guard5m'],
+  ]) {
+    const sitter = w.cast.find((a) => a.id === id)
+    assert.notEqual(w.poses.get(key).geometry, sitter.o.geometry, key + ' retained a portrait')
+  }
   w.scene.updateMatrixWorld()
   const sounds = voices(w).filter((s) => s.actor)
   assert.equal(w.cast.length, 15)

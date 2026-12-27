@@ -160,6 +160,8 @@ function frame(t) {
     ...cast.flatMap((a) => a.b.flatMap((b, i) => (a === principal && i > 0 && i < 16 ? [] : b.elements))),
     ...jet.instanceMatrix.array.subarray(0, jet.count * 16),
     ...waves.value.slice(0, waveCount.value).flatMap((v) => v.toArray()),
+    shell.material.uniforms.pressure.value,
+    shell.material.uniforms.crest.value,
     shell.material.uniforms.wash.value,
     shell.material.uniforms.aperture.value,
   ]
@@ -174,10 +176,19 @@ function same(a, b) {
 const start = frame(0),
   top = shell.position.y + 6.31 * shell.scale.y
 const reference = lower.position.y
+const passes = []
+let lastCrest
 for (let k = 0; k <= period * 60; k++) {
   const t = k / 30
   const current = frame(t)
   const phase = t % period
+  const { pressure, crest } = shell.material.uniforms
+  if (pressure.value > 0) {
+    const y = shell.position.y + crest.value * shell.scale.y
+    if (lastCrest == null) passes.push(phase)
+    else assert(y <= lastCrest + 1e-6, 'Membrane travelling backwards at ' + t)
+    lastCrest = y
+  } else lastCrest = undefined
   // Neither heel nor face can be drawn back out of the throat. A new
   // figure arrives on the lowered wrist, at the original body length.
   if (phase === 11.5 || phase === 24) {
@@ -228,7 +239,14 @@ hits.forEach(({ seconds, x, z }, i) => {
   assert(ducatAt(f.t + 0.1, f).y < waterline - 0.067)
   assert(ducatAt(f.t - 0.1, f).y > waterline + 0.067)
 })
+assert.equal(passes.length, 4)
+for (const [i, t] of passes.entries()) {
+  const onset = i % 2 ? 16.56 : 9.82
+  assert(t > onset && t - onset < 0.034)
+}
 for (const [kind, n] of [
+  ['slip', 1],
+  ['peel', 1],
   ['clutch', 2],
   ['rub', 2],
   ['linen', 4],
@@ -250,6 +268,12 @@ for (const event of sounds) {
   assert(event.y > 10 && event.x < origin.x - 1.5 && Math.abs(event.z - origin.z - 0.209) < 1e-5)
 }
 for (const hit of sounds) {
+  if (hit.kind === 'slip' || hit.kind === 'peel') {
+    const t = hit.seconds % period
+    const at = hit.kind === 'slip' ? 13.7 : 18.61
+    assert(Math.abs(t - at) < 0.034)
+    assert(Math.abs(hit.y - origin.y - 3.19) < 0.4)
+  }
   if (hit.kind === 'linen') {
     assert(Math.abs(hit.y - origin.y - 3.3) < 0.02 && Math.abs(hit.x - origin.x + 3.836) < 0.05)
     assert(

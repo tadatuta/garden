@@ -42,6 +42,20 @@ for (const cpu of [true, false]) {
     perform(w, actor.character.cue[1], new T.Vector3())
     assert(actor.fixation > 0.65, 'Missing fire response ' + actor.o.name)
   }
+  const dyer = w.cast[3]
+  assert(dyer.body.feminine && dyer.pose === 'bend')
+  assert.equal(dyer.character.voice, 'sigh')
+  const [period, at] = dyer.character.cue
+  for (let cycle = 0; cycle < 3; cycle++) {
+    const start = at + cycle * period
+    perform(w, start - 0.32, new T.Vector3())
+    assert.equal(dyer.character.lip, 0)
+    assert(dyer.fixation > 0.65, 'Eyes should lead the sigh')
+    perform(w, start + 0.34, new T.Vector3())
+    assert(dyer.character.lip > 0.55, 'Missing breath at the bank')
+    perform(w, start + 1.3, new T.Vector3())
+    assert.equal(dyer.character.lip, 0)
+  }
   routes(w, cpu ? 'roam' : 'near')
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(new Set(sound.map((s) => s.object.name)).size, 21)

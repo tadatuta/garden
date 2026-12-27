@@ -30,11 +30,14 @@ for (const cpu of [true, false]) {
   const pin = new T.Vector3()
   let gap = 0
   const spread = fingers.map(() => 0)
+  const neutral = bones.slice(3, 9).map((b) => b.clone())
   const rest = fingers.map((f) => f.points.at(-1).clone())
   for (let step = 0; step <= period * 30; step++) {
     const t = step / 30
     const pose = stageAt(t)
     brace(bones, pose)
+    if (t === 0 || t === period)
+      for (const [i, base] of neutral.entries()) assert(bones[i + 3].equals(base))
     assert(
       pin
         .fromArray(pad)

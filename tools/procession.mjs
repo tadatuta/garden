@@ -51,6 +51,9 @@ for (const cpu of [true, false]) {
   // One glance goes to the palm. The others cross from one
   // person to the next, following the sound in the actual spatial order.
   const order = w.cast.slice().sort((a, b) => a.u - b.u)
+  const spear = w.scene.getObjectByName('Пика латника')
+  const foot = spear.position.clone()
+  const [, grip] = order[7].body.arms
   const responses = [
     [7, 6, 0.86],
     [8, 7, 0.86],
@@ -73,6 +76,16 @@ for (const cpu of [true, false]) {
     for (const f of w.animate) f(t)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    // After the arm's crowd correction the planted shaft must still
+    // pass through the centre of the pikeman's closed fingers.
+    assert(spear.position.distanceTo(foot) < 1e-6)
+    line.start.copy(spear.position)
+    line.end.set(0, 2.405, 0).applyMatrix4(spear.matrixWorld)
+    point
+      .set(0.3, grip.wrist[1] + 0.027, 0.325)
+      .applyMatrix4(order[7].b[grip.id + 2])
+      .applyMatrix4(order[7].o.matrixWorld)
+    assert(line.closestPointToPoint(point, true, nearest).distanceTo(point) < 1e-6)
     for (const { who, at, period, peak } of responses) {
       const pass = Math.floor(t / period)
       if (pass < 2 && Math.abs((t % period) - at) < 0.38) peak[pass] = Math.max(peak[pass], who.fixation)

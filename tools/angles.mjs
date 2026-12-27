@@ -8,7 +8,20 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 // COVE_SEATS=1 isolates the first three birds, their riders and their props.
 const seats = process.env.COVE_SEATS === '1'
-const width = seats ? 1792 : 1344
+// CENTER_VIEWS=1 adds an elevated view along the painting axis, eye level,
+// both flanks, the reverse, and a high view at the same instant.
+const center = !seats && process.env.CENTER_VIEWS === '1'
+const angles = center
+  ? [
+      [0, 0.36],
+      [0, 0],
+      [-1.35, 0.14],
+      [1.35, 0.14],
+      [Math.PI, 0.31],
+      [0, 1.22],
+    ]
+  : [[0, 0.13], ...(seats ? [[0, 0.55]] : []), [1.43, 0.36], [-2.35, 0.59]]
+const width = angles.length * 448
 const positions = {
   creation: [230, 830, 3.6, 15],
   animals: [148, 342, 2.6, 14],
@@ -33,6 +46,12 @@ const positions = {
   strawberry: [1021, 948, 1.55, 6.7],
   cave: [1304, 955, 1.31, 4.1],
   blue: [855, 877, 2.2, 8],
+}
+if (center) {
+  positions.egg = [898, 707, 2.16, 11]
+  positions.amber = [1077, 745, 5.21, 15]
+  positions.nightbird = [1268, 745, 3.76, 10]
+  positions.mussel = [729, 746, 2.38, 9]
 }
 const root = process.argv[2] || process.cwd()
 const dir = process.argv[3] || 'research/angles'
@@ -64,7 +83,9 @@ try {
   })
   await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }))
   await page.goto(server.resolvedUrls.local[0] + 'START.txt')
-  await page.evaluate(async (seats) => {
+  const settings = { seats, center }
+  await page.evaluate(async (options) => {
+    const { seats, center } = options
     const T = await import('/node_modules/three/build/three.module.js')
     const { triptych } = await import('/src/world/index.js')
     const { X, Z, base, views } = await import('/src/world/map.js')
@@ -77,7 +98,7 @@ try {
     // Preserve all joint, shape and normal transformations. Neutral
     // raking light makes an elbow clipping through a sleeve easier to see.
     for (const material of [...w.paints, w.flesh, w.coat, w.creationPaint, w.tableau, w.covePaint]) {
-      if (seats && material === w.covePaint) continue
+      if ((seats || center) && material === w.covePaint) continue
       material.fragmentShader = `
       varying vec3 tint,norm,wp,uvInk;
       uniform vec3 sink;
@@ -94,9 +115,10 @@ try {
     w.water.onBeforeRender = () => {}
     const origin = new T.Vector3()
     r.setClearColor(0x828785)
-    let frame = 0
+    let frame = 0,
+      lastMotif
     window.probe = (name, [u, v, h, d], angle, lift) => {
-      const t = name === 'throne' ? [11.63, 15.9, 22][frame++ % 3] : frame++ * 0.714
+      const t = center ? 0 : name === 'throne' ? [11.63, 15.9, 22][frame++ % 3] : frame++ * 0.714
       const target = new T.Vector3(X(u), Math.max(0, base(u, v)) + h, Z(v))
       // Keep the three cave cameras inside the mouth. A reverse shot from
       // outside the rock or the fruit would photograph its opaque back.
@@ -109,10 +131,11 @@ try {
         angle *= 0.51
         lift += 0.25
       }
-      const yaw = views[name].yaw + angle
+      const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position
         .set(d * Math.cos(lift) * Math.sin(yaw), d * Math.sin(lift), d * Math.cos(lift) * Math.cos(yaw))
         .add(target)
+      if (center && lift === 0) c.position.y = base(u, v) + 1.61
       if (seats) {
         const { cove } = w
         target.copy(cove.localToWorld(new T.Vector3(-1.73, 1.34, -32.8)))
@@ -127,8 +150,11 @@ try {
       }
       c.lookAt(target)
       w.uniforms.time.value = t
-      for (const update of w.animate) update(t, c.position)
-      w.perform(t, c.position)
+      if (!center || lastMotif !== name) {
+        for (const update of w.animate) update(t, c.position)
+        w.perform(t, c.position)
+        lastMotif = name
+      }
       w.detailAt(c.position, t)
       w.scene.updateMatrixWorld()
       w.scene.traverse((o) => {
@@ -159,7 +185,7 @@ try {
       r.render(w.scene, c)
       return r.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]
     }
-  }, seats)
+  }, settings)
   console.log('Loaded')
   const names = seats
     ? ['rookery']
@@ -169,12 +195,7 @@ try {
   const rows = []
   for (const name of names) {
     const files = []
-    for (const [i, [angle, lift]] of [
-      [0, 0.13],
-      ...(seats ? [[0, 0.55]] : []),
-      [1.43, 0.36],
-      [-2.35, 0.59],
-    ].entries()) {
+    for (const [i, [angle, lift]] of angles.entries()) {
       const bytes = Buffer.from(
         await page.evaluate((args) => window.probe(...args), [name, positions[name], angle, lift]),
         'base64'
@@ -198,7 +219,7 @@ try {
       .toBuffer()
       .then((b) =>
         sharp(b)
-          .resize(960)
+          .resize(center ? 1728 : 960)
           .jpeg({ quality: 91 })
           .toFile(dir + '/sheet' + i + '.jpg')
       )

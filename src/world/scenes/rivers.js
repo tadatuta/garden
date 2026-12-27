@@ -4,13 +4,17 @@ import { sweep, placeParts } from '../sculpt.js'
 import { clamp, color, TAU } from '../../paint.js'
 import { cuts } from '../../foley.js'
 
+function glance(t, period, start, hold, release) {
+  const elapsed = (t % period) - start
+  const weight = clamp(Math.min(elapsed / 0.19, (hold + release - elapsed) / release))
+  return weight * weight * (3 - 2 * weight)
+}
+
 // The pale cups and hooked red prongs lie under the two small spires.
 // Their backs and the shape of each overlapping valve are inferred.
 export default function (w) {
   const model = (name) => new Model(w, 907, 313, name)
   const m = model('Белые чашечки под боковыми шпилями')
-  const pearl = (x, y, z) =>
-    color(0x547079).lerp(color(0xffefc0), clamp(0.62 + 0.68 * (y - 8.6) + 0.21 * z))
   const dark = 0x151b20,
     horn = 0x683927
   for (const d of [-1, 1]) {
@@ -25,6 +29,12 @@ export default function (w) {
     for (let i = 0; i < 8; i++) {
       const a = (TAU * i) / 8
       const edge = (r, y, b, depth) => [...p(2.07 + r * Math.sin(a), y, r * Math.cos(a)), b, depth]
+      const pearl = (x, y, z) => {
+        const outward = (d * x - 2.07) * Math.sin(a) + z * Math.cos(a)
+        const sweepLight = clamp(0.19 + 0.94 * (y - 8.48) + 0.61 * outward + 0.26 * z)
+        const lip = clamp((y - 8.86) * 2.5)
+        return color(0x546b72).lerp(color(0xe4d6aa), sweepLight).lerp(color(0xffebc4), lip * 0.39)
+      }
       const shell = sweep(
         m,
         [
@@ -61,25 +71,36 @@ export default function (w) {
     mesh.position.set(...position)
     return mesh
   }
-  // Two small silhouettes balanced on the round spouts. The right one has
-  // a pale breast, rust wing and a trailing dark tail (atlas tile 56).
+  // The right silhouette shows a pale breast, rust wing and trailing dark
+  // tail (tile 56). The darker bird at left is read from tile 39.
   // The plumage on the hidden flank, song and glances are inferred.
   for (const d of [-1, 1]) {
     const right = d > 0
     const plumage = (x, y, z) =>
       color(dark).lerp(color(right ? 0x3e575b : 0x897663), clamp(0.45 + y * 0.7 - z * 0.38))
-    const breast = (x, y, z) =>
-      color(0x8d9483).lerp(color(0xf5e8c9), clamp(0.18 + 3.6 * x + 1.05 * y - 2.7 * Math.abs(z)))
-    const covert = (rank) => (x, y, z) =>
-      color(0x293b3b).lerp(
-        color(rank < 3 ? 0xa26448 : 0x736455),
-        clamp(0.26 + 1.2 * x + 1.55 * y + 1.3 * Math.abs(z) - rank * 0.1)
-      )
+    const breast = (x, y, z) => {
+      const light = clamp(0.27 + 3.5 * x + 0.92 * y - 3.4 * Math.abs(z))
+      const contour = clamp((z - 0.045) * 7 + (0.34 - y) * 1.3)
+      return color(right ? 0x777e73 : 0x5d6258)
+        .lerp(color(right ? 0xf1e6ca : 0xbea583), light)
+        .lerp(color(right ? 0xd1b38b : 0x947b5f), contour * 0.27)
+    }
+    const covert = (rank) => {
+      const rust = rank < 3 ? 0xae6d50 : 0x796958
+      return (x, y, z) => {
+        const shoulder = clamp(0.29 + 2.1 * x + 1.45 * y + 1.4 * Math.abs(z) - rank * 0.12)
+        const rim = clamp((Math.abs(z) - 0.12) * 18) * clamp((0.44 - y) * 5)
+        return color(right ? 0x24343a : 0x374145)
+          .lerp(color(right ? rust : 0x8d8271), shoulder)
+          .lerp(color(right ? 0xc08b67 : 0xa7977d), rim * 0.23)
+      }
+    }
     const crown = (x, y, z) => {
       const cheek = clamp((x + 0.035) * 16) * clamp((0.081 - y) * 21) * clamp((Math.abs(z) - 0.083) * 37)
       return color(0x17262d).lerp(color(0xd6d8bb), cheek)
     }
-    const bill = right ? 0x294853 : dark
+    const bill = (x, y) =>
+      color(dark).lerp(color(right ? 0x406977 : 0x424745), clamp(0.18 + 6 * y - 0.38 * x))
     const body = m,
       start = m.shapes.length
     for (const z of [-0.072, 0.072]) {
@@ -123,8 +144,8 @@ export default function (w) {
       plumage,
       16
     )
-    body.wash(torso, right ? [953, 200, 5.4, 6.5] : [864, 198, 9, 9], right ? 0.19 : 0.39)
-    body.oval([0.126, 0.323, 0], [0.111, 0.187, 0.127], right ? breast : 0xbd9567, [0, 0, -0.54], 14)
+    body.wash(torso, right ? [953, 200, 5.4, 6.5] : [866.4, 172.9, 3.7, 7.7], right ? 0.19 : 0.28)
+    body.oval([0.126, 0.323, 0], [0.111, 0.187, 0.127], breast, [0, 0, -0.54], 14)
     for (const side of [-1, 1]) {
       for (let j = 0; j < 5; j++) {
         const z = side * (0.13 - j * 0.008)
@@ -136,7 +157,7 @@ export default function (w) {
             [-0.23, 0.32 - j * 0.027, z * 0.76, 0.05, 0.022],
             [-0.47 + j * 0.03, 0.21 - j * 0.033, z * 0.38, 0.002],
           ],
-          right ? covert(j) : plumage,
+          covert(j),
           8
         )
       }
@@ -194,8 +215,12 @@ export default function (w) {
         i = Math.floor(k),
         env = cuts.warble[2]
       const trill = d > 0 ? (env[i] || 0) * (1 + i - k) + (env[i + 1] || 0) * (k - i) : 0
-      head.rotation.y = 0.32 * Math.tanh(2.3 * Math.sin(t * 1.29 + d * 1.7))
-      head.rotation.z = 0.088 * Math.sin(2.2 * t + d) + 0.16 * trill
+      const outward = right ? glance(t, 8.6, 1.1, 1.16, 0.58) : glance(t, 11.3, 4.6, 0.64, 0.48)
+      const inward = right ? glance(t, 8.6, 5.8, 0.53, 0.48) : glance(t, 11.3, 1.4, 1.17, 0.73)
+      const inspect = right ? 0 : glance(t, 11.3, 5.12, 0.26, 0.56)
+      head.rotation.y = (0.28 * outward - 0.22 * inward) * (1 - 0.55 * trill)
+      head.rotation.z = 0.047 * inward - 0.118 * inspect + 0.16 * trill
+      head.position.y = 0.552 + 0.018 * trill - 0.014 * inspect
       beak.rotation.z = -0.33 * trill
     })
   }

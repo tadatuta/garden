@@ -6,35 +6,45 @@ import { clamp, color, randomSeed } from '../../paint.js'
 export default function (w) {
   const r = randomSeed(610322)
   const tree = new Model(w, 610, 322, 'Деревце в чаше розовой башни')
-  const bark = (_x, y, z) => color(0x453b26).lerp(color(0xa09353), clamp(0.11 * y + 0.12 * z))
+  const barkShade = color(0x453b26),
+    barkOchre = color(0xa09353)
   const leafShadow = color(0x726438),
     leafOlive = color(0xa8aa53),
-    leafGold = color(0xe4d787)
+    leafGold = color(0xe4d787),
+    leafLight = color(0xf2e6a0)
   const leaf = new T.BufferGeometry()
   leaf.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [0, 0, 0, -0.47, 0.54, 0, 0, 0.65, 0.22, 0.43, 0.58, 0, 0.13, 1, 0.02, 0, 0.55, -0.13],
+      [
+        0, 0, 0, -0.47, 0.51, -0.04, 0, 0.62, 0.24, 0.43, 0.67, 0.06, 0.13, 1, -0.08, 0, 0.55, -0.13,
+      ],
       3
     )
   )
   leaf.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 3, 4, 0, 1, 5, 0, 5, 3, 1, 4, 5, 5, 4, 3])
   leaf.computeVertexNormals()
-  for (const [x, y, z, width] of [
-    [-0.66, 4.25, -0.51, 0.63],
-    [-0.82, 5.34, 0.42, 0.94],
-    [0.58, 5.53, -0.27, 0.86],
-    [1.41, 4.17, 0.32, 0.8],
-    [1.28, 2.71, -0.32, 0.67],
+  const facets = [0.72, 0.92, 1.08, 0.98, 1.04, 0.8]
+  for (const [x, y, z, width, flex] of [
+    [-0.66, 4.25, -0.51, 0.63, 0.086],
+    [-0.82, 5.34, 0.42, 0.94, 0.142],
+    [0.58, 5.53, -0.27, 0.86, 0.116],
+    [1.41, 4.17, 0.32, 0.8, 0.098],
+    [1.28, 2.71, -0.32, 0.67, 0.071],
   ]) {
     const foot = [x * 0.11, 0, z * 0.2],
       fork = [x, y, z]
+    const bark = (px, py, pz) =>
+      barkShade.clone().lerp(barkOchre, clamp(0.14 + 0.085 * py + 0.12 * (pz - z) - 0.09 * (px - x)))
+    // The shared wind field keeps each fork, twig and leaf base in contact.
+    const bend = (height) => flex * clamp((height - 0.35) / (y + width - 0.35)) ** 2
     tree.curl(
       [foot, [x * 0.18, y * 0.46, z * 0.53], [x * 0.4, y * 0.78, z * 0.81], fork],
       [0.079, 0.058, 0.039, 0.024],
       bark,
       17,
-      7
+      7,
+      bend
     )
     for (let j = 0; j < 20; j++) {
       const spread = (j + 0.5) / 20,
@@ -51,7 +61,8 @@ export default function (w) {
           [0.019, 0.011, 0.003],
           bark,
           4,
-          4
+          4,
+          bend
         )
         const { path, tubularSegments } = twig.parameters
         centres = path.getSpacedPoints(tubularSegments)
@@ -71,17 +82,25 @@ export default function (w) {
           .rotateZ(turn + 0.7 * spread * (k / 9))
           .rotateY(a + k * 2.4)
           .translate(p.x, p.y, p.z)
+        const light = clamp(0.37 + 0.42 * dy - 0.16 * dx + 0.15 * dz)
         const shade = leafShadow
           .clone()
-          .lerp(leafOlive, clamp(0.34 + pigment * 0.86 + 0.2 * dy))
-          .lerp(leafGold, clamp((pigment - 0.33) * 1.45 + 0.15 * dy))
+          .lerp(leafOlive, clamp(0.27 + pigment * 0.75 + 0.38 * light))
+          .lerp(leafGold, clamp((pigment - 0.32) * 1.45 + 0.29 * light))
         tree.ink(g, (_x, _y, _z, i) =>
-          shade.clone().multiplyScalar([0.72, 0.94, 1.12, 0.97, 1.2, 0.8][i])
+          shade.clone().multiplyScalar(facets[i]).lerp(leafLight, i === 4 ? light * pigment * 0.55 : 0)
         )
+        const { position, wind } = g.attributes
+        for (let i = 0; i < position.count; i++) {
+          const distance = leaf.attributes.position.getY(i)
+          wind.setX(i, bend(position.getY(i)) + distance ** 2 * length * 0.14 * Math.sin(a + k * 2.4))
+        }
       }
     }
   }
   const crown = tree.place(1, 0, 0, 16.1)
+  crown.geometry.computeBoundingSphere()
+  crown.geometry.boundingSphere.radius += 0.18
   crown.position.x += 0.33
   crown.userData.foley = { profile: ['brush', 32, 0.14, 31, 0.87, 'silk'], point: [0, 3.6, 0] }
 
@@ -128,8 +147,6 @@ export default function (w) {
   bob.position.z += anchor.z
   w.animate.push((t) => {
     const gust = Math.sin(0.81 * t) + 0.43 * Math.sin(1.53 * t)
-    crown.rotation.z = 0.021 * gust
-    crown.rotation.x = 0.009 * Math.sin(1.07 * t + 0.61)
     bob.rotation.z = 0.075 * Math.sin(2.16 * t) + 0.016 * gust
     bob.rotation.x = 0.032 * Math.cos(2.16 * t)
   })

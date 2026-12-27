@@ -1,4 +1,4 @@
-import { silk, drapeMotion } from './abyss/silk.js'
+import { silk, drapeMotion, rustles, fold } from './abyss/silk.js'
 import { restingArm, brace, taps, pad } from './abyss/brace.js'
 import { gildedSeat } from './abyss/seat.js'
 import { feetInClay, balance } from './abyss/ewers.js'
@@ -803,6 +803,7 @@ function head(w, u, v, y, chair) {
     [catches[0], 'clutch'],
     [catches[1], 'clutch'],
     ...taps.map((at) => [at, 'rub']),
+    ...rustles.map((at) => [at, 'linen']),
     [8.78, 'iron'],
     [15.565, 'iron'],
     [9.69, 'snap'],
@@ -821,7 +822,9 @@ function head(w, u, v, y, chair) {
     if (w.pitSound && previous != null && t > previous && t - previous <= 0.45) {
       for (const [at, kind] of score) {
         if (at <= previous || at > t) continue
-        if (kind === 'rub') {
+        if (kind === 'linen') {
+          contact.fromArray(fold).applyMatrix4(seat[10]).add(chair.position)
+        } else if (kind === 'rub') {
           contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
         } else if (kind === 'clutch') {
           contact.set(-3.55, 9.981, 0.533).applyMatrix4(actor.b[21]).add(chair.position)

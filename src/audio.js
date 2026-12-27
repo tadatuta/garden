@@ -210,6 +210,12 @@ export function soundscape() {
       [0, 274, 116, 0.056, 0.82],
       [0.038, 1033, 377, 0.023, 1.9],
     ],
+    // Two sides of a slow crease as the heavy cloth settles.
+    linen: [
+      [0, 766, 1572, 0.031, 0.86],
+      [0.089, 1388, 406, 0.019, 0.71],
+      [0.207, 2340, 958, 0.008, 0.94],
+    ],
     // A short dry scuff where the resting palm turns against the rim.
     rub: [
       [0, 1720, 487, 0.041, 1.74],
@@ -288,7 +294,7 @@ export function soundscape() {
     const range =
       plate.has(kind) || kind === 'web' || kind === 'fin'
         ? 4
-        : kind === 'sip' || kind === 'jug' || kind === 'rub'
+        : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
           ? 5
           : kind === 'paddle' || frozen.has(kind)
             ? 6
@@ -331,7 +337,8 @@ export function soundscape() {
       filter.frequency.setValueAtTime(rate * from, t)
       filter.frequency.exponentialRampToValueAtTime(rate * to, end)
       gain.gain.setValueAtTime(0.00001, t)
-      gain.gain.exponentialRampToValueAtTime(0.00001 + peak * (1 - d / range) ** 1.63, t + 0.019)
+      const attack = kind === 'linen' ? 0.079 : 0.019
+      gain.gain.exponentialRampToValueAtTime(0.00001 + peak * (1 - d / range) ** 1.63, t + attack)
       gain.gain.exponentialRampToValueAtTime(0.00001, end)
       src.connect(filter).connect(gain).connect(pan)
       src.start(t)

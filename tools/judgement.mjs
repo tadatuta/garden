@@ -231,6 +231,7 @@ hits.forEach(({ seconds, x, z }, i) => {
 for (const [kind, n] of [
   ['clutch', 2],
   ['rub', 2],
+  ['linen', 4],
   ['iron', 2],
   ['snap', 2],
   ['gulp', 1],
@@ -244,6 +245,14 @@ for (const [kind, n] of [
 }
 for (const event of sounds) if (['swallow', 'gulp'].includes(event.kind)) assert(event.y > 10)
 for (const hit of sounds) {
+  if (hit.kind === 'linen') {
+    assert(Math.abs(hit.y - origin.y - 3.3) < 0.02 && Math.abs(hit.x - origin.x + 3.836) < 0.05)
+    assert(
+      [...catches, plunges[0].t, plunges[4].t].some(
+        (at) => Math.abs((hit.seconds % period) - at - 1.157) < 0.034
+      )
+    )
+  }
   if (hit.kind === 'rub') assert(Math.abs(hit.y - origin.y - 9.132) < 1e-5 && hit.z > origin.z + 1.7)
   if (hit.kind === 'clutch') {
     assert(hit.x < origin.x - 3 && hit.y < origin.y + 9.4 && hit.y > origin.y + 8.2)

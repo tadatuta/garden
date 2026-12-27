@@ -150,6 +150,9 @@ export function silk(m) {
 // A delayed travelling buckle from the loaded knee. The part touching
 // the creature is carried by its actual breathing transform every frame.
 const impulses = [catches[0], plunges[0].t, plunges[4].t, catches[1]]
+// The lower fold makes its soft scrape as it comes back through neutral.
+export const rustles = impulses.map((at) => at + 1.157)
+export const fold = rows[10].slice(0, 3)
 export function drapeMotion(bones, mount) {
   mount.updateMatrix()
   const rest = mount.matrix.clone().invert()

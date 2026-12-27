@@ -1,3 +1,4 @@
+import { leafChoir } from './leafChoir.js'
 import { reedCourt } from './reedCourt.js'
 import { litter } from './litter.js'
 import { arrange } from './arrangement.js'
@@ -82,6 +83,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   tavernPortraits(w)
   captives(w)
   reedCourt(w)
+  leafChoir(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   yield 12

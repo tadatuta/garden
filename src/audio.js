@@ -127,28 +127,30 @@ export function soundscape() {
   }
   // A coin against the side of the pit. Two very short, inharmonic
   // partials are damped by the same filtered noise used for wet steps.
-  function ducat(camera, x, z, k) {
-    if (!ctx || muted || document.hidden || ctx.state !== 'running') return
+  function ducat(camera, x, z, k, y = 0, flat = 0.5) {
+    if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
     const dx = x - camera.position.x,
       dz = z - camera.position.z
-    const d = Math.hypot(dx, dz, camera.position.y)
+    const d = Math.hypot(dx, dz, camera.position.y - y)
     if (d >= 15) return
     const start = ctx.currentTime,
       pan = ctx.createStereoPanner()
     pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)
     pan.connect(master)
     const volume = (1 - d / 15) ** 1.45
-    function decay(node, peak, duration) {
+    // A broad strike displaces more water and damps the metal sooner.
+    // An edge entry leaves the rim ringing over a smaller, higher bubble.
+    function decay(node, peak, duration, at = start) {
       const envelope = ctx.createGain()
-      envelope.gain.setValueAtTime(0.00001, start)
-      envelope.gain.exponentialRampToValueAtTime(0.00001 + peak * volume, start + 0.005)
-      envelope.gain.exponentialRampToValueAtTime(0.00001, start + duration)
+      envelope.gain.setValueAtTime(0.00001, at)
+      envelope.gain.exponentialRampToValueAtTime(0.00001 + peak * volume, at + 0.005)
+      envelope.gain.exponentialRampToValueAtTime(0.00001, at + duration)
       node.connect(envelope).connect(pan)
     }
     for (const ratio of [1, 1.736]) {
       const partial = ctx.createOscillator()
       partial.frequency.value = (1645 + 47 * k) * ratio
-      decay(partial, 0.033 / ratio, 0.37 / ratio)
+      decay(partial, (0.035 - 0.014 * flat) / ratio, (0.38 - 0.19 * flat) / ratio)
       partial.start(start)
       partial.stop(start + 0.4)
     }
@@ -156,11 +158,12 @@ export function soundscape() {
       filter = ctx.createBiquadFilter()
     bubble.buffer = noise
     filter.type = 'bandpass'
-    filter.frequency.setValueAtTime(265, start)
-    filter.frequency.exponentialRampToValueAtTime(1077, start + 0.138)
+    const wet = start + 0.024 - 0.017 * flat
+    filter.frequency.setValueAtTime(342 - 142 * flat, wet)
+    filter.frequency.exponentialRampToValueAtTime(1340 - 530 * flat, wet + 0.138)
     bubble.connect(filter)
-    decay(filter, 0.164, 0.286)
-    bubble.start(start + 0.016)
+    decay(filter, 0.072 + 0.094 * flat, 0.207 + 0.079 * flat, wet)
+    bubble.start(wet)
   }
   // Each onset comes from the simulation. Noise is shaped only once the
   // listener is within range, even when dozens of people are swimming.

@@ -108,7 +108,7 @@ function streams(face) {
       if (j % 10 === 0) {
         const hit = { t: s + life, x: p.x + vx * life, z: p.z + vz * life, force: -0.225 * power }
         impacts.push(hit)
-        if (!j) sounds.push(hit)
+        if (!j) sounds.push({ ...hit, s, p })
       }
     }
   }

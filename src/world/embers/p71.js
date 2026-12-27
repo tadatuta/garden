@@ -2,7 +2,7 @@ import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
 import { color, fb } from '../../paint.js'
-import { Model, gold, teal } from '../art.js'
+import { Model, gold, ivory, teal } from '../art.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
@@ -42,6 +42,8 @@ const collar = color(0x685043)
 const leather = color(0x453a30)
 const wool = color(profile.cloth)
 const templateMetal = [color(teal), color(gold)]
+const lidGlint = color(ivory)
+const samePigment = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 1e-6
 const grip = { height: 1.215, length: 0.084, depth: 0.039, radius: 0.0185 }
 
 function cap(w, a) {
@@ -175,6 +177,8 @@ function fitGuard(w, a, grasp) {
   const point = new Vector3()
   const dye = coal.clone()
   const hair = coal.clone()
+  const flesh = color(skins[a.k])
+  const neck = flesh.clone()
   const cos = Math.cos(body.theta)
   const sin = Math.sin(body.theta)
   const twist = Math.sin(body.yaw)
@@ -185,13 +189,10 @@ function fitGuard(w, a, grasp) {
     const link = joints.getY(i)
     dye.fromBufferAttribute(pigment, i)
     eyes ||= joint === 4
-    const trim =
-      joint === 3 &&
-      templateMetal.some(
-        (m) => Math.abs(m.r - dye.r) + Math.abs(m.g - dye.g) + Math.abs(m.b - dye.b) < 1e-6
-      )
+    const trim = joint === 3 && templateMetal.some((m) => samePigment(m, dye))
+    const wetRim = joint === 3 && link === 8 && samePigment(lidGlint, dye)
     // The stock pike, crest and locks are shared with the unfitted guard.
-    if (!joint || trim || (eyes && joint === 3 && link === 2) || joint === grasp.joint) {
+    if (!joint || trim || wetRim || (eyes && joint === 3 && link === 2) || joint === grasp.joint) {
       map[i] = -1
       continue
     }
@@ -213,8 +214,8 @@ function fitGuard(w, a, grasp) {
         const chin = smoothstep(-y, 0.54, 0.76) * smoothstep(z, 0.26, 0.66)
         const bridge = bell(x / 0.14) * bell((y + 0.166) / 0.209) * face
         const stubble = 0.5 + 0.5 * Math.sin(85 * x + 19 * y + 16 * z)
-        const flesh = 0.51 * cheek + 0.33 * bridge
-        dye.lerp(ochre, flesh).lerp(umber, 0.12 * socket + 0.13 * fold + 0.24 * chin * stubble)
+        const warmth = 0.51 * cheek + 0.33 * bridge
+        dye.lerp(ochre, warmth).lerp(umber, 0.12 * socket + 0.13 * fold + 0.24 * chin * stubble)
         dye.multiplyScalar(0.97 + 0.16 * grain + 0.12 * (bridge + cheek))
         // Follow the skull from a broken temple edge to close-cut hair at the nape.
         const line =
@@ -257,7 +258,6 @@ function fitGuard(w, a, grasp) {
       const chest = front * bell((h - 0.428 + 0.32 * side) / 0.118)
       const belt = bell((h - 0.187 - 0.006 * fold) / 0.025)
       const trunk = joint <= 2
-      if (trunk) hair.copy(dye)
       dye.copy(wool).lerp(sienna, grain * (0.23 + 0.17 * (scapula + chest)))
       dye.multiplyScalar(
         0.84 + 0.24 * grain + 0.065 * fold + 0.119 * scapula - 0.12 * spine - 0.11 * waist
@@ -268,14 +268,19 @@ function fitGuard(w, a, grasp) {
         const exposed = smoothstep(collarEdge, -0.016, 0.025)
         const edging = bell((collarEdge + 0.018) / 0.019)
         const seam = back * bell((x + 0.012) / 0.014) * bell((h - 0.383) / 0.136)
+        const tendon = front * bell((side - 0.026 - 0.51 * (h - 0.654)) / 0.019)
+        neck
+          .copy(flesh)
+          .lerp(sienna, 0.31 + 0.22 * back)
+          .multiplyScalar(0.73 + 0.21 * grain + 0.11 * tendon)
         dye.lerp(leather, belt * 0.62).lerp(collar, (0.35 + 0.32 * grain) * edging)
-        dye.lerp(earth, 0.19 * seam).lerp(hair.multiplyScalar(0.79 + 0.24 * grain), exposed)
+        dye.lerp(earth, 0.19 * seam).lerp(neck, exposed)
         const relief =
           0.0072 * scapula - 0.0041 * spine - 0.0024 * waist + chest * 0.0052 * fold + 0.0036 * edging
         point.y -= sin * relief
         point.z += cos * Math.sign(depth) * relief
         position.setXYZ(i, point.x, point.y, point.z)
-        art.setZ(i, -0.38 + 0.053 * exposed)
+        art.setZ(i, -0.38 + 0.375 * exposed)
       } else {
         dye.multiplyScalar(joint >= 19 ? 0.74 : 0.93)
         art.setZ(i, -0.38)
@@ -412,7 +417,7 @@ export function redGuard(w, o, sentry) {
       brow: 0.21 * listen - 0.17 * brace,
       squint: 0.128 * scan + 0.162 * brace,
       smile: -0.18 * brace,
-      blink: 0.35 * pulse(sample, 3.774, 3.835, 3.901, 4.091),
+      blink: 0.35 * pulse(sample, 3.54, 3.835, 3.901, 4.214),
       breath: 0.27 * ready - 0.25 * settle,
       part: 0.089 * ready,
     }

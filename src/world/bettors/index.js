@@ -18,20 +18,24 @@ import p172, { finish as leaning } from './p172.js'
 import p173 from './p173.js'
 import p174, { finish as curls } from './p174.js'
 import p175, { finish as profile } from './p175.js'
-import p176 from './p176.js'
+import * as shadow176 from './p176.js'
 import p177 from './p177.js'
 import p178, { finish as turnEar } from './p178.js'
 import p179 from './p179.js'
-import p180 from './p180.js'
+import * as shadow180 from './p180.js'
 import p181, { finish as behindPalm } from './p181.js'
 import p182, { finish as flinch } from './p182.js'
-import p183 from './p183.js'
-import p184 from './p184.js'
+import * as shadow183 from './p183.js'
+import * as shadow184 from './p184.js'
 import p185, { finish as nape } from './p185.js'
 import p186 from './p186.js'
 import p187, { finish as appeal } from './p187.js'
 import p188, { finish as covered } from './p188.js'
 
+const p176 = shadow176.default
+const p183 = shadow183.default
+const p184 = shadow184.default
+const p180 = shadow180.default
 // Two banks around the upturned board. Keep clear of the rear feet,
 // the jug, the horn and the path towards the scrivener.
 const seats = [
@@ -39,15 +43,15 @@ const seats = [
   [p173, 1541, 954, 1.29, -1.38, 'lift', 2],
   [p174, 1512, 870, 1.38, -0.79, 'stand', 1],
   [p175, 1394, 946, 1.31, -1.03, 'stand', 1],
-  [p176, 1593, 958, 1.22, -0.48, 'sit', 2],
+  [p176, 1593, 958, 1.23, 0.62, 'stand', 2],
   [p177, 1472, 882, 1.35, 0.626, 'lift', 3],
   [p178, 1436, 852, 1.29, -0.48, 'stand', 0],
   [p179, 1550, 932, 1.21, 0.11, 'kneel', 1],
-  [p180, 1637, 955, 1.49, -1.34, 'sit', 3],
+  [p180, 1637, 955, 1.28, -0.56, 'stand', 3],
   [p181, 1420, 853, 1.32, -0.27, 'stand', 1],
   [p182, 1456, 895, 1.31, -0.32, 'stand', 1],
-  [p183, 1566, 854, 1.47, -0.75, 'lift', 1],
-  [p184, 1594, 924, 1.51, 0.15, 'kneel', 3],
+  [p183, 1566, 854, 1.28, 0.24, 'stand', 1],
+  [p184, 1594, 924, 1.27, 0.63, 'stand', 3],
   [p185, 1423, 838, 1.42, -2.49, 'stand', 1],
   [p186, 1511, 890, 1.35, 0.66, 'sit', 1],
   [p187, 1616, 963, 1.32, 0, 'lift', 1],
@@ -103,6 +107,10 @@ export function bettors(w, die, root) {
     w.r(-2, 2)
   }
   const steps = new Map([
+    [p176, [-2.762, -0.525, 1.023, 0.246]],
+    [p183, [-2.772, -0.256, -0.108, 0.138]],
+    [p184, [-1.895, -0.26, -0.093, 0.41]],
+    [p180, [1.281, -0.372, -0.075, 0.355]],
     [p181, [-1.544, -0.73, 1.113, 0.18]],
     [p178, [-1.857, -1.306, 2.327, 0.1]],
     [p172, [-1.486, -2.07, 3.895, 0.51]],
@@ -148,15 +156,15 @@ export function bettors(w, die, root) {
     [p173, die],
     [p174, group.get(p185)],
     [p175, group.get(p187)],
-    [p176, catcher],
+    [p176, group.get(p178)],
     [p177, die],
     [p178, group.get(p172)],
     [p179, jug],
-    [p180, group.get(p176)],
+    [p180, group.get(p174)],
     [p181, group.get(p178)],
     [p182, group.get(p175)],
-    [p183, catcher],
-    [p184, group.get(p176)],
+    [p183, group.get(p181)],
+    [p184, group.get(p181)],
     [p185, group.get(p182)],
     [p186, catcher],
     [p188, group.get(p182)],
@@ -193,6 +201,11 @@ export function bettors(w, die, root) {
   flinch(w, group.get(p182))
   nape(w, group.get(p185))
   haft(w, group.get(p185))
+  for(const role of [shadow176,shadow183,shadow184,shadow180]) {
+    const a = group.get(role.default)
+    role.finish?.(w, a)
+    if (w.flesh && role.finish) stoop(a)
+  }
   whisper(group.get(p181), group.get(p178))
   behindPalm(w, group.get(p181))
   turnEar(w, group.get(p178))

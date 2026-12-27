@@ -9,59 +9,77 @@ import { Model, ink, ivory, brown, gold } from './art.js'
 import { X, Z, base } from './map.js'
 import { person } from './people.js'
 import { pulse } from './rig.js'
+import { terrainY } from './grove.js'
 import { radial } from '../forms.js'
 const coal = 0x141316,
   pitch = 0x0e1012
 function blaze(w, u, v, s) {
   const m = new Model(w, u, v, 'Пожар')
+  const floor = base(u, v)
   for (let i = 0; i < 32; i++) {
     const x = w.r(-1.8, 1.8),
       z = w.r(-1, 1),
       h = w.r(1.1, 5.94) * (1.18 - 0.24 * Math.abs(x))
     const flame = m.curl(
       [
-        [x, 0, z],
+        [x, -0.32, z],
+        [x, h * 0.105, z],
         [x + 0.21, h * 0.45, z],
         [x - 0.12, h * 0.81, z - 0.14],
         [x + 0.38, h, z],
       ],
-      [0.53, 0.34, 0.181, 0.002],
+      [0.29, 0.39, 0.186, 0.089, 0.002],
       i % 5 === 0 ? 0xffda68 : i % 3 ? 0xe14810 : 0xf48c29,
-      10,
-      6,
-      (y) => Math.pow(y / h, 2) * 0.82
+      15,
+      8,
+      (y) => Math.min(1, Math.max(0, y / h))
     )
+    // Seat the base of each tongue on the same triangle as the bank.
+    // Art.x carries the rise above the fuel, so only that part flickers.
     m.luminous(flame)
+    const { position, art } = flame.attributes
+    for (let j = 0; j < position.count; j++) {
+      const wx = X(u) + s * position.getX(j),
+        wz = Z(v) + s * position.getZ(j)
+      const y = position.getY(j)
+      const offset = (terrainY(w.ground, wx, wz) - floor) / s
+      art.setX(j, Math.max(0, y))
+      position.setY(j, y + offset)
+    }
   }
-  const o = m.place(s, 0, 0, base(u, v) + 0.28)
+  const o = m.place(s, 0, 0, floor)
   // The curls also provide coordinates to advect the brush texture upward.
   o.material = w.flames ??= new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     vertexColors: true,
     uniforms: w.uniforms,
-    vertexShader: `varying vec3 col,n,wp;varying float rise;attribute float wind;uniform float time;
+    vertexShader: `varying vec3 col,n,wp; varying float rise;
+    attribute float wind; attribute vec3 art; uniform float time;
     void main(){
-      vec4 p=modelMatrix*vec4(position,1.);
-      p.x+=wind*(.7*sin(time*1.83+p.y)+.3*cos(4.1*time+p.z));
+      vec3 local=position;
+      local.y+=art.x*(.078*sin(time*5.21+modelMatrix[3].x)+.048*cos(time*9.8+position.x));
+      vec4 p=modelMatrix*vec4(local,1.);
+      p.x+=wind*(.34*sin(time*1.83+p.y)+.253*cos(4.1*time+p.z)+.6*wind);
       col=color;wp=p.xyz;n=normal;rise=wind;gl_Position=projectionMatrix*viewMatrix*p;
     }`,
-    fragmentShader: `varying vec3 col,n,wp;varying float rise;uniform float time;uniform sampler2D grain;
+    fragmentShader: `varying vec3 col,n,wp; varying float rise;
+    uniform float time; uniform sampler2D grain,oil;
     void main(){
-      vec2 q=vec2(wp.x+.45*wp.z,wp.y-time*2.61);
-      float smoke=texture2D(grain,q*vec2(.26,.086)).b*.67+texture2D(grain,q*.58).b*.33;
+      vec2 q=vec2(wp.x+.45*wp.z,wp.y-time*1.95);
+      vec2 eddy=texture2D(grain,q*vec2(.21,.089)).gb-.5;
+      float brush=texture2D(oil,q*vec2(.213,.084)+eddy*.136).g-.5;
+      float smoke=texture2D(grain,q*vec2(.49,.136)+eddy*.36).b + .38*eddy.y+.44*brush;
       float rim=abs(dot(normalize(n),normalize(cameraPosition-wp)));
-      float heat=smoothstep(.19,.71,smoke+.18-.26*rise);
-      vec3 c=mix(vec3(.185,.12,.072),col,heat);
-      c=mix(c,vec3(.876,.714,.338),smoothstep(.73,.976,heat)*.41);
-      c=mix(c,vec3(.136,.128,.091),smoothstep(.143,.694,rise)*.74);
-      gl_FragColor=vec4(c,(.078+.67*heat)*pow(rim,.52)*(1.-.84*rise));
+      float heat=smoothstep(.35,.73,smoke+.12-.33*rise);
+      vec3 c=mix(vec3(.16,.094,.054),col*vec3(.81,.64,.46),heat);
+      c=mix(c,vec3(.987,.803,.436),smoothstep(.81,.989,heat)*(.6+.4*brush));
+      float fade=(1.-smoothstep(.13,.89,rise))*smoothstep(.0,.085,rise);
+      gl_FragColor=vec4(c,(.047+.42*heat)*rim*fade);
     }`,
   })
-
-  w.animate.push(
-    (t) => (o.scale.y = s * (1 + 0.069 * Math.sin(5.72 * t + u) + 0.041 * Math.sin(9.38 * t + v)))
-  )
+  o.geometry.computeBoundingSphere()
+  o.geometry.boundingSphere.radius += 1.7
 }
 function sparks(w) {
   const g = new T.BufferGeometry(),

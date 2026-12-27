@@ -789,6 +789,24 @@ export function light(w, panels) {
      haze=mix(haze,vec3(.259,.194,.168),overBank);
      c=mix(c,vec3(.178,.153,.148),overBank*.62);
      far=mix(far*.56,max(far*.62,.16+recede*.72),hills*(1.-night));
+     // Firelight caught in the smoke behind the left end of the bridge.
+     // Integrate along the visible ray only, keeping the beast in silhouette
+     // and avoiding a screen-space halo when the visitor changes banks.
+     if(wp.z < -42. && wp.x > 25. && cameraPosition.z < -21.){
+       vec3 scale=vec3(.246,.46,.76);
+       vec3 source=vec3(40.52,1.98,-46.41);
+       vec3 ray=scale*view;
+       vec3 fromFire=(wp-source)*scale;
+       float distanceOnRay=-dot(fromFire,ray)/dot(ray,ray);
+       vec3 offset=fromFire+ray*distanceOnRay;
+       float path=smoothstep(-1.22,1.22,distanceOnRay)
+                 *smoothstep(-1.22,1.22,d-distanceOnRay);
+       float glow=path*exp(-dot(offset,offset))*(1.-smoothstep(-43.9,-42.,wp.z));
+       glow*=smoothstep(25.,30.,wp.x)*(1.-smoothstep(-29.,-21.,cameraPosition.z));
+       vec2 striae=(wp+view*distanceOnRay).xy;
+       float ember=texture2D(grain,striae*vec2(.116,.18)-time*vec2(.007,.021)).b;
+       c=mix(c,vec3(.747,.504,.236),glow*(.52+.36*ember));
+     }
      gl_FragColor=vec4(mix(c,haze,far),1.);
     }`,
     })

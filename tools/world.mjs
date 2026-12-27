@@ -147,7 +147,7 @@ for (const a of w.cast) {
 // These cues are authored against coordinates on the panel. Catch a
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
-assert.equal(studies.length, 34)
+assert.equal(studies.length, 37)
 const limits = {
   yaw: 0.15,
   pitch: 0.1,

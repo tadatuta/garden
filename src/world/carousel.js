@@ -4,7 +4,8 @@ import { courses } from './pasture.js'
 import { terrainY } from './grove.js'
 import { gryphon, redPassenger, angler, swingLine } from './skyRiders.js'
 import { animalMotion } from './wildlife.js'
-import { attach } from './rig.js'
+import { attach, pulse } from './rig.js'
+import { actorAt, study } from './acting.js'
 import * as T from 'three'
 import { Model, brown, ivory, gold, cream, blue, teal, ink, coral, pink } from './art.js'
 import { animal, bird, eye, flock } from './fauna.js'
@@ -386,10 +387,52 @@ function litter(w) {
   m.ring([-2.9, 2.21, 0], 0.82, 0.07, cream, [0, 1.47, 0])
   for (let i = 0; i < 12; i++)
     m.ring([-2.65 + i * 0.358, 2.19, 0], 0.94 - 0.018 * i, 0.033, i % 3 ? pink : gold, [0, 1.571, 0], 19)
-  m.place(1, 0.23)
+  const shell = m.place(1, 0.23)
   for (let i = 0; i < 4; i++)
     for (let j of [-1, 1]) person(w, u - 21 + i * 12, v + 4.3 * j - i, 1.07, -1.1, 'bend', i % 3)
   person(w, 1230, 460, 0.86, 0.71, 'sit', 1, y + 2.94)
+
+  // Every second succession of kicks at the mouth draws a quiet response
+  // along the porters' row, then the sitter checks the curl of the shell.
+  const beat = (t) => t % ((2 * TAU) / 0.84)
+  const nearPorter = actorAt(w, 1206, 464.3)
+  const leadPorter = actorAt(w, 1206, 455.7)
+  const curl = shell.localToWorld(new T.Vector3(1.84, 4.22, 0.1))
+  study(
+    w,
+    1206,
+    455.7,
+    (t) => {
+      const k = beat(t)
+      const brace = pulse(k, 0.66, 1.23, 1.7, 2.43)
+      const ease = pulse(k, 1.84, 2.42, 2.86, 3.56)
+      return { fix: 0.27 * brace, squint: 0.18 * brace, breath: 0.16 * brace - 0.2 * ease }
+    },
+    nearPorter
+  )
+  study(
+    w,
+    1218,
+    454.7,
+    (t) => {
+      const k = beat(t)
+      const follow = pulse(k, 1.28, 1.84, 2.43, 3.26)
+      const ease = pulse(k, 2.17, 2.74, 3.18, 4.03)
+      return { fix: 0.31 * follow, brow: -0.12 * follow, breath: 0.12 * follow - 0.16 * ease }
+    },
+    leadPorter
+  )
+  study(
+    w,
+    1230,
+    460,
+    (t) => {
+      const check = pulse(beat(t), 2.08, 2.7, 3.38, 4.33)
+      return { fix: 0.36 * check, brow: 0.11 * check, part: 0.13 * check }
+    },
+    curl
+  )
+
   const cat = new Model(w, 1211, 457, 'Зверёк на раковине')
   animal(cat, 'cat', ink)
   cat.place(0.48, 3.24, 0, y + 3.18)

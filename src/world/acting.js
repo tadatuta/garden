@@ -154,7 +154,14 @@ export function conversations(w) {
     a.lead = true
   }
 }
-function sight(a, t, eye) {
+// Bind by the original painting coordinates, independent of cast order.
+// Isolated scenery previews may have no figure layer.
+export function study(w, u, v, cue) {
+  const a = w.cast?.find((a) => a.body?.face && Math.abs(a.u - u) < 0.01 && Math.abs(a.v - v) < 0.01)
+  if (a) a.study = cue
+}
+
+function sight(a, t, eye, cue) {
   const {
     id,
     body: { face },
@@ -233,7 +240,12 @@ function sight(a, t, eye) {
     agree += response * 0.64
     a.listening = response
   }
-  const elevation = down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
+  // Both pupils acquire the new target before the neck turns. Let an
+  // explicit exchange with the visitor take precedence over a local cue.
+  const local = (1 - attention) * (1 - 0.72 * weight)
+  desired += local * (cue?.yaw ?? 0)
+  const elevation =
+    local * (cue?.pitch ?? 0) + down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
   // Eye saccades precede the slower head. Relax to a new fixation
   // rather than immediately returning to the bind angle.
   const dt = clamp(t - (a.lookTime ?? t), 0, 0.25)
@@ -243,6 +255,7 @@ function sight(a, t, eye) {
   a.pitch = (a.pitch ?? down) + follow * (clamp(elevation * 0.88, -0.689, 0.764) - (a.pitch ?? down))
   a.social = weight
   return {
+    local,
     yaw: a.yaw,
     pitch: a.pitch,
     agree,
@@ -293,17 +306,22 @@ export function act(a, t, eye) {
   const steady = a.bather ? 0.18 : a.bearingShell ? 0.076 : held ? 0.21 : ride ? 0.63 : 1
   const role = a.character
   if (role) flinch(a, t)
-  const look = sight(a, t, eye)
+  const cue = a.study?.(t)
+  const look = sight(a, t, eye, cue)
   const load = a.burden?.(t)
   if (load) {
     look.pitch -= 0.24 + 0.31 * load.track
     look.vertical += 0.24 * load.track
   }
-  const breath = Math.sin(
+  const cycle =
     t * (role ? (2 * Math.PI) / role.breath : 1.172 + 0.784 * random(id, 2)) +
-      phase +
-      0.291 * Math.sin(0.381 * t + phase)
-  )
+    phase +
+    0.291 * Math.sin(0.381 * t + phase)
+  const breath = Math.sin(cycle)
+  // Short intake, longer release. Keep the shift of weight on the
+  // original beat and use the chest volume for the extra inhalation.
+  const air = Math.sin(cycle + 0.22 * Math.sin(cycle)) + (cue?.breath ?? 0)
+  b[31].elements[7] = clamp(air, -1.25, 1.25) * (0.53 + 0.47 * steady)
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
   const gait = a.mount ? (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase : t * 3.8 + phase
@@ -339,7 +357,7 @@ export function act(a, t, eye) {
     0.077 * look.agree
   pivot(b[2], b[1], pelvisCentre, bow, turn, steady * 0.073 * sway, 0, 0.008 * breath, 0.005 * breath)
   const [x, y, z] = face.origin
-  const tilt = 0.092 * drift(t, id, 10, 3.97) + 0.061 * look.swing
+  const tilt = look.local * (cue?.tilt ?? 0) + 0.092 * drift(t, id, 10, 3.97) + 0.061 * look.swing
   pivot(
     b[3],
     b[2],
@@ -361,9 +379,14 @@ export function act(a, t, eye) {
     Math.max(blink(t, id), 0.67 * (role?.braced ?? 0)),
     look.horizontal,
     look.vertical,
-    -0.52 * (role?.braced ?? 0) + 0.722 * look.talk + 0.289 * rest + 0.415 * look.attention,
-    (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
-      (a.u > 1376 ? -1 : 1),
+    look.local * (cue?.brow ?? 0) -
+      0.52 * (role?.braced ?? 0) +
+      0.722 * look.talk +
+      0.289 * rest +
+      0.415 * look.attention,
+    look.local * (cue?.smile ?? 0) +
+      (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
+        (a.u > 1376 ? -1 : 1),
     role ? role.lip : voice
   )
   if (a.crown) {

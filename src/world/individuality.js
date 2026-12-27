@@ -25,7 +25,8 @@ export function individuality(actor) {
   // Parameters are packed by GLSL column, not row.
   b[30].fromArray(Array.from({ length: 16 }, (_, i) => choose(501 + i)))
   b[31].fromArray([
-    ...Array.from({ length: 8 }, (_, i) => choose(540 + i)),
+    ...Array.from({ length: 7 }, (_, i) => choose(540 + i)),
+    0, // Air in the rib cage, signed. Updated by act().
     body.pelvis,
     body.hips,
     body.theta,
@@ -70,6 +71,13 @@ export const individualVertex = `
       a.y-=age*(.035*jaw+.022*nose);
       a.y+=.025*bones[27][1].z*mouth;
       a.x*=1.+.058*bones[27][1].x*cap+.089*jaw*build.y;
+      // Zygomatic arch, under-cheek hollow and the pad of the chin.
+      // Work in head space so profiles change together with the lips.
+      float arch=1.-smoothstep(.035,.235,abs(x-.374));
+      float malar=1.-smoothstep(.015,.165,abs(y+.148+.22*(x-.35)));
+      float hollow=1.-smoothstep(.035,.21,abs(y+.356));
+      float chinPad=(1.-smoothstep(.02,.162,abs(y+.70)))*(1.-smoothstep(.03,.29,x));
+      a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
       a.z+=front*age*(.028*nose-.021*cheeks+.018*jaw);
       a.x+=.022*nose*detail.w+.031*hair*cap*bones[30][2].x;
       a.y+=.51*locks*bones[30][2].y*smoothstep(.32,1.15,-y);
@@ -95,6 +103,16 @@ export const individualVertex = `
       float dz=fit*(ribs*(.123*shape.x+.086*build.y)*z+
         gut*(.019*shape.y+.02*build.y+.011*build.x)*smoothstep(.02,.103,z));
       float width=.119*waist*shape.z+.077*ribs*shape.w+.112*waist*build.y;
+      // Move in the local rib plane even in a deep bend. The lateral
+      // expansion dies out at the axilla and the back hardly moves.
+      float air=bones[31][1].w;
+      float sternum=fit*(1.-smoothstep(.018,.18,abs(h-.31)));
+      float front=smoothstep(-.08,.106,z);
+      float inhale=air*sternum;
+      width+=.029*inhale;
+      dz+=inhale*(.009*front-.0018)+air*.0038*gut*fit*front;
+      float rise=.0027*inhale*front;
+      p.y+=c*rise; p.z+=s*rise;
       if(bones[27][2].w>1.5 && bones[27][2].w<2.5 && bone>0.){
         // Folds converge at the belt. Keep the neck and arms free.
         float fold=sin(62.*p.x+8.*h+2.*sin(17.*h+p.x*6.));
@@ -162,6 +180,12 @@ export const individualVertex = `
       float crease=(1.-smoothstep(.0,.045,fold))*(1.-smoothstep(.04,.18,abs(q.y+.39)));
       float eye=(1.-smoothstep(.02,.11,abs(q.y+.079)))*(1.-smoothstep(.04,.23,abs(u-.26)));
       float jaw=(1.-smoothstep(.02,.2,abs(q.y+.48)))*smoothstep(.23,.48,u);
+      // Thin red lake below the cheekbone, cooler reflected light
+      // directly beneath the orbital rim. Keep hair and eyes separate.
+      float flush=(1.-smoothstep(.03,.23,abs(u-.365)))*(1.-smoothstep(.02,.177,abs(q.y+.209)));
+      float wing=(1.-smoothstep(.018,.13,abs(u-.094)))*(1.-smoothstep(.01,.092,abs(q.y+.25)));
+      float glaze=smoothstep(.18,.55,q.z)*(.84+.32*bones[31][1].z);
+      c*=1.+glaze*((flush+.62*wing)*vec3(.065,-.072,-.058)+eye*vec3(-.064,-.028,.024));
       c*=1.-smoothstep(.22,.59,q.z)*age*(.118*crease+.093*eye+.061*jaw);
     }
     if(joints.x==3. && bones[31][3].y>0.){

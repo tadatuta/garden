@@ -10,7 +10,8 @@ detail(cpu)
 const w = { cpu, scene: new T.Scene(), paints: [], block() {} }
 for (let i = 0; i < 14; i++) person(w, 913, 450, 1.31, 1.571, 'ride', 1, 0)
 for (let i = 0; i < 17; i++) person(w, 820 + 3.6 * i, 589, 0.96, 0, 'stand', 1, 0)
-const weight = (a) => [27, 30, 31].flatMap((i) => a.b[i].elements).join()
+const weight = (a) =>
+  [27, 30, 31].flatMap((i) => a.b[i].elements.filter((_, k) => i !== 31 || k !== 7)).join()
 const ages = w.cast.map((a) => a.b[27].elements[0])
 assert(Math.min(...ages) < 0.1 && Math.max(...ages) > 0.9)
 assert.equal(new Set(w.cast.map((a) => a.b[27].elements[1])).size, w.cast.length)
@@ -26,6 +27,15 @@ for (const a of w.cast) {
   for (let i = 0; i < joints.count; i++) assert(Math.max(joints.getX(i), joints.getY(i)) <= 26)
 }
 w.scene.updateMatrixWorld()
-for (let i = 0; i < 160; i++) perform(w, i / 12, new T.Vector3(0, 1.62, 0))
+const air = w.cast.map(() => [])
+for (let i = 0; i < 160; i++) {
+  perform(w, i / 12, new T.Vector3(0, 1.62, 0))
+  w.cast.forEach((a, k) => air[k].push(a.b[31].elements[7]))
+}
+for (const cycle of air) {
+  assert(Math.min(...cycle) < -0.65 && Math.max(...cycle) > 0.65)
+  assert(cycle.every((v) => Math.abs(v) <= 1.25))
+}
+assert.equal(new Set(air.map((c) => c.join())).size, w.cast.length)
 assert.deepEqual(w.cast.map(weight), before)
 console.log('31 distinct profiles on 2 shared geometries, stable through blinks, movement and glances')

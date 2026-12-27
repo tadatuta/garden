@@ -362,6 +362,47 @@ function flinch(a, t) {
   role.braced = role.brace * pulse(approach, -0.47, 0.18, 0.62, 2.32)
 }
 
+// The far hand follows the opening valve at the umbo. The near hand
+// braces the fixed lip, with both elbows below the load.
+const armFrame = new T.Matrix4(),
+  handRest = new T.Matrix4(),
+  handAlong = new T.Vector3(),
+  handIn = new T.Vector3(),
+  handSide = new T.Vector3(),
+  handAt = new T.Vector3()
+function musselGrip(a, { shoulder, elbow, wrist, id, finger, knuckle, d }) {
+  const { b, shellSupport } = a
+  const far = d < 0
+  const valve = far ? shellSupport.upper : shellSupport.lower
+  const hand = b[id + 2]
+  handAlong.fromArray(knuckle).sub(handAt.fromArray(wrist)).normalize()
+  handIn.set(-d, 0, 0.18)
+  handIn
+    .addScaledVector(handAlong, -handAlong.dot(handIn))
+    .normalize()
+    .applyAxisAngle(handAlong, -0.07 * d)
+  handSide.crossVectors(handIn, handAlong)
+  handRest
+    .makeBasis(handIn, handAlong, handSide)
+    .setPosition(...wrist)
+    .invert()
+  armFrame.copy(a.o.matrixWorld).invert().multiply(valve.matrixWorld)
+  handAlong.set(far ? -0.29 : -0.1, 1, far ? 0.46 : -0.48).transformDirection(armFrame)
+  handIn.set(far ? 1.13 : 0.27, 0, -d).transformDirection(armFrame)
+  handSide.crossVectors(handIn, handAlong).normalize()
+  handIn.crossVectors(handAlong, handSide)
+  handAt.set(far ? 0.224 : -2.9, far ? -0.206 : 2.55, far ? -0.555 : 0.708).applyMatrix4(armFrame)
+  hand.makeBasis(handIn, handAlong, handSide).setPosition(handAt).multiply(handRest)
+  plant(b, id, shoulder, elbow, wrist, b[2], hand, [d * 1.02, -1, 0.08])
+  if (far) {
+    // The pads roll over the narrow upper rim without turning the wrist.
+    handAt.fromArray(knuckle).applyMatrix4(hand)
+    armFrame.makeRotationAxis(handSide, -0.087)
+    armFrame.setPosition(handIn.copy(handAt).applyMatrix4(armFrame).negate().add(handAt))
+    b[finger].multiplyMatrices(armFrame, hand)
+  } else b[finger].copy(hand)
+}
+
 export function act(a, t, eye) {
   const {
     b,
@@ -403,7 +444,7 @@ export function act(a, t, eye) {
   const rest = drift(t, id, 23, 3.619)
   const gait = a.mount ? (a.mount.rideTime ?? t) * a.mount.pace + a.mount.phase : t * 3.8 + phase
   const lift =
-    (a.bearingShell ? -0.194 : 0) +
+    (a.bearingShell ? -0.272 : 0) +
     (stride?.rise ?? 0) +
     (ride && !a.seat ? 0.018 * Math.sin(2 * gait - 0.533) : 0)
   const pelvisCentre = [hips, pelvis, 0]
@@ -430,7 +471,7 @@ export function act(a, t, eye) {
   a.chestYaw = chest
   const turn = steady * (0.224 * chest + rest * 0.056) + (stride?.chest ?? 0)
   const freedom = (a.room ?? 1) * (1 - (stride?.weight ?? 0))
-  const bow =
+  let bow =
     (a.restBend ?? 0) +
     freedom * look.local * (cue?.incline ?? 0) +
     (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
@@ -443,12 +484,23 @@ export function act(a, t, eye) {
     (role && stoop ? -0.236 + 0.38 * role.brace - 0.101 * role.build[1] : 0) +
     steady * (role?.braced ?? 0) * 0.136 +
     (a.bather?.tilt ?? 0) +
-    (a.bearingShell ? 0.472 : 0) +
     steady *
       (stoop ? 0.173 * rest : ride ? 0.071 * Math.sin(gait) : swim ? 0.12 * breath : 0.067 * rest) +
     0.017 * breath +
     0.077 * look.agree
-  pivot(b[2], b[1], pelvisCentre, bow, turn, steady * 0.073 * sway, 0, 0.008 * breath, 0.005 * breath)
+  // The scapulae stay under the lower valve as the bearer breathes.
+  if (a.bearingShell) bow = 0.23 + 0.005 * breath
+  pivot(
+    b[2],
+    b[1],
+    pelvisCentre,
+    bow,
+    turn,
+    steady * 0.073 * sway,
+    0,
+    (a.bearingShell ? 0.002 : 0.008) * breath,
+    (a.bearingShell ? 0.001 : 0.005) * breath
+  )
   const [x, y, z] = face.origin
   const tilt =
     (a.glide?.bank ?? 0) +
@@ -466,7 +518,10 @@ export function act(a, t, eye) {
       (a.bearingShell ? 0.62 : 0) +
       look.agree * 0.184,
     look.yaw - face.angles[1] - turn,
-    tilt
+    tilt,
+    0,
+    a.bearingShell ? -0.049 : 0,
+    a.bearingShell ? 0.03 : 0
   )
   a.answer = look.talk
   // In a wordless exchange the intake, opening and release have
@@ -557,6 +612,10 @@ export function act(a, t, eye) {
         b[thigh + 2].copy(b[thigh + 1])
       }
     } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
+  }
+  if (a.bearingShell && a.shellSupport) {
+    for (const arm of arms) musselGrip(a, arm)
+    return
   }
   for (const { shoulder, elbow, wrist, id: i, finger, knuckle, d } of arms) {
     const gesture = drift(t, id, 45 + d, 3.725 + d * 0.763, 0.432),

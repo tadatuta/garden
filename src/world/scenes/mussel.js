@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Model } from '../art.js'
-import { study } from '../acting.js'
+import { actorAt, study } from '../acting.js'
 import { height, X, Z } from '../map.js'
 import { pulse } from '../rig.js'
 import { color, clamp } from '../../paint.js'
@@ -110,7 +110,14 @@ export default function (w) {
   lid.geometry.translate(reach, -pivot, 0)
   lid.position.set(-reach, pivot, 0)
   shell.add(lid)
-  lid.userData.foley = { profile: ['creak', 8.4, 0.054, 16, 1.36, 'silk'], point: [0.19, 0, 0] }
+  const bearer = w.cast.find((a) => a.bearingShell)
+  bearer.shellSupport = { lower: shell, upper: lid }
+  bearer.bank = w.ground
+  lid.userData.foley = {
+    profile: ['creak', 8.4, 0.054, 12.8, 1.36],
+    cue: [12.8, 1.72],
+    point: [0.19, 0, 0],
+  }
 
   // The bent bearer is below the passenger's line of sight. Follow
   // the nacre above the forehead while answering the bearer's breath.
@@ -156,7 +163,20 @@ export default function (w) {
     () => lid.localToWorld(focus.copy(nacre))
   )
 
+  for (const [u, v, at, voice, rate] of [
+    [716, 746, 3.24, 'huff', 0.92],
+    [767, 754, 4.23, 'sigh', 1.12],
+  ]) {
+    const actor = actorAt(w, u, v)
+    // Portrait geometry is cached across sitters of the same build.
+    const face = { ...actor.body.face }
+    actor.body = { ...actor.body, face }
+    face.breathPeriod = 12.8
+    face.breathAt = at
+    face.voice = [voice, 7.6, 0.097, 12.8, rate]
+  }
+
   w.animate.push((t) => {
-    lid.rotation.z = 0.013 * (0.5 + 0.5 * sin(t * 0.69)) ** 2
+    lid.rotation.z = 0.013 * pulse(t % 12.8, 1.4, 2.04, 2.51, 3.8)
   })
 }

@@ -21,6 +21,7 @@ export function loadPanels() {
       'world/glazes',
       'world/skin',
       'world/cauldron',
+      'world/ewer',
     ].map(async (file, i) => {
       const a = await loader.loadAsync('./' + file + '.webp')
       if (i === 3 || i === 4 || (i >= 6 && i < 9)) a.wrapS = a.wrapT = T.RepeatWrapping
@@ -867,6 +868,7 @@ export function light(w, panels) {
   w.feast = skin(pigment(0))
   w.feast.defines.FEAST = 1
   w.feast.uniforms.cauldron = { value: panels?.[9] }
+  w.earthenware = skin(pigment(10))
   w.tableau = skin(pigment(0))
   w.hillPaint = pigment(1)
   w.hillPaint.defines = { HILLS: 1 }

@@ -1,3 +1,4 @@
+import { feetInClay, balance } from './abyss/ewers.js'
 import { soot } from './abyss/soot.js'
 import { portrait } from './portrait.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
@@ -25,7 +26,7 @@ const glaze = (x, y, z) =>
     .multiplyScalar(
       1.07 + 0.085 * fb(27 * x + 9 * z, 6 * y - 13 * z) + 0.054 * Math.sin(35 * x + 28 * y + 17 * z)
     )
-function throne(m, w, u, v) {
+export function furniture(m, w, u, v) {
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
       const x = 1.59 * a,
@@ -60,6 +61,7 @@ function throne(m, w, u, v) {
     }
   // The lip curls back into an open bronze chamber. Light catches the
   // polished outer bead and sinks into the oxide on the inner surface.
+  const rim = m.shapes.length
   m.lathe(
     [0, 0, 0],
     [
@@ -87,6 +89,20 @@ function throne(m, w, u, v) {
     [8.95, 2.069, edge],
   ])
     m.ring([0, y, 0], r, 0.04, c, undefined, 102)
+  // Lower the front of the seat under the thighs. Carry the turned
+  // mouldings along the same curve so the gold lines stay continuous.
+  for (const geometry of m.shapes.slice(rim)) {
+    const p = geometry.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i)
+      const facing = (-0.887 * x + 0.462 * z) / Math.hypot(x, z)
+      const drop = 1.262 * T.MathUtils.smoothstep(facing, 0.37, 0.716)
+      p.setY(i, y - drop * T.MathUtils.smoothstep(y, 6.76, 8.77))
+    }
+    geometry.computeVertexNormals()
+  }
   for (let i = 0; i < 48; i++) {
     const a = (i * TAU) / 48
     m.oval([1.826 * Math.sin(a), 6.716, 1.826 * Math.cos(a)], [0.039, 0.058, 0.039], edge, [], 9)
@@ -105,12 +121,12 @@ function throne(m, w, u, v) {
     (x, y, z) => color(Math.hypot(x, z) < 0.99 ? deep : 0x804420),
     68
   )
-  judgement(w, u, v)
+  silk(m)
 }
 function silk(m) {
   const knots = [
-    [-0.92, 8.92, 1.29],
-    [-2.32, 8.29, 1.178],
+    [-1.08, 9.088, 0.745],
+    [-2.32, 8.29, 0.988],
     [-4.265, 6.15, 1.21],
     [-5.87, 4.1, 1.83],
     [-6.23, 1.7, 1.71],
@@ -122,7 +138,8 @@ function silk(m) {
     const t = j / 80,
       v = path.getPoint(t),
       tangent = path.getTangent(t)
-    const width = 0.328 + 0.626 * t + 0.057 * Math.cos(t * 11)
+    const width =
+      0.19 + 0.626 * t + 0.057 * Math.cos(t * 11) + 0.138 * T.MathUtils.smoothstep(t, 0.23, 0.45)
     const b = width * Math.sin(a),
       fold = 0.138 * Math.cos(6 * a + 0.63 * Math.sin(9 * t)) + 0.054 * Math.sin(9 * a + 5 * t)
     const h = (0.29 + 0.51 * t + fold) * Math.cos(a)
@@ -184,57 +201,7 @@ function robes(m) {
     )
     bind(m.shapes.at(-1), 17)
   }
-  // Long angular knee, stocking and the small bronze foot.
-  sweep(
-    m,
-    [
-      [-0.31, 8.44, 0.452, 0.552, 0.441],
-      [-1.22, 8.54, 0.896, 0.54, 0.444],
-      [-2.366, 8.15, 1.27, 0.44, 0.389],
-      [-2.514, 8, 1.3, 0.358, 0.312],
-      [-2.448, 7.64, 1.3, 0.284, 0.243],
-      [-2.09, 6.86, 1.32, 0.227, 0.185],
-      [-1.94, 5.684, 1.41, 0.156, 0.151],
-      [-1.97, 5.43, 1.41, 0.146, 0.131],
-    ],
-    glaze,
-    22
-  )
-  for (const d of [-1, 1]) {
-    const x = -2.101 + d * 0.252,
-      z = 1.19 + d * 0.245
-    m.lathe(
-      [x, 0, z],
-      [
-        [0.021, 4.613],
-        [0.214, 4.743],
-        [0.269, 4.943],
-        [0.242, 5.194],
-        [0.183, 5.323],
-        [0.189, 5.445],
-        [0.221, 5.517],
-        [0.164, 5.526],
-        [0.135, 5.353],
-      ],
-      d < 0 ? 0x83801a : 0xb48b23,
-      33
-    )
-    for (let i = 0; i < 6; i++) m.ring([x, 5.041 + i * 0.085, z], 0.254 - 0.015 * i, 0.012, 0xefbe4f)
-    m.ring([x - 0.19, 5.312, z], 0.123, 0.028, 0xae8624, [0, 0, 0], 17)
-    if (d < 0)
-      m.curl(
-        [
-          [-2.071, 8.274, 0.789],
-          [-2.866, 7.914, 0.761],
-          [-2.594, 6.73, 0.913],
-          [x, 5.357, z],
-        ],
-        [0.264, 0.281, 0.175, 0.135],
-        glaze,
-        28,
-        13
-      )
-  }
+  feetInClay(m, glaze)
   // Tapered sleeves return from the elbows to the plate and the bill.
   for (const [a, b, c] of [
     [
@@ -491,7 +458,7 @@ function feed(b, pose) {
 function feedArms(w, m) {
   assign(m, 0, 0)
   const chair = m.place()
-  chair.material = w.tableau
+  chair.material = w.earthenware ?? w.tableau
   w.judgement.chair = chair
   // This is part of the prince, sharing his palette and acoustic source.
   return chair
@@ -956,7 +923,17 @@ function head(w, u, v, y, chair) {
     },
     { flock }
   )
-  chair.onBeforeRender = o.onBeforeRender
+  // The leg pivots occupy two slots used by birds in the other mesh.
+  // Share the forearm and throat transforms, keep the flights independent.
+  const seat = actor.b.slice()
+  seat[1] = new T.Matrix4()
+  seat[2] = new T.Matrix4()
+  w.judgement.chairBones = seat
+  chair.onBeforeRender = (_r, _s, _c, _g, material) => {
+    if (!material.defines?.ARTICULATED) return
+    material.uniforms.bones.value = seat
+    material.uniformsNeedUpdate = true
+  }
   w.judgement.arm = actor.b[21]
   w.judgement.heel = actor.b[30]
   // Local transients live outside the ambient voice budget. The other
@@ -973,6 +950,7 @@ function head(w, u, v, y, chair) {
   ]
   w.animate.push(() => {
     feed(actor.b, w.judgement.pose)
+    balance(seat, w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     const { breath, gulp, second } = w.judgement.pose
     orient(o.rotation, w.judgement.pose)
@@ -1009,8 +987,8 @@ function head(w, u, v, y, chair) {
 }
 export function prince(w, u, v) {
   const m = new Model(w, u, v, 'Птицеголовый князь на стуле')
-  throne(m, w, u, v)
-  silk(m)
+  furniture(m, w, u, v)
+  judgement(w, u, v)
   robes(m)
   const chair = feedArms(w, m)
   for (const [x, z, r] of [

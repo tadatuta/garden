@@ -134,6 +134,27 @@ for (const a of w.cast) {
     a.o.name
   )
 }
+// These cues are authored against coordinates on the panel. Catch a
+// moved or dropped actor, a discontinuity at the loop or an invalid channel.
+const studies = w.cast.filter((a) => a.study)
+assert.equal(studies.length, 33)
+const limits = { yaw: 0.15, pitch: 0.1, tilt: 0.07, brow: 0.32, smile: 0.32, breath: 0.4 }
+for (const actor of studies) {
+  let peak = 0
+  let prev = {}
+  const label = [actor.u, actor.v].join(',')
+  for (let frame = 0; frame <= 900; frame++) {
+    const cue = actor.study(frame / 30)
+    for (const [field, value] of Object.entries(cue)) {
+      assert(Math.abs(value) <= limits[field], label + ' ' + field)
+      if (frame === 0) assert(Math.abs(value) < 1e-6, label)
+      assert(Math.abs(value - (prev[field] ?? 0)) < 0.1, label + ' ' + field + ' jump')
+      peak = Math.max(peak, Math.abs(value))
+    }
+    prev = cue
+  }
+  assert(peak > 0.03, label)
+}
 // A distinct face and voice should never give an infernal sinner
 // the pikemen's shirt, helmet, pin, weapon or clinking sound.
 const crowd = w.cast.filter((a) => a.character?.build && a.u > 1376)

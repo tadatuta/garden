@@ -5,6 +5,7 @@ import dealer from './dealer.js'
 import captive from './captive.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
+import { pulse } from '../rig.js'
 import { toss } from './toss.js'
 import p172 from './p172.js'
 import p173 from './p173.js'
@@ -53,6 +54,48 @@ const rear = [
   [dealer, 1444, 902, 1.29, 1.09, 'sit', 2],
   [captive, 1418, 895, 1.51, 0.74, 'bend', 3],
 ]
+
+// Follow the second throw in toss.js, measured from its catch at 6.041 s.
+const reactions = new Map([
+  [
+    p172,
+    (t) => {
+      const flight = pulse(t, -1.24, -0.76, -0.29, 0.26)
+      const after = pulse(t, 0.27, 0.66, 1.08, 1.92)
+      return {
+        yaw: 0.09 * flight,
+        pitch: -0.064 * flight + 0.048 * after,
+        smile: -0.17 * after,
+        breath: 0.25 * after,
+      }
+    },
+  ],
+  [
+    p173,
+    (t) => {
+      const brace = pulse(t, -0.68, -0.36, 0.04, 0.43)
+      const release = pulse(t, 0.18, 0.47, 0.72, 1.36)
+      return { brow: -0.25 * brace, smile: 0.16 * release, breath: 0.23 * release - 0.19 * brace }
+    },
+  ],
+  [
+    p174,
+    (t) => {
+      const wince = pulse(t, 0.09, 0.34, 0.49, 1.04)
+      const breath = pulse(t, 0.61, 0.98, 1.24, 1.89)
+      return { pitch: 0.039 * wince, brow: -0.24 * wince, smile: -0.19 * wince, breath: 0.32 * breath }
+    },
+  ],
+  [
+    p177,
+    (t) => {
+      const send = pulse(t, -1.94, -1.61, -1.42, -0.96)
+      const watch = pulse(t, -0.9, -0.49, 0.12, 0.76)
+      return { brow: 0.21 * watch, smile: -0.18 * send, breath: 0.24 * send - 0.15 * watch }
+    },
+  ],
+])
+
 function shade(a) {
   const {
     body: { face, arms },
@@ -99,6 +142,8 @@ export function bettors(w, die) {
     const a = o.actor
     a.bank = w.ground
     if (role === dealer) shade(a)
+    const react = reactions.get(role)
+    if (react) a.study = (t) => react((t % 21) - 6.041)
     a.listener = true
     return a
   })

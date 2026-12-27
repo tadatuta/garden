@@ -1,3 +1,4 @@
+import { haft } from './haft.js'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import listener from './listener.js'
 import witness from './witness.js'
@@ -173,6 +174,7 @@ export function bettors(w, die, root) {
   curls(w, group.get(p174))
   flinch(w, group.get(p182))
   nape(w, group.get(p185))
+  haft(w, group.get(p185))
   whisper(group.get(p181), group.get(p178))
   toss(w, die, catcher, thrower)
   return crowd

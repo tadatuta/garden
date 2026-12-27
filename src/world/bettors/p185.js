@@ -8,7 +8,7 @@ import { rings } from '../sculpt.js'
 const bell = (x) => Math.exp(-x * x)
 const smooth = MathUtils.smoothstep
 
-function scapula(a) {
+function sculptBack(a) {
   const source = a.o.geometry
   const { joints: j, normal: oldNormal } = source.attributes
   const { slot } = a.body.face
@@ -32,7 +32,7 @@ function scapula(a) {
   const { pelvis, hips, theta, yaw, dip } = a.body
   const c = Math.cos(theta),
     s = Math.sin(theta)
-  const rest = new Float32Array(p.count)
+  const normalBlend = new Float32Array(p.count)
   for (let i = 0; i < p.count; i++) {
     if (j.getX(i) < 1 || j.getX(i) > 2 || j.getY(i) > 3) continue
     const y = p.getY(i) - pelvis,
@@ -72,7 +72,7 @@ function scapula(a) {
         0.0017 * pinch)
     p.setY(i, p.getY(i) + lift * s)
     p.setZ(i, z - lift * c)
-    rest[i] = smooth(mask, 0, 0.52)
+    normalBlend[i] = smooth(mask, 0, 0.52)
 
     // Ochre on the broad shoulder, broken highlights drawn along the
     // blade and a narrow glaze where the skin bunches below the hairline.
@@ -89,7 +89,7 @@ function scapula(a) {
   g.computeVertexNormals()
   const n = g.attributes.normal
   for (let i = 0; i < n.count; i++) {
-    const k = rest[i]
+    const k = normalBlend[i]
     const x = MathUtils.lerp(oldNormal.getX(i), n.getX(i), k)
     const y = MathUtils.lerp(oldNormal.getY(i), n.getY(i), k)
     const z = MathUtils.lerp(oldNormal.getZ(i), n.getZ(i), k)
@@ -174,8 +174,11 @@ function crop(w, a) {
 }
 
 export function finish(w, a) {
-  scapula(a)
+  sculptBack(a)
   crop(w, a)
+  a.restTilt = -0.09
+  a.restPitch = 0.235
+  a.restYaw = -0.074
   a.pitch = 0.275
   a.yaw = 0.255
   const study = a.study
@@ -184,14 +187,15 @@ export function finish(w, a) {
     const cue = study(t)
     const since = t - at
     const d = since - period * Math.round(since / period)
+    // The caught breath pulls the chin down before his shoulders release.
     const intake = pulse(d, -0.51, -0.19, -0.095, 0.09)
     const duck = pulse(d, -0.12, 0.14, 0.38, 1.11)
     const release = pulse(d, 0.18, 0.44, 0.74, 1.52)
-    cue.breath += 0.36 * intake - 0.43 * release
-    cue.yaw += -0.074 + 0.137 * duck - 0.037 * release
-    cue.pitch += 0.235 + 0.108 * duck - 0.034 * release
-    cue.tilt -= 0.09 + 0.073 * duck
-    cue.incline += 0.061 * duck
+    cue.breath += 0.36 * intake - 0.365 * release
+    cue.yaw += 0.132 * duck - 0.037 * release
+    cue.pitch += 0.094 * duck - 0.034 * release
+    cue.tilt -= 0.065 * duck
+    cue.incline += 0.042 * duck
     cue.leftCurl += 0.138 * duck
     return cue
   }
@@ -210,6 +214,10 @@ export default {
   brace: 0.27,
   // When the die settles in the thrower's hand, he peers down and draws one elbow in.
   answer: [0, 0.47, 1.76, 0.48],
+  restArms: [
+    [0.33, -0.24, -0.18],
+    [0.29, -0.48, 0.21],
+  ],
   gesture: [1, 0.039, 0.092, 0.117, -0.041],
   expression: [0.43, -0.16, 0.09, 0.19],
   voice: 'sigh',

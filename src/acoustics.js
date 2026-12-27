@@ -74,6 +74,7 @@ const events = {
   snuffle: ['purr', 7.4, 0.086, 0.82, [0.308, 0.308]],
   rasp: ['croak', 8.2, 0.119, 0.698, [0.113, 0.53]],
   prick: ['spit', 6.4, 0.145, 1],
+  rivet: ['chain', 4.7, 0.064, 1.36, [0.616, 0.203]],
   // Individual strikes at the raised board. Keep the full roll and
   // the cup of the other player distinct from these single transients.
   bed: ['dice', 6.2, 0.134, 1.158, [1.919, 0.184]],

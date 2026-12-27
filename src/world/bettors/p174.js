@@ -17,6 +17,10 @@ export default {
   pitch: 0.23,
   brace: 0.56,
   answer: [1, 0.09, 1.12, 0.88],
+  restArms: [
+    [0.28, -0.22, -0.24],
+    [0.09, -0.58, 0.34],
+  ],
   gesture: [-1, -0.034, -0.081, 0.14, -0.065],
   expression: [0.73, -0.48, 0.105, -0.31],
   voice: 'huff',
@@ -151,7 +155,7 @@ function scalp(a, arc, lift = 0) {
   const s = sin(arc),
     c = cos(arc)
   const rise = 0.012 * s * (sin(5 * a + 4 * arc) + 0.56 * sin(17 * a - 12 * arc))
-  const r = lift + rise
+  const r = lift + rise + 0.05 * Math.max(0, -cos(a)) * s + 0.021 * c
   return new Vector3((0.711 + r) * s * sin(a), 0.14 + (0.916 + r) * c, -0.061 + (0.819 + r) * s * cos(a))
 }
 
@@ -173,8 +177,8 @@ function curls(w, a) {
     (x, y, z) =>
       umber.clone().multiplyScalar(0.9 + 0.104 * sin(36 * x - 19 * y) + 0.068 * cos(31 * z + 8 * y))
   )
-  const count = w.cpu ? 107 : 176
-  const edge = w.cpu ? 25 : 38
+  const count = w.cpu ? 124 : 216
+  const edge = w.cpu ? 32 : 45
   for (let i = 0; i < count + edge; i++) {
     const fringe = i >= count
     const a = fringe ? -PI + (TAU * (i - count + 0.27 * sin(i))) / edge : ((2.399963 * i) % TAU) - PI
@@ -191,12 +195,13 @@ function curls(w, a) {
     const across = new Vector3().crossVectors(normal, tangent).normalize()
     const phase = i * 1.752 + 0.38 * cos(a)
     const grain = random(i, 507)
-    const size = (fringe ? 0.101 : 0.115) * (0.76 + 0.45 * grain)
+    const size = (fringe ? 0.087 : 0.102) * (0.69 + 0.57 * grain)
+    const bend = random(i, 521)
     const path = Array.from({ length: 12 }, (_, j) => {
       const t = j / 11
-      const turn = phase + (5.17 + 1.78 * grain) * t
-      const radius = size * (0.35 + 0.75 * sin(PI * t ** 0.58))
-      const lift = -0.021 + 0.07 * sin(PI * t ** 0.73) - 0.008 * t
+      const turn = phase + (3.86 + 3.21 * bend) * t
+      const radius = size * (0.35 + 0.79 * sin(PI * t ** (0.44 + 0.33 * grain)))
+      const lift = -0.022 + (0.052 + 0.017 * grain) * sin(PI * t ** 0.72) - 0.01 * t
       return center
         .clone()
         .addScaledVector(tangent, radius * cos(turn))
@@ -204,7 +209,7 @@ function curls(w, a) {
         .addScaledVector(normal, lift)
         .toArray()
     })
-    const width = size * (0.31 + 0.16 * grain)
+    const width = size * (0.3 + 0.19 * grain)
     const dye = umber.clone().lerp(burnish, 0.1 + 0.26 * grain)
     const g = m.curl(
       path,
@@ -245,6 +250,9 @@ function curls(w, a) {
 export function finish(w, a) {
   portrait(a, w)
   curls(w, a)
+  a.restTilt = 0.092
+  a.restPitch = 0.185
+  a.restYaw = -0.107
   a.pitch = 0.31
   a.yaw = -0.21
   const watch = a.study
@@ -256,13 +264,13 @@ export function finish(w, a) {
     const gather = pulse(d, -0.73, -0.31, -0.09, 0.15)
     const release = pulse(d, -0.065, 0.19, 0.32, 1.11)
     const settle = pulse(d, 0.32, 0.81, 1.09, 1.73)
-    cue.pitch += 0.142 + 0.047 * release - 0.026 * gather
-    cue.yaw -= 0.107 + 0.065 * settle
-    cue.tilt += 0.092 + 0.041 * release
+    cue.pitch += 0.039 * release - 0.026 * gather
+    cue.yaw -= 0.065 * settle
+    cue.tilt += 0.027 * release
     cue.brow -= 0.145 * gather + 0.11 * release
-    cue.squint += 0.145 + 0.073 * release
-    cue.smile -= 0.17 + 0.088 * release
-    cue.breath += 0.37 * gather - 0.32 * release
+    cue.squint += 0.082 + 0.041 * release
+    cue.smile -= 0.101 + 0.062 * release
+    cue.breath += 0.11 * gather - 0.08 * release
     cue.incline += 0.029 * release - 0.019 * settle
     return cue
   }

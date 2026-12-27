@@ -318,6 +318,13 @@ try {
       const group = behind(hall, board).root
       const { edge } = await import('/src/world/wagers/edge.js')
       const endBoard = edge(hall, board).root
+      // Put the blade in its real position on the front tier. Isolate
+      // the short ring from the voiced breath that follows it.
+      const { bettors } = await import('/src/world/bettors/index.js')
+      const { randomSeed } = await import('/src/paint.js')
+      const front = { ...hall, cast: Array(171), animate: [], r: randomSeed(2143019306) }
+      bettors(front, new T.Object3D(), endBoard)
+      front.cue = (...args) => hall.cue(...args)
       // In the ensemble the woman breathes across the three quick
       // strikes. Render a second pass at the same distance with only
       // the board, the bird and the helmet on the left.
@@ -335,7 +342,7 @@ try {
       }
       const playCue = hall.cue
       const raised = new Set(['croakBill', 'snapBill', 'steel', 'visorBreath', 'lip', 'heel', 'bed'])
-      const beasts = new Set(['bristle', 'snuffle', 'rasp', 'prick'])
+      const beasts = new Set(['bristle', 'snuffle', 'rasp', 'prick', 'rivet'])
       hall.cue = (key, ...args) => {
         const round = beasts.has(key) ? 2 : raised.has(key) ? 1 : 0
         if (round === Math.floor(hall.uniforms.t.value / 21)) playCue(key, ...args)
@@ -349,6 +356,11 @@ try {
           cam.position.copy(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 1.45)))
           cam.lookAt(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 0)))
         }
+        if (t === 59) {
+          cam.position.copy(endBoard.localToWorld(new T.Vector3(-0.46, 1.51, 3.58)))
+          cam.lookAt(endBoard.localToWorld(new T.Vector3(-0.46, 1.51, 1.64)))
+        }
+        for (const f of front.animate) f(t)
         for (const f of hall.animate) f(t)
         hall.scene.updateMatrixWorld()
         hear(cam, true)
@@ -359,7 +371,7 @@ try {
       if (knocks !== 8 + 2 * 3) throw Error('pitcher and shaft modes ' + knocks)
       const levels = [
         0.86, 3.36, 5.9, 8.86, 12.91, 14.71, 27.21, 27.31, 27.46, 34.24, 37.37, 22.06, 22.47, 42.98,
-        45.12, 47.93, 55.097,
+        45.12, 47.93, 55.097, 59.76,
       ].map((t) =>
         [0, 1].map((c) =>
           stereo

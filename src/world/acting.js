@@ -307,9 +307,12 @@ function sight(a, t, eye, cue) {
   // Both pupils acquire the new target before the neck turns. Let an
   // explicit exchange with the visitor take precedence over a local cue.
   const local = (1 - attention) * (1 - 0.72 * Math.max(0, weight - fixation))
-  desired += local * (cue?.yaw ?? 0)
+  desired += local * ((a.restYaw ?? 0) + (cue?.yaw ?? 0))
   const elevation =
-    local * (cue?.pitch ?? 0) + down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
+    local * ((a.restPitch ?? 0) + (cue?.pitch ?? 0)) +
+    down +
+    (p - down) * weight +
+    (role?.pitch ?? 0) * alert * 0.406
   // Eye saccades precede the slower head. Relax to a new fixation
   // rather than immediately returning to the bind angle.
   const dt = clamp(t - (a.lookTime ?? t), 0, 0.25)
@@ -449,7 +452,7 @@ export function act(a, t, eye) {
   const [x, y, z] = face.origin
   const tilt =
     (a.glide?.bank ?? 0) +
-    look.local * (cue?.tilt ?? 0) +
+    look.local * ((a.restTilt ?? 0) + (cue?.tilt ?? 0)) +
     0.092 * drift(t, id, 10, 3.97) +
     0.061 * look.swing
   pivot(
@@ -651,6 +654,14 @@ export function act(a, t, eye) {
       turnHand += d * (0.24 * role.pitch - 0.35 * recoil)
     }
     if (reaction && !grip) {
+      const rest = role.restArms?.[handIndex]
+      if (rest) {
+        // Counter the tilt of the ribs with the weight of the upper arm.
+        // The two forearms keep different bends through the reaction.
+        raise += rest[0]
+        bend += rest[1]
+        turnHand += rest[2]
+      }
       const [side, , , fold, spread] = role.gesture
       const amount = cue.reach * (side === d ? 1 : 0.24) * look.local
       bend -= fold * amount

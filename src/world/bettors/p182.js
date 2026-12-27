@@ -18,6 +18,10 @@ export default {
   pitch: 0.1,
   brace: 0.53,
   answer: [1, 0.19, 1.48, 0.76],
+  restArms: [
+    [0.07, -0.71, 0.26],
+    [0.08, -0.18, -0.19],
+  ],
   gesture: [-1, 0.029, -0.036, 0.062, -0.026],
   expression: [0.9, -0.46, 0.11, -0.22],
   voice: 'sigh',
@@ -42,10 +46,11 @@ function skin(x, y, z) {
     .lerp(color(0x775a3c), 0.55 * front * socket + 0.32 * beard)
     .lerp(color(0xac4e33), 0.23 * front * cheek + 0.48 * bell((y + 0.285) / 0.072) * bell(x / 0.115))
     .lerp(color(0xd3a87c), 0.32 * front * bell((y + 0.13) / 0.25) * bell((x + 0.017) / 0.042))
+    .lerp(color(0xdbb68d), 0.94 * smoothstep(-y, 0.02, 0.62) * (1 - smoothstep(z, -0.17, 0.45)))
     .multiplyScalar(0.91 + 0.072 * front + 0.028 * cos(53 * x + 23 * y + 9 * sin(4.1 * z)))
 }
 
-const profile = [
+const stations = [
   // Height, width, front and rear depth, centre depth, relief of the bridge.
   [-0.935, 0.008, 0.014, 0.014, 0.26, 0],
   [-0.89, 0.162, 0.224, 0.178, 0.221, 0],
@@ -73,6 +78,24 @@ const profile = [
   [0.964, 0.155, 0.182, 0.182, -0.106, 0],
   [0.989, 0.005, 0.007, 0.007, -0.11, 0],
 ]
+
+const profile = stations.flatMap((row, i) => {
+  const next = stations[i + 1]
+  if (!next) return [row]
+  const prev = stations[i - 1] ?? row
+  const after = stations[i + 2] ?? next
+  const step = next[0] - row[0]
+  return [
+    row,
+    row.map(
+      (value, k) =>
+        (value + next[k]) * 0.5 +
+        0.125 *
+          step *
+          ((next[k] - prev[k]) / (next[0] - prev[0]) - (after[k] - value) / (after[0] - row[0]))
+    ),
+  ]
+})
 
 function head(m) {
   // A narrow lower jaw and a long, slightly asymmetric nose. The malar
@@ -119,43 +142,47 @@ function head(m) {
       6
     )
   for (const side of [-1, 1]) {
-    const lid = (t) => -0.021 - (side > 0 ? 0.008 : 0) - 0.043 * (1 - t * t) + 0.019 * t
+    const lid = (t) => -0.028 - (side > 0 ? 0.008 : 0) - 0.027 * (1 - t * t) - 0.006 * side * t
     const half = 0.144
     const xAt = (t) => side * (0.263 + half * t)
     // The lid covers the globe. Its edge bows down towards the inner
     // corner and turns up over the high plane of the cheekbone.
     for (const upper of [false, true]) {
+      const columns = m.world.cpu ? 14 : 24
       ribbon(
         m,
-        m.world.cpu ? 14 : 24,
+        columns,
         5,
         (s, v) => {
           const t = s * side * (upper ? -1 : 1)
           const bow = 1 - t * t
-          const y = lid(t) + (upper ? 0.106 : -0.049) * v * bow
+          const y = lid(t) + (upper ? 0.097 : -0.04) * v * bow
           return onFace(
             xAt(t),
             y,
-            bow * ((upper ? 0.047 : 0.019) * (1 - v) + 0.023 * sin(PI * v) - 0.002 * v)
+            bow * ((upper ? 0.027 : 0.016) * (1 - v) + 0.017 * sin(PI * v) - 0.004 * v)
           )
         },
-        (x, y, z) => skin(x, y, z).lerp(color(upper ? 0xb2875f : 0x785437), upper ? 0.53 : 0.28)
+        (x, y, z, i) => {
+          const v = Math.floor(i / (columns + 1)) / 5
+          return skin(x, y, z).lerp(color(upper ? 0xb2875f : 0x785437), (upper ? 0.24 : 0.32) * (1 - v))
+        }
       )
     }
     const seam = Array.from({ length: 11 }, (_, i) => {
       const t = i / 5 - 1
-      return [xAt(t), lid(t), 0.048 * (1 - t * t) + 0.0015]
+      return [xAt(t), lid(t), 0.028 * (1 - t * t) + 0.0015]
     })
-    line(seam, [0.001, 0.006, 0.009, 0.008, 0.001], 0x39271c, 18)
+    line(seam, [0.0005, 0.0035, 0.006, 0.005, 0.0005], 0x492d20, 18)
     line(
       [
         [side * 0.123, 0.158, 0.003],
         [side * 0.18, 0.208, 0.008],
         [side * 0.257, 0.218 - 0.007 * side, 0.012],
         [side * 0.363, 0.192 - 0.017 * side, 0.007],
-        [side * 0.48, 0.144, 0.002],
+        [side * 0.444, 0.15, 0.002],
       ],
-      [0.001, 0.014, 0.019, 0.011, 0.001],
+      [0.001, 0.01, 0.013, 0.008, 0.001],
       (x, y) => color(0x593720).lerp(color(0x39291e), 0.4 + 0.24 * sin(41 * x + 20 * y))
     )
     line(
@@ -240,9 +267,10 @@ function lips(m, onFace, slot) {
   )
 }
 
-function hair(m) {
-  const umber = color(0x302218)
-  const strands = color(0x6b4a2c)
+function hair(m, slot) {
+  const start = m.shapes.length
+  const umber = color(0x241810)
+  const strands = color(0x51351e)
   const under = (a) => {
     const front = smoothstep(cos(a), 0, 1)
     return (
@@ -283,26 +311,27 @@ function hair(m) {
   const count = m.world.cpu ? 84 : 172
   for (let j = 0; j < count; j++) {
     const a = ((j * 2.399963) % (2 * PI)) - PI
-    const s = 0.12 + 0.86 * Math.sqrt((j + 0.5) / count)
-    const phase = 1.4 * sin(9.9 * j)
+    const s = 0.14 + 0.824 * Math.sqrt((j + 0.5) / count)
+    const phase = 2.4 * sin(9.9 * j)
     const scale = 0.82 + 0.2 * cos(j * 1.87)
     const path = Array.from({ length: 10 }, (_, i) => {
       const u = i / 9
       const t = phase + 0.35 + 5.12 * u
       return scalp(
-        s + sin(t) * 0.101 * scale,
-        a + (cos(t) * scale * 0.114) / (0.36 + s),
-        0.007 + (0.043 + 0.024 * scale) * sin(PI * u)
+        s + sin(t) * 0.077 * scale,
+        a + (cos(t) * scale * 0.077) / (0.36 + s),
+        -0.039 + (0.036 + 0.016 * scale) * sin(PI * u)
       )
     })
     m.curl(
       path,
-      [0.004, 0.028 * scale, 0.034 * scale, 0.023 * scale, 0.005],
+      [0.002, 0.015 * scale, 0.017 * scale, 0.012 * scale, 0.002],
       umber.clone().lerp(strands, 0.24 + 0.19 * cos(13 * j)),
       12,
       6
     )
   }
+  for (const g of m.shapes.slice(start)) bind(g, slot, 2)
 }
 
 function detachHead(w, a, slot) {
@@ -337,7 +366,7 @@ export function finish(w, a) {
     const m = new Model(w, a.u, a.v, 'Закрытые веки и тёмные завитки')
     const onFace = head(m)
     lips(m, onFace, slot)
-    hair(m)
+    hair(m, slot)
     assign(m, 0, slot)
     for (const g of m.shapes) {
       g.applyMatrix4(a.b[28])
@@ -352,6 +381,9 @@ export function finish(w, a) {
   }
 
   const [pitch, yaw] = a.body.face.angles
+  a.restPitch = 0.238
+  a.restTilt = -0.126
+  a.restBend += 0.052
   a.pitch = pitch + 0.235
   a.yaw = yaw - 0.054
   const watch = a.study
@@ -363,10 +395,10 @@ export function finish(w, a) {
     const draw = pulse(beat, -0.72, -0.29, -0.11, 0.12)
     const sigh = pulse(beat, -0.05, 0.22, 0.56, 1.37)
     cue.fix *= 0.51
-    cue.pitch += 0.238 - 0.032 * draw + 0.048 * sigh
-    cue.tilt += -0.126 + 0.016 * draw - 0.026 * sigh
-    cue.incline += 0.052 - 0.016 * draw + 0.023 * sigh
-    cue.breath += 0.55 * draw - 0.45 * sigh
+    cue.pitch += -0.032 * draw + 0.048 * sigh
+    cue.tilt += 0.016 * draw - 0.026 * sigh
+    cue.incline += -0.016 * draw + 0.023 * sigh
+    cue.breath += 0.34 * draw - 0.31 * sigh
     cue.blink = 1
     cue.smile -= 0.035 * sigh
     cue.part += 0.12 * sigh

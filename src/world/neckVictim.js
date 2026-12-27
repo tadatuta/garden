@@ -57,7 +57,7 @@ function bindings(w, parent) {
       [1.35, 7.22, 0.83],
       [1.69, 7.53, 0.86],
       [1.81, 8.09, 0.84],
-      [1.76, 8.73, 0.87],
+      [1.76, 8.73, 0.8],
       [1.87, 9.26, 0.84],
       [1.88, 9.74, 0.94],
       [1.77, 10.03, 1.02],
@@ -289,8 +289,9 @@ export function neckVictim(w, parent) {
 
   const arms = body.arms.map(({ shoulder, elbow, wrist, knuckle, id, finger, d }) => {
     const near = d > 0
+    // Bow the far elbow out behind the neck, leaving the wrist on its loop.
     const start = point(shoulder),
-      joint = local(near ? [1.4, 7.7, 1.76] : [1.4, 8.0, 0.68])
+      joint = local(near ? [1.4, 7.7, 1.76] : [1.4, 8.05, 0.398])
     const end = local(near ? [2.12, 7.23, 1.75] : [2.22, 7.56, 0.72])
     const forearm = point(wrist).sub(point(elbow)).normalize()
     const inward = new Vector3(-d, 0, 0.18)

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { Model, cream, ink } from '../art.js'
 import { clamp, color } from '../../paint.js'
-import { actorAt, study } from '../acting.js'
+import { actorAt, breathCue, study } from '../acting.js'
 import { pulse } from '../rig.js'
 
 function goldRibbon(m, points, radii, rows, sides) {
@@ -48,7 +48,15 @@ function goldRibbon(m, points, radii, rows, sides) {
 
 export default function (w) {
   // The upper pair follows the reaction below as a glance crosses the doorway.
-  const beat = (t, ...times) => pulse(t % 23, ...times)
+  const period = 23
+  const beat = (t, ...times) => pulse(t % period, ...times)
+  for (const [u, v, at, rate] of [
+    [1065, 764, 5.4, 1.05],
+    [1076, 764, 5.7, 0.92],
+    [1079, 776, 6.2, 1.12],
+    [1068, 772, 7.3, 0.97],
+  ])
+    breathCue(w, u, v, period, at, 'sigh', rate, 0.064)
   const lower = actorAt(w, 1079, 776)
   study(
     w,
@@ -217,11 +225,16 @@ export default function (w) {
   d.oval([-0.064, -0.65, 0.19], [0.024, 0.036, 0.017], cream, [], 8)
   const bead = d.place()
   bead.position.add({ x: pivot[0], y: pivot[1], z: pivot[2] })
-  bead.userData.foley = { profile: ['chain', 12.7, 0.038, 12, 1.38, 'creak'], point: [0, -0.08, 0] }
-  // A small pendulum hanging from the fixed ring, occasionally stirred by wind.
+  // A chain creaks at the change of direction of the largest swing.
+  bead.userData.foley = {
+    profile: ['chain', 12.7, 0.038, period / 2, 1.38],
+    point: [0, -0.08, 0],
+    cue: [period / 2, period / 48],
+  }
   w.animate.push((t) => {
-    const swing = 0.037 + 0.106 * (0.5 + 0.5 * Math.cos(0.58 * t)) ** 4
-    bead.rotation.z = swing * Math.sin(3.64 * t)
-    bead.rotation.x = 0.32 * swing * Math.cos(3.64 * t)
+    const phase = ((t % period) * 2 * Math.PI) / period
+    const swing = 0.037 + 0.106 * (0.5 + 0.5 * Math.cos(2 * phase)) ** 4
+    bead.rotation.z = swing * Math.sin(12 * phase)
+    bead.rotation.x = 0.32 * swing * Math.cos(12 * phase)
   })
 }

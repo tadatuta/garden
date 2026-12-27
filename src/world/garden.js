@@ -1,3 +1,4 @@
+import { amberHouse } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
 import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
@@ -91,67 +92,40 @@ function tent(w) {
       i % 3
     )
 }
-function citrine(w) {
+export function citrine(w) {
   const m = new Model(w, 1077, 745, 'Янтарный дом')
-  m.lathe(
-    [0, 0, 0],
-    [
-      [2.74, -0.48],
-      [3.1, 0.41],
-      [2.87, 1.33],
-      [3.11, 4.69],
-      [2.88, 6.31],
-      [1.38, 7.31],
-      [0.03, 8.17],
-    ],
-    0xc1813d,
-    41
-  )
-  m.oval([-0.88, 3.19, 2.29], [1.53, 2.17, 0.82], 0x402411, [0, 0, 0.11], 28)
-  m.oval([-0.92, 2.99, 2.39], [1.32, 2.13, 0.77], ink)
-  const d = m.oval([0, 7.96, 0], [2.56, 2.47, 2.43], 0xc47337, [0, 0, 0.178], 36)
-  m.wash(d, [1038, 587, 89, 72], 0.793)
-  m.oval([0, 7.32, 1.68], [1.89, 1.19, 0.869], brown)
-  for (let i = 0; i < 3; i++) {
-    const r = 2.81 - i * 0.43
-    m.ring([0, 8.36 + i * 0.664, 0], r, 0.078, i === 1 ? gold : brown, [1.46, 0, -0.099])
-    radial(22, (x, z, a, j) => {
-      m.oval(
-        [x * r, 8.67 + i * 0.669, z * r],
-        [0.087, 0.13, 0.117],
-        j % 3 ? teal : ivory,
-        [0.37, a, 0.21],
-        8
-      )
-    })
+  amberHouse(m)
+  const house = m.place(1, 0, 2.67)
+  // The translucent skirt hangs from the crown above the upper opening.
+  w.after.push(() => {
+    const skirt = new T.Mesh(new T.CylinderGeometry(2.62, 2.84, 0.42, 42, 1, true), w.film)
+    skirt.name = 'Прозрачный козырёк янтарного дома'
+    skirt.position.y = 8.43
+    house.add(skirt)
+  })
+  const seat = (o, x, y, z) => o.position.copy(house.position).add(new T.Vector3(x, y, z))
+  for (const [j, x, z, yaw] of [
+    [0, -0.84, 0.88, -0.29],
+    [1, 0, 1.15, 0.13],
+    [2, 0.87, 0.76, 0.26],
+  ]) {
+    const o = person(w, 1065 + j * 11, 764, 1.21, yaw, 'sit', j, house.position.y + 6.32)
+    seat(o, x, 6.329, z)
   }
-  for (let j = 0; j < 200; j++) {
-    const a = j * 2.397,
-      h = 0.67 + (5.91 * j) / 200
-    m.oval([Math.sin(a) * 3.06, h, Math.cos(a) * 3.06], [0.049, 0.057, 0.046], cream, [], 7)
-  }
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [0.41 * d, 1.03, 3.04],
-        [1.68 * d, 4.421, 2.72],
-        [2.07 * d, 6.31, 2.39],
-        [1.11 * d, 8.38, 2.66],
-        [-0.61 * d, 9.87, 1.42],
-        [-1.21 * d, 11.33, 0.57],
-        [-0.42 * d, 12.79, 0.29],
-      ],
-      [0.033, 0.082, 0.117, 0.123, 0.21, 0.148, 0.013],
-      ink,
-      37
+  for (let j = 0; j < 7; j++) {
+    const inside = j === 0 || j === 4
+    const o = person(
+      w,
+      1057 + (j % 3) * 11,
+      772 + (j % 4) * 4,
+      1.67,
+      inside ? (j === 0 ? 0.14 : -0.43) : j === 1 ? -0.89 : 0.61 * j,
+      j === 0 ? 'stand' : 'reach',
+      j % 3,
+      inside ? house.position.y + 0.64 : undefined
     )
+    if (inside) seat(o, j === 0 ? -1.39 : -0.59, 0.64, j === 0 ? 0.73 : 2.21)
   }
-  thorn(m, 0, 10.12, 0, 1.54)
-  m.place(1, 0, 2.67)
-  for (let j = 0; j < 3; j++)
-    person(w, 1065 + j * 11, 764, 1.21, j - 0.89, 'sit', j, base(1077, 745) + 6.32)
-  for (let j = 0; j < 7; j++)
-    person(w, 1057 + (j % 3) * 11, 772 + (j % 4) * 4, 1.67, 0.61 * j, 'reach', j % 3)
   const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')
   jar.lathe(
     [0, 0, 0],

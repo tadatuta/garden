@@ -71,15 +71,11 @@ export function arrange(w) {
     if (u === 1009 && v === 659) a.o.rotation.y = 0.37
     if (Math.round(u) === 796 && Math.round(v) === 804) a.o.rotation.y += 0.31
     if (Math.round(u) === 1153 && Math.round(v) === 805) a.o.rotation.y += 0.21
-    if (u === 1057 && v === 772) {
-      a.o.rotation.y = -0.91
-      relocate(a, p.x - 0.43, p.z)
-    }
     if (v === 776 && u === 1079) {
       a.o.rotation.y = 2.12
       relocate(a, p.x + 0.53, p.z + 0.21)
     }
-    if (v === 772 && u === 1068) a.o.rotation.y = -0.23
+
     // The bent figure beside the seated listener needs room for both
     // the backward swing of the elbow and the forward lean of the head.
     if (Math.round(u) === 1448 && Math.round(v) === 664) relocate(a, p.x + 0.27, p.z - 0.19)
@@ -88,10 +84,8 @@ export function arrange(w) {
     if (Math.round(u) === 825 && Math.round(v) === 809) a.o.rotation.y -= 0.54
     // Allow the arm its full reach behind the fruit bearer.
     if (Math.round(u) === 955 && Math.round(v) === 903) relocate(a, p.x - 0.29, p.z - 0.06)
-    if (v === 764 && u >= 1065 && u <= 1087 && a.pose === 'sit')
-      relocate(a, p.x, Z(745) + 3.02 - (0.14 * Math.abs(u - 1076)) / 11, p.y)
-    if (v >= 772 && v <= 784 && [1057, 1068, 1079].includes(u) && a.pose === 'reach')
-      relocate(a, p.x, p.z + 0.62)
+    if (v > 772 && v <= 784 && [1057, 1068, 1079].includes(u) && a.pose === 'reach')
+      relocate(a, p.x, p.z + (u === 1057 && v === 784 ? 0.98 : 0.62))
     if (v === 747 && Math.abs(u - 1268) === 6)
       relocate(a, X(1268) + Math.sign(u - 1268) * 0.76, Z(745) + 1.31)
     if (v === 742 && Math.abs(u - 1268) === 9)

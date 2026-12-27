@@ -1,9 +1,12 @@
 import { PlaneGeometry, Vector3, CatmullRomCurve3 } from 'three'
 import { Model, ink, cream } from '../art.js'
+import { study } from '../acting.js'
+import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // Tile 151 shows the ochre forewing overlapping a paler hindwing.
 const tilt = 0.47
+const wingRate = 0.83
 const studyScale = 0.259
 const rootU = 779 + 345 * studyScale
 const rootV = 570 + 168 * studyScale
@@ -111,6 +114,42 @@ function wing(m, side) {
 }
 
 export default function (w) {
+  // Faces crowd under the broken rim on tiles 167–168. On every third
+  // wing spread the raised-hand figure catches a breath, and the looks
+  // pass through the seated figure to the pair at the opening.
+  const beat = (t) => (t % ((6 * Math.PI) / wingRate)) - Math.PI / (2 * wingRate)
+  study(w, 884, 702, (t) => {
+    const k = beat(t)
+    const intake = pulse(k, 0.08, 0.31, 0.57, 1.31)
+    return { brow: 0.22 * intake, breath: 0.29 * intake, smile: 0.12 * pulse(k, 0.77, 1.09, 1.67, 2.48) }
+  })
+  study(w, 909, 703, (t) => {
+    const k = beat(t)
+    const hold = pulse(k, 0.36, 0.82, 1.52, 2.18)
+    return { brow: -0.13 * hold, smile: -0.09 * hold, breath: 0.16 * pulse(k, 1.41, 1.73, 2.08, 2.65) }
+  })
+  study(w, 897, 708, (t) => {
+    const k = beat(t)
+    const aside = pulse(k, 0.59, 0.96, 1.52, 2.17)
+    const answer = pulse(k, 1.81, 2.24, 2.64, 3.49)
+    return {
+      yaw: -0.08 * aside + 0.055 * answer,
+      pitch: -0.042 * aside,
+      brow: 0.12 * aside,
+      smile: 0.16 * answer,
+    }
+  })
+  study(w, 881, 715, (t) => {
+    const reply = pulse(beat(t), 1.94, 2.38, 2.8, 3.68)
+    return { yaw: 0.074 * reply, tilt: -0.027 * reply, smile: 0.13 * reply, breath: 0.14 * reply }
+  })
+  study(w, 899, 716, (t) => {
+    const k = beat(t)
+    const glance = pulse(k, 2.22, 2.55, 2.87, 3.34)
+    const release = pulse(k, 2.74, 3.13, 3.48, 4.56)
+    return { yaw: 0.061 * glance, brow: 0.115 * glance, smile: 0.18 * release, breath: -0.21 * release }
+  })
+
   const m = new Model(w, 898, 689, 'Бабочка на синем соцветии')
   m.curl(
     [
@@ -172,7 +211,7 @@ export default function (w) {
   })
   // A brief spread followed by a smaller settling motion. The feet stay set.
   w.animate.push((t) => {
-    const open = (0.5 + 0.5 * Math.sin(t * 0.83)) ** 9
+    const open = (0.5 + 0.5 * Math.sin(t * wingRate)) ** 9
     const spread = 0.13 + 0.025 * Math.sin(t * 1.3) + open * (0.28 + 0.11 * Math.sin(t * 8))
     wings[0].rotation.x = -spread
     wings[1].rotation.x = spread

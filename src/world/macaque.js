@@ -379,19 +379,22 @@ export function macaque(w, elephant) {
   const m = new Model(w, 148, 333, 'Обезьянка на спине слона')
   body(m, elephant)
   portrait(m)
-  const [period, trumpet] = elephant.actor.beast.voiceCue
-  const voiceCue = [period, trumpet + 1.65]
+  const { b: mountBones, beast: mount } = elephant.actor
+  const [period, trumpet] = mount.voiceCue
+  const replyDelay = 1.65
+  const voiceCue = [period, trumpet + replyDelay]
   const observer = new T.Vector3(),
     world = new T.Matrix4()
   animateModel(
     m,
     (a, t, eye) => {
       const { id, b } = a
-      b[1].copy(elephant.actor.b[1])
+      b[1].copy(mountBones[1])
       // A quick look at a visitor interrupts the slower inspection of its paws.
       const gaze = pulse(t - (a.noticedAt ?? -99), 0, 0.34, 1.224, 1.94)
-      // Lift the chin after the trunk rises, then answer with a short call.
-      const beat = (t % voiceCue[0]) - voiceCue[1]
+      const horn = (t % period) - trumpet
+      const beat = horn - replyDelay
+      const follow = pulse(horn, -1.08, -0.27, 2.17, 3.32)
       const listen = pulse(beat, -1.33, -0.52, 0.48, 1.16) * (1 - gaze)
       const rustle = Math.floor(t / period) % 3 === 1
       const call = rustle ? 0 : pulse(beat, 0.036, 0.105, 0.179, 0.273)
@@ -407,6 +410,20 @@ export function macaque(w, elephant) {
       )
       let turn = 0.62 * drift(t, id, 1, 2.84, 0.22) * (1 - check - listen) - 0.27 * check
       let nod = -0.118 + 0.153 * drift(t, id, 2, 2.31) - 0.285 * check + 0.24 * listen + 0.05 * call
+      if (follow > 0) {
+        // Follow the moving trunk tip in the macaque's own chest frame.
+        observer
+          .fromArray(mount.voicePoint)
+          .applyMatrix4(mountBones[mount.voiceJoint])
+          .applyMatrix4(world.copy(b[4]).invert())
+        const dx = observer.x + 0.644
+        turn = mix(turn, clamp(Math.atan2(-observer.z, dx), -0.42, 0.42), 0.37 * follow)
+        nod = mix(
+          nod,
+          clamp(Math.atan2(observer.y - 4.574, Math.hypot(observer.z, dx)), -0.78, 0.29),
+          0.18 * follow
+        )
+      }
       if (gaze > 0) {
         observer.copy(eye).applyMatrix4(world.multiplyMatrices(a.o.matrixWorld, b[4]).invert())
         const dx = observer.x + 0.644
@@ -418,7 +435,9 @@ export function macaque(w, elephant) {
         )
       }
       pivot(b[2], b[4], [-0.652, 4.526, 0], 0.087 * drift(t, id, 4, 4) + 0.107 * gaze, turn, nod)
-      const shut = 0.97 * blink(t, id)
+      const blinked = 0.97 * blink(t, id)
+      const squint = 0.24 * pulse(horn, 0.045, 0.59, 0.81, 1.49) * (1 - gaze)
+      const shut = blinked + (1 - blinked) * squint
       b[6]
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, 4.574 * shut, 0)

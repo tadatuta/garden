@@ -359,6 +359,14 @@ export function spoonbill(m) {
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, 20 * s - i)
       const lift = pulse(s, -1.22, -0.51, 0.72, 1.56) + 0.84 * pulse(u, 13.17, 13.72, 14.17, 15.15)
       const swallow = pulse(s, -0.76, -0.47, -0.41, -0.03) + pulse(u, 13.55, 13.84, 13.96, 14.33)
+      // Let the spoon clear the water before canting it to check the catch.
+      // The eye narrows during that pause and opens again after swallowing.
+      const clear = smooth(lift, 0.43, 0.72)
+      const first = pulse(s, -0.98, -0.68, -0.55, -0.24)
+      const second = pulse(u, 13.34, 13.67, 13.79, 14.05)
+      const inspect = clear * (first + second)
+      const cant = clear * (first - second)
+      const recover = clear * (pulse(s, -0.2, 0.05, 0.37, 0.82) + pulse(u, 14.04, 14.28, 14.53, 14.91))
       const breath = Math.sin(2.214 * t + phase)
       const wave = 2.83 * t + 0.64 * Math.sin(0.79 * t)
       const look = (viewer ? alert(a, t, viewer) : 0) + 0.243 * drift(t, id, 32, 1.97, 0.184)
@@ -372,11 +380,16 @@ export function spoonbill(m) {
         b[3],
         b[13],
         p(457, 687),
-        0.108 * turn,
-        0.49 * turn,
-        0.391 * lift + 0.347 * swallow + 0.104 * note + 0.031 * Math.sin(wave + 1.12)
+        0.108 * turn + 0.1 * cant,
+        0.49 * turn + 0.13 * cant,
+        0.391 * lift +
+          0.347 * swallow +
+          0.104 * note +
+          0.031 * Math.sin(wave + 1.12) -
+          0.084 * inspect +
+          0.056 * recover
       )
-      const shut = 0.963 * Math.max(blink(t, id), swallow)
+      const shut = 0.963 * Math.max(blink(t, id), swallow, 0.34 * inspect)
       b[6]
         .makeScale(1, 1 - shut, 1)
         .setPosition(0, eye * shut, 0)

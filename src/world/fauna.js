@@ -229,8 +229,18 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
     new T.Vector3(0, n * 0.034, 0),
     Math.hypot(1.13 * radius, n * 0.034) + 2
   )
+  const { lerp, smoothstep } = T.MathUtils
+  const eden = u === 102 || u === 104 || u === 374
+  const neighbours = eden
+    ? path.slice(0, -1).map(({ r, y }, i) => {
+        const ahead = path[i + 1]
+        const gap = Math.hypot(ahead.r - r, ahead.y - y)
+        return { ahead, delay: 0.18 + 0.11 * gap, weight: 1 - smoothstep(gap, 0.43, 1.83) }
+      })
+    : []
   const pose = new T.Object3D()
   function fly(t) {
+    const following = eden ? smoothstep(t, 0.23, 0.83) : 0
     for (let i = 0; i < n; i++) {
       const { a, r, y, phase, speed, rate } = path[i],
         turn = a + t * speed
@@ -247,7 +257,24 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
         y + 0.31 * Math.sin(bank) + 0.17 * Math.sin(turn * 2) - 0.026 * power * Math.sin(beat),
         Math.sin(turn) * r
       )
-      pose.rotation.set(-0.101 * Math.cos(bank), -turn, 0.184 + 0.104 * Math.sin(turn + phase), 'YXZ')
+      let pitch = Math.cos(bank),
+        roll = Math.sin(turn + phase)
+      const neighbour = neighbours[i]
+      if (following && neighbour?.weight) {
+        const { ahead, delay, weight } = neighbour
+        const lead = (ahead.a + t * ahead.speed - turn) % TAU
+        const gap = lead < 0 ? lead + TAU : lead
+        const close = smoothstep(gap, 0.015, 0.06) * (1 - smoothstep(gap, 0.17, 0.34))
+        if (close > 0) {
+          // A nearby bird picks up the preceding bird's bank after a short delay.
+          const earlier = t - delay
+          const signal = Math.sin(ahead.a + earlier * ahead.speed + ahead.phase)
+          const answer = 0.57 * following * weight * close * smoothstep(signal, 0.2, 0.84)
+          roll = lerp(roll, signal, answer)
+          pitch = lerp(pitch, Math.cos(ahead.phase + 1.23 * earlier), 0.48 * answer)
+        }
+      }
+      pose.rotation.set(-0.101 * pitch, -turn, 0.184 + 0.104 * roll, 'YXZ')
       pose.updateMatrix()
       birds.setMatrixAt(i, pose.matrix)
     }

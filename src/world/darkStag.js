@@ -7,15 +7,15 @@ import { alert, animalMotion } from './wildlife.js'
 
 const bell = (x) => Math.exp(-x * x)
 
-// A dark back in the tree's shade, with russet showing through the guard
-// hairs on the shoulder and just a sliver of cream under the throat.
+// The shaded body carries a muted ochre shoulder and a narrow light edge
+// from the throat to the jaw in profile.
 function winterCoat(m) {
   const skin = m.shapes[0]
   const { position: p, color: c, joints } = skin.attributes
-  const umber = color(0x473226),
-    russet = color(0x976437),
-    shadow = color(0x261e1a)
-  const pale = color(0xd2b886),
+  const umber = color(0x493922),
+    russet = color(0x8d6c3a),
+    shadow = color(0x29271b)
+  const pale = color(0xc5b285),
     pigment = color(0)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -28,15 +28,18 @@ function winterCoat(m) {
     const mane = bell((x - 0.857) / 0.282) * bell((y - 1.756) / 0.365)
     const back = bell(z / 0.117) * clamp((y - 1.48) * 6)
     const rump = clamp((-x - 0.904) * 6) * bell((y - 1.262) / 0.214)
+    const throat = clamp((x - 1.036) * 10) * bell((y - 1.93) / 0.215) * bell(z / 0.111)
+    const neck = clamp((y - 1.47) * 5) * bell((y - 1.84) / 0.245) * bell((x - 0.91) / 0.23)
     const streak = Math.sin(y * 52 - 16 * x + 3 * Math.sin(6 * x)) * Math.cos(17 * z + 5 * x)
     const wet = clamp((0.65 - y) * 4)
-    p.setZ(i, z + Math.sign(z) * side * (0.033 * shoulder - 0.021 * flank + 0.024 * thigh + 0.02 * mane))
+    const contour = 0.033 * shoulder - 0.021 * flank + 0.024 * thigh
+    p.setZ(i, z * (1 - 0.13 * neck) + Math.sign(z) * side * contour)
     p.setY(i, y + 0.056 * bell((x + 0.32) / 0.22) * bell((y - 0.965) / 0.155) + 0.036 * back)
     pigment
       .copy(umber)
-      .lerp(russet, side * (0.48 * shoulder + 0.29 * thigh + 0.28 * bell((y - 1.51) / 0.259)))
+      .lerp(russet, side * (0.55 * shoulder + 0.24 * thigh + 0.31 * bell((y - 1.45) / 0.259)))
       .lerp(shadow, clamp(0.62 * back + 0.38 * mane + 0.8 * wet + 0.32 * flank))
-      .lerp(pale, 0.72 * rump + 0.41 * bell((x - 1.124) / 0.09) * bell((y - 1.928) / 0.191))
+      .lerp(pale, 0.39 * rump + 0.79 * throat)
       .multiplyScalar(1 + 0.093 * streak)
     c.setXYZ(i, pigment.r, pigment.g, pigment.b)
   }
@@ -51,15 +54,15 @@ function winterCoat(m) {
       z = p.getZ(i)
     if (x < 0.36 || x > 0.98 || y < 1.37 || y > 2.11 || Math.abs(n.getZ(i)) < 0.67) continue
     const d = Math.sign(z)
-    const length = 0.073 + 0.033 * Math.sin(13.4 * i)
-    pigment.fromBufferAttribute(c, i).multiplyScalar(1.08 + 0.24 * Math.sin(i * 2.399))
+    const length = 0.056 + 0.024 * Math.sin(13.4 * i)
+    pigment.fromBufferAttribute(c, i).multiplyScalar(1.06 + 0.14 * Math.sin(i * 2.399))
     const lock = m.curl(
       [
         [x, y, z - d * 0.01],
         [x - 0.024, y - length * 0.39, z + d * 0.014],
         [x - length * 0.74, y - length, z + d * 0.018],
       ],
-      [0.006, 0.012, 0.0004],
+      [0.005, 0.009, 0.0004],
       () => pigment,
       6,
       4
@@ -72,6 +75,7 @@ function winterCoat(m) {
 // stand apart against the water, unlike the tall, crowded crown in front.
 function forks(m, beast) {
   const { eye, reach } = beast
+  const jawEdge = color(0xc5b285)
   m.shapes = m.shapes.filter((g) => {
     const { position, joints, color: c } = g.attributes
     const bone = joints.getX(0)
@@ -89,22 +93,39 @@ function forks(m, beast) {
           : bone === 10
             ? 0.33 + 0.49 * clamp((1.55 - y) * 4)
             : 0.65 + 0.31 * bell((y - 1.973) / 0.067) + 0.13 * bell((x - 1.237) / 0.093)
-      c.setXYZ(i, gain * c.getX(i), gain * c.getY(i), gain * c.getZ(i))
+      const z = position.getZ(i)
+      const jaw =
+        bone === 4 || bone === 5
+          ? 0.54 *
+            bell((x - 1.31) / 0.144) *
+            bell((y - 2.028 + 0.43 * (x - 1.31)) / 0.039) *
+            bell((Math.abs(z) - 0.092) / 0.061)
+          : 0
+      c.setXYZ(
+        i,
+        (1 - jaw) * gain * c.getX(i) + jaw * jawEdge.r,
+        (1 - jaw) * gain * c.getY(i) + jaw * jawEdge.g,
+        (1 - jaw) * gain * c.getZ(i) + jaw * jawEdge.b
+      )
     }
     return true
   })
   const begin = m.shapes.length
   for (const d of [-1, 1]) {
     const tine = (path, radii) => {
-      const points = path.map(([x, y, z]) => [x, y + 0.061 * d * y * y, d * z])
+      const points = path.map(([x, y, z]) => [
+        x * 0.9,
+        y + 0.085 * d * y * y,
+        d * (0.114 + 0.75 * (z - 0.114)),
+      ])
       const tip = points.at(-1)[1]
       m.curl(
         points,
-        radii,
+        radii.map((r, i) => (i === 0 ? r : 0.79 * r)),
         (x, y, z) =>
-          color(0x382419)
-            .lerp(color(0xb48b53), 0.78 * clamp(1 - (tip - y) * 6) ** 2)
-            .multiplyScalar(1 + 0.18 * Math.sin(104 * z + 33 * x + 6 * y)),
+          color(0x302719)
+            .lerp(color(0x887047), 0.49 * clamp(1 - (tip - y) * 6) ** 2)
+            .multiplyScalar(1 + 0.11 * Math.sin(104 * z + 33 * x + 6 * y)),
         22,
         9
       )

@@ -7,7 +7,7 @@ import { alert } from './wildlife.js'
 const sides = [-1, 1]
 const soft = T.MathUtils.smoothstep
 const soot = color(0x171619)
-const ash = color(0x8d8a79)
+const ash = color(0x9b9c88)
 
 // Spine height, half-depth of the belly and half-width at each station.
 // The roots of the black and white spines use these same sections.
@@ -36,9 +36,12 @@ const sections = [
 ]
 function coat(x, y, z, i) {
   const chin = soft(x, 0.43, 0.63) * (1 - soft(y, 0.14, 0.205))
-  const belly = pulse(x, -0.61, -0.375, -0.24, 0.17) * (1 - soft(y, 0.147, 0.416))
+  const flank =
+    pulse(x, -0.61, -0.375, -0.24, 0.17) *
+    pulse(y, 0.095, 0.185, 0.227, 0.399) *
+    soft(Math.abs(z), 0.12, 0.25)
   const silver = 0.06 + 0.15 * random(i, 44) + 0.091 * Math.sin(43 * y + 19 * x + 8 * z)
-  return soot.clone().lerp(ash, clamp(silver + 0.93 * belly + 0.24 * chin))
+  return soot.clone().lerp(ash, clamp(silver + 0.72 * flank + 0.13 * chin))
 }
 function skin(g) {
   bind(g, 7, 1, (x) => soft(x, 0.23, 0.417))
@@ -68,7 +71,7 @@ function pelt(m) {
         const y = 0.163 + (0.096 + 0.231 * u) * t
         strand.push([x, y, d * (side(x, y, 0.29) + 0.006)])
       }
-      skin(m.curl(strand, [0.001, 0.006, 0.003, 0.001], i % 3 ? 0x837f71 : 0xbcb69c, 10, 4))
+      skin(m.curl(strand, [0.001, 0.006, 0.003, 0.001], i % 3 ? 0x7b7e71 : 0xb0b09b, 10, 4))
     }
     for (let j = 0; j < 3; j++) {
       const strand = []
@@ -173,7 +176,7 @@ function paws(m) {
 
 function muzzle(m) {
   const start = m.shapes.length
-  m.oval([0.756, 0.179, 0], [0.091, 0.042, 0.088], 0x42382f, [0, 0, 0.053], 15)
+  m.oval([0.756, 0.179, 0], [0.091, 0.037, 0.088], 0x292827, [0, 0, 0.053], 15)
   for (const d of sides) {
     bind(m.oval([0.645, 0.335, 0.176 * d], [0.04, 0.033, 0.021], 0x674e31, [0, 0.43 * d], 14), 6)
     m.curl(
@@ -188,17 +191,17 @@ function muzzle(m) {
       6
     )
     const ear = m.shapes.length
-    m.oval([0.49, 0.444, 0.205 * d], [0.059, 0.073, 0.032], 0x514638, [0.22 * d, 0.39 * d, 0.26], 15)
-    m.oval([0.495, 0.449, 0.223 * d], [0.046, 0.05, 0.019], 0x321f1b, [0.22 * d, 0.39 * d, 0.26], 12)
+    m.oval([0.49, 0.444, 0.205 * d], [0.059, 0.063, 0.032], 0x3d3a33, [0.22 * d, 0.39 * d, 0.26], 15)
+    m.oval([0.495, 0.445, 0.223 * d], [0.046, 0.044, 0.019], 0x272421, [0.22 * d, 0.39 * d, 0.26], 12)
     m.curl(
       [
         [0.457, 0.418, 0.226 * d],
         [0.448, 0.474, 0.239 * d],
-        [0.482, 0.505, 0.239 * d],
+        [0.482, 0.496, 0.239 * d],
         [0.532, 0.476, 0.223 * d],
       ],
       [0.004, 0.012, 0.008, 0.002],
-      0x95806b,
+      0x625f50,
       10,
       6
     )
@@ -234,7 +237,7 @@ function quill(m, from, to, bow, radius, marks, pearl, base, tip) {
   const steps = [0, 0.1],
     pattern = [0, 0]
   for (const t of marks) {
-    const w = 0.017 - 0.008 * t
+    const w = 0.013 - 0.006 * t
     steps.push(t - w - 0.008, t - w, t + w, t + w + 0.008)
     pattern.push(0, 1, 1, 0)
   }
@@ -284,22 +287,26 @@ function spines(m) {
         a1 = sections[next]
       const [x, y, h, w] = blend(a0, a1, (at - a0[0]) / (a1[0] - a0[0]))
       const a = 1.39 * s + 0.065 * (random(k, 5) - 0.5)
-      const length = 1 - 0.47 * s * s - 0.07 * random(k, 1)
+      const length = 1 - 0.47 * s * s - 0.12 * random(k, 1)
       const root = [x, y + (h - 0.013) * Math.cos(a), (w - 0.013) * Math.sin(a)]
       const end = [
-        x - (0.112 + 0.39 * v) * length,
+        x - (0.19 + 0.48 * v) * length,
         root[1] + (0.84 + 0.205 * Math.sin(4.38 * v) - 0.34 * v) * length,
         root[2] + 0.291 * Math.sin(a),
       ]
-      const pale = 0.85 * random(k, 9) + 0.18
+      const pale = 0.64 * random(k, 9) + 0.36
       const marks =
-        j === 0 || (i % 3 === 0 && Math.abs(s) < 0.51) ? [] : [0.19, 0.329, 0.46, 0.602, 0.744, 0.87]
+        j === 0 || (Math.abs(s) > 0.72 && i % 3 === 0)
+          ? []
+          : [0.26, 0.398, 0.54, 0.667, 0.793, 0.888].map(
+              (t, band) => t + 0.027 * (random(k, 16 + band) - 0.5)
+            )
       quill(
         m,
         root,
         end,
-        [0.149 + 0.165 * v, 0.22],
-        (0.015 + 0.004 * random(k, 4)) * (1 - 0.27 * s * s),
+        [0.13 + 0.22 * v, 0.29],
+        (0.012 + 0.005 * random(k, 4)) * (1 - 0.27 * s * s),
         marks,
         color(0xfff8dd).multiplyScalar(pale),
         7,
@@ -312,13 +319,14 @@ function spines(m) {
     for (let i = 0; i < 6; i++) {
       const k = 13 * j + i,
         v = i / 5,
-        z = j * 0.047
+        z = j * 0.047,
+        forward = Math.pow(v, 1.55)
       quill(
         m,
         [0.386 + 0.217 * v, 0.551 - 0.095 * v - 1.28 * z * z, z],
-        [0.354 + 0.718 * v, 1.34 - 0.214 * v - 0.113 * random(k, 4) - 0.034 * j * j, z * 2.12],
-        [-0.04 - 0.389 * v, 0.28],
-        0.017 - 0.004 * v,
+        [0.354 + 0.77 * forward, 1.35 - 0.23 * v - 0.13 * random(k, 4) - 0.036 * j * j, z * 2.12],
+        [-0.04 - 0.48 * forward, 0.11 + 0.16 * forward],
+        0.014 - 0.005 * v,
         [],
         soot,
         1,
@@ -342,7 +350,7 @@ function spines(m) {
         m,
         [-0.716, 0.303 + 0.149 * v, j * 0.046],
         tip,
-        [-0.189, -0.319 * v],
+        [-0.321 + 0.136 * v, -0.39 * v],
         0.012 + 0.002 * random(k, 5),
         j % 2 ? [0.228, 0.385, 0.541] : [],
         color(0xc7baa0),

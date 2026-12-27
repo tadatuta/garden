@@ -12,9 +12,9 @@ const ease = MathUtils.smoothstep
 // muscle of the shoulder with the light edge of the brush.
 function chestnut(g) {
   const { position: p, color: c, joints: j } = g.attributes
-  const amber = color(0xb07a39),
-    umber = color(0x51321e),
-    straw = color(0xe8c580)
+  const amber = color(0xa27a42),
+    umber = color(0x51391f),
+    straw = color(0xd9bd7b)
   const dye = color(0)
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -25,6 +25,8 @@ function chestnut(g) {
     const hip = bell((x + 0.82 - 0.27 * (y - 1.42)) / 0.232) * bell((y - 1.39) / 0.31)
     const flank = bell((x + 0.396 + 0.17 * (y - 1.25)) / 0.135) * bell((y - 1.22) / 0.274)
     const neck = ease(y, 1.49, 2.08) * ease(x, 0.315, 0.686)
+    const crest = bell((x - 0.57 - 0.63 * (y - 1.62)) / 0.165) * ease(y, 1.51, 1.91)
+    const throat = neck * ease(x, 0.74, 1.09) * (1 - crest)
     const belly = bell((x + 0.179) / 0.381) * bell((y - 0.935) / 0.247)
     // Ease the short return of the crest above the shoulder into one arc.
     const withers = bell((x - 0.42) / 0.145) * ease(y, 1.73, 1.869)
@@ -32,14 +34,15 @@ function chestnut(g) {
     p.setY(i, y + 0.067 * belly + 0.04 * hip)
     p.setZ(
       i,
-      z * (1 - 0.136 * neck) + Math.sign(z) * side * (0.022 * hip - 0.027 * flank + 0.013 * shoulder)
+      z * (1 - 0.136 * neck - 0.067 * throat) +
+        Math.sign(z) * side * (0.022 * hip - 0.027 * flank + 0.013 * shoulder)
     )
-    const stroke = Math.sin(52 * y + 19 * x + Math.sin(16 * z)) * Math.cos(29 * x - 23 * y + 4 * z)
+    const stroke = Math.sin(43 * x - 32 * y + Math.sin(16 * z)) * Math.cos(24 * x + 17 * y + 4 * z)
     dye
       .fromBufferAttribute(c, i)
       .lerp(amber, 0.43)
-      .lerp(umber, 0.81 * (1 - ease(y, 0.27, 0.89)) + 0.18 * flank)
-      .lerp(straw, 0.19 * belly + 0.115 * shoulder + 0.126 * hip)
+      .lerp(umber, 0.81 * (1 - ease(y, 0.27, 0.89)) + 0.18 * flank + 0.16 * throat)
+      .lerp(straw, 0.14 * belly + 0.115 * shoulder + 0.126 * hip + 0.24 * crest)
       .multiplyScalar(0.93 + 0.056 * stroke + 0.075 * side - 0.073 * flank)
     c.setXYZ(i, dye.r, dye.g, dye.b)
     // Keep the brisket against the ribcage when the poll goes down.
@@ -68,20 +71,20 @@ function mane(m) {
     const x = p.getX(k) * (1 - f) + p.getX(k + 24) * f
     const y = p.getY(k) * (1 - f) + p.getY(k + 24) * f
     const w = 0.344 - 0.154 * u
-    const length = (0.148 + 0.042 * Math.sin(5 * i)) * (d < 0 ? 1 : 0.71)
+    const length = (0.135 + 0.044 * Math.sin(5 * i)) * (d < 0 ? 1 : 0.71)
     const lock = m.curl(
       [
         [x + 0.033, y - 0.054, 0],
-        [x - 0.009, y + 0.047 + 0.012 * Math.cos(i), d * w * 0.38],
-        [x - 0.065, y + 0.019, d * w * 0.78],
-        [x - length * 0.17, y - 0.07, d * w * 1.03],
-        [x + length * 0.33, y - length, d * w * 1.06],
-        [x + length * 0.57, y - length * 1.29, d * w * 1.09],
+        [x - 0.009, y + 0.033 + 0.012 * Math.cos(i), d * w * 0.38],
+        [x - 0.065, y + 0.012, d * w * 0.78],
+        [x - length * 0.17, y - 0.07, d * w],
+        [x + length * 0.33, y - length, d * w * 1.03],
+        [x + length * 0.57, y - length * 1.29, d * w * 1.06],
       ],
-      [0.024, 0.037, 0.036, 0.028, 0.015, 0.0005],
+      [0.024, 0.031, 0.029, 0.021, 0.011, 0.0005],
       (a, b) =>
-        color(0xf5dfa4)
-          .lerp(color(0x9a662f), clamp(0.22 + (y - b) * 2.47))
+        color(0xe5d39a)
+          .lerp(color(0x8d662e), clamp(0.2 + (y - b) * 2.67))
           .multiplyScalar(0.938 + 0.126 * Math.sin(i * 4.39)),
       17,
       6
@@ -91,9 +94,9 @@ function mane(m) {
 }
 
 function portrait(m, beast) {
-  const flax = color(0xe8ce8f),
-    cream = color(0xf6edcd),
-    ochre = color(0x925a2b)
+  const flax = color(0xdcca8e),
+    cream = color(0xede2be),
+    ochre = color(0x8d6635)
   const tint = color(0)
   chestnut(m.shapes[0])
   m.shapes = m.shapes.filter((g) => {
@@ -118,13 +121,14 @@ function portrait(m, beast) {
         const light = tail ? 0.5 + 0.26 * ease(p.getY(i), 0.39, 1.54) : 0.805
         tint.lerp(flax, light).multiplyScalar(0.94 + 0.133 * Math.sin(58 * z + 4 * y + Math.sin(13 * x)))
       } else {
-        // Broken blaze down the bridge and a white lower edge just
-        // above the reflection. Leave the nostrils and eye sockets dark.
-        const mid = z - 0.086 * x - 0.008 * Math.sin(27 * x)
+        // A narrow interruption in the ochre bridge broadens at the lip.
+        const mid = z - 0.078 * x - 0.006 * Math.sin(27 * x)
         const blaze =
-          bell(mid / (0.025 + 0.051 * bell((x - 0.181) / 0.094))) * ease(y + 0.56 * x, -0.075, 0.063)
+          bell(mid / (0.022 + 0.025 * bell((x - 0.29) / 0.16))) * ease(y + 0.56 * x, -0.048, 0.063)
         const lip = ease(x - 0.34 * y, 0.688, 0.765)
-        tint.lerp(ochre, 0.44 * (1 - ease(x, 0.301, 0.51))).lerp(cream, 0.89 * Math.max(blaze, lip))
+        tint
+          .lerp(ochre, 0.44 * (1 - ease(x, 0.301, 0.51)))
+          .lerp(cream, Math.max(0.54 * blaze, 0.91 * lip))
       }
       c.setXYZ(i, tint.r, tint.g, tint.b)
     }

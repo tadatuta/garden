@@ -20,23 +20,22 @@ export function paleCoat(p, col) {
   const stifle = bell((x + 0.57 - 0.37 * (y - 1.18)) / 0.093) * bell((y - 1.16) / 0.182)
   const neck = clamp((x - 0.66) * 2.6) * clamp((y - 1.33) * 2.8)
   const throat = neck * bell((x - 1.07 + 0.21 * (y - 1.72)) / 0.104) * bell((y - 1.71) / 0.225)
-  const sheen = 0.049 * Math.sin(21 * y + 9 * x + Math.cos(11 * z)) * Math.cos(15 * x - 7 * z)
+  const sheen = 0.023 * Math.sin(24 * y + 12 * x + Math.cos(11 * z)) * Math.cos(17 * x - 7 * z)
+  const bankLight = bell((x + 0.49) / 0.74) * bell((y - 1.55) / 0.25)
+  const waterShade = bell((x - 0.65) / 0.51) * bell((y - 1.41) / 0.36)
   const wet = clamp((0.77 - y) * 4)
   p.z +=
     Math.sign(z) * side * (0.009 * ribs + 0.025 * blade + 0.015 * croup - 0.02 * flank - 0.012 * stifle)
   p.z *= 1 - 0.14 * neck
   p.x -= 0.119 * bell((x - 1.16) / 0.206) * bell((y - 1.54) / 0.297) + 0.018 * throat
   p.y += 0.054 * bell((x + 0.29) / 0.27) * bell((y - 0.97) / 0.22)
-  col.lerp({ x: 0.993, y: 0.981, z: 0.894 }, 0.45)
-  col.lerp({ x: 0.44, y: 0.504, z: 0.49 }, 0.36 * clamp((1.36 - y) * 2.8) + wet * 0.23)
-  col.lerp({ x: 0.71, y: 0.735, z: 0.584 }, side * (0.29 * throat + 0.18 * stifle))
-  col.multiplyScalar(
-    0.974 + side * (sheen + 0.043 * ribs + 0.092 * blade + 0.089 * croup - 0.174 * flank)
-  )
+  col.lerp({ x: 0.932, y: 0.942, z: 0.853 }, 0.51 + 0.13 * bankLight)
+  col.lerp({ x: 0.443, y: 0.52, z: 0.52 }, 0.32 * clamp((1.36 - y) * 2.8) + wet * 0.23)
+  col.lerp({ x: 0.57, y: 0.64, z: 0.59 }, 0.23 * side * waterShade + 0.19 * throat + 0.12 * stifle)
+  col.multiplyScalar(0.989 + side * (sheen + 0.028 * ribs + 0.061 * blade + 0.067 * croup - 0.11 * flank))
 }
 
-// A narrow, helical groove cuts through the broad ivory ridge. Tighten
-// the pitch as the shaft thins, and sink the root below the forehead.
+// The slender, pale horn keeps a shallow spiral that tightens at the tip.
 export function flutedHorn(m) {
   const n = m.world.cpu ? 14 : 22
   const steps = m.world.cpu ? 124 : 184
@@ -50,8 +49,8 @@ export function flutedHorn(m) {
     n,
     (j, a) => {
       const t = j / steps
-      const r =
-        (0.001 + 0.075 * (1 - t) ** 0.84) * (1 - 0.254 * groove(t, a) + 0.28 * bell((t - 0.046) / 0.024))
+      const collar = 0.2 * bell((t - 0.046) / 0.024)
+      const r = (0.001 + 0.054 * (1 - t) ** 0.94) * (1 - 0.21 * groove(t, a) + collar)
       return [
         0.17 + 0.604 * t + 0.871 * r * Math.sin(a),
         0.051 + 1.057 * t - 0.492 * r * Math.sin(a),
@@ -61,7 +60,7 @@ export function flutedHorn(m) {
     (x, y, z, i) => {
       const t = Math.floor(i / n) / steps
       const score = groove(t, ((i % n) * TAU) / n)
-      return color(0xfff7da).lerp(color(0x8e754c), 0.61 * score + 0.28 * bell(t / 0.12) + 0.17 * t)
+      return color(0xf2efda).lerp(color(0x989277), 0.38 * score + 0.22 * bell(t / 0.12) + 0.08 * t)
     }
   )
   // Split the forelock around the horn, leaving the brows in the clear.
@@ -71,13 +70,13 @@ export function flutedHorn(m) {
       m.curl(
         [
           [-0.151, 0.101, 0.041 * d],
-          [-0.049, 0.214 + t * 0.024, 0.057 * t * d],
-          [0.085, 0.18 + t * 0.016, (0.029 + 0.072 * t) * d],
-          [0.178, 0.114 - t * 0.041, (0.093 + 0.038 * t) * d],
-          [0.27 + 0.033 * Math.sin(i * 8), 0.009 - t * 0.063, (0.057 + 0.066 * t) * d],
+          [-0.049, 0.186 + t * 0.018, 0.057 * t * d],
+          [0.071, 0.154 + t * 0.013, (0.029 + 0.072 * t) * d],
+          [0.144, 0.108 - t * 0.034, (0.075 + 0.035 * t) * d],
+          [0.195 + 0.024 * Math.sin(i * 8), 0.051 - t * 0.069, (0.052 + 0.061 * t) * d],
         ],
-        [0.018, 0.026, 0.021, 0.013, 0.0005],
-        tone(ivory, 0.935 + 0.148 * Math.sin(i * 4.9)),
+        [0.011, 0.017, 0.014, 0.009, 0.0005],
+        tone(ivory, 0.956 + 0.082 * Math.sin(i * 4.9)),
         15,
         6
       )
@@ -100,22 +99,22 @@ export function silverMane(m) {
         y = p.getY(from) + a * (p.getY(to) - p.getY(from))
       const k = seam(Math.round(u))
       const t = i / 32
-      const l = (0.145 + 0.078 * t + 0.046 * Math.sin(i * 3.72)) * (d === 1 ? 1 : 0.76)
-      const w = 0.301 - 0.173 * t
+      const l = (0.095 + 0.044 * t + 0.024 * Math.sin(i * 3.72)) * (d === 1 ? 1 : 0.82)
+      const w = 0.19 - 0.103 * t
       const lock = [
-        [x + 0.032, y - 0.031, d * 0.022],
-        [x - 0.061, y + 0.04 + 0.017 * Math.sin(i * 0.38), d * w * 0.29],
-        [x - 0.085 - 0.036 * Math.cos(i * 0.71), y - 0.015, d * w * 0.72],
-        [x - l * 0.43, y - l * 0.74, d * w * 1.016],
-        [x - l * 0.689, y - l * 1.31, d * w * 1.088],
+        [x + 0.014, y - 0.018, d * 0.018],
+        [x - 0.025, y + 0.019 + 0.011 * Math.sin(i * 0.38), d * w * 0.27],
+        [x - 0.042 - 0.016 * Math.cos(i * 0.71), y - 0.008, d * w * 0.59],
+        [x - l * 0.48, y - l * 0.55, d * w * 0.82],
+        [x - l * 0.62, y - l * 0.96, d * w],
       ]
-      const shade = 0.946 + 0.146 * Math.sin(i * 1.788)
+      const shade = 0.953 + 0.085 * Math.sin(i * 1.788)
       const hair = m.curl(
         lock,
-        [0.017, 0.039, 0.03, 0.017, 0.0005],
+        [0.012, 0.025, 0.022, 0.013, 0.0005],
         (x, v) =>
-          color(0xc1ad83)
-            .lerp(color(0xfffbe1), clamp(0.63 + (v - y) * 2))
+          color(0xa8aa91)
+            .lerp(color(0xf4f5db), clamp(0.66 + (v - y) * 2.6))
             .multiplyScalar(shade),
         17,
         6

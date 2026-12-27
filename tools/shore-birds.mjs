@@ -39,6 +39,8 @@ for (const cpu of [true, false]) {
   assert.equal(new Set(grounded.map((a) => a.beast.bill)).size, grounded.length)
   for (const a of birds) {
     const { o, b, beast } = a
+    for (const attr of Object.values(o.geometry.attributes))
+      assert(attr.array.every(Number.isFinite), o.name)
     const source = sources.find((s) => s.actor === a)
     const { position: v, joints: j } = o.geometry.attributes
     assert(source.bone === b[3])

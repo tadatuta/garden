@@ -203,7 +203,7 @@ function head(m) {
       const cap = smooth(x + 0.65 * (y - 1.4), 0.345, 0.37)
       return ash
         .clone()
-        .lerp(dark, cap)
+        .lerp(color(dark), cap)
         .multiplyScalar(0.89 + 0.19 * random(i, 21))
     },
     m.world.cpu ? 16 : 26

@@ -19,7 +19,7 @@ export function seatOnBank(a, ground) {
   o.updateMatrix()
   const { position, joints } = o.geometry.attributes
   const pad = new Vector3()
-  const palm = new Vector3(0.042, 0, 0.023)
+  const palm = new Vector3(a.choir ? 0.091 : 0.042, 0, 0.023)
   const gaps = new Map()
   for (let i = 0; i < position.count; i++) {
     const j = joints.getX(i)
@@ -30,7 +30,7 @@ export function seatOnBank(a, ground) {
     const id = j === 18 || j === 21 || j === 24 ? j : 1
     gaps.set(id, Math.min(gaps.get(id) ?? Infinity, pad.y - level(pad.x, pad.z)))
   }
-  const seat = gaps.get(1)
+  const seat = gaps.get(1) - (a.choir && a.body.feminine === false && a.k === 2 ? 0.007 : 0)
   o.position.y += 0.003 - seat
   const axis = up.applyQuaternion(o.quaternion.clone().invert()).divide(o.scale)
   const support = (j) => {

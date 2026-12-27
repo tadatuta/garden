@@ -86,6 +86,20 @@ export const individualVertex = `
       a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
       if(bones[27][2].w < -1.5 && hair==0.){
         float flinch=bones[27][2].z;
+        // The choir has a second set of form weights in place of a clasp.
+        // The cheekbone turns into the arch over the jaw hinge, the
+        // pressure immediately below it increases as the mouth tightens.
+        if(bones[27][3].w>2.5){
+          vec2 profile=bones[27][3].xy;
+          float plane=front*arch*(malar-.67*hollow);
+          float hinge=stroke(x-.435,.205)*stroke(y+.473,.208)*smoothstep(-.12,.38,a.z);
+          float bite=profile.y+.42*flinch;
+          a.x+=sign(a.x)*(.046*plane*profile.x+.047*hinge*bite);
+          a.z+=.059*plane*profile.x+front*chinPad*.039*profile.y;
+          a.y-=.023*jaw*profile.y;
+          if(bone==3.)wash+=(.061+.052*profile.x)*plane*vec3(1.,.79,.55)
+                             -(.083+.043*bite)*hinge*vec3(.69,1.,.91);
+        }
         float lean=.76+.24*age-.19*build.y;
         float socket=stroke(y+.045+.18*(x-.24),.113)*stroke(x-.273,.185);
         float crest=stroke(y-.149-.34*(.33-x),.10)*stroke(x-.257,.257);
@@ -177,6 +191,22 @@ export const individualVertex = `
           ridge=blade*stroke(edge-.021,.047)+.52*column*stroke(x-.029,.029);
           recess=.79*blade*stroke(edge+.013,.023)+.54*column*stroke(x,.017);
           mask*=1.-.42*smoothstep(.43,1.,spine.z);
+        }
+        if(bones[27][3].w>2.5){
+          // The hollow above the clavicle deepens at the intake. Behind
+          // it the spine of the scapula slides towards the loaded arm.
+          vec2 relief=bones[27][3].zw-vec2(0.,4.);
+          float tendon=stroke(x-.061+.42*(h-.5),.021)*stroke(h-.531-shift,.058);
+          float crest=stroke(h-.433-.33*x-shift,.023)*stroke(x-.115,.083);
+          float trap=stroke(h-.475+.43*x-shift,.052)*stroke(x-.051,.051);
+          if(z>0.){
+            ridge=ridge*(1.+.52*relief.x)+tendon*(.47+.32*flex+.25*air);
+            recess+=.67*stroke(h-.523-shift,.024)*stroke(x-.115,.058);
+          }else{
+            ridge=ridge*(1.+.62*relief.y)+crest*(.68+.28*flex)+.47*trap;
+            recess+=.68*stroke(h-.396-.33*x-shift,.024)*stroke(x-.131,.087);
+          }
+          wash+=mask*vec3(.033,-.013,-.018)*flex*stroke(h-.43,.153);
         }
         mask*=lean;
         dz+=mask*sign(z)*((.0065+.002*flex)*ridge-.0049*recess);

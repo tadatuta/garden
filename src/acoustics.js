@@ -245,7 +245,7 @@ export function voices(w) {
           [
             voice,
             hardware ? 6.4 : 7.6,
-            a.supper || a.dance || a.ice ? (a.character.gain ?? gain) : gain,
+            a.supper || a.dance || a.ice || a.choir ? (a.character.gain ?? gain) : gain,
             cue[0],
             rate,
           ],

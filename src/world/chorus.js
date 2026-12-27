@@ -33,10 +33,12 @@ export function resonator(w, name, parent, point) {
 
 // Detect crossings instead of testing a narrow frame window. Do not replay
 // missed accents when a tab resumes or the visitor rewinds the clock.
-export function accents(w, name, part, period, marks, at, object = part) {
+export function accents(w, name, part, period, marks, at, object = part, offset = 0) {
   const emitter = at && { object, point: new Vector3(...at) }
+  if (emitter) (w.accents ??= {})[name] = { cycle: period, marks, offset, emitter }
   let last
-  return (t) => {
+  return (time) => {
+    const t = time + offset
     if (
       w.cue &&
       t > last &&
@@ -432,9 +434,10 @@ export function cantor(w) {
   cantorMouth(j)
   const jaw = mount(j, hood, [0, 0.085, 0.462])
   const closeJaw = cantorJaw(jaw)
-  const sing = accents(w, 'herald', jaw, 7.2, [0.34, 2.73, 3.94], [0, -0.08, 0.19])
+  const pickup = 1.31
+  const sing = accents(w, 'herald', jaw, 7.2, [0.34, 2.73, 3.94], [0, -0.08, 0.19], jaw, pickup)
   w.animate.push((t) => {
-    const beat = (t + 1.31) % 7.2
+    const beat = (t + pickup) % 7.2
     const call = pulse(beat, 0.07, 0.34, 1.61, 2.37)
     const answer = pulse(beat, 2.52, 2.73, 3.07, 3.57)
     const hold = pulse(beat, 3.62, 3.94, 5.87, 6.82)
@@ -451,7 +454,7 @@ export function cantor(w) {
     )
     closeJaw(1 - note + 0.027 * Math.sin(t * 21) * hold)
     body.scale.y = 1.23 + 0.022 * note - 0.012 * breath
-    sing(t + 1.31)
+    sing(t)
   })
 }
 

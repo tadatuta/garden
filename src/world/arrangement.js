@@ -46,6 +46,9 @@ export function arrange(w) {
     // the amber house. Keep a strip free between the kneeling figures.
     if ([650, 659].includes(v) && u >= 976 && u <= 1020)
       relocate(a, p.x + (u - 998) * 0.031, p.z + (v - 654.5) * 0.046)
+    // The stooping listener needs room for the head in front of the
+    // back hoop. Keep the atlas anchor for sound and facial variation.
+    if (u === 1569 && v === 746) relocate(a, p.x - 0.83, p.z - 0.63)
     if (v === 780 && u === 1057) {
       a.o.rotation.y = 5.37
       relocate(a, p.x - 0.32, p.z + 0.44)

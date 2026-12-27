@@ -1,3 +1,5 @@
+import { attend } from './response.js'
+import { seatOnBank, kneePads } from '../retinue/ground.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
 import p118 from './p118.js'
@@ -55,7 +57,7 @@ const rows = [
   [p137, 1481, 666, 'sit', 1.33, 0, 0.55, 14.92],
   [p138, 1544, 672, 'reach', 1.55, 1, 0.32, 17.34],
   [p139, 1461, 753, 'kneel', 1.47, 2, 2.72, 19.54],
-  [p140, 1479, 804, 'open', 1.14, 3, -0.15, 22.16],
+  [p140, 1479, 804, 'open', 1.14, 3, 2.27, 22.16],
   [p141, 1450, 663, 'bend', 1.35, 4, -0.67, 24.35],
   [p142, 1444, 757, 'stand', 1.06, 0, 1.24, 26.75],
   [p143, 1490, 690, 'sit', 1.34, 1, 0.51, 29.23],
@@ -63,6 +65,7 @@ const rows = [
   [p145, 1485, 777, 'kneel', 1.58, 3, -0.51, 33.04],
 ]
 
+const feminine = new Set([p123, p133, p134, p138, p143])
 export function listeners(w) {
   // The original scatter shares a generator with the table and garden.
   // Advance over its samples without letting detail level change the choir.
@@ -73,12 +76,32 @@ export function listeners(w) {
     w.r(0.98, 1.62)
     w.r(-3, 3)
   }
+  const singers = new Map()
   for (const [role, u, v, pose, size, k, angle, at] of rows) {
-    const o = person(w, u, v, size, angle, pose, k)
+    const o = person(w, u, v, size, angle, pose, k, undefined, 0, 0, feminine.has(role))
     // Seven bars of the 4.8 second drum pattern, or fourteen rings.
     penitent(w, o, role, 33.6, at)
     const a = o.actor
     a.listener = true
     if (pose !== 'sit') a.bank = w.ground
+    else a.fitGround = () => seatOnBank(a, w.ground)
+    if (pose === 'kneel') kneePads(a, w.ground)
+    attend(w, a)
+    singers.set(role, a)
   }
+  // When the cue comes from behind, follow the response of a visible
+  // neighbour or look down to the page rather than twisting the neck.
+  for (const [from, to] of [
+    [p120, p127],
+    [p121, p129],
+    [p127, p132],
+    [p134, p124],
+    [p139, p127],
+    [p141, p131],
+  ])
+    singers.get(from).focusTarget = singers.get(to)
+  const page = w.resonators.lute.parent.localToWorld(
+    w.resonators.lute.position.clone().set(1.02, 0.39, 2.64)
+  )
+  for (const role of [p129, p144]) singers.get(role).focusTarget = page
 }

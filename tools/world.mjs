@@ -26,6 +26,17 @@ const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
 console.timeEnd('Assemble world')
 if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function checkGarden(w) {
+  const acrobat = w.cast.find((a) => a.pose === 'balance')
+  const arch = w.scene.getObjectByName('Полый розовый дворец')
+  const close = closeUps.crystal.balance
+  assert(acrobat && arch && close.flight)
+  w.detailAt(new T.Vector3(close.x, close.y, close.z), 0)
+  const down = new T.Vector3(0, -1, 0)
+  for (const { ankle, thigh } of acrobat.body.legs) {
+    const foot = new T.Vector3(...ankle).applyMatrix4(acrobat.o.matrixWorld)
+    const gap = new T.Raycaster(foot, down).intersectObject(arch, false)[0]?.distance
+    assert(gap > 0.048 && gap < 0.113, 'Support for ankle ' + thigh + ' at ' + gap)
+  }
   const plants = w.scene.getObjectByName('Растительность склонов')
   assert.equal(plants.children.length, 7)
   let total = 0
@@ -137,7 +148,7 @@ for (const a of w.cast) {
 // These cues are authored against coordinates on the panel. Catch a
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
-assert.equal(studies.length, 33)
+assert.equal(studies.length, 34)
 const limits = { yaw: 0.15, pitch: 0.1, tilt: 0.07, brow: 0.32, smile: 0.32, breath: 0.4 }
 for (const actor of studies) {
   let peak = 0

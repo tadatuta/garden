@@ -197,6 +197,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
 }
 function sculpt(m, pose, k, feminine) {
   const c = skins[k],
+    balance = pose === 'balance',
     ride = pose === 'ride',
     sit = pose === 'sit',
     kneel = pose === 'kneel',
@@ -207,7 +208,8 @@ function sculpt(m, pose, k, feminine) {
     reach = pose === 'reach',
     suit = guard ? 0x42404a : c
   const pelvis = ride ? 0.1 : sit ? 0.153 : kneel ? 0.505 : stoop ? 0.79 : 0.923
-  const theta = stoop ? 0.858 : ride ? 0.27 : kneel ? 0.2 : sit ? -0.204 : swim ? 0.33 : 0.032
+  const theta =
+    { balance: -0.126, bend: 0.858, ride: 0.27, kneel: 0.2, sit: -0.204, swim: 0.33 }[pose] ?? 0.032
   const turn = k % 2 ? 1 : -1,
     hips = ride || kneel || sit || stoop || lift ? 0 : 0.036 * turn
   const yaw = reach ? -0.251 : sit ? 0.221 : ride ? 0.081 : turn * 0.131
@@ -228,14 +230,16 @@ function sculpt(m, pose, k, feminine) {
   const limbs = []
   const slim = feminine
   // Shoulder width, pelvis, arm, leg and chest depth.
-  const build = [
-    [0.91, 1.02, 0.89, 0.96, 0.91],
-    [1.053, 0.949, 0.998, 0.947, 1.074],
-    [0.96, 1.055, 0.928, 1.026, 0.939],
-    [1.088, 0.965, 1.107, 1.018, 1.096],
-    [1.026, 1.043, 1.047, 1.01, 1.022],
-    [0.954, 0.944, 0.891, 0.912, 0.979],
-  ][k]
+  const build = balance
+    ? [0.956, 0.91, 0.851, 0.889, 0.94]
+    : [
+        [0.91, 1.02, 0.89, 0.96, 0.91],
+        [1.053, 0.949, 0.998, 0.947, 1.074],
+        [0.96, 1.055, 0.928, 1.026, 0.939],
+        [1.088, 0.965, 1.107, 1.018, 1.096],
+        [1.026, 1.043, 1.047, 1.01, 1.022],
+        [0.954, 0.944, 0.891, 0.912, 0.979],
+      ][k]
   if (ride && !feminine && (k === 0 || k === 2)) {
     // Narrow waists under a flat, longer ribcage. Retain the same
     // saddle, thigh profile and palm contacts on each mount.
@@ -337,26 +341,19 @@ function sculpt(m, pose, k, feminine) {
     [0, -0.055, -0.116],
     [0, -0.002, -0.143],
   ].map(([x, h, z]) => point(x, h, z))
-  const pitch = stoop
-    ? 0.613
-    : lift
-      ? -0.432
-      : reach
-        ? -0.29
-        : kneel
-          ? -0.137
-          : ride
-            ? 0.118
-            : sit
-              ? 0.221
-              : turn * 0.09
+  const pitch =
+    { balance: -0.21, bend: 0.613, lift: -0.432, reach: -0.29, kneel: -0.137, ride: 0.118, sit: 0.221 }[
+      pose
+    ] ?? turn * 0.09
   portrait(
     m,
     head,
     k,
     [
       pitch,
-      yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
+      balance
+        ? -0.12
+        : yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
       dip + 0.04 * turn,
     ],
     {
@@ -374,22 +371,26 @@ function sculpt(m, pose, k, feminine) {
   for (const d of [-1, 1]) {
     const hip = [d * 0.092 + hips, pelvis, 0],
       a = d * 0.095
-    const knee = ride
-      ? [d * 0.427, -0.158, 0.315]
-      : sit
-        ? [a * 1.57, d > 0 ? 0.294 : 0.472, 0.412]
-        : kneel
-          ? [a * 1.37, 0.082, 0.128]
-          : stoop
-            ? [a * 1.43, 0.399, 0.23]
-            : [a * 1.27 + hips * 0.5, 0.474, 0.042 + d * 0.11 * turn]
-    const ankle = ride
-      ? [d * 0.512, -0.538, 0.055]
-      : sit
-        ? [a * 2, 0.078, d > 0 ? 0.773 : 0.573]
-        : kneel
-          ? [a * 1.64, 0.09, -0.309]
-          : [a * 1.26, 0.081, d * 0.149 * turn]
+    const knee = balance
+      ? [d * 0.074, 0.456, 0.047 + d * 0.122]
+      : ride
+        ? [d * 0.427, -0.158, 0.315]
+        : sit
+          ? [a * 1.57, d > 0 ? 0.294 : 0.472, 0.412]
+          : kneel
+            ? [a * 1.37, 0.082, 0.128]
+            : stoop
+              ? [a * 1.43, 0.399, 0.23]
+              : [a * 1.27 + hips * 0.5, 0.474, 0.042 + d * 0.11 * turn]
+    const ankle = balance
+      ? [d * 0.025, 0.081, d * 0.237]
+      : ride
+        ? [d * 0.512, -0.538, 0.055]
+        : sit
+          ? [a * 2, 0.078, d > 0 ? 0.773 : 0.573]
+          : kneel
+            ? [a * 1.64, 0.09, -0.309]
+            : [a * 1.26, 0.081, d * 0.149 * turn]
     const legRoot = m.shapes.length
     leg(m, suit, hip, knee, ankle, kneel, d, guard, build)
     const thigh = d < 0 ? 19 : 22
@@ -409,7 +410,12 @@ function sculpt(m, pose, k, feminine) {
       [x, y, z] = shoulder
     let elbow = [x + d * 0.064, y - 0.303, z - 0.039 - d * turn * 0.054],
       wrist = [x + d * 0.039, y - 0.581, z + 0.086 - d * turn * 0.071]
-    if (lift || (reach && d > 0)) {
+    if (balance) {
+      // Atlas 21. The near arm folds under the straight one. Leave
+      // space between the wrists in depth despite their overlap in profile.
+      elbow = d < 0 ? [-0.196, y - 0.293, z + 0.092] : [0.194, y - 0.097, z + 0.287]
+      wrist = d < 0 ? [-0.133, y - 0.114, z + 0.291] : [0.11, y - 0.099, z + 0.557]
+    } else if (lift || (reach && d > 0)) {
       elbow = [x + d * 0.132, y + 0.276, z + 0.107]
       wrist = [x + d * 0.021, y + 0.542, z + 0.131]
     } else if (ride) {

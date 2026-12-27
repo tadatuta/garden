@@ -72,8 +72,9 @@ for (const [index, pose] of [
   'bend',
   'open',
   'guard',
+  'balance',
 ].entries()) {
-  const o = person(w, 900, 590, 1, 0, pose, index % 6, 0)
+  const o = person(w, 900, 590, 1, 0, pose, pose === 'balance' ? 3 : index % 6, 0)
   surface(o, 24 + 2 * 20)
 }
 // Test the two supports separately. A seated figure can be floating
@@ -133,5 +134,5 @@ for (const eve of [true, false]) {
   surface({ name: study.name, geometry: study.shapes[0] }, 24 + 4 * 18)
 }
 console.log(
-  'Connected skins, winding, seams and joint indices OK across 10 poses, two Creation figures and 8 animal types'
+  'Connected skins, winding, seams and joint indices OK across 11 poses, two Creation figures and 8 animal types'
 )

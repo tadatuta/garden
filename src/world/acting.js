@@ -642,6 +642,11 @@ export function act(a, t, eye) {
         )
       }
       plant(b, i, shoulder, elbow, wrist, b[2], target)
+    } else if (pose === 'balance') {
+      // Correct a small lean with the outstretched arm, then the wrist.
+      pivot(b[i], b[2], shoulder, -0.038 * breath, -0.14 * sway, d * 0.068 * rest)
+      pivot(b[i + 1], b[i], elbow, d * 0.081 * wave, 0, -0.063 * sway)
+      pivot(b[i + 2], b[i + 1], wrist, 0.103 * gesture, 0, 0.084 * wave)
     } else {
       pivot(b[i], b[2], shoulder, raise, turnHand * 0.331, out)
       pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)

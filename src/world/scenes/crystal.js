@@ -1,6 +1,16 @@
 import * as T from 'three'
+import { person } from '../people.js'
+import { pulse } from '../rig.js'
 import { Model } from '../art.js'
 import { clamp, color, randomSeed } from '../../paint.js'
+
+export const roseStem = [
+  [0, 14, 0],
+  [-0.08, 19.95, 0.03],
+  [-3.21, 21, 0],
+  [-5, 18.54, 0],
+  [-3.57, 17.44, 0],
+]
 
 // The olive and straw fans above the thorn cup (atlas tiles 5 and 21).
 export default function (w) {
@@ -16,9 +26,7 @@ export default function (w) {
   leaf.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [
-        0, 0, 0, -0.47, 0.51, -0.04, 0, 0.62, 0.24, 0.43, 0.67, 0.06, 0.13, 1, -0.08, 0, 0.55, -0.13,
-      ],
+      [0, 0, 0, -0.47, 0.51, -0.04, 0, 0.62, 0.24, 0.43, 0.67, 0.06, 0.13, 1, -0.08, 0, 0.55, -0.13],
       3
     )
   )
@@ -88,7 +96,10 @@ export default function (w) {
           .lerp(leafOlive, clamp(0.27 + pigment * 0.75 + 0.38 * light))
           .lerp(leafGold, clamp((pigment - 0.32) * 1.45 + 0.29 * light))
         tree.ink(g, (_x, _y, _z, i) =>
-          shade.clone().multiplyScalar(facets[i]).lerp(leafLight, i === 4 ? light * pigment * 0.55 : 0)
+          shade
+            .clone()
+            .multiplyScalar(facets[i])
+            .lerp(leafLight, i === 4 ? light * pigment * 0.55 : 0)
         )
         const { position, wind } = g.attributes
         for (let i = 0; i < position.count; i++) {
@@ -105,20 +116,14 @@ export default function (w) {
   crown.userData.foley = { profile: ['brush', 32, 0.14, 31, 0.87, 'silk'], point: [0, 3.6, 0] }
 
   // The thorn stem already present in towers.js supports the thread.
-  const stem = new T.CatmullRomCurve3(
-    [
-      [0, 14, 0],
-      [-0.08, 19.95, 0.03],
-      [-3.21, 21, 0],
-      [-5, 18.54, 0],
-      [-3.57, 17.44, 0],
-    ].map((p) => new T.Vector3(...p))
-  )
+  const stem = new T.CatmullRomCurve3(roseStem.map((p) => new T.Vector3(...p)))
   const briar = new Model(w, 610, 322, 'Шипы над галереей')
   for (let i = 0; i < 24; i++) {
     const u = 0.24 + i * 0.0315
     const p = stem.getPoint(u),
       d = stem.getTangent(u)
+    // The two feet straddle the central thorn on the crest.
+    if (Math.abs(p.x + 2.86) < 0.217 || Math.abs(p.x + 2.42) < 0.21) continue
     const size = (1 - u) * 0.42
     briar.rod(
       p.toArray(),
@@ -129,7 +134,44 @@ export default function (w) {
       6
     )
   }
+  const crest = stem.getPoint(0.453)
+  briar.rod(crest.toArray(), [crest.x - 0.06, crest.y + 0.203, 0.021], 0.049, 0.002, 0x912d2d, 8)
   briar.place(1, 0, 0, 0)
+  // In the scan the figure stands on the outside of the arch. Place
+  // the soles against the built tube, whose faceting differs on mobile.
+  const arch = w.scene.getObjectByName('Полый розовый дворец')
+  if (arch) {
+    const o = person(w, 583, 77, 0.94, Math.PI / 2, 'balance', 3, 21, 0, 0, false, true)
+    o.name = 'На колючей дуге'
+    o.position.copy(arch.position).add(new T.Vector3(-2.71, 0, 0.006))
+    const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+    arch.updateMatrixWorld()
+    const support = o.actor.body.legs.map(({ ankle }) => {
+      // Rest the heel or ball on the highest contact, not the hollow arch.
+      return Math.max(
+        ...[-0.022, 0.116].map((l) => {
+          ray.ray.origin.copy(o.position)
+          ray.ray.origin.x += (ankle[2] + l) * o.scale.z
+          ray.ray.origin.z -= ankle[0] * o.scale.x
+          ray.ray.origin.y += 23
+          return ray.intersectObject(arch, false)[0].point.y
+        })
+      )
+    })
+    o.position.y = (support[0] + support[1]) * 0.5 - 0.002
+    o.rotation.x = -Math.atan2(support[1] - support[0], 0.474 * o.scale.z)
+    const period = 16.8
+    o.actor.study = (t) => {
+      const check = pulse(t % period, 3.2, 4.59, 5.14, 7.5)
+      const steady = pulse(t % period, 5.05, 5.84, 6.12, 7.8)
+      return { pitch: 0.083 * check, brow: 0.24 * check, tilt: -0.049 * steady, breath: -0.28 * steady }
+    }
+    Object.assign(o.actor.body.face, {
+      voice: ['sigh', 6, 0.083, period, 1.12],
+      breathAt: 5.62,
+      breathPeriod: period,
+    })
+  }
   const fruit = new Model(w, 610, 322, 'Красный плод на нити')
   const anchor = stem.getPoint(0.34)
   fruit.rod([0, 0, 0], [0, -1.97, 0], 0.018, 0.012, 0x614329, 6)

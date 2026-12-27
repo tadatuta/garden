@@ -2,7 +2,8 @@ import { roseVault, pavilion } from './carving.js'
 import { Model, transplant, ink, cream, ivory, gold, coral, pink, blue, teal, brown } from './art.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
-import { TAU } from '../paint.js'
+import { TAU, color, clamp } from '../paint.js'
+import { roseStem } from './scenes/crystal.js'
 import { harp } from './instruments.js'
 import { spring, treeMan } from '../wings.js'
 import { fountain } from '../towers.js'
@@ -81,19 +82,20 @@ function vault(w) {
     )
     m.oval([x * 1.56, 15.19, z * 1.56], [0.093, 0.279, 0.098], 0x6b1c26)
   })
+  // This crest can be visited at arm's length. Carry the pale, cool
+  // upper edge round the same curve that supports the two feet.
+  const shade = color(0x883f40),
+    blush = color(0xe99f91)
   m.curl(
-    [
-      [0, 14, 0],
-      [-0.08, 19.95, 0.03],
-      [-3.21, 21, 0],
-      [-5, 18.54, 0],
-      [-3.57, 17.44, 0],
-    ],
+    roseStem,
     [0.15, 0.102, 0.068, 0.049, 0.018],
-    coral,
-    34
+    (x, y, z, i) =>
+      shade
+        .clone()
+        .lerp(blush, clamp(0.43 + 2.1 * z + 0.14 * Math.sin(x * 14 + y * 3) + 0.084 * Math.cos(i * 1.1))),
+    108,
+    16
   )
-  m.oval([-2.37, 21, 0], [0.19, 0.34, 0.17], gold)
   m.place(1, 0, 0, 0)
 }
 function citadel(w, u, v, type) {

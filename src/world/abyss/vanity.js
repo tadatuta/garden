@@ -442,8 +442,7 @@ function gaze({ b, id, o, body: { face } }, seconds, reflection) {
   )
 }
 
-export function vanity(w, u, v) {
-  const reflection = w.scene.getObjectByName('Отражение в бронзе')
+export function vanity(w, u, v, reflection) {
   const m = new Model(w, u - 33, v + 6, 'Перед выпуклым зеркалом')
   const body = figure(m)
   body.face = visage(m)
@@ -453,14 +452,23 @@ export function vanity(w, u, v) {
   mesh.material = w.flesh
   mesh.geometry.sitter = body
   if (w.ground) fitPads(w.ground, mesh, 0.103, 0.32, 0)
-  mesh.actor = attach(w, mesh, (a, t) => gaze(a, t, reflection), {
-    body,
-    pose: 'sit',
-    u: m.u,
-    v: m.v,
-    k: 2,
-    collider: w.blocks?.length,
-  })
+  const reflect = reflection?.bindReflection(body.face)
+  mesh.actor = attach(
+    w,
+    mesh,
+    (a, t) => {
+      gaze(a, t, reflection)
+      reflect?.(a.b)
+    },
+    {
+      body,
+      pose: 'sit',
+      u: m.u,
+      v: m.v,
+      k: 2,
+      collider: w.blocks?.length,
+    }
+  )
   w.block(mesh.position.x, mesh.position.z, 0.184 * mesh.scale.y)
   const rasp = resonator(w, 'toad', mesh, [-0.011, 0.636, 0.042])
   w.animate.push(accents(w, 'toad', rasp, period, [croakAt]))

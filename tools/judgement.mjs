@@ -25,6 +25,39 @@ const w = {
 prince(w, 1718, 835)
 horn(w)
 for (const f of w.after) f()
+// The convex mirror is a separate portrait. Before its optical warp,
+// the lid aperture and the two pupil transforms follow the sitter.
+const bronze = w.scene.getObjectByName('Отражение в бронзе')
+const sitter = w.scene.getObjectByName('Перед выпуклым зеркалом').actor
+const reflected = bronze.material.uniforms.bones.value
+assert(!bronze.material.defines.ARTICULATED, 'Only the likeness moves, the bronze casts a rigid shadow')
+const source = sitter.body.face
+const mirrorFrame = new T.Matrix4()
+  .makeRotationFromEuler(new T.Euler(0.145, 0.098, -0.142, 'YXZ'))
+  .setPosition(0, -0.064, 0)
+  .scale(new T.Vector3(-1, 1, 1).multiplyScalar(0.165 / source.h))
+  .multiply(source.inverse)
+const glassInverse = mirrorFrame.clone().invert()
+let open = 0,
+  closed = 1
+for (const t of [0, 5, 10, 15.95, 18.67, 22.43, 25, period]) {
+  w.scene.updateMatrixWorld()
+  sitter.update(sitter, t)
+  for (const [i, j] of [
+    [3, 3],
+    [4, 4],
+    [5, 6],
+    [6, 5],
+    [9, 9],
+    [11, 11],
+  ]) {
+    const expected = mirrorFrame.clone().multiply(sitter.b[i]).multiply(glassInverse)
+    assert(reflected[j].elements.every((v, k) => Math.abs(v - expected.elements[k]) < 1e-8))
+  }
+  open = Math.max(open, reflected[4].determinant())
+  closed = Math.min(closed, reflected[4].determinant())
+}
+assert(open > 0.7 && closed < 0.04)
 const { head, chair, lower, upper, shell, coins, flow, left, right, hood, face, heel } = w.judgement
 const { jet, pool } = flow
 const { waveCount, waves } = pool.material.uniforms

@@ -414,8 +414,8 @@ function coins(w, u, v) {
   })
 }
 function pavilion(w, u, v) {
-  mirror(w, u, v, { limb, skin, staticHeads })
-  vanity(w, u, v)
+  const reflection = mirror(w, u, v, { limb, skin })
+  vanity(w, u, v, reflection)
   const roles = [w152, w153, w154, w155, w156]
   const m = new Model(w, u, v, 'Багряный полог и соглядатаи')
   // Gathered canopy with an opening in the right flank.

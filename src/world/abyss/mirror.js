@@ -3,6 +3,7 @@ import { clamp, color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { fitPads } from '../footing.js'
 import { X, Z } from '../map.js'
+import { assign, palette, vertexRig } from '../rig.js'
 import { portrait } from '../portrait.js'
 import { rings } from '../sculpt.js'
 
@@ -139,7 +140,7 @@ function socket(m) {
 // Project the same portrait as the sitter onto the bowed glass. Compress
 // depth to retain the order of eyelids, curls and lips. The reflected
 // image shifts with the eye while the glint sweeps across both surfaces.
-function glass(w, u, v, skin, staticHeads) {
+function glass(w, u, v, skin) {
   const m = new Model(w, u, v, 'Отражение в бронзе')
   portrait(m, [0, -0.064, 0], 2, [0.145, 0.098, -0.142], {
     size: 0.165,
@@ -165,12 +166,36 @@ function glass(w, u, v, skin, staticHeads) {
     },
     0
   )
-  const o = staticHeads(m)
+  // The bronze stays rigid. Reuse the sitter's expression in the
+  // miniature portrait, including the mirrored left and right irises.
+  assign(m, 0, 0)
+  const o = m.place()
+  const bones = palette(13)
+  const face = m.faces[0]
+  o.bindReflection = (source) => {
+    const scale = face.h / source.h
+    const intoGlass = face.frame
+      .clone()
+      .scale(new T.Vector3(-scale, scale, scale))
+      .multiply(source.inverse)
+    const fromGlass = intoGlass.clone().invert()
+    return (pose) => {
+      for (let i = 0; i < 10; i++) {
+        const other = i === 2 ? 3 : i === 3 ? 2 : i
+        bones[face.slot + i].multiplyMatrices(intoGlass, pose[source.slot + other]).multiply(fromGlass)
+      }
+    }
+  }
   o.material = new T.ShaderMaterial({
-    uniforms: { oil: w.uniforms.oil, grain: w.uniforms.grain },
+    // Only the painted likeness animates. Keep the bronze's contact
+    // shadow on the rigid pass, independent of the cast's bone palette.
+    defines: { JOINT_COUNT: bones.length },
+    uniforms: { oil: w.uniforms.oil, grain: w.uniforms.grain, bones: { value: bones } },
     side: T.DoubleSide,
     vertexColors: true,
     vertexShader: `
+      #define ARTICULATED 1
+      ${vertexRig}
       attribute vec3 art;
       varying vec3 p, eye, likeness;
       varying float face;
@@ -179,8 +204,9 @@ function glass(w, u, v, skin, staticHeads) {
         eye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
         p=position;
         if(face>.5){
+          p=(deformation()*vec4(position,1.)).xyz;
           p.xy+=vec2(.065,-.026)+normalize(eye).xy*.112;
-          p.z=.245-dot(p.xy,p.xy)+position.z*.078;
+          p.z=.245-dot(p.xy,p.xy)+p.z*.078;
         }
         likeness=color*(.53+.34*max(0.,dot(normal,normalize(vec3(-.53,.72,.58)))));
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -209,7 +235,7 @@ function glass(w, u, v, skin, staticHeads) {
   return o
 }
 
-export function mirror(w, u, v, { limb, skin, staticHeads }) {
+export function mirror(w, u, v, { limb, skin }) {
   const feet = new Model(w, u, v, 'Демон с выпуклым зеркалом')
   for (const side of [-1, 1]) leg(feet, limb, side)
   const demon = feet.place()
@@ -221,7 +247,7 @@ export function mirror(w, u, v, { limb, skin, staticHeads }) {
   const body = m.place()
   demon.add(body)
   body.position.set(-4.02, 1.349, 1.46)
-  const reflection = glass(w, u, v, skin, staticHeads)
+  const reflection = glass(w, u, v, skin)
   body.add(reflection)
   reflection.position.set(0, 0, 0)
   const breathe = (t) => {
@@ -233,4 +259,5 @@ export function mirror(w, u, v, { limb, skin, staticHeads }) {
   breathe(0)
   w.animate.push(breathe)
   w.block(X(u) - 4.317, Z(v) + 1.21, 0.638)
+  return reflection
 }

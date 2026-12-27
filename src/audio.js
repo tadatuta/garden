@@ -127,11 +127,11 @@ export function soundscape() {
   }
   // A coin against the side of the pit. Two very short, inharmonic
   // partials are damped by the same filtered noise used for wet steps.
-  function ducat(camera, x, z, k) {
-    if (!ctx || muted || document.hidden || ctx.state !== 'running') return
+  function ducat(camera, x, z, k, y = 0) {
+    if (!ctx || muted || paused || document.hidden || ctx.state !== 'running') return
     const dx = x - camera.position.x,
       dz = z - camera.position.z
-    const d = Math.hypot(dx, dz, camera.position.y)
+    const d = Math.hypot(dx, dz, camera.position.y - y)
     if (d >= 15) return
     const start = ctx.currentTime,
       pan = ctx.createStereoPanner()

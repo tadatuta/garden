@@ -252,6 +252,7 @@ export function ducatAt(t, f) {
 export function play(w, scene, origin) {
   // The inside of the sealed seat hides both returns, including their shadows.
   if (w.uniforms.soulSeat) w.uniforms.soulSeat.value = origin.y + 6.4
+  const surface = origin.y + waterline
   let previous
   function poseAt(seconds) {
     const pose = (scene.pose = stageAt(seconds))
@@ -291,7 +292,7 @@ export function play(w, scene, origin) {
     }
     const crossed = (at) => previous !== undefined && previous < at && t >= at && t - previous <= 0.45
     for (const f of flights) {
-      if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k)
+      if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k, surface)
       if (beat < f.start || beat > f.t + 0.21) continue
       const coin = scene.coins[f.k]
       const { x, y, z, angle } = ducatAt(beat, f)
@@ -306,12 +307,16 @@ export function play(w, scene, origin) {
         const y = scene.shell.position.y + 3.19 * stretch
         w.pitSound(origin.x, origin.z, kind, y)
       }
-      if (crossed(plunges[4].t)) w.pitSound(origin.x + plunges[4].x, origin.z + plunges[4].z, 'dive')
-      for (const [start] of heaves)
-        if (crossed(start)) w.pitSound(origin.x + 1.03, origin.z + 0.12, 'retch')
-      for (const hit of scene.flow.sounds)
-        if (crossed(hit.t)) w.pitSound(origin.x + hit.x, origin.z + hit.z, 'pour')
-      if (crossed(plunges[0].t)) w.pitSound(origin.x + plunges[0].x, origin.z + plunges[0].z, 'plunge')
+      const feet = plunges[0],
+        hand = plunges[4]
+      if (crossed(feet.t)) w.pitSound(origin.x + feet.x, origin.z + feet.z, 'plunge', surface)
+      if (crossed(hand.t)) w.pitSound(origin.x + hand.x, origin.z + hand.z, 'dive', surface)
+      // The first drop carries two cues. Its launch point stays at the lips
+      // even after the head recoils and the drop reaches the pool.
+      for (const { s, p, t, x, z } of scene.flow.sounds) {
+        if (crossed(s)) w.pitSound(origin.x + p.x, origin.z + p.z, 'retch', origin.y + p.y)
+        if (crossed(t)) w.pitSound(origin.x + x, origin.z + z, 'pour', surface)
+      }
     }
     previous = t
   }

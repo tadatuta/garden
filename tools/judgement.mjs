@@ -114,7 +114,7 @@ for (const o of parts) {
 let seconds = 0
 const hits = [],
   sounds = []
-w.chime = (x, z, k) => hits.push({ x, z, k, seconds })
+w.chime = (x, z, k, y) => hits.push({ x, y, z, k, seconds })
 w.pitSound = (x, z, kind, y = 0) => sounds.push({ x, z, kind, y, seconds })
 function frame(t) {
   seconds = t
@@ -231,7 +231,8 @@ assert.deepEqual(
   hits.map((h) => h.k),
   [...flights, ...flights].map((f) => f.k)
 )
-hits.forEach(({ seconds, x, z }, i) => {
+hits.forEach(({ seconds, x, y, z }, i) => {
+  assert(Math.abs(y - pool.position.y) < 1e-7)
   const f = flights[i % flights.length]
   assert(Math.abs((seconds % period) - f.t) < 0.034)
   assert(Math.hypot(x - origin.x - f.x, z - origin.z - f.z) < 1e-7)
@@ -260,6 +261,19 @@ for (const [kind, n] of [
   ['pour', heaves.length],
 ]) {
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
+}
+// Check the acoustic path against the same particle's ballistic path.
+for (const kind of ['retch', 'pour', 'plunge', 'dive']) {
+  const paths = kind === 'plunge' ? [plunges[0]] : kind === 'dive' ? [plunges[4]] : flow.sounds
+  const events = sounds.filter((sound) => sound.kind === kind)
+  for (const [i, event] of events.entries()) {
+    const hit = paths[i % paths.length]
+    const at = kind === 'retch' ? hit.s : hit.t
+    const point = kind === 'retch' ? mouthAt(at, face) : new T.Vector3(hit.x, waterline, hit.z)
+    point.add(origin)
+    assert(Math.abs((event.seconds % period) - at) < 0.034, kind)
+    assert(point.distanceTo(event) < 1e-7, kind)
+  }
 }
 for (const event of sounds) {
   if (!['swallow', 'gulp'].includes(event.kind)) continue

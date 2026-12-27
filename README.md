@@ -20,6 +20,8 @@
 
 Войдите в [Музыкальный ад](./?start=music) и сделайте первый шаг. Слева струны арфы и лютни, справа колёсная лира, треугольник, барабан и шалмей. Развернитесь спиной к инструментам или пройдите между ними в наушниках. На расстоянии отдельные удары растворяются в гуле. Возле запевалы звук совпадает с движением рта.
 
+Зайдите [к басу](https://tadatuta.github.io/garden/?start=music&view=bass) и дождитесь крика запевалы. Проследите за взглядом певчего и движением его кистей. [У обода барабана](https://tadatuta.github.io/garden/?start=music&view=echo) согнувшийся человек втягивает голову в плечи от удара. За арфой можно услышать [ответ сидящих](https://tadatuta.github.io/garden/?start=music&view=response) и подойти к [последнему ряду](https://tadatuta.github.io/garden/?start=music&view=lastrow).
+
 Рассмотрите [спину узника со стороны книги](https://tadatuta.github.io/garden/?start=music&view=strings), затем [руки и лицо с обратной стороны арфы](https://tadatuta.github.io/garden/?start=music&view=tension). У [раструба шалмея](https://tadatuta.github.io/garden/?start=music&view=reed) заметно, как при звуке распрямляются пальцы. Над [клавишами лиры](https://tadatuta.github.io/garden/?start=music&view=triangle) один человек держит железный треугольник, другой [поднимает чашу](https://tadatuta.github.io/garden/?start=music&view=bowl).
 
 В [роще](./?start=animals&view=elephant) обратите внимание на обезьянку на спине слона. [У яйца](./?start=egg) остановитесь слева от скорлупы. Синица держится за осколок, а птица над ней покачивает ягодой. Если взлететь и направиться влево от синей сферы над озером, можно встретить химеру и летучую рыбу с рыболовом.

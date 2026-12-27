@@ -39,6 +39,21 @@ for (const cpu of [true, false]) {
   const v = new T.Vector3(),
     u = v.clone()
   const drum = w.resonators.reed.parent.matrixWorld.clone().invert()
+  // Separate the bass's hands from the actual sleeve in the local frame
+  // of the cantor. Bound the entire cloth, including pleats between rings.
+  const cantor = w.accents.herald.emitter.object.parent.parent
+  const bass = w.cast.find((a) => a.u === 1485 && a.v === 777)
+  const toCloth = cantor.matrixWorld.clone().invert().multiply(bass.o.matrixWorld)
+  const cloth = cantor.geometry.attributes.position
+  const sleeve = []
+  const corner = (i) => new T.Vector3().fromBufferAttribute(cloth, cantor.geometry.index?.getX(i) ?? i)
+  for (let i = 0; i < (cantor.geometry.index?.count ?? cloth.count); i += 3) {
+    const tri = new T.Triangle(corner(i), corner(i + 1), corner(i + 2))
+    const box = new T.Box3().setFromPoints([tri.a, tri.b, tri.c]).expandByScalar(0.025)
+    if (box.min.x < -0.45) sleeve.push({ tri, box })
+  }
+  const hand = new T.Vector3()
+  const nearest = new T.Vector3()
   const look = new Map(),
     close = new Map()
   for (const a of w.cast) {
@@ -134,6 +149,15 @@ for (const cpu of [true, false]) {
           if (i >= 6) {
             // A separating plane through the facing edges of the two hands,
             // in the rotating chest frame, includes the tips of curled fingers.
+            if (a === bass) {
+              hand.copy(v).applyMatrix4(toCloth)
+              assert(hand.x < -0.45, 'hand crosses into the cantor')
+              for (const { tri, box } of sleeve) {
+                if (!box.containsPoint(hand)) continue
+                const gap = tri.closestPointToPoint(hand, nearest).distanceTo(hand)
+                assert(gap > 0.025, [a.o.name, t, 'sleeve', gap].join(' '))
+              }
+            }
             min = Math.min(min, v.applyMatrix4(chest).x * (i === 6 ? -1 : 1))
             continue
           }

@@ -49,6 +49,9 @@ export function arrange(w) {
     // The stooping listener needs room for the head in front of the
     // back hoop. Keep the atlas anchor for sound and facial variation.
     if (u === 1569 && v === 746) relocate(a, p.x - 0.83, p.z - 0.63)
+    // The bass kneels beside the cantor's sleeve. Make room for the
+    // small forward arc of his right hand on the answering breath.
+    if (u === 1485 && v === 777) relocate(a, p.x - 0.22, p.z - 0.19)
     if (v === 780 && u === 1057) {
       a.o.rotation.y = 5.37
       relocate(a, p.x - 0.32, p.z + 0.44)

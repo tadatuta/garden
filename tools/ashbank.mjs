@@ -37,7 +37,7 @@ for (const cpu of [true, false]) {
   w.scene.updateMatrixWorld()
   // During a patrol the guard turns away from the fire to watch
   // the path. Check the intended focus before setting off.
-  const pair = w.cast.slice(1, 2)
+  const pair = w.cast.slice(0, 2)
   for (const actor of pair) {
     perform(w, actor.character.cue[1], new T.Vector3())
     assert(actor.fixation > 0.65, 'Missing fire response ' + actor.o.name)
@@ -64,6 +64,7 @@ for (const cpu of [true, false]) {
   let low = 10,
     high = -10,
     maxFoot = 0,
+    lip = 0,
     firm = 0,
     swings = 0
   for (let frame = 0; frame <= 400; frame++) {
@@ -75,8 +76,14 @@ for (const cpu of [true, false]) {
     for (const actor of pair) {
       assert(actor.fixation <= 1 - (actor.stride?.weight ?? 0) + 1e-6)
     }
+    const salter = pair[0].character
+    const local = (t % salter.cue[0]) - salter.cue[1]
+    if (local >= 0 && local < 1.06) lip = Math.max(lip, salter.lip)
+    // The spatial player uses only 864 ms of the source at about 0.84x.
+    if (local >= 1.06 && local < 2.4) assert.equal(salter.lip, 0)
+    assert(shaft.visible)
     const { x, y, z } = shaft.position
-    const lift = 0.14 * (pair[0].stride?.weight ?? 0) * pair[0].o.scale.y
+    const lift = 0.14 * (pair[1].stride?.weight ?? 0) * pair[1].o.scale.y
     assert(Math.abs(y - terrainY(w.ground, x, z) - 0.005 - lift) < 1e-5, 'Floating spear')
     for (const { a, bone, points, d } of soles) {
       let gap = Infinity
@@ -95,6 +102,7 @@ for (const cpu of [true, false]) {
     }
   }
   console.log(w.motion, w.walkers.length, firm, swings, maxFoot, low, high)
+  assert(lip > 0.56)
   assert(swings > 0 && maxFoot > 0.1)
   assert(low >= -0.0001 && high <= 0.0011)
 }

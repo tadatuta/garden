@@ -1,7 +1,7 @@
 import { randomSeed } from '../../paint.js'
 import { person } from '../people.js'
 import { costume, penitent } from '../costume.js'
-import p69 from './p69.js'
+import p69, { salter } from './p69.js'
 import p70, { brazier } from './p70.js'
 import p71 from './p71.js'
 import p72 from './p72.js'
@@ -92,5 +92,6 @@ export function fugitives(w) {
   for (const [key, template] of w.poses) {
     if (rank.includes(template)) w.poses.set(key, template.clone(false))
   }
+  salter(w, rank[0])
   brazier(w, rank[1])
 }

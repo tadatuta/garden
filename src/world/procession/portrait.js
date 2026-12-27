@@ -30,10 +30,13 @@ export function setHair(actor, skin, hair) {
   }
   skin.setIndex(indices)
   skin.computeVertexNormals()
-  const g = mergeGeometries([skin, hair])
+  // A close crop can be sculpted into the skull itself.
+  const g = hair ? mergeGeometries([skin, hair]) : skin
   g.sitter = actor.body
   g.computeBoundingSphere()
   actor.o.geometry = g
-  skin.dispose()
-  hair.dispose()
+  if (hair) {
+    skin.dispose()
+    hair.dispose()
+  }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { pivot, random } from './rig.js'
+import { expression } from './acting.js'
+import { blink, pivot, pulse, random } from './rig.js'
 
 const tau = 2 * Math.PI
 const { smoothstep } = T.MathUtils
@@ -11,7 +12,59 @@ const at = new T.Vector3(),
   neck = [0, 0, 0],
   nod = new T.Matrix4(),
   identity = new T.Matrix4(),
+  portrait = new T.Matrix4(),
+  waist = new T.Vector3(),
+  lip = new T.Vector3(),
+  restingFace = Array.from({ length: 9 }, () => new T.Matrix4()),
   q = new T.Quaternion()
+
+function poolExchange(w, group) {
+  const settled = group.filter((a) => a.bather.gesture && !a.bather.run)
+  let best = Infinity,
+    diver,
+    watcher
+  for (const a of settled) {
+    if (a.crown) continue
+    const { position, scale } = a.o
+    const { yaw } = a.bather
+    const x = position.x + 0.68 * scale.y * Math.sin(yaw),
+      z = position.z + 0.68 * scale.y * Math.cos(yaw)
+    if (w.height(x, z) > -0.32) continue
+    if (w.blocks.some(([bx, bz, r]) => Math.hypot(x - bx, z - bz) < r + 0.27 * scale.y)) continue
+    if (
+      group.some(
+        (b) =>
+          b !== a && Math.hypot(x - b.o.position.x, z - b.o.position.z) < 0.43 * (scale.y + b.o.scale.y)
+      )
+    )
+      continue
+    for (const b of settled) {
+      if (a === b) continue
+      const ray = dir.subVectors(a.o.position, b.o.position).setY(0)
+      const gap = ray.length()
+      if (gap < 1.05 || gap > 2.9) continue
+      const angle = Math.atan2(ray.x, ray.z) - b.bather.yaw
+      const facing = Math.cos(angle)
+      if (facing < 0.48) continue
+      const painted = Math.hypot((a.u - 826) * 0.08, (a.v - 441) * 0.12)
+      const score = painted + gap * 0.55 - facing - (a.pose === 'swim' ? 0.32 : 0)
+      if (score >= best) continue
+      best = score
+      diver = a
+      watcher = b
+    }
+  }
+  if (!diver) return
+  const exchange = {
+    diver,
+    watcher,
+    period: 9.8 + 2.2 * random(diver.id, 75),
+    point: new T.Vector3(),
+    time: -Infinity,
+  }
+  diver.bather.exchange = watcher.bather.exchange = exchange
+  return exchange
+}
 
 // Swim lanes are inscribed in disjoint discs. The stem of a fruit, a
 // neighbour, or the bank can turn an excursion into treading water.
@@ -139,6 +192,7 @@ export function bathers(w, mode) {
         }
       }
     }
+  const exchange = poolExchange(w, group)
   const drinkers = (w.drinkers = w.cast
     .filter((a) => a.beast?.lip || a.beast?.billTip)
     .map((actor) => ({
@@ -193,7 +247,7 @@ export function bathers(w, mode) {
   const rings = (w.wakes = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     material,
-    group.length * 2 + drinkers.length + paddles.length + trails.length
+    group.length * 2 + drinkers.length + paddles.length + trails.length + Number(!!exchange)
   ))
   rings.name = 'Круги на воде'
   rings.frustumCulled = false
@@ -208,6 +262,7 @@ export function swim(w, t, eye) {
       body: { theta },
       bather: s,
     } = a
+    if (s.exchange?.diver === a) s.exchange.age = (t + 0.6) % s.exchange.period
     const dt = Math.min(0.25, t - (s.last ?? t))
     s.last = t
     const gap = eye.distanceToSquared(at.copy(o.position).setY(eye.y))
@@ -234,6 +289,76 @@ export function swim(w, t, eye) {
       s.home.z - s.radius * Math.sin(angle)
     )
     o.rotation.y = yaw
+  }
+}
+function followDip(a, level) {
+  const {
+    b,
+    o,
+    body: { face, hips, pelvis },
+    bather: { exchange },
+  } = a
+  const age = exchange.age
+  if (!Number.isFinite(age) || age > 3.43) return
+  const diving = exchange.diver === a
+  const dip = diving ? pulse(age, 0.93, 1.65, 1.82, 2.5) : 0
+  const intake = diving ? pulse(age, 2.01, 2.28, 2.43, 2.91) : 0
+  const watching = diving ? pulse(age, 2.29, 2.67, 3, 3.43) : pulse(age, 0.72, 1.18, 2.83, 3.39)
+  const answer = diving ? 0 : pulse(age, 2.36, 2.63, 2.85, 3.34)
+  const focus = Math.max(dip, intake, watching)
+  if (!focus) return
+  const { slot, h } = face
+  const [x, y, z] = face.origin
+  const neckPoint = a.body.neck ?? [x, y - 0.108, z - 0.018]
+  const turn = diving ? watching : pulse(age, 0.96, 1.39, 2.93, 3.43)
+  // Counter the forward lean at the neck so the eyes stay above the surface.
+  at.fromArray(neckPoint).applyMatrix4(b[2]).toArray(neck)
+  pivot(nod, identity, neck, -0.38 * dip - 0.12 * intake + 0.1 * answer)
+  for (let i = slot; i <= slot + 9; i++) b[i].premultiply(nod)
+  if (dip) {
+    waist
+      .set(hips, pelvis + 0.05, 0)
+      .applyMatrix4(b[1])
+      .toArray(neck)
+    lip
+      .set(0, -0.5 * h, 0.73 * h)
+      .applyMatrix4(face.frame)
+      .applyMatrix4(b[slot])
+    at.copy(lip).sub(waist)
+    const reach = Math.hypot(at.y, at.z)
+    const tilt = Math.acos(T.MathUtils.clamp((level - waist.y - 0.013) / reach, -1, 1))
+    const bend = dip * T.MathUtils.clamp(tilt - Math.atan2(at.z, at.y), 0, 0.83)
+    pivot(nod, identity, neck, bend)
+    for (let i = 2; i <= slot + 9; i++) b[i].premultiply(nod)
+    lip.applyMatrix4(nod).applyMatrix4(o.matrixWorld)
+    if (lip.y <= 0.002 && a.last - exchange.time > 3.43) {
+      exchange.point.copy(lip).setY(0.008)
+      exchange.time = a.last
+    }
+  }
+  const other = diving ? exchange.watcher : exchange.diver
+  portrait.multiplyMatrices(b[slot], face.frame).premultiply(o.matrixWorld).invert()
+  at.copy(other.o.position)
+    .setY(diving ? 0.3 : 0.29 * (1 - pulse(age, 0.98, 1.68, 1.85, 2.45)))
+    .applyMatrix4(portrait)
+  const lookX = T.MathUtils.clamp(Math.atan2(at.x, at.z), -0.9, 0.9)
+  at.fromArray(neckPoint).applyMatrix4(b[2]).toArray(neck)
+  pivot(nod, identity, neck, 0, 0.22 * turn * lookX)
+  for (let i = slot; i <= slot + 9; i++) b[i].premultiply(nod)
+  for (let i = 0; i < 9; i++) restingFace[i].copy(b[slot + 1 + i])
+  expression(
+    b,
+    face,
+    Math.max(blink(a.last, a.id), 0.96 * dip, diving ? 0.73 * pulse(age, 2.14, 2.19, 2.25, 2.4) : 0),
+    lookX,
+    diving ? -0.36 * dip : -0.49 * watching * (1 - answer),
+    0.4 * intake + 0.34 * answer - 0.38 * dip,
+    0.44 * answer + 0.28 * watching,
+    0.61 * intake + 0.12 * answer
+  )
+  for (let i = 0; i < 9; i++) {
+    const e = b[slot + 1 + i].elements
+    for (let j = 0; j < 16; j++) e[j] = T.MathUtils.lerp(restingFace[i].elements[j], e[j], focus)
   }
 }
 // Orient a bind segment from an already solved joint, preserving its
@@ -273,11 +398,14 @@ export function stroke(a) {
     const pitch = (0.031 - 0.092 * breath) * (0.46 + 0.36 * s.effort + 0.18 * s.gesture)
     pivot(nod, identity, neck, pitch, 0, s.gesture * 0.018 * Math.sin(s.beat))
     for (let i = head; i <= head + 9; i++) b[i].premultiply(nod)
-    if (a.crown)
-      a.crown.position
-        .set(x, y + 0.124, z)
-        .applyMatrix4(b[head])
-        .applyMatrix4(o.matrixWorld)
+  }
+  if (s.exchange) followDip(a, level)
+  if (a.crown && s.gesture) {
+    const [x, y, z] = face.origin
+    a.crown.position
+      .set(x, y + 0.124, z)
+      .applyMatrix4(b[face.slot])
+      .applyMatrix4(o.matrixWorld)
   }
   for (const { d, id: i, finger, shoulder, elbow, wrist, knuckle } of arms) {
     const f = armBeat(s, d)
@@ -329,6 +457,16 @@ export function wakes(w, t, eye) {
   let n = 0
   for (const a of w.swimmers) {
     const s = a.bather
+    const exchange = s.exchange
+    if (exchange?.diver === a) {
+      const age = (t - exchange.time) / 1.08
+      const p = exchange.point
+      if (age >= 0 && age < 1 && p.distanceToSquared(eye) < 24 ** 2) {
+        const span = (0.09 + 0.58 * age) * a.o.scale.y
+        matrix.makeScale(span, 0.63 * (1 - age) ** 2, span * 0.88).setPosition(p)
+        w.wakes.setMatrixAt(n++, matrix)
+      }
+    }
     for (const { d, wrist, id } of a.body.arms) {
       const p = s.ripples[d === -1 ? 0 : 1]
       const beat = armBeat(s, d) / tau

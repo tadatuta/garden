@@ -9,20 +9,21 @@ import { blink, pivot, random, pulse, drift } from './rig.js'
 // Work in the face's bind frame so lid travel is always perpendicular to
 // the eye line, even for a reclining or turned figure.
 const basis = new T.Matrix4()
-export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part) {
+export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part, narrow = 0, bias = 0) {
   const { slot: s, frame, inverse, h, eyeline } = face
   part = Math.max(part, b.vocal?.[s] ?? 0)
   basis.multiplyMatrices(b[s], frame)
-  const move = (i, x, y, z, scale = 1, centre = 0) => {
-    b[s + i]
-      .makeScale(1, scale, 1)
-      .setPosition(h * x, h * (y + centre * (1 - scale)), h * z)
-      .premultiply(basis)
-      .multiply(inverse)
+  const move = (i, x, y, z, scale = 1, centre = 0, slope = 0) => {
+    b[s + i].makeScale(1, scale, 1).setPosition(h * x, h * (y + centre * (1 - scale)), h * z)
+    b[s + i].elements[1] = slope
+    b[s + i].premultiply(basis).multiply(inverse)
   }
-  const closed = blinkAmount,
+  // The lower lid rises in a squint. A blink still closes the same
+  // aperture. The iris keeps its depth until the blink actually begins.
+  const squeeze = (1 - blinkAmount) * narrow
+  const closed = blinkAmount + squeeze,
     centre = eyeline - 0.017
-  move(1, 0, 0, -0.049 * closed, 1 - 0.977 * closed, centre)
+  move(1, 0, 0, -0.049 * blinkAmount, 1 - 0.977 * closed, centre)
   const u = 0.052 * lookX * (1 - closed),
     v = 0.029 * lookY * (1 - closed)
   for (const d of [-1, 1]) {
@@ -30,15 +31,15 @@ export function expression(b, face, blinkAmount, lookX, lookY, brow, smile, part
       d < 0 ? 2 : 3,
       u,
       v,
-      -0.025 * lookX * d * (1 - closed) - 0.083 * closed - 0.007 * Math.abs(lookX),
+      -0.025 * lookX * d * (1 - closed) - 0.083 * blinkAmount - 0.007 * Math.abs(lookX),
       1 - 0.977 * closed,
       centre
     )
   }
-  move(4, 0, -0.066 * closed + 0.006 * lookY, 0.005 * closed)
-  move(5, 0, 0.026 * closed, 0.009 * closed)
-  move(6, 0, 0.054 * brow - 0.014 * closed, -0.005 * brow)
-  move(7, 0, 0.054 * smile, 0.003, 1)
+  move(4, 0, -0.066 * closed + 0.021 * squeeze + 0.006 * lookY, 0.005 * closed)
+  move(5, 0, 0.026 * closed + 0.021 * squeeze, 0.009 * closed)
+  move(6, 0, 0.054 * brow - 0.014 * closed, -0.005 * brow, 1, 0, 0.039 * bias)
+  move(7, 0, 0.054 * smile, 0.003, 1, 0, 0.041 * bias)
   move(8, 0, -0.043 * part, 0.009 * part)
   move(9, 0, 0, 0, 1 + 2.7 * part, -0.494)
 }
@@ -156,9 +157,25 @@ export function conversations(w) {
 }
 // Bind by the original painting coordinates, independent of cast order.
 // Isolated scenery previews may have no figure layer.
-export function study(w, u, v, cue) {
-  const a = w.cast?.find((a) => a.body?.face && Math.abs(a.u - u) < 0.01 && Math.abs(a.v - v) < 0.01)
-  if (a) a.study = cue
+export function actorAt(w, u, v) {
+  return w.cast?.find((a) => a.body?.face && Math.abs(a.u - u) < 0.01 && Math.abs(a.v - v) < 0.01)
+}
+export function study(w, u, v, cue, target) {
+  const a = actorAt(w, u, v)
+  if (a) {
+    a.study = cue
+    a.focusTarget = target
+  }
+}
+
+// Sample landmarks in world space. A directly targeted face uses the
+// same frame as a conversation. Never depend on which partner ticked first.
+function landmark(target, point) {
+  if (typeof target === 'function') target = target()
+  if (!target) return
+  if (target.body?.face) return eyes(target, point)
+  if (target.isObject3D) return target.getWorldPosition(point)
+  return point.copy(target)
 }
 
 function sight(a, t, eye, cue) {
@@ -170,23 +187,58 @@ function sight(a, t, eye, cue) {
     talk = 0,
     agree = 0,
     attention = 0,
-    swing = 0
+    swing = 0,
+    inhale = 0
   inverse.copy(a.o.matrixWorld).invert()
   if (a.peer) {
     const lead = a.lead ? id : a.peer.id,
       period = 10.4 + 5.2 * random(lead, 27)
-    const u = (t + period * random(lead, 14)) % period
-    const first = (Math.floor((t + period * random(lead, 14)) / period) % 2 === 0) === !!a.lead
-    const k = u - (first ? 0 : 0.57)
+    // A shared beat is sampled analytically so even distant partners
+    // agree about who initiated the exchange, regardless of frame rate.
+    const elapsed = t + period * random(lead, 14)
+    const round = Math.floor(elapsed / period)
+    const u = elapsed - round * period
+    const first = (round % 2 === 0) === !!a.lead
+    const wait = 0.33 + 0.58 * random(lead, round + 84)
+    const response = 1.88 + 0.93 * random(lead, round + 174)
+    const beat = first ? u : u - response
+    const listen = first ? u - response : u - wait
+    const k = first ? u : u - wait
     eyes(a.peer, focus).applyMatrix4(inverse)
     weight =
       (1 - (a.stride?.weight ?? 0)) *
       (1 - (a.peer.stride?.weight ?? 0)) *
       pulse(k, 0.12, 0.81, 4.64, 5.41) *
       (1 - T.MathUtils.smoothstep(focus.distanceTo(v1.fromArray(face.origin)), 2.95, 4.41))
-    talk = pulse(u - (first ? 0 : 2.31), 0.463, 0.856, 1.802, 2.48) * weight
-    agree = pulse(u - (first ? 2.42 : 0), 1.16, 1.527, 1.63, 2.09) * weight
-    swing = pulse(u - (first ? 0 : 2.31), 0.11, 0.899, 1.313, 2.572) * weight
+    const emphasis = 0.54 + 0.46 * random(id, round + 194)
+    talk = pulse(beat, 0.46, 0.86, 1.69, 2.39) * weight * emphasis
+    swing = pulse(beat, 0.11, 0.93, 1.28, 2.51) * weight * emphasis
+    agree = pulse(listen, 0.58, 0.94, 1.09, 1.55) * weight * emphasis
+    // The listener takes a breath to answer. A second, smaller nod
+    // only occasionally follows the first one.
+    if (random(id, round + 144) > 0.69) agree += 0.39 * pulse(listen, 1.37, 1.63, 1.72, 2.08) * weight
+    inhale = 0.27 * pulse(beat, -0.26, 0.18, 0.44, 1.03) * weight
+  }
+  // Blend the actual target with a local exchange. Fade as it passes
+  // behind the shoulder, before atan2 can jump across the back of the neck.
+  let fixation = 0
+  if (cue?.fix > 0 && landmark(a.focusTarget, v1)) {
+    v1.applyMatrix4(inverse)
+    const ray = v2.copy(v1).sub(root.fromArray(face.origin))
+    const forward = ray.z / Math.max(0.001, Math.hypot(ray.x, ray.z))
+    fixation =
+      cue.fix *
+      T.MathUtils.smoothstep(forward, -0.24, 0.32) *
+      (1 - (a.stride?.weight ?? 0)) *
+      T.MathUtils.smoothstep(ray.length(), 0.08, 0.25)
+    if (fixation > 0) {
+      const total = weight + (1 - weight) * fixation
+      focus.lerp(v1, fixation / total)
+      weight = total
+      talk *= 1 - fixation
+      swing *= 1 - fixation
+      agree *= 1 - fixation
+    }
   }
   // Visitors lead with a gesture, the host turns, nods and answers.
   // Fade both ways so the gaze rejoins the ongoing local conversation.
@@ -195,6 +247,7 @@ function sight(a, t, eye, cue) {
     const k = t - visit.start
     const amount = pulse(k - (visit.lead ? 0 : 0.39), 0, 0.57, 4.57, 5.38)
     const other = eyes(visit.partner, v1).applyMatrix4(inverse)
+    fixation *= 1 - amount
     focus.lerp(other, weight ? amount : 1)
     weight += (1 - weight) * amount
     const beat = k - (visit.lead ? 0 : 2.08)
@@ -208,6 +261,9 @@ function sight(a, t, eye, cue) {
       const local = v1.copy(eye).applyMatrix4(inverse)
       focus.lerp(local, weight > 0 ? attention : 1)
       weight = weight + (1 - weight) * attention
+      fixation *= 1 - attention
+      swing *= 1 - attention
+      agree *= 1 - attention
       talk *= 1 - attention
     }
   }
@@ -242,17 +298,18 @@ function sight(a, t, eye, cue) {
   }
   // Both pupils acquire the new target before the neck turns. Let an
   // explicit exchange with the visitor take precedence over a local cue.
-  const local = (1 - attention) * (1 - 0.72 * weight)
+  const local = (1 - attention) * (1 - 0.72 * Math.max(0, weight - fixation))
   desired += local * (cue?.yaw ?? 0)
   const elevation =
     local * (cue?.pitch ?? 0) + down + (p - down) * weight + (role?.pitch ?? 0) * alert * 0.406
   // Eye saccades precede the slower head. Relax to a new fixation
   // rather than immediately returning to the bind angle.
   const dt = clamp(t - (a.lookTime ?? t), 0, 0.25)
-  const follow = 1 - Math.exp(-5.22 * dt)
+  const follow = 1 - Math.exp(-(4.2 + 1.87 * random(id, 56)) * dt)
   a.lookTime = t
   a.yaw = (a.yaw ?? look) + follow * (clamp(desired * 0.868, -1.15, 1.15) - (a.yaw ?? look))
   a.pitch = (a.pitch ?? down) + follow * (clamp(elevation * 0.88, -0.689, 0.764) - (a.pitch ?? down))
+  a.fixation = fixation
   a.social = weight
   return {
     local,
@@ -262,6 +319,7 @@ function sight(a, t, eye, cue) {
     talk,
     swing,
     attention,
+    inhale: inhale * (1 - attention) * (1 - fixation),
     horizontal: clamp((desired - a.yaw) * 2.18 + 0.334 * glance * (1 - weight), -1, 1),
     vertical: clamp(
       (a.pitch - elevation) * 2.68 + 0.216 * drift(t, id, 39, 1.413, 0.088) * (1 - weight),
@@ -320,7 +378,7 @@ export function act(a, t, eye) {
   const breath = Math.sin(cycle)
   // Short intake, longer release. Keep the shift of weight on the
   // original beat and use the chest volume for the extra inhalation.
-  const air = Math.sin(cycle + 0.22 * Math.sin(cycle)) + (cue?.breath ?? 0)
+  const air = Math.sin(cycle + 0.22 * Math.sin(cycle)) + look.inhale + look.local * (cue?.breath ?? 0)
   b[31].elements[7] = clamp(air, -1.25, 1.25) * (0.53 + 0.47 * steady)
   const sway = drift(t, id, 7, 4.882, 0.564)
   const rest = drift(t, id, 23, 3.619)
@@ -342,8 +400,19 @@ export function act(a, t, eye) {
     lift - 0.012 * Math.abs(shift),
     0
   )
-  const turn = steady * (0.224 * look.yaw + rest * 0.056) + (stride?.chest ?? 0)
+  // The eyes lead, the head follows and the sternum turns last.
+  // Keep fixed grips and rider choreography on their previous axes.
+  const free = !held && !ride && !role && !a.bather && !a.bearingShell && !a.carry
+  const dt = clamp(t - (a.chestTime ?? t), 0, 0.25)
+  a.chestTime = t
+  const chest = free
+    ? (a.chestYaw ?? look.yaw) + (1 - Math.exp(-3.97 * dt)) * (look.yaw - (a.chestYaw ?? look.yaw))
+    : look.yaw
+  a.chestYaw = chest
+  const turn = steady * (0.224 * chest + rest * 0.056) + (stride?.chest ?? 0)
+  const freedom = (a.room ?? 1) * (1 - (stride?.weight ?? 0))
   const bow =
+    freedom * look.local * (cue?.incline ?? 0) +
     (a.sled ? role.lean * 0.62 + 0.054 * a.lurch : 0) +
     (a.glide ? role.lean * (stoop ? 0.25 : 1) : 0) +
     (a.dance ? role.lean + 0.056 * Math.sin(2 * Math.PI * a.beat) : 0) +
@@ -372,7 +441,21 @@ export function act(a, t, eye) {
     tilt
   )
   a.answer = look.talk
-  const voice = look.talk * (0.18 + 0.66 * Math.sin(t * 8.37 + phase) ** 2)
+  // In a wordless exchange the intake, opening and release have
+  // different lengths. Avoid the regular chatter of a looping jaw.
+  const voice = look.talk * (0.17 + 0.58 * (0.5 + 0.5 * Math.sin(cycle * 2.63 + phase)) ** 2)
+  const smile =
+    look.local * (cue?.smile ?? 0) +
+    (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
+      (a.u > 1376 ? -1 : 1)
+  const narrow = clamp(
+    look.local * (cue?.squint ?? 0) + 0.16 * Math.max(0, smile) + 0.08 * look.agree,
+    0,
+    0.42
+  )
+  const bias =
+    (0.54 * look.talk + 0.48 * look.agree + 0.31 * look.attention + 0.38 * smile) *
+    (random(id, 62) * 2 - 1)
   expression(
     b,
     face,
@@ -384,10 +467,10 @@ export function act(a, t, eye) {
       0.722 * look.talk +
       0.289 * rest +
       0.415 * look.attention,
-    look.local * (cue?.smile ?? 0) +
-      (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
-        (a.u > 1376 ? -1 : 1),
-    role ? role.lip : voice
+    smile,
+    Math.max(role ? role.lip : voice, look.local * (cue?.part ?? 0)),
+    narrow,
+    bias
   )
   if (a.crown) {
     const [x, y, z] = face.origin
@@ -652,10 +735,11 @@ export function act(a, t, eye) {
       pivot(b[i + 1], b[i], elbow, bend, -0.149 * d * lead, d * 0.107 * gesture)
       pivot(b[i + 2], b[i + 1], wrist, -0.208 * gesture, turnHand, 0.234 * d * wave)
     }
+    const curlCue = look.local * (d < 0 ? (cue?.leftCurl ?? 0) : (cue?.rightCurl ?? 0))
     if (sit && d < 0 && !grip && !a.carry && !a.supper) {
       // The fingers follow the round front of the knee and straighten
       // when the hand lifts. The thumb remains alongside the kneecap.
-      const curl = 0.42 * (1 - 0.76 * lead) + 0.032 * wave
+      const curl = 0.42 * (1 - 0.76 * lead) + 0.032 * wave + curlCue * lift
       pivot(b[finger], b[i + 2], knuckle, curl, 0, -0.59 * curl)
       continue
     }
@@ -665,7 +749,8 @@ export function act(a, t, eye) {
       knuckle,
       0,
       0,
-      -d * (0.087 + 0.158 * lead + wave * 0.074 + (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
+      -d *
+        (curlCue + 0.087 + 0.158 * lead + wave * 0.074 + (role?.clutch ?? 0) * (role?.braced ?? 0) * 0.55)
     )
   }
 }

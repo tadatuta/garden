@@ -148,7 +148,20 @@ for (const a of w.cast) {
 // moved or dropped actor, a discontinuity at the loop or an invalid channel.
 const studies = w.cast.filter((a) => a.study)
 assert.equal(studies.length, 34)
-const limits = { yaw: 0.15, pitch: 0.1, tilt: 0.07, brow: 0.32, smile: 0.32, breath: 0.4 }
+const limits = {
+  yaw: 0.15,
+  pitch: 0.1,
+  tilt: 0.07,
+  brow: 0.32,
+  smile: 0.32,
+  breath: 0.4,
+  fix: 1,
+  squint: 0.4,
+  part: 0.45,
+  incline: 0.045,
+  leftCurl: 0.24,
+  rightCurl: 0.24,
+}
 for (const actor of studies) {
   let peak = 0
   let prev = {}
@@ -157,6 +170,7 @@ for (const actor of studies) {
     const cue = actor.study(frame / 30)
     for (const [field, value] of Object.entries(cue)) {
       assert(Math.abs(value) <= limits[field], label + ' ' + field)
+      if (field === 'fix' && value) assert(value > 0 && actor.focusTarget, label + ' missing target')
       if (frame === 0) assert(Math.abs(value) < 1e-6, label)
       assert(Math.abs(value - (prev[field] ?? 0)) < 0.1, label + ' ' + field + ' jump')
       peak = Math.max(peak, Math.abs(value))

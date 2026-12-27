@@ -1,6 +1,6 @@
 import { PlaneGeometry, Vector3, CatmullRomCurve3 } from 'three'
 import { Model, ink, cream } from '../art.js'
-import { study } from '../acting.js'
+import { actorAt, study } from '../acting.js'
 import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
@@ -114,42 +114,6 @@ function wing(m, side) {
 }
 
 export default function (w) {
-  // Faces crowd under the broken rim on tiles 167–168. On every third
-  // wing spread the raised-hand figure catches a breath, and the looks
-  // pass through the seated figure to the pair at the opening.
-  const beat = (t) => (t % ((6 * Math.PI) / wingRate)) - Math.PI / (2 * wingRate)
-  study(w, 884, 702, (t) => {
-    const k = beat(t)
-    const intake = pulse(k, 0.08, 0.31, 0.57, 1.31)
-    return { brow: 0.22 * intake, breath: 0.29 * intake, smile: 0.12 * pulse(k, 0.77, 1.09, 1.67, 2.48) }
-  })
-  study(w, 909, 703, (t) => {
-    const k = beat(t)
-    const hold = pulse(k, 0.36, 0.82, 1.52, 2.18)
-    return { brow: -0.13 * hold, smile: -0.09 * hold, breath: 0.16 * pulse(k, 1.41, 1.73, 2.08, 2.65) }
-  })
-  study(w, 897, 708, (t) => {
-    const k = beat(t)
-    const aside = pulse(k, 0.59, 0.96, 1.52, 2.17)
-    const answer = pulse(k, 1.81, 2.24, 2.64, 3.49)
-    return {
-      yaw: -0.08 * aside + 0.055 * answer,
-      pitch: -0.042 * aside,
-      brow: 0.12 * aside,
-      smile: 0.16 * answer,
-    }
-  })
-  study(w, 881, 715, (t) => {
-    const reply = pulse(beat(t), 1.94, 2.38, 2.8, 3.68)
-    return { yaw: 0.074 * reply, tilt: -0.027 * reply, smile: 0.13 * reply, breath: 0.14 * reply }
-  })
-  study(w, 899, 716, (t) => {
-    const k = beat(t)
-    const glance = pulse(k, 2.22, 2.55, 2.87, 3.34)
-    const release = pulse(k, 2.74, 3.13, 3.48, 4.56)
-    return { yaw: 0.061 * glance, brow: 0.115 * glance, smile: 0.18 * release, breath: -0.21 * release }
-  })
-
   const m = new Model(w, 898, 689, 'Бабочка на синем соцветии')
   m.curl(
     [
@@ -209,6 +173,95 @@ export default function (w) {
     leaf.position.set(0, 0, 0)
     return leaf
   })
+  // Faces crowd under the broken rim on tiles 167–168. Every third wing
+  // spread passes through the group as an intake, a look and a delayed reply.
+  const beat = (t) => (t % ((6 * Math.PI) / wingRate)) - Math.PI / (2 * wingRate)
+  const seated = actorAt(w, 897, 708)
+  const atRim = actorAt(w, 899, 716)
+  const thorax = new Vector3()
+  const butterfly = () => body.localToWorld(thorax.set(-11, 0, 0))
+
+  study(
+    w,
+    884,
+    702,
+    (t) => {
+      const k = beat(t)
+      const intake = pulse(k, 0.08, 0.31, 0.57, 1.31)
+      return {
+        brow: 0.22 * intake,
+        breath: 0.29 * intake,
+        smile: 0.12 * pulse(k, 0.77, 1.09, 1.67, 2.48),
+        fix: 0.36 * pulse(k, 0.12, 0.67, 1.38, 2.02),
+      }
+    },
+    seated
+  )
+  study(
+    w,
+    909,
+    703,
+    (t) => {
+      const k = beat(t)
+      const hold = pulse(k, 0.36, 0.82, 1.52, 2.18)
+      return {
+        brow: -0.13 * hold,
+        smile: -0.09 * hold,
+        breath: 0.16 * pulse(k, 1.41, 1.73, 2.08, 2.65),
+        fix: 0.55 * hold,
+        squint: 0.19 * hold,
+      }
+    },
+    butterfly
+  )
+  study(
+    w,
+    897,
+    708,
+    (t) => {
+      const k = beat(t)
+      const aside = pulse(k, 0.59, 0.96, 1.52, 2.17)
+      const answer = pulse(k, 1.81, 2.24, 2.64, 3.49)
+      return {
+        yaw: -0.08 * aside + 0.055 * answer,
+        pitch: -0.042 * aside,
+        brow: 0.12 * aside,
+        smile: 0.16 * answer,
+        fix: 0.44 * pulse(k, 0.59, 1.09, 1.72, 2.32),
+      }
+    },
+    atRim
+  )
+  study(
+    w,
+    881,
+    715,
+    (t) => {
+      const k = beat(t)
+      const reply = pulse(k, 1.94, 2.38, 2.8, 3.68)
+      return {
+        yaw: 0.074 * reply,
+        tilt: -0.027 * reply,
+        smile: 0.13 * reply,
+        breath: 0.14 * reply,
+        fix: 0.4 * pulse(k, 1.78, 2.28, 2.86, 3.52),
+      }
+    },
+    atRim
+  )
+  study(w, 899, 716, (t) => {
+    const k = beat(t)
+    const glance = pulse(k, 2.22, 2.55, 2.87, 3.34)
+    const release = pulse(k, 2.74, 3.13, 3.48, 4.56)
+    return {
+      yaw: 0.061 * glance,
+      brow: 0.115 * glance,
+      smile: 0.18 * release,
+      breath: -0.21 * release,
+      part: 0.2 * pulse(k, 2.37, 2.88, 3.12, 3.75),
+    }
+  })
+
   // A brief spread followed by a smaller settling motion. The feet stay set.
   w.animate.push((t) => {
     const open = (0.5 + 0.5 * Math.sin(t * wingRate)) ** 9

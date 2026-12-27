@@ -13,7 +13,7 @@ import * as T from 'three'
 import { Model, ivory, ink, cream } from './art.js'
 import { X, Z, base } from './map.js'
 import { TAU, color, fb, randomSeed } from '../paint.js'
-import { sweep, rings } from './sculpt.js'
+import { rings } from './sculpt.js'
 import { attach, assign, bind, palette, pivot, pulse } from './rig.js'
 
 const woad = 0x3686b1,
@@ -434,74 +434,119 @@ function princeEye(f, side) {
 }
 
 function plumage(f, side) {
-  const p = (x, y, z) => [x, y, z * side]
   const rand = randomSeed(1573 + side)
-  // A broad rachis and two shaded vanes. Only the unsupported ends
-  // catch the tremor beneath the bill.
-  function plume(path, dye, width) {
-    const tint = color(dye).multiplyScalar(rand(0.86, 1.065))
-    const g = sweep(
+  const lite = f.world.cpu
+  const rows = lite ? 8 : 13
+  const n = lite ? 8 : 12
+  const umber = color(0x654833)
+  const milk = color(0xffefca)
+  const root = new T.Vector3()
+  const tangent = new T.Vector3()
+  // Each vane tapers along the curve. A low folded ridge and the short
+  // dark barbs share the shaft's motion. Anchor the root in the cheek.
+  function vane(points, width, tone, sway, ridge) {
+    const curve = new T.CubicBezierCurve3(...points.map((p) => new T.Vector3(...p)))
+    const base = color(tone).multiplyScalar(rand(0.89, 1.09))
+    const grain = rand(0, 7)
+    const g = rings(
       f,
-      path.map((point, i) => [
-        ...point,
-        width * [0.51, 1, 0.65, 0.021][i],
-        width * [0.37, 0.51, 0.26, 0.015][i],
-      ]),
-      (_x, _y, _z, i) =>
-        tint.clone().multiplyScalar([1.12, 1, 0.78, 0.89, 0.96, 0.89, 0.77, 0.91][i % 8]),
-      8
+      rows,
+      n,
+      (j, a) => {
+        const t = j / (rows - 1)
+        curve.getPoint(t, root)
+        curve.getTangent(t, tangent)
+        const h = Math.hypot(tangent.x, tangent.y)
+        const x = -tangent.y / h
+        const y = tangent.x / h
+        const span = Math.sin(a)
+        const breadth = width * (0.025 + (0.36 + 0.7 * Math.sin(3.08 * t)) * (1 - t * t * t))
+        const cross = breadth * span * (1 + 0.089 * Math.sin(j * 7.4 + grain + span))
+        const raised =
+          breadth * (0.24 * Math.cos(a) - 0.21 * Math.abs(span) + 0.13 * Math.cos(a) ** 8)
+        return [
+          root.x + cross * x + raised * y * tangent.z,
+          root.y + cross * y - raised * x * tangent.z,
+          side * (root.z + raised * h),
+        ]
+      },
+      (x, y, z, i) => {
+        const j = Math.floor(i / n)
+        const t = j / (rows - 1)
+        const u = (i % n) * TAU / n
+        const streak = Math.sin(3.62 * j + grain + 1.39 * Math.abs(Math.sin(u)))
+        const light = 0.85 + 0.082 * streak + 0.19 * Math.cos(u)
+        return base
+          .clone()
+          .lerp(umber, 0.46 * (1 - t) ** 3)
+          .multiplyScalar(light)
+          .lerp(milk, ridge * Math.max(0, Math.cos(u)) ** 19 * (0.39 + 0.55 * t))
+      }
     )
-    bind(g, 0, 31, (_x, _y, _z, i) => [0, 0.04, 0.43, 0.91][Math.floor(i / 8)])
-  }
-  // White cheek fan, swept forward into a ragged fringe under the eye.
-  for (let i = 0; i < 39; i++) {
-    const a = 0.64 + (3.98 * i) / 38 + rand(-0.024, 0.024)
-    const u = Math.cos(a),
-      v = Math.sin(a),
-      r = rand(0.556, 0.69)
-    plume(
-      [
-        p(-0.157 + 0.313 * u, 0.447 - 0.318 * v, 0.608),
-        p(-0.196 + 0.414 * u, 0.419 - 0.397 * v, 0.6 + 0.033 * u),
-        p(-0.273 + 0.489 * u, 0.351 - 0.485 * v, 0.521 + 0.068 * u),
-        p(-0.248 + r * u, 0.335 - 0.773 * r * v + rand(-0.06, 0.06), 0.344 + 0.107 * u + rand(0, 0.086)),
-      ],
-      i % 7 === 0 ? 0xa18057 : i % 3 === 0 ? cream : ivory,
-      rand(0.045, 0.069)
+    bind(g, 0, 31, (_x, _y, _z, i) =>
+      sway * T.MathUtils.smootherstep(Math.floor(i / n) / (rows - 1), 0.19, 0.98)
     )
   }
-  // Silver filaments fan diagonally from the dark tear duct. The
-  // strokes arc on the surface before their pale ends lift away from it.
-  for (let j = 0; j < (f.world.cpu ? 27 : 49); j++) {
-    const a = rand(-0.79, 0.59),
-      len = rand(0.623, 0.923)
-    const stroke = f.curl(
-      [
-        p(-0.389, 0.513 + 0.115 * a, 0.659),
-        p(-0.579, 0.552 + 0.237 * a, 0.646),
-        p(-0.765, 0.551 + 0.491 * a, 0.551),
-        p(-0.357 - len, 0.468 + 0.71 * a, 0.454 + rand(-0.039, 0.086)),
-      ],
-      [0.012, 0.008, 0.004, 0.0005],
-      a > 0.2 || j % 5 === 0 ? 0x353b34 : j % 3 === 0 ? 0xb1b2a0 : 0xffedc6,
-      10,
-      5
-    )
-    bind(stroke, 0, 31, (x) => 0.58 * T.MathUtils.smoothstep(-x, 0.69, 1.29))
+  // Ochre under the eye. Follow the curve of the skull and tuck the
+  // points back into the lower cheek instead of ending on a cut edge.
+  const count = lite ? 18 : 29
+  const z = (x, y) =>
+    0.681 * Math.sqrt(Math.max(0.06, 1 - ((x + 0.043) / 0.847) ** 2 - ((y - 0.36) / 0.743) ** 2))
+  for (let i = 0; i < count; i++) {
+    const a = 0.18 + (2.27 * i) / (count - 1) + rand(-0.025, 0.025)
+    const u = Math.cos(a)
+    const v = Math.sin(a)
+    const spots = [
+      [0.287, -0.021],
+      [0.416, 0.03],
+      [0.61, 0.026],
+      [rand(0.633, 0.707), -0.012],
+    ].map(([r, d], k) => {
+      const x = -0.157 + u * r + 0.043 * k
+      const y = 0.447 - r * v - 0.043 * k
+      return [x, y, z(x, y) + d]
+    })
+    vane(spots, rand(0.04, 0.056), i % 4 === 1 ? 0xc39e62 : 0xe3c88a, 0.09, 0.29)
   }
-  // The cap casts a band of umber above the pale brow.
-  for (let i = 0; i < 24; i++) {
-    const t = i / 23
-    const z = 0.538 * t
-    plume(
+  // White lines originate just ahead of the cornea. The dark fan
+  // crosses the bill and turns down over the captive on the panel.
+  const lengths = lite ? 23 : 37
+  for (let j = 0; j < lengths; j++) {
+    const k = j / (lengths - 1)
+    const a = rand(-0.024, 0.024)
+    const d = rand(-0.027, 0.027)
+    const end = rand(-0.069, 0.043)
+    const s = 0.72 + 0.28 * Math.sin(k * Math.PI)
+    const tone = k < 0.25 ? 0x3b433c : k < 0.64 ? 0x7a8073 : 0xb4ad91
+    vane(
       [
-        p(0.032, 0.957 - 0.258 * t, z),
-        p(-0.323, 1.057 - 0.269 * t, z + 0.048),
-        p(-0.644, 1.063 - 0.335 * t, z + 0.061),
-        p(rand(-1.04, -0.83), rand(1.007, 1.148) - 0.347 * t, z + 0.023),
+        [-0.364, 0.66 - 0.18 * k, 0.593],
+        [-0.546, 0.673 - 0.34 * k, 0.719 + d],
+        [-0.791 + 0.092 * k, 0.649 - 0.578 * k, 0.587 + d],
+        [-1.254 + 0.578 * k + end, 0.621 - 0.795 * k + a, 0.372 + 0.147 * k + d],
       ],
-      t > 0.83 ? cream : i % 3 ? 0x272c26 : 0x675836,
-      rand(0.036, 0.065)
+      s * rand(0.019, 0.034),
+      tone,
+      rand(0.45, 0.78),
+      j % 3 === 0 ? 0.95 : 0.43
+    )
+  }
+  // Short pale strokes against the soot under the kettle.
+  const brow = lite ? 16 : 26
+  for (let i = 0; i < brow; i++) {
+    const k = i / (brow - 1)
+    const x = 0.105 - 0.546 * k
+    vane(
+      [
+        [x, 0.717 - 0.144 * k, 0.474],
+        [x - 0.06, 0.808 - 0.042 * k, 0.63],
+        [x - 0.244, 0.916 - 0.161 * k, 0.605],
+        [x - 0.339 + rand(-0.047, 0.025), 1.045 - 0.173 * k + rand(-0.045, 0.057), 0.392 + rand(-0.025, 0.069)],
+      ],
+      rand(0.029, 0.046),
+      i % 5 === 0 ? 0x524531 : 0xe1c691,
+      0.39,
+      0.8
     )
   }
 }

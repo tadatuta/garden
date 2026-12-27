@@ -236,27 +236,33 @@ function membrane(w, u, v) {
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
-    vertexShader: `varying vec3 wp,n,local;
+    vertexShader: `varying vec3 wp,n,local,rest;
    uniform float aperture, pressure, crest;
    varying float swell;
    void main(){
-    local=position;
+    local=position;rest=position;
     float band=1.-smoothstep(3.19,4.28,local.y);
     float offset=(local.y-crest)*3.;
     swell=pressure*exp(-offset*offset);
     float radial=length(local.xz);
     local.xz*=1.+aperture*band*.75/max(.36,radial)+.057*swell;
     local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
-    vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;n=mat3(modelMatrix)*normal;
+    // Bend the reflection with the pressure front. The chair is on
+    // world axes and the membrane is stretched separately on each one.
+    vec3 scale=vec3(modelMatrix[0].x,modelMatrix[1].y,modelMatrix[2].z);
+    vec3 bent=normal;
+    bent.y+=.342*dot(position.xz,normal.xz)*offset*swell;
+    n=bent/scale;
+    vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
-    fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,local;
+    fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,local,rest;
     varying float swell;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
       // Curved, crossed brush tracks in the unmoving pigment layer.
       // Project along two diagonals so the strokes wrap behind the seat.
-      vec2 p=vec2(local.x+.56*local.z,local.y-.19*local.z);
-      vec2 q=vec2(local.z-.65*local.x,local.y+.21*local.x);
+      vec2 p=vec2(rest.x+.56*rest.z,rest.y-.19*rest.z);
+      vec2 q=vec2(rest.z-.65*rest.x,rest.y+.21*rest.x);
       vec3 base=texture2D(oil,p*vec2(.4,.28)).rgb-.5;
       float coarse=base.g;
       float sweep=p.x+.47*p.y-.124*p.x*p.x;
@@ -271,14 +277,16 @@ function membrane(w, u, v) {
       float core=.09+.056*local.y+.58*coarse+.34*streak+.64*tooth;
       vec3 c=mix(vec3(.014,.031,.071),vec3(.124,.278,.441),clamp(core,0.,1.));
       float warm=smoothstep(-.15,.84,N.x-.41*N.y);
-      c+=vec3(.081,.137,.174)*rim+vec3(.72,.64,.42)*flare;
-      float glint=smoothstep(.81,.99,rim)*(1.+tooth);
-      c+=glint*mix(vec3(.08,.14,.21),vec3(.54,.38,.21),warm);
+      c+=vec3(.081,.137,.174)*rim+vec3(.55,.48,.33)*flare;
+      float glint=smoothstep(.68,.96,rim)*(1.+tooth);
+      c+=glint*mix(vec3(.08,.14,.21),vec3(.79,.57,.35),warm);
       c+=vec3(.15,.22,.28)*swell*(.9+.36*streak);
-      float lip=1.-smoothstep(3.19,3.246,local.y);
+      float seat=smoothstep(5.81,6.34,rest.y);
+      c*=1.-.54*seat;
+      float lip=1.-smoothstep(3.19,3.246,rest.y);
       c+=vec3(.23,.21,.17)*lip;
       float opacity=gl_FrontFacing?.24+.51*rim+.47*flare+.38*coarse+.14*streak+.17*lip+.26*tooth:.81;
-      gl_FragColor=vec4(c,opacity);
+      gl_FragColor=vec4(c,clamp(opacity+.21*seat,.05,1.));
     }`,
   })
   shell.renderOrder = 3

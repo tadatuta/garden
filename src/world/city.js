@@ -10,9 +10,12 @@ import { costume, penitent } from './costume.js'
 import { procession } from './procession/index.js'
 import { pennon } from './procession/pennon.js'
 import { sideLight } from './procession/p66.js'
+import { pikeman } from './procession/p61.js'
+import { ashFace } from './procession/p62.js'
 import { pilgrim } from './procession/p63.js'
 import { glassblower } from './procession/p64.js'
 import { brim } from './procession/p67.js'
+import { charcoal } from './procession/p68.js'
 import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
 import { Model, ink, ivory, brown, gold } from './art.js'
@@ -256,10 +259,13 @@ export function bridge(w) {
     }
   }
   // Each gaze follows physical order, even where the cast IDs cross.
+  pikeman(w, rank[7], rank[6].actor)
+  ashFace(w, rank[8], rank[7].actor)
   sideLight(w, rank[10], rank[9].actor)
   pilgrim(w, rank[11], rank[10].actor)
   glassblower(w, rank[12], rank[11].actor)
   brim(w, rank[13], rank[12].actor)
+  charcoal(w, rank[14], rank[13].actor)
   // A red sail in the reflection of the blaze.
   const b = new Model(w, 1634, 222, 'Красный парус')
   b.curl(

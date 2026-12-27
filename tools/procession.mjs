@@ -48,10 +48,13 @@ for (const cpu of [true, false]) {
     })
     return { feet, root: a.o.matrixWorld.clone(), source: s, vocal, lip: 0, brace: 0, travel: 0 }
   })
-  // The first glance goes to the palm. The next three cross from one
+  // One glance goes to the palm. The others cross from one
   // person to the next, following the sound in the actual spatial order.
   const order = w.cast.slice().sort((a, b) => a.u - b.u)
   const responses = [
+    [7, 6, 0.86],
+    [8, 7, 0.86],
+    [14, 13, 0.86],
     [11, 11, 0],
     [11, 10, 1],
     [12, 11, 1],

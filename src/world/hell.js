@@ -158,6 +158,10 @@ export function tavern(w) {
   circleOfPipes(w)
   treeFace(w)
   skaters(w)
+}
+// Register the three new portraits after the passengers and small
+// animals. Their variation seeds depend on the order of additional actors.
+export function tavernPortraits(w) {
   drawer(w)
   peeper(w)
   beak(w)

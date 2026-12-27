@@ -14,7 +14,7 @@ import { distanceDetail } from './distance.js'
 import { garden } from './garden.js'
 import { fruits } from './fruits.js'
 import { carousel } from './carousel.js'
-import { hell } from './hell.js'
+import { hell, tavernPortraits } from './hell.js'
 import { city } from './city.js'
 import { eden } from './eden.js'
 import { creation } from './creation.js'
@@ -78,6 +78,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   w.scene.updateMatrixWorld()
   for (const build of Object.values(scenes)) build(w)
   litter(w)
+  tavernPortraits(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   yield 12

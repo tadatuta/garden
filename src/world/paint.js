@@ -439,6 +439,30 @@ export function light(w, panels) {
        light*=1.-inside*(.47+.24*smoothstep(-.21,1.1,-alcove.z));
        light+=vec3(.54,.208,.061)*amber;
      }
+     #ifndef FIGURE
+     // Fine occlusion where the crockery meets the boards. The local
+     // coordinates match the drawn floor, shelf and table in the egg.
+     if(abs(alcove.y+.665)<.39 && abs(alcove.z+.75)<1.64 && abs(alcove.x+1.92)<3.76 && n.y>.62){
+       vec3 q=(wp-vec3(52.08,0.,-7.92))/.95;
+       float stain=0.;
+       if(abs(q.y-6.6985)<.004){
+         vec2 jug=(q.xz-vec2(-4.25,3.62))*vec2(7.1,9.6);
+         vec2 knees=(q.xz-vec2(-5.32,3.42))*vec2(1.5,1.87);
+         vec2 barrel=(q.xz-vec2(-3.54,3.32))*vec2(1.19,2.31);
+         stain=.58*exp(-dot(jug,jug))+.62*exp(-dot(knees,knees))+.68*exp(-dot(barrel,barrel));
+       } else if(abs(q.y-7.1685)<.004){
+         float x=clamp(floor((q.x+1.88)/.843+.5),0.,3.);
+         vec2 foot=(q.xz-vec2(-1.88+.843*x,5.106))*vec2(9.,13.);
+         vec2 dish=(q.xz-(q.x<-.6?vec2(-1.375,5.118):vec2(.185,5.063)))*7.;
+         stain=.72*exp(-dot(foot,foot))+.64*exp(-dot(dish,dish));
+       } else if(abs(q.y-6.412)<.004){
+         float dx=clamp(floor((q.x+1.88)/.843+.5),0.,3.);
+         vec2 seat=(q.xz-vec2(-1.88+.843*dx,4.006))*vec2(2.7,3.6);
+         stain=.53*exp(-dot(seat,seat))+.32*(1.-smoothstep(.19,.67,abs(q.z-5.07)));
+       }
+       light*=1.-min(.82,stain);
+     }
+     #endif
      float tooth=mark.b*.51+mark.g*.33+streak*.12+relief.z*.26;
      #ifdef COVE
        // The scan carries fine brush marks and painted midtones. Keep the

@@ -384,10 +384,14 @@ try {
         if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 || (i >= 6 && i <= 14) ? l <= r : r <= l))
           throw Error('candle stereo ' + JSON.stringify(levels))
       }
-      {
-        // Left ear towards the waterwheel, right ear towards the rider.
-        // The last second holds the pose. Only the room tail may linger.
-        const { westBank } = await import('/src/world/procession/westBank.js')
+      // Isolate each group to measure pan without the neighbouring voices.
+      // The last second holds the pose. Only the room tail may linger.
+      const { westBank } = await import('/src/world/procession/westBank.js')
+      const { vanguard } = await import('/src/world/procession/vanguard.js')
+      for (const [build, ear, expected, fromLeft, fromRight, voice] of [
+        [westBank, [39.98, 2.28, -41.22], 27, 0.55, 7.62, 4.75],
+        [vanguard, [45.26, 2.56, -42.11], 5, 10.85, 12.85, 9.18],
+      ]) {
         const quay = {
           cpu: true,
           scene: new T.Scene(),
@@ -397,10 +401,10 @@ try {
           uniforms: { t: { value: 0 } },
           block() {},
         }
-        westBank(quay)
+        build(quay)
         const race = new Playback(2, rate * 23, rate)
         const listen = orchestra(quay, race, race.destination, buffer)
-        cam.position.set(39.98, 2.28, -41.22)
+        cam.position.set(...ear)
         cam.rotation.set(0, 0, 0)
         const pose = (t) => {
           quay.uniforms.t.value = t
@@ -428,16 +432,18 @@ try {
             const samples = rendered.getChannelData(channel).subarray(t * rate, (t + 0.24) * rate)
             return Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length)
           })
-        const blade = energy(0.55),
-          snort = energy(7.62)
+        const left = energy(fromLeft),
+          right = energy(fromRight)
         if (
-          fired !== 27 ||
-          blade[0] <= blade[1] ||
-          snort[0] >= snort[1] ||
-          energy(4.75)[1] < 0.00001 ||
+          fired !== expected ||
+          left[0] <= left[1] ||
+          right[0] >= right[1] ||
+          energy(voice)[1] < 0.00001 ||
           Math.max(...energy(22.65)) > 0.00001
         )
-          throw Error('Wheel stereo ' + JSON.stringify({ fired, blade, snort }))
+          throw Error(
+            build.name + ' stereo ' + JSON.stringify({ fired, left, right, voice: energy(voice) })
+          )
       }
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>

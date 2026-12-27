@@ -316,10 +316,14 @@ try {
       const board = diceTable(hall)
       board.position.x += 80
       const group = behind(hall, board).root
+      const { edge } = await import('/src/world/wagers/edge.js')
+      const endBoard = edge(hall, board).root
       // In the ensemble the woman breathes across the three quick
       // strikes. Render a second pass at the same distance with only
       // the board, the bird and the helmet on the left.
-      const room = new Playback(2, rate * 42, rate)
+      // On the third circuit move between the two beasts. The raised
+      // skewer and the dark muzzle should fall on opposite sides.
+      const room = new Playback(2, rate * 63, rate)
       const hear = orchestra(hall, room, room.destination, buffer)
       cam.position.copy(group.localToWorld(new T.Vector3(0, 2, 1.32)))
       cam.lookAt(group.localToWorld(new T.Vector3(0, 2, -0.9)))
@@ -331,14 +335,20 @@ try {
       }
       const playCue = hall.cue
       const raised = new Set(['croakBill', 'snapBill', 'steel', 'visorBreath', 'lip', 'heel', 'bed'])
+      const beasts = new Set(['bristle', 'snuffle', 'rasp', 'prick'])
       hall.cue = (key, ...args) => {
-        if (raised.has(key) === hall.uniforms.t.value > 21) playCue(key, ...args)
+        const round = beasts.has(key) ? 2 : raised.has(key) ? 1 : 0
+        if (round === Math.floor(hall.uniforms.t.value / 21)) playCue(key, ...args)
       }
-      const holds = Array.from({ length: 839 }, (_, i) => room.suspend((i + 1) / 20))
+      const holds = Array.from({ length: 1259 }, (_, i) => room.suspend((i + 1) / 20))
       const sound = room.startRendering()
       for (const [i, wait] of holds.entries()) {
         await wait
         const t = (hall.uniforms.t.value = (i + 1) / 20)
+        if (t === 42) {
+          cam.position.copy(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 1.45)))
+          cam.lookAt(endBoard.localToWorld(new T.Vector3(-0.4, 2.2, 0)))
+        }
         for (const f of hall.animate) f(t)
         hall.scene.updateMatrixWorld()
         hear(cam, true)
@@ -346,9 +356,10 @@ try {
       }
       const stereo = await sound
       OscillatorNode.prototype.start = strike
-      if (knocks !== 8) throw Error('pitcher modes ' + knocks)
+      if (knocks !== 8 + 2 * 3) throw Error('pitcher and shaft modes ' + knocks)
       const levels = [
-        0.86, 3.36, 5.9, 8.86, 12.91, 14.71, 27.21, 27.31, 27.46, 34.24, 37.37, 22.06, 22.47,
+        0.86, 3.36, 5.9, 8.86, 12.91, 14.71, 27.21, 27.31, 27.46, 34.24, 37.37, 22.06, 22.47, 42.98,
+        45.12, 47.93, 55.097,
       ].map((t) =>
         [0, 1].map((c) =>
           stereo
@@ -358,7 +369,7 @@ try {
         )
       )
       for (const [i, [l, r]] of levels.entries()) {
-        if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 || i >= 6 ? l <= r : r <= l))
+        if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 || (i >= 6 && i <= 14) ? l <= r : r <= l))
           throw Error('candle stereo ' + JSON.stringify(levels))
       }
       const channels = [result.getChannelData(0), result.getChannelData(1)]

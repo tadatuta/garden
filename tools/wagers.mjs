@@ -105,6 +105,8 @@ for (const a of track) {
 // Sweep a sphere around all eight corners during each of the four throws.
 const behind = new T.Box3(new T.Vector3(-1.5, -0.01, -1.9), new T.Vector3(1.35, 3.2, 0.62))
 const raised = new T.Box3(new T.Vector3(-2.91, -0.01, -2.7), new T.Vector3(-1.3, 2.53, -0.26))
+// The pointed tip and both tufts sit higher than the three small dice.
+const endBoard = new T.Box3(new T.Vector3(-6.83, -0.01, -3.035), new T.Vector3(-4.02, 3.08, -1.745))
 const axis = new T.Vector3(0, 1, 0)
 const table = new T.Vector3(X(1483), base(1483, 936), Z(936))
 const centre = new T.Vector3(-0.531, 2.17, 0.64)
@@ -122,7 +124,7 @@ for (let i = 0; i <= 1260; i++) {
   ball.copy(die.position).sub(table).applyAxisAngle(axis, -0.11).sub(centre)
   clearance = Math.min(
     clearance,
-    Math.min(raised.distanceToPoint(ball), behind.distanceToPoint(ball)) -
+    Math.min(raised.distanceToPoint(ball), behind.distanceToPoint(ball), endBoard.distanceToPoint(ball)) -
       die.scale.x * 0.51 * Math.sqrt(3)
   )
   assert(die.matrixWorld.elements.every(Number.isFinite))

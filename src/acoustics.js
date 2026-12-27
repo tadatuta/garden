@@ -71,7 +71,7 @@ const events = {
   // Both calls stay at the mouth. A light brush from the tufts
   // and a short ring at the claw carry less far than the voices.
   bristle: ['brush', 5.7, 0.079, 1.452, [0.782, 0.416]],
-  snuffle: ['purr', 7.4, 0.134, 0.729, [0.308, 0.67]],
+  snuffle: ['purr', 7.4, 0.086, 0.82, [0.308, 0.308]],
   rasp: ['croak', 8.2, 0.119, 0.698, [0.113, 0.53]],
   prick: ['spit', 6.4, 0.145, 1],
   // Individual strikes at the raised board. Keep the full roll and

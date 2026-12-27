@@ -16,6 +16,6 @@ export function edge(w, table) {
   cue('snuffle', left.userData.mouth, 0.922, 12.615)
   cue('bristle', left.userData.ear, 3.098, 13.944)
   cue('rasp', right.userData.mouth, 5.886, 15.756)
-  cue('prick', right.userData.grip, 1.157, 12.934)
+  cue('prick', right.userData.grip, 1.341, 13.07)
   return { root, point, left, right }
 }

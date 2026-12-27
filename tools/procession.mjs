@@ -48,6 +48,18 @@ for (const cpu of [true, false]) {
     })
     return { feet, root: a.o.matrixWorld.clone(), source: s, vocal, lip: 0, brace: 0, travel: 0 }
   })
+  // The first glance goes to the palm. The next three cross from one
+  // person to the next, following the sound in the actual spatial order.
+  const order = w.cast.slice().sort((a, b) => a.u - b.u)
+  const responses = [
+    [11, 11, 0],
+    [11, 10, 1],
+    [12, 11, 1],
+    [13, 12, 1],
+  ].map(([who, source, delay]) => {
+    const [period, at] = order[source].character.cue
+    return { who: order[who], at: at + delay, period, peak: [0, 0] }
+  })
   const feet = rests.flatMap((r) => r.feet)
   console.log(cpu ? 'lite' : 'full', 'deck clearance', Math.min(...feet), Math.max(...feet))
   let worst = -1,
@@ -58,6 +70,10 @@ for (const cpu of [true, false]) {
     for (const f of w.animate) f(t)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    for (const { who, at, period, peak } of responses) {
+      const pass = Math.floor(t / period)
+      if (pass < 2 && Math.abs((t % period) - at) < 0.38) peak[pass] = Math.max(peak[pass], who.fixation)
+    }
     for (const [i, a] of w.cast.entries()) {
       const r = rests[i]
       assert(a.o.matrixWorld.equals(r.root))
@@ -91,6 +107,13 @@ for (const cpu of [true, false]) {
   for (const r of rests) {
     assert(r.brace > 0.09 && r.travel > 0.003)
     assert(r.vocal ? r.lip > 0.45 : r.lip === 0)
+  }
+  for (const { who, at, peak } of responses) {
+    console.log('glance', who.id, at, peak)
+    assert(
+      peak.every((value) => value > 0.04),
+      who.o.name
+    )
   }
   console.log('max depth', worst, who)
   assert(worst < 0.005)

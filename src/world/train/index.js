@@ -1,3 +1,7 @@
+import { bareback } from './seat.js'
+import { bruin, react as pad } from './bruin.js'
+import { chalice } from './chalice.js'
+import { carryBranches, tread } from './palfreyTree.js'
 import { four } from './four.js'
 import { trio } from './three.js'
 import { camel, react as camelReact } from './camel.js'
@@ -227,5 +231,18 @@ const outer = [
   { name: 'Верблюд с синей оболочкой', kind: 'horse', finish: camel, react: camelReact, perches: pod },
   ...trio,
   ...four,
+  {
+    name: 'Тёмный медведь на повороте',
+    kind: 'boar',
+    formation: tread,
+    side: 0,
+    finish: bruin,
+    react: pad,
+    riderKind: 1,
+    ahead: chalice,
+    offering: carryBranches,
+    contact: bareback,
+    tint: 0x393735,
+  },
 ]
 export const train = [inner, outer]

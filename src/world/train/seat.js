@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Quaternion, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, MathUtils, Quaternion, Vector3 } from 'three'
 import { surfaceSampler } from '../sculpt.js'
 
 // The riders are bareback. Measure the animal under both thighs and
@@ -101,5 +101,61 @@ function brace(a) {
       0.373 + 0.013 * d - 0.026 * weight
     )
     target.makeRotationFromQuaternion(turn).setPosition(aim.sub(offset))
+  }
+}
+
+// Bareback contact is distributed between both sit bones and the inside
+// of each thigh. At the original seat height the two knees could touch
+// the barrel while the pelvis still hovered above it.
+export function bareback(rider, mount, coat) {
+  const { smoothstep } = MathUtils
+  const v = new Vector3()
+  const { geometry: g } = rider
+  const { position: p, joints: j, color, normal } = g.attributes
+  const inverse = rider.matrix.clone().invert()
+  const saved = normal.array.slice()
+  for (let i = 0; i < p.count; i++) {
+    const id = j.getX(i)
+    if (id !== 1 && id !== 19 && id !== 22) continue
+    v.fromBufferAttribute(p, i).applyMatrix4(rider.matrix)
+    const { x, y, z } = v
+    const load =
+      (1 - smoothstep(Math.abs(z), 0.156, 0.275)) *
+      smoothstep(x, -0.402, -0.248) *
+      (1 - smoothstep(x, -0.055, 0.16))
+    if (!load) continue
+    const gap = y - coat(x, -z, -Infinity)
+    if (gap > 0.23) continue
+    // Drop the underside in a soft arc. Keep the back above the
+    // iliac crest untouched, and a sliver of air between the meshes.
+    const press = load * (1 - smoothstep(gap, 0.052, 0.219))
+    const drop = press * MathUtils.clamp(gap - 0.004, 0, 0.055)
+    v.y -= drop
+    v.applyMatrix4(inverse)
+    p.setXYZ(i, v.x, v.y, v.z)
+    const occlusion = press * (1 - smoothstep(gap - drop, 0.012, 0.116))
+    color.setXYZ(
+      i,
+      color.getX(i) * (1 - 0.18 * occlusion),
+      color.getY(i) * (1 - 0.27 * occlusion),
+      color.getZ(i) * (1 - 0.32 * occlusion)
+    )
+  }
+  g.computeVertexNormals()
+  for (let i = 0; i < p.count; i++) {
+    const id = j.getX(i)
+    if (id !== 1 && id !== 19 && id !== 22)
+      normal.setXYZ(i, saved[i * 3], saved[i * 3 + 1], saved[i * 3 + 2])
+  }
+  const fur = mount.geometry.attributes
+  for (let i = 0; i < fur.position.count; i++) {
+    if (fur.joints.getX(i) !== 1) continue
+    const { x, y, z } = v.fromBufferAttribute(fur.position, i)
+    const shade =
+      0.24 *
+      smoothstep(y, 1.3, 1.58) *
+      Math.exp(-(((x + 0.073 - 0.43 * Math.abs(z)) / 0.253) ** 2 + (z / 0.403) ** 4))
+    const c = fur.color
+    c.setXYZ(i, c.getX(i) * (1 - shade), c.getY(i) * (1 - shade * 1.12), c.getZ(i) * (1 - shade * 1.18))
   }
 }

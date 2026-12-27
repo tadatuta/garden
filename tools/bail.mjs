@@ -64,6 +64,17 @@ function section(o, include) {
 const bail = section(head, (id, x, y) => id === 17 && y < 0.686)
 const face = section(head, (id, x, y) => id !== 17 && (y < 0.753 || id >= 16))
 const body = section(chair, (id, x, y) => y > 8.43 && x < 0.55)
+// Measure the two fans in head space. A nod alone should not count
+// towards the downward movement of the unsupported vane ends.
+const tips = [[], []]
+const { position, joints } = head.geometry.attributes
+for (let i = 0; i < position.count; i++) {
+  if (joints.getX(i) !== 0 || joints.getY(i) !== 31 || joints.getZ(i) <= 102) continue
+  const v = new T.Vector3().fromBufferAttribute(position, i)
+  if (v.x < -0.95 && v.y > 0.18) tips[Number(v.z > 0)].push({ v, w: joints.getZ(i) / 255 })
+}
+assert(tips.every((side) => side.length > 80))
+const end = new T.Vector3()
 const taps = []
 const pin = new T.Vector3(0.227 + 0.123 * Math.sin(0.681), 0.727 + 0.123 * Math.cos(0.681), 0.803)
 w.pitSound = (_x, _z, kind) => {
@@ -80,8 +91,21 @@ for (let i = 0; i <= period * 30; i++) {
     const hit = bail.hit(s)
     assert(!hit, 'Bail collision at ' + t + 's ' + JSON.stringify(hit))
   }
-  if (taps.at(-1) === w.judgement.pose.t) assert(actor.b[17].elements[1] > 0.056)
-  if (t < 4 || t > 28) assert(actor.b[17].equals(actor.b[0]))
+  if (taps.at(-1) === w.judgement.pose.t) {
+    assert(actor.b[17].elements[1] > 0.056)
+    for (const side of tips) {
+      let fall = 0
+      for (const { v, w } of side) {
+        end.copy(v).applyMatrix4(actor.b[31])
+        fall = Math.max(fall, (v.y - end.y) * w)
+      }
+      assert(fall > 0.05 && fall < 0.16, 'Cheek fan travel at ' + t + 's ' + fall)
+    }
+  }
+  if (t < 4 || t > 28) {
+    assert(actor.b[17].equals(actor.b[0]))
+    assert(actor.b[31].equals(actor.b[0]))
+  }
 }
 console.log({ cpu, taps })
 assert.equal(taps.length, 2)

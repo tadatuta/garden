@@ -38,8 +38,22 @@ for (const cpu of [true, false]) {
   const root = house.position
   const eye = root.clone().add(new T.Vector3(0, 3, 5))
   const meshes = [surface(house), ...w.cast.map((a) => surface(a.o, a.b))]
+  const ornament = surface(w.scene.getObjectByName('Полумесяц и золотые усики янтарного дома'))
   const tests = meshes.map((m) => partition(m))
+  partition(ornament)
+  ornament.skin()
   meshes[0].skin()
+  // Include the separately drawn crescent. It used to cut across the
+  // upper window in front of the faces instead of following the lintel.
+  assert(ornament.points.every((p) => p.y - root.y < 6.38 || p.z - root.z < 1.8 || p.x - root.x > 1.7))
+  const point = new T.Vector3()
+  const rim = meshes[0].tris.filter(
+    ({ tri }) =>
+      tri.a.y - root.y > 6 &&
+      tri.a.y - root.y < 6.6 &&
+      tri.a.z - root.z > 2.3 &&
+      Math.abs(tri.a.x - root.x) < 0.65
+  )
   const probe = new T.Mesh(house.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }))
   // From the front the first triangle should be the far wall.
   for (const [x, y] of [
@@ -63,6 +77,16 @@ for (const cpu of [true, false]) {
       const a = w.cast[i - 1],
         m = meshes[i]
       m.skin()
+      assert(!tests[i](ornament), a.id + ' intersects ornament at ' + t)
+      if (a.id === 450 && !k) {
+        let gap = Infinity
+        const joints = a.o.geometry.attributes.joints
+        for (const [j, p] of m.points.entries()) {
+          if (joints.getX(j) !== 26 && joints.getX(j) !== 18) continue
+          for (const { tri } of rim) gap = Math.min(gap, tri.closestPointToPoint(p, point).distanceTo(p))
+        }
+        assert(gap >= 0.001 && gap < 0.008, 'left hand to rim ' + gap)
+      }
       const floor = a.v === 764 ? 6.32 : a.v === 772 ? 0.64 : null
       if (floor !== null) {
         const gap = m.box.min.y - root.y - floor

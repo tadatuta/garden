@@ -1,4 +1,7 @@
-import { amberHouse } from './amberHouse.js'
+import { fitAmberLeft } from './amberLeft.js'
+import { fitAmberMiddle } from './amberMiddle.js'
+import { fitAmberRight } from './amberRight.js'
+import { amberHouse, chamberLight } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
 import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
@@ -104,13 +107,10 @@ export function citrine(w) {
     house.add(skirt)
   })
   const seat = (o, x, y, z) => o.position.copy(house.position).add(new T.Vector3(x, y, z))
-  for (const [j, x, z, yaw] of [
-    [0, -0.84, 0.88, -0.29],
-    [1, 0, 1.15, 0.13],
-    [2, 0.87, 0.76, 0.26],
-  ]) {
-    const o = person(w, 1065 + j * 11, 764, 1.21, yaw, 'sit', j, house.position.y + 6.32)
-    seat(o, x, 6.329, z)
+  for (const [j, fit] of [fitAmberLeft, fitAmberMiddle, fitAmberRight].entries()) {
+    const o = person(w, 1065 + j * 11, 764, 1.21, 0, 'sit', j, house.position.y + 6.32)
+    fit(w, o, house)
+    chamberLight(w, o, j === 1 ? 0.46 : 0.94)
   }
   for (let j = 0; j < 7; j++) {
     const inside = j === 0 || j === 4
@@ -124,7 +124,10 @@ export function citrine(w) {
       j % 3,
       inside ? house.position.y + 0.64 : undefined
     )
-    if (inside) seat(o, j === 0 ? -1.39 : -0.59, 0.64, j === 0 ? 0.73 : 2.21)
+    if (inside) {
+      seat(o, j === 0 ? -1.39 : -0.59, 0.64, j === 0 ? 0.73 : 2.21)
+      chamberLight(w, o, j === 0 ? 0.61 : 1)
+    }
   }
   const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')
   jar.lathe(

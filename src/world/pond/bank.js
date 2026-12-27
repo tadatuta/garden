@@ -6,7 +6,7 @@ import { pulse } from '../rig.js'
 
 const ink = 0x171922,
   straw = 0xe7d994
-function part(w, root, name, draw, x = 0, y = 0, z = 0) {
+export function part(w, root, name, draw, x = 0, y = 0, z = 0) {
   const f = new Forms()
   draw(f)
   const o = f.mesh(w.paint)
@@ -18,7 +18,7 @@ function part(w, root, name, draw, x = 0, y = 0, z = 0) {
 
 // Fit the pads to the same triangles as the walker. Keep the correction
 // below the ankle so the upper leg still joins the fixed chest.
-function fitToes(w, mesh) {
+export function fitToes(w, mesh) {
   mesh.updateWorldMatrix(true, false)
   const point = new T.Vector3()
   const p = mesh.geometry.attributes.position
@@ -69,7 +69,7 @@ export function vineBirds(w, tree, axis) {
     )
   }
 }
-function smallBird(w, root, name, i, at, tilt, size, coat, tail) {
+export function smallBird(w, root, name, i, at, tilt, size, coat, tail, shift = 0) {
   const perched = i < 3
   const bird = new T.Group()
   root.add(bird)
@@ -185,10 +185,10 @@ function smallBird(w, root, name, i, at, tilt, size, coat, tail) {
     0.124,
     -0.021
   )
-  const period = 14.73 + i * 1.13
+  const period = 14.73 + i * 1.13 + shift
   let last = 0
   w.animate.push((t) => {
-    const s = (t + period - 2.18 - i * 1.46) % period
+    const s = (t + period - 2.18 - shift - i * 1.46) % period
     const call = pulse(s, 0, 0.11, 0.29, 0.47) + 0.7 * pulse(s, 0.47, 0.56, 0.63, 0.8)
     head.rotation.y = 0.27 * Math.sin(1.86 * t + i * 4.1)
     head.rotation.z = 0.12 * Math.sin(t * 2.32 + i) + 0.16 * call
@@ -198,7 +198,7 @@ function smallBird(w, root, name, i, at, tilt, size, coat, tail) {
   })
 }
 
-function ground(w, u, v) {
+export function ground(w, u, v) {
   const x = X(u),
     z = Z(v)
   return [x, terrainY(w.ground, x, z), z]

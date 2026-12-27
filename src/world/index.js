@@ -1,3 +1,4 @@
+import { inlet } from './pond/inlet.js'
 import { leafChoir } from './leafChoir.js'
 import { reedCourt } from './reedCourt.js'
 import { ridge } from './ridge.js'
@@ -86,6 +87,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
   reedCourt(w)
   leafChoir(w)
   ridge(w)
+  inlet(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   yield 12

@@ -246,8 +246,8 @@ function wing(m, d) {
   assign(m, start, d < 0 ? 6 : 7)
 }
 
-// Only two olive shafts emerge below the overlapping black points.
-// Their thin ends bow back under the fountain at slightly different heights.
+// Two bronze vanes narrow below the overlapping black points. The shorter
+// vane turns back towards the fountain sooner than the longer one.
 function train(m, d) {
   const tuft = m.shapes.length
   // The saddle continues over the roots of the quills on the unseen back.
@@ -285,29 +285,30 @@ function train(m, d) {
   }
   assign(m, tuft, 8)
   const n = m.world.cpu ? 8 : 12
-  const shaft = sweep(
+  const quill = sweep(
     m,
     [0, 0.069, 0.185, 0.272, 0.36, 0.46, 0.58, 0.694, 0.78, 0.864, 0.94, 0.98, 1].map((t) => {
-      const s = smooth(t, 0.175, 0.586)
-      const width = 0.076 - 0.058 * s - 0.017 * smooth(t, 0.807, 1)
+      const recurve = d < 0 ? 0.267 * t ** 4 : 0.237 * t ** 6
+      const width =
+        mix(0.076 - 0.009 * d, 0.019, smooth(t, 0.176, 0.57 + 0.049 * d)) - 0.0185 * smooth(t, 0.78, 1)
       return [
-        0.156 - 0.132 * smooth(t, 0.05, 0.27) + 0.038 * Math.sin(t * 4.1) - 0.218 * t ** 5 + d * 0.049,
+        0.156 - 0.132 * smooth(t, 0.05, 0.27) + 0.038 * Math.sin(t * 4.1) - recurve + d * 0.049,
         0.172 - (3.405 + 0.121 * d) * t,
-        d * (0.034 + 0.048 * t),
+        d * (0.034 + 0.044 * t + 0.018 * t ** 2),
         t === 0 ? 0.017 : width,
-        width * 0.29,
+        width * 0.23,
       ]
     }),
     (x, y, z, i) => {
-      const shaft = i % n === 0 || i % n === n / 2
+      const spine = Math.cos((2 * Math.PI * (i % n)) / n) ** 8
       return color(d < 0 ? 0x74632b : 0x5e411e)
         .lerp(color(0x211c15), smooth(y, -0.761, 0.079))
-        .lerp(color(0xb59053), 0.29 * smooth(-y, 1.6, 3.38))
-        .multiplyScalar(shaft ? 1.42 : 0.81)
+        .lerp(color(0xab925b), 0.26 * smooth(-y, 1.55, 3.25))
+        .multiplyScalar(0.83 + 0.42 * spine)
     },
     n
   )
-  bind(shaft, 8, d < 0 ? 9 : 10, (_, y) => smooth(-y, 0.773, 2.719))
+  bind(quill, 8, d < 0 ? 9 : 10, (_, y) => smooth(-y, 0.89, 2.79))
 }
 
 function crown(m, d) {
@@ -355,8 +356,10 @@ function crown(m, d) {
   const eye = m.shapes.length
   m.oval([0.032, 1.201, d * 0.081], [0.03, 0.026, 0.013], ink, [], 13)
   m.oval([0.032, 1.202, d * 0.089], [0.021, 0.02, 0.009], 0xab773a, [], 12)
+  const pupil = m.shapes.length
   m.oval([0.029, 1.203, d * 0.095], [0.014, 0.015, 0.007], 0x09080b, [], 11)
   m.oval([0.023, 1.21, d * 0.101], [0.004, 0.004, 0.002], pearl, [], 7)
+  assign(m, pupil, 12)
   assign(m, eye, 5)
   assign(m, face, 3)
 }
@@ -405,12 +408,14 @@ function pose(b, t, phase) {
   const call = mix(envelope[k] || 0, envelope[k + 1] || 0, j - k)
   const breath = Math.sin(t * 3.97)
   const sing = pulse(phase, at - 0.73, at, at + 2.57, at + 3.02)
-  // After the last note, lean over the spur towards the reply from below.
-  const listen = pulse(phase, 9.43, 10.01, 11.28, 12.64)
-  const cock = pulse(phase, 9.46, 9.67, 9.9, 10.31)
+  // The eyes pick up the reply from below before the head and breast lean in.
+  const glance = pulse(phase, 9.48, 9.54, 11.24, 12.36)
+  const attend = pulse(phase, 9.53, 9.83, 11.27, 12.53)
+  const listen = pulse(phase, 9.66, 10.12, 11.25, 12.72)
+  const cock = pulse(phase, 9.53, 9.72, 9.94, 10.36)
   const look = drift(t, 278, 17, 1.639, 0.187)
   const turn = (1 - 0.84 * sing) * (1 - 0.78 * listen) * look + 0.46 * listen
-  const nod = drift(t, 278, 18, 1.214, 0.321)
+  const nod = drift(t, 278, 18, 1.214, 0.321) * (1 - 0.73 * attend)
   pivot(
     b[1],
     b[0],
@@ -436,8 +441,8 @@ function pose(b, t, phase) {
     b[2],
     nape,
     0.137 * nod + 0.104 * cock,
-    0.658 * turn,
-    0.309 * listen - 0.158 * sing - 0.115 * call + 0.083 * nod
+    0.658 * turn + 0.12 * attend,
+    0.248 * attend + 0.064 * listen - 0.158 * sing - 0.115 * call + 0.083 * nod
   )
   pivot(b[4], b[3], hinge, 0, 0, 0.415 * call)
   const shut = 0.975 * blink(t, 278)
@@ -445,6 +450,7 @@ function pose(b, t, phase) {
     .makeScale(1, 1 - shut, 1)
     .setPosition(0, 1.201 * shut, 0)
     .premultiply(b[3])
+  b[12].makeTranslation(-0.004 * glance, -0.003 * glance, 0).premultiply(b[5])
   const crestRebound = pulse(phase, 9.54, 9.77, 10.01, 10.25)
   pivot(
     b[11],
@@ -472,13 +478,14 @@ function pose(b, t, phase) {
       stretch * (0.118 + 0.053 * Math.sin(12.7 * t + d * 0.42)) -
       0.045 * fold
     pivot(b[d < 0 ? 6 : 7], b[1], [0.116, 0.62, d * 0.13], -d * flare, 0, 0.041 * stretch)
+    const trail = pulse(phase - 0.06 * d, 9.86, 10.36, 11.33, 13.06)
     pivot(
       b[d < 0 ? 9 : 10],
       b[8],
       [0, -1.416, 0],
-      0.044 * Math.sin(1.71 * t - 1.01 + d * 0.34),
+      0.032 * Math.sin(1.71 * t - 1.01 - d * 0.24),
       0,
-      0.051 * Math.sin(1.32 * t - 0.88 + d * 0.11) - 0.044 * stretch
+      0.041 * Math.sin(1.32 * t - 0.88 - d * 0.12) - 0.044 * stretch - 0.025 * trail
     )
   }
 }

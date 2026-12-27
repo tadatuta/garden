@@ -14,13 +14,17 @@ const rose = 0xe8817b,
   black = 0x17141a,
   gold = 0xdd9c39
 const zero = [0, 0, 0]
-export function spring(world) {
+export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
   const { scene, paint, r, block } = world
   const f = new Forms()
   for (let i = 0; i < 98; i++) {
     const a = r(0, TAU),
-      d = r(0, 5),
+      radius = r(0, 5),
       w = r(0.18, 1.15)
+    // No stone should swallow a jet, even at the nearest of the five
+    // outlets. Keep the same three draws and preserve the base silhouette.
+    const under = [1, 4, 7].some((i) => Math.cos(a - (i * TAU) / 10) > 0.943)
+    const d = under ? Math.min(radius, 4.77 - w) : radius
     f.oval(
       [Math.sin(a) * d, 0.16 + (5 - d) * 0.19, Math.cos(a) * d],
       [w, w * 0.85, w],
@@ -28,6 +32,23 @@ export function spring(world) {
       [0, a, 0.28],
       7
     )
+    // Small warm pinpoints and the fractured facets on the black stones.
+    if (d > 2.84) {
+      const ox = Math.sin(a) * d,
+        oy = 0.16 + (5 - d) * 0.19,
+        oz = Math.cos(a) * d
+      for (let j = 0; j < 6; j++) {
+        const t = j * 0.78 - 1.94,
+          b = 0.31 + 0.085 * ((i * 5 + j) % 7)
+        const point = [
+          ox + w * Math.sin(t) * Math.sin(b),
+          oy + 0.861 * w * Math.cos(b),
+          oz + w * Math.cos(t) * Math.sin(b),
+        ]
+        const s = 0.019 + 0.025 * (0.5 + 0.5 * Math.cos(i * 61 + j * 193))
+        f.oval(point, [s, s, s], j === 1 ? 0xdaa248 : j === 3 ? 0xa5b7a4 : 0x121925, [], 7)
+      }
+    }
   }
   globe(f, true)
   crown(f, true)
@@ -74,11 +95,20 @@ export function spring(world) {
     f.curl([p(1.82, 5.26), p(3.06, 4.74), p(3.97, 4.96), p(4.31, 5.72)], [0.15, 0.14, 0.084, 0.016], red)
     if (i % 3 === 1) {
       f.oval(p(4.012, 6.12), [0.171, 0.131, 0.171], gold, [], 14)
-      spouts.push([x, z, 4.073, 5.29, 6.12, 0.112])
+      spouts.push([x, z, 4.32, 5.29, 6.12, 0.112])
     }
-    if (i === 2 || i === 8) spouts.push([x, z, 2.6, 6.16, 10.12, 0.061])
+    if (i === 2 || i === 8) spouts.push([x, z, 2.71, 6.16, 10.12, 0.061])
   })
-  cascade(world, -10, spouts)
+  // Set the dark throat beyond the end of the pink scroll. The jet
+  // starts in its plane, with a narrow brass lip projecting past it.
+  for (const [x, z, lip, , h, width] of spouts) {
+    const rot = [0, Math.atan2(x, z), 0],
+      point = (d) => [x * d, h, z * d]
+    f.rod(point(lip - 0.24), point(lip), width * 1.47, width * 1.52, gold, 18)
+    f.oval(point(lip + 0.002), [width * 1.38, width * 1.38, 0.009], 0x382525, rot, 18)
+    f.ring(point(lip + 0.008), width * 1.44, width * 0.195, blush, rot, 28)
+  }
+  cascade(world, -10, spouts, impact)
   for (const [h, r] of [
     [5.94, 4],
     [6.38, 2.72],

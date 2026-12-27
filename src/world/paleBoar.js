@@ -20,10 +20,11 @@ function carapace(m) {
     const t = Math.cos(u),
       r = Math.sin(u)
     const rib = 1 - 0.004 * Math.cos(36 * u) - 0.004 * Math.cos(26 * a)
+    const crown = Math.cos(a)
     return [
-      -0.29 + 1.018 * t,
-      0.94 + 0.19 * t + r * (0.706 - 0.113 * t) * Math.cos(a) * rib,
-      -r * (0.665 - 0.092 * t) * Math.sin(a) * rib,
+      -0.29 + 1.018 * t - 0.09 * r * r,
+      0.94 + 0.19 * t + r * (0.706 - 0.16 * t + 0.055 * crown) * crown * rib,
+      -r * (0.665 - 0.126 * t) * Math.sin(a) * rib,
     ]
   }
   const shell = rings(
@@ -38,9 +39,10 @@ function carapace(m) {
         Math.max(0, Math.cos(36 * u + 0.21 * Math.sin(6 * a))) ** 4 +
         Math.max(0, Math.cos(26 * a + 0.34 * Math.sin(5 * u))) ** 4
       const wash = clamp(0.115 + 0.702 * y - 0.17 * x)
-      return color(0x736d60)
+      const scoring = 0.027 + 0.049 * Math.max(0, Math.cos(a))
+      return color(0x737267)
         .lerp(color(0xe7e3c7), wash)
-        .multiplyScalar(1 - 0.071 * score + 0.021 * Math.cos(15 * y + 7 * z + Math.sin(x * 22)))
+        .multiplyScalar(1 - scoring * score + 0.021 * Math.cos(15 * y + 7 * z + Math.sin(x * 22)))
     }
   )
   bind(shell, 1)
@@ -356,6 +358,7 @@ export function paleBoar(m, beast) {
     const seek = 0.29 * drift(t, id, 71, 2.94) + alert(a, t, eye)
     const breath = 0.035 * Math.cos(t * 2.77 + a.phase)
     const dip = rest * pulse(u, 7.71, 8.79, 9.84, 11.42)
+    const feel = rest * pulse(u, 8.36, 8.83, 9.3, 9.92)
     pivot(b[2], b[1], [0.469, 1.09, 0], 0, 0.38 * seek, 0.1 * inhale - 0.234 * dip + breath)
     pivot(
       b[3],
@@ -377,14 +380,15 @@ export function paleBoar(m, beast) {
     pivot(b[5], b[4], [1.159, 1.112, 0], 0, 0, -0.281 * voice - 0.025 * inhale)
     const shut = blink(t, id + 33) * 0.96
     for (const d of [-1, 1]) {
-      const twitch = pulse((t + d * 0.13) % 3.17, 0.12, 0.3, 0.36, 0.71)
+      const twitch = (1 - feel) * pulse((t + d * 0.13) % 3.17, 0.12, 0.3, 0.36, 0.71)
+      const brush = feel * pulse(u - 0.18 * d, 8.31, 8.77, 9.05, 9.64)
       pivot(
         b[d < 0 ? 6 : 7],
         b[4],
         [1.477, 1.273, 0.019 * d],
         0,
-        -d * (0.26 * twitch + 0.16 * inhale),
-        0.093 * Math.sin(4.21 * t + d) + 0.23 * twitch + 0.14 * voice
+        -d * (0.26 * twitch + 0.16 * inhale + 0.11 * brush),
+        0.093 * Math.sin(4.21 * t + d) + 0.23 * twitch + 0.14 * voice - 0.12 * brush
       )
       b[d < 0 ? 8 : 9]
         .makeScale(1, 1 - shut, 1)

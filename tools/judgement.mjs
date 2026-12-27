@@ -245,6 +245,18 @@ for (const sound of calls) {
   assert(sound.bone.determinant() > 0.9, 'Audible hidden source ' + sound.name)
   assert(locate(sound, atLip).distanceTo(head.position) < sound.range)
 }
+// Compare actual wing joints across the wrap separately from the held
+// tableau. At zero the five bind poses reproduce the painted fan.
+const wingPose = (t) => {
+  frame(t)
+  return principal.b.slice(1, 16).flatMap((m) => m.elements)
+}
+const painted = wingPose(0)
+for (const flier of flight) assert(flier.p.distanceTo(flier.point) < 1e-7)
+for (const instant of [period - 1e-6, period + 1e-6]) same(wingPose(instant), painted)
+const inFlight = wingPose(0.57)
+assert(inFlight.some((v, i) => Math.abs(v - painted[i]) > 0.4))
+same(wingPose(period + 0.57), inFlight)
 for (const [i, bird] of flock.entries()) {
   for (const release of [bird.at, bird.firstAt]) {
     frame(release)

@@ -12,9 +12,9 @@ import p76, { eddy } from './p76.js'
 import p77, { ringer } from './p77.js'
 import p78, { hawk } from './p78.js'
 import p79, { fairGuard } from './p79.js'
-import p80 from './p80.js'
-import p81 from './p81.js'
-import p82 from './p82.js'
+import p80, { candle } from './p80.js'
+import p81, { carver } from './p81.js'
+import p82, { wolf } from './p82.js'
 import p83 from './p83.js'
 import p84 from './p84.js'
 import p85 from './p85.js'
@@ -81,7 +81,19 @@ export function fugitives(w) {
     // A glance uphill meets the second guard at the fork.
     if (n === 8) yaw = 1.64
     const pose = ['guard', 'guard', 'bend', 'kneel'][i % 4]
-    const o = person(w, u, v, s, yaw, pose, i % 3 ? 5 : 1, undefined, 0, 0, n === 3 || n === 4)
+    const o = person(
+      w,
+      u,
+      v,
+      s,
+      yaw,
+      pose,
+      i % 3 ? 5 : 1,
+      undefined,
+      0,
+      0,
+      n === 3 || n === 4 || n === 11 || n === 12
+    )
     const dress = o.actor.pose === 'guard' ? costume : penitent
     dress(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
     o.actor.bank = w.ground
@@ -104,4 +116,7 @@ export function fugitives(w) {
   ringer(w, rank[8])
   hawk(w, rank[9])
   fairGuard(w, rank[10])
+  candle(w, rank[11])
+  carver(w, rank[12], rank[6].actor)
+  wolf(w, rank[13], rank[4].actor)
 }

@@ -64,6 +64,10 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  pennonSilk: ['silk', 6.5, 0.073, 0.858, [0.61, 0.682]],
+  shaftBrush: ['brush', 4.1, 0.049, 1.122, [0.246, 0.411]],
+  goldBreath: ['sigh', 5.2, 0.078, 1.037, [0.132, 0.71]],
+  goldPalm: ['brush', 4.5, 0.045, 1.31, [0.894, 0.37]],
   emberGrunt: ['grunt', 6.1, 0.083, 0.87, [1.684, 0.488]],
   emberCuff: ['chain', 4.7, 0.058, 1.067, [2.031, 0.373]],
   coalLeather: ['creak', 5.2, 0.051, 1.385, [0.497, 0.469]],

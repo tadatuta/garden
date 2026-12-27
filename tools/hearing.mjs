@@ -387,12 +387,23 @@ try {
       // Isolate each group to measure pan without the neighbouring voices.
       // The last second holds the pose. Only the room tail may linger.
       const { westBank } = await import('/src/world/procession/westBank.js')
+      const { glimmer } = await import('/src/world/procession/glimmer.js')
+      const { bridge } = await import('/src/world/city.js')
+      function cloth(quay) {
+        quay.r = randomSeed(2143019306)
+        quay.cast = Array(53)
+        bridge(quay)
+        // Keep only the two direct contact sounds, without the fifteen voices.
+        quay.cast = []
+      }
       const { cinder } = await import('/src/world/procession/cinder.js')
       const { pall } = await import('/src/world/procession/pall.js')
       const { grey } = await import('/src/world/procession/grey.js')
       const { vanguard } = await import('/src/world/procession/vanguard.js')
       for (const [build, ear, expected, fromLeft, fromRight, voice] of [
         [westBank, [39.98, 2.28, -41.22], 27, 0.55, 7.62, 4.75],
+        [glimmer, [52.31, 2.08, -42.15], 2, 9.52, 8.69, 8.72],
+        [cloth, [51.36, 2.65, -42.22], 2, 15.19, 9.68, 9.74],
         [cinder, [52.31, 2.52, -42.09], 6, 6.38, 3.35, 4.72],
         [pall, [47.28, 2.59, -42.28], 7, 2.2, 5.72, 3.41],
         [grey, [49.56, 2.51, -42.15], 6, 17.93, 19.9, 16.69],

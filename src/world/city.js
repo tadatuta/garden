@@ -1,3 +1,5 @@
+import { accents } from './chorus.js'
+import { glimmer } from './procession/glimmer.js'
 import { cinder } from './procession/cinder.js'
 import { pall } from './procession/pall.js'
 import { grey } from './procession/grey.js'
@@ -7,6 +9,7 @@ import { fugitives } from './embers/index.js'
 import { costume, penitent } from './costume.js'
 import { procession } from './procession/index.js'
 import { pennon } from './procession/pennon.js'
+import { sideLight } from './procession/p66.js'
 import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
 import { Model, ink, ivory, brown, gold } from './art.js'
@@ -240,8 +243,15 @@ export function bridge(w) {
       fugitive.actor.study = (t) => react(t % bridgePeriod)
       fugitive.actor.focusTarget = ahead
     }
+    if (j === 5) sideLight(w, fugitive, ahead)
     ahead = fugitive.actor
-    if (j === 4) pennon(w, fugitive)
+    if (j === 4) {
+      const { cloth, grip } = pennon(w, fugitive)
+      w.animate.push(
+        accents(w, 'pennonSilk', cloth, bridgePeriod, [9.61], [0, 0, 0]),
+        accents(w, 'shaftBrush', grip, bridgePeriod, [15.12], [0, 0, 0])
+      )
+    }
   }
   // A red sail in the reflection of the blaze.
   const b = new Model(w, 1634, 222, 'Красный парус')
@@ -295,6 +305,7 @@ export function city(w) {
   grey(w)
   pall(w)
   cinder(w)
+  glimmer(w)
   fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
   w.after.push(() => {

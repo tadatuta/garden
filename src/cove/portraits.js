@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { point } from './studio.js'
+import { clamp } from '../paint.js'
 import { Model } from '../world/art.js'
 import { portrait as sculpt } from '../world/portrait.js'
 import { attach, blink, drift, pivot, pulse, random } from '../world/rig.js'
@@ -29,6 +30,11 @@ const turn = new Map([
   [98, 0.62],
   [164, 0.57],
 ])
+const focus = new T.Vector3()
+
+function eyes(face, out) {
+  return out.set(0, face.h * face.eyeline, 0).applyMatrix4(face.frame)
+}
 
 // Compose the registration tilt, roll in the painting and turn in depth.
 // The same eyelids, eyebrows and lips as the rest of the garden are skinned
@@ -41,20 +47,42 @@ function animate(a, t) {
   const x = drift(t, id, 12, 2.49, 0.14)
   const y = drift(t, id, 13, 3.71, 0.19)
   const speaking = pulse((t + a.phase) % 7.6, 0.23, 0.57, 2.12, 2.69)
-  const part =
+  let part =
     speaking * (0.39 + 0.23 * Math.sin(t * 11.4 + a.phase) + 0.15 * Math.sin(t * 17.31)) * (1 - reaction)
+  let lookX = 0.62 * x * (1 - reaction) + (a.lookX ?? 0)
+  let lookY = 0.48 * y * (1 - reaction) + (a.lookY ?? 0)
+  let brow = 0.28 * y + 0.36 * reaction
+  let smile = 0.27 * listening + 0.11 * x
+  let closed = blink(t, id)
+  if (a.exchange?.peer) {
+    const { lead, peer, bird } = a.exchange
+    // Match the goldfinch's existing bill dip in birds.js, then allow time
+    // for the first glance to settle before the other bather answers.
+    const beat = (t + 9.23) % 8.88
+    const birdLook = bird ? pulse(beat, 1.39, 1.68, 2.05, 2.52) : 0
+    const answer = beat - (lead ? 0 : 0.48)
+    const meeting = pulse(answer, 2.55, 2.85, 3.82, 4.47)
+    const warmth = pulse(answer, 2.88, 3.21, 3.96, 4.63) * (1 - reaction)
+    const weight = Math.max(birdLook, meeting) * (1 - reaction)
+    if (weight > 0) {
+      if (birdLook) bird.localToWorld(focus.fromArray(bird.userData.coveVoice))
+      else peer.o.localToWorld(eyes(peer.face, focus))
+      a.o.worldToLocal(focus).applyMatrix4(f.inverse)
+      focus.y -= f.h * f.eyeline
+      const depth = Math.max(0.12, focus.z)
+      const horizontal = clamp(Math.atan2(focus.x, depth) * 1.35, -0.76, 0.76)
+      const vertical = clamp(Math.atan2(focus.y, Math.hypot(focus.x, depth)) * 1.45, -0.72, 0.72)
+      lookX += weight * (horizontal - lookX)
+      lookY += weight * (vertical - lookY)
+    }
+    brow += 0.24 * birdLook * (1 - reaction) + 0.12 * warmth
+    smile = 0.1 * listening + 0.08 * x + 0.36 * warmth
+    part = (lead ? 0.16 : 0.09) * pulse(answer, 3.12, 3.26, 3.44, 3.67) * (1 - reaction)
+    closed = Math.max(closed, 0.88 * pulse(answer, 4.12, 4.2, 4.25, 4.41) * (1 - reaction))
+  }
   if (a.grouped)
     pivot(a.b[f.slot], a.b[0], [0, -f.h * 0.62, 0], 0.052 * y, 0.101 * x, 0.034 * drift(t, id, 8, 2.76))
-  expression(
-    a.b,
-    f,
-    blink(t, id),
-    0.62 * x * (1 - reaction) + (a.lookX ?? 0),
-    0.48 * y * (1 - reaction) + (a.lookY ?? 0),
-    0.28 * y + 0.36 * reaction,
-    0.27 * listening + 0.11 * x,
-    part
-  )
+  expression(a.b, f, closed, lookX, lookY, brow, smile, part)
 }
 export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, skin = 0xc3996e, anchor) {
   const yaw = turn.get(x) ?? 0.46 * random(x, 1) - 0.23
@@ -88,6 +116,13 @@ export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, s
     grouped,
     covePortrait: true,
   })
+  if (!grouped && (x === 1459 || x === 1380)) {
+    const lead = x === 1459
+    const peer = w.cast.find((a) => a.exchange?.lead === !lead)
+    const bird = lead ? w.rookery.getObjectByName('Щегол · алая маска') : undefined
+    actor.exchange = { lead, peer, bird }
+    if (peer) peer.exchange.peer = actor
+  }
   if (grouped) (s.portraits ??= []).push(mesh)
   return { yaw, mesh, actor }
 }

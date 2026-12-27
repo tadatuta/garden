@@ -26,6 +26,29 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
     hero: true,
   })
 }
+const faceFrame = new T.Matrix4(),
+  faceAxes = new T.Matrix3(),
+  faceOffset = new T.Vector3()
+function shiftFeature(joint, x, y, z) {
+  faceOffset.set(x, y, z).applyMatrix3(faceAxes)
+  joint.elements[12] += faceOffset.x
+  joint.elements[13] += faceOffset.y
+  joint.elements[14] += faceOffset.z
+}
+function respond(b, { slot, frame, h }, amount, horizontal, vertical, brow) {
+  if (!amount) return
+  faceAxes.setFromMatrix4(faceFrame.multiplyMatrices(b[slot], frame))
+  // The eye joint's vertical scale follows the lids, so the glance fades through a blink.
+  const eyes = amount * h * b[slot + 1].determinant()
+  shiftFeature(b[slot + 2], 0.052 * horizontal * eyes, 0.029 * vertical * eyes, 0.025 * horizontal * eyes)
+  shiftFeature(
+    b[slot + 3],
+    0.052 * horizontal * eyes,
+    0.029 * vertical * eyes,
+    -0.025 * horizontal * eyes
+  )
+  shiftFeature(b[slot + 6], 0, 0.054 * brow * h * amount, -0.005 * brow * h * amount)
+}
 function vestment(f, scale) {
   const silk = 0xe09b80,
     rose = 0xbe5f4f,
@@ -165,12 +188,21 @@ export function creation(w) {
     o,
     (actor, t) => {
       tableau(actor, t)
-      const { b } = actor
-      const bless = pulse(t % 13, 0.45, 2.21, 3.86, 6.07)
+      const { b, faces } = actor
+      const phase = t % 13
+      const bless = pulse(phase, 0.45, 2.21, 3.86, 6.07)
       pivot(b[31], b[0], wrist, 0.13 * bless, -0.075 * bless, 0.157 * bless)
       blessCreator(actor, t)
       raiseAdam(actor, t)
       bowEve(actor, t)
+      // Adam looks over after Eve's breath. She meets his eyes as her lids open,
+      // then the Creator follows her reply with a smaller look back towards her.
+      const adamLook = phase - faces[2].breathAt - 0.18,
+        eveLook = adamLook - 0.73,
+        creatorLook = eveLook - 0.28
+      respond(b, faces[1], pulse(adamLook, 0, 0.46, 1.43, 2.16), 0.27, -0.17, 0.24)
+      respond(b, faces[2], pulse(eveLook, 0, 0.48, 1.03, 1.64), -0.33, 0.31, 0.17)
+      respond(b, faces[0], pulse(creatorLook, 0, 0.39, 0.79, 1.64), 0.55, 0.13, -0.15)
     },
     { faces: f.faces, jointCount: creationSlots }
   )

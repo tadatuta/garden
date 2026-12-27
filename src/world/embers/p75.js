@@ -413,14 +413,27 @@ export function mailGuard(w, o, salter) {
   const grip = grasp.at(palmLength, 0, palmDepth)
   const up = new Vector3(0, 1, 0)
   const side = new Vector3(0, 0, 1)
+  const transverse = new Vector3(1, 0, 0)
   const pose = new Quaternion().setFromUnitVectors(grasp.axis, new Vector3(-0.029, 1, 0.022).normalize())
   const turn = new Quaternion()
+  const retreat = new Quaternion()
   const axis = new Vector3()
   const contact = new Vector3()
   const base = new Vector3()
   const placement = new Vector3()
   const bindWrist = new Vector3(...wrist)
-  const riser = () => 0.006 + 0.108 * (a.stride?.weight ?? 0) * o.scale.y
+  const company = w.cast.filter((other) => other?.body && other !== a)
+  const riser = () => 0.009 + 0.108 * (a.stride?.weight ?? 0) * o.scale.y
+  function closeCompany() {
+    let nearest = 1.49 ** 2
+    for (const other of company) {
+      const dx = other.o.position.x - o.position.x
+      const dz = other.o.position.z - o.position.z
+      if (Math.abs(other.o.position.y - o.position.y) < 1.5)
+        nearest = Math.min(nearest, dx * dx + dz * dz)
+    }
+    return Math.max(a.tuck ?? 0, 1 - smoothstep(nearest, 0.86 ** 2, 1.49 ** 2))
+  }
   function readGrip(hand) {
     contact.copy(grip).applyMatrix4(hand).applyMatrix4(o.matrixWorld)
     axis.copy(grasp.axis).transformDirection(hand).transformDirection(o.matrixWorld)
@@ -428,24 +441,30 @@ export function mailGuard(w, o, salter) {
   }
   a.elbowDirection = { '-1': [-0.69, -0.56, -0.48], 1: [0.79, -0.57, -0.49] }
   a.carry = (d, origin, hand) => {
+    const nearby = closeCompany()
     if (d < 0) {
       pivot(
         hand,
         b[2],
         origin,
-        -0.07 - 0.16 * answer - 0.34 * (a.stride?.swing ?? 0),
+        -0.07 - 0.16 * answer - 0.34 * (a.stride?.swing ?? 0) * (1 - 0.78 * nearby),
         -0.11 + 0.23 * recoil,
         0.084 + 0.12 * recoil,
         -0.019 + 0.049 * recoil,
         0.046 + 0.115 * recoil,
-        0.034 + 0.077 * answer
+        0.034 + 0.077 * answer * (1 - nearby)
       )
       return
     }
-    turn.setFromAxisAngle(side, -0.045 * recoil + 0.054 * settle - 0.008 * links).multiply(pose)
+    // The wrist draws back while the ferrule swings out from the lower
+    // arms of the seated people the guard passes.
+    turn
+      .setFromAxisAngle(side, 0.16 * nearby - 0.045 * recoil + 0.054 * settle - 0.008 * links)
+      .multiply(pose)
+      .premultiply(retreat.setFromAxisAngle(transverse, 0.29 * nearby))
     placement.copy(bindWrist)
-    placement.x += 0.043 + 0.02 * recoil
-    placement.z += 0.017 + 0.032 * answer
+    placement.x += 0.043 + 0.02 * recoil + 0.032 * nearby
+    placement.z += 0.017 + 0.032 * answer * (1 - nearby) - 0.305 * nearby
     placement.sub(contact.copy(bindWrist).applyQuaternion(turn))
     hand.makeRotationFromQuaternion(turn).setPosition(placement)
     readGrip(hand)
@@ -453,10 +472,18 @@ export function mailGuard(w, o, salter) {
   }
   function placeHaft() {
     readGrip(b[grasp.joint])
-    for (let i = 0; i < 4; i++) {
-      const gap = terrainY(a.bank, base.x, base.z) + riser() - base.y
-      base.addScaledVector(axis, gap / axis.y)
+    // Slide down the axis through the closed hand. The slope changes at
+    // triangle edges, especially when an elbow is redirected on the path.
+    const lift = riser()
+    let lower = -0.65
+    let upper = 0.65
+    for (let i = 0; i < 22; i++) {
+      const t = 0.5 * (upper + lower)
+      const floor = terrainY(a.bank, base.x + axis.x * t, base.z + axis.z * t)
+      if (base.y + axis.y * t > floor + lift) upper = t
+      else lower = t
     }
+    base.addScaledVector(axis, 0.5 * (upper + lower))
     haft.position.copy(base)
     haft.quaternion.setFromUnitVectors(up, axis)
     haft.updateMatrixWorld(true)

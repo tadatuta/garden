@@ -1,7 +1,8 @@
+import { Vector3 } from 'three'
 import { Model, ink, ivory } from '../art.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 import { base } from '../map.js'
-import { study } from '../acting.js'
+import { actorAt, study } from '../acting.js'
 import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
@@ -11,21 +12,6 @@ export default function (w) {
   const nodRate = 0.93
   const watch = (t, start, full, release, end) =>
     pulse(t % ((6 * Math.PI) / nodRate), start, full, release, end)
-
-  // At the torn rim, the upturned face waits for the berry as the duck dips.
-  study(w, 841, 886, (t) => ({
-    brow: 0.18 * watch(t, 5.66, 6.41, 6.94, 7.73),
-    breath: -0.12 * watch(t, 6.12, 6.63, 7.13, 7.64) + 0.23 * watch(t, 7.38, 8.07, 8.25, 9.46),
-  }))
-  study(w, 851, 890, (t) => ({
-    brow: 0.11 * watch(t, 6.68, 7.23, 7.64, 8.55),
-    breath: 0.15 * watch(t, 7.41, 8.12, 8.4, 9.68),
-  }))
-  study(w, 861, 886, (t) => ({
-    yaw: -0.032 * watch(t, 7.44, 8.18, 8.75, 9.71),
-    brow: -0.08 * watch(t, 7.73, 8.29, 8.56, 9.3),
-    breath: 0.12 * watch(t, 8.15, 8.92, 9.2, 10.32),
-  }))
 
   const body = new Model(w, 855, 877, 'Пёстрая утка на синем плоде')
   const head = new Model(w, 855, 877, 'Ягода между створками клюва')
@@ -172,7 +158,8 @@ export default function (w) {
     0x594420,
     14
   )
-  head.oval([-20.6, -7.61, 0], [2.22, 2.38, 2.18], (x, y, z) =>
+  const berry = [-20.6, -7.61, 0]
+  head.oval(berry, [2.22, 2.38, 2.18], (x, y, z) =>
     color(0x741607).lerp(color(0xe3642d), clamp(0.55 + (y + 7.6) * 0.2 + z * 0.08))
   )
   const bird = body.place(0.045, 0, 0, base(855, 877) + 4.39)
@@ -187,4 +174,36 @@ export default function (w) {
     skull.rotation.z = 0.05 + dip * 0.21 + 0.026 * Math.sin(t * 2.7)
     skull.rotation.y = 0.12 * Math.sin(t * 0.74) * (1 - dip)
   })
+
+  const berryPoint = new Vector3()
+  const berryWorld = () => skull.localToWorld(berryPoint.fromArray(berry))
+  // The caught breath draws a neighbour's eyes before the third guest follows the berry.
+  study(w, 841, 886, (t) => ({
+    brow: 0.18 * watch(t, 5.66, 6.41, 6.94, 7.73),
+    breath: -0.12 * watch(t, 6.12, 6.63, 7.13, 7.64) + 0.23 * watch(t, 7.38, 8.07, 8.25, 9.46),
+    part: 0.31 * watch(t, 5.99, 6.59, 7.12, 7.81),
+  }))
+  study(
+    w,
+    851,
+    890,
+    (t) => ({
+      fix: 0.44 * watch(t, 6.54, 7.17, 7.88, 8.86),
+      brow: 0.11 * watch(t, 6.68, 7.23, 7.64, 8.55),
+      breath: 0.15 * watch(t, 7.41, 8.12, 8.4, 9.68),
+    }),
+    actorAt(w, 841, 886)
+  )
+  study(
+    w,
+    861,
+    886,
+    (t) => ({
+      fix: 0.42 * watch(t, 7.04, 7.71, 8.6, 9.72),
+      yaw: -0.032 * watch(t, 7.44, 8.18, 8.75, 9.71),
+      brow: -0.08 * watch(t, 7.73, 8.29, 8.56, 9.3),
+      breath: 0.12 * watch(t, 8.15, 8.92, 9.2, 10.32),
+    }),
+    berryWorld
+  )
 }

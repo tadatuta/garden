@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
-import { study } from '../acting.js'
+import { actorAt, study } from '../acting.js'
 import { Model, ivory } from '../art.js'
 import { pulse } from '../rig.js'
 import { sweep } from '../sculpt.js'
@@ -82,32 +82,69 @@ function vane(m, rows, finish) {
 }
 
 export default function (w) {
-  // The two bowed figures look down across the fruit. Let a glance pass
-  // between them, then give the feathered figure a breath and a small smile.
-  const beat = (t, ...times) => pulse(t % 19.6, ...times)
-  study(w, 995, 930, (t) => {
-    const fruit = beat(t, 2.1, 2.8, 3.6, 4.6)
-    const glance = beat(t, 3.75, 4.45, 5.25, 6.45)
-    return { pitch: 0.026 * fruit, yaw: -0.046 * glance, brow: 0.15 * glance, breath: 0.14 * fruit }
-  })
-  study(w, 1058, 933, (t) => {
-    const reply = beat(t, 4.6, 5.35, 6.25, 7.5)
-    const lower = beat(t, 6.65, 7.45, 8.05, 9.3)
-    return {
-      yaw: 0.045 * reply,
-      pitch: 0.032 * lower - 0.027 * reply,
-      brow: 0.16 * reply,
-      breath: 0.17 * lower,
-    }
-  })
-  study(w, 1020, 950, (t) => {
-    // Keep the headdress clear of the fruit during the exchange.
-    const inhale = beat(t, 5.3, 6.1, 6.35, 7.95)
-    const smile = beat(t, 6.25, 7.1, 8.1, 9.65)
-    return { brow: 0.13 * inhale, smile: 0.22 * smile, breath: 0.24 * inhale - 0.085 * smile }
-  })
+  const actor = actorAt(w, 1020, 950)
+  const berry = w.scene.getObjectByName('Земляника')
+  const seeds = new Vector3()
+  const stalk = new Vector3()
+  const nearSeeds = () => berry?.localToWorld(seeds.set(1.31, 1.8, 1.45))
+  const stalkTip = () => berry?.localToWorld(stalk.set(-2.93, 0.16, 2.91))
 
-  const actor = w.cast.find((a) => a.u === 1020 && a.v === 950 && a.pose === 'sit')
+  // A glance reaches the seated figure around the fruit's near side.
+  const beat = (t, ...times) => pulse(t % 19.6, ...times)
+  study(
+    w,
+    995,
+    930,
+    (t) => {
+      const fruit = beat(t, 2.1, 2.8, 3.6, 4.6)
+      const glance = beat(t, 3.75, 4.45, 5.25, 6.45)
+      return {
+        pitch: 0.026 * fruit,
+        yaw: -0.046 * glance,
+        fix: 0.31 * glance,
+        brow: 0.15 * glance,
+        breath: 0.14 * fruit,
+      }
+    },
+    actor
+  )
+  study(
+    w,
+    1058,
+    933,
+    (t) => {
+      const reply = beat(t, 4.6, 5.35, 6.25, 7.5)
+      const lower = beat(t, 6.65, 7.45, 8.05, 9.3)
+      return {
+        yaw: 0.045 * reply,
+        pitch: 0.032 * lower - 0.027 * reply,
+        fix: 0.32 * reply + 0.18 * lower,
+        squint: 0.12 * lower,
+        brow: 0.16 * reply,
+        breath: 0.17 * lower,
+      }
+    },
+    nearSeeds
+  )
+  study(
+    w,
+    1020,
+    950,
+    (t) => {
+      // Keep the headdress clear of the fruit during the exchange.
+      const inhale = beat(t, 5.3, 6.1, 6.35, 7.95)
+      const smile = beat(t, 6.25, 7.1, 8.1, 9.65)
+      return {
+        fix: 0.22 * smile,
+        part: 0.11 * inhale,
+        brow: 0.13 * inhale,
+        smile: 0.22 * smile,
+        breath: 0.24 * inhale - 0.085 * smile,
+      }
+    },
+    stalkTip
+  )
+
   if (!actor) return
   const { face } = actor.body
   const hat = new Model(w, 1020, 950, 'Двуцветные перья у земляники')

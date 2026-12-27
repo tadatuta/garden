@@ -302,6 +302,55 @@ try {
         (energy[0][0] - energy[0][1]) * (energy[6][0] - energy[6][1]) >= 0
       )
         throw Error('bank stereo ' + JSON.stringify(energy))
+      // Isolate the actors behind the table, outside the ambient track.
+      // Sample the real mix at the wick, the cloth cap and both pots.
+      const { diceTable } = await import('/src/world/hell.js')
+      const { behind } = await import('/src/world/wagers/behind.js')
+      const hall = {
+        ...pack,
+        animate: [],
+        scene: new T.Scene(),
+        accents: {},
+        uniforms: { t: { value: 0 } },
+      }
+      const board = diceTable(hall)
+      board.position.x += 80
+      const group = behind(hall, board).root
+      const room = new Playback(2, rate * 21, rate)
+      const hear = orchestra(hall, room, room.destination, buffer)
+      cam.position.copy(group.localToWorld(new T.Vector3(0, 2, 1.32)))
+      cam.lookAt(group.localToWorld(new T.Vector3(0, 2, -0.9)))
+      let knocks = 0
+      const strike = OscillatorNode.prototype.start
+      OscillatorNode.prototype.start = function (...args) {
+        knocks++
+        strike.apply(this, args)
+      }
+      const holds = Array.from({ length: 419 }, (_, i) => room.suspend((i + 1) / 20))
+      const sound = room.startRendering()
+      for (const [i, wait] of holds.entries()) {
+        await wait
+        const t = (hall.uniforms.t.value = (i + 1) / 20)
+        for (const f of hall.animate) f(t)
+        hall.scene.updateMatrixWorld()
+        hear(cam, true)
+        await room.resume()
+      }
+      const stereo = await sound
+      OscillatorNode.prototype.start = strike
+      if (knocks !== 8) throw Error('pitcher modes ' + knocks)
+      const levels = [0.86, 3.36, 5.9, 8.86, 12.91, 14.71].map((t) =>
+        [0, 1].map((c) =>
+          stereo
+            .getChannelData(c)
+            .subarray(t * rate, (t + 0.13) * rate)
+            .reduce((n, x) => n + x * x, 0)
+        )
+      )
+      for (const [i, [l, r]] of levels.entries()) {
+        if (Math.max(l, r) < 1e-7 || (i === 0 || i === 3 ? l <= r : r <= l))
+          throw Error('candle stereo ' + JSON.stringify(levels))
+      }
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

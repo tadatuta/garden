@@ -89,3 +89,55 @@ export function crossing(left, right) {
     if (hit) return hit
   }
 }
+
+// Scenery can contain metre-long facets. Partition these once,
+// instead of expanding their bounding boxes across thousands of cells.
+export function partition(source) {
+  const size = new T.Vector3()
+  function split(items) {
+    const bounds = new T.Box3()
+    for (const { tri } of items) bounds.expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c)
+    if (items.length < 10) return { bounds, items }
+    bounds.getSize(size)
+    const key = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z'
+    const centre = ({ tri }) => tri.a[key] + tri.b[key] + tri.c[key]
+    items.sort((a, b) => centre(a) - centre(b))
+    const mid = items.length >> 1
+    return { bounds, lo: split(items.slice(0, mid)), hi: split(items.slice(mid)) }
+  }
+  const tree = split(source.tris.slice())
+  function refit(node) {
+    const box = node.bounds.makeEmpty()
+    if (node.items) {
+      for (const { tri } of node.items) box.expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c)
+    } else {
+      box.union(refit(node.lo)).union(refit(node.hi))
+    }
+    return box
+  }
+  const skin = source.skin
+  source.skin = () => {
+    skin()
+    refit(tree)
+  }
+  source.tree = tree
+  const box = new T.Box3(),
+    otherBox = new T.Box3()
+  function test(a, b) {
+    if (!a.bounds.intersectsBox(b.bounds)) return
+    if (!a.items) return test(a.lo, b) ?? test(a.hi, b)
+    if (!b.items) return test(a, b.lo) ?? test(a, b.hi)
+    for (const first of a.items) {
+      const u = first.tri
+      box.makeEmpty().expandByPoint(u.a).expandByPoint(u.b).expandByPoint(u.c)
+      if (!box.intersectsBox(b.bounds)) continue
+      for (const second of b.items) {
+        const t = second.tri
+        otherBox.makeEmpty().expandByPoint(t.a).expandByPoint(t.b).expandByPoint(t.c)
+        if (box.intersectsBox(otherBox) && (cross(t, u) || cross(u, t)))
+          return { a: first.id, b: second.id, point: v.clone() }
+      }
+    }
+  }
+  return (other) => test(tree, other.tree)
+}

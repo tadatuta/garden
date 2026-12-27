@@ -5,7 +5,7 @@ import { perform } from '../src/world/rig.js'
 import { detail } from '../src/forms.js'
 import { voices } from '../src/acoustics.js'
 import { arrange } from '../src/world/arrangement.js'
-import { X, Z, height } from '../src/world/map.js'
+import { X, Z, height, base } from '../src/world/map.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
@@ -101,6 +101,14 @@ for (const a of track) {
   assert(a.study(t + 0.22).startle >= 0.75 * power)
   assert(a.study(t + 0.53).reach >= 0.99 * power)
 }
+// The new figures stand behind the upper edge of the tipped table.
+// Sweep a sphere around all eight corners during each of the four throws.
+const behind = new T.Box3(new T.Vector3(-1.5, -0.01, -1.9), new T.Vector3(1.35, 3.2, 0.62))
+const axis = new T.Vector3(0, 1, 0)
+const table = new T.Vector3(X(1483), base(1483, 936), Z(936))
+const centre = new T.Vector3(-0.531, 2.17, 0.64)
+const ball = new T.Vector3()
+let clearance = Infinity
 const peaks = track.map(() => 0)
 for (let i = 0; i <= 1260; i++) {
   const t = i / 30
@@ -110,6 +118,8 @@ for (let i = 0; i <= 1260; i++) {
   })
   w.throwDie(t)
   die.updateMatrixWorld()
+  ball.copy(die.position).sub(table).applyAxisAngle(axis, -0.11).sub(centre)
+  clearance = Math.min(clearance, behind.distanceToPoint(ball) - die.scale.x * 0.51 * Math.sqrt(3))
   assert(die.matrixWorld.elements.every(Number.isFinite))
   if (i) speed = Math.max(speed, die.position.distanceTo(last) * 30)
   if (i) assert(rotation.angleTo(die.quaternion) < 0.27, 'die snaps in flight')
@@ -136,3 +146,6 @@ assert(taps.every((p, i) => !i || p.distanceTo(taps[i - 1]) > 7))
 console.log({ low, high, speed, rise, peaks })
 assert(peaks.every((v) => v > 0.2))
 assert(low >= -1 && high <= 3 && speed < 13 && rise > 5)
+
+assert(clearance > 0.05, 'flight at candle ' + clearance)
+console.log('Clearance at candle', clearance)

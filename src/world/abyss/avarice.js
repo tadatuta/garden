@@ -13,6 +13,11 @@ import { period, strainAt } from '../cycle.js'
 const { smoothstep } = MathUtils
 const bell = (v, w) => Math.exp(-((v / w) ** 2))
 const neck = [-2.219, 0.44, -0.26]
+const limestone = color(0xe1d8c5)
+const chalkLight = new Vector3(limestone.r, limestone.g, limestone.b)
+const glaze = color(0x9c8b75)
+const shadowInk = color(0x624b3c)
+const lake = color(0xa67863)
 
 // On the folded side of the body the distance from the ribs to the
 // thigh is very short. Let each cross section follow its own two ends
@@ -79,8 +84,9 @@ function model(p, c, bones) {
   const dorsal = smoothstep(y - 0.69 * (x + 1.84), 0.869, 1.08)
   const spine = bell(q, 0.042) * bell(x + 1.88, 0.46)
   const blade = bell(q - 0.148 + 0.29 * (y - 0.89), 0.076) * bell(x + 2.077, 0.169)
+  const bladeEdge = bell(q - 0.103 + 0.44 * (y - 0.89), 0.035) * bell(x + 1.972, 0.15)
   const ridge = bell(q - 0.082, 0.058) * bell(x + 1.79, 0.342)
-  const relief = dorsal * (0.028 * blade - 0.016 * spine + 0.013 * ridge)
+  const relief = dorsal * (0.03 * blade - 0.009 * bladeEdge - 0.018 * spine + 0.017 * ridge)
   p.x -= 0.61 * relief
   p.y += 0.79 * relief
   // In profile the lit patch crosses both the outer hip and the
@@ -92,21 +98,23 @@ function model(p, c, bones) {
   const cleft = seat * bell(q, 0.031) * bell(y - 1.181, 0.115)
   const fold = bell(y - 0.973 + 0.325 * q, 0.029) * bell(q - 0.137, 0.091) * smoothstep(x, -1.449, -1.265)
   const flank = bell(q - 0.286, 0.097) * bell(x + 1.465, 0.143) * bell(y - 1.073, 0.178)
+  const hipTurn =
+    bell(q - 0.203, 0.089) * bell(x + 1.387, 0.14) * bell(y - 1.105, 0.121) * smoothstep(q, 0.052, 0.12)
   p.x += 0.04 * hip - 0.026 * cleft - 0.008 * fold
-  p.y += 0.014 * crest - 0.011 * sacrum + 0.018 * hip - 0.006 * cleft + 0.006 * fold
-  p.z += (z + 0.218) * (0.052 * flank - 0.044 * fold)
+  p.y += 0.014 * crest - 0.011 * sacrum + 0.018 * hip - 0.006 * cleft + 0.006 * fold + 0.014 * hipTurn
+  p.z += (z + 0.218) * (0.052 * flank - 0.044 * fold + 0.046 * hipTurn)
   const light = bell(x + 1.391 - 0.24 * q, 0.19) * bell(y - 1.119, 0.136) * smoothstep(q, 0.069, 0.231)
   const umber =
     0.124 * dorsal * spine +
+    0.036 * dorsal * bladeEdge +
     0.092 * sacrum +
     0.28 * cleft +
     0.157 * fold +
     0.114 * bell(x + 1.67, 0.117) * bell(y - 0.863, 0.111)
-  const glaze = 1 + dorsal * (0.077 * blade + 0.048 * ridge) + 0.054 * crest + 0.045 * hip - umber
-  c.multiplyScalar(glaze + 0.067 * shoulder + 0.045 * flexor - 0.089 * elbow)
-  c.x += 0.089 * light
-  c.y += 0.112 * light
-  c.z += 0.126 * light + 0.027 * sacrum
+  const value = 1 + dorsal * (0.077 * blade + 0.048 * ridge) + 0.054 * crest + 0.045 * hip - umber
+  c.multiplyScalar(value + 0.067 * shoulder + 0.045 * flexor - 0.089 * elbow)
+  c.lerp(chalkLight, 0.34 * light + 0.22 * hipTurn)
+  c.z += 0.026 * sacrum
 }
 
 // Use a common flat datum for the heel, palm and pads, then fit them to
@@ -159,6 +167,7 @@ function leg(m, dye, d, floor) {
       const outside = d * Math.cos(a)
       const knee = bell(i - 7.31, 0.91)
       const cap = knee * bell(s - 1, 0.17)
+      const condyle = bell(i - 8.08 + 0.33 * outside, 0.86) * bell(outside - 0.71, 0.284)
       const calf = bell(i - 11.22 + 0.31 * outside, 1.179) * bell(s - 0.13, 0.291)
       const tendon = bell(i - 12.68, 1.17) * bell(s - 1, 0.095)
       const inner = bell(i - 5.83, 1.24) * bell(outside + 0.714, 0.355) * s
@@ -174,7 +183,11 @@ function leg(m, dye, d, floor) {
       const t = 0.5 + (s - 0.5) * gain
       // Drop the inner arc below the common saddle before it narrows.
       const inside = 0.103 * smoothstep(-outside, 0.01, 1) * (1 - smoothstep(i, -1, 3))
-      return [x + (ax - x) * t, y + (ay - y) * t - inside, z + d * spread + w * Math.cos(a) * gain]
+      return [
+        x + (ax - x) * t,
+        y + (ay - y) * t - inside,
+        z + d * spread + w * Math.cos(a) * (gain + 0.088 * condyle),
+      ]
     },
     dye
   )
@@ -307,15 +320,22 @@ export function avarice(w, u, v, { skin }) {
     const joint =
       bell(y - 0.493, 0.091) * bell(x + 1.74, 0.11) + bell(y - 0.244, 0.081) * bell(x + 2.102, 0.091)
     const shadow = 1 - smoothstep(y, 0.018, 0.27)
-    const scumble = fb(16 * z + 7 * x, 6 * y - 2 * x)
+    // The scumble follows the arc of the folded flank before turning
+    // with the shins. It stays on the body as the pelvis strains.
+    const arc = y + 0.58 * (x + 1.52) ** 2
+    const scumble = fb(16 * z + 8 * arc, 4.7 * x - 2.9 * y)
+    const stroke = fb(29 * z + 17 * arc, 6.9 * x + 8.4 * y)
     const turn = bell(y - 1.094, 0.313) * smoothstep(x, -1.816, -1.329)
     const shade = bell(z + 0.218, 0.115) * (1 - smoothstep(y, 0.56, 1.067))
     const calf = bell(x + 1.596, 0.097) * bell(y - 0.367, 0.149)
+    const wrist = bell(x + 1.824 + 0.11 * (y - 0.064), 0.087) * bell(y - 0.087, 0.044)
+    const palm = bell(x + 1.707, 0.109) * (1 - smoothstep(y, 0.026, 0.11))
     return color(skin)
-      .lerp(color(0xbcac95), 0.39 + 0.16 * turn)
-      .lerp(color(0x78533d), 0.32 * shade)
-      .lerp(color(0xb46749), 0.29 * joint + 0.17 * shadow)
-      .multiplyScalar(0.948 - 0.118 * shadow + 0.083 * calf + 0.079 * scumble)
+      .lerp(glaze, 0.44 + 0.17 * turn)
+      .lerp(shadowInk, 0.31 * shade + 0.14 * palm)
+      .lerp(lake, 0.23 * joint + 0.12 * shadow)
+      .lerp(limestone, 0.15 * calf + 0.15 * wrist)
+      .multiplyScalar(0.962 - 0.097 * shadow + 0.064 * scumble + 0.023 * stroke)
   }
   const torso = back(m, dye)
   const parts = []
@@ -346,7 +366,7 @@ export function avarice(w, u, v, { skin }) {
     local.set(x, y, z).applyMatrix4(face.inverse).divideScalar(face.h)
     return smoothstep(-local.y, 0.45, 0.73) * smoothstep(local.z, -0.23, 0.27)
   })
-  face.voice = ['groan', 7.9, 0.132, period, 0.734, 'sigh']
+  face.voice = ['groan', 7.9, 0.123, period, 0.681, 'sigh']
   face.breathAt = 10.96
   face.breathPeriod = period
   assign(m, 0, 0)
@@ -361,11 +381,12 @@ export function avarice(w, u, v, { skin }) {
       const inhale = pulse(t, 9.67, face.breathAt, 11.04, 12.32)
       const flinch = pulse(t, 15.75, 16.08, 16.48, 18.16)
       const close = pulse(t, 15.75, 15.83, 16.03, 16.31)
+      const release = pulse(t, face.breathAt, 11.27, 11.56, 12.32)
       pivot(
         b[2],
         b[0],
         [-2.077, 0.244, -0.228],
-        -0.024 * brace,
+        -0.024 * brace + 0.014 * release,
         0.026 * flinch,
         0.031 * push,
         0,
@@ -375,20 +396,23 @@ export function avarice(w, u, v, { skin }) {
         b[face.slot],
         b[2],
         neck,
-        0.089 * push,
+        0.089 * push - 0.058 * inhale + 0.037 * release,
         0.188 * brace - 0.24 * flinch,
-        0.122 * push - 0.13 * flinch,
+        0.122 * push - 0.13 * flinch - 0.047 * release,
         0,
         0.032 * brace + 0.021 * flinch
       )
-      const part = 0.105 + 0.73 * push + 0.33 * inhale + 0.24 * flinch
+      const part = Math.max(
+        0.105 + 0.73 * push + 0.33 * inhale + 0.24 * flinch,
+        b.vocal?.[face.slot] ?? 0
+      )
       expression(
         b,
         face,
         Math.max(close, 0.94 * push),
         -0.38 + 0.83 * flinch,
         -0.21 + 0.36 * inhale + 0.56 * flinch,
-        -0.68 * brace + 0.57 * flinch,
+        -0.68 * brace + 0.57 * flinch + 0.17 * release,
         -0.43 - 0.26 * push,
         part
       )

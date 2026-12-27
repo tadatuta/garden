@@ -12,6 +12,21 @@ import { join, rings } from '../sculpt.js'
 
 const { smoothstep } = MathUtils
 const bell = (x, width) => Math.exp(-((x / width) ** 2))
+const ash = color(0x8e8070)
+const chalk = color(0xe8daba)
+const rawUmber = color(0x846049)
+const redOchre = color(0xab684b)
+const bodyPigment = color(0)
+
+function paintFlesh(pigment, x, y, z, shadow, light, flush) {
+  const stroke = fb(14 * x - 5 * y, 21 * z + 9 * y)
+  return pigment
+    .lerp(ash, 0.064 + 0.045 * stroke)
+    .lerp(rawUmber, shadow)
+    .lerp(redOchre, flush)
+    .lerp(chalk, light)
+    .multiplyScalar(1 + 0.065 * stroke)
+}
 
 // The axis of the trunk turns through almost a right angle. At each
 // station the first radius points towards the back, the second across
@@ -77,8 +92,9 @@ function modelBackAndThighs(p, c) {
   const split = bell(mid, 0.046) * bell(y - 1.13, 0.172) * rear
   const haunch = bell(side - 0.159, 0.118) * bell(y - 1.204, 0.198) * rear
   const turn = bell(y - 1.026 - 0.21 * side, 0.046) * rear
+  const outerHip = bell(side - 0.22, 0.12) * bell(y - 1.17, 0.17) * smoothstep(x, 2.39, 2.57)
   p.x += 0.035 * haunch - 0.066 * split - 0.009 * turn
-  p.y += 0.023 * haunch
+  p.y += 0.023 * haunch + 0.013 * outerHip
   const thigh = bell(y - 0.79, 0.226) * smoothstep(y, 0.566, 0.758) * smoothstep(x, 1.913, 2.085)
   const ridge = bell(x - 2.087 - 0.462 * (y - 0.796), 0.07) * thigh
   const outside = bell(side - 0.321, 0.087)
@@ -87,6 +103,8 @@ function modelBackAndThighs(p, c) {
   const outerThigh = thigh * bell(side - 0.319 - 0.12 * (y - 0.79), 0.084)
   const innerThigh = thigh * bell(side - 0.135, 0.061)
   const undercut = innerThigh * bell(y - 0.959 - 0.23 * (x - 2.15), 0.065)
+  const edge =
+    bell(y - 0.963 + 0.18 * (x - 2.04), 0.084) * bell(x - 2.154, 0.211) * bell(side - 0.172, 0.111)
   p.z += mid * (0.047 * thigh + 0.031 * ridge + 0.04 * outerThigh - 0.025 * undercut)
   p.x -= 0.012 * ridge
   const shade =
@@ -97,20 +115,25 @@ function modelBackAndThighs(p, c) {
     0.223 * split +
     0.089 * turn +
     0.111 * bell(side, 0.115) * thigh +
-    0.138 * undercut
+    0.138 * undercut +
+    0.083 * edge
   const light =
     0.118 * blade +
     0.067 * rib +
     0.141 * high +
-    0.085 * haunch +
+    0.115 * haunch +
     0.177 * ridge * outside +
     0.097 * outerThigh
   const flesh = smoothstep(y, 0.616, 0.92)
-  const glaze =
-    -0.022 - 0.141 * flesh + 0.179 * dorsal + light - shade + 0.046 * fb(23 * x - 8 * y, 13 * y + 21 * z)
-  c.multiplyScalar(1 + smoothstep(y, 0.56, 0.67) * glaze)
-  c.x *= 1 - 0.033 * flesh
-  c.z *= 1 + 0.049 * flesh
+  const fade = smoothstep(y, 0.56, 0.67)
+  bodyPigment.setRGB(c.x, c.y, c.z)
+  paintFlesh(bodyPigment, x, y, z, fade * shade, fade * (light + 0.17 * dorsal), 0.089 * fold * fade)
+  const value = 1 + fade * (-0.022 - 0.125 * flesh + 0.179 * dorsal + 0.45 * light - 0.47 * shade)
+  c.set(
+    bodyPigment.r * value * (1 - 0.033 * flesh),
+    bodyPigment.g * value,
+    bodyPigment.b * value * (1 + 0.049 * flesh)
+  )
 }
 
 function torso(m, skin, legs, floor) {
@@ -192,9 +215,18 @@ function kneel(m, limb, d, floor, skin) {
     (a, y, b) => {
       const flush = bell(a - x, 0.164) * bell(y - knee - 0.144, 0.126)
       const shadow = bell(b + 0.25, 0.112)
-      return color(skin)
-        .lerp(color(0xb36947), 0.263 * flush)
-        .multiplyScalar(0.91 + 0.102 * smoothstep(y, 0.41, 1.17) - 0.215 * shadow)
+      const outer = smoothstep(d * (b - z), -0.029, 0.102)
+      const strip = outer * bell(a - x - 0.18 - 0.276 * (y - 0.68), 0.12) * bell(y - 0.62, 0.36)
+      const ankle = bell(a - x - 0.732, 0.065) * outer
+      return paintFlesh(
+        color(skin),
+        a,
+        y,
+        b,
+        0.22 * shadow,
+        0.36 * strip,
+        0.24 * flush + 0.1 * ankle
+      ).multiplyScalar(0.91 + 0.102 * smoothstep(y, 0.41, 1.17) - 0.13 * shadow)
     }
   )
   // Shorten the inner arc where the thigh folds against the belly.
@@ -249,9 +281,9 @@ function support(m, limb, back, d, floor, skin) {
     (a, y, b) => {
       const fold = bell(y - elbow[1], 0.083)
       const shadow = bell(y - 0.99, 0.166) * bell(b + 0.106, 0.22)
-      return color(skin)
-        .lerp(color(0xbb724d), 0.27 * fold)
-        .multiplyScalar(1.014 - 0.224 * shadow)
+      const ridge = bell(a - x + 0.027 * (y - 0.31), 0.051) * bell(y - 0.38, 0.21)
+      const outside = smoothstep(d * (b - elbow[2]), -0.032, 0.085)
+      return paintFlesh(color(skin), a, y, b, 0.36 * shadow, 0.34 * ridge * outside, 0.22 * fold)
     }
   )
   join(back, shoulder, [0.194, 0.222, 0.196])
@@ -271,7 +303,11 @@ function support(m, limb, back, d, floor, skin) {
       pad(0.106, 0.03, 0.022, 0.018, 0.064),
       pad(0.117, 0.028, 0.024, 0.004, 0.033),
     ],
-    skin
+    (a, y, b) => {
+      const cord = bell(d * (b - z) - 0.019, 0.026) * smoothstep(y, 0.04, 0.07)
+      const heel = bell(a - x - 0.017, 0.044) * (1 - smoothstep(y, 0.024, 0.061))
+      return paintFlesh(color(skin), a, y, b, 0.26 * heel, 0.3 * cord, 0.16 * heel)
+    }
   )
   for (const [j, reach] of [0.227, 0.241, 0.224, 0.193].entries()) {
     const b = -0.031 + j * 0.033
@@ -286,7 +322,11 @@ function support(m, limb, back, d, floor, skin) {
         pad(reach, 0.014, b + fan),
       ],
       [0.019, 0.018, 0.015, 0.014, 0.013, 0.002],
-      0xe4b78a,
+      (a, y, b) => {
+        const knuckle = bell(a - x - 0.118, 0.028) * smoothstep(y, 0.026, 0.048)
+        const tip = bell(a - x - reach, 0.019)
+        return paintFlesh(color(0xe4b78a), a, y, b, 0.084 * tip, 0.22 * knuckle, 0.15 * tip)
+      },
       14,
       8
     )
@@ -331,28 +371,39 @@ export function gluttony(w, u, v, { limb, skin }) {
   })
   const face = m.faces[0]
   const local = new Vector3()
-  const tint = m.shapes[jaw].attributes.color
-  bind(m.shapes[jaw], face.slot, 15, (x, y, z, i) => {
+  const paint = color(0)
+  const cranium = m.shapes[jaw]
+  const { position, color: tint } = cranium.attributes
+  bind(cranium, face.slot, 15, (x, y, z, i) => {
     local.set(x, y, z).applyMatrix4(face.inverse).divideScalar(face.h)
     const front = smoothstep(local.z, -0.21, 0.34)
     const u = Math.abs(local.x)
     const flush = front * bell(u - 0.39, 0.18) * bell(local.y + 0.245, 0.163)
     const hollow = front * bell(u - 0.244, 0.189) * bell(local.y + 0.054, 0.055)
-    const light = 1 - 0.24 * hollow
-    tint.setXYZ(
-      i,
-      tint.getX(i) * light,
-      tint.getY(i) * (light - 0.133 * flush),
-      tint.getZ(i) * (light - 0.19 * flush)
-    )
-    return smoothstep(-local.y, 0.425, 0.688) * front
+    const brow = front * bell(u - 0.27, 0.19) * bell(local.y - 0.18, 0.105)
+    const cheek = front * bell(u - 0.39, 0.127) * bell(local.y + 0.126, 0.061)
+    const lit = 0.62 + 0.38 * smoothstep(local.x, -0.17, 0.39)
+    const jawWeight = smoothstep(-local.y, 0.425, 0.688) * front
+    paint.fromBufferAttribute(tint, i)
+    paintFlesh(paint, x, y, z, 0.42 * hollow, lit * (0.29 * brow + 0.34 * cheek), 0.19 * flush)
+    tint.setXYZ(i, paint.r, paint.g, paint.b)
+    // The cheek turns separately above the mouth while the lips stay
+    // on the frame used to locate the falling stream.
+    const relief = 0.018 * cheek * smoothstep(local.y, -0.31, -0.22)
+    if (relief > 0) {
+      local.z += relief
+      local.multiplyScalar(face.h).applyMatrix4(face.frame)
+      position.setXYZ(i, local.x, local.y, local.z)
+    }
+    return jawWeight
   })
+  cranium.computeVertexNormals()
   const cavity = m.oval([0, -0.513, 0.719], [0.166, 0.024, 0.034], 0x210e0c, [], 23)
   cavity.scale(face.h, face.h, face.h).applyMatrix4(face.frame)
   bind(cavity, 14)
   // The low intake precedes the largest heave. Its liquid sound has
   // a separate cue at the instant the stream leaves the mouth.
-  face.voice = ['sigh', 7.4, 0.123, period, 0.754, 'groan']
+  face.voice = ['sigh', 7.4, 0.128, period, 0.703, 'groan']
   face.breathAt = heaves[1][0] - 0.36
   face.breathPeriod = period
   assign(m, 0, 0)
@@ -371,20 +422,26 @@ export function gluttony(w, u, v, { limb, skin }) {
         face.breathAt + 0.13,
         face.breathAt + 0.52
       )
+      const strain = open * effort
       for (const brace of arms) brace(b, draw, effort)
       b[2].copy(b[13])
       b[18]
-        .makeTranslation(0.011 * effort, 0.031 * effort - 0.017 * draw - 0.006 * breath, 0)
+        .makeTranslation(
+          0.011 * effort,
+          0.031 * effort - 0.017 * draw - 0.006 * breath + 0.006 * strain * Math.sin(17.1 * t),
+          0
+        )
         .premultiply(b[13])
       expression(
         b,
         face,
         Math.min(1, 0.36 * draw + 0.86 * effort),
         -0.36 + 0.29 * draw,
-        -0.42 + 0.34 * breath - 0.25 * effort,
-        0.43 * draw - 0.59 * effort,
+        -0.42 + 0.34 * breath - 0.25 * effort - 0.11 * strain,
+        0.43 * draw - 0.59 * effort + 0.19 * open * draw,
         -0.21 - 0.29 * effort,
-        5.9 * open + 0.53 * breath * (1 - open)
+        5.9 * open + 0.53 * breath * (1 - open),
+        0.16 * strain
       )
       b[15]
         .makeTranslation(0, -0.195 * face.h * open, -0.024 * face.h * open)

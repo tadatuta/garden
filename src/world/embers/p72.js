@@ -1,6 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
+import { waterY } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { setHair } from '../procession/portrait.js'
@@ -25,10 +26,11 @@ const umber = color(0x624a3b)
 const ochre = color(0xb2825c)
 const lit = color(0xcb9b70)
 const ash = color(0x6e6758)
-const stain = color(0x634439)
+const stain = color(0x593a2e)
+const deposit = color(0x804d37)
 const hairDark = color(0x2c241c)
 const hairLight = color(0x665138)
-const [, sighLength, sigh] = cuts.sigh
+const [, , sigh] = cuts.sigh
 
 function model(a) {
   const { body, b, o } = a
@@ -64,19 +66,22 @@ function model(a) {
           .lerp(ash, 0.16 * eyelid)
           .multiplyScalar(1 - 0.18 * eyelid - 0.1 * hollow)
       if (bone === 3) {
-        // The dark mass follows the skull down to the nape. Two fine
-        // changes in direction suggest hair swept back from a side part.
+        // The sweep leaves one corner of the forehead higher and turns
+        // into a short lock at the opposite temple.
         const angle = Math.atan2(x, z + 0.045)
         const facing = Math.cos(angle)
-        const flow = 16 * (angle - 0.37 * y * Math.sin(angle)) + 3 * y
-        const wave = 0.62 * Math.sin(flow) + 0.38 * Math.sin(flow * 1.73)
-        const crest = 0.206 + 0.242 * facing - 0.052 * Math.sin(angle) + 0.023 * wave
+        const grain = fb(22 * x - 11 * z, 19 * y + 8 * x)
+        const flow = 18 * (angle - 0.43 * y * Math.sin(angle + 0.18)) + 4 * y + 1.3 * grain
+        const wave = 0.6 * Math.sin(flow) + 0.4 * Math.sin(flow * 1.73)
+        const temple = dab(angle - 0.68 - 0.52 * (y - 0.34), y - 0.33, 0.16, 0.166)
+        const sweep = smooth(facing, 0.44, 0.91) * 0.11 * Math.sin(1.67 * angle + 0.28)
+        const crest = 0.228 + 0.22 * facing - sweep - 0.1 * temple + 0.018 * wave + 0.037 * (grain - 0.5)
         const ear = (1 - smooth(y, 0.105, 0.284)) * smooth(side, 0.55, 0.72)
-        const cover = (1 - ear) * smooth(y - crest, -0.049, 0.062)
-        const part = dab(angle + 0.23 + 0.43 * y, y - 0.674, 0.07, 0.24)
+        const cover = (1 - ear) * smooth(y - crest, -0.062, 0.075)
+        const part = dab(angle + 0.24 + 0.45 * y, y - 0.674, 0.098, 0.23)
         const rim = smooth(y, 0.22, 0.73) * (0.5 + 0.48 * Math.sin(angle + 0.74))
-        const raised = cover * (0.015 + 0.008 * wave + 0.009 * rim - 0.006 * part)
-        hair.copy(hairDark).lerp(hairLight, 0.19 + 0.2 * wave + 0.34 * rim + 0.25 * part)
+        const raised = cover * (0.013 + 0.004 * wave + 0.009 * rim + 0.008 * temple - 0.006 * part)
+        hair.copy(hairDark).lerp(hairLight, 0.19 + 0.095 * wave + 0.27 * rim + 0.21 * part + 0.13 * grain)
         dye.lerp(hair, cover)
         p.x += raised * Math.sin(angle)
         p.y += 0.014 * cover * smooth(y, 0.22, 0.94)
@@ -99,24 +104,27 @@ function model(a) {
         const hip = back * dab(side - 0.121, h - 0.061 - 0.13 * x, 0.064, 0.084)
         const ribs = front * dab(side - 0.116, h - 0.329 + 0.28 * side, 0.065, 0.041)
         const fold = front * dab(side - 0.078, h - 0.141 - 0.18 * side, 0.069, 0.037)
-        const shape = -0.0061 * blade + 0.0048 * spine + 0.0033 * waist - 0.0037 * hip + 0.0031 * ribs
+        const shape = -0.008 * blade + 0.0048 * spine + 0.0045 * waist - 0.0037 * hip + 0.0031 * ribs
         p.y -= s * shape
         p.z += c * shape
         dye
-          .lerp(lit, (0.34 * blade + 0.17 * hip + 0.15 * ribs) * (0.72 + 0.61 * stroke))
-          .lerp(ash, 0.18 * waist + 0.12 * fold)
+          .lerp(lit, (0.43 * blade + 0.17 * hip + 0.15 * ribs) * (0.72 + 0.61 * stroke))
+          .lerp(ash, 0.21 * waist + 0.12 * fold)
           .multiplyScalar(1 - 0.21 * spine - 0.13 * waist - 0.14 * fold)
       } else if ((bone >= 13 && bone <= 18) || bone === 25 || bone === 26) {
         const arm = body.arms[bone < 16 || bone === 25 ? 0 : 1]
         const [ex, ey, ez] = arm.elbow
         const [wx, wy, wz] = arm.wrist
         const elbow = dab(x - ex, y - ey, 0.089, 0.092)
-        const tendon = dab(x - wx - arm.d * 0.013, (z - wz) + 0.25 * (y - wy), 0.026, 0.031)
-        const fingers = smooth(wy - y + 0.45 * (z - wz), 0.036, 0.154)
+        const tendon = dab(x - wx - arm.d * 0.013, z - wz + 0.25 * (y - wy), 0.026, 0.031)
+        const distal = wy - y + 0.45 * (z - wz)
         const stainStroke = 0.59 + 0.57 * fb(39 * (x - wx) + 16 * (z - wz), 28 * (y - wy))
+        const fingers = smooth(distal + 0.024 * (stainStroke - 0.75), 0.019, 0.146)
+        const palm = dab(x - wx + arm.d * 0.018, distal - 0.081, 0.026, 0.051)
         dye
           .lerp(ochre, 0.21 * elbow + 0.13 * tendon * (1 - fingers))
-          .lerp(stain, fingers * stainStroke * (arm.d > 0 ? 0.45 : 0.33))
+          .lerp(deposit, 0.29 * palm * stainStroke)
+          .lerp(stain, fingers * stainStroke * (arm.d > 0 ? 0.69 : 0.49))
           .multiplyScalar(1 - 0.12 * dab(y - ey + 0.017, z - ez - 0.035, 0.038, 0.048))
       } else {
         const leg = body.legs[bone < 22 ? 0 : 1]
@@ -141,16 +149,23 @@ export function waterside(w, o) {
   const [period, at] = character.cue
   model(a)
 
-  // The visible task is following the bank below her hanging hands.
-  const x = X(a.u + 20)
-  const z = Z(a.v + 1.2)
-  a.focusTarget = new Vector3(x, terrainY(w.ground, x, z) + 0.04, z)
+  // Follow the reflection where the sloping ground meets the water.
+  const x = X(a.u + 22)
+  let wet = Z(a.v - 18)
+  let dry = Z(a.v + 2)
+  for (let i = 0; i < 12; i++) {
+    const z = (wet + dry) / 2
+    if (terrainY(w.ground, x, z) < waterY) wet = z
+    else dry = z
+  }
+  a.focusTarget = new Vector3(x, waterY, (wet + dry) / 2)
   a.restBend = 0.022
-  a.restPitch = 0.06
-  a.restYaw = -0.052
+  a.restPitch = 0.05
+  a.restYaw = 0.045
   a.restTilt = 0.021
+  a.pitch = 0.34
+  a.yaw = 0.18
   character.clutch = 0.09
-  character.envelope = sigh.map((level, i) => level * (1 - smooth(i / 20, sighLength - 0.18, sighLength)))
 
   const turn = new Quaternion()
   const roll = new Quaternion()
@@ -185,12 +200,13 @@ export function waterside(w, o) {
     const playhead = t - at - cycle * period
     const time = playhead > period - 2 ? playhead - period : playhead
     const speed = character.rate * (0.975 + 0.05 * random(a.id, cycle))
-    const sample = playhead * speed * 20
+    const audible = playhead * speed
+    const sample = audible * 20
     const i = Math.floor(sample)
-    const exhale = lerp(character.envelope[i] ?? 0, character.envelope[i + 1] ?? 0, sample - i)
+    const exhale = lerp(sigh[i] ?? 0, sigh[i + 1] ?? 0, sample - i)
     intake = pulse(time, -1.24, -0.37, -0.06, 0.3)
-    outward = pulse(time, -0.31, 0.29, 0.71, 1.47)
-    settle = pulse(time, 0.63, 1.11, 1.42, 2.2)
+    outward = pulse(audible, 0.025, 0.34, 0.76, 1.28)
+    settle = pulse(audible, 0.75, 1.17, 1.44, 2.24)
     const sight = pulse(time, -1.38, -0.66, 0.83, 2.19)
     return {
       fix: 0.85 * sight,

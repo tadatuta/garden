@@ -6,7 +6,16 @@ import { height } from '../src/world/map.js'
 import { originAt } from '../src/world/abyss/fan.js'
 import { prince } from '../src/world/prince.js'
 import horn from '../src/world/scenes/throne.js'
-import { flights, ducatAt, heaves, mouthAt, period, plunges, waterline } from '../src/world/cycle.js'
+import {
+  catches,
+  flights,
+  ducatAt,
+  heaves,
+  mouthAt,
+  period,
+  plunges,
+  waterline,
+} from '../src/world/cycle.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
@@ -360,6 +369,21 @@ console.log(
 assert(pads.every((g) => g >= 0 && g < 0.009))
 back.geometry.dispose()
 back.material.dispose()
+// Follow each falling figure into the palm, then the two separate
+// impacts below. A full blink must not pull the inner rim sideways.
+const eye = principal.b[20]
+for (const [i, t] of catches.entries()) {
+  frame(t - (i ? 1.1 : 0.46))
+  assert(eye.elements[12] < -0.04 && eye.elements[13] > 0.015)
+  frame(t)
+  assert(eye.elements[12] < -0.04 && eye.elements[13] < -0.015)
+}
+for (const hit of [plunges[0], plunges[4]]) {
+  frame(hit.t)
+  assert(eye.elements[13] < -0.041 && eye.elements[12] > 0.01)
+}
+frame(23.5)
+assert(eye.elements[5] < 0.02 && Math.abs(eye.elements[12]) < 0.001)
 const middle = frame(11.58)
 frame(25)
 same(frame(11.58), middle)
@@ -368,6 +392,7 @@ frame(0)
 assert(jet.count > 14 && coins.every((o) => o.visible))
 assert.equal(lower.position.y, reference)
 assert.equal(head.rotation.z, 0)
+assert(eye.equals(new T.Matrix4()))
 console.log(
   'Two 32-second cycles, eight-second hold with two continuous flights, still frame,',
   hits.length,

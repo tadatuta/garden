@@ -2,7 +2,7 @@ import { soot } from './abyss/soot.js'
 import { portrait } from './portrait.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar, originAt } from './abyss/fan.js'
-import { stageAt, catches } from './cycle.js'
+import { stageAt, catches, plunges } from './cycle.js'
 import { judgement } from './judgement.js'
 import * as T from 'three'
 import { Model, ivory, gold, brown, ink, cream } from './art.js'
@@ -923,7 +923,24 @@ function head(w, u, v, y, chair) {
           pulse(t, 15.02, 15.19, 15.42, 15.79) +
           pulse(t, 18.4, 18.51, 18.55, 18.75) +
           pulse(t, 23.26, 23.49, 23.57, 24.08))
-      b[20].makeScale(1, 1 - closed, 1).setPosition(0, 0.419 * closed, 0)
+      // Both pupils follow the approaching palm, then break fixation
+      // twice towards the well. Leave the sockets and outer lids at rest.
+      const palm =
+        pulse(t - catches[0], -0.76, -0.54, 0.35, 1.13) + pulse(t - catches[1], -1.63, -1.34, 0.13, 0.78)
+      const rise =
+        pulse(t - catches[0], -0.73, -0.59, -0.45, 0.02) +
+        pulse(t - catches[1], -1.59, -1.31, -0.86, -0.02)
+      const well =
+        pulse(t - plunges[0].t, -0.42, -0.12, 0.38, 0.89) +
+        pulse(t - plunges[4].t, -1.01, -0.74, 0.39, 0.97)
+      const open = 1 - closed
+      b[20]
+        .makeScale(1, open, 1)
+        .setPosition(
+          open * (0.012 * well - 0.043 * palm),
+          0.419 * closed + open * (0.036 * rise - 0.017 * palm - 0.047 * well),
+          0
+        )
       const shudder = flutter * Math.sin(t * 13.26) + 0.54 * gulp * Math.sin(t * 22)
       pivot(
         b[31],

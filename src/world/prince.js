@@ -1,3 +1,4 @@
+import { feedingArm, carryArm, contactPad } from './abyss/crook.js'
 import { mantle, passage, gulps } from './abyss/mantle.js'
 import { silk, drapeMotion, rustles, fold } from './abyss/silk.js'
 import { restingArm, brace, taps, pad } from './abyss/brace.js'
@@ -50,52 +51,6 @@ function robes(m) {
   feedingArm(m)
 }
 
-function feedingArm(m) {
-  const a = [-1.143, 9.936, 0.376]
-  const b = [-1.849, 9.27, 1.343]
-  const c = [-3.474, 10.071, 0.911]
-  const first = m.shapes.length
-  m.curl(
-    [a, a.map((x, i) => x * 0.44 + b[i] * 0.56), b, c.map((x, i) => x * 0.61 + b[i] * 0.39), c],
-    [0.332, 0.262, 0.204, 0.183, 0.112],
-    glaze,
-    34,
-    19
-  )
-  m.oval(a, [0.296, 0.317, 0.298], woad, [], 22)
-  // The panel shows three narrow blue claws around the thigh and
-  // another reaching past the far knee, with ochre reflected at the root.
-  m.curl(
-    [c, [-3.52, 9.98, 0.72], [-3.58, 9.87, 0.44], [-3.63, 9.86, 0.22]],
-    [0.119, 0.142, 0.119, 0.07],
-    glaze,
-    19,
-    12
-  )
-  for (let i = 0; i < 4; i++) {
-    const x = -3.226 - i * 0.239,
-      z = i === 3 ? 0.16 : 0.818 - 0.037 * i
-    const h = 10.279 - (i === 0 ? 0 : 0.119)
-    m.curl(
-      [
-        [-3.53, 9.91, 0.56],
-        [x + 0.031, 9.923, z],
-        [x, h - 0.055, z + 0.011],
-        [x - 0.082, h + 0.087, z - 0.042],
-        [x - 0.211, h + (i === 3 ? 0.289 : 0.103), z - 0.113],
-      ],
-      [0.073, 0.064, 0.043, 0.029, 0.003],
-      (x, y, z) =>
-        glaze(x, y, z)
-          .lerp(color(0x102231), 0.37)
-          .multiplyScalar(1 + 0.19 * Math.sin(131 * y)),
-      16,
-      9
-    )
-  }
-  for (const g of m.shapes.slice(first))
-    bind(g, 0, 21, (x) => 1 - T.MathUtils.smoothstep(x, -2.917, -1.377))
-}
 // Position down the captive's spine, then along each shin. The jaw
 // closes progressively, so the heels still occupy their full length
 // while the shoulders have already gone inside the head.
@@ -176,55 +131,59 @@ const palm = new T.Vector3(),
   grip = new T.Matrix4(),
   tilt = new T.Euler()
 const support = [-2.422, -0.317, 0.378]
-function feed(b, pose) {
+function feed(b, pose, hold) {
   const { loading, swallow, lift, bill, carry, turn, approach, catchWeight } = pose
   const settle = loading ? T.MathUtils.smootherstep(lift, 0.3, 1) : 1
   // Sweep outside the tip first. Straightening the captive too early
   // brings the temple across the cornea instead of through the gape.
   const arc = loading ? Math.sin(Math.PI * T.MathUtils.smoothstep(lift, 0.175, 0.825)) : 0
-  pivot(
-    b[21],
-    b[0],
-    [-1.849, 9.27, 1.343],
-    0,
-    0,
-    carry + 0.091 * catchWeight,
-    0.183 * bill - 0.53 * Math.max(carry, 0) - 0.641 * arc,
-    0,
-    -0.17 * bill - 0.19 * arc
-  )
-  if (loading) {
-    // Work in the elbow's frame first. In the last part of the lift the
-    // weight passes to the lower bill, and the palm opens below the knees.
+  // Two frames coincide when the weight lands. The descending body
+  // has an approach offset, while the empty hand stays below it.
+  if (loading || hold) {
     orient(tilt, pose)
     tilt.x *= -1
     tilt.y *= -1
     tilt.z *= -1
     tilt.order = 'ZYX'
-    palm.set(-3.55, 9.981, 0.533).applyMatrix4(b[21])
-    palm.x += 1.06
-    palm.y -= 10.341
-    palm.z -= 0.28
-    palm.applyEuler(tilt)
-    // The approach is outside the beak, offset to the left of the
-    // wrist and above the elbow. Only the catch and lift use its frame.
-    const empty = 1 - settle
-    const fall = approach * (0.58 + approach * 0.42)
-    const reach = approach * (turn ? 2.89 : 3.93)
-    palm.x -= reach
-    palm.y += fall * (turn ? 4.87 : 6.75)
-    palm.z += approach * (turn ? 1.2 : -0.82)
-    pivot(
-      grip,
-      b[0],
-      support,
-      (turn ? 0.17 : -0.13) * empty + (turn ? 0.69 : -0.52) * approach,
-      -1.09 * (1 - T.MathUtils.smootherstep(lift, 0.21, 0.669)),
-      0.125 * empty - 0.084 * arc + 0.31 * approach - 0.049 * catchWeight,
-      (palm.x - support[0]) * empty - 0.37 * arc,
-      (palm.y - support[1]) * empty + 0.072 * bill * settle,
-      (palm.z - support[2]) * empty
+    // The weight follows a shallow arc, clear of the knee and ear of
+    // the chair. This is the hand target, independent of elbow position.
+    const drop = Math.max(carry, 0)
+    const angle = carry + 0.091 * catchWeight
+    const sin = Math.sin(angle),
+      cos = Math.cos(angle)
+    palm.set(
+      -0.789 - 1.701 * cos - 0.711 * sin + 0.183 * bill - 0.53 * drop - 0.641 * arc,
+      -1.071 - 1.701 * sin + 0.711 * cos + 0.64 * drop,
+      0.253 - 0.17 * bill - 0.19 * arc - 0.28 * drop
     )
+    palm.applyEuler(tilt)
+    const ready = pulse(pose.t, 7.49, 10.28, 10.4, 10.49) + T.MathUtils.smootherstep(pose.t, 15.14, 17.46)
+    const empty = loading ? 1 - settle : ready
+    const first = loading ? turn : pose.t < 12
+    const swing = loading ? 1 - T.MathUtils.smootherstep(lift, 0.21, 0.669) : ready
+    const roll = (first ? 0.17 : -0.13) * empty
+    const x = (palm.x - support[0]) * empty - 0.37 * arc
+    const y = (palm.y - support[1]) * empty + 0.072 * bill * (1 - empty)
+    const z = (palm.z - support[2]) * empty
+    const pitch = 0.055 * empty - 0.084 * arc - 0.049 * catchWeight
+    if (hold) {
+      const release = pulse(pose.t, 5.18, 6.5, 8.68, 10.28) + pulse(pose.t, 13.01, 13.92, 15.92, 17.46)
+      pivot(hold, b[0], support, roll, -1.09 * swing, pitch, x, y - 0.49 * release, z)
+    }
+    if (loading) {
+      const fall = approach * (0.58 + approach * 0.42)
+      pivot(
+        grip,
+        b[0],
+        support,
+        roll + (turn ? 0.69 : -0.52) * approach,
+        -1.09 * swing,
+        pitch + 0.31 * approach,
+        x - approach * (turn ? 2.89 : 3.93) * empty,
+        y + fall * (turn ? 4.87 : 6.75) * empty,
+        z + approach * (turn ? 1.2 : -0.82) * empty
+      )
+    }
   }
   const strength = loading
     ? T.MathUtils.smootherstep(lift, 0.04, 0.51)
@@ -275,8 +234,7 @@ function feed(b, pose) {
   b[18].makeScale(size, size, size).setPosition(-0.23 * draw, 0.224 * draw, 0.094 * draw)
   if (draw < 1) b[18].premultiply(grip)
 }
-// The clutch in the left gauntlet follows the bill on the way up,
-// empty on the way down. The bracing wrist has its own palette on the seat.
+// Both arms share the chair frame. The head nods independently.
 function feedArms(w, m) {
   assign(m, 0, 0)
   const chair = m.place()
@@ -775,7 +733,7 @@ function head(w, u, v, y, chair) {
         0.988 *
         (pulse(t, 7.61, 7.83, 8.08, 8.54) +
           pulse(t, 12.26, 12.36, 12.419, 12.647) +
-          pulse(t, 15.02, 15.19, 15.42, 15.79) +
+          pulse(t, 15.02, 15.19, 15.42, plunges[0].t - 0.038) +
           pulse(t, 18.4, 18.51, 18.55, 18.75) +
           pulse(t, 23.26, 23.49, 23.57, 24.08))
       // Both pupils follow the approaching palm, then break fixation
@@ -811,10 +769,11 @@ function head(w, u, v, y, chair) {
     },
     { flock }
   )
-  // The legs, bracing arm, cloth and torso occupy fifteen slots used by birds in the other mesh.
-  // Share the forearm transform, keep the flights independent.
-  const seat = actor.b.slice()
-  for (let i = 1; i <= 15; i++) seat[i] = new T.Matrix4()
+  // The chair has its own palette. The grip, elbow and four digits
+  // occupy slots used for the captive and the birds on the head mesh.
+  const seat = palette()
+  const hold = new T.Matrix4()
+  const neck = o.position.clone().sub(chair.position)
   const billow = drapeMotion(seat, w.judgement.mirrorMount)
   w.judgement.chairBones = seat
   chair.onBeforeRender = (_r, _s, _c, _g, material) => {
@@ -822,7 +781,7 @@ function head(w, u, v, y, chair) {
     material.uniforms.bones.value = seat
     material.uniformsNeedUpdate = true
   }
-  w.judgement.arm = actor.b[21]
+  w.judgement.arm = seat[16]
   w.judgement.heel = actor.b[30]
   // Local transients live outside the ambient voice budget. The other
   // instruments and the voices behind the curtain keep their own slots.
@@ -840,14 +799,17 @@ function head(w, u, v, y, chair) {
     [16.52, 'snap'],
   ]
   w.animate.push(() => {
-    feed(actor.b, w.judgement.pose)
+    feed(actor.b, w.judgement.pose, hold)
     balance(seat, w.judgement.pose.t)
     brace(seat, w.judgement.pose)
     billow(w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
     passage(seat, w.judgement.pose)
     orient(o.rotation, w.judgement.pose)
-    inverse.makeRotationFromEuler(o.rotation).invert()
+    inverse.makeRotationFromEuler(o.rotation)
+    seat[16].copy(inverse).setPosition(neck).multiply(hold)
+    carryArm(seat, w.judgement.pose.t)
+    inverse.invert()
     const { t } = w.judgement.pose
     if (w.pitSound && previous != null && t > previous && t - previous <= 0.45) {
       for (const [at, kind] of score) {
@@ -859,7 +821,7 @@ function head(w, u, v, y, chair) {
         } else if (kind === 'rub') {
           contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
         } else if (kind === 'clutch') {
-          contact.set(-3.55, 9.981, 0.533).applyMatrix4(actor.b[21]).add(chair.position)
+          contact.fromArray(contactPad).applyMatrix4(seat[16]).add(chair.position)
         } else {
           if (kind === 'iron') contact.fromArray(pin)
           else contact.set(-1.62, 0.102, 0.17)

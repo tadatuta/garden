@@ -70,59 +70,9 @@ function arm(m, a, b, c, d, scale = 1.62) {
   ])
   fingers(m, b, c, d, scale)
 }
-function legs(m) {
-  for (const d of [-1, 1]) {
-    const x = d * 0.118,
-      z = 0.068 - d * 0.146,
-      dy = d * 0.041
-    const first = m.shapes.length
-    const g = limb(m, [
-      [x - 0.153, 3.532, z, 0.139, 0.162],
-      [x - 0.166, 3.365, z, 0.207, 0.199],
-      [x - 0.116, 3.14, z, 0.221, 0.215],
-      [x - 0.013, 2.839, z, 0.192, 0.189],
-      [x + 0.131, 2.565, z, 0.142, 0.147],
-      [x + 0.195, 2.431 + dy, z, 0.133, 0.132],
-      [x + 0.206, 2.365 + dy, z, 0.127, 0.125],
-      [x + 0.176, 2.286 + dy, z, 0.114, 0.112],
-      [x + 0.094, 2.091 + dy, z - 0.027, 0.131, 0.133],
-      [x + 0.041, 1.936 + dy, z - 0.044, 0.124, 0.127],
-      [x - 0.023, 1.723 + dy, z - 0.077, 0.094, 0.086],
-      [x - 0.103, 1.473 + dy, z - 0.087, 0.069, 0.066],
-      [x - 0.137, 1.35 + dy, z - 0.086, 0.074, 0.068],
-      [x - 0.138, 1.274 + dy, z - 0.081, 0.076, 0.069],
-      [x - 0.108, 1.213 + dy, z - 0.042, 0.082, 0.085],
-      [x - 0.032, 1.121 + dy, z + 0.021, 0.088, 0.103],
-      [x + 0.051, 1.043 + dy, z + 0.06, 0.064, 0.121],
-      [x + 0.108, 1.015 + dy, z + 0.071, 0.025, 0.093],
-    ])
-    for (let k = -2; k <= 2; k++) {
-      const b = z + 0.066 + k * 0.043
-      m.curl(
-        [
-          [x + 0.025, 1.082 + dy, b],
-          [x + 0.103, 1.017 + dy, b],
-          [x + 0.164 - 0.009 * Math.abs(k), 1.002 + dy, b + 0.019],
-        ],
-        [0.029, 0.027, 0.012],
-        0xd5a37c,
-        10,
-        7
-      )
-    }
-    for (const part of m.shapes.slice(first))
-      bind(part, 0, d < 0 ? 14 : 15, (_, y) => 1 - T.MathUtils.smoothstep(y, 2.27, 2.49))
-    const c = g.attributes.color,
-      p = g.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const shade = 0.98 - 0.128 * Math.exp(-((p.getY(i) - 2.347) ** 2) / 0.018)
-      c.setXYZ(i, c.getX(i) * shade, c.getY(i) * shade, c.getZ(i) * shade)
-    }
-  }
-}
 function soul(w, u, v, upper) {
   const m = new Model(w, u, v, upper ? 'Узник · тянущаяся рука' : 'Узник · у края оболочки')
-  const { neck, animate } = (upper ? suspended : lower)(m, { arm, limb, legs, skin })
+  const { neck, animate } = (upper ? suspended : lower)(m, { arm, limb, skin })
   assign(m, 0, 0)
   const mesh = m.place()
   mesh.material = w.soul

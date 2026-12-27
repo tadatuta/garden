@@ -23,6 +23,7 @@ for (const cpu of [true, false]) {
     for (const fn of w.animate) fn(t, eye)
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
+    if (t >= 2.7 && t <= 3.1) assert(passenger.fixation > 0.24)
     for (const [j, a] of [bearer, passenger].entries()) {
       for (const arm of a.body.arms) {
         point.fromArray(arm.knuckle).applyMatrix4(a.b[arm.finger]).applyMatrix4(a.o.matrixWorld)

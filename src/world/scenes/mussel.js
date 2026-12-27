@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Model } from '../art.js'
-import { actorAt, study } from '../acting.js'
+import { study } from '../acting.js'
 import { height, X, Z } from '../map.js'
 import { pulse } from '../rig.js'
 import { color, clamp } from '../../paint.js'
@@ -66,10 +66,15 @@ function valve(m, d) {
       colors[j * (n + 1) + i] = dye
     })
   }
+  // A real point on the near inner arc moves with the upper valve.
+  const glintPoint = upper
+    ? new T.Vector3().fromBufferAttribute(p, (arch + 3 + inside / 2 - 1) * (n + 1) + 28)
+    : undefined
   g.computeVertexNormals()
   m.ink(g, (x, y, z, i) => colors[i])
   m.wash(g, upper ? [679, 699, 104, 38] : [679, 734, 104, 25], 0.54)
   for (let i = arch * (n + 1); i < p.count; i++) g.attributes.art.setZ(i, 0)
+  return glintPoint
 }
 
 export function lowerValve(w) {
@@ -94,9 +99,21 @@ export function lowerValve(w) {
 }
 
 export default function (w) {
-  // The bearer checks the ground before exhaling. The passenger can see
-  // the bearer's face past the hinge and answers with a delayed breath.
-  const bearer = actorAt(w, 716, 746)
+  const shell = w.scene.getObjectByName('Две створки мидии')
+  const m = new Model(w, 729, 746, 'Верхняя створка мидии')
+  const nacre = valve(m, 1)
+  nacre.x += reach
+  nacre.y -= pivot
+  const focus = new T.Vector3()
+  const lid = m.mesh(shell.material)
+  lid.name = m.name
+  lid.geometry.translate(reach, -pivot, 0)
+  lid.position.set(-reach, pivot, 0)
+  shell.add(lid)
+  lid.userData.foley = { profile: ['creak', 8.4, 0.054, 16, 1.36, 'silk'], point: [0.19, 0, 0] }
+
+  // The bent bearer is below the passenger's line of sight. Follow
+  // the nacre above the forehead while answering the bearer's breath.
   const ground = new T.Vector3(X(716) - 3.4, 0, Z(746))
   ground.y = height(ground.x, ground.z)
   study(
@@ -136,18 +153,9 @@ export default function (w) {
         part: 0.15 * settle,
       }
     },
-    bearer
+    () => lid.localToWorld(focus.copy(nacre))
   )
 
-  const shell = w.scene.getObjectByName('Две створки мидии')
-  const m = new Model(w, 729, 746, 'Верхняя створка мидии')
-  valve(m, 1)
-  const lid = m.mesh(shell.material)
-  lid.name = m.name
-  lid.geometry.translate(reach, -pivot, 0)
-  lid.position.set(-reach, pivot, 0)
-  shell.add(lid)
-  lid.userData.foley = { profile: ['creak', 8.4, 0.054, 16, 1.36, 'silk'], point: [0.19, 0, 0] }
   w.animate.push((t) => {
     lid.rotation.z = 0.013 * (0.5 + 0.5 * sin(t * 0.69)) ** 2
   })

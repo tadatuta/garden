@@ -29,6 +29,11 @@ console.log(
   w.swimmers.filter((x) => x.bather.run).length,
   'swimming'
 )
+// Sample actual face and prop positions after route and water updates.
+// A walker can pass behind the target, so require every cue only when
+// figures stay in their painted positions.
+const directed = actors.filter((a) => a.study && a.focusTarget)
+const acquired = new Set()
 const dt = 0.49
 for (const [key, start] of Object.entries(views)) {
   if (key === 'world') continue
@@ -42,6 +47,7 @@ for (const [key, start] of Object.entries(views)) {
     w.uniforms.time.value = t
     for (const f of w.animate) f(t, eye)
     w.perform(t, eye)
+    for (const a of directed) if (a.fixation > 0.04) acquired.add(a)
     for (const a of actors) {
       inverse.copy(a.o.matrixWorld).invert()
       function test(ball, other, kind, r, skip) {
@@ -103,5 +109,10 @@ console.log({
   overlap: Object.values(collisions).reduce((a, b) => a + b, 0),
 })
 assert.equal(seen, 69)
+console.log(acquired.size, 'of', directed.length, 'gaze targets acquired')
+if (mode === 'posed') {
+  assert.equal(directed.length, 35)
+  for (const a of directed) assert(acquired.has(a), 'target outside field of view ' + a.u + ',' + a.v)
+}
 w.dispose()
 assert.equal(rows.length, 0, 'limbs overlap a body, a neighbour or a solid prop')

@@ -284,6 +284,17 @@ export function soundscape() {
       [0.073, 215, 378, 0.056, 2.4],
       [0.17, 617, 307, 0.028, 1.8],
     ],
+    // A broad water displacement under the first lobe, then only the
+    // narrow tail breaking the surface as the last of the film sinks.
+    slosh: [
+      [0, 453, 98, 0.129, 0.64],
+      [0.064, 840, 274, 0.077, 1.16],
+      [0.141, 122, 256, 0.067, 3.2],
+    ],
+    drip: [
+      [0, 930, 314, 0.052, 1.3],
+      [0.031, 187, 530, 0.066, 5.6],
+    ],
     plunge: [
       [0, 975, 124, 0.22, 0.5],
       [0.057, 2200, 640, 0.15, 0.9],
@@ -331,7 +342,12 @@ export function soundscape() {
           ? 4
           : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
             ? 5
-            : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
+            : kind === 'paddle' ||
+                kind === 'slip' ||
+                kind === 'peel' ||
+                kind === 'slosh' ||
+                kind === 'drip' ||
+                frozen.has(kind)
               ? 6
               : 15
     if (d >= range || !sprays[kind]) return

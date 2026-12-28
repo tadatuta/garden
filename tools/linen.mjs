@@ -70,6 +70,7 @@ try {
     }
     return {
       coins: [await sample(0, 15), await sample(1, 15)],
+      film: [await sample('slosh', 6), await sample('drip', 6)],
       releases: [await sample('slip', 6), await sample('peel', 6)],
       returns: [await sample('settle', 9), await sample('draw', 9)],
       gasps: [await sample('shortGasp', 9), await sample('caughtBreath', 9)],
@@ -88,6 +89,8 @@ try {
   const [edge, face] = results.coins.map((sample) => check(sample, 0.25))
   assert.notEqual(edge.sum, face.sum)
   const linen = check(results.linen)
+  const [slosh, drip] = results.film.map((sample) => check(sample))
+  assert.notEqual(slosh.sum, drip.sum)
   const [slip, peel] = results.releases.map((sample) => check(sample))
   assert.notEqual(slip.sum, peel.sum)
   const [settle, draw] = results.returns.map((sample) => check(sample))
@@ -101,6 +104,8 @@ try {
     linen,
     slip,
     peel,
+    slosh,
+    drip,
     short,
     long,
     settle,

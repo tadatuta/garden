@@ -238,7 +238,7 @@ export function voices(w) {
     const [name, range, gain, rest, pitch, second] = profile
     // Give later additions their own variation seeds. Inserting the
     // passenger in the middle would retune every following voice.
-    const extra = props.actor?.additional
+    const extra = props.actor?.additional || object?.userData.foley?.additional
     const bank = extra ? additional : list
     const id = (extra ? 10001 : 1) + bank.length
     bank.push({

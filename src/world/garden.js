@@ -61,14 +61,14 @@ import { fitAmberRight } from './amberRight.js'
 import { amberHouse, chamberLight } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
-import { Model, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, teal, coral, pink, ivory, gold, cream } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
 
 import { person } from './people.js'
 import { bird } from './fauna.js'
-import { bind } from './rig.js'
+import { tent } from './redTent.js'
 import { bramble, berry, thorn, glass } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
@@ -92,64 +92,6 @@ function cherries(m, x, y, z, s) {
       8
     )
   }
-}
-function tent(w) {
-  const m = new Model(w, 997, 661, 'Красный шатёр')
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [2.13 * d, -0.18, 0],
-        [1.47 * d, 2.31, 0],
-        [0.62 * d, 4.69, 0],
-        [-0.13 * d, 6.73, 0],
-        [-0.94 * d, 7.67, 0],
-      ],
-      [0.748, 0.612, 0.43, 0.32, 0.006],
-      0xaa3820
-    )
-    for (let j = 0; j < 5; j++) {
-      const y = 2.11 + j * 0.956,
-        x = d * (2.08 - y * 0.31)
-      m.curl(
-        [
-          [x, y, -0.16],
-          [x + 0.84 * d, y + 0.28, -0.16],
-          [x + 1.36 * d, y + 0.917, -0.21],
-        ],
-        [0.361, 0.19, 0.009],
-        red
-      )
-    }
-  }
-  // The jay grips a fork which grows from the crosspiece of the tent.
-  for (const d of [-1, 1])
-    m.curl(
-      [
-        [0.423, 5.269, 0],
-        [-0.68, 5.344, -0.27],
-        [-1.8, 5.536, -0.72 + d * 0.246],
-        [-2.36, 5.772, -0.77 + d * 0.316],
-      ],
-      [0.228, 0.214, 0.108, 0.009],
-      red,
-      16,
-      10
-    )
-  m.place(1, 0)
-  const b = new Model(w, 974, 655, 'Птица с красной ягодой')
-  bird(b, 0xc29455, blue, brown, 'jay')
-  bind(b.oval([0.958, 0.899, 0], [0.069, 0.087, 0.069], red), 3)
-  b.place(2.08, 3.26, 0, base(997, 661) + 5.61)
-  for (let i = 0; i < 11; i++)
-    person(
-      w,
-      976 + (i % 5) * 11,
-      659 - Math.floor(i / 5) * 9,
-      1.94,
-      w.r(-0.86, 0.86),
-      i % 3 ? 'lift' : 'open',
-      i % 3
-    )
 }
 export function citrine(w) {
   const m = new Model(w, 1077, 745, 'Янтарный дом')

@@ -28,7 +28,10 @@ export const groups = {
   dew: ['fruits ../cove/shallows', 'mouse'],
   amber: ['garden', 'amber'],
   nightbird: ['garden nightOwl', 'nightbird'],
-  blue: ['garden', 'blue vessel blueLeft lawnPair roseShell grapeBank leftEdge westAudience'],
+  blue: [
+    'garden redTent',
+    'redTent blue vessel blueLeft lawnPair roseShell grapeBank leftEdge westAudience',
+  ],
   strawberry: ['garden', 'garden'],
   cave: ['garden', 'garden'],
   fire: ['city embers/index', 'arch procession ashbank'],

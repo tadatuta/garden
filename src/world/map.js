@@ -163,6 +163,7 @@ export const closeUps = {
   treeman: cameras.treeman.close,
   music: cameras.music.close,
   crystal: cameras.crystal.close,
+  blue: cameras.blue.close,
   rivers: cameras.rivers.close,
   source: cameras.source.close,
   animals: cameras.animals.close,

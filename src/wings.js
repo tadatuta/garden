@@ -127,24 +127,6 @@ export { giraffe } from './world/giraffe.js'
 export function treeMan(world) {
   const f = new Forms(),
     ash = 0xc4ae8f
-  for (const i of [-1, 1]) {
-    const p = (x, y, z = 0) => [i * x, y, z]
-    f.curl(
-      [p(4, 0), p(3.37, 4), p(3.77, 6), p(3.16, 9), p(2.95, 12)],
-      [0.57, 0.83, 0.56, 0.48, 0.1],
-      ivory,
-      24,
-      14
-    )
-    f.oval(p(4, 0.12), [2.51, 0.55, 1.28], 0x533726, [0, 0.25 * i, 0])
-    for (let k = 0; k < 4; k++) {
-      f.curl(
-        [p(3.67, k + 3), p(4.82, k + 3.26), p(5.53, k + 3.94), p(6.37, k + 4.1)],
-        [0.193, 0.152, 0.083, 0.001],
-        ash
-      )
-    }
-  }
   f.oval([0, 8.12, 0], [4.3, 3.44, 3.48], ivory, [0, 0, -0.15], 35)
   f.oval([-0.8, 7.87, 2.52], [3.41, 2.33, 0.959], 0x291e1d, [0, 0, -0.06], 29)
   f.box([-0.72, 6.19, 3.12], [5.11, 0.16, 1.13], 0x86502b)
@@ -211,5 +193,4 @@ export function treeMan(world) {
   const body = f.mesh(world.paint)
   body.position.z = -9
   world.scene.add(body)
-  for (const i of [-1, 1]) world.block(4 * i, -9, 1.46)
 }

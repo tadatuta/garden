@@ -8,6 +8,7 @@ import { pageVictim } from './pageVictim.js'
 import { neckVictim } from './neckVictim.js'
 import { gurdyLoad, gurdyLoadCue } from './gurdyLoad.js'
 import { bowl } from './lute.js'
+import { boats } from './tavern/boats.js'
 import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
 import { peeper } from './tavern/peeper.js'
@@ -53,53 +54,6 @@ function ears(w) {
 export function tavern(w) {
   const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')
   for (const j of [-1, 1]) {
-    // Uneven splinters and veins run down both white trunks.
-    for (let i = 0; i < 11; i++) {
-      const t = i * 0.561,
-        x = 0.523 * Math.cos(t),
-        z = 0.552 * Math.sin(t)
-      m.curl(
-        [
-          [4 * j + x, 0.27, z],
-          [3.38 * j + x * 1.52, 4, z * 1.5],
-          [3.77 * j + x, 6, z],
-          [3.16 * j + x, 9, z],
-          [2.95 * j + x * 0.16, 12, z * 0.4],
-        ],
-        [0.033, 0.047, 0.038, 0.061, 0.006],
-        i % 3 ? ash : ivory,
-        19,
-        5
-      )
-    }
-    for (let i = 0; i < 8; i++) {
-      const h = 2.68 + i * 0.51
-      m.curl(
-        [
-          [3.4 * j, h, 0],
-          [(4.15 + i * 0.062) * j, h + 0.38, 0.32],
-          [4.35 * j, h + 1.11, 0.87],
-          [(5 + i * 0.17) * j, h + 2.55, 0.98],
-        ],
-        [0.228, 0.11, 0.044, 0.004],
-        ash
-      )
-    }
-    for (let k = 0; k < 6; k++) {
-      const h = k * 0.087
-      m.curl(
-        [
-          [4 * j - 3, 0.97 + h, 0],
-          [4 * j - 2, 0.24 + h, 1.1],
-          [4 * j, 0.06 + h, 1.52],
-          [4 * j + 2, 0.29 + h, 1.21],
-          [4 * j + 3, 0.98 + h, 0],
-        ],
-        [0.049, 0.091, 0.081, 0.084, 0.057],
-        k % 2 ? brown : ink,
-        23
-      )
-    }
     m.rod([-3.8 + j * 0.37, 0, 4.9], [-2.67 + j * 0.37, 9, 2.91], 0.051, 0.047, ash)
   }
   for (let k = 0; k < 23; k++) {
@@ -109,6 +63,7 @@ export function tavern(w) {
     m.rod([x - 0.37, y, z], [x + 0.37, y, z], 0.041, 0.041, brown)
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
+  boats(w)
   shell(m)
   vault(m)
   lip(m)

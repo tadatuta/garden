@@ -2,18 +2,14 @@ import { bag } from './world/bellows.js'
 import { cascade } from './world/falls.js'
 import { tawny } from './world/tawny.js'
 import { globe, crown } from './world/carving.js'
-import * as T from 'three'
-import { Forms, radial } from './forms.js'
+import { Forms } from './forms.js'
 import { sweep } from './world/sculpt.js'
-import { TAU, color } from './paint.js'
+import { TAU } from './paint.js'
 
-const rose = 0xe8817b,
-  blush = 0xffc9ad,
-  red = 0xc15959,
+const blush = 0xffc9ad,
   ivory = 0xf3dfb6,
-  black = 0x17141a,
   gold = 0xdd9c39
-const zero = [0, 0, 0]
+
 export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
   const { scene, paint, r, block } = world
   const f = new Forms()
@@ -51,54 +47,8 @@ export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
     }
   }
   globe(f)
-  crown(f)
+  const spouts = crown(f)
   tawny(world)
-  const spouts = []
-  f.lathe(
-    zero,
-    [
-      [0, 5.57],
-      [3.82, 5.9],
-      [3.99, 6.05],
-      [3.97, 6.25],
-      [1.56, 6.42],
-      [1.03, 7.1],
-      [0.55, 10],
-      [0.45, 16.75],
-      [0.01, 23.57],
-    ],
-    rose,
-    36
-  )
-  radial(10, (x, z, a, i) => {
-    const p = (d, h) => [x * d, h, z * d]
-    f.curl(
-      [p(3.91, 6.08), p(3.16, 6.9), p(2.48, 8.62), p(2.58, 10.07)],
-      [0.36, 0.42, 0.153, 0.013],
-      blush,
-      14
-    )
-    f.curl(
-      [p(2.51, 8.93), p(1.34, 11), p(0.91, 14.71), p(0.71, 15.99)],
-      [0.34, 0.23, 0.101, 0.029],
-      i % 2 ? rose : blush,
-      22
-    )
-    f.curl(
-      [p(0.12, 10.43), p(1.88, 12.89), p(1.47, 15.82), p(0.26, 18.42)],
-      [0.129, 0.172, 0.113, 0.03],
-      red
-    )
-    f.oval(p(2.52, 10.12), [0.16, 0.32, 0.16], gold)
-    f.oval(p(1.45, 15.69), [0.173, 0.22, 0.173], blush)
-    f.curl([p(0.28, 16), p(1.073, 17.55), p(1.53, 18.02)], [0.191, 0.131, 0.011], rose)
-    f.curl([p(1.82, 5.26), p(3.06, 4.74), p(3.97, 4.96), p(4.31, 5.72)], [0.15, 0.14, 0.084, 0.016], red)
-    if (i % 3 === 1) {
-      f.oval(p(4.012, 6.12), [0.171, 0.131, 0.171], gold, [], 14)
-      spouts.push([x, z, 4.32, 5.29, 6.12, 0.112])
-    }
-    if (i === 2 || i === 8) spouts.push([x, z, 2.71, 6.16, 10.12, 0.061])
-  })
   // Set the dark throat beyond the end of the pink scroll. The jet
   // starts in its plane, with a narrow brass lip projecting past it.
   for (const [x, z, lip, , h, width] of spouts) {
@@ -109,15 +59,6 @@ export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
     f.ring(point(lip + 0.008), width * 1.44, width * 0.195, blush, rot, 28)
   }
   cascade(world, -10, spouts, impact)
-  for (const [h, r] of [
-    [5.94, 4],
-    [6.38, 2.72],
-    [10.7, 1.86],
-    [15.23, 1.63],
-    [18.21, 0.65],
-    [21.51, 0.29],
-  ])
-    f.ring([0, h, 0], r, 0.066, blush)
   const mesh = f.mesh(paint)
   mesh.position.z = -10
   scene.add(mesh)

@@ -3,7 +3,7 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import horn from '../src/world/scenes/throne.js'
 import { prince } from '../src/world/prince.js'
-import { period } from '../src/world/cycle.js'
+import { period, waterline } from '../src/world/cycle.js'
 import { assertClear, crossing, failPose, surface } from './lib/contacts.mjs'
 
 // Test the moving skin itself, including the bridge and the aperture,
@@ -62,20 +62,29 @@ const times = quick
     ]
   : Array.from({ length: period * hz + 1 }, (_, i) => i / hz).filter((t) => !t || (t >= 4 && t <= 28))
 const positions = shell.geometry.attributes.position
-const previous = new Float32Array(positions.count)
+const previous = new Float64Array(positions.count)
 let visible = false
 for (const t of times) {
   for (const f of w.animate) f(t)
   for (const a of actors) a.update(a, t)
   w.scene.updateMatrixWorld()
+  if (t === 22 && shell.visible) failPose('Pit did not clear', t, [shell.name], origin)
   if (shell.visible) {
     wrap.skin()
+    let top = -Infinity
     for (let i = 0; i < positions.count; i++) {
-      const y = positions.getY(i)
+      const y = wrap.points[i].y
+      top = Math.max(top, y)
       if (!Number.isFinite(y) || (visible && y > previous[i] + 1e-6))
         failPose('Backflow at vertex ' + i, t, [shell.name], wrap.points[i])
       previous[i] = y
     }
+    if (t >= 19.7 && t < 22 && top >= origin.y + 6.29)
+      failPose('Film still anchored to seat', t, [shell.name], origin)
+  } else if (visible && t <= 22) {
+    const prior = Math.max(...previous)
+    if (prior > origin.y + waterline + 0.6)
+      failPose('Film disappeared above water', t, [shell.name], origin)
   }
   visible = shell.visible
   for (const [index, a] of actors.entries()) {

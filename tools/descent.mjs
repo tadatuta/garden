@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Scene } from 'three'
 import { walker, ready } from '../src/walker.js'
 import { detail } from '../src/forms.js'
-import { views, bounds, height } from '../src/world/map.js'
+import { views, bounds, height, closeUps } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { land } from '../src/world/land.js'
 import { beginScene } from '../src/world/identity.js'
@@ -66,4 +66,22 @@ for (let i = 0; i < 76; i++) {
   closest = Math.min(closest, Math.hypot(eye.x - x, eye.z - z))
 }
 assert(closest > r + 0.27 && closest < r + 0.39, 'Expected contact with the uphill trunk')
+// A clear shot from the air can still leave the walker stuck on a
+// steep bank. Catch the exposed landings before building the crowd.
+for (const point of [
+  closeUps.treeman.lanternDoor,
+  closeUps.treeman.ewer,
+  closeUps.treeman.key,
+  closeUps.horizon.gold,
+]) {
+  player.arrive(point)
+  player.tick(0.25)
+  player.toggleFlight()
+  for (let i = 0; i < 160; i++) tick()
+  assert(!player.flying && player.grounded, point.name + ' landing')
+  const from = eye.clone()
+  player.keys.add('KeyS')
+  for (let i = 0; i < 65; i++) tick()
+  assert(eye.distanceTo(from) > 0.55, point.name + ' exit')
+}
 player.dispose()

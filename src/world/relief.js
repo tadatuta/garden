@@ -72,7 +72,11 @@ export function floodplain(u, v, bank) {
     if (v > 256) bank = Math.min(bank, across(u, v))
     if (u > 726 && u < 1108 && v < 355) bank = Math.min(bank, west(u, v), east(u, v))
   }
-  if (u > 1320 && v > 432 && v < 603) bank = Math.min(bank, shallows(u, v))
+  if (u > 1320 && v > 432 && v < 603) {
+    // Keep dry earth at the foot of the ewer, beyond the runners.
+    const apron = step((u - 1650) / 60) * (1 - step((v - 481) / 16))
+    bank = Math.min(bank, shallows(u, v) + 5 * apron)
+  }
   return bank
 }
 
@@ -113,9 +117,14 @@ export function hills(u, v) {
     // behind the Tree Man and a higher bank to the right of the blade.
     const drift = 8 * Math.sin(u * 0.043)
     rise +=
-      1.95 * knoll((u - 1498) / 135, (v - 428 + 0.16 * (u - 1498) + drift) / 39) +
-      3.72 * knoll((u - 1774) / 172, (v - 412 + 0.29 * (u - 1774) + drift) / 57) * step((v - 355) / 38) +
-      1.72 * knoll((u - 1691) / 123, (v - 429 + 0.19 * (u - 1691) + drift) / 42) +
+      1.94 * knoll((u - 1530) / 64, (v - 421 + 0.16 * (u - 1530) + drift) / 39) +
+      // Break the ridge behind the lantern. Its terrace, the shield
+      // and the landing between the two courts need level foundations.
+      2.87 *
+        knoll((u - 1640) / 119, (v - 391 + 0.23 * (u - 1640) + drift) / 48) *
+        step((v - 343) / 34) *
+        (1 - step((u - 1660) / 48)) +
+      3.8 * knoll((u - 1873) / 91, (v - 408 + 0.19 * (u - 1841) + drift) / 98) +
       2.41 * knoll((u - 1827) / 102, (v - 567 - 0.32 * (u - 1827)) / 63)
   }
   return rise

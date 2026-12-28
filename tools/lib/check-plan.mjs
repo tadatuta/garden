@@ -29,7 +29,10 @@ export const groups = {
   strawberry: ['garden', 'garden'],
   cave: ['garden', 'garden'],
   fire: ['city embers/index', 'arch procession ashbank'],
-  treeman: ['hell tavern/index skaters/index ../wings', 'inn skaters boats'],
+  treeman: [
+    'hell tavern/index skaters/index ../wings',
+    'inn skaters boats lanternCourt shieldCourt ewerCourt blueMass',
+  ],
   music: ['hell instruments reedCourt leafChoir', 'choir reeds leaves'],
   throne: ['prince abyss/dais', 'passage judgement dais immersed retinue linen'],
   dice: ['hell wagers/game bettors/index', 'wagers hounds charter'],

@@ -345,11 +345,14 @@ function bathers(w) {
     const o = m.place(0.59, r(-1, 1), 0, y + 1.61)
     b.actor.crown = o
   }
+  // The original 42 placement attempts left these gaps along the river.
+  // Retain the same people, atlas anchors and yaw draws when a bank moves.
+  // swimming.js fits the group to free water after the palaces are built.
+  const gaps = w.cpu ? [0, 2, 5, 16, 17, 22, 23, 24, 26] : [7, 9, 10, 18, 20, 21, 24, 33, 34, 35, 37]
   for (let i = 0; i < 42; i++) {
     const u = r(459, 1344),
-      v = r(296, 326),
-      y = base(u, v)
-    if (y > 0 || Math.abs(u - 900) < 41 || Math.abs(u - 600) < 55) continue
+      v = r(296, 326)
+    if (gaps.includes(i)) continue
     const p = person(w, u, v, 0.92, r(-2.3, 2.3), i % 2 ? 'swim' : 'open', i % 4, -0.89)
     w.animate.push((t) => (p.position.y = -0.89 + 0.062 * Math.sin(1.63 * t + i)))
   }

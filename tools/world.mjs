@@ -1,4 +1,4 @@
-import { checkSpectators } from './lib/motion-check.mjs'
+import { checkRiver, checkSpectators } from './lib/motion-check.mjs'
 import { round as choirRound } from '../src/world/choir/response.js'
 import { scenes } from '../src/world/scenes/index.js'
 import { voices, locate, hoofbeats } from '../src/acoustics.js'
@@ -64,6 +64,7 @@ do {
   }
 } while (!state.done)
 const w = state.value
+checkRiver(w)
 checkSpectators(w)
 console.log('Process peak RSS', Math.round(process.resourceUsage().maxRSS / 1024), 'MiB')
 assert.equal(new Set(w.cast.map((a) => a.key)).size, w.cast.length, 'Duplicate actor key')

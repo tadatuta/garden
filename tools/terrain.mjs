@@ -6,6 +6,7 @@ import { banks } from '../src/cove/banks.js'
 import { transplant } from '../src/world/art.js'
 import { terrainY } from '../src/world/grove.js'
 import { land } from '../src/world/land.js'
+import { X, Z } from '../src/world/map.js'
 import { slopes } from '../src/world/slopes.js'
 
 const cpu = !process.argv.includes('--full')
@@ -36,6 +37,44 @@ const cove = transplant(
 )
 w.scene.updateMatrixWorld()
 const ground = w.ground
+// Test the actual triangles at intervals smaller than a grid cell.
+// The arms must meet at the blue fountain without drowning the meadow
+// between them. The bird basin must keep its western passage open.
+function waterway(...line) {
+  for (let k = 1; k < line.length; k++) {
+    const [u, v] = line[k - 1],
+      [a, b] = line[k]
+    const steps = Math.ceil(Math.hypot(X(a) - X(u), Z(b) - Z(v)) / 0.18)
+    for (let i = 0; i <= steps; i++) {
+      const x = X(u + ((a - u) * i) / steps),
+        z = Z(v + ((b - v) * i) / steps)
+      assert(terrainY(ground, x, z) < -0.04, 'Dry channel at ' + [x, z])
+    }
+  }
+}
+waterway([806, 219], [826, 240], [826, 257], [859, 281], [907, 313])
+waterway([1023, 216], [1006, 240], [1004, 255], [975, 286], [907, 313])
+waterway(
+  [474, 318],
+  [530, 323],
+  [664, 316],
+  [744, 322],
+  [907, 313],
+  [1116, 322],
+  [1229, 319],
+  [1332, 311]
+)
+waterway([573, 656], [499, 670], [511, 716], [493, 737], [510, 760], [563, 773])
+waterway([1399, 509], [1421, 522], [1466, 503], [1551, 524], [1693, 510], [1778, 496])
+for (const [u, v] of [
+  [905, 234],
+  [563, 725],
+  [913, 387],
+  [913, 507],
+  [1580, 420],
+])
+  assert(terrainY(ground, X(u), Z(v)) > 0.09, 'Submerged bank at ' + [u, v])
+console.log('Four river arms, bird passage, ice and dry banks OK')
 const p = new T.Vector3()
 const matrix = new T.Matrix4()
 const gap = () => p.y - terrainY(ground, p.x, p.z)

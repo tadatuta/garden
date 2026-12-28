@@ -3,8 +3,21 @@ import { Raycaster, Vector3 } from 'three'
 import { terrainY } from '../../src/world/grove.js'
 import { failPose, surface, partition } from './contacts.mjs'
 
+// A drier riverbed used to skip a person and their random draw,
+// shifting the animation phase of the entire foreground. Exercise the
+// same population on the isolated course and in the assembled world.
+export function checkRiver(w) {
+  const group = w.swimmers.filter((a) => a.key.startsWith('carousel/') && a.v >= 296 && a.v <= 326)
+  if (group.length !== (w.cpu ? 33 : 31)) failPose('Changed river cast: ' + group.length, 0)
+  for (const a of group) {
+    const p = a.bather.home
+    if (terrainY(w.ground, p.x, p.z) >= 0) failPose('Dry swimming lane', 0, [a.key], p)
+  }
+}
+
 // Reproduce the relevant physical checks before building distant scenery.
 export function physicalChecks(w, key) {
+  if (key === 'circle') checkRiver(w)
   const probe = 0.13
   if (key === 'animals') {
     const elephant = w.scene.getObjectByName('Слон в роще')

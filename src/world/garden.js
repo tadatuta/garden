@@ -1,3 +1,4 @@
+import { randomSeed } from '../paint.js'
 import { westAudience } from './westAudience.js'
 import { edgeFlight } from './edgeFlight.js'
 import { edgeBlackbird } from './edgeBlackbird.js'
@@ -445,8 +446,10 @@ export function lawnPair(w, listener, sitter) {
   return { mottled, ...shell }
 }
 
-function groups(w) {
-  const { r } = w
+// The isolated blue workshop skips 1479 draws in the tent and orchard.
+// Resume at the same pose on both meshes. The complete world passes its
+// live stream so these 208 draws still advance it for the cove.
+function groups(w, r = randomSeed(w.cpu ? 1756697650 : 919905882)) {
   // The berry bearer stands to the right of the seated figure. The bent
   // neighbour belongs by the jar. The generated ellipse put both on top
   // of the low faces and the kneeling flower bearer at the amber door.
@@ -585,5 +588,5 @@ export function garden(w) {
   orchard(w)
   pods(w)
   cave(w)
-  groups(w)
+  groups(w, w.r)
 }

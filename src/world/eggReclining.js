@@ -31,7 +31,24 @@ function bend(start, end, pole, upper, lower) {
   return start.clone().addScaledVector(axis, along).addScaledVector(pole, rise)
 }
 
-export function fitRecliningFigure(w, o, shell) {
+// Marker positions in the local frame of the prop. Leave the joints
+// free to find their supports on the actual triangulated incline.
+const egg = {
+  centre: [-0.77, 4.29],
+  along: [0.885, -0.465],
+  heels: [
+    [-1.89, 4.3],
+    [-1.32, 4.65],
+  ],
+  wrists: [
+    [-0.76, 0.4, 3.07],
+    [1.13, 0.09, 4.62],
+  ],
+  yaw: 0,
+  name: 'Лежащий у яйца',
+}
+
+export function fitRecliningFigure(w, o, prop, pose = egg) {
   const a = o.actor
   const { b, body } = a
   const { position, joints } = o.geometry.attributes
@@ -47,11 +64,12 @@ export function fitRecliningFigure(w, o, shell) {
   const localUp = new Vector3()
   const ground = (x, z) => (w.ground ? terrainY(w.ground, x, z) : height(x, z))
   const marker = (x, y, z) => {
-    const p = shell.localToWorld(new Vector3(x, 0, z))
+    const p = prop.localToWorld(new Vector3(x, 0, z))
     p.y = ground(p.x, p.z) + y
     return p
   }
-  const direction = (x, y, z) => new Vector3(x, y, z).transformDirection(inverse)
+  const direction = (x, y, z) =>
+    new Vector3(x, y, z).applyAxisAngle(vertical, pose.yaw).transformDirection(inverse)
 
   const select = (test) => {
     const indices = []
@@ -78,12 +96,11 @@ export function fitRecliningFigure(w, o, shell) {
   }
 
   function fitPose() {
-    // The head is to the right of the pelvis and nearer the opening.
     // Fit the incline along the back before choosing the limb supports.
-    const centre = marker(-0.77, 0.26, 4.29)
+    const centre = marker(pose.centre[0], 0.26, pose.centre[1])
     let slope = 0
     for (let i = 0; i < 5; i++) {
-      const along = new Vector3(0.885, slope, -0.465)
+      const along = new Vector3(pose.along[0], slope, pose.along[1])
       const lateral = new Vector3().crossVectors(along, vertical)
       o.quaternion.setFromRotationMatrix(frame(centre, along, lateral))
       o.position.copy(centre).sub(pelvis.clone().multiply(o.scale).applyQuaternion(o.quaternion))
@@ -102,7 +119,8 @@ export function fitRecliningFigure(w, o, shell) {
       const top = vector(hip)
       const middle = vector(knee)
       const base = vector(ankle)
-      const heel = marker(near ? -1.32 : -1.89, 0.11, near ? 4.65 : 4.3).applyMatrix4(inverse)
+      const [x, z] = pose.heels[+near]
+      const heel = marker(x, 0.11, z).applyMatrix4(inverse)
       const foot = fixed[thigh + 2]
       const toe = direction(-0.959, -0.041, near ? 0.278 : 0.035)
       foot
@@ -132,7 +150,7 @@ export function fitRecliningFigure(w, o, shell) {
       const start = vector(shoulder).applyMatrix4(fixed[2])
       const elbowBind = vector(elbow)
       const wristBind = vector(wrist)
-      const end = marker(near ? 1.13 : -0.76, near ? 0.09 : 0.4, near ? 4.62 : 3.07).applyMatrix4(inverse)
+      const end = marker(...pose.wrists[+near]).applyMatrix4(inverse)
       const elbowPoint = () =>
         bend(
           start,
@@ -174,7 +192,7 @@ export function fitRecliningFigure(w, o, shell) {
     applyPose()
   }
 
-  o.name = 'Лежащий у яйца'
+  o.name = pose.name
   // Include the extended hand in the culling and shadow bounds.
   o.boundingSphere = new Sphere(pelvis.clone(), 1.34)
   a.carrier = true

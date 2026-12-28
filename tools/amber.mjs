@@ -5,6 +5,7 @@ import { randomSeed } from '../src/paint.js'
 import { citrine } from '../src/world/garden.js'
 import amber from '../src/world/scenes/amber.js'
 import { arrange } from '../src/world/arrangement.js'
+import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
 import { perform } from '../src/world/rig.js'
 import { conversations } from '../src/world/acting.js'
@@ -27,6 +28,9 @@ for (const cpu of [true, false]) {
       this.blocks.push(a)
     },
   }
+  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+  const terrain = w.ground.attributes.position
+  for (let i = 0; i < terrain.count; i++) terrain.setY(i, height(terrain.getX(i), terrain.getZ(i)))
   citrine(w)
   w.cast = w.cast.slice(449)
   amber(w)
@@ -108,6 +112,21 @@ for (const cpu of [true, false]) {
       if (floor !== null) {
         const gap = m.box.min.y - root.y - floor
         assert(gap >= 0 && gap < 0.014, a.id + ' floor ' + gap)
+      } else {
+        const contacts = new Set()
+        const joints = a.o.geometry.attributes.joints
+        for (const [j, p] of m.points.entries()) {
+          const clearance = p.y - terrainY(w.ground, p.x, p.z)
+          if (clearance < 0) assert.fail(a.id + ' below the bank by ' + -clearance + ' at ' + t)
+          if (clearance < 0.013) contacts.add(joints.getX(j))
+        }
+        for (const required of [21, 24]) assert(contacts.has(required), a.id + ' foot ' + required)
+        if (a.id === 455 || a.id === 456) {
+          assert(contacts.has(1), a.id + ' pelvis')
+          assert(contacts.has(18), a.id + ' planted hand')
+        }
+        if (a.id === 459)
+          assert(contacts.has(19) || contacts.has(20) || contacts.has(22) || contacts.has(23))
       }
       for (let j = 0; j < i; j++) {
         const hit = tests[i](meshes[j])
@@ -124,5 +143,5 @@ for (const cpu of [true, false]) {
       }
     }
   }
-  console.log(cpu ? 'lite' : 'full', 'two open windows, five supports, ten people over 46s')
+  console.log(cpu ? 'lite' : 'full', 'two open windows, ten supports, ten people over 46s')
 }

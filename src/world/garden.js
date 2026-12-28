@@ -1,3 +1,4 @@
+import { amberLawn } from './amberLawn.js'
 import { fitAmberPointer } from './amberPointer.js'
 import { fitAmberProfile } from './amberProfile.js'
 import { fitAmberLeft } from './amberLeft.js'
@@ -108,30 +109,22 @@ export function citrine(w) {
     skirt.position.y = 8.43
     house.add(skirt)
   })
-  const seat = (o, x, y, z) => o.position.copy(house.position).add(new T.Vector3(x, y, z))
   for (const [j, fit] of [fitAmberLeft, fitAmberMiddle, fitAmberRight].entries()) {
     const o = person(w, 1065 + j * 11, 764, 1.21, 0, 'sit', j, house.position.y + 6.32)
     fit(w, o, house)
     chamberLight(w, o, j === 1 ? 0.46 : 0.94)
   }
   for (let j = 0; j < 7; j++) {
-    const inside = j === 0 || j === 4
-    const o = person(
-      w,
-      1057 + (j % 3) * 11,
-      772 + (j % 4) * 4,
-      1.67,
-      inside ? (j === 0 ? 0.14 : -0.43) : j === 1 ? -0.89 : 0.61 * j,
-      j === 0 ? 'point' : 'reach',
-      j % 3,
-      inside ? house.position.y + 0.64 : undefined
-    )
-    if (inside) {
-      seat(o, j === 0 ? -1.39 : -0.59, 0.64, j === 0 ? 0.73 : 2.21)
-      if (j === 0) fitAmberPointer(w, o, house)
-      else fitAmberProfile(w, o, house)
-      chamberLight(w, o, j === 0 ? 0.61 : 1)
-    }
+    if (j === 0) {
+      const o = person(w, 1057, 772, 1.67, 0.14, 'point', 0, house.position.y + 0.64)
+      fitAmberPointer(w, o, house)
+      chamberLight(w, o, 0.61)
+    } else if (j === 4) {
+      const o = person(w, 1068, 772, 1.67, -0.43, 'reach', 1, house.position.y + 0.64)
+      o.position.copy(house.position).add(new T.Vector3(-0.59, 0.64, 2.21))
+      fitAmberProfile(w, o, house)
+      chamberLight(w, o, 1)
+    } else amberLawn(w, house, j)
   }
   const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')
   jar.lathe(

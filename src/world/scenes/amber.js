@@ -92,7 +92,7 @@ export default function (w) {
         part: 0.16 * sigh,
       }
     },
-    actorAt(w, 1087, 764)
+    actorAt(w, 1057, 784)
   )
   study(
     w,

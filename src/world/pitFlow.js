@@ -148,12 +148,14 @@ function spray(hits) {
   return result
 }
 
-export function pitFlow(w, origin, face) {
+export function pitFlow(w, origin, face, wakes = []) {
   const gold = undertow()
   const pool = basin(w, origin, gold)
   const { drops, impacts, sounds } = streams(face)
   const hits = [...flights, ...impacts, ...plunges].sort((a, b) => a.t - b.t)
   const tracks = [...drops, ...spray(hits)]
+  // The two small ripples produce neither airborne drops nor another impact sound.
+  const disturbances = [...hits, ...wakes]
   // One instanced draw for the interrupted stream, its satellites, and
   // the crowns kicked up as the discs and the prisoner enter the water.
   const jet = new T.InstancedMesh(
@@ -208,11 +210,11 @@ export function pitFlow(w, origin, face) {
     if (count) jet.instanceMatrix.needsUpdate = jet.instanceColor.needsUpdate = true
     const { waves, waveCount } = pool.material.uniforms
     waveCount.value = 0
-    for (const hit of hits) {
+    for (const hit of disturbances) {
       const age = t - hit.t
       if (age < 0 || age > 2.26) continue
       waves.value[waveCount.value++].set(hit.x, hit.z, age, hit.force)
     }
   }
-  return { pool, jet, tracks, hits, sounds, update, gold }
+  return { pool, jet, tracks, hits, wakes, sounds, update, gold }
 }

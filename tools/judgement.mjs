@@ -277,6 +277,7 @@ for (const [i, t] of passes.entries()) {
   assert(t > onset && t - onset < 0.034)
 }
 for (const [kind, n] of [
+  ['sip', 2],
   ['settle', 1],
   ['draw', 1],
   ['slip', 1],
@@ -349,6 +350,16 @@ for (const hit of sounds) {
   if (hit.kind === 'snap') assert(hit.x < origin.x - 2.3)
 }
 w.chime = w.pitSound = undefined
+assert.equal(flow.wakes.length, 2)
+for (const wake of flow.wakes) {
+  frame(wake.t + 0.14)
+  const ring = waves.value
+    .slice(0, waveCount.value)
+    .find((v) => Math.hypot(v.x - wake.x, v.y - wake.z) < 0.001)
+  assert(ring && Math.abs(ring.z - 0.14) < 1e-6 && ring.w < 0.15)
+  const breath = sounds.find((s) => s.kind === 'sip' && Math.abs(s.seconds - wake.t) < 0.034)
+  assert(breath && Math.hypot(breath.x - origin.x - wake.x, breath.z - origin.z - wake.z) < 0.23)
+}
 for (const f of flights) {
   frame(f.t)
   const coin = coins[f.k]

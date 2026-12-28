@@ -8,7 +8,7 @@ import { fugitives } from '../src/world/embers/index.js'
 import { perform } from '../src/world/rig.js'
 import { routes, travel } from '../src/world/walk.js'
 import { arrange } from '../src/world/arrangement.js'
-import { voices } from '../src/acoustics.js'
+import { locate, voices } from '../src/acoustics.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -104,6 +104,10 @@ for (const cpu of [true, false]) {
   const eye = new T.Vector3(),
     p = new T.Vector3(),
     m = new T.Matrix4()
+  const watchman = w.cast[19]
+  const pin = watchman.o.getObjectByName('Застёжка · ' + watchman.o.name)
+  const clang = sound.find((s) => s.actor === watchman)
+  const centre = new T.Vector3()
   const shaft = w.scene.getObjectByName('Пика · Седой страж у костра')
   const patrol = [
     [hawk, 0.004, 0.108],
@@ -147,6 +151,8 @@ for (const cpu of [true, false]) {
     if (local >= 0 && local < 1.06) lip = Math.max(lip, salter.lip)
     // The spatial player uses only 864 ms of the source at about 0.84x.
     if (local >= 1.06 && local < 2.4) assert.equal(salter.lip, 0)
+    pin.getWorldPosition(centre)
+    assert(locate(clang, p).distanceTo(centre) < 1e-6, 'Pin and steel sound drifted apart')
     for (const { a, staff, offset, lift } of patrol) {
       const { x, y, z } = staff.position
       const gap = offset + lift * (a.stride?.weight ?? 0) * a.o.scale.y

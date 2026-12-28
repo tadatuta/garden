@@ -413,7 +413,7 @@ export function blueInverted(w, o) {
 
   // Replace the shared pose's ground marker with a marker centered on
   // the pose rather than the original kneeling position.
-  if (a.collider != null) {
+  if (w.blocks?.[a.collider]) {
     w.blocks[a.collider][0] = x
     w.blocks[a.collider][1] = z
     w.blocks[a.collider][2] = 0.54

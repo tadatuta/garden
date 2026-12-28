@@ -18,7 +18,7 @@ import p82, { wolf } from './p82.js'
 import p83 from './p83.js'
 import p84 from './p84.js'
 import p85 from './p85.js'
-import p86 from './p86.js'
+import p86, { potter } from './p86.js'
 import p87 from './p87.js'
 import p88 from './p88.js'
 import p89 from './p89.js'
@@ -92,7 +92,7 @@ export function fugitives(w) {
       undefined,
       0,
       0,
-      n === 3 || n === 4 || n === 11 || n === 12
+      n === 3 || n === 4 || n === 11 || n === 12 || n === 17
     )
     const dress = o.actor.pose === 'guard' ? costume : penitent
     dress(w, o, slope[n], 31.6, 1.423 + ((n * 8) % 21) * 1.405)
@@ -119,4 +119,5 @@ export function fugitives(w) {
   candle(w, rank[11])
   carver(w, rank[12], rank[6].actor)
   wolf(w, rank[13], rank[4].actor)
+  potter(w, rank[17], rank[0].actor)
 }

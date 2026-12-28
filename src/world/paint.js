@@ -1044,6 +1044,13 @@ export function light(w, panels) {
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
  float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
  c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ // Pale sky on the open reach, deeper blue between the abutments.
+ float reach=(1.-smoothstep(31.,38.,abs(wp.x)))*smoothstep(26.,32.,-wp.z);
+ if(reach>0.){
+   float open=smoothstep(-44.,-38.,wp.z);
+   vec3 azure=mix(vec3(.178,.396,.488),vec3(.517,.728,.762),open);
+   c=mix(c,azure+.139*wave.y,reach*(.22+.32*facing)*(1.-.42*shallows));
+ }
  // The two quiet basins are darker than the open, sky-lit river.
  // Deep blue under the bathers, slate at the bird inlet. Retain the
  // live reflection, hand strokes and individual wakes across each wash.

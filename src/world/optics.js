@@ -149,6 +149,26 @@ const final =
    vec3 veil=mix(vec3(.887,.919,.856),vec3(.47,.20,.102),night)*glow.a;
    c+=veil*(1.-clamp(c,0.,1.))*.73;
    c+=glow.rgb*mix(vec3(.124,.124,.105),vec3(.48,.42,.32),night)*(1.-c*.77);
+   // Aerial perspective over the two valleys. Apply the wash after
+   // contact shadows, or the relief of hidden hills prints through the sky.
+   float height=smoothstep(8.,29.,eye.y)*(1.-smoothstep(17.,36.,abs(eye.x)));
+   if(height>0. && p.z< -40.){
+     vec3 offset=rotation*p;
+     vec3 world=eye+offset;
+     vec3 ray=normalize(offset);
+     float rim=smoothstep(32.,42.,abs(world.x))*smoothstep(48.,77.,length(offset));
+     float air=height*smoothstep(.5,.79,-ray.z)*smoothstep(40.,60.,-p.z);
+     float depth=max(smoothstep(55.,77.,-world.z),rim*smoothstep(21.,42.,-world.z));
+     if(air*depth>0.){
+       vec2 uv=ray.xy*vec2(.48,1.02)+vec2(.37,.27);
+       float cloud=texture2D(grain,uv).b+.31*texture2D(grain,uv*3.7).b-.655;
+       vec3 sky=mix(vec3(.881,.86,.689),vec3(.339,.651,.73),smoothstep(-.32,.09,ray.y));
+       sky+=.112*cloud;
+       float fade=max(smoothstep(71.,97.,-world.z),smoothstep(1.,14.,world.y)*rim);
+       vec3 blue=mix(vec3(.244,.485,.536),sky,fade);
+       c=mix(c,blue,air*depth*(.56+.44*fade));
+     }
+   }
    float value=luma(c);
    c=mix(vec3(value),c,1.039);
    c+=vec3(-.011,.004,.022)*(1.-smoothstep(.08,.47,value));

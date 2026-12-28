@@ -1,3 +1,4 @@
+import { edgeShadow } from '../src/world/edgeShadow.js'
 import { edgeBirdSeat } from '../src/world/edgeBirdSeat.js'
 // The standing group at the left edge of the foreground meadow.
 import assert from 'node:assert/strict'
@@ -36,6 +37,7 @@ for (const cpu of [true, false]) {
     [edgePear, 'stand'],
     [edgeListener, 'open'],
     [edgeBirdSeat, 'kneel'],
+    [edgeShadow, 'sit'],
   ]
   const people = portraits.map(([build, pose], i) => {
     const t = i * 2.399 + 488 * 0.69,

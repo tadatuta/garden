@@ -604,6 +604,10 @@ export function owl(w, o) {
       .fromArray(elbow)
       .applyMatrix4(b[id + 1])
       .sub(shoulder.fromArray(root).applyMatrix4(b[2]))
+    // As the lower hand tips the spear, slide the high grip up its
+    // axis before the arm straightens across the chest.
+    if (grip === upper && direction.y > 0.6)
+      point.addScaledVector(direction, Math.max(0, 1.27 - point.y) / direction.y)
     closeHand(grip, direction, point, target)
     b[grip.joint].copy(target)
     plant(b, id, root, elbow, wrist, b[2], target, elbowPole.toArray())

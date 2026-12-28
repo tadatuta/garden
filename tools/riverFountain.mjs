@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { Mesh, Matrix4, Vector3, Scene, Raycaster } from 'three'
+import { Mesh, Matrix4, Vector3, Scene, Raycaster, PerspectiveCamera } from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { fountainForms, riverFountain } from '../src/towers.js'
-import { riverCups } from '../src/world/scenes/rivers.js'
+import { voices, locate, bearing } from '../src/acoustics.js'
+import birds, { riverCups } from '../src/world/scenes/rivers.js'
 import { failPose, partition, surface } from './lib/contacts.mjs'
 
 // Include the pale balls from the finishing pass. Each one closes the
@@ -34,6 +35,8 @@ for (const cpu of [true, false]) {
   detail(cpu)
   const w = {
     cpu,
+    cast: [],
+    paints: [],
     r: randomSeed(736),
     scene: new Scene(),
     after: [],
@@ -43,6 +46,7 @@ for (const cpu of [true, false]) {
   }
   const count = joints(w)
   riverFountain(w)
+  birds(w)
   for (const apply of w.after) apply()
   const body = w.scene.getObjectByName('Фонтан четырёх рек')
   w.scene.updateMatrixWorld()
@@ -106,6 +110,32 @@ for (const cpu of [true, false]) {
   assert(hits.every((n) => n >= 4))
   for (const t of [0, 0.7, 0.17, 4.34, 0]) sample(t)
   assert.equal(events.length, 0)
+  // The right bird calls from its moving beak. The zero frame, pausing,
+  // skipping backwards and jumping across a cycle are all silent.
+  const song = voices(w).filter((s) => s.detail && s.name === 'warble')
+  assert.equal(song.length, 1)
+  const [singer] = song
+  const camera = new PerspectiveCamera()
+  body.getWorldPosition(camera.position).y += 9
+  const calls = []
+  w.cue = (name, object) => {
+    assert.equal(name, 'detail')
+    assert.equal(object, singer.object)
+    calls.push(object)
+  }
+  for (const t of [0, 5.69, 5.7, 5.7, 5.78]) sample(t)
+  assert.equal(calls.length, 1)
+  w.scene.updateMatrixWorld()
+  const position = locate(singer, new Vector3())
+  const { side, gain } = bearing(camera, position, singer.range)
+  assert(side > 0.5 && gain > 0.5)
+  assert(singer.object.getObjectByName('Нижняя половина клюва').rotation.z < 0)
+  camera.position.z += singer.range + 2
+  assert.equal(bearing(camera, position, singer.range).gain, 0)
+  for (const t of [0, 11, 25, 24.79]) sample(t)
+  assert.equal(calls.length, 1)
+  sample(24.8)
+  assert.equal(calls.length, 2)
   console.log(
     cpu ? 'lite' : 'full',
     count,

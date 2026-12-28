@@ -37,7 +37,7 @@ const cloth = (x, y, z) =>
         0.16 * brush(x, y, z) +
         0.12 * sin(88 * x + 54 * y + 21 * z)
     )
-const column = (x) => Math.sign(x) * Math.abs(x) ** 0.23
+const column = (x) => x / (x ** 8 + (1 - x * x) ** 4) ** 0.125
 
 // The reddish sheet drops over the side and trails onto the floor. The
 // feet are hidden in the panel. Carry their volume through the far fold.
@@ -79,13 +79,27 @@ function bedding(w) {
   }
   rings(m, layers.length, n, (i, a) => sheet(i, -a), cloth)
   // The dark bolster is compressed below the tilted temple.
-  m.oval(
-    [1.348, 0.86, 0.554],
-    [0.26, 0.257, 0.103],
-    (x, y, z) => color(0x352c2a).lerp(color(0x1b2022), 0.48 + 0.32 * brush(x, y, z)),
-    [0.12, -0.2, 0.36],
-    36
+  const pillow = (i, a) => {
+    const t = i / 22,
+      f = sin(Math.PI * t) ** 0.3
+    const x = 1.15 + 0.466 * t + 0.058 * column(cos(a)) * f
+    const y = 0.907 + 0.275 * f * column(cos(a)) + 0.121 * (t - 0.5)
+    const z = 0.55 + 0.104 * f * sin(a) + 0.009 * sin(32 * t + 6 * a) * f ** 5
+    return [x, y, z]
+  }
+  rings(m, 23, 40, pillow, (x, y, z) =>
+    color(0x393032).lerp(color(0x171c20), 0.46 + 0.27 * brush(x, y, z) + 0.16 * sin(87 * x + 18 * y))
   )
+  for (const a of [0, Math.PI]) {
+    const piping = Array.from({ length: 23 }, (_, i) => pillow(i, a))
+    m.curl(
+      piping,
+      piping.map(() => 0.004),
+      0x644a38,
+      35,
+      6
+    )
+  }
   const pleat = (i, a) => {
     const t = i / (n - 1),
       x = 1.726 + 1.31 * t + 0.101 * sin(a) * cos(4 * t)
@@ -244,20 +258,27 @@ function chest(m) {
 // including locks and ear, before connecting the wrist to the fixed elbow.
 function prop(m, face) {
   const v = new Vector3()
-  const at = (x, y, z) => v.set(x, y, z).applyMatrix4(face.frame).toArray()
+  const turn = 0.639
+  const c = cos(turn),
+    d = sin(turn)
+  const at = (x, y, z) =>
+    v
+      .set(c * x + d * z, y, c * z - d * x)
+      .applyMatrix4(face.frame)
+      .toArray()
   let support = 0
   for (const g of m.shapes) {
     const p = g.attributes.position
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(face.inverse)
-      if (v.z > -0.022 && v.z < 0.067 && Math.abs(v.y) < 0.061) support = Math.min(support, v.x)
+      if (Math.abs(v.y) < 0.068) support = Math.min(support, c * v.x - d * v.z)
     }
   }
   const start = m.shapes.length
   // The two hair meshes compress differently at the temple.
-  support += m.world.cpu ? 0.00335 : 0.00715
+  support += m.world.cpu ? 0.0059 : 0.0037
   const x = support - 0.018
-  const wrist = at(x, -0.054, 0.021)
+  const wrist = at(x + 0.014, -0.068, -0.003)
   const arm = sweep(
     m,
     [
@@ -288,19 +309,21 @@ function prop(m, face) {
     m,
     [
       [...wrist, 0.024, 0.026],
-      [...at(x, -0.02, 0.022), 0.021, 0.04],
-      [...at(x, 0.013, 0.023), 0.018, 0.04],
-      [...at(x, 0.035, 0.021), 0.015, 0.035],
+      [...at(x + 0.006, -0.037, 0.001), 0.021, 0.04],
+      [...at(x, -0.005, 0.001), 0.018, 0.04],
+      [...at(x, 0.019, 0.001), 0.015, 0.035],
     ],
     skin,
     20,
-    [0, 0, 1]
+    new Vector3(d, 0, c).transformDirection(face.frame).toArray()
   )
   // Slim the side of the palm against the cheek.
   const p = palm.attributes.position
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).applyMatrix4(face.inverse)
-    v.x = Math.min(v.x, support - 0.0003)
+    const shift = Math.max(0, c * v.x - d * v.z - support + 0.0003)
+    v.x -= c * shift
+    v.z += d * shift
     v.applyMatrix4(face.frame)
     p.setXYZ(i, v.x, v.y, v.z)
   }
@@ -309,7 +332,7 @@ function prop(m, face) {
     const length = [0.079, 0.092, 0.086, 0.07][i]
     digit(
       m,
-      (t) => at(x - 0.004 - 0.012 * t + 0.011 * t * t, 0.024 + t * length, 0.051 - 0.019 * i + 0.003 * t),
+      (t) => at(x + 0.001 + 0.004 * t + 0.019 * t * t, 0.009 + t * length, 0.029 - 0.019 * i + 0.004 * t),
       0.0107 - 0.0005 * i,
       flesh,
       [-0.45, -0.87, 0]
@@ -317,7 +340,7 @@ function prop(m, face) {
   }
   digit(
     m,
-    (t) => at(x + 0.007 + 0.034 * t, -0.042 + 0.052 * t, 0.04 + 0.04 * t - 0.008 * t * t),
+    (t) => at(x + 0.012 + 0.016 * t, -0.056 + 0.052 * t, 0.014 + 0.042 * t - 0.008 * t * t),
     0.012,
     flesh,
     [0, 0, 1]

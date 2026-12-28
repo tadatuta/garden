@@ -5,6 +5,7 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { blueDrinker, blueDrinkerPeriod } from '../src/world/blueDrinker.js'
+import { blueVessel } from '../src/world/blueVessel.js'
 import { height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { person } from '../src/world/people.js'
@@ -32,12 +33,19 @@ for (const cpu of [true, false]) {
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
   const seated = person(w, 881, 846, 1.81, 0, 'lift', 0)
   const drink = blueDrinker(w, seated)
+  const standing = person(w, 894, 846, 1.81, 0.319, 'lift', 1)
+  blueVessel(w, standing, drink.grip)
   w.cast = w.cast.filter(Boolean)
   w.scene.updateMatrixWorld()
   const first = surface(seated, seated.actor.b)
   const vessel = surface(drink.vessel)
   const check = partition(vessel)
-  partition(first)
+  const second = surface(standing, standing.actor.b)
+  const pair = partition(first)
+  partition(second)
+  const palm = second.tris.filter(({ bone }) => bone === 15)
+  const nearest = new T.Vector3()
+  let widest = 0
   const eye = new T.Vector3(-10, 2.44, 37)
   const nozzle = new T.Vector3()
   let closest = Infinity,
@@ -54,22 +62,33 @@ for (const cpu of [true, false]) {
     if (i % 2) continue
     first.skin()
     vessel.skin()
-    const hit = check(first)
+    second.skin()
+    const target = drink.grip(nozzle)
+    let hand = Infinity
+    for (const { tri } of palm)
+      hand = Math.min(hand, tri.closestPointToPoint(target, nearest).distanceTo(target))
+    widest = Math.max(widest, hand)
+    assert(hand < 0.018, 'Palm left vessel by ' + hand)
+    const hit = check(first) ?? check(second) ?? pair(second)
     if (hit) assert.fail(hit.a + ' and ' + hit.b + ' overlap at ' + t + ' ' + hit.point.toArray())
     if (i % 12 === 0) {
-      for (const bone of [1, 21, 24]) {
-        let support = Infinity
-        for (const { tri, bone: id } of first.tris)
-          if (id === bone)
-            for (const v of [tri.a, tri.b, tri.c])
-              support = Math.min(support, v.y - terrainY(w.ground, v.x, v.z))
-        assert(support >= 0 && support < 0.006, 'Lost support at ' + bone + ' by ' + support)
-      }
+      for (const [mesh, bones] of [
+        [first, [1, 21, 24]],
+        [second, [21, 24]],
+      ])
+        for (const bone of bones) {
+          let support = Infinity
+          for (const { tri, bone: id } of mesh.tris)
+            if (id === bone)
+              for (const v of [tri.a, tri.b, tri.c])
+                support = Math.min(support, v.y - terrainY(w.ground, v.x, v.z))
+          assert(support >= 0 && support < 0.006, 'Lost support at ' + bone + ' by ' + support)
+        }
     }
   }
   assert(
     closest > 0 && closest < 0.035 && furthest > closest + 0.025,
     'Spout range ' + closest + ' to ' + furthest
   )
-  console.log(cpu ? 'lite' : 'full', { closest, furthest })
+  console.log(cpu ? 'lite' : 'full', { closest, furthest, widest })
 }

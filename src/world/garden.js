@@ -1,3 +1,4 @@
+import { blueVessel } from './blueVessel.js'
 import { blueDrinker } from './blueDrinker.js'
 import { blueFisher } from './blueFisher.js'
 import { blueProfile } from './blueProfile.js'
@@ -283,9 +284,11 @@ function pods(w) {
   const s = new Model(w, 909, 846, 'Серебряная рыба')
   carp(s, 0x737b78)
   s.place(2.47, 0.229, 0, base(909, 846) + 3.89)
+  let drink
   for (let i = 0; i < 4; i++) {
     const o = person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
-    if (i === 0) blueDrinker(w, o)
+    if (i === 0) drink = blueDrinker(w, o)
+    if (i === 1) blueVessel(w, o, drink.grip)
   }
   lawnFish(w)
   const b = new Model(w, 1026, 930, 'Земляника')

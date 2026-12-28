@@ -18,7 +18,7 @@ const core = [
   [0.349, 0.14],
   [0.45, 0.135],
 ]
-function torso(a) {
+export function torso(a) {
   const { pelvis, theta, hips, face } = a.body
   const balls = (a.shell ??= Array.from({ length: a.pose === 'guard' ? 5 : 9 }, () => ({
     centre: v(),

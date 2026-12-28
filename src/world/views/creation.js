@@ -2,6 +2,7 @@ export default function ({ vantage, study, portraitView }) {
   return {
     main: vantage('Сотворение Евы', 221, 891, 229, 830, 0.343),
     close: {
+      panel: portraitView('Оба склона Сотворения', 230, 943.33, 230, 830, 9.01, -0.34),
       vine: portraitView('Птицы на лозе', 49, 841, 61, 822, 6.85, -0.04, 78, 814),
       frogs: vantage('У кромки чёрной воды', 369, 907, 363, 895, -0.69),
       crest: vantage('Белый хохол', 204, 997, 216, 987, -0.53),

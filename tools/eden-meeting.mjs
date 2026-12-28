@@ -60,6 +60,20 @@ for (const cpu of [true, false]) {
       assert(Math.abs(point.x) < 0.75 && Math.abs(point.y) < 0.995, key + ' cropped ' + point.toArray())
     }
   }
+  // The path may hide the far toes. From the panel view the whole
+  // silhouette must fit, including the planted palm and the robe.
+  const panel = closeUps.creation.panel
+  assert(panel.flight)
+  for (const aspect of [16 / 9, 4 / 3, 9 / 16]) {
+    const cam = new T.PerspectiveCamera(aspect < 1 ? 81 : 62, aspect, 0.04, 320)
+    cam.position.set(panel.x, panel.y, panel.z)
+    cam.rotation.set(panel.pitch, panel.yaw, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    for (let i = 0; i < p.count; i++) {
+      point.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).project(cam)
+      assert(Math.abs(point.x) < 0.98 && Math.abs(point.y) < 0.98 && Math.abs(point.z) < 1)
+    }
+  }
   let count = 0
   for (let i = 0; i < p.count; i++) {
     if (point.fromBufferAttribute(p, i).distanceTo(wrist) > 4.5) continue

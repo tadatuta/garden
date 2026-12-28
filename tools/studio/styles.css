@@ -1,0 +1,133 @@
+@import '@fontsource/manrope/cyrillic-500.css';
+@import '@fontsource/cormorant-garamond/cyrillic-500.css';
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #111917;
+  color: #f2e8cf;
+  font:
+    14px Manrope,
+    sans-serif;
+  color-scheme: dark;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+header,
+footer div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+header,
+footer {
+  padding: 12px 18px;
+  background: #1c2826;
+}
+header b {
+  font:
+    500 29px 'Cormorant Garamond',
+    serif;
+  margin-right: 14px;
+  color: #f1c47f;
+}
+footer div + div {
+  margin-top: 8px;
+}
+main {
+  display: flex;
+  flex: 1;
+  min-height: 180px;
+}
+section {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  position: absolute;
+  inset: 0;
+}
+#overlay {
+  pointer-events: none;
+}
+#bosch {
+  cursor: grab;
+}
+#status,
+#plate a {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  background: #101716db;
+  border-radius: 4px;
+}
+#status {
+  pointer-events: none;
+}
+a {
+  color: #eac789;
+  text-decoration: none;
+  margin-left: auto;
+}
+button,
+input,
+select {
+  font: inherit;
+  background: #263531;
+  color: inherit;
+  border: 1px solid #49514a;
+  padding: 5px 9px;
+  border-radius: 4px;
+  max-width: 100%;
+  accent-color: #dfb771;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:hover,
+select:hover,
+button[aria-pressed='true'],
+#play {
+  background: #e1c28c;
+  color: #101715;
+}
+#clock {
+  flex: 1;
+  min-width: 80px;
+}
+#time {
+  width: 95px;
+}
+.item {
+  flex: 1;
+  min-width: 115px;
+  width: 15vw;
+}
+@media (max-width: 760px) {
+  header,
+  footer {
+    padding: 6px;
+  }
+  button,
+  select {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  header b {
+    display: none;
+  }
+  #scene {
+    max-width: 44%;
+  }
+}

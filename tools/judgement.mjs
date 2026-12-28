@@ -1,3 +1,4 @@
+import { detach, tailDrop, crown, hem } from '../src/world/abyss/jelly.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
@@ -185,9 +186,8 @@ function frame(t) {
     shell.material.uniforms.pressure.value,
     shell.material.uniforms.crest.value,
     shell.material.uniforms.wash.value,
-    shell.material.uniforms.aperture.value,
-    shell.material.uniforms.hollow.value,
-    ...shell.material.uniforms.lobe.value.toArray(),
+    ...film.array.subarray(0, 3),
+    ...film.array.subarray(-3),
   ]
   assert(snapshot.every(Number.isFinite))
   return snapshot
@@ -197,8 +197,13 @@ function same(a, b) {
   const offset = a.findIndex((x, i) => Math.abs(x - b[i]) >= 1e-8)
   assert.equal(offset, -1, 'Pose mismatch at ' + seconds + ' s, component ' + offset)
 }
-const start = frame(0),
-  top = shell.position.y + 6.31 * shell.scale.y
+const film = shell.geometry.attributes.position
+const start = frame(0)
+const tableau = film.array.slice()
+const previousFilm = tableau.slice()
+let previousVisible = true,
+  emerged = false,
+  submerged = false
 const reference = lower.position.y
 const passes = []
 let lastCrest
@@ -244,22 +249,47 @@ for (let k = 0; k <= period * 60; k++) {
   if ([10.2, 17.1].includes(t % period))
     assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
   if (t === 20) assert(upper.visible && !lower.visible && upper.position.y < reference - 6)
-  // The empty interval after each passage must read even in silhouette.
-  const { aperture, hollow } = shell.material.uniforms
-  if (phase === 17) assert(aperture.value === 0 && hollow.value > 0.59 && upper.visible)
-  if (phase === 22) assert(!upper.visible && !lower.visible && hollow.value > 0.99 && !shell.visible)
-  if (phase === 23) assert(shell.visible && shell.scale.y > 0.15 && shell.scale.y < 0.5)
-  if (phase === 24 || phase === 26.6)
-    assert(shell.visible && Math.abs(shell.material.uniforms.lobe.value.z) > 0.003)
+  // Measure every moving vertex. The draw call can only be recycled
+  // after the trailing tip has sunk. The new lobe must start inside the seat.
+  let min = Infinity,
+    max = -Infinity
+  for (let i = 1; i < film.array.length; i += 3) {
+    const y = film.array[i]
+    if (!Number.isFinite(y)) assert.fail('Invalid film at ' + t)
+    if (shell.visible && previousVisible && y > previousFilm[i] + 1e-6)
+      assert.fail('Backflow at ' + t + ', vertex ' + Math.floor(i / 3))
+    min = Math.min(min, y)
+    max = Math.max(max, y)
+    previousFilm[i] = y
+  }
+  if (previousVisible && !shell.visible) {
+    assert(max < waterline, 'Film disappeared in air')
+    submerged = true
+  }
+  if (!previousVisible && shell.visible) {
+    assert(submerged && min > 6.29, 'Film came back from the well')
+    emerged = true
+  }
+  previousVisible = shell.visible
+  if (phase === 0) assert.deepEqual(film.array, tableau)
+  if (phase === 17) assert(lower.visible && upper.visible && min < 0 && max > 6.29)
+  if (phase === 18) assert(min < waterline && max > 6.29)
+  if (phase > detach && phase < 21.2) {
+    assert(shell.visible && Math.abs(max - (crown - tailDrop(phase))) < 0.013)
+    if (phase >= 19.7) assert(max < 6.29)
+  }
+  if (phase === 22) assert(!upper.visible && !lower.visible && !shell.visible)
+  if (phase === 23) assert(shell.visible && min > 5.7)
+  if (phase === 24 || phase === 26.6) assert(shell.visible && max > 6.29)
   if (phase === 24.5) assert(lower.visible && !upper.visible && lower.position.y > reference + 2)
   if (phase === 26.5) assert(lower.position.y < reference + 0.02 && upper.position.y > reference + 1)
   if (phase === 27.5) assert(lower.visible && upper.visible && upper.position.y < reference + 0.12)
   if (t === 16) assert(lower.position.y < reference - 1.79 && jet.count > 8)
   if (t === 19) assert(!lower.visible)
   if (t === 23) assert(lower.visible && lower.position.y > reference + 2)
-  assert(Math.abs(top - shell.position.y - 6.31 * shell.scale.y) < 1e-8)
-  assert(Math.abs(w.uniforms.soulHem.value + 3.19 - shell.position.y - 3.19 * shell.scale.y) < 1e-8)
+  if (shell.visible) assert(Math.abs(w.uniforms.soulHem.value + 3.19 - origin.y - min) < 0.013)
 }
+assert(submerged && emerged)
 assert(flight.every((f) => f.spread > 0.5 && f.exits === 3))
 assert.deepEqual(
   hits.map((h) => h.k),
@@ -329,9 +359,9 @@ for (const hit of sounds) {
   }
   if (hit.kind === 'slip' || hit.kind === 'peel') {
     const t = hit.seconds % period
-    const at = hit.kind === 'slip' ? 13.7 : 18.61
+    const at = hit.kind === 'slip' ? 13.7 : detach
     assert(Math.abs(t - at) < 0.034)
-    assert(Math.abs(hit.y - origin.y - 3.19) < 0.4)
+    assert(Math.abs(hit.y - origin.y - (hit.kind === 'slip' ? hem - 0.28 : 6.29)) < 1e-5)
   }
   if (hit.kind === 'linen') {
     assert(Math.abs(hit.y - origin.y - 3.3) < 0.02 && Math.abs(hit.x - origin.x + 3.836) < 0.05)

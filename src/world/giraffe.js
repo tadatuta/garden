@@ -1,32 +1,89 @@
 import * as T from 'three'
 import { Forms } from '../forms.js'
-import { sweep } from './sculpt.js'
+import { rings, surfaceSampler, sweep } from './sculpt.js'
 import { pulse } from './rig.js'
-import { color } from '../paint.js'
+import { color, fb } from '../paint.js'
 
-const cream = 0xd8d4b7,
-  mane = 0x56574b,
+const { smoothstep: ease } = T.MathUtils
+const cream = 0xdcdcc8,
+  mane = 0x43463d,
   hoof = 0x77796c,
-  ink = 0x262923
+  ink = 0x252823,
+  chalk = color(cream),
+  grey = color(0x9ba594),
+  shadow = color(0x6f786b),
+  patch = color(0x7e8878),
+  sand = color(0xc4ba9d)
+const bell = (x, y = 0) => Math.exp(-x * x - y * y)
 
-// The folds and spots share their coordinates across the chest, neck, and legs.
+// The rounded grey-olive spots are open across the throat and upper
+// forelegs, and crowded in the cooler half of the neck beside the mane.
 function hide(x, y, z) {
-  const a = 4 * (x + 0.39 * z) + 0.23 * Math.cos(4 * y),
-    b = y * 3.4 + 0.84 * z + 0.22 * Math.sin(7 * x)
+  const neck = ease(y, 3.35, 3.89),
+    spine = 1.17 - 0.39 * ease(y, 3.96, 5.49) + 0.115 * ease(y, 5.88, 6.37),
+    angle = Math.atan2(z, x - spine),
+    a = T.MathUtils.lerp(3.08 * x + 1.27 * z, 1.28 * angle + 2.1, neck) + 0.18 * Math.cos(2.8 * y + z),
+    b = 3.62 * y + 0.63 * z + 0.22 * Math.sin(4.7 * x - z)
   let near = 4,
-    next = 4
+    next = 4,
+    tone = 0
   for (let i = Math.floor(a) - 1; i <= Math.floor(a) + 1; i++)
     for (let j = Math.floor(b) - 1; j <= Math.floor(b) + 1; j++) {
       const d =
-        (a - i - 0.3 * Math.sin(i * 89 + j * 23)) ** 2 + (b - j - 0.351 * Math.cos(i * 43 - j * 27)) ** 2
+        (a - i - 0.32 * Math.sin(i * 89 + j * 23)) ** 2 + (b - j - 0.31 * Math.cos(i * 43 - j * 27)) ** 2
       if (d < near) {
         next = near
         near = d
+        tone = Math.sin(i * 12.25 + j * 38.3)
       } else if (d < next) next = d
     }
-  const upper = T.MathUtils.smoothstep(y, 1.66, 2.55)
-  const spot = T.MathUtils.smoothstep(next - near, 0.085, 0.36) * upper
-  return color(cream).lerp(color(0x878b78), spot * (0.64 + 0.15 * Math.sin(a * 1.6 + b * 1.4)))
+  const throat = ease(y, 3.18, 3.64) * ease(x, 0.92, 1.39),
+    dapples =
+      ease(next - near, 0.08, 0.28) * (1 - ease(near, 0.102 + 0.035 * tone, 0.249 + 0.055 * tone)),
+    spots =
+      dapples *
+      ease(y, 1.75, 2.86) *
+      (1 - 0.82 * throat) *
+      (1 - 0.82 * ease(y, 6.09, 6.38)) *
+      (1 - 0.78 * neck * ease(Math.abs(angle), 2.9, Math.PI)),
+    wash = fb(2.8 * x + z, 0.94 * y - z)
+  return chalk
+    .clone()
+    .lerp(grey, 0.13 + 0.37 * (1 - ease(y, 2.1, 3.49)) + 0.13 * (1 - ease(x, 0.58, 1.06)))
+    .lerp(sand, 0.1 + 0.14 * throat)
+    .lerp(patch, spots * (0.69 + 0.18 * tone))
+    .multiplyScalar(1 + 0.044 * wash)
+}
+
+function ear(f, side) {
+  const root = new T.Vector3(0.025, 0.31, side * 0.153),
+    tip = new T.Vector3(-0.19, 0.598, side * 0.451),
+    across = new T.Vector3(0.69, 0.7, 0.08 * side).normalize(),
+    forward = new T.Vector3(0.68, -0.46, 0.44 * side).normalize(),
+    station = new T.Vector3()
+  rings(
+    f,
+    12,
+    20,
+    (j, a) => {
+      const t = j / 11,
+        envelope = Math.sin(Math.PI * t),
+        width = 0.013 + 0.083 * envelope * (1 - 0.44 * t),
+        fold = envelope * (-0.012 + 0.041 * Math.abs(Math.sin(a)) ** 2 + 0.025 * Math.cos(a))
+      return station
+        .copy(root)
+        .lerp(tip, t)
+        .addScaledVector(across, side * Math.sin(a) * width)
+        .addScaledVector(forward, fold)
+        .toArray()
+    },
+    (x, y, z, i) => {
+      const a = ((i % 20) * Math.PI) / 10
+      return chalk
+        .clone()
+        .lerp(shadow, (0.08 + 0.48 * ease(Math.cos(a), 0.25, 0.95)) * (1 - ease(y, 0.51, 0.597)))
+    }
+  )
 }
 
 const foreleg = [
@@ -42,7 +99,7 @@ const foreleg = [
   [1.073, 0.11, 0.076],
 ]
 const hindleg = [
-  [-0.82, 2.84, 0.388],
+  [-0.82, 2.84, 0.192],
   [-0.91, 2.53, 0.36],
   [-0.8, 2.12, 0.266],
   [-0.79, 1.9, 0.175],
@@ -59,14 +116,14 @@ export function giraffe(world, x, z, s) {
   f.oval([0.02, 2.76, 0], [1.45, 0.79, 0.572], hide, [0, 0, 0.29], 108)
 
   const neck = [
-    [0.94, 2.93, 0.551, 0.498],
-    [1.16, 3.45, 0.475, 0.377],
-    [1.19, 3.98, 0.341, 0.31],
-    [1.09, 4.46, 0.311, 0.276],
-    [0.91, 4.97, 0.303, 0.257],
-    [0.78, 5.52, 0.26, 0.241],
-    [0.79, 5.98, 0.22, 0.213],
-    [0.906, 6.37, 0.18, 0.17],
+    [0.95, 2.91, 0.53, 0.49],
+    [1.105, 3.44, 0.417, 0.386],
+    [1.174, 3.96, 0.335, 0.313],
+    [1.081, 4.46, 0.291, 0.274],
+    [0.913, 4.97, 0.264, 0.245],
+    [0.782, 5.49, 0.235, 0.219],
+    [0.783, 5.96, 0.21, 0.198],
+    [0.895, 6.37, 0.179, 0.164],
   ]
   const path = new T.CatmullRomCurve3(neck.map(([u, h]) => new T.Vector3(u, h, 0)))
   const section = (t) => {
@@ -88,18 +145,36 @@ export function giraffe(world, x, z, s) {
     hide,
     world.cpu ? 24 : 60
   )
-  for (let n = 0; n < 33; n++) {
-    const t = 0.16 + 0.82 * (n / 32),
-      [u, h, , width] = section(t)
+  const crest = (t) => {
+    const [u, h, , radius] = section(t)
+    const tangent = path.getTangent(t)
+    return [u - 0.97 * radius * tangent.y, h + 0.97 * radius * tangent.x]
+  }
+  sweep(
+    f,
+    Array.from({ length: 31 }, (_, i) => {
+      const t = 0.145 + 0.845 * (i / 30),
+        [u, h] = crest(t),
+        r = 0.05 * ease(t, 0.145, 0.36) * (1 - 0.66 * ease(t, 0.91, 0.99))
+      return [u - 0.012, h, 0, r, 0.82 * r]
+    }),
+    (u, h, z) => color(mane).lerp(shadow, 0.16 + 0.13 * Math.sin(27 * h + z * 39)),
+    12
+  )
+  for (let n = 0; n < (world.cpu ? 20 : 29); n++) {
+    const t = 0.205 + 0.775 * (n / (world.cpu ? 19 : 28)),
+      [u, h] = crest(t),
+      trail = 0.067 + 0.024 * Math.sin(n * 2.14),
+      side = Math.sin(n * 3.6)
     f.curl(
       [
-        [u - width + 0.058, h, 0],
-        [u - width - 0.027, h - 0.032, 0],
-        [u - width - 0.068, h - 0.127, 0.026 * Math.sin(n)],
+        [u, h, 0.02 * side],
+        [u - 0.046, h - 0.038, 0.035 * side],
+        [u - 0.066, h - trail, 0.023 * side],
       ],
-      [0.06, 0.048, 0.004],
-      n % 2 ? mane : 0x626257,
-      9,
+      [0.018, 0.013, 0.002],
+      n % 3 ? mane : 0x5a5b4b,
+      8,
       6
     )
   }
@@ -155,68 +230,86 @@ export function giraffe(world, x, z, s) {
   const group = new T.Group(),
     skull = new Forms(),
     eyes = []
-  skull.oval([0.235, 0.159, 0], [0.404, 0.325, 0.273], cream, [0, 0, -0.22], 32)
-  sweep(
+  // One continuous profile from the poll to the blunt upper lip.
+  // The jaw narrows under the cheek before widening again at the nostrils.
+  const face = sweep(
     skull,
     [
-      [0.3, 0.21, 0, 0.263, 0.25],
-      [0.49, 0.133, 0, 0.201, 0.228],
-      [0.63, 0.008, 0, 0.146, 0.174],
-      [0.76, -0.104, 0, 0.122, 0.148],
-      [0.92, -0.115, 0, 0.091, 0.128],
-      [1.008, -0.144, 0, 0.047, 0.073],
-      [1.031, -0.145, 0, 0, 0],
+      [-0.17, 0.292, 0, 0, 0],
+      [-0.103, 0.28, 0, 0.167, 0.143],
+      [0.04, 0.29, 0, 0.232, 0.213],
+      [0.23, 0.255, 0, 0.232, 0.259],
+      [0.389, 0.183, 0, 0.216, 0.233],
+      [0.524, 0.081, 0, 0.167, 0.181],
+      [0.642, -0.021, 0, 0.133, 0.141],
+      [0.747, -0.094, 0, 0.11, 0.114],
+      [0.866, -0.127, 0, 0.101, 0.124],
+      [0.949, -0.153, 0, 0.081, 0.102],
+      [1.004, -0.159, 0, 0.048, 0.063],
+      [1.027, -0.158, 0, 0, 0],
     ],
-    (u, h) =>
-      color(cream).lerp(
-        color(0xa7a58b),
-        T.MathUtils.smoothstep(u, 0.49, 1) * (0.85 - 0.33 * T.MathUtils.smoothstep(h, -0.14, -0.06))
-      ),
-    30
+    (x, y, z) => {
+      const angle = bell((x - 0.335) / 0.17, (y - 0.226) / 0.08) * ease(Math.abs(z), 0.12, 0.22)
+      const tip = ease(x, 0.69, 0.98)
+      return chalk
+        .clone()
+        .lerp(grey, 0.15 + 0.26 * angle + 0.12 * (1 - ease(y, -0.13, 0.05)))
+        .lerp(sand, 0.35 * tip)
+        .lerp(shadow, (1 - ease(y, -0.21, -0.11)) * tip * 0.32)
+    },
+    world.cpu ? 24 : 44
   )
+  const skinAt = surfaceSampler(face, -0.23, 0.43)
   for (const side of [-1, 1]) {
     skull.curl(
       [
-        [0.18, 0.33, side * 0.136],
-        [0.16, 0.51, side * 0.159],
-        [0.111, 0.781, side * 0.187],
-        [0.095, 0.929, side * 0.19],
+        [0.12, 0.431, 0.119 * side],
+        [0.121, 0.553, 0.148 * side],
+        [0.1, 0.747, 0.167 * side],
+        [0.083, 0.929, 0.184 * side],
       ],
-      [0.092, 0.058, 0.022, 0.003],
-      cream,
-      24,
-      14
+      [0.063, 0.047, 0.023, 0.004],
+      (x, y) => chalk.clone().lerp(grey, 0.28 * ease(y, 0.47, 0.89) + 0.23 * ease(y, 0.84, 0.94)),
+      21,
+      11
     )
-    sweep(
-      skull,
-      [
-        [0.05, 0.24, side * 0.16, 0.065, 0.048],
-        [-0.02, 0.35, side * 0.269, 0.105, 0.057],
-        [-0.139, 0.47, side * 0.36, 0.081, 0.034],
-        [-0.243, 0.54, side * 0.424, 0.009, 0.007],
-      ],
-      (u, h, v) =>
-        color(cream).lerp(color(0x8b8f81), T.MathUtils.smoothstep(Math.abs(v), 0.22, 0.38) * 0.53),
-      15
-    )
-    skull.oval([0.893, -0.079, side * 0.119], [0.035, 0.015, 0.012], ink, [0, side * 0.31, -0.36], 15)
+    ear(skull, side)
+    const point = (x, y, lift = 0) => [x, y, side * (skinAt(x, y, 0.075) + lift)]
+    const breathing = point(0.882, -0.106, 0.002)
+    skull.oval(breathing, [0.039, 0.021, 0.011], 0x929381, [0, side * 0.37, -0.46], 17)
+    skull.oval(point(0.888, -0.108, 0.009), [0.028, 0.013, 0.006], 0x494f42, [0, side * 0.37, -0.46], 16)
     skull.curl(
       [
-        [0.691, -0.177, side * 0.114],
-        [0.824, -0.176, side * 0.124],
-        [0.978, -0.174, side * 0.068],
+        point(0.72, -0.169, 0.001),
+        point(0.816, -0.192, 0.002),
+        point(0.927, -0.211, 0.001),
+        point(0.993, -0.188, 0.001),
       ],
-      [0.004, 0.007, 0.004],
-      0x77776a,
+      [0.002, 0.008, 0.007, 0.003],
+      0x797465,
       17,
-      6
+      5
     )
-    skull.oval([0.304, 0.187, side * 0.236], [0.088, 0.077, 0.048], 0xa2a08a, [], 22)
+    const eyeAt = point(0.321, 0.239, -0.004)
+    skull.oval(eyeAt, [0.072, 0.048, 0.014], 0x9c9f8e, [0, 0, -0.34], 22)
+    skull.curl(
+      [
+        point(0.249, 0.25, 0.013),
+        point(0.295, 0.282, 0.018),
+        point(0.357, 0.259, 0.018),
+        point(0.384, 0.221, 0.009),
+      ],
+      [0.005, 0.013, 0.011, 0.003],
+      cream,
+      18,
+      7
+    )
     const pupil = new Forms()
-    pupil.oval([0, 0, 0], [0.058, 0.057, 0.021], ink, [], 18)
-    pupil.oval([0.012, 0.018, side * 0.018], [0.013, 0.013, 0.008], 0xe0dcba, [], 10)
+    pupil.oval([0, 0, 0], [0.049, 0.038, 0.018], 0x363b31, [0, 0, -0.29], 22)
+    pupil.oval([0.004, 0.001, 0.014 * side], [0.031, 0.025, 0.006], ink, [0, 0, -0.29], 16)
+    pupil.oval([0.015, 0.015, 0.019 * side], [0.008, 0.006, 0.003], 0xe4dfc6, [], 10)
     const eye = pupil.mesh(world.paint)
-    eye.position.set(0.306, 0.186, side * 0.271)
+    eye.position.fromArray(eyeAt)
     eyes.push(eye)
   }
   const head = skull.mesh(world.paint)
@@ -236,7 +329,7 @@ export function giraffe(world, x, z, s) {
     head.rotation.z =
       0.037 * pulse(phase, 1.65, 2.44, 3.27, 4.26) - 0.063 * pulse(phase, 5.3, 7.4, 9.7, 11.7)
     const lead = look((phase + 0.28) % 21) - head.rotation.y
-    eyes[0].position.x = 0.306 - lead * 0.44
-    eyes[1].position.x = 0.306 + lead * 0.44
+    eyes[0].position.x = 0.321 - lead * 0.13
+    eyes[1].position.x = 0.321 + lead * 0.13
   })
 }

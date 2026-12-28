@@ -54,6 +54,33 @@ for (const cpu of [true, false]) {
   }
   const elephant = actors.find((a) => a.beast.kind === 'elephant')
   const monkey = actors.find((a) => a.beast.kind === 'macaque')
+  // Measure the standing figures above the actual path, excluding the rider.
+  // Keep their relative size in the grove when changing its local units.
+  const giraffe = w.scene.getObjectByName('Жираф у источника')
+  const stature = (o) => {
+    const bounds = new T.Box3().setFromObject(o, true)
+    return bounds.max.y - bounds.min.y
+  }
+  const horns = stature(giraffe)
+  const crown = stature(elephant.o)
+  console.log({ horns, crown })
+  assert(horns > 5.2 && horns < 5.9 && crown > 3.1 && crown < 3.7)
+  assert(Math.abs(horns / crown - 1.63) < 0.05)
+  assert(monkey.o.matrixWorld.equals(elephant.o.matrixWorld))
+  const legs = giraffe.children[0]
+  const soles = [Infinity, Infinity, Infinity, Infinity]
+  const pos = legs.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    if (v.y > 0.4) continue
+    const foot = (v.x > 0 ? 2 : 0) + (v.z > 0 ? 1 : 0)
+    v.applyMatrix4(legs.matrixWorld)
+    soles[foot] = Math.min(soles[foot], v.y - terrainY(w.ground, v.x, v.z))
+  }
+  assert(
+    soles.every((gap) => gap >= -0.005 && gap <= 0.001),
+    soles.join(', ')
+  )
   const camera = new T.Vector3(-48, 1, 41)
   for (let i = 0; i < 231; i++) {
     for (const a of [...actors, crane]) {

@@ -201,7 +201,7 @@ export function pondCreatures(w) {
 // Retain the painted neck and mane of the standing sculpture. A bend
 // through the long neck carries the skull, including its independent turn.
 function spottedGiraffe(w) {
-  const local = transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404))
+  const local = transplant(w, (t) => giraffe(t, 0, 0, 0.78), 336, 404, 1, 0, 0, base(336, 404))
   const [animal] = local.scene.children
   const [body, head] = animal.children
   animal.name = 'Жираф у источника'

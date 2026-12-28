@@ -23,7 +23,7 @@ const angles = center
   : [[0, 0.13], ...(seats ? [[0, 0.55]] : []), [1.43, 0.36], [-2.35, 0.59]]
 const width = angles.length * 448
 const positions = {
-  creation: [230, 830, 3.6, 15],
+  creation: [234.375, 830, 0.91, 2.92],
   animals: [148, 342, 2.6, 14],
   source: [217, 539, 5, 13],
   horizon: [294, 164, 9, 19],

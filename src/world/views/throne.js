@@ -2,6 +2,8 @@ export default function ({ vantage, study, portraitView, roadside }) {
   return {
     main: vantage('Птицеголовый князь', 1697, 883, 1715, 835, 0.197),
     close: {
+      foreground: portraitView('Сделка и трон', 1719, 920, 1719, 842, 4.83, -0.298, 1718, 835),
+      sleeper: roadside(33, 'Голова на ладони', 1735, 856, 1737, 842, -0.38),
       court: vantage('Свидетели за троном', 1653, 848, 1680, 823, -0.22),
       guard: vantage('У занавеса', 1778, 842, 1747, 820, -0.184),
       bill: portraitView('Глаз Птицеголового', 1681, 872, 1700, 835, 10.908, -0.051, 1718, 835),

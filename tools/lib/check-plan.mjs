@@ -40,8 +40,8 @@ export const groups = {
     'inn skaters boats lanternCourt shieldCourt ewerCourt blueMass',
   ],
   music: ['hell instruments reedCourt leafChoir', 'choir reeds leaves'],
-  throne: ['prince abyss/dais', 'passage judgement dais immersed retinue linen'],
-  dice: ['hell wagers/game bettors/index', 'wagers hounds charter'],
+  throne: ['prince abyss/dais', 'passage judgement dais immersed retinue linen repose'],
+  dice: ['hell wagers/game bettors/index', 'wagers hounds charter reversal'],
 }
 const keys = Object.keys(groups)
 const words = (s) => s.split(' ')

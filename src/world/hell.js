@@ -1,3 +1,4 @@
+import { foreground } from './wagers/foreground.js'
 import { beginScene } from './identity.js'
 import { plank } from './plank.js'
 import { lanternCourt } from './lanternCourt.js'
@@ -528,6 +529,12 @@ export function gaming(w) {
     } else d.place(s, 0.4, 0.6)
   }
   hounds(w)
+  foreground(w, bargain)
+  bettors(w, thrown, root)
+  paper(w)
+}
+
+function bargain(w) {
   wimple(w)
   const man = debtor(w)
   const helm = inkwell(w)
@@ -545,8 +552,6 @@ export function gaming(w) {
   const seal = messenger.getObjectByName('Письмо в ладони')
   w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
   w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
-  bettors(w, thrown, root)
-  paper(w)
 }
 export function hell(w, collect) {
   ears(w)

@@ -31,11 +31,10 @@ const ash = color(0x685e52)
 const soot = color(0x393029)
 const hair = color(0x75624c)
 
-// The short take used by the spatial mixer falls away over its last 19%.
+// The spatial mixer crops the sample and fades the last 180 ms of playback.
 const groanLength = 0.864
-const breath = cuts.groan[2].map(
-  (level, i) => level * clamp((groanLength - i / 20) / (0.19 * groanLength), 0, 1)
-)
+const fade = Math.min(0.18 * profile.rate, 0.19 * groanLength)
+const breath = cuts.groan[2].map((level, i) => level * clamp((groanLength - i / 20) / fade, 0, 1))
 
 function backAndChest(p, paint, body, c, s) {
   const { x, y, z } = p

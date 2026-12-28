@@ -1,3 +1,4 @@
+import { limbContacts } from './lib/limbs.js'
 // Walk all named entrances. Measure finite segments in the actual
 // articulated crowd, including both ends of the hand and forearm.
 import { triptych } from '../src/world/index.js'
@@ -13,7 +14,8 @@ assert.ok(['near', 'roam', 'posed'].includes(mode))
 const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, mode)
 // The walker from the foreground could brush the flower bearer only
 // on the second, longer approach. Check every segment, even between frames.
-const flower = w.cast.find((a) => a.id === 459)
+const flower = w.cast.find((a) => a.key === 'garden/@1057,780')
+assert(flower, 'Missing flower bearer at 1057,780')
 assert.equal(flower.pathObstacles.length, 2)
 // The return path from the blue fruit used to pass through the shins
 // of the kneeling figure. Check both knees and both ankles as well.
@@ -35,11 +37,7 @@ for (const actor of [flower, knees]) {
         }
   }
 }
-const eye = new T.Vector3(),
-  near = eye.clone(),
-  line = new T.Line3(),
-  inverse = new T.Matrix4()
-const local = eye.clone()
+const eye = new T.Vector3()
 let seen = 0,
   tests = 0
 const worst = {},
@@ -72,55 +70,11 @@ for (const [key, start] of Object.entries(views)) {
     for (const f of w.animate) f(t, eye)
     w.perform(t, eye)
     for (const a of directed) if (a.fixation > 0.04) acquired.add(a)
-    for (const a of actors) {
-      inverse.copy(a.o.matrixWorld).invert()
-      function test(ball, other, kind, r, skip) {
-        tests++
-        local.copy(ball.centre).applyMatrix4(inverse)
-        line.closestPointToPoint(local, true, near)
-        const depth = r + (ball.radius * other.size) / a.size - local.distanceTo(near)
-        if (skip && near.distanceTo(line.start) < 0.00001) return
-        if (depth > 0.005) {
-          const name = [a.id, Math.round(a.u), Math.round(a.v), a.pose, kind, other.id].join('/')
-          collisions[name] = (collisions[name] || 0) + 1
-          worst[name] = Math.max(worst[name] || 0, Math.round(depth * 1000))
-        }
-      }
-      for (const { thigh, hip, knee, ankle } of a.body.legs) {
-        for (const [j, from, to, r] of [
-          [thigh, hip, knee, 0.059],
-          [thigh + 1, knee, ankle, 0.043],
-        ]) {
-          line.start.fromArray(from).applyMatrix4(a.b[j])
-          line.end.fromArray(to).applyMatrix4(a.b[j])
-          // The top of the thigh shares its socket with the pelvis.
-          for (let k = 2; k < a.shell.length; k++)
-            if (!a.shell[k].hip) test(a.shell[k], a, 'leg/self', r, false)
-          for (const other of a.nearBodies) {
-            for (const ball of other.shell) test(ball, other, 'leg/body', r, false)
-            for (const ball of other.outline ?? []) test(ball, other, 'leg/limb', r, false)
-          }
-          for (const ball of a.props ?? []) test(ball, ball, 'leg/prop', r, false)
-        }
-      }
-      for (const arm of a.body.arms) {
-        const { id, shoulder, elbow, wrist, knuckle } = arm
-        for (const [j, from, to, r] of [
-          [id, shoulder, elbow, 0.045],
-          [id + 1, elbow, wrist, 0.04],
-          [id + 2, wrist, knuckle, 0.032],
-        ]) {
-          line.start.fromArray(from).applyMatrix4(a.b[j])
-          line.end.fromArray(to).applyMatrix4(a.b[j])
-          for (const ball of a.shell) test(ball, a, 'self', r, j === id)
-          for (const other of a.nearBodies) {
-            for (const ball of other.shell) test(ball, other, 'body', r, false)
-            for (const ball of other.outline ?? []) test(ball, other, 'limb', r, false)
-          }
-          for (const ball of a.props ?? []) test(ball, ball, 'prop', r, false)
-        }
-      }
-    }
+    tests += limbContacts(actors, (a, other, kind, depth) => {
+      const name = [a.id, Math.round(a.u), Math.round(a.v), a.pose, kind, other.id].join('/')
+      collisions[name] = (collisions[name] || 0) + 1
+      worst[name] = Math.max(worst[name] || 0, Math.round(depth * 1000))
+    })
   }
 }
 const rows = Object.entries(worst).sort((a, b) => b[1] - a[1])

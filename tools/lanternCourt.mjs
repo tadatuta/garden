@@ -1,17 +1,15 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 // The bank, open lamp and soldiers in isolation. --mesh adds skinned
 // triangle checks against the props and the wearer's own forearms.
 import assert from 'node:assert/strict'
-import { Box3, Vector3, Scene, PlaneGeometry, DoubleSide, MeshBasicMaterial, Raycaster } from 'three'
+import { Box3, Vector3, Scene, DoubleSide, MeshBasicMaterial, Raycaster } from 'three'
 import { lanternCourt } from '../src/world/lanternCourt.js'
 import { limbs } from '../src/world/clearance.js'
-import { height } from '../src/world/map.js'
 import { detail } from '../src/forms.js'
 import { surface, partition } from './mesh-contact.mjs'
 
 const mesh = process.argv.includes('--mesh')
-const ground = new PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const g = ground.attributes.position
-for (let k = 0; k < g.count; k++) g.setY(k, height(g.getX(k), g.getZ(k)))
+const ground = makeTerrain()
 const paint = new MeshBasicMaterial({ side: DoubleSide })
 const down = new Vector3(0, -1, 0)
 const p = new Vector3(),

@@ -1,7 +1,8 @@
+import { cueSpeed } from './events.js'
 import { Vector3, MathUtils } from 'three'
 import { clamp, color } from '../paint.js'
 import { clearHead, plantHoof } from './footing.js'
-import { bind, blink, drift, pivot, pulse, random } from './rig.js'
+import { bind, blink, drift, pivot, pulse } from './rig.js'
 import { alert, animalMotion } from './wildlife.js'
 import { cuts } from '../foley.js'
 
@@ -158,7 +159,7 @@ export function bayHorse(m, beast) {
     // Match the pitched call in acoustics.js. Every third cue is a
     // closed-mouth exhalation. Interpolate the recorded 20 Hz envelope.
     const cycle = Math.floor(t / period)
-    const sample = (u - call) * pitch * (0.975 + 0.05 * random(id, cycle)) * 20
+    const sample = (u - call) * pitch * cueSpeed(id, cycle) * 20
     const k = Math.floor(sample),
       envelope = cuts.whinny[2]
     const note = cycle % 3 === 1 ? 0 : MathUtils.lerp(envelope[k] ?? 0, envelope[k + 1] ?? 0, sample - k)

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
@@ -5,7 +6,7 @@ import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { setHair } from '../procession/portrait.js'
 import { kneePads } from '../retinue/ground.js'
-import { pulse, random } from '../rig.js'
+import { pulse } from '../rig.js'
 
 const profile = {
   name: 'Звонарь под пиками',
@@ -236,7 +237,7 @@ export function ringer(w, o) {
     const cycle = Math.floor((t - at) / period)
     const phase = t - at - cycle * period
     const local = phase > period - 2.2 ? phase - period : phase
-    const elapsed = phase * character.rate * (0.975 + 0.05 * random(actor.id, cycle))
+    const elapsed = phase * character.rate * cueSpeed(actor.id, cycle)
     const sample = 20 * elapsed
     const i = Math.floor(sample)
     const level = elapsed < groanEnd ? lerp(voice[i] ?? 0, voice[i + 1] ?? 0, sample - i) : 0

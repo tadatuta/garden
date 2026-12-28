@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
@@ -6,7 +7,7 @@ import { creation } from '../src/world/creation.js'
 import mantle from '../src/world/scenes/creation.js'
 import { worldClock } from '../src/world/clock.js'
 import { terrainY } from '../src/world/grove.js'
-import { height, closeUps, views } from '../src/world/map.js'
+import { closeUps, views } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -19,10 +20,8 @@ for (const cpu of [true, false]) {
     block() {},
     r: randomSeed(7934),
     uniforms: { t: { value: 0 } },
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const land = w.ground.attributes.position
-  for (let i = 0; i < land.count; i++) land.setY(i, height(land.getX(i), land.getZ(i)))
   creation(w)
   mantle(w)
   w.scene.updateMatrixWorld()

@@ -587,3 +587,4 @@ export function garden(w) {
   cave(w)
   groups(w)
 }
+export { pods, cave, groups }

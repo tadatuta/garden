@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { clamp, color, TAU } from '../paint.js'
 import { cuts } from '../foley.js'
 import { Model } from './art.js'
@@ -150,7 +151,7 @@ export function piglet(w, [u, v, size, yaw], part) {
       const cycle = Math.floor((t - part.at) / 29.4)
       const dt = t - part.at - cycle * 29.4
       const env = cuts[part.voice[0]][2]
-      const frame = dt * part.voice[4] * (0.975 + 0.05 * random(id, cycle)) * 20
+      const frame = dt * part.voice[4] * cueSpeed(id, cycle) * 20
       const i = Math.floor(frame)
       const grunt =
         cycle % 3 === 1 || !env ? 0 : (env[i] ?? 0) * (i + 1 - frame) + (env[i + 1] ?? 0) * (frame - i)

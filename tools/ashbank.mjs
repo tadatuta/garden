@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
@@ -23,10 +24,8 @@ for (const cpu of [true, false]) {
     height,
     paints: [],
     cast: Array(68),
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const pos = w.ground.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
   for (let i = 0; i < 15; i++) w.r()
   fugitives(w)
   w.cast = w.cast.slice(68)

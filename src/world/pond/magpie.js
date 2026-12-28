@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -270,7 +271,7 @@ export function magpie(m) {
     voicePoint: [0.692, 1.392, 0],
     update(a, t, eye) {
       const { id, phase, b } = a
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = 20 * s,
         i = Math.floor(frame),
         env = cuts.crow[2]

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { CatmullRomCurve3, MathUtils, Matrix4, Vector3 } from 'three'
 import { terrainY } from '../grove.js'
 import { cuts } from '../../foley.js'
@@ -317,7 +318,7 @@ export function react(a, t) {
     voiceCue: [period, cue],
   } = beast
   const cycle = Math.floor(t / period)
-  const s = ((t % period) - cue) * voice[4] * (0.975 + 0.05 * random(id, cycle))
+  const s = ((t % period) - cue) * voice[4] * cueSpeed(id, cycle)
   const puff = cycle % 3 === 1
   const env = cuts.whinny[2]
   const f = 20 * s,

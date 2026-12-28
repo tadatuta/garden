@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -364,7 +365,7 @@ export function ringTail(m) {
     voicePoint: [0.651, 0.521, 0],
     update(a, t, eye) {
       const { b, id, phase } = a
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         k = Math.floor(frame),
         env = cuts.warble[2]

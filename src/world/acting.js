@@ -1,3 +1,4 @@
+import { cueSpeed, cueOffset, cueCycle } from './events.js'
 import { seatFoot } from './embers/ground.js'
 import { cuts } from '../foley.js'
 import { stroke } from './swimming.js'
@@ -308,8 +309,7 @@ function sight(a, t, eye, cue) {
     // A passenger can see the leading rider. The leader can only turn
     // partway towards the answering voice. Read the cue directly, so the
     // delay does not depend on which of the two rigs was animated first.
-    const [period, at] = companion.character.cue
-    const until = ((t - at + period + 1) % period) - 1
+    const until = cueOffset(t, companion.character.cue, 1)
     const sign = Math.sign((a.pilot ?? a).character.look) || 1
     const response = pulse(until, 0.086, 0.437, 1.02, 1.985) * (1 - attention)
     const target = a.pilot ? sign * 0.173 : sign * (a.freeLook ? 1.07 : 0.584)
@@ -358,10 +358,10 @@ function sight(a, t, eye, cue) {
 function flinch(a, t) {
   const role = a.character
   const [period, at] = role.cue
-  const cycle = Math.floor((t - at) / period)
-  const local = t - at - cycle * period
-  const approach = local > period - 1 ? local - period : local
-  const speed = role.rate * (0.975 + 0.05 * random(a.id, cycle))
+  const cycle = cueCycle(t, period, at)
+  const local = cueOffset(t, role.cue)
+  const approach = cueOffset(t, role.cue, 1)
+  const speed = role.rate * cueSpeed(a.id, cycle)
   const x = local * speed * 20,
     i = Math.floor(x)
   const curve = role.envelope ?? cuts[role.voice][2]

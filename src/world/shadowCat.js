@@ -1,8 +1,9 @@
+import { cueSpeed } from './events.js'
 import { cuts } from '../foley.js'
 import { clamp, color, mix } from '../paint.js'
 import { skinCage } from './anatomy.js'
 import { clearHead } from './footing.js'
-import { assign, bind, blink, chain, drift, pivot, pulse, random } from './rig.js'
+import { assign, bind, blink, chain, drift, pivot, pulse } from './rig.js'
 import { sweep } from './sculpt.js'
 import { alert, animalMotion } from './wildlife.js'
 
@@ -309,7 +310,7 @@ export function shadowCat(m, beast) {
     const walk = stride?.weight ?? 0,
       step = stride?.angle ?? 0
     const cycle = Math.floor((t - startAt) / period)
-    const u = (t - startAt - cycle * period) * pitch * (0.975 + 0.05 * random(id, cycle))
+    const u = (t - startAt - cycle * period) * pitch * cueSpeed(id, cycle)
     const i = Math.floor(u * 20),
       env = cuts.croak[2]
     const voice =

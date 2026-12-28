@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import { solidField } from '../src/world/solids.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -30,9 +31,7 @@ for (const cpu of [true, false]) {
     },
   }
   // Match the triangulation under the ridge rather than the smooth height field.
-  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-  const p = w.ground.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+  w.ground = makeTerrain()
   crackedEgg(w)
   w.cast = w.cast.slice(429)
   responses(w)

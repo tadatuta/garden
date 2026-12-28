@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bearing, locate, voices } from '../src/acoustics.js'
@@ -7,7 +8,6 @@ import { randomSeed } from '../src/paint.js'
 import { transplant } from '../src/world/art.js'
 import { creation } from '../src/world/creation.js'
 import { eden } from '../src/world/eden.js'
-import { height } from '../src/world/map.js'
 import { tawny } from '../src/world/tawny.js'
 
 // Only the left panel's characters, with the same placement as in towers.js.
@@ -21,14 +21,12 @@ const w = {
   cast: [],
   r: randomSeed(7934),
   after: [],
-  ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+  ground: makeTerrain(),
   blocks: [],
   block(...args) {
     this.blocks.push(args)
   },
 }
-const p = w.ground.attributes.position
-for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
 transplant(w, tawny, 216, 546, 1.07, 0, -10)
 creation(w)
 eden(w)

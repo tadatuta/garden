@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -8,7 +9,7 @@ import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { skins } from '../portrait.js'
-import { bind, pulse, random } from '../rig.js'
+import { bind, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -457,7 +458,7 @@ export function owl(w, o) {
   a.study = (t) => {
     const beat = euclideanModulo(t - at + 2.4, period) - 2.4
     const cycle = Math.floor((t - at) / period)
-    const sample = beat * character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const sample = beat * character.rate * cueSpeed(a.id, cycle)
     hear = pulse(beat, -2.21, -1.19, 0.08, 1.04)
     draw = pulse(beat, -0.86, -0.41, 0.29, 1.84)
     release = pulse(beat, 1.28, 1.91, 2.49, 4.38)

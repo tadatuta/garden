@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { PlaneGeometry } from 'three'
 import { cuts } from '../../foley.js'
 import { clamp, color, mix, TAU } from '../../paint.js'
@@ -522,7 +523,7 @@ function veil(m, dark) {
 function persuade({ b, id }, t) {
   const u = ((t % period) + period) % period,
     a = (TAU * u) / period
-  const note = (u - cue) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period))) * 20
+  const note = (u - cue) * pitch * cueSpeed(id, Math.floor(t / period)) * 20
   const k = Math.floor(note),
     env = cuts.grunt[2]
   const call = mix(env[k] ?? 0, env[k + 1] ?? 0, note - k)

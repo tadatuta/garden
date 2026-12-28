@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -240,7 +241,7 @@ export function caughtFrog(m) {
   const shoulder = at(607, 546)
   const eyeHeight = at(630, 542)[1]
   return ({ b, id, phase }, t) => {
-    const s = ((t % 16.42) - 10.91) * 1.69 * (0.975 + 0.05 * random(id, Math.floor(t / 16.42)))
+    const s = ((t % 16.42) - 10.91) * 1.69 * cueSpeed(id, Math.floor(t / 16.42))
     const frame = 20 * s,
       k = Math.floor(frame),
       env = cuts.croak[2]

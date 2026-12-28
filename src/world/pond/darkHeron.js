@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import * as T from 'three'
 import { clearHead } from '../footing.js'
 import { cuts } from '../../foley.js'
@@ -279,7 +280,7 @@ export function darkHeron(m) {
     update(a, t) {
       const { id, b, phase } = a
       const cycle = Math.floor(t / period)
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       const [, duration, curve] = cycle % 3 === 1 ? cuts.crow : cuts.croak
       const sample = s * 20,
         k = Math.floor(sample)

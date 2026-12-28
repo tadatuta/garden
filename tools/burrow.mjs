@@ -1,7 +1,7 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
-import { height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { groundAnimals } from '../src/world/footing.js'
 import { rabbits, porcupine } from '../src/world/bestiary.js'
@@ -14,12 +14,10 @@ for (const cpu of [true, false]) {
     cpu,
     paints: [],
     block() {},
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
     // Keep the same motion phases as in the triptych.
     cast: Array.from({ length: 15 }, () => ({})),
   }
-  const pos = w.ground.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
   rabbits(w)
   porcupine(w)
   w.scene.updateMatrixWorld()

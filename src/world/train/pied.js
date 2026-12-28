@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -262,7 +263,7 @@ function tail(m) {
 function pose(a, t, visitor) {
   const { id, b, phase } = a,
     u = t % period
-  const rate = pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const rate = pitch * cueSpeed(id, Math.floor(t / period))
   const frame = (u - cue) * 20 * rate,
     i = Math.floor(frame),
     env = cuts.crow[2]

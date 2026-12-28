@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -269,7 +270,7 @@ function pose(a, t, visitor) {
   const { b, id, phase } = a
   const u = t % period,
     free = ease(Math.min(u, period - u), 0, 0.68)
-  const rate = pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const rate = pitch * cueSpeed(id, Math.floor(t / period))
   const frame = (u - cue) * 20 * rate,
     i = Math.floor(frame),
     env = cuts.warble[2]

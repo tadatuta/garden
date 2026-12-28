@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { diceTable } from '../src/world/hell.js'
@@ -13,9 +14,7 @@ const cpu = !process.argv.includes('--full')
 detail(cpu)
 const taps = []
 let draws = 0
-const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const vertices = ground.attributes.position
-for (let i = 0; i < vertices.count; i++) vertices.setY(i, height(vertices.getX(i), vertices.getZ(i)))
+const ground = makeTerrain()
 const w = {
   ground,
   height,

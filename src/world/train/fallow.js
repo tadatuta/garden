@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color } from '../../paint.js'
 import { bind, blink, drift, pivot, pulse, random } from '../rig.js'
@@ -282,7 +283,7 @@ export function react(a, t) {
     voiceCue: [period, at],
   } = beast
   const cycle = Math.floor(t / period)
-  const s = ((t % period) - at) * voice[4] * (0.975 + 0.05 * random(id, cycle))
+  const s = ((t % period) - at) * voice[4] * cueSpeed(id, cycle)
   const call = cycle % 3 === 1
   // Two downward snorts. Every third pass he holds the head out
   // and the jaw opens on the delayed, rising part of the stag call.

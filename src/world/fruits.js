@@ -467,3 +467,4 @@ export function fruits(w) {
   mussel(w)
   bubble(w)
 }
+export { cherryPool, bubble }

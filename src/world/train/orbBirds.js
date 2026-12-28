@@ -1,8 +1,9 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
 import { Model } from '../art.js'
-import { bind, blink, drift, pivot, pulse, random } from '../rig.js'
+import { bind, blink, drift, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 import { alert, animateModel } from '../wildlife.js'
 
@@ -141,7 +142,7 @@ function bird(w, index) {
       const { id, b } = a,
         u = t % period,
         free = ease(Math.min(u, period - u), 0, 0.74)
-      const f = (u - cue) * 20 * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const f = (u - cue) * 20 * pitch * cueSpeed(id, Math.floor(t / period))
       const env = cuts.warble[2],
         j = Math.floor(f)
       const call = mix(env[j] ?? 0, env[j + 1] ?? 0, f - j)

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { color, mix, TAU } from '../../paint.js'
 import { cuts } from '../../foley.js'
@@ -624,7 +625,7 @@ export function camel(m, beast) {
 export function react(a, t) {
   const { b, id, phase, beast } = a
   const [period, cue] = beast.voiceCue
-  const s = ((t % period) - cue) * beast.voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = ((t % period) - cue) * beast.voice[4] * cueSpeed(id, Math.floor(t / period))
   const f = s * 20,
     k = Math.floor(f),
     env = cuts.bellow[2]

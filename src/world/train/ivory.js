@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { clamp, color, TAU } from '../../paint.js'
@@ -242,7 +243,7 @@ export function react(a, t) {
     phase,
   } = a
   const cycle = Math.floor(t / period)
-  const s = ((t % period) - cue) * pitch * (0.975 + 0.05 * random(id, cycle))
+  const s = ((t % period) - cue) * pitch * cueSpeed(id, cycle)
   const f = s * 20,
     k = Math.floor(f),
     envelope = cuts.whinny[2]

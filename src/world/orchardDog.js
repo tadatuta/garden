@@ -1,8 +1,9 @@
+import { cueSpeed } from './events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../foley.js'
 import { clamp, color } from '../paint.js'
 import { clearHead } from './footing.js'
-import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
+import { assign, bind, blink, drift, pivot, pulse } from './rig.js'
 import { sweep } from './sculpt.js'
 import { alert, animalMotion } from './wildlife.js'
 
@@ -216,7 +217,7 @@ export function orchardDog(m, beast) {
     const walk = stride?.weight ?? 0,
       step = stride?.angle ?? 0
     const cycle = Math.floor((t - startAt) / period)
-    const u = (t - startAt - cycle * period) * pitch * (0.975 + 0.05 * random(id, cycle))
+    const u = (t - startAt - cycle * period) * pitch * cueSpeed(id, cycle)
     const air = cycle % 3 === 1
     const f = u * 20,
       k = Math.floor(f),

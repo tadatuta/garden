@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, mix } from '../../paint.js'
 import { bind, blink, drift, pivot, pulse, random } from '../rig.js'
@@ -211,7 +212,7 @@ export function react(a, t) {
     voice,
     voiceCue: [period, cue],
   } = beast
-  const s = ((t % period) - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = ((t % period) - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   // The huff has a faint first breath and a stronger burst at 1.1 s.
   const breath = 0.5 + 0.5 * Math.sin(t * (1.51 + 0.683 * random(id, 97)) + phase)
   const blow =

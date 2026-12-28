@@ -1,18 +1,17 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
-import { Box3, PlaneGeometry, Vector3 } from 'three'
+import { Box3, Vector3 } from 'three'
 import { detail } from '../src/forms.js'
 import { Study } from '../src/world/art.js'
 import { eve } from '../src/world/eve.js'
 import { terrainY } from '../src/world/grove.js'
-import { X, Z, base, height, meetingScale, meetingU } from '../src/world/map.js'
+import { X, Z, base, meetingScale, meetingU } from '../src/world/map.js'
 import { portrait } from '../src/world/portrait.js'
 import { palette } from '../src/world/rig.js'
 import { seat } from '../src/world/seat.js'
 import { sitter } from '../src/world/sitters.js'
 
-const ground = new PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const terrain = ground.attributes.position
-for (let i = 0; i < terrain.count; i++) terrain.setY(i, height(terrain.getX(i), terrain.getZ(i)))
+const ground = makeTerrain()
 
 const scale = meetingScale
 for (const cpu of [true, false]) {

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -296,7 +297,7 @@ export function ivoryRest(m) {
     update(a, t, viewer) {
       const { id, b, phase } = a
       const u = t % period
-      const s = (u - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = (u - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
         env = cuts.warble[2]

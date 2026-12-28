@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../foley.js'
 import { clamp, color, mix } from '../paint.js'
@@ -252,7 +253,7 @@ export function huntingCat(m, beast) {
     const step = stride?.angle ?? 0,
       walk = stride?.weight ?? 0
     const cycle = Math.floor((t - startAt) / period)
-    const u = (t - startAt - cycle * period) * pitch * (0.975 + 0.05 * random(id, cycle))
+    const u = (t - startAt - cycle * period) * pitch * cueSpeed(id, cycle)
     const f = u * 20,
       k = Math.floor(f),
       env = cuts.purr[2]

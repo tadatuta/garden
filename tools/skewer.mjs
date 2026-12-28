@@ -1,18 +1,16 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { detail } from '../src/forms.js'
 import { locate, bearing } from '../src/acoustics.js'
 import { diceTable } from '../src/world/hell.js'
 import { edge } from '../src/world/wagers/edge.js'
-import { height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { surface, partition } from './mesh-contact.mjs'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
-const floor = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const p = floor.attributes.position
-for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+const floor = makeTerrain()
 const w = {
   cpu,
   scene: new T.Scene(),

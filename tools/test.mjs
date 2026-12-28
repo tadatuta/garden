@@ -11,7 +11,7 @@ try {
   page.on('console', (msg) => console.log(msg.type(), msg.text().slice(0, 350)))
   const errors = []
   page.on('pageerror', (e) => errors.push(e))
-  await page.goto('http://localhost:3000/atlas.html')
+  await page.goto(new URL('atlas.html', process.argv[2] || 'http://localhost:3000/').href)
   await page.locator('#tiles img').first().waitFor()
   await page.click('button[data-panel="0"]')
   await page.waitForFunction(() => [...document.images].every((i) => i.naturalWidth))

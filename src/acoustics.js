@@ -1,3 +1,4 @@
+import { cueSpeed, crossedCue } from './world/events.js'
 import * as T from 'three'
 import { cuts } from './foley.js'
 import { random } from './world/rig.js'
@@ -233,14 +234,24 @@ export function hoofbeats(groups, camera, prev, now, strike) {
 export function voices(w) {
   const list = [],
     additional = [],
+    named = [],
+    takes = new Map(),
     known = new Set()
   function add(profile, object, point, props = {}) {
     const [name, range, gain, rest, pitch, second] = profile
     // Give later additions their own variation seeds. Inserting the
     // passenger in the middle would retune every following voice.
     const extra = props.actor?.additional
-    const bank = extra ? additional : list
-    const id = (extra ? 10001 : 1) + bank.length
+    const actor = props.actor
+    const keyed = actor?.keyed
+    const bank = keyed ? named : extra ? additional : list
+    let id = (extra ? 10001 : 1) + bank.length
+    if (keyed) {
+      // Named voices keep their variation even when another actor joins.
+      const take = takes.get(actor) ?? 0
+      id = actor.id + take * 2 ** 32
+      takes.set(actor, take + 1)
+    }
     bank.push({
       id,
       object,
@@ -570,7 +581,7 @@ export function voices(w) {
       add(profile, anchor, [0, 0, 0], { actor: source, event: true, cue })
     } else detail(source, source.userData.foley)
   }
-  return list.concat(additional)
+  return list.concat(additional, named)
 }
 // Audio is scheduled against the sound device clock. Animation may skip
 // frames. The mouth samples the envelope at the actual playback position.
@@ -833,16 +844,16 @@ export function orchestra(w, context, output, buffer) {
     }
     // Consume missed cues while muted or out of earshot. Compare the
     // unwrapped time to keep the last frame of each cycle continuous.
-    if (time > previous && time - previous < 0.4)
+    if (time > previous)
       for (const source of timed) {
         const [period, at] = source.cue
-        const cycle = Math.floor((time - at) / period)
-        if (previous >= at + cycle * period || now < source.next || playing.size >= 12) continue
+        const cycle = crossedCue(previous, time, period, at)
+        if (cycle == null || now < source.next || playing.size >= 12) continue
         if (locate(source, point).distanceTo(camera.position) >= source.range) continue
         const seed = source.slot ?? source.actor?.id ?? source.id
         const variation = source.slot != null ? (cycle + seed) % 3 === 0 : cycle % 3 === 1
         const key = source.second && variation ? source.second : source.name
-        const rate = source.pitch * (0.975 + 0.05 * random(seed, cycle))
+        const rate = source.pitch * cueSpeed(seed, cycle)
         if (source.slot != null) source.actor.b.vocal ??= {}
         play(source, camera, now, key, rate)
         source.next = now + cuts[key][1] / rate

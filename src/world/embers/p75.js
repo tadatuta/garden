@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -6,7 +7,7 @@ import { Model, gold, teal } from '../art.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -391,7 +392,7 @@ export function mailGuard(w, o, salter) {
     const shifted = t - at
     const cycle = Math.floor(shifted / period)
     const now = euclideanModulo(shifted + 1.6, period) - 1.6
-    const sample = now * character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const sample = now * character.rate * cueSpeed(a.id, cycle)
     const reply = euclideanModulo(t - salterAt, salterPeriod)
     const range = o.position.distanceTo(salter.o.position)
     answer = pulse(reply, 0.31, 0.98, 1.82, 3.16) * (1 - smoothstep(range, 7, 10))

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { color, mix, TAU } from '../../paint.js'
 import { cuts } from '../../foley.js'
@@ -229,7 +230,7 @@ export function duck(w, p, u, v, s, yaw, rest = 0, white = false) {
       const { b, phase, id } = a
       const q = t % period
       const time = ((q - at + period * 1.5) % period) - period * 0.5
-      const sample = time * 20 * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const sample = time * 20 * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = Math.floor(sample),
         env = cuts[voice][2]
       const note = mix(env[frame] ?? 0, env[frame + 1] ?? 0, sample - frame)

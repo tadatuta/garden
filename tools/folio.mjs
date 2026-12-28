@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 // Run the instrument group without the landscape or other crowds. Contacts
 // are measured on deformed vertices in the coordinate system of the object
 // bearing the load, including the motion of the instrument on the ribs.
@@ -11,9 +12,7 @@ import { gurdyRider } from '../src/world/gurdyRider.js'
 import { perform } from '../src/world/rig.js'
 import { locate, voices } from '../src/acoustics.js'
 
-const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const p = ground.attributes.position
-for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+const ground = makeTerrain()
 for (const cpu of [true, false]) {
   detail(cpu)
   const w = { cpu, ground, cast: [], scene: new T.Scene(), animate: [], paints: [], block() {}, height }

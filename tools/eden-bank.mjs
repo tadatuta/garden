@@ -1,7 +1,7 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bank, blackPool, vineBirds } from '../src/world/pond/bank.js'
-import { height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { detail } from '../src/forms.js'
 
@@ -12,15 +12,13 @@ for (const cpu of [true, false]) {
     cpu,
     animate: [],
     scene: new T.Scene(),
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
     cue(key, part) {
       assert(['vineCall', 'croakBill', 'toad', 'gulp'].includes(key))
       assert(part.name.startsWith('Клюв') || part.name.startsWith('Горло'))
       calls.set(part, 1 + (calls.get(part) ?? 0))
     },
   }
-  const h = w.ground.attributes.position
-  for (let i = 0; i < h.count; i++) h.setY(i, height(h.getX(i), h.getZ(i)))
   bank(w)
   blackPool(w)
   const tree = new T.Group()

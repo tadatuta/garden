@@ -630,7 +630,8 @@ export function person(
   tilt = 0,
   lean = 0,
   feminine = k === 0 || k === 2,
-  additional = false
+  additional = false,
+  actorKey
 ) {
   const cache = (w.poses ??= new Map()),
     key = pose + k + (feminine ? 'f' : 'm')
@@ -650,7 +651,7 @@ export function person(
     // independent mesh before the first rider is fitted to the animal.
     cache.set(key, pose === 'ride' ? o.clone(false) : o)
   }
-  const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional })
+  const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional, key: actorKey })
   individuality(actor)
   o.actor = actor
   o.position.set(X(u), y, Z(v))

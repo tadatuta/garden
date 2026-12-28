@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
@@ -254,7 +255,7 @@ export function rabbitSentry(m, x, y) {
     update(a, t, eye) {
       const { b, id } = a
       const cycle = Math.floor(t / period)
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       const rustle =
         cycle % 3 === 1
           ? 0.55 * pulse(s, 0.08, 0.21, 0.48, 0.69) + pulse(s, 0.8, 1.14, 1.23, 1.47)

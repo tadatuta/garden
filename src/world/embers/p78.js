@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -7,7 +8,7 @@ import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -379,7 +380,7 @@ export function hawk(w, o) {
   a.study = (t) => {
     const elapsed = t - at
     const now = euclideanModulo(elapsed + 2.2, period) - 2.2
-    const variation = 0.975 + 0.05 * random(a.id, Math.floor(elapsed / period))
+    const variation = cueSpeed(a.id, Math.floor(elapsed / period))
     const sample = now * character.rate * variation
     watch = pulse(now, -2.04, -0.67, 0.92, 2.31)
     close = pulse(now, -0.76, -0.07, 0.43, 1.52)

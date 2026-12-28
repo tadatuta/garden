@@ -1,8 +1,10 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
-import { height, X, Z } from '../src/world/map.js'
+import { height, X, Z, base } from '../src/world/map.js'
+import { throneScale } from '../src/world/stature.js'
 import { terrainY } from '../src/world/grove.js'
 import { retinue } from '../src/world/retinue/index.js'
 import { perform } from '../src/world/rig.js'
@@ -22,10 +24,8 @@ for (const cpu of [true, false]) {
     height,
     paints: [],
     cast: Array(157),
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const p = w.ground.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
   retinue(w)
   w.cast = w.cast.slice(157)
   arrange(w)
@@ -39,12 +39,19 @@ for (const cpu of [true, false]) {
   const v = new T.Vector3(),
     u = new T.Vector3()
   assert.equal(new Set(w.cast.map((a) => a.character.response.join())).size, 12)
+  const floor = base(1718, 835)
+  const surface = T.MathUtils.lerp(floor, waterY, throneScale)
   for (const a of w.cast) {
     for (const impact of [plunges[0], plunges[4]]) {
       assert(a.study(impact.t - 0.39).fix > 0.7)
-      assert(a.focusTarget.y > waterY)
+      assert(a.focusTarget.y > surface)
       assert.equal(a.study(impact.t).startle, 0)
-      assert(Math.abs(a.focusTarget.y - waterY) < 0.00001)
+      const expected = new T.Vector3(
+        X(1718) + throneScale * impact.x,
+        surface,
+        Z(835) + throneScale * impact.z
+      )
+      assert(a.focusTarget.distanceTo(expected) < 0.00001, a.key + ' gaze missed splash')
       assert(a.study(impact.t + 0.29).blink > 0)
       assert(a.study(impact.t + 0.29).startle > 0)
       assert.equal(a.study(impact.t + 2.8).startle, 0)

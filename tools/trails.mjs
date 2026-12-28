@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { detail } from '../src/forms.js'
@@ -17,10 +18,8 @@ for (const cpu of [true, false]) {
     r: randomSeed(7934),
     block() {},
     cast: Array.from({ length: 29 }, () => ({})),
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const g = w.ground.attributes.position
-  for (let i = 0; i < g.count; i++) g.setY(i, height(g.getX(i), g.getZ(i)))
   reader(w)
   flyingFish(w)
   w.scene.updateMatrixWorld()

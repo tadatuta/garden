@@ -1139,3 +1139,4 @@ export function shallows(w) {
     w.block(p.x, p.z, r)
   }
 }
+export { orb, knot }

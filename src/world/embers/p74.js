@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -6,7 +7,7 @@ import { Model, gold, teal } from '../art.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 export default {
@@ -355,7 +356,7 @@ export function ford(w, o, neighbor) {
     const since = t - at
     const beat = euclideanModulo(since + 1.4, period) - 1.4
     const cycle = Math.floor(since / period)
-    const rate = character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const rate = character.rate * cueSpeed(a.id, cycle)
     // Playback begins with the first cue in the scene. Leave its
     // previous, unheard tail out of the opening pose.
     const sample = cycle < 0 ? -1 : beat * rate

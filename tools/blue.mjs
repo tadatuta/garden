@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
@@ -41,9 +42,7 @@ for (const cpu of [true, false]) {
       this.blocks.push(args)
     },
   }
-  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-  const terrain = w.ground.attributes.position
-  for (let i = 0; i < terrain.count; i++) terrain.setY(i, height(terrain.getX(i), terrain.getZ(i)))
+  w.ground = makeTerrain()
   const skin = blueFruit(w)
   const rind = surface(skin)
   const sitter = person(w, 841, 886, 1.81, -1.14, 'kneel', 0)

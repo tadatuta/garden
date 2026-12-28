@@ -122,7 +122,10 @@ function streams(face) {
       if (j % 10 === 0) {
         const hit = { t: s + life, x: p.x + vx * life, z: p.z + vz * life, force: -0.225 * power }
         impacts.push(hit)
-        if (!j) sounds.push({ ...hit, s, p })
+        if (!j) {
+          Object.assign(hit, { s, p, sound: 'pour' })
+          sounds.push(hit)
+        }
       }
     }
   }
@@ -170,7 +173,11 @@ export function pitFlow(w, origin, face, wakes, film) {
   const pool = basin(w, origin, gold)
   const { drops, impacts, sounds } = streams(face)
   const hits = [...flights, ...impacts, ...plunges].sort((a, b) => a.t - b.t)
-  const tracks = [...drops, ...spray([...hits, ...film])]
+  // A single contact object supplies timing and position to the wave,
+  // the spray and the spatial player. Only the leading impacts are heard.
+  const contacts = [...hits, ...film]
+  const audible = contacts.filter((hit) => hit.sound)
+  const tracks = [...drops, ...spray(contacts)]
   // The two small ripples produce neither airborne drops nor another impact sound.
   const disturbances = [...hits, ...wakes]
   // One instanced draw for the interrupted stream, its satellites, and
@@ -238,5 +245,5 @@ export function pitFlow(w, origin, face, wakes, film) {
       if (age >= 0 && age <= 2.26) waves.value[waveCount.value++].set(hit.x, hit.z, age, hit.force)
     }
   }
-  return { pool, jet, tracks, hits, wakes, film, sounds, update, gold }
+  return { pool, jet, tracks, hits, wakes, film, sounds, audible, update, gold }
 }

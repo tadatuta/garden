@@ -23,7 +23,7 @@ export function fracture(w) {
   const u = 1544,
     v = 591,
     yaw = -1.512,
-    s = 1.14
+    s = 1.038
   const rider = person(w, u, v, s, yaw, 'stand', 4, -1.426 * s)
   rider.scale.setScalar(s)
   penitent(w, rider, p190, 15.31, 8.54)

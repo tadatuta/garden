@@ -128,3 +128,45 @@ for (const cpu of [true, false]) {
     assert(low > -0.04)
   }
 }
+
+// The high groups at the sides of the pool keep their feet on the bed
+// even during a weight transfer. Both wrists must still reach the water.
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const pool = { cpu, scene: new T.Scene(), paints: [], blocks: [], block() {}, height: () => -0.48 }
+  for (const [u, v, pose, k] of [
+    [832, 438, 'stand', 0],
+    [889, 453, 'reach', 1],
+    [978, 456, 'open', 3],
+  ]) {
+    const o = person(pool, u, v, 0.894, 0.64 * k, pose, k, -0.63, 0, 0, true)
+    if (pose === 'open') o.actor.crown = new T.Group()
+  }
+  bathers(pool, 'near')
+  assert.equal(pool.swimmers.filter((a) => a.bather.feet).length, 3)
+  const anchors = new Map()
+  for (let frame = 0; frame < 120; frame++) {
+    const t = frame / 16
+    swim(pool, t, eye)
+    pool.scene.updateMatrixWorld()
+    perform(pool, t, eye)
+    for (const { o, b, body } of pool.swimmers) {
+      for (const { thigh, ankle } of body.legs) {
+        v.fromArray(ankle)
+          .applyMatrix4(b[thigh + 2])
+          .applyMatrix4(o.matrixWorld)
+        if (!frame) anchors.set(ankle, v.clone())
+        assert(v.distanceTo(anchors.get(ankle)) < 1e-5, 'sliding foot')
+        assert(Math.abs(v.y - ankle[1] * o.scale.y + 0.48) < 1e-5, 'foot above bed')
+      }
+      for (const { id, shoulder, wrist } of body.arms) {
+        v.fromArray(shoulder).applyMatrix4(b[2]).applyMatrix4(o.matrixWorld)
+        assert(v.y > 0.24, 'standing group submerged')
+        v.fromArray(wrist)
+          .applyMatrix4(b[id + 1])
+          .applyMatrix4(o.matrixWorld)
+        assert(v.y < 0.005 && v.y > -0.07, 'wrist missed surface ' + v.y)
+      }
+    }
+  }
+}

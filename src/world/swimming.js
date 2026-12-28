@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { expression } from './acting.js'
+import { expression, plant } from './acting.js'
+import { terrainY } from './grove.js'
 import { blink, pivot, pulse, random } from './rig.js'
 
 const tau = 2 * Math.PI
@@ -193,6 +194,32 @@ export function bathers(w, mode) {
       }
     }
   const exchange = poolExchange(w, group)
+  for (const a of group) {
+    const s = a.bather
+    if (!s.gesture || s.run || a.pose === 'swim' || exchange?.diver === a) continue
+    // The painted pool has three groups with exposed waists, separated
+    // by low heads. A bird or fruit must stay balanced above the water.
+    const cluster = Math.min(
+      Math.hypot((a.u - 832) / 32, (a.v - 438) / 12),
+      Math.hypot((a.u - 889) / 36, (a.v - 453) / 16),
+      Math.hypot((a.u - 978) / 32, (a.v - 456) / 15)
+    )
+    if (!a.crown && cluster > 1.13) continue
+    // The basin is shallow. Keep both soles in place while the hips
+    // shift between them. The knees bend outwards under the surface.
+    const { x, z } = s.home
+    const floor = (x, z) => (w.ground ? terrainY(w.ground, x, z) : w.height(x, z))
+    if (floor(x, z) > -0.35) continue
+    const frame = new T.Matrix4().makeRotationY(s.yaw).scale(a.o.scale).setPosition(x, 0, z)
+    s.feet = a.body.legs.map(({ d, ankle }) => {
+      const p = new T.Vector3(0.136 * d, 0, 0.04 + d * 0.036).applyMatrix4(frame)
+      p.y = floor(p.x, p.z) + a.o.scale.y * ankle[1]
+      const foot = frame.clone().setPosition(p)
+      foot.multiply(new T.Matrix4().makeTranslation(-ankle[0], -ankle[1], -ankle[2]))
+      return { foot, pole: [0.27 * d, 0, 1] }
+    })
+    s.shoulder = 0.358 + 0.079 * (1 - smoothstep(cluster, 0.25, 1.2)) + 0.017 * s.gesture
+  }
   const drinkers = (w.drinkers = w.cast
     .filter((a) => a.beast?.lip || a.beast?.billTip)
     .map((actor) => ({
@@ -276,11 +303,13 @@ export function swim(w, t, eye) {
     const excursion = (s.travel / (s.period * (3.6 + 2.7 * s.radius))) * tau
     const angle = s.yaw - excursion
     const yaw = s.run ? angle : s.yaw + 0.096 * Math.sin(beat * 0.51)
-    const tilt = (s.tilt = 0.16 + (0.76 - 0.23 * pull) * s.effort - theta)
+    const tilt = (s.tilt =
+      (s.feet ? 0.099 + 0.057 * s.gesture + 0.049 * pull : 0.16 + (0.76 - 0.23 * pull) * s.effort) -
+      theta)
     const height =
-      0.119 +
-      0.092 * pull * s.effort +
-      0.02 * Math.sin(0.5 * beat) -
+      (s.feet
+        ? s.shoulder + 0.013 * Math.sin(0.5 * beat) - 0.009 * pull
+        : 0.119 + 0.092 * pull * s.effort + 0.02 * Math.sin(0.5 * beat)) -
       a.body.pelvis -
       0.49 * Math.cos(theta + tilt)
     o.position.set(
@@ -426,19 +455,32 @@ export function stroke(a) {
       shoulder,
       elbow,
       at,
-      d * (0.13 + power * (0.25 + 1.85 * sweep + 0.26 * recover)),
-      level - down
+      d * (s.feet ? 1.28 + 0.54 * sweep : 0.13 + power * (0.25 + 1.85 * sweep + 0.26 * recover)),
+      // Keep the elbow out beside the ribs, leaving the forearm free to skim.
+      s.feet ? level + 0.208 - 0.014 * sweep : level - down
     )
     paddle(
       b[i + 1],
       elbow,
       wrist,
       at,
-      d * (-0.31 + power * (0.79 * recover - 0.38 * sweep)),
-      level - 0.031 - 0.068 * sweep
+      d *
+        (s.feet
+          ? 0.18 + power * (0.59 * recover - 0.21 * sweep)
+          : -0.31 + power * (0.79 * recover - 0.38 * sweep)),
+      level - (s.feet ? 0.013 + 0.027 * sweep : 0.031 + 0.068 * sweep)
     )
     pivot(b[i + 2], b[i + 1], wrist, 0.069 + 0.19 * sweep, d * recover * 0.23, d * 0.12)
     pivot(b[finger], b[i + 2], knuckle, 0.099, 0, -0.12 * d)
+  }
+  if (s.feet) {
+    portrait.copy(o.matrixWorld).invert()
+    for (const { d, thigh: i, hip, knee, ankle } of legs) {
+      const { foot, pole } = s.feet[d < 0 ? 0 : 1]
+      b[i + 2].multiplyMatrices(portrait, foot)
+      plant(b, i, hip, knee, ankle, b[1], b[i + 2], pole)
+    }
+    return
   }
   for (const { d, thigh: i, hip, knee, ankle } of legs) {
     const thrust = s.effort

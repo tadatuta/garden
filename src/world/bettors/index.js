@@ -1,4 +1,3 @@
-import { stature } from '../stature.js'
 import { reachDown } from './reachDown.js'
 import { sword } from './sword.js'
 import { support, stoop } from './support.js'
@@ -121,7 +120,7 @@ export function bettors(w, die, root) {
   const group = new Map()
   const crowd = (w.cpu ? seats : seats.concat(rear)).map(([role, u, v, s, angle, pose, k]) => {
     const step = steps.get(role)
-    const o = person(w, u, v, stature(s, 1.21, 1.52), angle, pose, k, step && root.position.y)
+    const o = person(w, u, v, s, angle, pose, k, step && root.position.y)
     if (step) {
       // Feet are fixed to different shelves. Fold at the pelvis,
       // leaving both soles flat even as the neighbour draws back.

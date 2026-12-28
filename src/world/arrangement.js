@@ -53,9 +53,10 @@ export function arrange(w) {
     // On the return path from the blue fruit the walker brushes the
     // outstretched hand at the front of the group.
     if (Math.round(u) === 847 && Math.round(v) === 820) relocate(a, p.x + 0.23, p.z - 0.25)
-    // Move feet and navigation cylinders together, before fitting the
-    // palms and knees. The original panel coordinates still seed faces.
-    if (a.court) relocate(a, X(1718) + a.court.x, Z(835) + a.court.z)
+    // Give the crouching listener room to cover both ears. The two
+    // spectators at the throne still face the open side of the canopy.
+    if (u === 1637 && v === 744) relocate(a, p.x + 0.11, p.z - 2.44)
+    if (u === 1654 && v === 755) relocate(a, p.x + 0.61, p.z + 0.15)
     // The bass kneels beside the cantor's sleeve. Make room for the
     // small forward arc of his right hand on the answering breath.
     if (u === 1485 && v === 777) relocate(a, p.x - 0.22, p.z - 0.19)

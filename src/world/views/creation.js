@@ -1,14 +1,14 @@
-export default function ({ vantage, study, portraitView, studyOnFoot, meetingU }) {
+export default function ({ vantage, study, portraitView }) {
   return {
-    main: vantage('Сотворение Евы', meetingU - 3.3, 851, meetingU, 830, -0.176),
+    main: vantage('Сотворение Евы', 221, 891, 229, 830, 0.343),
     close: {
       vine: portraitView('Птицы на лозе', 49, 841, 61, 822, 6.85, -0.04, 78, 814),
       frogs: vantage('У кромки чёрной воды', 369, 907, 363, 895, -0.69),
       crest: vantage('Белый хохол', 204, 997, 216, 987, -0.53),
-      adam: studyOnFoot(35, 'Адам внимает', meetingU - 5, 837.4, meetingU - 11.7, 830.5, -0.596),
-      creator: studyOnFoot(50, 'Благословение', meetingU + 1.75, 837.2, meetingU - 0.3, 830.5, -0.07),
-      eve: studyOnFoot(38, 'Взгляд Евы', meetingU + 3.6, 836.8, meetingU + 9.8, 830.5, -0.329),
-      hands: studyOnFoot(26, 'Запястье и ладонь', meetingU + 5.3, 838.4, meetingU + 4.5, 831.8, -0.641),
+      adam: portraitView('Адам внимает', 206, 851, 175.55, 831.25, 5.02, -0.103),
+      creator: portraitView('Благословение', 238, 862, 228.35, 832, 7.34, -0.11),
+      eve: portraitView('Взгляд Евы', 244, 851, 275.65, 831.62, 6.4, -0.108),
+      hands: study(26, 'Запястье и ладонь', 255, 869, 252, 838, 7.51, -0.641, 230, 830),
       heads: portraitView('Три головы', 275, 934, 259, 891, 3.74, -0.359, 259, 891),
       fork: vantage('Два рулевых пера', 348, 911, 337, 895, -0.182),
       hunter: vantage('Зубастая птица', 377, 903, 389, 890, -0.31),
@@ -17,10 +17,10 @@ export default function ({ vantage, study, portraitView, studyOnFoot, meetingU }
       reader: vantage('Читатель в заводи', 364, 969, 374.3, 947, -0.14),
       silver: vantage('Серебряная рыба', 296, 973, 318, 959, -0.217),
       plume: vantage('Полосатое перо', 175, 997, 166, 986, -0.64),
-      rabbits: studyOnFoot(43, 'У кроличьей норы', 392, 826, 381, 797, -0.417),
-      cat: studyOnFoot(26, 'Охота у воды', 49, 878, 59, 865, -0.66),
+      rabbits: vantage('У кроличьей норы', 400, 824, 385, 797, -0.351),
+      cat: vantage('Охота у воды', 44, 877, 58, 864, -0.47),
       tree: vantage('Под драконовым деревом', 134, 901, 78, 814, 0.423),
-      portrait: vantage('У подножия', meetingU + 1, 845.9, meetingU, 830, -0.218),
+      portrait: vantage('У подножия', 250, 871, 231, 827, 0.59),
     },
   }
 }

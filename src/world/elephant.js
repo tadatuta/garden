@@ -397,7 +397,7 @@ export function elephant(w) {
       voicePoint: joints.at(-1),
     },
   })
-  const o = m.place(0.81, 0.17, 1.78)
+  const o = m.place(1.27, 0.17, 1.78)
   macaque(w, o)
   fitPads(w.ground, o, 0.18, 1.66, -0.034, 2)
 }

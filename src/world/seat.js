@@ -41,7 +41,9 @@ export function seat(f, start, s, kneeling) {
       const weights = lower(g, i)
       if (!weights) continue
       const k = weights.findIndex((w) => w > 0.991)
-      if (k < 0) continue
+      // Use the outer toes for the foot contact. The tucked part of
+      // the far foot shares a higher bank with the shin.
+      if (k < 0 || (kneeling && k === 2 && p.getX(i) + f.ox < 333)) continue
       const floor = terrainY(ground, x0 + p.getX(i) * s, z0 + p.getZ(i) * s)
       const delta = (floor - level - 0.001) / s - p.getY(i)
       corrections[k] = Math.max(corrections[k], delta)
@@ -55,6 +57,12 @@ export function seat(f, start, s, kneeling) {
       if (!weights) continue
       let dy = 0
       for (let j = 0; j < 5; j++) if (Number.isFinite(corrections[j])) dy += weights[j] * corrections[j]
+      // At a crease the two supports interpolate across a ridge on
+      // different terrain triangles. Keep the underside on that ridge.
+      if (kneeling && p.getY(i) + dy < 56) {
+        const floor = terrainY(ground, x0 + p.getX(i) * s, z0 + p.getZ(i) * s)
+        dy = Math.max(dy, (floor - level - 0.001) / s - p.getY(i))
+      }
       if (dy !== 0) {
         p.setY(i, p.getY(i) + dy)
         moved = true

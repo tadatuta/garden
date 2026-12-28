@@ -15,7 +15,7 @@ import { sweep } from './sculpt.js'
 export function frozenLake(w) {
   const u = 1668,
     v = 589,
-    s = 0.942,
+    s = 1.18,
     yaw = 0.129
   {
     const m = new Model(w, u, v, 'Конёк на замёрзшем озере')

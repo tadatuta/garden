@@ -3,6 +3,10 @@ import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { X, Z, base } from '../map.js'
 import { terrainY } from '../grove.js'
+import { throneScale } from '../stature.js'
+
+// The later sleeper was sculpted against the reduced curtain.
+export const reposeScale = throneScale / 0.46
 import { portrait } from '../portrait.js'
 import { expression } from '../acting.js'
 import { digit } from '../extremities.js'
@@ -43,7 +47,9 @@ const column = (x) => x / (x ** 8 + (1 - x * x) ** 4) ** 0.125
 // feet are hidden in the panel. Carry their volume through the far fold.
 function bedding(w) {
   const m = new Model(w, 1718, 835, 'Складки под локтем')
-  const floor = (x, z) => terrainY(w.ground, X(1718) + x, Z(835) + z) - base(1718, 835)
+  const floor = (x, z) =>
+    (terrainY(w.ground, X(1718) + x * reposeScale, Z(835) + z * reposeScale) - base(1718, 835)) /
+    reposeScale
   const n = w.cpu ? 86 : 132
   const layers = [
     [-0.021, 1.027],
@@ -161,8 +167,9 @@ function bedding(w) {
       6
     )
   }
-  m.place()
-  for (const x of [1.37, 1.83, 2.29, 2.755]) w.block(X(1718) + x, Z(835) + 0.8, 0.394)
+  m.place(reposeScale)
+  for (const x of [1.37, 1.83, 2.29, 2.755])
+    w.block(X(1718) + x * reposeScale, Z(835) + 0.8 * reposeScale, 0.394 * reposeScale)
 }
 
 // Only the eyes, muzzle and hooked toes are clear above the coverlet.
@@ -362,7 +369,7 @@ export function repose(w) {
   chest(m)
   visitor(m)
   assign(m, 0, 0)
-  const o = m.place()
+  const o = m.place(reposeScale)
   o.material = w.flesh
   o.actor = attach(
     w,

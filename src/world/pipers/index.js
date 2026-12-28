@@ -45,7 +45,7 @@ function creature(w, sculpt, i) {
   const m = new Model(w, 1563, 524, 'Процессия у волынки')
   const role = sculpt(m)
   assign(m, 0, 2)
-  const o = m.place(0.99, 0, 0, floor)
+  const o = m.place(0.87, 0, 0, floor)
   o.name = role.name
   o.material = w.flesh
   role.cue = [23.71, 1.24 + i * 4.43]
@@ -97,7 +97,7 @@ export function circleOfPipes(w) {
       w,
       u,
       v,
-      [0.964, 1.044, 0.981, 1.019, 0.947][i],
+      [0.82, 0.91, 0.84, 0.89, 0.81][i],
       0,
       'stand',
       [4, 1, 3, 5, 0][i],

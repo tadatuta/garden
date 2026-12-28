@@ -25,11 +25,7 @@ for (const cpu of [true, false]) {
   bridge(w)
   w.scene.updateMatrixWorld()
   const arch = w.scene.getObjectByName('Мост и ворота')
-  // The bridge was widened in both horizontal axes for the adult column.
-  // Cast through the whole deck at the same sample spacing in stonework
-  // coordinates. Keep distances from the walker in world metres.
-  const span = 1.5
-  assert.deepEqual(arch.scale.toArray(), [span, 1, span])
+  assert.deepEqual(arch.scale.toArray(), [1, 1, 1])
   const x = X(1518),
     z = Z(225)
   const through = new T.Vector3(0, 0, -1),
@@ -39,20 +35,20 @@ for (const cpu of [true, false]) {
     width = 0,
     open = false
   for (let k = -106; k <= 106; k++) {
-    const u = x + 0.05 * k * span
-    ray.set(new T.Vector3(u, 0.232, z + 1.8 * span), through)
+    const u = x + 0.05 * k
+    ray.set(new T.Vector3(u, 0.232, z + 1.8), through)
     const clear = !ray.intersectObject(arch, false).length
     if (clear && !open) openings++
-    if (clear) width += 0.05 * span
+    if (clear) width += 0.05
     open = clear
-    for (const v of [z - 0.88 * span, z, z + 0.88 * span]) {
+    for (const v of [z - 0.88, z, z + 0.88]) {
       ray.set(new T.Vector3(u, 2, v), down)
       const hit = ray.intersectObject(arch, false)[0]
       assert(hit && Math.abs(hit.point.y - 1.565) < 0.0001, [u, v, hit?.point.y])
       assert(w.blocks.some(([a, b, r]) => Math.hypot(u - a, v - b) < r + 0.31))
     }
   }
-  assert(openings === 1 && width > 2.7 * span && width < 3.05 * span)
+  assert(openings === 1 && width > 2.7 && width < 3.05)
   for (const [key, p] of Object.entries(closeUps.fire)) {
     assert(
       w.blocks.every(([a, b, r]) => Math.hypot(p.x - a, p.z - b) > r + 0.4),

@@ -299,9 +299,15 @@ const sentries = crowd.filter((a) => a.pose === 'guard')
 const condemned = crowd.filter((a) => a.pose !== 'guard')
 assert.equal(sentries.length, 15)
 assert.equal(condemned.length, cpu ? 98 : 102)
+// The distant file is small even beside the gate. A uniform cast
+// height flattens the contrast with the choir and the foreground.
+const ranks = crowd.filter((a) => a.v < 240)
+assert.equal(ranks.length, 15)
+for (const a of ranks) assert.equal(a.o.scale.y, 0.64)
+assert(crowd.some((a) => a.v > 700 && a.o.scale.y > 1.5))
 for (const a of crowd) {
   const size = a.o.getWorldScale(new T.Vector3()).y
-  assert(size >= 0.93 && size <= 1.07, a.o.name + ' adult scale ' + size)
+  assert(size >= 0.64 && size <= 1.61, a.o.name + ' panel scale ' + size)
   const armed = a.pose === 'guard'
   if (armed) assert(a.v < 360, a.o.name)
   assert.equal(a.b[27].elements[11] > 1.5, armed, a.o.name)

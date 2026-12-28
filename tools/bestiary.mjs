@@ -63,7 +63,7 @@ for (const cpu of [true, false]) {
   const horns = stature(giraffe)
   const crown = stature(elephant.o)
   console.log({ horns, crown })
-  assert(horns > 5.2 && horns < 5.9 && crown > 3.1 && crown < 3.7)
+  assert(horns > 8.2 && horns < 9.2 && crown > 4.9 && crown < 5.8)
   assert(Math.abs(horns / crown - 1.63) < 0.05)
   assert(monkey.o.matrixWorld.equals(elephant.o.matrixWorld))
   const legs = giraffe.children[0]

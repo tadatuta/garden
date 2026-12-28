@@ -6,6 +6,8 @@ import { gap } from './mesh-contact.mjs'
 import { voices, locate } from '../src/acoustics.js'
 import { period } from '../src/world/cycle.js'
 
+import { reposeScale } from '../src/world/abyss/repose.js'
+
 const cpu = !process.argv.includes('--full')
 const w = createScene('throne', { cpu })
 const actor = w.cast.find((a) => a.key === 'scenes/throne/reclining-witness')
@@ -28,7 +30,7 @@ const origin = new Vector3()
 const first = b.map((v) => v.clone())
 const near = gap(cheek, 3, arm)
 const elbow = gap(arm, 13, sheet)
-assert(near < 0.0015 && elbow < 0.001, 'unsupported head or elbow')
+assert(near < 0.0015 * reposeScale && elbow < 0.001 * reposeScale, 'unsupported head or elbow')
 assertClear(textile(arm), 0)
 assertClear(skin(cheek), 0)
 // Only the eyelids and lips move on the head. The supporting palm and
@@ -39,7 +41,10 @@ for (let i = 0; i <= period * 20; i++) {
   actor.update(actor, t)
   for (const j of [3, 13]) assert(first[j].equals(b[j]), 'sliding support at ' + t)
   breath = Math.max(breath, b[14].elements[14])
-  assert(locate(voice, origin).distanceTo(new Vector3(...face.origin).applyMatrix4(o.matrixWorld)) < 0.15)
+  assert(
+    locate(voice, origin).distanceTo(new Vector3(...face.origin).applyMatrix4(o.matrixWorld)) <
+      0.15 * reposeScale
+  )
 }
 assert(breath > 0.006)
 for (const [i, v] of first.entries()) assert(v.equals(b[i]), 'loop ' + i)

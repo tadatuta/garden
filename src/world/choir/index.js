@@ -1,4 +1,3 @@
-import { stature } from '../stature.js'
 import { attend } from './response.js'
 import { seatOnBank, kneePads } from '../retinue/ground.js'
 import { person } from '../people.js'
@@ -79,19 +78,7 @@ export function listeners(w) {
   }
   const singers = new Map()
   for (const [role, u, v, pose, size, k, angle, at] of rows) {
-    const o = person(
-      w,
-      u,
-      v,
-      stature(size, 1.06, 1.61),
-      angle,
-      pose,
-      k,
-      undefined,
-      0,
-      0,
-      feminine.has(role)
-    )
+    const o = person(w, u, v, size, angle, pose, k, undefined, 0, 0, feminine.has(role))
     // Seven bars of the 4.8 second drum pattern, or fourteen rings.
     penitent(w, o, role, 33.6, at)
     const a = o.actor

@@ -23,7 +23,6 @@ import nightbirdView from './views/nightbird.js'
 import strawberryView from './views/strawberry.js'
 import caveView from './views/cave.js'
 import blueView from './views/blue.js'
-import { throneScale, harpScale, reedScale, wheelScale, luteScale } from './stature.js'
 import { clamp, fb } from '../paint.js'
 // Positions are registered on the 1800 × 1024 atlas. Ground distances are
 // stretched along the direction of travel to unfold the painted perspective.
@@ -42,9 +41,9 @@ export const pond = [
   [1603, 552, 248, 74],
   [1547, 231, 191, 34],
 ]
-// A 190-unit standing figure, from the crown to the turn of the hem.
-export const meetingScale = 0.00945
-export const meetingU = U(-53.25)
+// The three figures share one atlas frame, including their hand contact.
+export const meetingScale = 0.044
+export const meetingU = 230
 // A fold of the foreground meadow cuts across the grape bearer below
 // the chin. Keep the back foot of the slope clear of his toes and the
 // right shoulder of the mound clear of the flower bearer's stance.
@@ -86,17 +85,12 @@ export function height(x, z) {
   const ridge = clamp((12 - Math.abs(x + 23)) * 0.26) * clamp((4 - z) * 0.21) * clamp((z + 9) * 0.21)
   const bankShelf =
     clamp((10 - Math.abs(x + 26)) * 0.4) * clamp((z - 10.8) * 0.25) * clamp((21 - z) * 0.26)
-  // The two sitters rest on either side of the standing figure. Centre
-  // the low fold on a terrain vertex so the collision mesh and visible
-  // ground share the same two slopes, even in the light profile.
-  const dx = x - X(meetingU)
-  const dz = Math.abs(z - Z(830))
-  const reach = Math.abs(dx)
-  const bankHeight = dx < 0 ? 0.338 : 0.301
-  const riseToSeat = clamp(reach / 0.75) * (1 - clamp((reach - 0.75) / 0.75))
-  const terrace = 1.54 + riseToSeat * bankHeight
-  const blend = clamp((3.45 - reach) / 1.95) * clamp((2.43 - dz) / 2.15)
+  // Keep both banks under the seated and kneeling figures.
+  const dais = clamp((4.5 - Math.abs(z - Z(830))) * 0.39)
+  const seat =
+    1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
   const floor =
+    seat * dais +
     grapeBank(x, z) +
     2.92 * ridge +
     1.04 * bankShelf -
@@ -105,7 +99,7 @@ export function height(x, z) {
     edge * 6
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)
-  return coveBed(u, v, floor) + (1.24 - floor) * lip + (terrace - floor) * blend
+  return coveBed(u, v, floor) + (1.24 - floor) * lip
 }
 export const base = (u, v) => height(X(u), Z(v))
 export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 106 }
@@ -113,12 +107,6 @@ export const local = (u, v) => [X(u), base(u, v), Z(v)]
 export const views = {}
 function vantage(name, u, v, to, at, pitch = 0.09) {
   return { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
-}
-// Portraits of the first people are shot from the path, with the
-// same eye height, gravity and collision capsule as the whole walk.
-function studyOnFoot(angle, ...args) {
-  const point = vantage(...args)
-  return { ...point, portraitAngle: angle, y: height(point.x, point.z) + 1.61 }
 }
 export function view(key, ...args) {
   views[key] = vantage(...args)
@@ -134,7 +122,7 @@ function study(degrees, name, u, v, to, at, height, pitch, anchorU = 1483, ancho
 function roadside(degrees, name, u, v, to, at, pitch) {
   return { ...vantage(name, u, v, to, at, pitch), y: base(u, v) + 1.61, portraitAngle: degrees }
 }
-const lenses = { vantage, study, portraitView, studyOnFoot, roadside, meetingU }
+const lenses = { vantage, study, portraitView, roadside }
 const cameras = {
   rivers: riversView(lenses),
   crystal: crystalView(lenses),
@@ -184,36 +172,3 @@ export function entrance(start, angle) {
 }
 view('world', 'Три створки', 900, 1455, 900, 460, -0.37)
 for (const [name, camera] of Object.entries(cameras)) views[name] = camera.main
-// Carry close views along with their subject. Where the new vantage
-// lies below landing height, use a standing observer and tilt towards
-// the same spot instead of dropping the player through the floor.
-function refit(points, names, u, v, s, offset = 0) {
-  const floor = base(u, v)
-  for (const name of names.split(' ')) {
-    const p = points[name]
-    const original = p.y ?? base(p.u, p.v) + 1.61
-    const dist = Math.max(1, Math.hypot(p.x - X(u), p.z - Z(v)))
-    p.u = u + (p.u - u) * s
-    p.v = v + (p.v - v) * s
-    p.x = X(p.u)
-    p.z = Z(p.v)
-    p.y = floor + (original - floor) * s + offset
-    const bank = base(p.u, p.v)
-    if (p.y < bank + 2.77) {
-      p.pitch = Math.atan(Math.tan(p.pitch) + (p.y - bank - 1.61) / (s * dist))
-      p.y = bank + 1.61
-      delete p.flight
-    }
-  }
-}
-refit(
-  closeUps.throne,
-  'bill bail sash silk rest ewers kettle catch crook flock curtain grasp descent mirror brow coins shell pit undertow',
-  1718,
-  835,
-  throneScale
-)
-refit(closeUps.music, 'drum reed shawm claw smoke hatch player under ears pipe', 1594, 759, reedScale)
-refit(closeUps.music, 'strings tension', 1459, 729, harpScale)
-refit(closeUps.music, 'triangle bowl load', 1540, 758, wheelScale)
-refit(closeUps.music, 'cinder frets', 1414, 757, luteScale, 0.41 * (1 - luteScale))

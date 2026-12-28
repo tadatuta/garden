@@ -18,18 +18,25 @@ export function dais(w, u, v) {
   scene.scale.setScalar(s)
   scene.position.set(cx, floor, cz).multiplyScalar(1 - s)
   w.scene.add(scene)
-  // The scaled ground is a view of the rendered terrain. Reuse its
-  // topology, converting the axes once instead of resampling a height map.
-  const ground = w.ground.clone()
-  ground
-    .translate(-cx, -floor, -cz)
-    .scale(1 / s, 1 / s, 1 / s)
-    .translate(cx, floor, cz)
-  ground.parameters = {
-    ...w.ground.parameters,
-    width: w.ground.parameters.width / s,
-    height: w.ground.parameters.height / s,
-  }
+  // The native throne shares the world triangles. For other workshop
+  // scales expose the inverse transform without cloning the landscape.
+  const {
+    parameters,
+    attributes: { position: p },
+  } = w.ground
+  const ground =
+    s === 1
+      ? w.ground
+      : {
+          parameters: { ...parameters, width: parameters.width / s, height: parameters.height / s },
+          attributes: {
+            position: {
+              getX: (i) => cx + (p.getX(i) - cx) / s,
+              getY: (i) => floor + (p.getY(i) - floor) / s,
+              getZ: (i) => cz + (p.getZ(i) - cz) / s,
+            },
+          },
+        }
   const local = Object.create(w)
   Object.assign(local, {
     scene,

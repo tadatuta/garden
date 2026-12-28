@@ -106,13 +106,14 @@ for (const actor of [sow, debtor, courier, named('Лапы чернильщик�
   const bounds = new T.Box3().setFromObject(actor)
   const centre = bounds.getCenter(new T.Vector3())
   const distance = throne.distanceTo(new T.Vector2(centre.x, centre.z))
-  assert(distance > 3 && distance < 6.5 && centre.z > throne.y, actor.name)
+  assert(distance > 7 && distance < 13 && centre.z > throne.y, actor.name)
   assert(
     w.blocks.some(([x, z, r]) => Math.hypot(x - centre.x, z - centre.z) < r + 0.42),
     actor.name
   )
 }
-assert(new T.Box3().setFromObject(courier).getSize(v).y < 2.35)
+const courierHeight = new T.Box3().setFromObject(courier).getSize(v).y
+assert(courierHeight > 3 && courierHeight < 4)
 const same = (a, b) => a.elements.every((x, i) => Math.abs(x - b.elements[i]) < 1e-6)
 const short = [paw, sleeve, trail, prisoner, w.resonators.horn, w.resonators.hunted]
 const long = [badge, nose, whisker, plume, w.resonators.player]

@@ -6,7 +6,6 @@ import { randomSeed } from '../src/paint.js'
 import { creation } from '../src/world/creation.js'
 import mantle from '../src/world/scenes/creation.js'
 import { worldClock } from '../src/world/clock.js'
-import { terrainY } from '../src/world/grove.js'
 import { closeUps, views } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
@@ -36,12 +35,12 @@ for (const cpu of [true, false]) {
   assert(size.x === size.y && size.y === size.z)
   const centres = faces.map((face) => new T.Vector3(...face.origin).applyMatrix4(o.matrixWorld))
   const heads = faces.map((face) => 2 * face.h * size.y)
-  for (const diameter of heads) assert(diameter > 0.21 && diameter < 0.28)
+  for (const diameter of heads) assert(diameter > 1 && diameter < 1.31)
   o.geometry.computeBoundingBox()
   const stature = o.geometry.boundingBox.max.y * size.y
-  assert(stature > 1.7 && stature < 1.85)
+  assert(stature > 8 && stature < 8.65)
   const reach = centres[1].distanceTo(centres[2])
-  assert(reach > 1.65 && reach < 1.91)
+  assert(reach > 8 && reach < 8.7)
   console.log({ stature, heads, reach })
   for (const [key, face] of [
     ['creator', 0],
@@ -49,9 +48,9 @@ for (const cpu of [true, false]) {
     ['eve', 2],
   ]) {
     const view = closeUps.creation[key]
-    assert(!view.flight && !views.creation.flight)
-    const cam = new T.PerspectiveCamera(view.portraitAngle, 1.5, 0.04, 320)
-    cam.position.set(view.x, terrainY(w.ground, view.x, view.z) + 1.61, view.z)
+    assert(view.flight && !views.creation.flight)
+    const cam = new T.PerspectiveCamera(view.portraitAngle ?? 50, 1.5, 0.04, 320)
+    cam.position.set(view.x, view.y, view.z)
     cam.rotation.set(view.pitch, view.yaw, 0, 'YXZ')
     cam.updateMatrixWorld()
     for (const v of [-1, 1]) {

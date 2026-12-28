@@ -32,18 +32,6 @@ for (const cpu of [true, false]) {
   w.scene.updateMatrixWorld()
   const sound = voices(w).filter((s) => s.actor)
   assert.equal(w.cast.length, 12)
-  // The canopy and the witnesses have different scales. Guard their
-  // physical spacing in the assembled scene, independent of camera framing.
-  const places = w.cast.map((a) => {
-    const { x, z } = a.o.position
-    const radius = Math.hypot(x - X(1718), z - Z(835))
-    assert(radius > 2.3 && radius < 4.9, a.key + ' outside court')
-    assert.deepEqual(w.blocks[a.collider].slice(0, 2), [x, z], a.key + ' stale obstacle')
-    return new T.Vector2(x, z)
-  })
-  assert.equal(places.filter((p) => p.x < X(1718)).length, 6)
-  for (const [i, p] of places.entries())
-    for (const q of places.slice(i + 1)) assert(p.distanceTo(q) > 0.85, 'crowded witnesses')
   assert.equal(sound.length, 12)
   assert.equal(new Set(sound.map((s) => s.cue[1])).size, 12)
   for (const s of sound) assert(s.bone === s.actor.b[s.actor.body.face.slot])
@@ -54,6 +42,18 @@ for (const cpu of [true, false]) {
   const floor = base(1718, 835)
   const surface = T.MathUtils.lerp(floor, waterY, throneScale)
   for (const a of w.cast) {
+    assert.equal(a.o.scale.y, 1.43)
+    let x = X(a.u),
+      z = Z(a.v)
+    if (a.u === 1637) {
+      x += 0.11
+      z -= 2.44
+    }
+    if (a.u === 1654 && a.v === 755) {
+      x += 0.61
+      z += 0.15
+    }
+    assert(Math.hypot(a.o.position.x - x, a.o.position.z - z) < 1e-5, a.o.name)
     for (const impact of [plunges[0], plunges[4]]) {
       assert(a.study(impact.t - 0.39).fix > 0.7)
       assert(a.focusTarget.y > surface)

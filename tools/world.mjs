@@ -26,7 +26,18 @@ const cache =
     : readLevels(gunzipSync(await readFile('public/world/' + (cpu ? 'lite' : 'full') + '.idx'))))
 const size = cache?.size
 console.time('Assemble world')
-const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache, 'near', { handheld })
+const options = { handheld }
+if (process.argv.includes('--baked')) {
+  assert(
+    !handheld && !refresh && !process.argv.includes('--fresh'),
+    'Use --baked only for read-only desktop runs'
+  )
+  const { readBaked } = await import('./lib/baked.mjs')
+  options.baked = await readBaked(cpu)
+  console.log('Prebuilt landscape groups', [...options.baked.keys()])
+}
+const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache, 'near', options)
+options.baked = undefined
 console.timeEnd('Assemble world')
 if (handheld && cache) assert.equal(cache.size, 0, 'Release the mobile source levels before drawing')
 else if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')

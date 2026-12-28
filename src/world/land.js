@@ -8,7 +8,6 @@ import { color, fb, clamp, TAU } from '../paint.js'
 import { X, Z, height } from './map.js'
 import { blade } from '../land.js'
 export function land(w) {
-  const r = w.r
   const f = new Forms()
   const g = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
   const p = g.attributes.position,
@@ -32,20 +31,44 @@ export function land(w) {
   })
   w.ground = g
   w.scene.add(f.mesh(w.paint))
+  for (const [key, build] of Object.entries(landscape)) {
+    const start = w.scene.children.length
+    const meshes = w.baked?.get(key)
+    // Replay layout even on a hit. Later sculptures must see the same RNG,
+    // tree obstacles, pasture clearings and course splines in both paths.
+    build(w, !!meshes)
+    if (meshes) {
+      for (const { name, geometry } of meshes) {
+        const o = new T.Mesh(geometry, w.paint)
+        o.name = name
+        w.scene.add(o)
+      }
+    }
+    w.captureLandscape?.set(key, w.scene.children.slice(start))
+  }
+}
+
+function mountains(w, cached) {
+  const r = w.r
   // Blue mountains along the back of the panel, and receding lateral ranges.
-  ranges(w)
+  if (!cached) ranges(w)
+  const draw = cached ? () => {} : spur
   const far = new Forms()
   for (let i = 0; i < 112; i++) {
     const x = r(-132, 132),
       z = r(-134, -80),
       k = r(5, 21)
-    spur(far, x, z, k * 1.39, r(6, 19), k, r(-0.35, 0.35))
+    draw(far, x, z, k * 1.39, r(6, 19), k, r(-0.35, 0.35))
   }
   for (let i = 0; i < 72; i++) {
     const x = (i % 2 ? 1 : -1) * r(89, 115)
-    spur(far, x, r(-70, 94), r(7, 16), r(7, 17), r(7, 21), -0.172 * Math.sign(x))
+    draw(far, x, r(-70, 94), r(7, 16), r(7, 17), r(7, 21), -0.172 * Math.sign(x))
   }
-  w.scene.add(far.mesh(w.paint))
+  if (!cached) w.scene.add(far.mesh(w.paint))
+}
+
+function trees(w, cached) {
+  const r = w.r
   // Scalloped hedges frame the three basins without closing their shores.
   for (const [u, v, du, dv, n, k] of [
     [60, 601, 336, 24, 39, 1.2],
@@ -76,12 +99,16 @@ export function land(w) {
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       if (!site) continue
       const [tx, tz] = site
-      treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, s, rises, w.ground)
+      if (!cached) treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, s, rises, w.ground)
       w.block(tx, tz, 0.13 * s)
     }
     leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))
   }
+}
+
+function flowers(w, cached) {
+  const r = w.r
   // Blooming ridge on either side of the descent.
   for (const sign of [-1, 1]) {
     const turf = new Forms()
@@ -92,10 +119,15 @@ export function land(w) {
       const scale = r(0.21, 0.67) * clamp(Math.abs(x) * 0.46)
       // Keep the placement stream identical for the remaining motifs.
       for (let j = 0; j < 8; j++) r()
-      herb(turf, x, y, z, scale, i)
+      if (!cached) herb(turf, x, y, z, scale, i)
     }
-    w.scene.add(turf.mesh(w.paint))
+    if (!cached) w.scene.add(turf.mesh(w.paint))
   }
+}
+
+function grassland(w, cached) {
+  const r = w.r
+  const draw = cached ? () => {} : blade
   for (let i = 0; i < 8; i++) {
     const grass = new Forms()
     for (let j = 0; j < 205; j++) {
@@ -108,7 +140,7 @@ export function land(w) {
       const y = terrainY(w.ground, x, z) - 0.027
       const s = layout - 0.041 < 0.19 ? r(0.32, 0.97) : r(0.07, 0.31)
       for (let k = 0; k < 5; k++)
-        blade(
+        draw(
           grass,
           x,
           y,
@@ -119,7 +151,7 @@ export function land(w) {
           s * r(0.23, 0.92),
           k % 2 ? 0x586124 : 0x858731
         )
-      if (j % 8 === 0) {
+      if (!cached && j % 8 === 0) {
         // Five blades splay outwards. The flower at their centre needs
         // its own upright stem, with the same tip weight as the corolla.
         const stem = grass.rod([x, y, z], [x, y + s, z], 0.012, 0.007, 0x68752d, 5)
@@ -128,6 +160,8 @@ export function land(w) {
         grass.oval([x, y + s, z], [0.073, 0.055, 0.071], j % 3 ? 0xf6e4ac : 0xa33721, [], 7, 0.019)
       }
     }
-    w.scene.add(grass.mesh(w.paint))
+    if (!cached) w.scene.add(grass.mesh(w.paint))
   }
 }
+
+export const landscape = { mountains, trees, flowers, grassland }

@@ -31,7 +31,21 @@ export async function game(canvas, input, start, angle) {
   const recovery = launch?.recovery ?? false
   const profile = displayProfile(software, handheld, recovery)
   const cpu = profile.lite
-  const [panels, indices] = await Promise.all([loadPanels(handheld), loadLevels(cpu), ready])
+  // Large landscape files are strictly opt-in on desktop. Keep the
+  // handset's progressive, section-by-section memory budget unchanged.
+  const useBaked =
+    typeof __GARDEN_BAKED__ !== 'undefined' &&
+    __GARDEN_BAKED__ &&
+    !handheld &&
+    new URLSearchParams(location.search).get('geometry') === 'baked'
+  const [panels, indices, baked] = await Promise.all([
+    loadPanels(handheld),
+    loadLevels(cpu),
+    useBaked
+      ? import('./world/landscape/load.js').then((m) => m.loadBaked(cpu)).catch(() => undefined)
+      : undefined,
+    ready,
+  ])
   let fullScale, fastScale
   let lens = framing(start, spawnPoint)
   let presented = false
@@ -52,6 +66,7 @@ export async function game(canvas, input, start, angle) {
   const stages = assemble(renderer, cpu, panels, indices, initial === 'still' ? 'near' : initial, {
     handheld,
     recovery,
+    baked,
   })
   function checkContext() {
     if (gl.isContextLost())

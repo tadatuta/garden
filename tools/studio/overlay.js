@@ -1,6 +1,6 @@
 import { limbContacts } from '../lib/limbs.js'
 import { Vector3 } from 'three'
-import { surface, crossing } from '../mesh-contact.mjs'
+import { surface, partition } from '../mesh-contact.mjs'
 
 // Use the same posed triangle surfaces as the offline contact tests.
 export function inspector(w, first, second, report) {
@@ -32,12 +32,15 @@ export function inspector(w, first, second, report) {
       report('Один из объектов скрыт')
       return
     }
+    // Long facets on the ridges can cover millions of hand-sized cells.
+    // Split by triangle bounds and refit to the current pose instead.
     const surfaces = pair.map(({ o, a }) => {
       const s = surface(o, a?.b)
+      s.test = partition(s)
       s.skin()
       return s
     })
-    const hit = crossing(...surfaces)
+    const hit = surfaces[0].test(surfaces[1])
     report(
       hit
         ? hit.a +

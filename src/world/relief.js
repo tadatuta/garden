@@ -9,47 +9,129 @@ function channel(...points) {
       dz = (y - b) * 0.12
     return { a, b, start, dx, dz, change: end - start, inv: 1 / (dx * dx + dz * dz) }
   })
-  return (u, v) => {
+  return (u, v, current) => {
     let bank = 8
     for (const { a, b, start, dx, dz, change, inv } of segments) {
       const x = (u - a) * 0.08,
         z = (v - b) * 0.12
       const t = clamp((x * dx + z * dz) * inv)
-      bank = Math.min(bank, Math.hypot(x - t * dx, z - t * dz) - start - t * change)
+      const distance = Math.hypot(x - t * dx, z - t * dz)
+      const radius = start + t * change
+      bank = Math.min(bank, distance - radius)
+      if (current && distance < radius + 0.7) {
+        // Blend tangents at corners, slowing over the broad pool and
+        // towards either bank. Opposite currents cancel at the divide.
+        const weight = (1 - distance / (radius + 0.7)) ** 2
+        const speed = (weight * Math.sqrt(inv)) / Math.max(1, radius * 0.79)
+        current[0] += dx * speed
+        current[1] += dz * speed
+        current[2] += weight
+      }
     }
     return bank
   }
 }
 
-const west = channel(
-  [805, 217, 1.06],
-  [827, 237, 1.32],
-  [825, 256, 1.81],
-  [856, 280, 3.17],
-  [901, 302, 4.2]
-)
-const east = channel(
-  [1025, 215, 1.12],
-  [1008, 233, 1.12],
-  [1007, 250, 1.86],
-  [979, 281, 3.21],
-  [926, 302, 4.35]
-)
-// The traced channels disappear behind stone. Continue their beds up
-// the east arch of the blue bud and beneath the crescent palace.
-const budSpring = channel([827, 186, 1.24], [827, 237, 1.32])
-const crescentSpring = channel([1011, 195, 1.06], [1008, 233, 1.12])
-// The two lateral arms narrow behind the flanking palaces.
-const across = channel(
-  [456, 316, 1.29],
-  [532, 324, 1.75],
-  [661, 317, 2.33],
-  [744, 321, 1.98],
-  [891, 312, 3.72],
-  [1018, 315, 3.27],
-  [1117, 324, 2.3],
-  [1255, 318, 1.83],
-  [1345, 310, 1.66]
+// Follow the water, from the two seeps to the back of the globe and
+// out on either side. Numbers on the visible banks are atlas readings.
+// Beyond each portal the hidden bends follow the foot of the ridge.
+export const headwaters = [
+  [786, 125],
+  [1074, 136],
+]
+export const sinks = [
+  [441, 340],
+  [1393, 323],
+]
+const paths = [
+  [
+    [...headwaters[0], 1.69],
+    [787, 136, 1.39],
+    [799, 148, 1.19],
+    [801, 161, 1.24],
+    [801, 211, 1.19],
+    [806, 222, 1.28],
+    [825, 238, 1.63],
+    [826, 250, 2.18],
+    [852, 261, 3.2],
+    [880, 262, 2.96],
+    [907, 270, 3.31],
+  ],
+  [
+    [...headwaters[1], 1.67],
+    [1072, 147, 1.36],
+    [1056, 152, 1.21],
+    [1046, 160, 1.24],
+    [1046, 206, 1.24],
+    [1033, 219, 1.24],
+    [1011, 233, 1.46],
+    [1007, 249, 2.23],
+    [980, 261, 3.16],
+    [944, 260, 2.89],
+    [907, 270, 3.31],
+  ],
+  [
+    [907, 270, 3.31],
+    [851, 286, 4.18],
+    [817, 290, 4.39],
+    [785, 313, 3.29],
+    [744, 322, 2.13],
+    [687, 321, 1.88],
+    [656, 305, 1.61],
+    [624, 288, 1.45],
+    [594, 286, 1.39],
+    [559, 297, 1.36],
+    [533, 317, 1.47],
+    [497, 321, 1.24],
+    [465, 316, 1.26],
+    [446, 325, 1.19],
+    [...sinks[0], 1.08],
+  ],
+  [
+    [907, 270, 3.31],
+    [970, 286, 4.33],
+    [1003, 287, 4.59],
+    [1045, 308, 3.72],
+    [1105, 311, 2.65],
+    [1133, 301, 2.04],
+    [1155, 277, 1.67],
+    [1187, 264, 1.54],
+    [1220, 262, 1.51],
+    [1259, 274, 1.53],
+    [1276, 298, 1.74],
+    [1303, 312, 1.9],
+    [1349, 307, 1.95],
+    [1373, 305, 1.69],
+    [1390, 311, 1.23],
+    [...sinks[1], 1.07],
+  ],
+]
+const arms = paths.map((points) => channel(...points))
+// Used only when baking the shore texture. Keep the quiet coves and
+// the other panels still, even where the worlds meet.
+export function currentAt(u, v) {
+  const flow = [0, 0, 0]
+  if (u > 410 && u < 1420 && v > 105 && v < 365) for (const arm of arms) arm(u, v, flow)
+  const total = Math.max(0.32, flow[2])
+  return [flow[0] / total, flow[1] / total]
+}
+
+// The near shore is almost straight below the globe. The two outer
+// buildings project into the water. The main currents pass behind them.
+const strand = channel(
+  [497, 321, 1.2],
+  [555, 324, 1.65],
+  [610, 322, 2.22],
+  [688, 321, 1.8],
+  [753, 323, 2.08],
+  [813, 308, 3.98],
+  [889, 300, 5.04],
+  [976, 300, 4.93],
+  [1030, 311, 3.72],
+  [1107, 315, 2.06],
+  [1168, 310, 1.83],
+  [1247, 314, 1.82],
+  [1303, 312, 1.9]
 )
 const throat = channel([500, 669, 5.3], [508, 702, 4.06], [493, 732, 3.72], [515, 764, 3.09])
 const shallows = channel(
@@ -72,11 +154,13 @@ function knoll(x, z) {
 }
 
 export function floodplain(u, v, bank) {
-  if (v > 150 && v < 260 && u > 755 && u < 1080)
-    bank = Math.min(bank, budSpring(u, v), crescentSpring(u, v))
-  if (u > 390 && u < 1410 && v > 170 && v < 375) {
-    if (v > 256) bank = Math.min(bank, across(u, v))
-    if (u > 726 && u < 1108 && v < 355) bank = Math.min(bank, west(u, v), east(u, v))
+  if (u > 368 && u < 1465 && v > 72 && v < 392) {
+    if (v < 326 && u > 718 && u < 1141) bank = Math.min(bank, arms[0](u, v), arms[1](u, v))
+    if (v > 193) {
+      if (u < 1000) bank = Math.min(bank, arms[2](u, v))
+      if (u > 812) bank = Math.min(bank, arms[3](u, v))
+      bank = Math.min(bank, strand(u, v))
+    }
   }
   if (u > 1320 && v > 432 && v < 603) {
     // Keep dry earth at the foot of the ewer, beyond the runners.
@@ -91,6 +175,20 @@ export function floodplain(u, v, bank) {
 export function coveBed(u, v, floor) {
   if (u < 390 || u > 610 || v < 600 || v > 814) return floor
   return floor - (floor + 0.48) * step((1.72 - throat(u, v)) / 2.31)
+}
+
+// At the two distant thresholds retain a low, dry sill under the stone.
+// Upstream keep the shoulders gentle enough for the 75 cm terrain grid
+// to resolve a continuous stream even through the bends.
+export function valley(u, v, h) {
+  if (v > 254 || v < 76 || u < 600 || u > 1190) return h
+  const gap = Math.min(
+    Math.hypot((u - 757) / 112, (v - 187) / 64),
+    Math.hypot((u - 1059) / 112, (v - 185) / 64)
+  )
+  const shelves = step((1 - gap) / 0.42)
+  const banks = step((3.1 - Math.min(arms[0](u, v), arms[1](u, v))) / 2.6)
+  return h + (Math.min(0.72, h) - h) * Math.max(shelves, banks * step((254 - v) / 27))
 }
 
 export function hills(u, v) {
@@ -118,13 +216,6 @@ export function hills(u, v) {
       1.26 * knoll((u - 491) / 106, (v - 356 - 0.14 * (u - 491)) / 36) +
       1.62 * knoll((u - 1337) / 85, (v - 517 + 0.29 * (u - 1337)) / 53)
   }
-  // Leave a dry saddle under the smaller western arch. The adjoining
-  // hill continues on both sides and rises again beyond the rear exit.
-  if (u > 695 && u < 769 && v > 160 && v < 270)
-    rise *= step((Math.hypot((u - 732) / 36, (v - 215) / 54) - 0.44) / 0.56)
-  // The spring climbs onto a shallow shelf at the far end of the wet arch.
-  if (u > 780 && u < 874 && v > 135 && v < 245)
-    rise *= step((Math.hypot((u - 827) / 46, (v - 190) / 54) - 0.34) / 0.66)
   if (u > 1360) {
     // Charcoal slopes between the moat and the ice, with a low saddle
     // behind the Tree Man and a higher bank to the right of the blade.

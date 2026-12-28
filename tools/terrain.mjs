@@ -7,6 +7,7 @@ import { transplant } from '../src/world/art.js'
 import { terrainY } from '../src/world/grove.js'
 import { land } from '../src/world/land.js'
 import { X, Z } from '../src/world/map.js'
+import { currentAt } from '../src/world/relief.js'
 import { slopes } from '../src/world/slopes.js'
 
 const cpu = !process.argv.includes('--full')
@@ -52,10 +53,56 @@ function waterway(...line) {
     }
   }
 }
-waterway([827, 204], [827, 237])
-waterway([1011, 201], [1008, 233])
-waterway([806, 219], [826, 240], [826, 257], [859, 281], [907, 313])
-waterway([1023, 216], [1006, 240], [1004, 255], [975, 286], [907, 313])
+waterway(
+  [786, 125],
+  [787, 136],
+  [801, 151],
+  [801, 210],
+  [806, 220],
+  [826, 240],
+  [826, 257],
+  [859, 281],
+  [907, 313]
+)
+waterway(
+  [1074, 136],
+  [1071, 147],
+  [1046, 160],
+  [1046, 206],
+  [1031, 221],
+  [1008, 238],
+  [1004, 255],
+  [975, 286],
+  [907, 313]
+)
+// Follow the separate back passages past the piers of the rose palace
+// and the solid foot of the spined sphere, all the way under the ledge.
+waterway(
+  [441, 340],
+  [446, 325],
+  [465, 316],
+  [497, 321],
+  [533, 317],
+  [559, 297],
+  [594, 286],
+  [624, 288],
+  [656, 305],
+  [687, 321]
+)
+waterway(
+  [1105, 311],
+  [1133, 301],
+  [1155, 277],
+  [1187, 264],
+  [1220, 262],
+  [1259, 274],
+  [1276, 298],
+  [1303, 312],
+  [1373, 305],
+  [1390, 311],
+  [1393, 323]
+)
+waterway([820, 259], [900, 269], [1000, 258])
 waterway(
   [474, 318],
   [530, 323],
@@ -76,6 +123,24 @@ for (const [u, v] of [
   [1580, 420],
 ])
   assert(terrainY(ground, X(u), Z(v)) > 0.09, 'Submerged bank at ' + [u, v])
+// Downstream is south under the two vaults, then outwards behind
+// the side palaces. Sample independently of the control points.
+for (const [u, v, dx, dz] of [
+  [786, 133, 0, 1],
+  [1074, 144, 0, 1],
+  [801, 189, 0, 1],
+  [1046, 188, 0, 1],
+  [862, 282, -1, 0],
+  [955, 283, 1, 0],
+  [594, 286, -1, 0],
+  [1187, 264, 1, 0],
+  [444, 330, 0, 1],
+  [1393, 320, 0, 1],
+]) {
+  const [x, z] = currentAt(u, v)
+  assert(x * dx + z * dz > 0.13 && Math.hypot(x, z) <= 1.001, 'Current at ' + [u, v])
+}
+assert.deepEqual(currentAt(913, 449), [0, 0])
 console.log('Four river arms, bird passage, ice and dry banks OK')
 const p = new T.Vector3()
 const matrix = new T.Matrix4()

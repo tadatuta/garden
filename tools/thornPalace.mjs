@@ -22,8 +22,9 @@ for (const cpu of [true, false]) {
   }
   thornPalace(w)
   w.scene.updateMatrixWorld()
-  assert.deepEqual(blocks, [[X(1206), Z(313), 4.19 * 1.15]])
+  assert.deepEqual(blocks, [[X(1206), Z(313), 4.19 * 1.15 * 0.9]])
   const stone = w.scene.getObjectByName('Сфера с шипами')
+  assert.equal(stone.scale.y, 0.9)
   const world = (x, y, z) => stone.localToWorld(new T.Vector3(x, y, z))
   const ray = new T.Raycaster()
   const hits = (origin, dir, o = stone) => {
@@ -52,10 +53,10 @@ for (const cpu of [true, false]) {
     const above = hits(p, up)
     const below = hits(p, up.clone().negate())
     if (!(
-      above[0]?.point.y < 12.1 &&
-      above[1]?.point.y > 11.64 &&
-      below[0]?.point.y > 8 &&
-      below[1]?.point.y < 7.8
+      above[0]?.point.y / stone.scale.y < 12.1 &&
+      above[1]?.point.y / stone.scale.y > 11.64 &&
+      below[0]?.point.y / stone.scale.y > 8 &&
+      below[1]?.point.y / stone.scale.y < 7.8
     ))
       failPose('Column misses its footing or hull', 0, [stone.name], p)
     if (!(hits(p, front)[0]?.distance < 0.53)) failPose('Missing shaft', 0, [stone.name], p)
@@ -65,18 +66,19 @@ for (const cpu of [true, false]) {
   for (const x of [0.22, 0.52, 0.82]) {
     for (const y of [9.39, 10.29, 11.29]) {
       const p = world(x, y, -3)
-      if (hits(p, front)[0]?.distance < 6) failPose('Blocked colonnade', 0, [stone.name], p)
+      if (hits(p, front)[0]?.distance < 6 * stone.scale.z)
+        failPose('Blocked colonnade', 0, [stone.name], p)
     }
     for (const z of [-1, 0, 1]) {
       const p = world(x, 10.29, z)
       const floor = hits(p, up.clone().negate())[0]?.distance
       const roof = hits(p, up)[0]?.distance
-      if (!(floor > 0.9 && roof > 1 && floor + roof < 2.6))
+      if (!(floor > 0.8 && roof > 0.9 && floor + roof > 1.9 && floor + roof < 2.6))
         failPose('Lost floor or headroom', 0, [stone.name], p)
     }
   }
   const cave = world(1.56, 4.65, 6)
-  if (!(hits(cave, front.clone().negate())[0]?.distance > 3.4))
+  if (!(hits(cave, front.clone().negate())[0]?.distance > 3.4 * stone.scale.z))
     failPose('Spine socket filled in', 0, [stone.name], cave)
   // Probe the shaft behind the lip. It must already be embedded
   // in the rock here instead of ending in free space inside the socket.

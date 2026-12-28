@@ -733,7 +733,7 @@ function fan(m, spine, count, span) {
   return stem
 }
 function fronds(w, root) {
-  const shoot = new Model(w, 783, 215, 'Опахало над золотой чашей')
+  const shoot = new Model(w, 757, 187, 'Опахало над золотой чашей')
   fan(
     shoot,
     [
@@ -806,7 +806,7 @@ function fronds(w, root) {
 }
 
 export function azureBud(w) {
-  const m = new Model(w, 783, 215, 'Лазурный бутон')
+  const m = new Model(w, 757, 187, 'Лазурный бутон')
   rocks(m)
   for (const s of [-1, 1]) {
     calyx(m, s)

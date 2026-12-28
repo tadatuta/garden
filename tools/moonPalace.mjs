@@ -24,8 +24,8 @@ for (const cpu of [true, false]) {
   }
   const wall = moonPalace(w)
   w.scene.updateMatrixWorld()
-  const x = X(1011),
-    z = Z(213)
+  const x = X(1046),
+    z = Z(185)
   // Test the actual triangles above the heightfield and the walking
   // cylinders independently. The bed slopes up at the rear portal.
   const up = new Vector3(0, 1, 0)
@@ -46,7 +46,7 @@ for (const cpu of [true, false]) {
   }
   // A recess in the right pier must have a rim, a real cavity and a back.
   function depth(a) {
-    ray.set(new Vector3(X(1024) + a, 2.02, z + 5), new Vector3(0, 0, -1))
+    ray.set(new Vector3(X(1059) + a, 2.02, z + 5), new Vector3(0, 0, -1))
     return ray.intersectObject(wall, false)[0]?.distance
   }
   const inside = depth(1.88)

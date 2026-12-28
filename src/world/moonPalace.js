@@ -14,7 +14,7 @@ const chalk = 0xf9ebc9,
   brass = 0xc39652,
   bark = 0x4c412b
 
-// The two portals face the tributary at u=1011. The ground rises towards
+// The two portals face the tributary at u=1046. The ground rises towards
 // the back of the panel. Let the vault rise with it, keeping the bed open.
 function channel(m) {
   const w = m.world
@@ -78,7 +78,7 @@ function channel(m) {
     [3.43, 0.02, 1.51],
     [3, 1.54, 0.56],
   ])
-    w.block(X(1024) + x, Z(213) + z, r)
+    w.block(X(1059) + x, Z(185) + z, r)
 }
 
 function shade(low, high, t) {
@@ -631,7 +631,7 @@ function canopy(m, x, y, z, r, random) {
 }
 
 function tree(w) {
-  const m = new Model(w, 1024, 213, 'Деревце над чашей')
+  const m = new Model(w, 1059, 185, 'Деревце над чашей')
   const r = sceneRandom('rivers/moon-tree', w.cpu)
   tendril(
     m,
@@ -813,7 +813,7 @@ function cup(m) {
 }
 
 export function moonPalace(w) {
-  const m = new Model(w, 1024, 213, 'Дворец с месяцем')
+  const m = new Model(w, 1059, 185, 'Дворец с месяцем')
   banks(m)
   centre(m)
   spurs(m)

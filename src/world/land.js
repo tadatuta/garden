@@ -136,13 +136,15 @@ function trees(w, cached) {
     [773, 599, 510, -20, 38, 0.67],
     [1213, 573, 135, -56, 21, 1.44],
     [9, 221, 393, -31, 35, 1.1],
-    [456, 201, 897, -31, 61, 1.38],
+    [456, 188, 230, -19, 22, 0.91],
+    [851, 167, 146, -3, 13, 0.68],
+    [1139, 159, 214, 26, 19, 0.84],
     [74, 300, 218, 79, 16, 0.7],
     [432, 478, 67, 213, 23, 0.88],
     [1374, 244, -6, 608, 44, 1.18],
     // The two diagonals flanking the rivers die out at the palace walls.
-    [744, 222, -83, 51, 12, 0.79],
-    [1096, 224, 51, 36, 9, 0.73],
+    [696, 219, -74, 44, 13, 0.74],
+    [1114, 216, 75, 23, 10, 0.64],
   ]) {
     const r = sceneRandom('land/hedge/' + v, w.cpu)
     const hedge = new Forms(),
@@ -162,6 +164,9 @@ function trees(w, cached) {
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       if (!site) continue
       const [tx, tz] = site
+      // The bank below the spined sphere carries a low hedge, with
+      // an open window between the two groups of taller trees.
+      if (Math.abs(tx - X(1206)) < 5.9 && tz > Z(313) && tz < Z(383)) continue
       if (!cached) treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, s, rises, w.ground)
       w.block(tx, tz, 0.13 * s)
     }

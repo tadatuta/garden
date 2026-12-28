@@ -989,6 +989,23 @@ export function light(w, panels) {
  vec3 pigment=texture2D(oil,wp.xz*vec2(.127,.382)+time*vec2(.008,-.013)).rgb-.5;
  vec2 undulation=texture2D(grain,q+time*vec2(.004,.016)).gb-.5;
  vec2 riffle=texture2D(grain,q*vec2(.57,3.9)+time*vec2(.005,-.027)).gb-.5;
+ // Two staggered passes carry the highlights around a bend without
+ // stretching the brush texture indefinitely or jumping at the wrap.
+ vec4 bank=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw);
+ vec2 flow=(bank.ba*255.-128.)/127.;
+ float speed=length(flow);
+ if(speed>.008){
+    float a=fract(.23*time);
+    float b=fract(a+.5);
+    vec2 drift=flow*1.47;
+    vec2 scale=vec2(.59,.81);
+    vec2 p=wp.xz+.17*undulation;
+    vec2 first=texture2D(grain,(p-drift*(a-.5))*scale).gb;
+    vec2 second=texture2D(grain,(p-drift*(b-.5))*scale+vec2(.38,.19)).gb;
+    vec2 running=mix(second,first,1.-abs(a*2.-1.))-.5;
+    riffle=mix(riffle,running*1.38,smoothstep(0.,.56,speed));
+    undulation+=speed*running*.63;
+ }
  vec2 uvWake=(wp.xz+vec2(40.,43.))/vec2(80.,33.75);
  uvWake+=(.108*undulation+.071*riffle)/vec2(80.,33.75);
  vec3 wake=texture2D(wakes,uvWake).rgb;
@@ -1006,7 +1023,7 @@ export function light(w, panels) {
     ring+=(.17*sin(fall+.5)+.067*sin(2.*fall))*exp(-2.35*d)*(1.-smoothstep(.84,1.23,d));
  }
  vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48;
- float floorY=texture2D(bankTexture,(wp.xz+bankCoord.xy)*bankCoord.zw).r;
+ float floorY=bank.r;
  float shallows=smoothstep(.108,.535,floorY);
  vec2 uv=tex.xy/tex.w+vec2(.008,.046)*wave;
  vec3 ref=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;

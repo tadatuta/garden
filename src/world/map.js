@@ -1,4 +1,4 @@
-import { hills, floodplain, coveBed } from './relief.js'
+import { valley, hills, floodplain, coveBed } from './relief.js'
 import { descent } from './descent.js'
 import riversView from './views/rivers.js'
 import crystalView from './views/crystal.js'
@@ -101,7 +101,7 @@ export function height(x, z) {
     2.92 * ridge +
     1.04 * bankShelf -
     0.48 +
-    (0.48 + h) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
+    (0.48 + valley(u, v, h)) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
     edge * 6
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)

@@ -575,5 +575,5 @@ export function thornPalace(w) {
   parakeet(m, [0.97, 13.91, 3.38], -1)
   parakeet(m, [2.51, 19.12, 0.86], 1)
   const mount = hangingRing(m)
-  m.place(1, 0, 4.19 * 1.15, 0).add(mount)
+  m.place(0.9, 0, 4.19 * 1.15, 0).add(mount)
 }

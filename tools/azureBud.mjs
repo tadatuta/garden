@@ -15,8 +15,8 @@ for (const cpu of [true, false]) {
   const bow = w.scene.getObjectByName('Стеклянная дуга')
   const fan = w.scene.getObjectByName('Опахало над золотой чашей')
   const camera = new PerspectiveCamera()
-  const x = X(783),
-    z = Z(215)
+  const x = X(757),
+    z = Z(187)
   // Walk through both arches on Rapier's terrain. The water is on
   // the east side, with a rising dry bank behind the western arch.
   const ray = new Raycaster()

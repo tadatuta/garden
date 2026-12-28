@@ -21,6 +21,12 @@ function walkingRadius(a) {
 function obstacles(w) {
   const shapes = w.blocks.map(([x, z, r], owner) => ({ x, z, r, owner }))
   for (const a of w.cast) {
+    // A planted hand may project into a path at thigh height. Transform
+    // the targets after arrangement so every route clears the final pose.
+    for (const point of a.pathObstacles ?? []) {
+      const { x, z } = point.clone().applyMatrix4(a.o.matrixWorld)
+      shapes.push({ x, z, r: 0.16 * a.o.scale.y })
+    }
     // A bent figure can project both shoulders and elbows well ahead
     // of its feet. Keep the walking corridor clear at the hip as well.
     if (a.pose === 'bend' && a.body?.arms) {

@@ -556,12 +556,12 @@ function pavilion(w, u, v) {
 
 export function judgement(w, u, v) {
   pit(w, u, v)
-  immersed(w, u, v)
+  const wakes = immersed(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
   const shell = membrane(w, u, v)
   const cast = penitents(w, u, v)
-  const flow = pitFlow(w, shell.position, cast.face)
+  const flow = pitFlow(w, shell.position, cast.face, wakes)
   const mirrorMount = pavilion(w, u, v)
   w.judgement = {
     mirrorMount,

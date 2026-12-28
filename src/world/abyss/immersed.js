@@ -247,6 +247,15 @@ export function immersed(w, u, v) {
     }
     previous = seconds
   }
+  // The chin breaks the surface as the mouth opens. Leave a small
+  // wake, independent of the larger crest arriving from the left.
+  const wakes = breaths.map((t, i) => ({
+    t,
+    x: rest[0] - 0.14,
+    z: rest[2] + 0.1,
+    force: i ? 0.127 : 0.095,
+  }))
   pose(0)
   w.animate.push(pose)
+  return wakes
 }

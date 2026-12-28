@@ -1,3 +1,4 @@
+import { framing } from './lib/cameras.js'
 // Multi-angle contact inspection. Render the actual skinned geometry and
 // poses in a cropped neighbourhood. Exclude reflected duplicates, fog
 // particles in the distance and the full-screen grade from these proofs.
@@ -22,31 +23,7 @@ const angles = center
     ]
   : [[0, 0.13], ...(seats ? [[0, 0.55]] : []), [1.43, 0.36], [-2.35, 0.59]]
 const width = angles.length * 448
-const positions = {
-  creation: [234.375, 830, 0.91, 2.92],
-  animals: [148, 342, 2.6, 14],
-  source: [217, 539, 5, 13],
-  horizon: [294, 164, 9, 19],
-  rivers: [907, 313, 7, 20],
-  crystal: [610, 322, 8, 18],
-  fire: [1545, 216, 4, 17],
-  treeman: [1551, 524, 6, 21],
-  music: [1510, 757, 3, 17],
-  throne: [1718, 835, 4.8, 12],
-  dice: [1512, 930, 2, 12],
-  circle: [910, 449, 0.65, 9],
-  spiral: [1227, 460, 2.31, 8],
-  mussel: [729, 746, 2.45, 8],
-  egg: [898, 689, 2.4, 9],
-  dew: [574, 773, 2.6, 9],
-  rookery: [563, 656, 2.3, 10],
-  fruit: [718, 624, 0.98, 6.3],
-  amber: [1077, 745, 3.4, 11],
-  nightbird: [1268, 745, 3, 9],
-  strawberry: [1021, 948, 1.55, 6.7],
-  cave: [1304, 955, 1.31, 4.1],
-  blue: [855, 877, 2.2, 8],
-}
+const positions = { ...framing }
 if (center) {
   positions.egg = [898, 707, 2.16, 11]
   positions.amber = [1077, 745, 5.21, 15]

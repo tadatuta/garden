@@ -207,3 +207,4 @@ export function towers(w) {
   citadel(w, 1024, 213, 1)
   citadel(w, 1206, 313, 2)
 }
+export { vault }

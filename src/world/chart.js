@@ -1,3 +1,4 @@
+import { panels } from './marks.js'
 import '@fontsource/cormorant-garamond/cyrillic-500.css'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/manrope/cyrillic-500.css'
@@ -7,46 +8,6 @@ import './chart.css'
 import { views, closeUps } from './map.js'
 // Marks refer to the subject in the painting. Player positions are on
 // nearby walkable ground, facing the subject from a useful distance.
-const panels = [
-  [
-    'Рай',
-    [
-      ['horizon', 302, 125],
-      ['animals', 121, 351],
-      ['source', 214, 491],
-      ['creation', 227, 746],
-    ],
-  ],
-  [
-    'Сад земных наслаждений',
-    [
-      ['crystal', 609, 211],
-      ['rivers', 906, 211],
-      ['circle', 913, 453],
-      ['spiral', 1222, 433],
-      ['rookery', 546, 601],
-      ['fruit', 796, 633],
-      ['egg', 912, 688],
-      ['mussel', 719, 727],
-      ['dew', 549, 720],
-      ['amber', 1083, 686],
-      ['nightbird', 1274, 657],
-      ['blue', 853, 884],
-      ['strawberry', 1022, 930],
-      ['cave', 1307, 915],
-    ],
-  ],
-  [
-    'Ад',
-    [
-      ['fire', 1548, 155],
-      ['treeman', 1563, 412],
-      ['music', 1489, 644],
-      ['throne', 1718, 682],
-      ['dice', 1511, 881],
-    ],
-  ],
-]
 const frame = document.querySelector('#painting')
 let id = 0
 for (const [label, entries] of panels) {

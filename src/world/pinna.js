@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
+import { crushed } from './lobe.js'
 import { rings, surfaceSampler } from './sculpt.js'
 import { terrainY } from './grove.js'
 import { X, Z } from './map.js'
@@ -338,6 +339,15 @@ export function earMachine(w) {
   cutler(m)
   arrow(m)
   const group = m.place(1, yaw, 0, seat)
+  crushed(w, group, floor, nearBowl)
+  for (const [x, z, r] of [
+    [-1.64, 1.32, 0.59],
+    [-0.95, 1.47, 0.51],
+    [-0.32, 1.86, 0.57],
+    [0.26, 1.81, 0.59],
+    [0.77, 1.91, 0.35],
+  ])
+    w.block(...base(x, z), r)
   for (const side of [-1, 1])
     for (const x of [-1.06, -0.4, 0.33, 0.96]) w.block(...base(x, 0.75 * side), 0.685)
   for (let x = 0.6; x <= 3.15; x += 0.5) w.block(...base(x, 0), 0.34)

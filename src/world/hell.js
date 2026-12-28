@@ -1,3 +1,5 @@
+import { plank } from './plank.js'
+import { lanternCourt } from './lanternCourt.js'
 import { ewerCourt } from './ewerCourt.js'
 import { blueMass } from './blueMass.js'
 import { shieldCourt } from './shieldCourt.js'
@@ -69,6 +71,7 @@ export function tavern(w) {
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
   boats(w)
+  plank(w)
   shell(m)
   vault(m)
   lip(m)
@@ -555,4 +558,5 @@ export function hell(w) {
   ewerCourt(w)
   blueMass(w)
   shieldCourt(w)
+  lanternCourt(w)
 }

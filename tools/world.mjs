@@ -230,6 +230,8 @@ const condemned = crowd.filter((a) => a.pose !== 'guard')
 assert.equal(sentries.length, 15)
 assert.equal(condemned.length, cpu ? 98 : 102)
 for (const a of crowd) {
+  const size = a.o.getWorldScale(new T.Vector3()).y
+  assert(size >= 0.93 && size <= 1.07, a.o.name + ' adult scale ' + size)
   const armed = a.pose === 'guard'
   if (armed) assert(a.v < 360, a.o.name)
   assert.equal(a.b[27].elements[11] > 1.5, armed, a.o.name)

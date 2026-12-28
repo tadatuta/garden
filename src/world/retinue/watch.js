@@ -1,3 +1,4 @@
+import { throneScale } from '../stature.js'
 import { Vector3 } from 'three'
 import { period, plunges, stageAt, waterY } from '../cycle.js'
 import { base, X, Z } from '../map.js'
@@ -38,7 +39,11 @@ export function witness(w, a) {
     if (track > 0) {
       const pose = w.judgement?.pose?.t === t ? w.judgement.pose : stageAt(t)
       const y = second ? 5.031 - pose.upperDrop : 0.932 - pose.drop
-      target.set(x + hit.x, Math.max(waterY, baseY + y), z + hit.z)
+      target.set(
+        x + throneScale * hit.x,
+        baseY + throneScale * Math.max(waterY - baseY, y),
+        z + throneScale * hit.z
+      )
     }
     const amplitude = second ? shock : 0.54 * brace
     const braceNow = amplitude * pulse(phase, -0.07, 0.106, 0.22, recover)

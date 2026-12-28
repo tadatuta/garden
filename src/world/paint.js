@@ -1027,6 +1027,25 @@ export function light(w, panels) {
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
  float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
  c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ // The two quiet basins are darker than the open, sky-lit river.
+ // Deep blue under the bathers, slate at the bird inlet. Retain the
+ // live reflection, hand strokes and individual wakes across each wash.
+ vec2 bath=(wp.xz-vec2(1.04,-16.92))/vec2(10.72,3.24);
+ float oval=1.-smoothstep(1.02,1.25,length(bath));
+ float spring=(1.-smoothstep(-44.,-40.,wp.x))*(1.-smoothstep(-1.,6.,wp.z));
+ float inlet=(1.-smoothstep(-8.,0.,wp.x))*smoothstep(-7.,3.,wp.z)*(1.-smoothstep(21.,30.,wp.z));
+ float basin=max(oval,max(spring,inlet));
+ if(basin>0.){
+   float low=clamp(.41+.26*wave.y+.33*pigment.x+.31*shallows,0.,1.);
+   vec3 deep=mix(vec3(.026,.089,.137),vec3(.159,.295,.336),low);
+   deep+=vec3(.068,.055,.031)*inlet+vec3(.018,.045,.085)*spring;
+   float glancing=pow(1.-facing,2.);
+   vec3 blue=mix(deep,ref,.083+.43*glancing);
+   blue*=1.-wake.z*.35;
+   blue+=vec3(.61,.73,.74)*(.26*foam+.13*line+.28*lightStroke+.087*wave.y);
+   blue+=vec3(.77,.67,.51)*pow(flash,289.)*.51;
+   c=mix(c,blue,basin*(.72+.18*oval));
+ }
  // Two sandbars catch the light under the white waders. Across
  // the channel the dark reeds cast an olive reflection into the blue.
  if(wp.x < -59. && wp.z < -8.){

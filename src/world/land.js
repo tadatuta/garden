@@ -43,6 +43,33 @@ export function land(w) {
       const high = clamp(0.34 + wave * 0.21 + y * 0.17)
       const pasture = color(0x536121).lerp(color(x < -37 ? 0xb4ac40 : 0xcac457), high)
       pigment.lerp(pasture, (1 - soot) * (0.24 + 0.26 * clamp((-z + 5) * 0.1)))
+      // At the fold below the palm and the creation group the light
+      // meadow comes forward in a diagonal, under a dark olive orchard.
+      if (x < -35 && z > 8) {
+        const fleck = fb(x * 0.24, z * 0.48)
+        const seam = z - 29 - 0.39 * (x + 54) + 0.57 * fleck
+        const light = T.MathUtils.smoothstep(seam, -1.1, 0.62)
+        const glaze = color(0x424921).lerp(color(0xc7b840), light)
+        const weight = clamp((z - 8) / 12) * clamp((50 - z) / 6) * clamp((-35 - x) / 5)
+        pigment.lerp(glaze, weight * (0.48 + 0.17 * fleck))
+        const rim = clamp(1 - Math.abs(y - 0.22) / 0.47) * clamp((z - 35) / 3)
+        pigment.lerp(color(0xbd7336), rim * weight)
+      }
+      // A sunlit oval with a trampled outer edge. Measure across the
+      // tracks using the two atlas scales, fading the broken ends into
+      // the ochre pasture rather than tracing two precise stripes.
+      if (Math.abs(x - 1.04) < 26 && Math.abs(z + 16.8) < 14) {
+        const dx = x - X(913),
+          dz = z - Z(450)
+        const stride = fb(x * 0.48, z * 0.71)
+        const curve = Math.hypot((dx + 0.91 * clamp((dx - 14) / 6)) / 19.76, dz / 9.06)
+        const radius = curve + 0.043 * stride
+        const belt = 1 - T.MathUtils.smoothstep(radius, 0.99, 1.22)
+        const inner = 1 - T.MathUtils.smoothstep(radius, 0.68, 0.92)
+        const track = 1 - T.MathUtils.smoothstep(Math.abs(radius - 1), 0.072, 0.212)
+        pigment.lerp(color(0xc9bb4a), (0.26 * belt + 0.38 * inner) * clamp(y * 2))
+        pigment.lerp(color(0x5f5324), track * (0.44 + 0.22 * stride) * clamp(y * 2))
+      }
       // Above the waterline of the bathers the original has a narrow
       // strip of warm, bare earth. Use height so it follows every inlet.
       if (x > -12 && x < 14 && z > -22 && z < -12) {

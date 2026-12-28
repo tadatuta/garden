@@ -216,6 +216,35 @@ export function slopes(w) {
       plots[k].push([u, y - size * 0.043, v, size, yaw])
     }
   }
+  // Broken banks of hazel below Eden's pool, between the palace
+  // streams and along the two sides of the riding oval. Fill only
+  // the gaps left between mature trees and the reserved animal paths.
+  const hedge = randomSeed(91481)
+  for (const [x, z, end, dz, size] of [
+    [-67, 1.3, -56, 1.8, 1.19],
+    [-53, 3, -40, -2.6, 1.31],
+    [-33, -29.9, -15, 0.49, 1.23],
+    [9, -29.9, 31, -1.14, 1.09],
+    [-12, 0.77, -3, -0.94, 0.93],
+    [3, -0.34, 23, -2.38, 1.14],
+    [-18, -46, -11, -5, 1.25],
+    [11, -49, 20, 6, 1.25],
+  ]) {
+    const n = Math.ceil((end - x) / 0.63)
+    for (let i = 0; i < n; i++) {
+      const t = i / n
+      const u = x + (end - x) * t + hedge(-0.21, 0.21)
+      const v = z + dz * t + 0.42 * Math.sin(t * 7) + hedge(-0.37, 0.37)
+      const scale = size * hedge(0.63, 1.17) * (0.89 + 0.17 * Math.sin(16 * t))
+      const radius = 1.07 * scale
+      const y = terrainY(w.ground, u, v)
+      if (y < 0.24 || occupied(u, v, radius)) continue
+      if (w.blocks.some(([a, b, s]) => (a - u) ** 2 + (b - v) ** 2 < (s + radius) ** 2)) continue
+      const type = hedge() < 0.14 ? 1 : 0
+      w.shrubs.push({ x: u, z: v, r: radius })
+      plots[type].push([u, y - scale * 0.043, v, scale, hedge(0, TAU)])
+    }
+  }
   const group = new T.Group()
   group.name = 'Растительность склонов'
   const pose = new T.Object3D()

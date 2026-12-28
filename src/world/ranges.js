@@ -35,7 +35,10 @@ export function ranges(w) {
       // Beyond the spires the central panel has a band of low blue hills.
       // Let the silhouettes of the city break the sky in the east.
       const backSky = T.MathUtils.smoothstep(-v, 45, 79)
-      const crest = raw + backSky * (5.1 + raw * 0.31 + 1.32 * Math.cos(u * 0.116 + layer) - raw)
+      const west = (1 - T.MathUtils.smoothstep(u, -91, -53)) * (1 - T.MathUtils.smoothstep(v, -17, 19))
+      const crest =
+        (raw + backSky * (5.1 + raw * 0.31 + 1.32 * Math.cos(u * 0.116 + layer) - raw)) *
+        (1 - 0.37 * west)
       const profile = []
       for (let j = 0; j <= rows; j++) {
         const t = j / rows,
@@ -99,7 +102,10 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
     T.MathUtils.smoothstep(-z, 40, 80),
     0.62 * (1 - T.MathUtils.smoothstep(z, -16, 66))
   )
-  const height = accent + behind * (6.6 + 0.21 * accent - accent)
+  // The gold rock stands against sky. Roll the outer foothills down
+  // into grass on its left without shifting their buried skirts.
+  const west = (1 - T.MathUtils.smoothstep(x, -92, -56)) * (1 - T.MathUtils.smoothstep(z, -20, 7))
+  const height = (accent + behind * (6.6 + 0.21 * accent - accent)) * (1 - 0.43 * west)
   const taper = behind * 0.28 + (1 - behind) * (shape < 0.49 ? 0.73 : shape < 0.88 ? 0.41 : 0.87)
   const cols = 28,
     rows = 16
@@ -155,6 +161,7 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
   m.ink(geo, (u, y, v) => {
     const [garden, rust] = washes(u, v)
     const tint = color(0x2c656e).lerp(color(0x376381), garden).lerp(color(0x392c32), rust)
+    tint.lerp(color(0x767c35), west * (1 - T.MathUtils.smoothstep(-v, 64, 97)))
     const chalk = color(0xa9c5bd).lerp(color(0xbb6850), rust)
     const t = (y - y0 + 3.8) / height
     const shell = fb(u * 0.19 + 0.03 * y, v * 0.38)

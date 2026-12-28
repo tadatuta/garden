@@ -1,3 +1,4 @@
+import { westAudience } from './westAudience.js'
 import { edgeFlight } from './edgeFlight.js'
 import { edgeBlackbird } from './edgeBlackbird.js'
 import { edgeShadow } from './edgeShadow.js'
@@ -262,13 +263,10 @@ function orchard(w) {
 }
 function pods(w) {
   let crown, offer, rose
-  // The ochre fruit belongs in the bearer's hands. Keep the old
-  // registration order for the people behind it.
   for (const [u, v, count] of [
     [621, 929, 4],
     [855, 877, 4],
     [949, 848, 2],
-    [527, 891, 2],
   ]) {
     if (u === 855) blueFruit(w)
     else if (u === 621) {
@@ -298,6 +296,10 @@ function pods(w) {
       if (u === 949 && i === 1) blueProfile(w, o, (out) => out.copy(offer.fruit()))
     }
   }
+  // The ochre fruit is carried, with no people inside. Use those two
+  // former slots for the seated pair at the west edge of the procession.
+  westAudience(w, 0)
+  westAudience(w, 1)
   let drink
   for (let i = 0; i < 4; i++) {
     const o = person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
@@ -494,6 +496,10 @@ function groups(w) {
       const yaw = t + Math.PI + r(-0.59, 0.59)
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
+      if (u === 488 && i >= 6) {
+        westAudience(w, i - 4)
+        continue
+      }
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 488 && i < edgeRow.length) {
         edgeRow[i](w, sitter, pear)

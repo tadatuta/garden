@@ -1,3 +1,4 @@
+import { thornPalace } from '../../src/world/thornPalace.js'
 import { moonPalace } from '../../src/world/moonPalace.js'
 // Build actual game models without constructing unrelated continents or global navigation.
 import * as T from 'three'
@@ -47,7 +48,7 @@ const workshops = {
   ],
   animals: [eden],
   horizon: [ranges],
-  rivers: [riverFountain, moonPalace],
+  rivers: [riverFountain, thornPalace, moonPalace],
   crystal: [vault],
   fruit: [cherryPool, (w) => knot({ ...w, rookery: w.banks.fruit })],
   dew: [cherryPool, bubble, (w) => orb({ ...w, rookery: w.banks.glass })],

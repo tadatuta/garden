@@ -1,3 +1,4 @@
+import { thornPalace } from './thornPalace.js'
 import { moonPalace } from './moonPalace.js'
 import { roseVault, pavilion } from './carving.js'
 import { Model, transplant, ink, cream, ivory, gold, coral, pink, blue, teal, brown } from './art.js'
@@ -206,6 +207,6 @@ export function towers(w) {
   vault(w)
   citadel(w, 783, 215, 0)
   moonPalace(w)
-  citadel(w, 1206, 313, 2)
+  thornPalace(w)
 }
 export { vault }

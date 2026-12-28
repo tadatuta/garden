@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { thornPalace } from '../src/world/thornPalace.js'
+import { X, Z } from '../src/world/map.js'
+import { bearing, locate, voices } from '../src/acoustics.js'
+import { crossedCue } from '../src/world/events.js'
+import { terrainY } from '../src/world/grove.js'
+import { terrain } from './lib/terrain.mjs'
+import { failPose } from './lib/contacts.mjs'
+
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const blocks = []
+  const w = {
+    cpu,
+    scene: new T.Scene(),
+    cast: [],
+    animate: [],
+    paints: [, new T.MeshBasicMaterial({ side: T.DoubleSide })],
+    block: (...args) => blocks.push(args),
+  }
+  thornPalace(w)
+  w.scene.updateMatrixWorld()
+  assert.deepEqual(blocks, [[X(1206), Z(313), 4.19 * 1.15]])
+  const stone = w.scene.getObjectByName('Сфера с шипами')
+  const world = (x, y, z) => stone.localToWorld(new T.Vector3(x, y, z))
+  const ray = new T.Raycaster()
+  const hits = (origin, dir, o = stone) => {
+    ray.set(origin, dir)
+    return ray.intersectObject(o, false)
+  }
+  const up = new T.Vector3(0, 1, 0),
+    front = new T.Vector3(0, 0, 1)
+  const bed = terrain()
+  for (const x of [-1.5, 1.5]) {
+    const p = world(x, -3, 0)
+    const underside = hits(p, up)[0]?.point
+    if (!underside || underside.y >= terrainY(bed, p.x, p.z))
+      failPose('Base above the riverbed', 0, [stone.name], p)
+  }
+  // Check both ends of each shaft against the actual shell and rock.
+  for (const [x, z] of [
+    [-2.16, 0.55],
+    [-1.33, -1.16],
+    [-0.62, 1.65],
+    [1.73, 1.25],
+    [2.29, -0.07],
+    [1.4, -1.42],
+  ]) {
+    const p = world(x, 10.02, z)
+    const above = hits(p, up)
+    const below = hits(p, up.clone().negate())
+    if (!(
+      above[0]?.point.y < 12.1 &&
+      above[1]?.point.y > 11.64 &&
+      below[0]?.point.y > 8 &&
+      below[1]?.point.y < 7.8
+    ))
+      failPose('Column misses its footing or hull', 0, [stone.name], p)
+    if (!(hits(p, front)[0]?.distance < 0.53)) failPose('Missing shaft', 0, [stone.name], p)
+  }
+  // A 60 cm wide, 1.9 m high passage under the keel, through both
+  // rows of columns. Probe its floor and headroom as well as the opening.
+  for (const x of [0.22, 0.52, 0.82]) {
+    for (const y of [9.39, 10.29, 11.29]) {
+      const p = world(x, y, -3)
+      if (hits(p, front)[0]?.distance < 6) failPose('Blocked colonnade', 0, [stone.name], p)
+    }
+    for (const z of [-1, 0, 1]) {
+      const p = world(x, 10.29, z)
+      const floor = hits(p, up.clone().negate())[0]?.distance
+      const roof = hits(p, up)[0]?.distance
+      if (!(floor > 0.9 && roof > 1 && floor + roof < 2.6))
+        failPose('Lost floor or headroom', 0, [stone.name], p)
+    }
+  }
+  const cave = world(1.56, 4.65, 6)
+  if (!(hits(cave, front.clone().negate())[0]?.distance > 3.4))
+    failPose('Spine socket filled in', 0, [stone.name], cave)
+  // Probe the shaft behind the lip. It must already be embedded
+  // in the rock here instead of ending in free space inside the socket.
+  const seat = world(0.15, 3.4, 1.2)
+  for (const direction of [front, front.clone().negate()]) {
+    if (!(hits(seat, direction)[0]?.distance < 0.8))
+      failPose('Spine misses the socket wall', 0, [stone.name], seat)
+  }
+  const [source] = voices(w).filter((s) => s.detail)
+  assert(source.event && source.name === 'creak' && source.gain < 0.08)
+  const ring = source.object
+  const [period, at] = source.cue
+  assert.equal(crossedCue(at - 0.03, at, ...source.cue), 0)
+  const visitor = new T.PerspectiveCamera()
+  visitor.position.copy(world(-3.58, 21, 7.94))
+  assert(bearing(visitor, locate(source, new T.Vector3()), source.range).gain > 0.11)
+  const camera = new T.PerspectiveCamera()
+  camera.position.copy(world(0, 10, 0))
+  let peak = -Infinity,
+    peakTime
+  // From the spar's axis the two surfaces must meet at the foley
+  // marker even at the fastest part of the motion and on the wrap.
+  for (const t of [...Array.from({ length: 61 }, (_, i) => (i * period) / 60), at, at + period]) {
+    for (const fn of w.animate) fn(t)
+    w.scene.updateMatrixWorld()
+    const p = ring.getWorldPosition(new T.Vector3())
+    const contact = locate(source, new T.Vector3())
+    const dir = contact.clone().sub(p).normalize()
+    for (const o of [stone, ring]) {
+      const hit = hits(p, dir, o)[0]
+      if (!hit || hit.point.distanceTo(contact) > 0.013)
+        failPose('Ring lost contact with spar', t, [ring.name, o.name], contact)
+    }
+    assert.equal(bearing(camera, contact, source.range).gain, 0)
+    if (ring.rotation.z > peak) {
+      peak = ring.rotation.z
+      peakTime = t
+    }
+  }
+  assert(peak > 0.05 && Math.abs(peakTime - at) < 1e-5)
+  console.log(cpu ? 'lite' : 'full', 'six supports, clear passage and local creak at the ring pivot')
+}

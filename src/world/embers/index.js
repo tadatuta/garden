@@ -20,7 +20,7 @@ import p84, { moon } from './p84.js'
 import p85, { gapGuard } from './p85.js'
 import p86, { potter } from './p86.js'
 import p87, { scribe } from './p87.js'
-import p88 from './p88.js'
+import p88, { steelWatch } from './p88.js'
 import p89 from './p89.js'
 const slope = [
   p69,
@@ -124,4 +124,5 @@ export function fugitives(w) {
   gapGuard(w, rank[16])
   potter(w, rank[17], rank[0].actor)
   scribe(w, rank[18])
+  steelWatch(w, rank[19], rank[14].actor)
 }

@@ -1,3 +1,6 @@
+import { ewerCourt } from './ewerCourt.js'
+import { blueMass } from './blueMass.js'
+import { shieldCourt } from './shieldCourt.js'
 import { luteScale, reedScale, wheelScale } from './stature.js'
 import { ossuary } from './ossuary.js'
 import { paper } from './wagers/paper.js'
@@ -549,4 +552,7 @@ export function hell(w) {
   gaming(w)
   frozenLake(w)
   ossuary(w)
+  ewerCourt(w)
+  blueMass(w)
+  shieldCourt(w)
 }

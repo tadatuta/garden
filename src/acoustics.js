@@ -64,6 +64,8 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  jarBreath: ['huff', 5, 0.076, 0.81, [0.121, 0.412]],
+  bankBreath: ['sigh', 5.6, 0.063, 0.91, [0.128, 0.451]],
   keyChafe: ['chain', 8.6, 0.08, 0.64, [0.252, 0.429]],
   pennonSilk: ['silk', 6.5, 0.073, 0.858, [0.61, 0.682]],
   shaftBrush: ['brush', 4.1, 0.049, 1.122, [0.246, 0.411]],

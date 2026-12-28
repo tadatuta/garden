@@ -97,13 +97,6 @@ export function citrine(w) {
   const m = new Model(w, 1077, 745, 'Янтарный дом')
   amberHouse(m)
   const house = m.place(1, 0, 2.67)
-  // The translucent skirt hangs from the crown above the upper opening.
-  w.after.push(() => {
-    const skirt = new T.Mesh(new T.CylinderGeometry(2.62, 2.84, 0.42, 42, 1, true), w.film)
-    skirt.name = 'Прозрачный козырёк янтарного дома'
-    skirt.position.y = 8.43
-    house.add(skirt)
-  })
   for (const [j, fit] of [fitAmberLeft, fitAmberMiddle, fitAmberRight].entries()) {
     const o = person(w, 1065 + j * 11, 764, 1.21, 0, 'sit', j, house.position.y + 6.32)
     fit(w, o, house)

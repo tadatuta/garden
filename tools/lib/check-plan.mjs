@@ -26,7 +26,7 @@ export const groups = {
   egg: ['fruits eggshell', 'egg'],
   mussel: ['fruits', 'mussel'],
   dew: ['fruits ../cove/shallows', 'mouse'],
-  amber: ['garden', 'amber'],
+  amber: ['garden amberHouse', 'amber amberArchitecture'],
   nightbird: ['garden nightOwl', 'nightbird'],
   blue: [
     'garden redTent',

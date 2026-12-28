@@ -3,6 +3,7 @@ import { Model, cream, ink } from '../art.js'
 import { clamp, color } from '../../paint.js'
 import { actorAt, breathCue, study } from '../acting.js'
 import { pulse } from '../rig.js'
+import { cueOffset } from '../events.js'
 
 function goldRibbon(m, points, radii, rows, sides) {
   const shadow = color(0x504529),
@@ -124,24 +125,12 @@ export default function (w) {
 
   const m = new Model(w, 1077, 745, 'Полумесяц и золотые усики янтарного дома')
   const horn = (x, y, z) => color(0x261e1a).multiplyScalar(0.73 + 0.55 * Math.cos(9 * z - 4 * y))
-  // The white stipple fans out across the curved wall on either side of the door.
-  for (let row = 0; row < 7; row++) {
-    const n = 20 + row * 2
-    for (let j = 0; j < n; j++) {
-      const a = 0.11 + ((Math.PI - 0.22) * (j + 0.5 * (row % 2))) / (n - 0.5)
-      const x = -0.87 + (1.43 + row * 0.108) * Math.cos(a)
-      const y = 3.74 + (1.47 + row * 0.166) * Math.sin(a)
-      const r = 3.11 - (y > 4.69 ? 0.23 / 1.62 : -0.24 / 3.36) * (y - 4.69)
-      const s = 0.038 - 0.0028 * row + 0.004 * Math.sin(j * 5 + row)
-      m.oval([x, y, Math.sqrt(r * r - x * x)], [s, 1.14 * s, s], j % 4 ? cream : 0xffefce, [], 6)
-    }
-  }
   m.curl(
     [
       [-2.23, 5.11, 2.29],
       [-2.27, 5.41, 2.24],
-      [-1.79, 5.99, 2.38],
-      [-1.14, 6.186, 2.73],
+      [-1.79, 5.92, 2.29],
+      [-1.14, 6.153, 2.629],
       [-0.39, 5.94, 2.99],
       [-0.08, 5.43, 3.08],
       [-0.22, 5.07, 3.11],
@@ -160,10 +149,11 @@ export default function (w) {
   // Side branch crosses behind one turn and in front of the other.
   const gold = (x, y, z) => color(0xd9ab4e).multiplyScalar(0.84 + 0.38 * Math.cos(11 * z - 3 * y))
   const pin = [2.66, 6.71, 2.62],
-    pivot = [1.8, 4.82, 3.24]
+    turn = [1.8, 4.82, 3.24],
+    pivot = [turn[0], turn[1] - 0.085, turn[2]]
   m.curl(
-    [[0.23, 3.42, 2.89], [0.61, 4.41, 3.09], [1.55, 5.44, 3.21], pin],
-    [0.12, 0.097, 0.074, 0.031],
+    [[0.592, 3.32, 2.853], [0.613, 3.77, 2.999], [0.662, 4.41, 3.09], [1.55, 5.44, 3.21], pin],
+    [0.072, 0.118, 0.089, 0.071, 0.031],
     (x, y, z) => color(0xb5713a).multiplyScalar(0.85 + 0.32 * Math.cos(20 * z)),
     26,
     9
@@ -174,7 +164,7 @@ export default function (w) {
       pin,
       [2.7, 5.65, 2.94],
       [2.37, 5.03, 3.14],
-      pivot,
+      turn,
       [1.11, 5.13, 3.33],
       [1.19, 5.8, 3.37],
       [1.62, 5.86, 3.35],
@@ -200,12 +190,12 @@ export default function (w) {
   )
   m.oval(pin, [0.22, 0.221, 0.197], ink, [], 14)
   m.oval([2.6, 6.8, 2.79], [0.039, 0.041, 0.022], cream, [], 7)
-  m.ring(pivot, 0.085, 0.021, gold, [0, 1.57, 0], 16)
+  m.ring(pivot, 0.085, 0.021, gold, [0, Math.PI / 2, 0], 32)
   m.place()
 
   const d = new Model(w, 1077, 745, 'Чёрная капля на золотой петле')
-  d.ring([0, -0.09, 0], 0.06, 0.018, ink, [0, 0, 0], 14)
-  d.rod([0, -0.13, 0], [0, -0.56, 0], 0.016, 0.023, ink)
+  d.ring([0, -0.098, 0], 0.06, 0.016, ink, [0, 0, 0], 24)
+  d.rod([0, -0.158, 0], [0, -0.56, 0], 0.016, 0.023, ink)
   const drop = d.lathe(
     [0, 0, 0],
     [
@@ -222,20 +212,22 @@ export default function (w) {
     (x, y) => color(0x211d18).multiplyScalar(1.36 + y - 0.54 * x),
     20
   )
-  d.wash(drop, [1099.4, 685.4, 7.1, 8.6], 0.77)
+  d.wash(drop, [1099.45, 685.5, 6.45, 8.31], 0.77)
   d.oval([-0.064, -0.65, 0.19], [0.024, 0.036, 0.017], cream, [], 8)
   const bead = d.place()
   bead.position.add({ x: pivot[0], y: pivot[1], z: pivot[2] })
-  // A chain creaks at the change of direction of the largest swing.
+  // The interlocking eyes touch at the lower edge of the fixed link.
+  // Put the largest right-hand reversal exactly at the existing cue.
+  const cue = [period / 2, period / 48]
   bead.userData.foley = {
-    profile: ['chain', 12.7, 0.038, period / 2, 1.38],
-    point: [0, -0.08, 0],
-    cue: [period / 2, period / 48],
+    profile: ['chain', 8.2, 0.045, cue[0], 1.38],
+    point: [0, -0.062, 0],
+    cue,
   }
   w.animate.push((t) => {
-    const phase = ((t % period) * 2 * Math.PI) / period
-    const swing = 0.037 + 0.106 * (0.5 + 0.5 * Math.cos(2 * phase)) ** 4
-    bead.rotation.z = swing * Math.sin(12 * phase)
-    bead.rotation.x = 0.32 * swing * Math.cos(12 * phase)
+    const phase = (cueOffset(t, cue) * 2 * Math.PI) / cue[0]
+    const swing = 0.037 + 0.106 * (0.5 + 0.5 * Math.cos(phase)) ** 4
+    bead.rotation.z = swing * Math.cos(6 * phase)
+    bead.rotation.x = -0.32 * swing * Math.sin(6 * phase)
   })
 }

@@ -5,6 +5,7 @@ import { lawnFish } from '../src/world/lawnFish.js'
 import { blueCherry } from '../src/world/blueCherry.js'
 import { blueHandstand } from '../src/world/blueHandstand.js'
 import { blueInverted } from '../src/world/blueInverted.js'
+import { surfaceSampler } from '../src/world/sculpt.js'
 import { terrainY } from '../src/world/grove.js'
 import { blueTaster } from '../src/world/blueTaster.js'
 import { person } from '../src/world/people.js'
@@ -38,7 +39,8 @@ for (const cpu of [true, false]) {
   w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
   const terrain = w.ground.attributes.position
   for (let i = 0; i < terrain.count; i++) terrain.setY(i, height(terrain.getX(i), terrain.getZ(i)))
-  const rind = surface(blueFruit(w))
+  const skin = blueFruit(w)
+  const rind = surface(skin)
   const sitter = person(w, 841, 886, 1.81, -1.14, 'kneel', 0)
   blueTaster(w, sitter)
   const giver = person(w, 851, 890, 1.81, -0.51, 'sit', 1)
@@ -166,6 +168,33 @@ for (const cpu of [true, false]) {
         palms(weight)
       if (hit) assert.fail(hit.b + ' crosses the seat at ' + t + ' ' + hit.point.toArray())
       if (!k) {
+        // Both knees and both insteps are hidden by the painted rim. Probe
+        // the actual crown including every stud, on each level of detail.
+        const top = skin.geometry
+          .clone()
+          .applyMatrix4(skin.matrixWorld)
+          .rotateX(Math.PI / 2)
+        const heightAt = surfaceSampler(top, -35, -33.05)
+        for (const bones of [[19, 20], [21], [22, 23], [24]]) {
+          let clearance = Infinity
+          for (const { tri, bone } of kneeling.tris) {
+            if (!bones.includes(bone)) continue
+            // The boss can support the middle of an edge even when both
+            // end vertices stand clear of its narrow crown.
+            const check = ({ x, y, z }) => {
+              clearance = Math.min(clearance, y - heightAt(x, -z, 0))
+            }
+            check(tri.getMidpoint(q))
+            for (const [a, b] of [
+              [tri.a, tri.b],
+              [tri.b, tri.c],
+              [tri.c, tri.a],
+            ])
+              for (const t of [0, 0.25, 0.5, 0.75]) check(q.lerpVectors(a, b, t))
+          }
+          assert(clearance >= 0 && clearance < 0.006, 'Lost knee or foot ' + bones + ' by ' + clearance)
+        }
+        top.dispose()
         const probe = new T.Vector3()
         // Check the two ledges separately to distinguish a wrist hovering
         // above the blue skin from contact at the back of the pelvis.

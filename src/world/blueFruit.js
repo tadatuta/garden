@@ -46,13 +46,58 @@ export function blueFruit(w) {
     const floor = w.ground ? terrainY(w.ground, x, z) : w.height(x, z)
     return relative(x, Math.max(floor + 0.006 + r, y), z)
   }
+  // Below the main opening a single arm reaches out to the pale fish.
+  // Replace a rectangular patch of each skin with rings around the slit.
+  // The rim turns back into the fruit and follows the arm through the wall.
+  const start = (cols * 3) / 4
+  const width = Math.ceil((0.46 * cols) / TAU)
+  const depth = Math.ceil(0.15 * rows)
+  const border = []
+  for (let i = 0; i < width; i++) border.push([i, 0])
+  for (let j = 0; j < depth; j++) border.push([width, j])
+  for (let i = width; i > 0; i--) border.push([i, depth])
+  for (let j = depth; j > 0; j--) border.push([0, j])
+  const borderPoint = (i, inside, k) => {
+    const [u, v] = border[i % border.length]
+    const a = (TAU * u) / cols,
+      t = v / rows
+    const centre = inside ? 0.22 : 0.178
+    const mid = inside ? 0.057 : 0.072
+    const phi = Math.atan2((t - mid) / 0.042, (a - centre) / 0.146)
+    const angle = centre + (inside ? 0.166 : 0.15) * Math.cos(phi)
+    const rise = mid + 0.042 * Math.sin(phi)
+    return xyz(TAU * 0.75 + a + (angle - a) * k, t + (rise - t) * k, inside)
+  }
+  const throat = new PlaneGeometry(1, 1, border.length, 1)
   for (const inside of [false, true]) {
     const g = new PlaneGeometry(1, 1, cols, rows)
     const p = g.attributes.position
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i <= cols; i++)
         p.setXYZ(j * (cols + 1) + i, ...xyz((i * TAU) / cols, j / rows, inside))
-    if (inside) g.index.array.reverse()
+    const index = []
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        if (j < depth && i >= start && i < start + width) continue
+        const off = (j * cols + i) * 6
+        for (let k = 0; k < 6; k++) index.push(g.index.array[off + k])
+      }
+    g.setIndex(inside ? index.reverse() : index)
+    const steps = w.cpu ? 2 : 4
+    const fold = new PlaneGeometry(1, 1, border.length, steps)
+    for (let i = 0; i <= border.length; i++) {
+      for (let j = 0; j <= steps; j++)
+        fold.attributes.position.setXYZ(j * (border.length + 1) + i, ...borderPoint(i, inside, j / steps))
+      throat.attributes.position.setXYZ(
+        (inside ? border.length + 1 : 0) + i,
+        ...borderPoint(i, inside, 1)
+      )
+    }
+    if (inside) fold.index.array.reverse()
+    fold.computeVertexNormals()
+    m.ink(fold, (x, y, z, i) =>
+      inside ? inner : deep.clone().lerp(sea, 0.32 + 0.05 * Math.cos(i * 0.42))
+    )
     g.computeVertexNormals()
     m.ink(g, (x, y, z, i) => {
       const t = Math.floor(i / (cols + 1)) / rows
@@ -63,6 +108,8 @@ export function blueFruit(w) {
       return dye.lerp(pearl, Math.max(0, (y - 3.2) * 0.22 + streak))
     })
   }
+  throat.computeVertexNormals()
+  m.ink(throat, (x, y) => inner.clone().lerp(cool, Math.max(0, y - 1.9)))
   const lip = new PlaneGeometry(1, 1, cols, 1)
   for (let i = 0; i <= cols; i++)
     for (let j = 0; j < 2; j++)
@@ -81,7 +128,7 @@ export function blueFruit(w) {
       // under the bunch and of the fingers crossed beneath the cherry.
       const seat = j === 4 && i === 4 ? -0.02 : j === 5 && i === 5 ? -0.018 : 0
       const [x, y, z] = xyz(a, t + seat)
-      if (y < 1.33) continue
+      if (y < 1.33 || (j < 2 && Math.abs(a - 4.89) < 0.32)) continue
       const path = []
       for (let k = 0; k <= 14; k++) {
         const b = (k * TAU) / 14

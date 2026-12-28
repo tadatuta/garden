@@ -461,19 +461,19 @@ export function owl(w, o) {
     hear = pulse(beat, -2.21, -1.19, 0.08, 1.04)
     draw = pulse(beat, -0.86, -0.41, 0.29, 1.84)
     release = pulse(beat, 1.28, 1.91, 2.49, 4.38)
-    const out = 0.28 * pulse(sample, 0.05, 0.24, 0.41, 0.74) + pulse(sample, 0.91, 1.046, 1.143, 1.53)
+    const out = 0.28 * pulse(sample, 0.05, 0.24, 0.41, 0.74) + pulse(sample, 0.868, 1.072, 1.143, 1.53)
     return {
       fix: 0.96 * hear + 0.26 * release,
       yaw: -0.077 * hear + 0.134 * release,
       pitch: 0.046 * hear - 0.05 * draw - 0.076 * release,
       tilt: 0.065 * hear - 0.031 * release,
-      incline: 0.05 * draw - 0.029 * release,
+      incline: 0.044 * draw - 0.029 * release,
       brow: 0.23 * hear - 0.34 * draw,
       squint: 0.31 * hear + 0.09 * draw,
       smile: -0.19 * draw,
-      part: 0.33 * out,
-      blink: pulse(beat, 1.37, 1.5, 1.55, 1.77),
-      breath: 0.55 * draw - 0.44 * out,
+      part: 0.275 * out,
+      blink: 0.675 * pulse(beat, 1.061, 1.5, 1.55, 2.04),
+      breath: 0.39 * draw - 0.29 * out,
     }
   }
 

@@ -416,19 +416,19 @@ export function gapGuard(w, o) {
     const sample = beat * character.rate * (0.975 + 0.05 * random(a.id, cycle))
     examine = pulse(beat, -2.12, -0.99, 0.45, 2.05)
     brace = pulse(beat, -1.49, -0.58, 0.16, 0.92)
-    release = pulse(sample, 0.12, 0.28, 0.73, 1.28)
+    release = pulse(sample, 0.079, 0.329, 0.73, 1.28)
     brush = pulse(beat, 1.27, 1.61, 1.83, 2.42)
     return {
       fix: 0.91 * examine,
       yaw: -0.14 * examine + 0.053 * brush,
-      pitch: 0.12 * brace - 0.06 * release,
-      tilt: -0.085 * examine + 0.032 * release,
-      incline: 0.103 * brace - 0.045 * release,
+      pitch: 0.098 * brace - 0.06 * release,
+      tilt: -0.069 * examine + 0.032 * release,
+      incline: 0.044 * brace - 0.041 * release,
       brow: -0.3 * brace + 0.15 * release,
       squint: 0.34 * examine - 0.2 * release,
       smile: -0.17 * brace,
-      blink: 0.77 * pulse(sample, 0.54, 0.66, 0.695, 0.91),
-      breath: 0.69 * brace - 0.57 * release,
+      blink: 0.662 * pulse(sample, 0.097, 0.66, 0.695, 1.261),
+      breath: 0.381 * brace - 0.289 * release,
       leftCurl: 0.21 * brush - 0.24 * examine,
     }
   }

@@ -506,7 +506,7 @@ export function moon(w, o, ringer) {
       brow: 0.317 * listen - 0.24 * gather,
       squint: 0.29 * gather + 0.16 * listen,
       smile: -0.29 * gather + 0.095 * check,
-      blink: 0.56 * pulse(sample, 0.68, 0.805, 0.866, 1.065),
+      blink: 0.505 * pulse(sample, 0.395, 0.805, 0.866, 1.276),
       part: 0.07 * gather + 0.04 * check,
       breath: 0.386 * listen - 0.34 * gather,
     }

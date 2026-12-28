@@ -18,7 +18,7 @@ function run(command, ...args) {
   if (result.error) throw result.error
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
-for (const script of ['events', 'check-test', 'bake-test'])
+for (const script of ['events', 'check-test', 'bake-test', 'travel'])
   run(process.execPath, 'tools/' + script + '.mjs')
 const common = values.profile ? ['--profile'] : []
 const options = values.levels ? ['--fresh', '--update'] : []

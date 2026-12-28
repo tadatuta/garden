@@ -67,7 +67,8 @@ console.log('Crouch, jump, sprint, collisions, flight, landing and bounds OK')
 for (const mounted of [false, true]) {
   const o = new T.Group()
   if (mounted) o.rotation.y = -Math.PI / 2
-  const scene = mounted ? { mounts: [o] } : { walkers: [{ o, radius: 0.61 }] }
+  const cast = [{ o, radius: 0.61 }]
+  const scene = mounted ? { mounts: [o] } : { walkingCast: cast, walkers: cast }
   const motor = walker({ ...world, ...scene }, cam, { x: 0, z: 5, pitch: 0 })
   motor.keys.add('KeyW')
   motor.keys.add('ShiftLeft')
@@ -83,14 +84,15 @@ for (const mounted of [false, true]) {
   motor.dispose()
 }
 console.log('Moving pedestrians and mounts block and release the player path')
+// In posed mode nobody is walking, but the same people still block arrivals.
 const guest = new T.Group()
-const arrival = walker({ ...world, walkers: [{ o: guest, radius: 0.61 }] }, cam, { x: 0, z: 0 })
+const shared = { ...world, walkingCast: [{ o: guest, radius: 0.61 }], walkers: [] }
+const arrival = walker(shared, cam, { x: 0, z: 0 })
 arrival.tick(0.1)
 assert.ok(Math.hypot(cam.position.x, cam.position.z) > 1)
 arrival.dispose()
 
 // Mixing map flights, crouching and a sprint must match a fresh entrance.
-const shared = { ...world, walkers: [{ o: guest, radius: 0.61 }] }
 const next = new T.PerspectiveCamera()
 const reused = walker(shared, cam, { x: 0, z: 6 })
 for (let cycle = 0; cycle < 6; cycle++) {

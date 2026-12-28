@@ -1,3 +1,4 @@
+import { fairShoulders } from './fairShoulders.js'
 import { Euler, Matrix4, Raycaster, Vector3 } from 'three'
 import { clamp, TAU } from '../paint.js'
 import { actorAt, expression, eyes, plant } from './acting.js'
@@ -364,6 +365,7 @@ export function shellLean(w, o, shell) {
   a.update = pose
   fitGround()
   pose(a, 0)
+  fairShoulders(o, 16)
   supportedPose(w, a, () => {})
   return o
 }

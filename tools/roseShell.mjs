@@ -84,6 +84,22 @@ for (const cpu of [true, false]) {
   const [outside, seated, window] = [lean, inside, face].map(inspect)
   const folded = inspect(legs)
   const parts = [outside, seated, window, folded, a, b, c, bud, twig]
+  // Use the skinned points from the same mesh on both sides of the
+  // shoulder. A bent arm can fold across the ribs inside its capsule.
+  const shoulderChecks = [outside, seated, window, folded].map(({ mesh }) => {
+    function region(bones) {
+      const patch = { tris: mesh.tris.filter((t) => bones.includes(t.bone)), skin() {} }
+      const hit = partition(patch, true)
+      return { patch, hit }
+    }
+    const trunk = region([1, 2])
+    const arms = region([13, 14, 15, 16, 17, 18, 25, 26])
+    return () => {
+      trunk.patch.skin()
+      arms.patch.skin()
+      return trunk.hit(arms.patch)
+    }
+  })
   const eye = new T.Vector3(-22.4, 3.7, 39.04)
   const line = new T.Line3(),
     q = new T.Vector3()
@@ -113,6 +129,10 @@ for (const cpu of [true, false]) {
       }
     }
     for (const { mesh } of parts) mesh.skin()
+    for (const check of shoulderChecks) {
+      const hit = check()
+      if (hit) assert.fail(hit.a + ' folds across ' + hit.b + ' at ' + t)
+    }
     for (const [index, left] of parts.entries()) {
       for (const right of [...scenery, ...parts.slice(index + 1)]) {
         const hit = left.hits(right.mesh)

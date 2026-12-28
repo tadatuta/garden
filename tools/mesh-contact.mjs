@@ -95,7 +95,7 @@ export function crossing(left, right) {
 
 // Scenery can contain metre-long facets. Partition these once,
 // instead of expanding their bounding boxes across thousands of cells.
-export function partition(source) {
+export function partition(source, skipAdjacent = false) {
   const size = new T.Vector3()
   function split(items) {
     const bounds = new T.Box3()
@@ -136,6 +136,9 @@ export function partition(source) {
       if (!box.intersectsBox(b.bounds)) continue
       for (const second of b.items) {
         const t = second.tri
+        // When inspecting two regions of a single skin, their common
+        // vertices and edges are part of the seam.
+        if (skipAdjacent && [u.a, u.b, u.c].some((p) => p === t.a || p === t.b || p === t.c)) continue
         otherBox.makeEmpty().expandByPoint(t.a).expandByPoint(t.b).expandByPoint(t.c)
         if (box.intersectsBox(otherBox) && (cross(t, u) || cross(u, t)))
           return { a: first.id, b: second.id, point: v.clone() }

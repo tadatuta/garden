@@ -1,3 +1,4 @@
+import { fairShoulders } from './fairShoulders.js'
 import { Matrix4, MathUtils, Quaternion, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { actorAt, expression, eyes, plant } from './acting.js'
@@ -76,60 +77,6 @@ function hangingHand(m, arm) {
     g.applyMatrix4(rest)
   }
   return rest.invert()
-}
-
-// Fair the shoulder joins in this deep bend before transferring the
-// surface back to bind coordinates. The joined indices and rig stay shared.
-function fairShoulders(geometry, b, arms) {
-  const { position, joints } = geometry.attributes
-  const jointsAt = arms.map(({ shoulder }) => new Vector3(...shoulder))
-  const working = new Map()
-  const at = new Vector3()
-  const matrix = new Matrix4()
-  const vertices = new Map()
-  function blend(index) {
-    const first = b[joints.getX(index)].elements
-    const second = b[joints.getY(index)].elements
-    const weight = joints.getZ(index) / 255
-    for (let j = 0; j < 16; j++) matrix.elements[j] = MathUtils.lerp(first[j], second[j], weight)
-    return matrix
-  }
-  function posed(index) {
-    if (!vertices.has(index))
-      vertices.set(index, new Vector3().fromBufferAttribute(position, index).applyMatrix4(blend(index)))
-    return vertices.get(index)
-  }
-  for (let i = 0; i < position.count; i++) {
-    const bone = joints.getX(i)
-    if (bone !== 1 && bone !== 2 && bone !== 13 && bone !== 16) continue
-    at.fromBufferAttribute(position, i)
-    const distance = Math.min(at.distanceTo(jointsAt[0]), at.distanceTo(jointsAt[1]))
-    if (distance >= 0.213) continue
-    const gain = 0.72 * (1 - MathUtils.smoothstep(distance, 0.094, 0.213))
-    working.set(i, { point: posed(i), gain, neighbours: new Set(), next: new Vector3() })
-  }
-  const triangles = geometry.index.array
-  for (let i = 0; i < triangles.length; i += 3) {
-    for (let j = 0; j < 3; j++) {
-      const corner = working.get(triangles[i + j])
-      if (!corner) continue
-      corner.neighbours.add(posed(triangles[i + ((j + 1) % 3)]))
-      corner.neighbours.add(posed(triangles[i + ((j + 2) % 3)]))
-    }
-  }
-  for (let pass = 0; pass < 12; pass++) {
-    for (const { point, gain, neighbours, next } of working.values()) {
-      next.set(0, 0, 0)
-      for (const neighbour of neighbours) next.add(neighbour)
-      next.multiplyScalar(1 / neighbours.size).lerp(point, 1 - gain)
-    }
-    for (const { point, next } of working.values()) point.copy(next)
-  }
-  for (const [i, { point }] of working) {
-    point.applyMatrix4(blend(i).invert())
-    position.setXYZ(i, point.x, point.y, point.z)
-  }
-  geometry.computeVertexNormals()
 }
 
 export function shellLegs(w, o) {
@@ -360,7 +307,7 @@ export function shellLegs(w, o) {
 
   a.update = pose
   pose(a, 0)
-  fairShoulders(o.geometry, b, body.arms)
+  fairShoulders(o, 30)
   o.geometry.computeBoundingSphere()
   o.geometry.boundingSphere.radius += 0.34
   supportedPose(w, a, () => {})

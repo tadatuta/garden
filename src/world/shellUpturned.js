@@ -1,3 +1,4 @@
+import { fairShoulders } from './fairShoulders.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { actorAt, expression, eyes, plant } from './acting.js'
@@ -175,9 +176,9 @@ export function shellUpturned(w, o) {
       b[2],
       pelvisBase,
       pelvis,
-      0.74 - 0.016 * ease - 0.012 * inhale,
+      0.74 - 0.005 * ease - 0.012 * inhale,
       -0.13,
-      -0.35 + 0.015 * ease,
+      -0.35 + 0.005 * ease,
       0,
       0.005 * inhale
     )
@@ -271,7 +272,7 @@ export function shellUpturned(w, o) {
 
     p.copy(wristWorld)
       .addScaledVector(handAlong.set(-0.027, 0.037, -0.01), attend)
-      .addScaledVector(handAlong.set(0.035, -0.025, -0.023), ease)
+      .addScaledVector(handAlong.set(-0.022, 0.003, 0.012), ease)
       .applyMatrix4(inverse)
     handAlong.set(-0.36 - 0.038 * attend, 0.874, 0.143 - 0.1 * ease).transformDirection(inverse)
     handOutward.set(0.05 - 0.073 * answer, 0.12, 1).transformDirection(inverse)
@@ -302,6 +303,7 @@ export function shellUpturned(w, o) {
   }
   a.update = pose
   pose(a, 0)
+  fairShoulders(o, 32)
   supportedPose(w, a, () => {})
   lining(w)
   return o

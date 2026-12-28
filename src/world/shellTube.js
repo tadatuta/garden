@@ -1,3 +1,4 @@
+import { fairShoulders } from './fairShoulders.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -194,6 +195,7 @@ export function shellTube(w, o) {
 
   a.update = pose
   pose(a, 0)
+  fairShoulders(o, 7)
   supportedPose(w, a, () => {})
   return o
 }

@@ -1,0 +1,75 @@
+// The narrow end is held between two hands. The wider mouth of the
+// vessel faces the next figure. Inspect the final poses after all grips.
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { detail } from '../src/forms.js'
+import { randomSeed } from '../src/paint.js'
+import { blueDrinker, blueDrinkerPeriod } from '../src/world/blueDrinker.js'
+import { height } from '../src/world/map.js'
+import { terrainY } from '../src/world/grove.js'
+import { person } from '../src/world/people.js'
+import { perform } from '../src/world/rig.js'
+import { surface, partition } from './mesh-contact.mjs'
+
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const w = {
+    cpu,
+    height,
+    scene: new T.Scene(),
+    animate: [],
+    after: [],
+    cast: Array(494),
+    paints: [],
+    r: randomSeed(7934),
+    blocks: [],
+    block(...args) {
+      this.blocks.push(args)
+    },
+  }
+  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+  const p = w.ground.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+  const seated = person(w, 881, 846, 1.81, 0, 'lift', 0)
+  const drink = blueDrinker(w, seated)
+  w.cast = w.cast.filter(Boolean)
+  w.scene.updateMatrixWorld()
+  const first = surface(seated, seated.actor.b)
+  const vessel = surface(drink.vessel)
+  const check = partition(vessel)
+  partition(first)
+  const eye = new T.Vector3(-10, 2.44, 37)
+  const nozzle = new T.Vector3()
+  let closest = Infinity,
+    furthest = 0
+  for (let i = 0; i <= 96; i++) {
+    const t = (i * blueDrinkerPeriod) / 48
+    for (const f of w.animate) f(t, eye)
+    w.scene.updateMatrixWorld()
+    perform(w, t, eye)
+    w.scene.updateMatrixWorld()
+    const gap = drink.lip().distanceTo(drink.vessel.getWorldPosition(nozzle))
+    closest = Math.min(closest, gap)
+    furthest = Math.max(furthest, gap)
+    if (i % 2) continue
+    first.skin()
+    vessel.skin()
+    const hit = check(first)
+    if (hit) assert.fail(hit.a + ' and ' + hit.b + ' overlap at ' + t + ' ' + hit.point.toArray())
+    if (i % 12 === 0) {
+      for (const bone of [1, 21, 24]) {
+        let support = Infinity
+        for (const { tri, bone: id } of first.tris)
+          if (id === bone)
+            for (const v of [tri.a, tri.b, tri.c])
+              support = Math.min(support, v.y - terrainY(w.ground, v.x, v.z))
+        assert(support >= 0 && support < 0.006, 'Lost support at ' + bone + ' by ' + support)
+      }
+    }
+  }
+  assert(
+    closest > 0 && closest < 0.035 && furthest > closest + 0.025,
+    'Spout range ' + closest + ' to ' + furthest
+  )
+  console.log(cpu ? 'lite' : 'full', { closest, furthest })
+}

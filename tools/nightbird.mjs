@@ -183,6 +183,19 @@ for (const cpu of [true, false]) {
         if (h) assert.fail(h.a + ' crossed ' + h.b + ' at ' + t + ' ' + h.point.toArray())
       }
     }
+    // A small downward translation should cross the hair. The earlier
+    // placement hovered a hand's breadth over the head in the reverse view.
+    const plum = w.cast[1].plum
+    const index = items.indexOf(plum)
+    plum.position.y -= 0.009
+    plum.updateMatrixWorld()
+    meshes[index].skin()
+    assert(
+      tests[index](meshes[1]),
+      'Fruit separated from the temple at ' + t + ' ' + plum.position.toArray()
+    )
+    plum.position.y += 0.009
+    plum.updateMatrixWorld()
     for (const j of [0, 2]) {
       const stem = meshes[items.indexOf(w.cast[j].gift)]
       const tip = stem.points.at(-1)

@@ -29,7 +29,8 @@ export function plum(w, o) {
   for (const side of [-1, 1])
     m.oval([0.144 + side * 0.108, 0.34, 0.034], [0.146, 0.027, 0.069], 0x284332, [0, 0, side * 0.19], 10)
   const fruit = m.place()
-  const offset = new Vector3(-0.205, 0.402, 0.24)
+  // The coarser hairline sits slightly lower at the temple.
+  const offset = new Vector3(-0.205, w.cpu ? 0.2977 : 0.307, 0.24)
   const follow = () => {
     o.actor.owlBerryPoint(fruit.position).add(offset)
     fruit.updateMatrixWorld()

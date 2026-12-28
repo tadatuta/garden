@@ -69,6 +69,35 @@ assert.deepEqual(
   after.filter(([key]) => before.some(([k]) => k === key))
 )
 assert.deepEqual(after, ensemble(['visitor', 'other']))
+// A new architectural detail may precede a moving prop in traversal.
+// Both the old numbering and the explicitly seeded call must survive.
+function propVoices(keys) {
+  const scene = new Scene()
+  for (const key of [...keys, 'held', 'bird']) {
+    const o = new Object3D()
+    const props =
+      key === 'held'
+        ? { additional: true }
+        : key === 'bird'
+          ? { cue: [22, 3], cueSeed: 1305939 }
+          : { key }
+    o.name = key
+    o.userData.foley = { profile: ['brush', 6, 0.08, 22, 1.1], ...props }
+    scene.add(o)
+  }
+  return Object.fromEntries(
+    voices({ scene, cast: [] })
+      .filter((s) => s.detail)
+      .map((s) => [s.object.name, [s.id, s.pitch, s.cueSeed]])
+  )
+}
+const legacyProps = propVoices([])
+const namedProps = propVoices(['test/shoot', 'test/hoop'])
+assert.deepEqual(namedProps, propVoices(['test/hoop', 'test/shoot']))
+assert.deepEqual(namedProps.held, legacyProps.held)
+assert.deepEqual(namedProps.bird, legacyProps.bird)
+assert.equal(namedProps.bird[2], 1305939)
+assert.notEqual(namedProps['test/shoot'][0], namedProps['test/hoop'][0])
 for (const [seed, cycle] of [
   [0, 0],
   [1, 1],

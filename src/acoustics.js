@@ -414,6 +414,7 @@ export function voices(w) {
     add(f.profile, o, f.point ?? [0, 0, 0], {
       detail: true,
       detailKey: f.key,
+      cueSeed: f.cueSeed,
       event: !!f.event || !!f.cue,
       cue: f.cue,
     })
@@ -859,7 +860,7 @@ export function orchestra(w, context, output, buffer) {
         const cycle = crossedCue(previous, time, period, at)
         if (cycle == null || now < source.next || playing.size >= 12) continue
         if (locate(source, point).distanceTo(camera.position) >= source.range) continue
-        const seed = source.slot ?? source.actor?.id ?? source.id
+        const seed = source.cueSeed ?? source.slot ?? source.actor?.id ?? source.id
         const variation = source.slot != null ? (cycle + seed) % 3 === 0 : cycle % 3 === 1
         const key = source.second && variation ? source.second : source.name
         const rate = source.pitch * cueSpeed(seed, cycle)

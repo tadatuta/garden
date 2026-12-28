@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
 import { readLevels } from '../src/world/reductions.js'
 import { levelCache } from './level-cache.mjs'
-import { triptych } from '../src/world/index.js'
+import { assemble } from '../src/world/index.js'
 import { views, closeUps, entrance } from '../src/world/map.js'
 import { ready, walker } from '../src/walker.js'
 import * as T from 'three'
@@ -18,7 +18,9 @@ const cpu = !process.argv.includes('--full')
 const handheld = process.argv.includes('--phone')
 if (handheld)
   assert(cpu && !process.argv.includes('--update'), 'Phone tests use the lite cache read-only')
-const refresh = process.argv.includes('--update') ? await levelCache(cpu) : null
+const refresh = process.argv.includes('--update')
+  ? await levelCache(cpu, !process.argv.includes('--fresh'))
+  : null
 const cache =
   refresh?.cache ??
   (process.argv.includes('--fresh')
@@ -36,7 +38,37 @@ if (process.argv.includes('--baked')) {
   options.baked = await readBaked(cpu)
   console.log('Prebuilt landscape groups', [...options.baked.keys()])
 }
-const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache, 'near', options)
+// Time stages in the same pass that exercises the entrances. Node RSS is
+// a development diagnostic, not a measurement of the iOS GPU process.
+const stages = assemble({ render() {}, setRenderTarget() {} }, cpu, undefined, cache, 'near', options)
+const labels =
+  'setup light land towers creation eden city hell carousel fruits garden details routes levels shore shadows meadow optics'.split(
+    ' '
+  )
+let state,
+  step = 0,
+  mark = performance.now()
+do {
+  state = stages.next()
+  if (process.argv.includes('--profile')) {
+    const now = performance.now()
+    const { rss, arrayBuffers } = process.memoryUsage()
+    console.log(
+      labels[step++],
+      Math.round(now - mark) + ' ms',
+      Math.round(rss / 2 ** 20) + ' MiB RSS',
+      Math.round(arrayBuffers / 2 ** 20) + ' MiB buffers'
+    )
+    mark = now
+  }
+} while (!state.done)
+const w = state.value
+console.log('Process peak RSS', Math.round(process.resourceUsage().maxRSS / 1024), 'MiB')
+assert.equal(new Set(w.cast.map((a) => a.key)).size, w.cast.length, 'Duplicate actor key')
+assert(
+  w.cast.some((a) => a.key === 'garden/@1057,780'),
+  'Missing flower bearer'
+)
 options.baked = undefined
 console.timeEnd('Assemble world')
 if (handheld && cache) assert.equal(cache.size, 0, 'Release the mobile source levels before drawing')

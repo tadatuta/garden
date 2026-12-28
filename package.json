@@ -9,8 +9,13 @@
     "build": "vite build --base=./",
     "serve": "node tools/serve.mjs",
     "test": "node tools/world.mjs",
-    "test:browser": "node tools/test.mjs && node tools/interactive.mjs && node tools/mobile.mjs",
-    "format": "prettier --write src/ tools/*.mjs *.html vite.config.js"
+    "test:browser": "node tools/browser-test.mjs",
+    "format": "prettier --write src/ tools/*.mjs *.html vite.config.js",
+    "check": "node tools/check.mjs",
+    "studio": "node tools/studio.mjs",
+    "render": "node tools/render.mjs",
+    "bake": "node tools/bake.mjs",
+    "integrate": "node tools/integrate.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

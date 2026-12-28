@@ -38,15 +38,8 @@ export function physicalChecks(w, key) {
   if ((key === 'animals' || key === 'circle') && !flocks.length) failPose('No flock', 0)
   if (!flocks.length && !jets.length) return
   w.pose(0)
-  const before = jets.map((j) => j.getObjectByName('Брызги').instanceMatrix.array.slice())
   const wings = flocks.map((f) => f.geometry.attributes.stroke.array.slice())
   w.pose(probe)
-  for (const [i, jet] of jets.entries()) {
-    const spray = jet.getObjectByName('Брызги')
-    const falling = spray.instanceMatrix.array.filter((y, k) => k % 16 === 13 && y < before[i][k] - 0.2)
-    if (falling.length <= spray.count * 0.25)
-      failPose('Water stopped', probe, [jet.name], jet.getWorldPosition(new Vector3()))
-  }
   for (const [i, birds] of flocks.entries())
     for (const axis of [0, 1]) {
       const moving = birds.geometry.attributes.stroke.array.filter(
@@ -54,6 +47,23 @@ export function physicalChecks(w, key) {
       )
       if (moving.length <= birds.count * 0.34) failPose('Frozen wings', probe, [birds.name])
     }
+  checkFallingWater(jets, (t) => w.pose(t))
+}
+
+// Each source has its own phase. Measure the same 130 ms of actual
+// descent just before impact, including the two shorter, delayed jets.
+export function checkFallingWater(jets, pose) {
+  for (const jet of jets) {
+    const at = jet.userData.firstHit
+    const spray = jet.getObjectByName('Брызги')
+    pose(at - 0.17)
+    const before = spray.instanceMatrix.array.slice()
+    pose(at - 0.04)
+    const after = spray.instanceMatrix.array
+    const falling = after.filter((y, k) => k % 16 === 13 && y < before[k] - 0.2)
+    if (!after.every(Number.isFinite) || falling.length <= spray.count * 0.25)
+      failPose('Water stopped', at - 0.04, [jet.name], jet.getWorldPosition(new Vector3()))
+  }
 }
 
 // The edge of the seated group has a narrow shared space for a shin,

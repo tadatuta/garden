@@ -97,6 +97,7 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
   })
   const jet = new T.Mesh(g, material)
   jet.name = 'Падающая вода'
+  jet.userData.firstHit = firstHit
   jet.position.z = z
   const spray = new T.InstancedMesh(
     new T.OctahedronGeometry(1),

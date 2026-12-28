@@ -1,4 +1,4 @@
-import { checkRiver, checkSpectators } from './lib/motion-check.mjs'
+import { checkFallingWater, checkRiver, checkSpectators } from './lib/motion-check.mjs'
 import { round as choirRound } from '../src/world/choir/response.js'
 import { scenes } from '../src/world/scenes/index.js'
 import { voices, locate, hoofbeats } from '../src/acoustics.js'
@@ -136,23 +136,18 @@ function checkGarden(w) {
   )
   for (const f of w.animate) f(0)
   const falls = w.scene.getObjectsByProperty('name', 'Падающая вода')
-  assert.equal(falls.length, 2)
-  const before = falls.map((jet) => {
+  const counts = falls.map((jet) => {
     const { flow } = jet.geometry.attributes
     // All particles from one spout share the nozzle phase.
-    const jets = new Set(Array.from({ length: flow.count }, (_, i) => flow.getZ(i)))
-    assert.equal(jets.size, jet.position.z === -9 ? 2 : 5)
-    return jet.getObjectByName('Брызги').instanceMatrix.array.slice()
+    return new Set(Array.from({ length: flow.count }, (_, i) => flow.getZ(i))).size
   })
+  assert.deepEqual(counts.sort(), [1, 1, 2, 5])
+  checkFallingWater(falls, (t) => {
+    for (const f of w.animate) f(t)
+  })
+  for (const f of w.animate) f(0)
   const strokes = flights.map((o) => o.geometry.attributes.stroke.array.slice())
   for (const f of w.animate) f(0.13)
-  for (const [i, jet] of falls.entries()) {
-    const particles = jet.getObjectByName('Брызги')
-    const positions = particles.instanceMatrix.array
-    assert(positions.every(Number.isFinite))
-    const falling = positions.filter((y, k) => k % 16 === 13 && y < before[i][k] - 0.2)
-    assert(falling.length > particles.count * 0.25)
-  }
   for (const [i, o] of flights.entries()) {
     const wing = o.geometry.attributes.stroke.array
     assert(wing.every(Number.isFinite))

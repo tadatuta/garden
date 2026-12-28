@@ -39,7 +39,19 @@ export function retinue(w) {
     w.r(0, 1)
     w.r(0, 1)
     const pose = ['sit', 'kneel', 'stand'][i % 3]
-    const o = person(w, u, v, 1.43, angle, pose, i % 4, undefined, 0, 0, feminine.has(role))
+    const o = person(
+      w,
+      u,
+      v,
+      0.996 + 0.048 * Math.sin(i * 2.1),
+      angle,
+      pose,
+      i % 4,
+      undefined,
+      0,
+      0,
+      feminine.has(role)
+    )
     penitent(w, o, role, period, role.cue)
     const a = o.actor
     if (a.pose !== 'sit') a.bank = w.ground

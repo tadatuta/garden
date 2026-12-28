@@ -1,3 +1,4 @@
+import { stature } from '../stature.js'
 import { balance } from './balance.js'
 import { Vector3 } from 'three'
 import { assign, pulse } from '../rig.js'
@@ -110,7 +111,7 @@ export function skaters(w) {
     const source = sample(1390, 1790)
     sample(489, 614)
     if (Math.abs(source - 1551) < 109) continue
-    const s = sample(0.78, 1.24),
+    const s = stature(sample(0.78, 1.24), 0.78, 1.24),
       phase = sample(0, 6)
     const [role, u, v, rx, rz, steps] = paths[n]
     const bent = i % 2

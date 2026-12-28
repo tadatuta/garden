@@ -1,3 +1,4 @@
+import { stature } from '../stature.js'
 import { randomSeed } from '../../paint.js'
 import { person } from '../people.js'
 import { costume, penitent } from '../costume.js'
@@ -65,7 +66,7 @@ export function fugitives(w) {
     let u = place(1396, 1793),
       v = place(259, 358)
     if (Math.abs(u - 1580) < 36) continue
-    const s = place(0.69, 1.22)
+    const s = stature(place(0.69, 1.22), 0.69, 1.22)
     let yaw = place(-2, 2)
     // Keep the ends of both pikes outside the neighbour's shoulders.
     if (n === 15) {

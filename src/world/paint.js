@@ -815,12 +815,13 @@ export function light(w, panels) {
        c=mix(vec3(.031,.023,.026)+.071*pow(edge,3.)*vec3(.34,.44,.52),c,fleshValue);
      #endif
      #ifdef SOUL
-       float inside=smoothstep(3.18,3.29,wp.y-soulHem);
+       float throneUnit=sink.z/1.536;
+       float inside=smoothstep(3.19-.01*throneUnit,3.19+.10*throneUnit,wp.y-soulHem);
        float tone=dot(tint0,vec3(.27,.56,.17))*(.397+.87*max(0.,dot(n,normalize(vec3(-.65,.49,.55)))));
        vec3 lapis=mix(vec3(.017,.032,.061),vec3(.47,.678,.793),tone*tone);
        // Fall off into the recess behind the lip, without a hard cut
        // across the shoulder seen from the floor of the pit.
-       float well=smoothstep(soulSeat-1.61,soulSeat-.19,wp.y);
+       float well=smoothstep(soulSeat-1.61*throneUnit,soulSeat-.19*throneUnit,wp.y);
        c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);
        c=mix(c,vec3(.006,.009,.014),well*.97);
      #endif

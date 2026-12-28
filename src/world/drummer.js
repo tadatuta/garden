@@ -1,3 +1,4 @@
+import { reedScale } from './stature.js'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 import { color, clamp, TAU } from '../paint.js'
 import { Model, cream, gold, ink } from './art.js'
@@ -226,7 +227,7 @@ export function drummer(w) {
   const face = sitter(m)
   hatch(m)
   assign(m, 0, 0)
-  const shell = m.place(1.14, 0.31)
+  const shell = m.place(1.14 * reedScale, 0.31)
   shell.material = w.tableau
   const actor = attach(
     w,

@@ -1,3 +1,4 @@
+import { harpScale } from './stature.js'
 import { DynamicDrawUsage } from 'three'
 import { mount, resonator } from './chorus.js'
 import { Model, gold, cream, brown, ink, ivory } from './art.js'
@@ -204,7 +205,7 @@ export function harp(w) {
     }
     m.rod([x, bottom + 0.12, 0], [x, bottom + 0.42, 0], 0.036, 0.029, 0x97592a, 7)
   }
-  strings(w, 'harp', m.place(1.1, 0.35, 1.84), [0, 4.5, 0], courses, 0.047)
+  strings(w, 'harp', m.place(1.1 * harpScale, 0.35, 1.84), [0, 4.5, 0], courses, 0.047)
 }
 
 export function stringsAndKeys(m) {

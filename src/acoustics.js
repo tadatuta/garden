@@ -64,6 +64,9 @@ const principals = [
   [/Летучая рыба/, ['wings', 17, 0.18, 13, 1.16, 'brush']],
 ]
 const events = {
+  jarBreath: ['huff', 5, 0.076, 0.81, [0.121, 0.412]],
+  bankBreath: ['sigh', 5.6, 0.063, 0.91, [0.128, 0.451]],
+  keyChafe: ['chain', 8.6, 0.08, 0.64, [0.252, 0.429]],
   pennonSilk: ['silk', 6.5, 0.073, 0.858, [0.61, 0.682]],
   shaftBrush: ['brush', 4.1, 0.049, 1.122, [0.246, 0.411]],
   goldBreath: ['sigh', 5.2, 0.078, 1.037, [0.132, 0.71]],
@@ -451,7 +454,9 @@ export function voices(w) {
   else instrument('reed', ['reed', 30, 0.217, 9.82, 0.644], 2.98)
   instrument('bagpipe', ['reed', 33, 0.193, 12.47, 0.413, 'wheel'], 1.32)
   fixed(['creak', 26, 0.21, 12.2, 0.69], 1563, 524, 5.1, 2.6)
-  fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
+  if (w.judgement?.chair)
+    add(['chain', 18, 0.22, 10.2, 0.71], w.judgement.chair, [0, 7, 0], { delay: 0.82, stage: true })
+  else fixed(['chain', 18, 0.22, 10.2, 0.71], 1718, 835, 7, 0.82)
   // A small animal may ride on another rig. Register it last to keep
   // the existing IDs (and thus the variation of each voice) unchanged.
   for (const a of w.cast) {

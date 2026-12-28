@@ -6,7 +6,7 @@ function wash(x) {
   if (x >= 1) return 1
   return x * x * (3 - 2 * x)
 }
-export function torsoStudy(body, k, lite) {
+export function torsoStudy(body, k, lite, pelvic = false) {
   const { pose, pelvis, theta, hips, dip, yaw, feminine } = body
   const c = Math.cos(theta),
     s = Math.sin(theta)
@@ -36,8 +36,17 @@ export function torsoStudy(body, k, lite) {
     if (bent && p.y > pelvis - 0.224 && p.y < pelvis + 0.257 && p.z < 0.062 && x < 0.207) return true
     if (z > 0.04 && h > 0.29 && h < 0.485 && x < 0.16) return true
     if (z < -0.047 && h > -0.192 && h < 0.123 && x < 0.184) return true
+    if (pelvic && z > 0.008 && z < 0.183 && h > -0.17 && h < 0.082 && x < 0.165) return true
     if (lite) return false
     return z > 0.055 && h > -0.063 && h < 0.26 && x < 0.137
+  }
+  function crease(p, b) {
+    const j = b[0][0]
+    if (j !== 1 && j !== 2 && j !== 19 && j !== 22) return false
+    local(p)
+    // The deep bend already has five transition rows under the belly.
+    const width = lite ? 0.06 : 0.081
+    return Math.abs(dx) < width && h > -0.125 && h < 0.032 && z > 0.028 && z < 0.158
   }
   function model(p, col, bones) {
     const j = bones[0][0]
@@ -188,7 +197,7 @@ export function torsoStudy(body, k, lite) {
       const flank = bell((h - 0.028) / 0.127) * wash((x - 0.093) / 0.088)
       lateral += (feminine ? 0.014 : 0.005) * flank
       if (z > 0.025 && j < 3) {
-        const fade = wash((z - 0.025) / 0.054)
+        const fade = wash((z - 0.025) / 0.054) * (pose === 'sit' ? wash((0.164 - z) / 0.036) : 1)
         const inguinal = bell((h + 0.047 - 0.7 * x) / 0.014) * bell((x - 0.092) / 0.061)
         const hollow = bell((x - 0.115) / 0.043) * bell((h - 0.096) / 0.06)
         const navel = bell(dx / 0.012) * bell((h - 0.165) / 0.009)
@@ -199,13 +208,54 @@ export function torsoStudy(body, k, lite) {
         cool += fade * 0.052 * hollow
       }
     }
+    if (pelvic && h > -0.202 && h < 0.125 && z > 0.002 && x < 0.192) {
+      // The inguinal line runs from the iliac spine to the pubis.
+      // It curves inward under a raised knee. Use the same coordinates
+      // on both sides of the changing pelvis/thigh skin weights.
+      const flex = bent ? 0.52 : pose === 'sit' ? 0.36 : pose === 'ride' ? 0.5 : 1
+      const border = wash((h + 0.202) / 0.071) * wash((0.125 - h) / 0.066) * wash((0.192 - x) / 0.05)
+      const mask = border * wash((z - 0.002) / 0.064) * wash((0.201 - z) / 0.076)
+      const summit = h + 0.076 - x * (0.62 + 0.88 * x) - (1 - flex) * 0.024
+      const line = bell(summit / 0.017) * bell((x - 0.079) / 0.067)
+      const rim = bell((summit - 0.027) / 0.022) * bell((x - 0.105) / 0.069)
+      const inner = bell((x - 0.043 + 0.16 * (h + 0.092)) / 0.023) * bell((h + 0.121) / 0.081)
+      const ridge = bell((x - 0.093 - 0.36 * (h + 0.115)) / 0.043) * bell((h + 0.129) / 0.085)
+      const arch = bell(dx / 0.059) * bell((h + 0.046) / 0.062)
+      depth += mask * flex * (0.004 * rim - 0.0055 * line + 0.008 * ridge - 0.004 * inner + 0.011 * arch)
+      umber += mask * (0.093 * line + 0.085 * inner + 0.034 * arch)
+      light += mask * (0.059 * rim + 0.051 * ridge)
+      rose += mask * (0.04 * line + 0.034 * arch)
+      cool += mask * 0.055 * inner
+      // A modest, continuous relief in the same skin as the thighs.
+      // The forms are foreshortened in the lap and clear the saddle.
+      const height = h + (seated ? 0.057 : 0.078)
+      if (feminine) {
+        const turn = bell((x - 0.013) / 0.016) * bell(height / 0.034)
+        const seam = bell(dx / 0.008) * bell((height + 0.012) / 0.032)
+        depth += mask * flex * (0.006 * turn - 0.004 * seam)
+        umber += mask * (0.118 * seam + 0.067 * turn)
+        rose += mask * 0.038 * turn
+      } else {
+        const axis = dx - (k % 2 ? 1 : -1) * (0.005 - 0.103 * height)
+        const root = bell(axis / 0.021) * bell((height - 0.013) / 0.044)
+        const end = bell(axis / 0.019) * bell((height + 0.017) / 0.017)
+        const base = bell((x - 0.014) / 0.022) * bell((height + 0.015 + d * 0.003) / 0.026)
+        const shade = bell(axis / 0.032) * bell((height + 0.034) / 0.016)
+        depth += mask * flex * (0.026 * root + 0.019 * end + 0.012 * base)
+        umber += mask * (0.063 * root + 0.153 * base + 0.214 * shade)
+        rose += mask * (0.077 * base + 0.068 * end)
+        light += mask * 0.079 * root
+      }
+    }
     p.x += d * lateral
     p.z += depth * c
     p.y -= depth * s
     // Compression under the ischial tuberosities. Keep the centre of
     // the saddle and the lifted thighs free of the support plane.
     if (pose === 'sit' && p.y < 0.083 && p.z < 0.1) {
-      const seatMask = wash((0.083 - p.y) / 0.064) * wash((0.1 - p.z) / 0.061)
+      // Even the unloaded side can sit 4 cm higher before compression.
+      // Bring both contact patches down before blending into the fold.
+      const seatMask = wash((0.083 - p.y) / 0.042) * wash((0.1 - p.z) / 0.061)
       const support = 0.0014 + 0.38 * (x - 0.061) ** 2 + 0.31 * (p.z + 0.026) ** 2
       p.y += seatMask * (support - p.y)
     }
@@ -215,5 +265,44 @@ export function torsoStudy(body, k, lite) {
     col.y *= 1 - umber + light * 0.94 - 0.69 * rose - 0.33 * cool
     col.z *= 1 - umber * 0.94 + light * 0.88 - 0.82 * rose + 0.17 * cool
   }
-  return { sharpen, model }
+  // The shared seam has many short edges meeting the long triangles
+  // of the thigh. Fair the normal field over these edges without
+  // moving the actual skin closer to a neighbour or a support.
+  function finish({ index, attributes: { position: p, normal: n, joints } }) {
+    const gain = new Float32Array(n.count)
+    const edges = []
+    for (let i = 0; i < n.count; i++) {
+      const j = joints.getX(i)
+      if (j !== 1 && j !== 19 && j !== 22) continue
+      const y = p.getY(i) - pelvis
+      const z = c * p.getZ(i) - s * y
+      gain[i] =
+        wash((0.19 - Math.abs(p.getX(i) - hips)) / 0.067) *
+        wash((0.185 - Math.abs(c * y + s * p.getZ(i) + 0.041)) / 0.065) *
+        wash((z - 0.009) / 0.036) *
+        wash((0.215 - z) / 0.058)
+    }
+    for (let i = 0; i < index.count; i++) {
+      const j = index.getX(i)
+      if (gain[j]) edges.push(j, index.getX(i % 3 === 2 ? i - 2 : i + 1))
+    }
+    const a = n.array,
+      next = new Float32Array(a.length)
+    for (let pass = 0; pass < 2; pass++) {
+      next.set(a)
+      for (let e = 0; e < edges.length; e += 2) {
+        const i = edges[e],
+          j = edges[e + 1]
+        const w = gain[i] * 0.45
+        for (let k = 0; k < 3; k++) next[3 * i + k] += w * a[3 * j + k]
+      }
+      for (let i = 0; i < gain.length; i++) {
+        if (!gain[i]) continue
+        const j = 3 * i
+        const length = Math.hypot(next[j], next[j + 1], next[j + 2]) || 1
+        for (let k = 0; k < 3; k++) a[j + k] = next[j + k] / length
+      }
+    }
+  }
+  return { sharpen, crease, model, finish }
 }

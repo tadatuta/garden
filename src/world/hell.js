@@ -1,3 +1,11 @@
+import { plank } from './plank.js'
+import { lanternCourt } from './lanternCourt.js'
+import { ewerCourt } from './ewerCourt.js'
+import { blueMass } from './blueMass.js'
+import { shieldCourt } from './shieldCourt.js'
+import { luteScale, reedScale, wheelScale } from './stature.js'
+import { ossuary } from './ossuary.js'
+import { paper } from './wagers/paper.js'
 import { edge } from './wagers/edge.js'
 import { behind } from './wagers/behind.js'
 import { reedWood } from './reedWood.js'
@@ -7,6 +15,7 @@ import { pageVictim } from './pageVictim.js'
 import { neckVictim } from './neckVictim.js'
 import { gurdyLoad, gurdyLoadCue } from './gurdyLoad.js'
 import { bowl } from './lute.js'
+import { boats } from './tavern/boats.js'
 import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
 import { peeper } from './tavern/peeper.js'
@@ -32,7 +41,7 @@ import { placeParts } from './sculpt.js'
 import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
 import { accents, cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
-import { prince } from './prince.js'
+import { dais } from './abyss/dais.js'
 import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { treeFace } from './tavern/treeFace.js'
 import { vault } from './tavern/vault.js'
@@ -44,107 +53,14 @@ import { wimple } from './wagers/wimple.js'
 import { debtor } from './wagers/debtor.js'
 import { inkwell } from './wagers/ink.js'
 import { charter } from './wagers/charter.js'
-const ash = 0xbaa886,
-  steel = 0x797c73
+import { earMachine } from './pinna.js'
+const ash = 0xbaa886
 function ears(w) {
-  const f = new Study(w, 1474, 369, 'Нож между ушами', 1491, 343)
-  f.cut(
-    [
-      [274, 1579, 1581, 0.1],
-      [280, 1535, 1572, 2],
-      [294, 1491, 1555, 4],
-      [309, 1461, 1527, 4],
-      [318, 1474, 1490, 3],
-    ],
-    steel
-  )
-  for (const i of [-1, 1]) {
-    const x = 1490 + i * 11,
-      z = -i * 17
-    f.egg(x, 300, z, 21, 32, 11, ash, -0.19)
-    f.line(
-      [
-        [x + 4, 331, 4, z + 6],
-        [x + 14, 315, 5, z + 8],
-        [x + 16, 286, 4, z + 7],
-        [x + 9, 270, 4, z + 3],
-        [x - 13, 274, 3, z + 6],
-        [x - 20, 293, 3, z + 5],
-        [x - 17, 313, 2, z + 6],
-      ],
-      cream
-    )
-    f.line(
-      [
-        [x - 2, 317, 3, z + 10],
-        [x - 3, 306, 3, z + 11],
-        [x + 8, 290, 3, z + 12],
-        [x + 5, 281, 2, z + 8],
-      ],
-      ash
-    )
-  }
-  f.line(
-    [
-      [1453, 299, 1.5, 28],
-      [1494, 283, 1.01, 6],
-      [1514, 271, 0.31, -22],
-    ],
-    gold
-  )
-  const o = f.place(0.067, 0, 0, 4.28)
-  w.animate.push((t) => (o.position.y = 4.28 + 0.195 * Math.sin(0.65 * t)))
+  earMachine(w)
 }
 export function tavern(w) {
   const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')
   for (const j of [-1, 1]) {
-    // Uneven splinters and veins run down both white trunks.
-    for (let i = 0; i < 11; i++) {
-      const t = i * 0.561,
-        x = 0.523 * Math.cos(t),
-        z = 0.552 * Math.sin(t)
-      m.curl(
-        [
-          [4 * j + x, 0.27, z],
-          [3.38 * j + x * 1.52, 4, z * 1.5],
-          [3.77 * j + x, 6, z],
-          [3.16 * j + x, 9, z],
-          [2.95 * j + x * 0.16, 12, z * 0.4],
-        ],
-        [0.033, 0.047, 0.038, 0.061, 0.006],
-        i % 3 ? ash : ivory,
-        19,
-        5
-      )
-    }
-    for (let i = 0; i < 8; i++) {
-      const h = 2.68 + i * 0.51
-      m.curl(
-        [
-          [3.4 * j, h, 0],
-          [(4.15 + i * 0.062) * j, h + 0.38, 0.32],
-          [4.35 * j, h + 1.11, 0.87],
-          [(5 + i * 0.17) * j, h + 2.55, 0.98],
-        ],
-        [0.228, 0.11, 0.044, 0.004],
-        ash
-      )
-    }
-    for (let k = 0; k < 6; k++) {
-      const h = k * 0.087
-      m.curl(
-        [
-          [4 * j - 3, 0.97 + h, 0],
-          [4 * j - 2, 0.24 + h, 1.1],
-          [4 * j, 0.06 + h, 1.52],
-          [4 * j + 2, 0.29 + h, 1.21],
-          [4 * j + 3, 0.98 + h, 0],
-        ],
-        [0.049, 0.091, 0.081, 0.084, 0.057],
-        k % 2 ? brown : ink,
-        23
-      )
-    }
     m.rod([-3.8 + j * 0.37, 0, 4.9], [-2.67 + j * 0.37, 9, 2.91], 0.051, 0.047, ash)
   }
   for (let k = 0; k < 23; k++) {
@@ -154,6 +70,8 @@ export function tavern(w) {
     m.rod([x - 0.37, y, z], [x + 0.37, y, z], 0.041, 0.041, brown)
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
+  boats(w)
+  plank(w)
   shell(m)
   vault(m)
   lip(m)
@@ -181,7 +99,7 @@ export function tavernPortraits(w) {
 export function king(w) {
   const u = 1718,
     v = 835
-  prince(w, u, v)
+  dais(w, u, v)
   retinue(w)
 }
 
@@ -229,7 +147,7 @@ export function instruments(w) {
     )
   }
   stringsAndKeys(m)
-  crank(w, m.place(0.055, -0.147, 30))
+  crank(w, m.place(0.055 * wheelScale, -0.147, 30))
   const b = new Model(w, 1414, 757, 'Лютня над раскрытой книгой')
   bowl(b)
   b.box([1.42, 6.39, 1.13], [0.53, 6.24, 0.41], brown, [0, 0, -0.296])
@@ -247,9 +165,9 @@ export function instruments(w) {
   rose(b)
   // The long neck is almost upright on the panel. Keep the pegs, courses
   // and the bound wrists together when canting the body back onto the book.
-  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 1.623)
+  const lute = b.place(luteScale, 0.1, 1.5, base(1414, 757) + 0.41 + 1.213 * luteScale)
   lute.rotateZ(0.231)
-  lute.position.x += 0.428
+  lute.position.x += 0.428 * luteScale
   strings(w, 'lute', lute, [0.23, 2.76, 1.43], courses, 0.014)
   const book = new Model(w, 1414, 757, 'Раскрытая книга')
   folio(book)
@@ -281,7 +199,7 @@ export function instruments(w) {
   })
   reedWood(drum)
   shawm(drum)
-  resonator(w, 'reed', drum.place(1.14, 0.31, 1), [4.15, 7.41, 0.18])
+  resonator(w, 'reed', drum.place(1.14 * reedScale, 0.31, 1), [4.15, 7.41, 0.18])
   cantor(w)
   triangle(w)
   drummer(w)
@@ -437,38 +355,6 @@ function carvedDie(d) {
       d.ring(p, 0.071, 0.006, 0x9f7744, [0, 0, 0], 12)
     }
     placeParts(d, first, [0, 0.5, 0], angles)
-  }
-}
-function playingCard(card, j) {
-  card.ink(mergeVertices(new RoundedBoxGeometry(0.862, 0.026, 1.289, 2, 0.011)), ivory)
-  for (const d of [-1, 1]) {
-    card.box([0.391 * d, 0.014, 0], [0.009, 0.004, 1.204], 0xb68247)
-    card.box([0, 0.015, 0.602 * d], [0.795, 0.004, 0.009], 0xb68247)
-  }
-  const tone = j % 2 ? 0x262422 : 0xbb4623
-  const marks =
-    j < 6
-      ? faces[j]
-      : [
-          ...faces[5],
-          ...(j === 6
-            ? [[0, 0]]
-            : [
-                [-1, 0],
-                [1, 0],
-              ]),
-        ]
-  for (const [a, b] of marks) {
-    const x = a * 0.255,
-      z = b * 0.339
-    if (j % 3 === 0) {
-      for (let d of [-1, 1])
-        card.oval([x + d * 0.033, 0.018, z - 0.028], [0.052, 0.005, 0.056], tone, [], 12)
-      card.box([x, 0.017, z + 0.01], [0.117, 0.004, 0.117], tone, [0, 0.785, 0])
-    } else {
-      card.oval([x, 0.017, z], [0.079, 0.005, 0.088], tone, [], 16)
-      card.ring([x, 0.018, z], 0.059, 0.005, gold, undefined, 14)
-    }
   }
 }
 // A bound folio propped at the foot of the lute. Thread, ruling and ink
@@ -659,13 +545,7 @@ export function gaming(w) {
   w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
   w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
   bettors(w, thrown, root)
-  for (let j = 0; j < 8; j++) {
-    const u = w.r(1402, 1500),
-      v = w.r(966, 997)
-    const card = new Model(w, u, v, 'Карты')
-    playingCard(card, j)
-    card.place(1, j, 0, base(u, v) + 0.071)
-  }
+  paper(w)
 }
 export function hell(w) {
   ears(w)
@@ -674,4 +554,9 @@ export function hell(w) {
   king(w)
   gaming(w)
   frozenLake(w)
+  ossuary(w)
+  ewerCourt(w)
+  blueMass(w)
+  shieldCourt(w)
+  lanternCourt(w)
 }

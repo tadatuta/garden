@@ -191,21 +191,24 @@ const rearRow = [
 // In the panel the shaft rises directly behind the ochre head. Move
 // the two pairs as a unit, keeping the original voices and pose seeds.
 const filePosition = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 9, 10, 13, 14]
+// Unfold the rear file around the centre of the bridge. Retain the
+// freeboard above the water and widen the span to fit adult shoulders.
+const span = 0.96 / 0.64
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)
-  m.place(1, 0, 0, 0)
+  m.place(1, 0, 0, 0).scale.set(span, 1, span)
   // Even the crown of the low opening is below standing eye height.
-  for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
+  for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i * span, Z(225), 1.05 * span)
   const rank = []
   for (let j = -7; j <= 7; j++) {
     w.r(-3, 3)
     const place = filePosition[j + 7]
     const fugitive = person(
       w,
-      1518 + (place - 7) * 8.46,
-      225 + rearRow[place],
-      0.64,
+      1518 + (place - 7) * 8.46 * span,
+      225 + rearRow[place] * span,
+      0.96,
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',
       j % 3 === 0 ? 5 : 3,

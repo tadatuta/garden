@@ -1,3 +1,4 @@
+import { jelly } from './abyss/jelly.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { pivot, pulse } from './rig.js'
 import { base } from './map.js'
@@ -276,17 +277,24 @@ export function play(w, scene, origin) {
     // Keep the full painted column of three coins and the open mouth in
     // the still mode. In motion neither liquid nor gold hangs suspended.
     const beat = (pose.beat = w.motion === 'still' ? 11.63 : t)
-    const stretch =
+    const { fill, hollow, bounce, roll } = jelly(t)
+    const loaded =
       1 +
       slip * 0.09 -
       recoil * 0.132 +
       0.114 * pulse(t, 16.3, 18.25, 19.1, 20.36) -
       0.16 * pulse(t, 20.3, 21.98, 22.6, 25.08)
+    // Keep an invertible transform inside the seat. As the lower pole
+    // rebounds the belly widens in the perpendicular direction.
+    const stretch = 0.022 + fill * (loaded + bounce - 0.022)
+    scene.shell.visible = fill > 0.002
     scene.shell.scale.set(1 - 0.037 * breath, stretch, 1 + 0.029 * breath)
+    scene.shell.material.uniforms.lobe.value.set(hollow, bounce, roll, fill)
     scene.shell.position.y = origin.y - 6.31 * (stretch - 1)
     const { wash, aperture, pressure, crest } = scene.shell.material.uniforms
     pressure.value = pose.pressure
-    crest.value = pose.crest
+    // Keep the pressure front travelling down in world space during recoil.
+    crest.value = 6.31 + ((pose.crest - 6.31) * loaded) / (loaded + bounce)
     wash.value = breath
     // Make a second, narrower opening for the head and shoulders. The
     // hem contracts in the gap, then cups the returning knees.

@@ -1,3 +1,4 @@
+import { wheelScale } from './stature.js'
 import { BufferGeometry, Color, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { cuts } from '../foley.js'
 import { expression } from './acting.js'
@@ -238,10 +239,19 @@ function armPose(b, arm, along, normal, pole) {
 }
 
 export function gurdyRider(w) {
-  const o = person(w, 1542, 758, 1.64, -0.147, 'sit', 1, base(1540, 758) + 189 * 0.055 - rim * 1.64)
+  const o = person(
+    w,
+    1542,
+    758,
+    1.64 * wheelScale,
+    -0.147,
+    'sit',
+    1,
+    base(1540, 758) + (189 * 0.055 - rim * 1.64) * wheelScale
+  )
   o.position.x = X(1540)
   o.position.z = Z(758)
-  o.scale.setScalar(1.64)
+  o.scale.setScalar(1.64 * wheelScale)
   o.name = 'Слепец с чашей на колёсной лире'
   const { body, b, id } = o.actor
   const { arms, legs, face, pelvis } = body

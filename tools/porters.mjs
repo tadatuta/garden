@@ -24,6 +24,10 @@ const hands = people.map((a) => {
 const phases = [0, 1.35, 2.4, 3.3, 4.5, 7.4, 13.28]
 for (const t of phases) {
   w.pose(t)
+  if (t === 1.35) {
+    const lead = people.find((a) => a.u === 1206 && a.v === 455.7)
+    assert(lead.fixation > 0.04, 'The leading porter missed the kick')
+  }
   for (const [i, { a, arm, mesh, grip }] of hands.entries()) {
     mesh.skin()
     assertClear(strikes(mesh), t)

@@ -1,3 +1,5 @@
+import { Vector3 } from 'three'
+import { actorAt } from '../acting.js'
 import { fitPorters } from '../porters.js'
 import { Model } from '../art.js'
 import { sweep, join } from '../sculpt.js'
@@ -150,6 +152,10 @@ export default function spiral(w) {
     foot.rotation.z = [-0.1, 0.1, 0.18, 0.036][i]
     legs.push([foot, foot.rotation.z])
   }
+  // Once the two files turn along the keel the opposite porter is
+  // behind the leader's shoulder. Follow the kick that cues his brace.
+  const ankle = new Vector3()
+  actorAt(w, 1206, 455.7).focusTarget = () => legs[0][0].localToWorld(ankle.set(-0.464, 0, 0))
   const passengers = folds.place()
   shell.add(passengers)
   passengers.position.set(0, 0, 0)

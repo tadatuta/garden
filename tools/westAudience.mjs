@@ -4,12 +4,13 @@ import * as T from 'three'
 import { arrange } from '../src/world/arrangement.js'
 import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
-import { randomSeed } from '../src/paint.js'
-import { westAudience } from '../src/world/westAudience.js'
+import { terrain } from './lib/terrain.mjs'
+import { westernSpectators } from './lib/west-audience.mjs'
+import { assertClear, failPose, surface, partition } from './lib/contacts.mjs'
 import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
 import { perform } from '../src/world/rig.js'
-import { surface, partition, gap, shoulderContact } from './mesh-contact.mjs'
+import { gap, shoulderContact } from './mesh-contact.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -21,18 +22,13 @@ for (const cpu of [true, false]) {
     paints: [],
     animate: [],
     blocks: [],
-    r: randomSeed(7934),
+    ground: terrain(),
     block(...args) {
       this.blocks.push(args)
     },
   }
-  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-  const p = w.ground.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
-  const people = [493, 494, 510, 511].map((id, i) => {
-    const o = westAudience(w, i)
+  const people = westernSpectators(w).map((o) => {
     const a = o.actor
-    a.id = id
     assert(a.carrier)
     assert.deepEqual(w.blocks[a.collider].slice(0, 2), [o.position.x, o.position.z])
     const mesh = surface(o, a.b)
@@ -74,17 +70,12 @@ for (const cpu of [true, false]) {
     for (const { mesh } of people) mesh.skin()
     thigh.skin()
     calf.skin()
-    assert.equal(insideKnee(calf), undefined, 'folded knee of 494 at ' + t)
+    assertClear(insideKnee(calf), t)
     knee.skin()
     for (const [j, part] of people.entries()) {
       const { a, mesh, hit, fold, origin } = part
-      const crease = fold()
-      if (crease) assert.fail(crease.a + ' folded into ' + crease.b + ' at ' + t)
-      for (const other of people.slice(j + 1)) {
-        const overlap = hit(other.mesh)
-        if (overlap)
-          assert.fail(overlap.a + ' in ' + overlap.b + ' at ' + t + ' / ' + overlap.point.toArray())
-      }
+      assertClear(fold(), t)
+      for (const other of people.slice(j + 1)) assertClear(hit(other.mesh), t)
       locate(
         sounds.find((s) => s.actor === a),
         point
@@ -96,11 +87,12 @@ for (const cpu of [true, false]) {
       for (const { tri, bone } of mesh.tris)
         for (const q of [tri.a, tri.b, tri.c]) {
           const low = q.y - terrainY(w.ground, q.x, q.z)
+          if (low <= 0) failPose('Spectator below ground', t, [a.key, bone], q)
           if (low < (lows.get(bone) ?? Infinity)) lows.set(bone, low)
         }
-      for (const [bone, low] of lows) assert(low > 0, a.id + ' underground ' + bone + ' / ' + low)
       for (const bone of [1, 21, 24])
-        assert(lows.get(bone) < 0.009, a.id + ' unsupported ' + bone + ' / ' + lows.get(bone))
+        if (!(lows.get(bone) < 0.009))
+          failPose('Unsupported spectator ' + lows.get(bone), t, [a.key, bone], a.o.position)
     }
     if (i % 6 === 0) palm = Math.max(palm, Math.min(gap(first, 15, knee), gap(first, 25, knee)))
   }

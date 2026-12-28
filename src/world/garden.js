@@ -500,6 +500,10 @@ function groups(w) {
         westAudience(w, i - 4)
         continue
       }
+      if (u === 656 && i < 2) {
+        westAudience(w, i + 4)
+        continue
+      }
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 488 && i < edgeRow.length) {
         edgeRow[i](w, sitter, pear)

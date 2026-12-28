@@ -23,6 +23,7 @@ import { cove } from '../../src/cove/index.js'
 import { orb, knot } from '../../src/cove/shallows.js'
 import { cherryPool, crackedEgg, bubble, mussel } from '../../src/world/fruits.js'
 import { pods, garden, cave, citrine, owl } from '../../src/world/garden.js'
+import { westernSpectators } from './west-audience.mjs'
 import { carousel, litter } from '../../src/world/carousel.js'
 import { prince } from '../../src/world/prince.js'
 import { city } from '../../src/world/city.js'
@@ -59,7 +60,7 @@ const workshops = {
   // every foreground group. Keep these neighbours for the contact pass.
   blue: [garden],
   strawberry: [pods],
-  circle: [carousel],
+  circle: [carousel, westernSpectators],
   spiral: [litter],
   throne: [(w) => prince(w, 1718, 835)],
   dice: [gaming],

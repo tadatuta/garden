@@ -277,7 +277,7 @@ function sculpt(m, pose, k, feminine) {
     build[2] = 0.942
     build[4] = 0.974
   }
-  const study = guard ? null : torsoStudy(m.body, k, m.world.cpu)
+  const study = guard ? null : torsoStudy(m.body, k, m.world.cpu, true)
   const course = [
     [-0.124, 0.045, 0.047],
     [-0.087, 0.127, 0.11],
@@ -500,7 +500,7 @@ function sculpt(m, pose, k, feminine) {
     }
     limbs.push({ g: m.shapes[root], n: 20, cut: 5, port: d < 0 ? 0 : 1 })
   }
-  skinCage(
+  const torso = skinCage(
     m,
     trunk,
     columns,
@@ -605,8 +605,9 @@ function sculpt(m, pose, k, feminine) {
       col.z *= 1 - blush
       study.model(p, col, bones)
     },
-    study?.sharpen
+    study && (stoop ? study.sharpen : [study.sharpen, study.crease])
   )
+  study?.finish(torso)
   if (guard) {
     m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
     m.rod([0.3, 2, 0.325], [0.3, 2.29, 0.325], 0.062, 0.001, ivory)

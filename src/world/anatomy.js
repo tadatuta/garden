@@ -282,13 +282,16 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   // Split edges locally on the breast and the seat. Both neighbours
   // use the same new index even where only one side needs more facets.
   // This also keeps the two skin weights continuous in the hip crease.
-  if (sharpen) {
+  // A narrow turn can need another station after the broad first
+  // pass. Only the selected edges and their opposite faces are split.
+  const passes = !sharpen ? [] : Array.isArray(sharpen) ? sharpen : [sharpen]
+  for (const select of passes) {
     const cells = []
     const n = vertices.length - base
     const flags = new Uint8Array(n)
     for (let i = 0; i < n; i++) {
       const { p, b } = vertices[base + i]
-      flags[i] = sharpen(p, b)
+      flags[i] = select(p, b)
     }
     edges.clear()
     function half(a, b) {

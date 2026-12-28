@@ -74,10 +74,11 @@ export function seatedBank(w) {
 
 // The same check runs in the two isolated scenes and in the complete world.
 // Changing a registration position otherwise desynchronises gaze and voice.
-export function checkSpectators(w) {
+export function checkSpectators(w, seatsOnly = false) {
   const cast = new Map(w.cast.map((a) => [a.key, a]))
-  for (const slot of spectatorSlots) {
-    const key = spectatorKey(slot)
+  const entries = spectatorSlots.map((slot) => [slot, spectatorKey(slot)])
+  if (!seatsOnly) entries.push([521, 'garden/@501,405'])
+  for (const [slot, key] of entries) {
     const actor = cast.get(key)
     if (actor?.id !== slot + (w.cpu ? 0 : 2))
       failPose('Unexpected spectator phase ' + actor?.id, 0, [key], actor?.o.position)

@@ -15,7 +15,7 @@ export const groups = {
   rivers: ['../towers falls', 'eden-flow'],
   circle: [
     'carousel train/index swimming westAudience',
-    'parade bathing withers levade azure westAudience westDome',
+    'parade bathing withers levade azure westAudience westDome westCrawler',
   ],
   spiral: ['carousel spiral litter', 'litter'],
   rookery: ['../cove/index fruits', 'birds coveSupports berry-gap'],

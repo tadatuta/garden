@@ -1,3 +1,5 @@
+import { westDome } from './westDome.js'
+import { westCrawler } from './westCrawler.js'
 import { westAudience } from './westAudience.js'
 import { edgeFlight } from './edgeFlight.js'
 import { edgeBlackbird } from './edgeBlackbird.js'
@@ -504,6 +506,10 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       if (start && westAudience(w, start + i)) continue
+      if (u === 735 && i === 3) {
+        westCrawler(w, westDome(w))
+        continue
+      }
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 488 && i < edgeRow.length) {
         edgeRow[i](w, sitter, pear)

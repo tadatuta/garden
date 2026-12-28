@@ -36,7 +36,7 @@ for (const cpu of [true, false]) {
     const hit = partition(mesh)
     return { a, mesh, hit, fold: shoulderContact(mesh), origin: new T.Vector3(), travel: 0 }
   })
-  checkSpectators(w)
+  checkSpectators(w, true)
   arrange(w)
   const eye = new T.Vector3(-32, 2.8, -19),
     point = new T.Vector3()

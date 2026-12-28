@@ -1,6 +1,6 @@
 import { Raycaster, Vector3 } from 'three'
 import { terrainY } from '../../src/world/grove.js'
-import { failPose } from './contacts.mjs'
+import { failPose, surface, partition } from './contacts.mjs'
 
 // Reproduce the relevant physical checks before building distant scenery.
 export function physicalChecks(w, key) {
@@ -40,4 +40,28 @@ export function physicalChecks(w, key) {
       )
       if (moving.length <= birds.count * 0.34) failPose('Frozen wings', probe, [birds.name])
     }
+}
+
+// The edge of the seated group has a narrow shared space for a shin,
+// thigh and two hands. Check the actual posed triangles even when the
+// small proxy spheres for wrists and ankles have already cleared.
+export function seatedBank(w) {
+  const people = [
+    [757, 794, 'sit'],
+    [760, 802, 'lift'],
+    [777, 797, 'sit'],
+  ].map(([u, v, pose]) => {
+    const a = w.cast.find((a) => Math.round(a.u) === u && Math.round(a.v) === v && a.pose === pose)
+    if (!a) failPose('Missing bank actor', 0, [u + ',' + v])
+    const mesh = surface(a.o, a.b)
+    return { key: a.key, mesh, intersects: partition(mesh) }
+  })
+  return (t) => {
+    for (const p of people) p.mesh.skin()
+    const [sitter, ...neighbours] = people
+    for (const other of neighbours) {
+      const hit = sitter.intersects(other.mesh)
+      if (hit) failPose(hit.a + ' crossed ' + hit.b, t, [sitter.key, other.key], hit.point)
+    }
+  }
 }

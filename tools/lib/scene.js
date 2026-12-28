@@ -22,7 +22,7 @@ import { fountain } from '../../src/towers.js'
 import { cove } from '../../src/cove/index.js'
 import { orb, knot } from '../../src/cove/shallows.js'
 import { cherryPool, crackedEgg, bubble, mussel } from '../../src/world/fruits.js'
-import { pods, groups, cave, citrine, owl } from '../../src/world/garden.js'
+import { pods, garden, cave, citrine, owl } from '../../src/world/garden.js'
 import { carousel, litter } from '../../src/world/carousel.js'
 import { prince } from '../../src/world/prince.js'
 import { city } from '../../src/world/city.js'
@@ -55,7 +55,9 @@ const workshops = {
   cave: [cave],
   nightbird: [owl],
   amber: [citrine],
-  blue: [owl, pods, groups],
+  // Orchard and tent consume the draws that set the yaw and size of
+  // every foreground group. Keep these neighbours for the contact pass.
+  blue: [garden],
   strawberry: [pods],
   circle: [carousel],
   spiral: [litter],
@@ -129,14 +131,10 @@ export function createScene(key, { cpu = true, panels, mode = 'near' } = {}) {
     nightbird: [459 + shift, 28],
     strawberry: [482 + shift, 28],
     cave: [501 + shift, 28],
-    blue: [459 + shift, 28],
+    blue: [437 + shift, 28],
   }
   if (starts[key]) resumeCast(w, ...starts[key])
-  for (const build of workshops[key]) {
-    if (build === pods) resumeCast(w, 482 + shift, 28)
-    if (build === groups) resumeCast(w, 503 + shift, 28)
-    build(w)
-  }
+  for (const build of workshops[key]) build(w)
   w.scene.updateMatrixWorld()
   beginScene(w, 'scenes/' + key)
   resumeCast(w, 651 + shift, 28)

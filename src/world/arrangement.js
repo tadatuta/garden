@@ -69,6 +69,9 @@ export function arrange(w) {
     if (Math.round(u) === 1448 && Math.round(v) === 664) relocate(a, p.x + 0.27, p.z - 0.19)
     if (Math.round(u) === 723 && Math.round(v) === 875) relocate(a, p.x - 0.42, p.z - 0.27)
     if (Math.round(u) === 1303 && Math.round(v) === 836) relocate(a, p.x + 0.38, p.z + 0.31)
+    // Leave space for the fruit bearer's shin and the opposite sitter's
+    // outstretched hand. Replant on the same bank before choosing the yaw.
+    if (Math.round(u) === 757 && Math.round(v) === 794) relocate(a, p.x - 0.64, p.z - 0.68)
     if (Math.round(u) === 825 && Math.round(v) === 809) a.o.rotation.y -= 0.54
     // Allow the arm its full reach behind the fruit bearer.
     if (Math.round(u) === 955 && Math.round(v) === 903) relocate(a, p.x - 0.29, p.z - 0.06)

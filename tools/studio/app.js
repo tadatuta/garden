@@ -57,7 +57,7 @@ async function setup() {
       }`
   }
   const [u, v, h, d] = framing[key]
-  const centre = new T.Vector3(X(u), Math.max(0, base(u, v)) + (key === 'throne' ? 5.8 : h), Z(v))
+  const centre = new T.Vector3(X(u), Math.max(0, base(u, v)) + h, Z(v))
   const xyz = args.get('point')?.split(',').map(Number)
   const fault = xyz?.length === 3 && xyz.every(Number.isFinite) ? new T.Vector3(...xyz) : null
   let time = Number(args.get('time') || 0),
@@ -88,7 +88,7 @@ async function setup() {
     const [yaw, pitch] = angles[name]
     orbit.target.copy(fault ?? centre)
     camera.position
-      .setFromSphericalCoords(fault ? 1.6 : key === 'throne' ? 16 : d, Math.PI / 2 - pitch, yaw)
+      .setFromSphericalCoords(fault ? 1.6 : d, Math.PI / 2 - pitch, yaw)
       .add(orbit.target)
     orbit.update()
   }

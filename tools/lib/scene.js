@@ -28,9 +28,8 @@ import { cherryPool, crackedEgg, bubble, mussel } from '../../src/world/fruits.j
 import { pods, garden, cave, citrine, owl } from '../../src/world/garden.js'
 import { westernShow } from './west-audience.mjs'
 import { carousel, litter } from '../../src/world/carousel.js'
-import { prince } from '../../src/world/prince.js'
 import { city } from '../../src/world/city.js'
-import { gaming, music, captives, tavern, tavernPortraits } from '../../src/world/hell.js'
+import { gaming, king, music, captives, tavern, tavernPortraits } from '../../src/world/hell.js'
 import { harp } from '../../src/world/instruments.js'
 import { reedCourt } from '../../src/world/reedCourt.js'
 import { leafChoir } from '../../src/world/leafChoir.js'
@@ -65,7 +64,7 @@ const workshops = {
   strawberry: [pods],
   circle: [carousel, westernShow],
   spiral: [litter],
-  throne: [(w) => prince(w, 1718, 835)],
+  throne: [king],
   dice: [gaming],
   music: [harp, music],
   fire: [city],

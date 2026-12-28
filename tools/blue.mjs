@@ -258,7 +258,16 @@ for (const cpu of [true, false]) {
           .clone()
           .applyMatrix4(skin.matrixWorld)
           .rotateX(Math.PI / 2)
-        const heightAt = surfaceSampler(top, -35, -33.05)
+        const heightAt = surfaceSampler(top, -35, -32.75)
+        // The thigh seam belongs to the pelvis on the new seated rig.
+        // Probe its contact behind the elbow, away from the raised studs.
+        let seatGap = Infinity
+        for (const { tri, bone } of giving.tris) {
+          if (bone !== 1) continue
+          for (const p of [tri.a, tri.b, tri.c, tri.getMidpoint(q)])
+            if (p.z >= 32.76 && p.z < 33.75) seatGap = Math.min(seatGap, p.y - heightAt(p.x, -p.z, 0))
+        }
+        assert(seatGap > 0 && seatGap < 0.008, 'Cherry giver lost seat by ' + seatGap)
         for (const bones of [[19, 20], [21], [22, 23], [24]]) {
           let clearance = Infinity
           for (const { tri, bone } of kneeling.tris) {
@@ -297,7 +306,7 @@ for (const cpu of [true, false]) {
         // Check the two ledges separately to distinguish a wrist hovering
         // above the blue skin from contact at the back of the pelvis.
         for (const [bone, x, y, z] of [
-          [1, -3.64, 3.746, 36.136],
+          [1, -3.64, 3.742, 36.136],
           [18, -3.747, 3.664, 35.852],
         ]) {
           let gap = Infinity

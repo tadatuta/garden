@@ -554,7 +554,7 @@ export function blueDrinker(w, o) {
     for (let i = 19; i <= 24; i++) fixed[i].identity()
     o.position.y = floor(x, z)
     o.updateWorldMatrix(true, false)
-    o.position.y += -0.011 - gap(hips, fixed)
+    o.position.y += -0.007 - gap(hips, fixed)
     o.updateWorldMatrix(true, false)
     for (const [i, leg] of body.legs.entries()) {
       const near = leg.d < 0

@@ -152,7 +152,7 @@ export function blueFruit(w) {
   // A return of the rind runs under the sitter and divides before
   // the hanging heel. The shorter fold supports the far hand.
   for (const [x, y, z] of [
-    [-3.64, 3.746, 36.136],
+    [-3.64, 3.742, 36.136],
     [-3.747, 3.664, 35.852],
   ]) {
     const edge = relative(x, y - 0.075, z)

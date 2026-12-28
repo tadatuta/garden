@@ -1,3 +1,4 @@
+import { grapeBearer } from './grapeBearer.js'
 import { shellLegs } from './shellLegs.js'
 import { shellLean } from './shellLean.js'
 import { shellUpturned } from './shellUpturned.js'
@@ -513,6 +514,10 @@ function groups(w) {
           shellFlower(w, sitter)
           shellFriend(w, friend, sitter.actor)
         }
+        continue
+      }
+      if (u === 656 && i === 4) {
+        grapeBearer(w, sitter)
         continue
       }
       if (u === 837 && i === 4) {

@@ -21,6 +21,18 @@ export const pond = [
   [1603, 552, 248, 74],
   [1547, 231, 191, 34],
 ]
+// A fold of the foreground meadow cuts across the grape bearer below
+// the chin. Keep the back foot of the slope clear of his toes and the
+// right shoulder of the mound clear of the flower bearer's stance.
+function grapeBank(x, z) {
+  if (x <= -29.25 || x >= -23.25 || z <= 34.75 || z >= 40) return 0
+  const ease = (a) => a * a * (3 - 2 * a)
+  const back = ease(clamp((z - 35.31) / 1.53))
+  const front = ease(clamp((40 - z) / 3.19))
+  const left = ease(clamp((x + 29.25) / 3.56))
+  const right = ease(clamp((-23.4 - x) / 1.63))
+  return 3.94 * left * right * back * front
+}
 export function height(x, z) {
   const u = U(x),
     v = V(z)
@@ -47,6 +59,7 @@ export function height(x, z) {
   const seat =
     1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
   const floor =
+    grapeBank(x, z) +
     seat * dais +
     2.92 * ridge +
     1.04 * bankShelf -

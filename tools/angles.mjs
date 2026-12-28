@@ -60,6 +60,7 @@ if (center) {
   positions.lawnPair = [754, 909, 1.16, 4.85]
   positions.roseShell = [621, 929, 2.13, 8.9]
   positions.roseLegs = [642, 943, 1.02, 3.18]
+  positions.grapeBank = [569, 877, 3.18, 3.1]
   positions.roseFaces = [613, 942, 3.3, 2.45]
   positions.roseTube = [611, 944, 1.42, 3.18]
   positions.roseFlower = [619, 902, 2.81, 2.67]
@@ -174,6 +175,17 @@ try {
         d = 3.58
         target.y = 6.44
         angle = 1.09
+      }
+      if (center && name === 'grapeBank' && angle === 0) {
+        // Above the crest and at eye level from the open end of the slope.
+        if (lift > 0 && lift < 1) {
+          target.set(-26.48, 4.42, 34.45)
+          lift = 0.105
+          d = 8.39
+        } else if (!lift) {
+          angle = -1.62
+          d = 2.47
+        }
       }
       // Look through the tube along its axis, away from the dark plug.
       if (center && name === 'roseTube' && angle === 0) {

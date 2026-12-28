@@ -21,7 +21,7 @@ import p85, { gapGuard } from './p85.js'
 import p86 from './p86.js'
 import p87 from './p87.js'
 import p88 from './p88.js'
-import p89 from './p89.js'
+import p89, { ironMoon } from './p89.js'
 const slope = [
   p69,
   p70,
@@ -122,4 +122,5 @@ export function fugitives(w) {
   owl(w, rank[14])
   moon(w, rank[15], rank[8].actor)
   gapGuard(w, rank[16])
+  ironMoon(w, rank[20], rank[15].actor)
 }

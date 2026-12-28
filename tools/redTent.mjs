@@ -37,6 +37,9 @@ function stage(cpu) {
   assert.equal(w.r(0, 1), draw(0, 1))
   assert.equal(w.cast.length, 12)
   assert.equal(w.cast[0].id, cpu ? 438 : 440)
+  for (const { o, collider } of w.cast.slice(1)) {
+    assert.deepEqual(w.blocks[collider].slice(0, 2), [o.position.x, o.position.z])
+  }
   arrange(w)
   w.scene.updateMatrixWorld()
   conversations(w)

@@ -294,8 +294,11 @@ export function tent(w) {
     const shift = i % 5 < 3 ? -1.01 : -0.33
     o.position.set(x + shift, height(x + shift, z - 0.94), z - 0.94)
     o.actor.bank = w.ground
-    const block = w.blocks[o.actor.collider]
-    block[0] = o.position.x
-    block[1] = o.position.z
+    // Isolated voice studies have no collision world.
+    const block = w.blocks?.[o.actor.collider]
+    if (block) {
+      block[0] = o.position.x
+      block[1] = o.position.z
+    }
   }
 }

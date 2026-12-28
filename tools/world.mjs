@@ -140,7 +140,10 @@ assert.equal(countTriangles('world'), distant)
 console.log('Distance detail', distant, close)
 const sources = voices(w)
 const details = sources.filter((s) => s.detail)
-const cluster = w.cast.find((a) => a.id === 516).o.children[0]
+// The full crowd includes four more people before the garden.
+const cluster = w.scene.getObjectByName('Луг · тёмно-синяя виноградная гроздь')
+assert(cluster)
+assert.equal(cluster.parent.name, 'Луг · носильщик винограда')
 const rustles = details.filter((s) => s.object === cluster)
 assert.equal(rustles.length, 1)
 assert.equal(rustles[0].name, 'brush')

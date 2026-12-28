@@ -1,3 +1,4 @@
+import { ossuary } from './ossuary.js'
 import { paper } from './wagers/paper.js'
 import { edge } from './wagers/edge.js'
 import { behind } from './wagers/behind.js'
@@ -546,4 +547,5 @@ export function hell(w) {
   king(w)
   gaming(w)
   frozenLake(w)
+  ossuary(w)
 }

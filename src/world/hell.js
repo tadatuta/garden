@@ -44,56 +44,10 @@ import { wimple } from './wagers/wimple.js'
 import { debtor } from './wagers/debtor.js'
 import { inkwell } from './wagers/ink.js'
 import { charter } from './wagers/charter.js'
-const ash = 0xbaa886,
-  steel = 0x797c73
+import { earMachine } from './pinna.js'
+const ash = 0xbaa886
 function ears(w) {
-  const f = new Study(w, 1474, 369, 'Нож между ушами', 1491, 343)
-  f.cut(
-    [
-      [274, 1579, 1581, 0.1],
-      [280, 1535, 1572, 2],
-      [294, 1491, 1555, 4],
-      [309, 1461, 1527, 4],
-      [318, 1474, 1490, 3],
-    ],
-    steel
-  )
-  for (const i of [-1, 1]) {
-    const x = 1490 + i * 11,
-      z = -i * 17
-    f.egg(x, 300, z, 21, 32, 11, ash, -0.19)
-    f.line(
-      [
-        [x + 4, 331, 4, z + 6],
-        [x + 14, 315, 5, z + 8],
-        [x + 16, 286, 4, z + 7],
-        [x + 9, 270, 4, z + 3],
-        [x - 13, 274, 3, z + 6],
-        [x - 20, 293, 3, z + 5],
-        [x - 17, 313, 2, z + 6],
-      ],
-      cream
-    )
-    f.line(
-      [
-        [x - 2, 317, 3, z + 10],
-        [x - 3, 306, 3, z + 11],
-        [x + 8, 290, 3, z + 12],
-        [x + 5, 281, 2, z + 8],
-      ],
-      ash
-    )
-  }
-  f.line(
-    [
-      [1453, 299, 1.5, 28],
-      [1494, 283, 1.01, 6],
-      [1514, 271, 0.31, -22],
-    ],
-    gold
-  )
-  const o = f.place(0.067, 0, 0, 4.28)
-  w.animate.push((t) => (o.position.y = 4.28 + 0.195 * Math.sin(0.65 * t)))
+  earMachine(w)
 }
 export function tavern(w) {
   const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')

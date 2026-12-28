@@ -1,3 +1,5 @@
+import { edgePear } from './edgePear.js'
+import { edgeListener } from './edgeListener.js'
 import { edgeReach } from './edgeReach.js'
 import { edgeApple } from './edgeApple.js'
 import { grapeBearer } from './grapeBearer.js'
@@ -59,7 +61,7 @@ import { blade } from '../land.js'
 import { person } from './people.js'
 import { bird } from './fauna.js'
 import { bind } from './rig.js'
-import { husk, bramble, berry, thorn, glass } from './fruits.js'
+import { bramble, berry, thorn, glass } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
 function cherries(m, x, y, z, s) {
@@ -256,43 +258,21 @@ function orchard(w) {
 }
 function pods(w) {
   let crown, offer, rose
-  for (const [u, v, d, c, box] of [
-    [621, 929, 3.23, 0xcc9078, [567, 875, 111, 99]],
-    [855, 877, 3.02, blue, [812, 825, 85, 108]],
-    [949, 848, 1.58, pink, [926, 817, 45, 32]],
-    [527, 891, 1.51, gold, [493, 848, 39, 64]],
+  // The ochre fruit belongs in the bearer's hands. Keep the old
+  // registration order for the people behind it.
+  for (const [u, v, count] of [
+    [621, 929, 4],
+    [855, 877, 4],
+    [949, 848, 2],
+    [527, 891, 2],
   ]) {
     if (u === 855) blueFruit(w)
     else if (u === 621) {
       rose = roseShell(w)
       roseTube(w)
       roseThorn(w)
-    } else if (u !== 949) {
-      const m = new Model(w, u, v, 'Раскрывшийся плод')
-      husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
-      m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], 0x712b21)
-      for (let i = 0; i < 119; i++) {
-        const a = i * 2.399,
-          b = 1.12 + 1.711 * (i / 119),
-          x = Math.sin(b) * Math.sin(a),
-          y = Math.sin(b) * Math.cos(a),
-          z = Math.cos(b)
-        const p = [d * x, d * (y * 1.12 + 0.839), d * 0.88 * z]
-        if (i % 8 === 2)
-          m.rod(
-            p,
-            p.map((a, j) => a + (j === 1 ? y : j === 0 ? x : z) * 0.82),
-            0.086,
-            0.005,
-            cream,
-            6
-          )
-        else m.oval(p, [0.132, 0.169, 0.11], i % 4 === 1 ? gold : c, [0, a, b], 8)
-      }
-      thorn(m, 0.18, d * 1.72, 0, 0.58 * d)
-      m.place(1, 0, 0.579 * d)
     }
-    for (let i = 0; i < (d > 2 ? 4 : 2); i++) {
+    for (let i = 0; i < count; i++) {
       const o = person(
         w,
         u - 14 + i * 10,
@@ -471,8 +451,8 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
-  let listener, friend
-  const edgeRow = [edgeApple, edgeReach]
+  let listener, friend, pear
+  const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener]
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,
@@ -512,7 +492,8 @@ function groups(w) {
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 488 && i < edgeRow.length) {
-        edgeRow[i](w, sitter)
+        edgeRow[i](w, sitter, pear)
+        if (i === 2) pear = sitter.actor
         continue
       }
       if (u === 656 && (i === 2 || i === 3)) {

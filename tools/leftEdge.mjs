@@ -3,13 +3,15 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
+import { edgePear } from '../src/world/edgePear.js'
+import { edgeListener } from '../src/world/edgeListener.js'
 import { edgeReach } from '../src/world/edgeReach.js'
 import { edgeApple } from '../src/world/edgeApple.js'
 import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
-import { surface, partition } from './mesh-contact.mjs'
+import { surface, partition, gap } from './mesh-contact.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -28,15 +30,23 @@ for (const cpu of [true, false]) {
   const pos = w.ground.attributes.position
   for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
   const portraits = [
-    [edgeApple, 483, 897, 'lift'],
-    [edgeReach, 485, 934, 'reach'],
+    [edgeApple, 'lift'],
+    [edgeReach, 'reach'],
+    [edgePear, 'stand'],
+    [edgeListener, 'open'],
   ]
-  const people = portraits.map(([build, u, v, pose], i) => {
-    const o = person(w, u, v, 2.51, 0, pose, i % 3)
+  const people = portraits.map(([build, pose], i) => {
+    const t = i * 2.399 + 488 * 0.69,
+      d = Math.sqrt((i + 1) / 8)
+    const o = person(w, 488 + 28 * d * Math.sin(t), 911 + 46 * d * Math.cos(t), 2.51, 0, pose, i % 3)
     o.actor.id = 504 + i
-    build(w, o)
+    build(w, o, i === 3 ? w.cast[2] : undefined)
     return o
   })
+  const pear = surface(people[2].children[0])
+  const loadHit = partition(pear)
+  const hold = [0, 0]
+  assert.equal(people[3].actor.focusTarget(), people[2].actor)
   const sources = voices(w)
   const parts = people.map((o) => {
     const a = o.actor
@@ -59,8 +69,14 @@ for (const cpu of [true, false]) {
     perform(w, t, eye)
     w.scene.updateMatrixWorld()
     for (const part of parts) part.body.skin()
+    pear.skin()
     for (const [i, part] of parts.entries()) {
       const { a, body, hit, voice, anchor } = part
+      const contact = loadHit(body)
+      if (contact) assert.fail(contact.b + ' in fruit at ' + t + ' ' + contact.point.toArray())
+      if (i === 2 && frame % 6 === 0)
+        for (const [k, arm] of a.body.arms.entries())
+          hold[k] = Math.max(hold[k], gap(body, arm.id + 2, pear))
       locate(voice, point)
       if (!frame) anchor.copy(point)
       part.travel = Math.max(part.travel, point.distanceTo(anchor))
@@ -96,6 +112,11 @@ for (const cpu of [true, false]) {
       }
     }
   }
+  assert(
+    hold.every((distance) => distance < 0.01),
+    'pear out of hand ' + hold
+  )
+  console.log('hold', hold)
   for (const { a, travel } of parts) {
     assert(travel > 0.002, a.id + ' stationary voice')
     console.log(cpu ? 'lite' : 'full', a.id, travel)

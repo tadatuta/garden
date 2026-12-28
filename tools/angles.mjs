@@ -58,6 +58,13 @@ if (center) {
   positions.blueRear = [866, 856, 6.69, 5.6]
   positions.blueCurls = [851, 841, 6.92, 4.18]
   positions.lawnPair = [754, 909, 1.16, 4.85]
+  positions.roseShell = [621, 929, 2.13, 8.9]
+  positions.roseLegs = [642, 943, 1.02, 3.18]
+  positions.grapeBank = [569, 877, 3.18, 3.1]
+  positions.roseFaces = [613, 942, 3.3, 2.45]
+  positions.roseTube = [611, 944, 1.42, 3.18]
+  positions.roseFlower = [619, 902, 2.81, 2.67]
+  positions.roseStem = [637, 897, 3.4, 7.5]
   positions.blueOuter = [798, 858, 6.17, 5.55]
   positions.blueCheek = [820, 852, 6.51, 4.7]
   positions.blueOffer = [858, 893, 4.19, 3.1]
@@ -168,6 +175,40 @@ try {
         d = 3.58
         target.y = 6.44
         angle = 1.09
+      }
+      if (center && name === 'grapeBank' && angle === 0) {
+        // Above the crest and at eye level from the open end of the slope.
+        if (lift > 0 && lift < 1) {
+          target.set(-26.48, 4.42, 34.45)
+          lift = 0.105
+          d = 8.39
+        } else if (!lift) {
+          angle = -1.62
+          d = 2.47
+        }
+      }
+      // Look through the tube along its axis, away from the dark plug.
+      if (center && name === 'roseTube' && angle === 0) {
+        angle = -0.54
+        d = 2.46
+        lift = lift === 0 ? -0.31 : -0.097
+      }
+      // Look over the nearer shoulder from the left.
+      if (center && name === 'roseFaces' && angle === -1.35) {
+        angle = -1.16
+        lift = 0.98
+        d = 1.32
+      }
+      if (center && name === 'roseFaces' && angle === Math.PI) d = 1.03
+      // Stand beside the shell for a clear line to the fingers and flower.
+      if (center && name === 'roseFlower' && angle === 0) {
+        angle = lift === 0 ? 0.19 : -0.58
+        d = lift === 0 ? 1.36 : 2.51
+      }
+      if (center && name === 'roseStem' && angle === 0 && lift > 0 && lift < 1) {
+        lift = 0.735
+        target.y = 3.68
+        d = 8.2
       }
       const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position

@@ -1,3 +1,12 @@
+import { grapeBearer } from './grapeBearer.js'
+import { shellLegs } from './shellLegs.js'
+import { shellLean } from './shellLean.js'
+import { shellUpturned } from './shellUpturned.js'
+import { shellTube } from './shellTube.js'
+import { shellFriend } from './shellFriend.js'
+import { shellFlower } from './shellFlower.js'
+import { roseShell, roseTube, roseThorn } from './roseShell.js'
+import { lawnStrawHat } from './lawnStrawHat.js'
 import { lawnListener } from './lawnListener.js'
 import { lawnCherry } from './lawnCherry.js'
 import { mottledFruit, tornFruit } from './lawnFruit.js'
@@ -244,7 +253,7 @@ function orchard(w) {
     )
 }
 function pods(w) {
-  let crown, offer
+  let crown, offer, rose
   for (const [u, v, d, c, box] of [
     [621, 929, 3.23, 0xcc9078, [567, 875, 111, 99]],
     [855, 877, 3.02, blue, [812, 825, 85, 108]],
@@ -252,7 +261,11 @@ function pods(w) {
     [527, 891, 1.51, gold, [493, 848, 39, 64]],
   ]) {
     if (u === 855) blueFruit(w)
-    else if (u !== 949) {
+    else if (u === 621) {
+      rose = roseShell(w)
+      roseTube(w)
+      roseThorn(w)
+    } else if (u !== 949) {
       const m = new Model(w, u, v, 'Раскрывшийся плод')
       husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
       m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], 0x712b21)
@@ -287,6 +300,10 @@ function pods(w) {
         i % 2 ? 'sit' : 'kneel',
         i % 3
       )
+      if (u === 621 && i === 0) shellLean(w, o, rose)
+      if (u === 621 && i === 1) shellUpturned(w, o)
+      if (u === 621 && i === 2) shellTube(w, o)
+      if (u === 621 && i === 3) shellLegs(w, o)
       if (u === 855 && i === 0) blueTaster(w, o)
       if (u === 855 && i === 1) offer = blueCherry(w, o)
       if (u === 855 && i === 2) blueInverted(w, o)
@@ -452,7 +469,7 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
-  let listener
+  let listener, friend
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,
@@ -491,6 +508,18 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
+      if (u === 656 && (i === 2 || i === 3)) {
+        if (i === 2) friend = sitter
+        else {
+          shellFlower(w, sitter)
+          shellFriend(w, friend, sitter.actor)
+        }
+        continue
+      }
+      if (u === 656 && i === 4) {
+        grapeBearer(w, sitter)
+        continue
+      }
       if (u === 837 && i === 4) {
         listener = sitter
         continue
@@ -537,10 +566,7 @@ function groups(w) {
     bird(b, c, ink, gold, s > 1.5 ? 'heron' : 'jay')
     b.place(s, yaw, 0.46)
   }
-  const b = new Model(w, 660, 841, 'Земляника над головой')
-  berry(b, 0, 0, 0, 1.41, 135)
-  b.place(1, 0.89, 0, base(660, 841) + 4.79)
-  person(w, 651, 842, 2.1, 0.84, 'lift', 0)
+  lawnStrawHat(w, person(w, 651, 842, 2.1, 0.84, 'lift', 0))
   const fern = new Model(w, 1176, 940, 'Венчик на лугу')
   radial(16, (x, z, a, i) => blade(fern, 0, 0, 0, a, 1.43, 0.26, 0.82, i % 2 ? teal : blue))
   fern.place()

@@ -256,8 +256,13 @@ export const individualVertex = `
         float mask=segment<.5?.72+.28*w:1.-smoothstep(.07,.85,w);
         // Avoid a discontinuity where a flexed thigh changes its
         // dominant joint from pelvis to femur.
-        if (!arm && bones[31][2].z>.8)
-          mask*=1.-smoothstep(-.245,-.09,p.y-bones[31][2].x);
+        if (!arm) {
+          vec3 hip=p-vec3(bones[31][2].yx,0.);
+          // The thigh joins a common saddle. Avoid inflating the two
+          // inner walls against one another when the leg becomes wider.
+          mask*=smoothstep(.112,.208,length(hip))*smoothstep(.006,.067,abs(hip.x));
+          if(bones[31][2].z>.8)mask*=1.-smoothstep(-.245,-.09,hip.y);
+        }
         p+=normal*radius*mask*(.79*build.y+.63*spread);
         if(arm && bones[27][2].w < -1.5 && bones[27][3].w>6.5){
           // Follow the change of skin weights along raised, folded and

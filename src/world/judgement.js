@@ -19,7 +19,7 @@ import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand } from './people.js'
 import { assign, bind, attach, blink, drift, pivot, pulse } from './rig.js'
-import { stageAt, play, plunges, waterline } from './cycle.js'
+import { stageAt, play, plunges, waterline, filmContacts } from './cycle.js'
 import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
@@ -238,7 +238,8 @@ function membrane(w, u, v) {
   shell.renderOrder = 3
   w.after.push(() => w.scene.add(shell))
   w.scene.remove(shell)
-  return { shell, deform: membraneMotion(shell, profile, sides) }
+  const deform = membraneMotion(shell, profile, sides)
+  return { shell, deform, film: filmContacts(shell, deform, sides) }
 }
 
 function pit(w, u, v) {
@@ -546,9 +547,9 @@ export function judgement(w, u, v) {
   const wakes = immersed(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
-  const { shell, deform } = membrane(w, u, v)
+  const { shell, deform, film } = membrane(w, u, v)
   const cast = penitents(w, u, v)
-  const flow = pitFlow(w, shell.position, cast.face, wakes)
+  const flow = pitFlow(w, shell.position, cast.face, wakes, film)
   const mirrorMount = pavilion(w, u, v)
   w.judgement = {
     mirrorMount,

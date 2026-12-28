@@ -1,4 +1,4 @@
-import { detach, hem, crown, tailDrop } from './abyss/jelly.js'
+import { detach, hem, tailDrop } from './abyss/jelly.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { pivot, pulse } from './rig.js'
 import { base } from './map.js'
@@ -133,6 +133,33 @@ export function stageAt(seconds) {
     refill,
     incoming,
   }
+}
+
+// The lowest pair of folds and the trailing tip cross the surface at
+// different times. Solve in material coordinates once, then sample the
+// actual moving vertices so a skipped frame cannot displace a splash.
+export function filmContacts(shell, deform, sides) {
+  const { bindPoint, position } = shell.geometry.attributes
+  let tip = position.count - sides
+  for (let i = tip + 1; i < position.count; i++) if (bindPoint.getY(i) > bindPoint.getY(tip)) tip = i
+  function contact(i, path, force, sound) {
+    const travel = bindPoint.getY(i) - waterline
+    let lo = fallStart,
+      hi = 22
+    for (let j = 0; j < 26; j++) {
+      const t = (lo + hi) / 2
+      if (path(t) < travel) lo = t
+      else hi = t
+    }
+    const t = hi
+    deform(stageAt(t), fallAt(t), secondFall(t), waterline)
+    return { t, x: position.getX(i), z: position.getZ(i), force, sound, vertex: i }
+  }
+  return [
+    contact(sides / 4, fallAt, 0.55, 'slosh'),
+    contact((3 * sides) / 4, fallAt, 0.46),
+    contact(tip, tailDrop, 0.32, 'drip'),
+  ]
 }
 
 // The hooded man's fingers and the mouth share the head transform. Sample
@@ -320,6 +347,10 @@ export function play(w, scene, origin) {
         if (!crossed(at)) continue
         const y = origin.y + (kind === 'peel' ? 6.29 : hem - fallAt(at))
         w.pitSound(origin.x, origin.z, kind, y)
+      }
+      for (const hit of scene.flow.film) {
+        if (hit.sound && crossed(hit.t))
+          w.pitSound(origin.x + hit.x, origin.z + hit.z, hit.sound, surface)
       }
       const feet = plunges[0],
         hand = plunges[4]

@@ -326,11 +326,33 @@ for (const [kind, n] of [
   ['gulp', 1],
   ['swallow', 1],
   ['dive', 1],
+  ['slosh', 1],
+  ['drip', 1],
   ['plunge', 1],
   ['retch', heaves.length],
   ['pour', heaves.length],
 ]) {
   assert.equal(sounds.filter((s) => s.kind === kind).length, 2 * n, kind)
+}
+// Both sides of the lip and the last filament make their own blue
+// ripples. Use the animated vertex, including lateral drift, as the oracle.
+assert.equal(flow.film.length, 3)
+for (const hit of flow.film) {
+  frame(hit.t - 0.005)
+  assert(film.getY(hit.vertex) > waterline)
+  frame(hit.t)
+  const contact = new T.Vector3().fromBufferAttribute(film, hit.vertex)
+  const poolHit = new T.Vector3(hit.x, waterline, hit.z)
+  assert(contact.distanceTo(poolHit) < 1e-5)
+  const blue = waves.value.slice(pool.material.uniforms.filmStart.value, waveCount.value)
+  assert(blue.some((v) => Math.hypot(v.x - hit.x, v.y - hit.z, v.z) < 1e-6))
+  if (hit.sound) {
+    const cue = sounds.find((s) => s.kind === hit.sound)
+    assert(Math.abs(cue.seconds - hit.t) < 0.034)
+    assert(poolHit.add(origin).distanceTo(cue) < 1e-6)
+  }
+  frame(hit.t + 0.005)
+  assert(film.getY(hit.vertex) < waterline)
 }
 // Check the acoustic path against the same particle's ballistic path.
 for (const kind of ['retch', 'pour', 'plunge', 'dive']) {
@@ -588,5 +610,5 @@ console.log(
   hits.length,
   'coin impacts,',
   sounds.length,
-  'pit cues, flying calls, handoffs and both splash contacts OK'
+  'pit cues, flying calls, handoffs and both prisoners and three film contacts OK'
 )

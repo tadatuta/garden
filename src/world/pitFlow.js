@@ -7,7 +7,7 @@ import { flights, heaves, mouthAt, plunges, waterline } from './cycle.js'
 // Surface waves carry both height and pigment. Plane clipped to the actual
 // shaft, so the expanding crests end against the inside of the masonry.
 function basin(w, origin, gold) {
-  const waves = Array.from({ length: 12 }, () => new T.Vector4())
+  const waves = Array.from({ length: 16 }, () => new T.Vector4())
   const material = new T.ShaderMaterial({
     uniforms: {
       grain: w.uniforms.grain,
@@ -17,16 +17,17 @@ function basin(w, origin, gold) {
       normalsBelow: { value: gold.axes },
       stampBelow: { value: gold.stamps },
       waveCount: { value: 0 },
+      filmStart: { value: 0 },
     },
     vertexShader: `
-      uniform vec4 waves[12];
-      uniform int waveCount;
+      uniform vec4 waves[16];
+      uniform int waveCount,filmStart;
       varying vec3 point;
-      varying vec3 stain;
+      varying vec4 stain;
       varying vec2 slope;
       void main(){
         vec3 p=position;
-        stain=vec3(0.);
+        stain=vec4(0.);
         slope=vec2(0.);
         for(int i=0;i<waveCount;i++){
           vec4 hit=waves[i];
@@ -45,6 +46,11 @@ function basin(w, origin, gold) {
           stain.x+=envelope*max(.0,wave);
           stain.y+=hit.w<0.?size*(1.-smoothstep(.03,.32+age*.126,r))*(1.-smoothstep(.02,2.26,age)):0.;
           stain.z+=bowl*size;
+          // The film leaves a spreading blue wash on the brown water.
+          if(i>=filmStart){
+            float ink=1.-smoothstep(.03,.24+.68*age,r);
+            stain.w+=ink*size*(1.-smoothstep(.19,2.25,age))+.51*envelope;
+          }
         }
         p.y*=1.-smoothstep(1.25,1.398,length(p.xz));
         point=p;
@@ -53,7 +59,7 @@ function basin(w, origin, gold) {
     fragmentShader: `
       uniform mat4 modelMatrix;
       ${drownedGold}
-      varying vec3 point,stain;
+      varying vec3 point; varying vec4 stain;
       varying vec2 slope;
       uniform sampler2D grain,oil;
       void main(){
@@ -72,6 +78,7 @@ function basin(w, origin, gold) {
         base+=vec3(.178,.196,.173)*glint*(.63+strokes.g);
         base=mix(base,vec3(.48,.226,.065),clamp(stain.y*(1.+strokes.g+tooth),0.,.71));
         base+=vec3(.9,.698,.392)*(.22+glint+.16*N.x)*stain.x;
+        base=mix(base,vec3(.043,.141,.216)+.13*strokes+.12*glint,clamp(1.7*stain.w,0.,.91));
         base+=vec3(.87,.56,.193)*stain.z*(.4+.63*strokes.b);
         vec3 ray=refract(-V,N,.752);
         base=submerged(point,ray,base,strokes.g);
@@ -141,19 +148,29 @@ function spray(hits) {
         vy,
         r,
         life: (2 * vy) / gravity,
-        dye: color(hit.force < 0 ? 0x995824 : j % 4 ? 0x735032 : 0xe7c576),
+        dye: color(
+          hit.vertex != null
+            ? j % 3
+              ? 0x466886
+              : 0x90bcce
+            : hit.force < 0
+              ? 0x995824
+              : j % 4
+                ? 0x735032
+                : 0xe7c576
+        ),
       })
     }
   }
   return result
 }
 
-export function pitFlow(w, origin, face, wakes = []) {
+export function pitFlow(w, origin, face, wakes, film) {
   const gold = undertow()
   const pool = basin(w, origin, gold)
   const { drops, impacts, sounds } = streams(face)
   const hits = [...flights, ...impacts, ...plunges].sort((a, b) => a.t - b.t)
-  const tracks = [...drops, ...spray(hits)]
+  const tracks = [...drops, ...spray([...hits, ...film])]
   // The two small ripples produce neither airborne drops nor another impact sound.
   const disturbances = [...hits, ...wakes]
   // One instanced draw for the interrupted stream, its satellites, and
@@ -208,13 +225,18 @@ export function pitFlow(w, origin, face, wakes = []) {
     jet.count = count
     jet.visible = count > 0
     if (count) jet.instanceMatrix.needsUpdate = jet.instanceColor.needsUpdate = true
-    const { waves, waveCount } = pool.material.uniforms
+    const { waves, waveCount, filmStart } = pool.material.uniforms
     waveCount.value = 0
     for (const hit of disturbances) {
       const age = t - hit.t
       if (age < 0 || age > 2.26) continue
       waves.value[waveCount.value++].set(hit.x, hit.z, age, hit.force)
     }
+    filmStart.value = waveCount.value
+    for (const hit of film) {
+      const age = t - hit.t
+      if (age >= 0 && age <= 2.26) waves.value[waveCount.value++].set(hit.x, hit.z, age, hit.force)
+    }
   }
-  return { pool, jet, tracks, hits, wakes, sounds, update, gold }
+  return { pool, jet, tracks, hits, wakes, film, sounds, update, gold }
 }

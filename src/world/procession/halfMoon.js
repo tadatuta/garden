@@ -1,4 +1,4 @@
-import { Group, Object3D } from 'three'
+import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -376,6 +376,7 @@ export function halfMoon(w, parent) {
   // The sleeve and wrist follow the same hinge, with a gradual bend
   // across the elbow rings so that there is no gap at the joint.
   const pos = arm.geometry.attributes.position
+  pos.setUsage(DynamicDrawUsage)
   const rest = pos.array.slice()
   const shoulderNormals = arm.geometry.attributes.normal.array.slice(0, 5 * sides * 3)
   const pivot = from(elbow, hip)

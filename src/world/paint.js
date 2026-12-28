@@ -6,10 +6,10 @@ import { creationSlots, skin, vertexRig } from './rig.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { paper } from '../paint.js'
-let textures
-export function loadPanels() {
+const textures = {}
+export function loadPanels(handheld = false) {
   const loader = new T.TextureLoader()
-  return (textures ??= Promise.all(
+  return (textures[handheld] ??= Promise.all(
     [
       'world/panel0',
       'world/panel1',
@@ -23,9 +23,13 @@ export function loadPanels() {
       'world/cauldron',
       'world/ewer',
     ].map(async (file, i) => {
-      const a = await loader.loadAsync('./' + file + '.webp')
+      // Never decode desktop originals on a phone. These are created by
+      // tools/phone-textures.mjs, with the same UVs and colour space.
+      const path =
+        handheld && [0, 1, 2, 3, 5, 9, 10].includes(i) ? 'world/phone/' + file.split('/').pop() : file
+      const a = await loader.loadAsync('./' + path + '.webp')
       if (i === 3 || i === 4 || (i >= 6 && i < 9)) a.wrapS = a.wrapT = T.RepeatWrapping
-      a.anisotropy = i < 3 ? 4 : 2
+      a.anisotropy = handheld ? 1 : i < 3 ? 4 : 2
       return a
     })
   ))
@@ -43,7 +47,7 @@ const atmosphere = `
 `
 export function light(w, panels) {
   const { scene, cpu } = w
-  const size = cpu ? 1536 : 3072
+  const size = w.handheld ? 1024 : cpu ? 1536 : 3072
   const map = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
   const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {

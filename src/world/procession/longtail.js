@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Group, MathUtils, Object3D, Vector3 } from 'three'
+import { DynamicDrawUsage, CatmullRomCurve3, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { clamp, color, fb, mix, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -253,6 +253,7 @@ function anchor(parent, name, point) {
 function deform(object) {
   const g = object.geometry
   const vertices = g.attributes.position
+  vertices.setUsage(DynamicDrawUsage)
   const rest = vertices.array.slice()
   g.computeBoundingSphere()
   g.boundingSphere.radius += 0.18

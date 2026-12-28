@@ -19,7 +19,7 @@ import p83 from './p83.js'
 import p84 from './p84.js'
 import p85 from './p85.js'
 import p86 from './p86.js'
-import p87 from './p87.js'
+import p87, { scribe } from './p87.js'
 import p88 from './p88.js'
 import p89 from './p89.js'
 const slope = [
@@ -119,4 +119,5 @@ export function fugitives(w) {
   candle(w, rank[11])
   carver(w, rank[12], rank[6].actor)
   wolf(w, rank[13], rank[4].actor)
+  scribe(w, rank[18])
 }

@@ -291,7 +291,9 @@ export function tent(w) {
       i % 3
     )
     const { x, z } = o.position
-    const shift = i % 5 < 3 ? -1.01 : -0.33
+    // The outer guest in the back row turns to leave in roam mode.
+    // Leave a stride between his swinging foot and the raised-arm neighbour.
+    const shift = i % 5 < 3 ? -1.01 : i === 9 ? -0.17 : -0.33
     o.position.set(x + shift, height(x + shift, z - 0.94), z - 0.94)
     o.actor.bank = w.ground
     // Isolated voice studies have no collision world.

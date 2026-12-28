@@ -41,6 +41,17 @@ function stage(cpu) {
     assert.deepEqual(w.blocks[collider].slice(0, 2), [o.position.x, o.position.z])
   }
   arrange(w)
+  // At 3.43 s in the roam tour the outer guest turns to leave. Check
+  // the separation of the two starting positions on both meshes.
+  const row = [1009, 1020].map((u) => w.cast.find((a) => a.u === u && a.v === 650))
+  const [inside, outside] = row.map((a) => a.o.position)
+  if (outside.x - inside.x < 1.35)
+    failPose(
+      'No room to turn in the back row',
+      3.43,
+      row.map((a) => a.key),
+      outside
+    )
   w.scene.updateMatrixWorld()
   conversations(w)
   return w
@@ -159,6 +170,7 @@ for (const cpu of [true, false]) {
     2.6,
     at,
     at + 0.16,
+    3.43,
     at + 1.23,
     6.7,
     9.2,

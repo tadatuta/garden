@@ -51,6 +51,7 @@ if (center) {
   positions.egg = [898, 707, 2.16, 11]
   positions.amber = [1077, 745, 5.21, 15]
   positions.nightbird = [1268, 745, 3.76, 10]
+  positions.blue = [871, 888, 3.87, 10.8]
   positions.mussel = [729, 746, 2.38, 9]
 }
 const root = process.argv[2] || process.cwd()

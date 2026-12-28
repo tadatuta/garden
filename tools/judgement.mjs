@@ -276,7 +276,17 @@ for (let k = 0; k <= period * 60; k++) {
   if (phase === 18) assert(min < waterline && max > 6.29)
   if (phase > detach && phase < 21.2) {
     assert(shell.visible && Math.abs(max - (crown - tailDrop(phase))) < 0.013)
-    if (phase >= 19.7) assert(max < 6.29)
+    if (phase >= 19.7) {
+      assert(max < 6.29)
+      // The former opening at the chair closes as the last drop breaks free.
+      const tip = film.count - 1
+      const rest = shell.geometry.attributes.bindPoint
+      for (let i = tip - 1; i >= 0 && rest.getY(i) > crown - 0.012; i--) {
+        const dx = film.getX(i) - film.getX(tip)
+        const dz = film.getZ(i) - film.getZ(tip)
+        assert(Math.hypot(dx, dz) < 0.003, 'Open trailing tip at ' + t)
+      }
+    }
   }
   if (phase === 22) assert(!upper.visible && !lower.visible && !shell.visible)
   if (phase === 23) assert(shell.visible && min > 5.7)

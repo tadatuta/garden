@@ -191,9 +191,11 @@ function membrane(w, u, v) {
     vertexShader: `attribute vec3 bindPoint;
     uniform float pressure, crest;
     varying vec3 wp,n,rest;
-    varying float swell;
+    varying float swell,seat;
     void main(){
       rest = bindPoint;
+      // Pigment travels with the skin. The shadow stays under the chair.
+      seat=smoothstep(5.81,6.34,position.y);
       float offset=(rest.y-crest)*3.;
       swell=pressure*exp(-offset*offset);
       n=normal;
@@ -201,7 +203,7 @@ function membrane(w, u, v) {
       gl_Position=projectionMatrix*viewMatrix*v;
     }`,
     fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,rest;
-    varying float swell;
+    varying float swell,seat;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
       // Curved, crossed brush tracks in the unmoving pigment layer.
@@ -227,7 +229,6 @@ function membrane(w, u, v) {
       float glint=smoothstep(.68,.96,rim)*(1.+tooth);
       c+=glint*mix(vec3(.08,.14,.21),vec3(.79,.57,.35),warm);
       c+=vec3(.15,.22,.28)*swell*(.9+.36*streak);
-      float seat=smoothstep(5.81,6.34,rest.y);
       c*=1.-.54*seat;
       float lip=1.-smoothstep(3.19,3.246,rest.y);
       c+=vec3(.23,.21,.17)*lip;

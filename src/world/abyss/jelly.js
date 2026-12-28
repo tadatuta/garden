@@ -80,10 +80,11 @@ export function membraneMotion(shell, profile, sides) {
     pressure.value = pose.pressure
     crest.value = pose.crest
     wash.value = breath
-    const atRest = t <= 4 || t >= 28
+    const atRest = t <= 7 || t >= 28
     if (held && atRest) return lip
     held = atRest
     const drawn = smootherstep(t, 13.54, 16.31) * (fresh ? 0 : 1)
+    const separated = fresh ? 0 : smootherstep(t, detach, detach + 0.22)
     const load = 0.055 * pose.slip + 0.094 * pose.release
     // The reaching hand of the next inverted figure pushes the film
     // forwards briefly as it passes the narrow shoulder of the fresh lobe.
@@ -105,7 +106,14 @@ export function membraneMotion(shell, profile, sides) {
         load * (1 - smoothstep(y, hem, 4.32)) +
         0.052 * belly * settle +
         0.088 * hand * smoothstep(y, 5.06, 5.47) * (1 - smoothstep(y, 5.93, 6.37))
-      const radius = lerp(support, section(height, lower, upper, t), drawn) * (1 + 0.043 * wave)
+      let radius = lerp(support, section(height, lower, upper, t), drawn) * (1 + 0.043 * wave)
+      // Surface tension rounds the broken end into a bead. Measure from
+      // the falling tip so the pinched edge follows it down to the water.
+      const depth = crown - tail - height
+      if (separated && depth < 0.38) {
+        const bead = 0.001 + 0.066 * Math.sqrt(smoothstep(depth, 0, 0.098))
+        radius = lerp(radius, bead, separated * (1 - smoothstep(depth, 0.14, 0.38)))
+      }
       const opening = fresh
         ? 1 -
           0.5 *

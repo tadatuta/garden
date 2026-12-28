@@ -18,7 +18,7 @@ import { inlet } from '../../src/world/pond/inlet.js'
 import { vault } from '../../src/world/towers.js'
 import { transplant } from '../../src/world/art.js'
 import { spring, treeMan } from '../../src/wings.js'
-import { fountain } from '../../src/towers.js'
+import { riverFountain } from '../../src/towers.js'
 import { cove } from '../../src/cove/index.js'
 import { orb, knot } from '../../src/cove/shallows.js'
 import { cherryPool, crackedEgg, bubble, mussel } from '../../src/world/fruits.js'
@@ -46,7 +46,7 @@ const workshops = {
   ],
   animals: [eden],
   horizon: [ranges],
-  rivers: [(w) => transplant(w, fountain, 907, 313, 1.06, 0, -9)],
+  rivers: [riverFountain],
   crystal: [vault],
   fruit: [cherryPool, (w) => knot({ ...w, rookery: w.banks.fruit })],
   dew: [cherryPool, bubble, (w) => orb({ ...w, rookery: w.banks.glass })],

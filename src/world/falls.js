@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cueCycle, crossedCue } from './events.js'
 import { TAU, randomSeed } from '../paint.js'
 
 // The jet is parameterised by time of flight, not arc length. Ripples in
@@ -126,17 +127,17 @@ export function cascade(w, z, spouts, impact) {
   }
   const pose = new T.Object3D()
   const point = new T.Vector3()
+  let previous
   function pour(t) {
     // A pearl leaves each mouth one flight-time before its impact.
     // All satellites and concentric rings share that impact and centre.
     if (impact)
       for (const c of clocks) {
-        const phase = (t - c.delay) / c.period,
-          cycle = Math.floor(phase)
-        c.age = (phase - cycle) * c.period
-        c.strike = cycle > c.cycle && c.age < 0.18
-        c.cycle = cycle
+        const cycle = cueCycle(t, c.period, c.delay)
+        c.age = t - (c.delay + cycle * c.period)
+        c.strike = crossedCue(previous, t, c.period, c.delay, 0.18) !== null
       }
+    previous = t
     for (const { ring, i, width, clock } of ripples) {
       if (impact) {
         const age = clock.age - i * 0.145

@@ -2,67 +2,68 @@ import { Model } from '../art.js'
 import { Group } from 'three'
 import { sweep, placeParts } from '../sculpt.js'
 import { pulse } from '../rig.js'
-import { clamp, color, TAU } from '../../paint.js'
+import { clamp, color } from '../../paint.js'
+import { crossedCue, cueOffset } from '../events.js'
 import { cuts } from '../../foley.js'
 
 const period = 19.1
+const call = [period, 5.7]
 
-// The pale cups and hooked red prongs lie under the two small spires.
-// Their backs and the shape of each overlapping valve are inferred.
-export default function (w) {
+// The bird at left perches on the hook above the pale ball, the one
+// at right on the lower water outlet. The reverse is reconstructed.
+export function riverCups(w) {
   const model = (name) => new Model(w, 907, 313, name)
   const m = model('Белые чашечки под боковыми шпилями')
-  const dark = 0x151b20,
-    horn = 0x683927
   for (const d of [-1, 1]) {
-    const p = (x, y, z = 0) => [d * x, y, z]
-    m.curl(
-      [p(2.45, 7.55), p(2.15, 8.17), p(2.07, 8.71), p(2.07, 9.86)],
-      [0.14, 0.24, 0.17, 0.095],
-      0xb96143,
-      22,
-      10
-    )
-    for (let i = 0; i < 8; i++) {
-      const a = (TAU * i) / 8
-      const edge = (r, y, b, depth) => [...p(2.07 + r * Math.sin(a), y, r * Math.cos(a)), b, depth]
-      const pearl = (x, y, z) => {
-        const outward = (d * x - 2.07) * Math.sin(a) + z * Math.cos(a)
-        const sweepLight = clamp(0.19 + 0.94 * (y - 8.48) + 0.61 * outward + 0.26 * z)
-        const lip = clamp((y - 8.86) * 2.5)
-        return color(0x546b72)
-          .lerp(color(0xe4d6aa), sweepLight)
-          .lerp(color(0xffebc4), lip * 0.39)
-      }
-      const shell = sweep(
-        m,
-        [
-          edge(0, 8.03, 0.025, 0.025),
-          edge(0.27, 8.24, 0.2, 0.115),
-          edge(0.42, 8.57, 0.254, 0.146),
-          edge(0.47, 8.87, 0.23, 0.106),
-          edge(0.37, 9.04, 0.138, 0.08),
-          edge(0.16, 9.14 + 0.09 * (i % 2), 0.014, 0.016),
-        ],
-        pearl,
-        12,
-        [d * Math.sin(a), 0, Math.cos(a)]
+    const cx = (d * 137) / 65,
+      cy = (1384 - 743) / 65
+    const pearl = (x, y, z) =>
+      color(0x435966).lerp(
+        color(0xfde5a1),
+        clamp(0.62 + (y - cy) * 0.48 + z * 0.32 + 0.121 * Math.cos(12 * x + 3 * y))
       )
-      m.wash(shell, [d === 1 ? 932 : 874, 178, 15, 15], 0.34)
+    const orb = m.oval([cx, cy, 0], [0.55, 0.57, 0.55], pearl, [], 38)
+    m.wash(orb, [d === 1 ? 932 : 874, 178, 15, 15], 0.18)
+    for (let j = 0; j < 5; j++) {
+      const pt = (angle, t) => [
+        cx + 0.551 * Math.cos(t) * Math.sin(angle),
+        cy + 0.571 * Math.sin(t),
+        0.551 * Math.cos(t) * Math.cos(angle),
+      ]
+      const a = j * 1.2566
+      const nodes = [-1.36, -0.85, -0.51, -0.21, 0.13, 0.46, 0.68, 1.23].map((t, k) =>
+        pt(a + 0.16 * Math.sin(k * 2.3 + j * 2), t)
+      )
+      m.curl(nodes, [0.001, 0.013, 0.018, 0.003], 0x395069, 36, 5)
+      m.curl(
+        [nodes[3], pt(a + 0.38, 0.05), pt(a + 0.85, -0.1), pt(a + 1.25, -0.28)],
+        [0.012, 0.016, 0.011, 0.003],
+        0x526773,
+        25,
+        5
+      )
     }
     m.curl(
-      [p(2.04, 8.23, 0.41), p(2.49, 8.71, 0.42), p(3.1, 8.91, 0.33), p(3.55, 8.74, 0.28)],
-      [0.113, 0.083, 0.044, 0.003],
-      horn,
-      20
-    )
-    m.curl(
-      [p(2.27, 8.55, 0.45), p(2.58, 8.97, 0.31), p(3.01, 9.09, 0.3)],
-      [0.076, 0.04, 0.002],
-      0xb76543,
-      14
+      [
+        [d * 2.38, 9.91, 0.42],
+        [d * 2.67, 10.13, 0.47],
+        [d * 3.06, 10.19, 0.45],
+        [d * 3.32, 10.05, 0.43],
+        [d * 3.42, 9.73, 0.4],
+      ],
+      [0.065, 0.055, 0.061, 0.035, 0.003],
+      0x873f22,
+      33,
+      10
     )
   }
+  return m
+}
+export default function (w) {
+  const m = riverCups(w)
+  const model = (name) => new Model(w, 907, 313, name)
+  const dark = 0x151b20,
+    horn = 0x683927
   const perches = new Group()
   const mount = (part, parent, ...position) => {
     const mesh = part.place()
@@ -174,9 +175,10 @@ export default function (w) {
     }
     const bird = new Group()
     perches.add(bird)
-    bird.position.set(d * 3.93, 6.937, 0)
-    bird.rotation.y = d === 1 ? -0.22 : Math.PI + 0.31
-    placeParts(body, start, bird.position.toArray(), [0, bird.rotation.y, 0])
+    bird.position.set(...(right ? [224 / 65, 518 / 65 + 0.413, 0] : [-3.06, 10.255, 0.45]))
+    bird.scale.setScalar(right ? 0.79 : 0.7)
+    bird.rotation.y = right ? -0.22 : -0.42
+    placeParts(body, start, bird.position.toArray(), [0, bird.rotation.y, 0], bird.scale.toArray())
     const skull = model('Тёмная шапочка')
     skull.oval([0.037, 0.061, 0], [0.162, 0.136, 0.132], right ? crown : plumage, [], 16)
     for (const side of [-1, 1]) {
@@ -205,9 +207,9 @@ export default function (w) {
         point: [0.29, 0.03, 0],
         event: true,
       }
-    let previous = 0
+    let previous
     w.animate.push((t) => {
-      const phase = (t + 13.4) % period
+      const phase = cueOffset(t, call)
       // The left bird dips towards the water before the call, then listens
       // and gives a second dip in the gap after the right bird's warble.
       if (!right) {
@@ -219,8 +221,8 @@ export default function (w) {
         head.position.y = 0.552 + 0.01 * listen - 0.013 * (inspect + nod)
         return
       }
-      if (phase < previous && phase < 0.24) w.cue?.('detail', head)
-      previous = phase
+      if (crossedCue(previous, t, ...call) !== null) w.cue?.('detail', head)
+      previous = t
       const k = phase * rate * 20,
         i = Math.floor(k),
         env = cuts.warble[2]

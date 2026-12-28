@@ -6,7 +6,7 @@ import { TAU, color, clamp } from '../paint.js'
 import { roseStem } from './scenes/crystal.js'
 import { harp } from './instruments.js'
 import { spring, treeMan } from '../wings.js'
-import { fountain } from '../towers.js'
+import { riverFountain } from '../towers.js'
 const woad = 0x427a96,
   peach = 0xd78076
 function vault(w) {
@@ -199,7 +199,7 @@ function citadel(w, u, v, type) {
 }
 export function towers(w) {
   transplant(w, (local) => spring(local, (...args) => w.pitSound?.(...args)), 216, 546, 1.07, 0, -10)
-  transplant(w, fountain, 907, 313, 1.06, 0, -9)
+  riverFountain(w)
   transplant(w, treeMan, 1551, 524, 0.95, 0, -9)
   harp(w)
   vault(w)

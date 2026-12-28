@@ -1,4 +1,4 @@
-import { Color, MathUtils, Matrix4, Vector3 } from 'three'
+import { BufferAttribute, Color, MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, mix, TAU } from '../paint.js'
 import { refine } from './anatomy.js'
 import { expression } from './acting.js'
@@ -56,18 +56,13 @@ const chalk = color(0xfff5d7),
 
 // Soften both shoulder seams on the coarse mesh. After subdivision,
 // fair just the turn of the chest below the near socket.
-function smoothSurface(f, g, chest = false) {
+function smoothSurface(f, g, gainAt) {
   const { position: p } = g.attributes
   const tris = g.index.array,
     caps = new Map()
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + f.ox,
-      y = f.oy - p.getY(i),
-      z = p.getZ(i)
-    const r = chest
-      ? 1.45 * Math.hypot(x - 315, y - 722, z - 13)
-      : Math.min(Math.hypot(x - 302, y - 715, z + 6), Math.hypot(x - 323, y - 715, z - 9))
-    if (r < 12) caps.set(i, { gain: 0.61 * (1 - smoothstep(r, 6, 12)), ring: [], mean: new Vector3() })
+    const gain = gainAt(p.getX(i) + f.ox, f.oy - p.getY(i), p.getZ(i))
+    if (gain > 0) caps.set(i, { gain, ring: [], mean: new Vector3() })
   }
   for (let i = 0; i < tris.length; i += 3)
     for (let j = 0; j < 3; j++) caps.get(tris[i + j])?.ring.push(tris[i + ((j + 1) % 3)])
@@ -84,157 +79,171 @@ function smoothSurface(f, g, chest = false) {
 }
 
 function figure(f, g, face) {
-  smoothSurface(f, g)
+  smoothSurface(f, g, (x, y, z) => {
+    const r = Math.min(Math.hypot(x - 302, y - 715, z + 6), Math.hypot(x - 323, y - 715, z - 9))
+    return 0.61 * (1 - smoothstep(r, 6, 12))
+  })
   refine(g, (p, count) => sockets(f, p, count))
   const { position: p, color: c, normal: n } = g.attributes
+  const skin = color(0xf0d7b5)
   const dye = new Color()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + f.ox,
       y = f.oy - p.getY(i),
       z = p.getZ(i)
-    dye.fromBufferAttribute(c, i)
-    // The line of the sternum twists away from the viewer towards the hips.
-    const a = 0.78 + (y - 712) * 0.0105,
-      axis = 313.6 - 5.68 * smoothstep(y, 716, 743),
-      side = (x - axis) * cos(a) + z * sin(a),
-      u = abs(side),
-      depth = z * cos(a) - (x - axis) * sin(a)
-    const front = smoothstep(depth, 1, 6) * (1 - smoothstep(u, 11, 15))
-    const clavicle = 710.5 - 0.24 * u + 0.013 * u * u
-    const collar = spot((u - 6.1) / 5.3, (y - clavicle) / 1.65)
-    const throat = spot((u - 2.2 + 0.27 * (y - 705)) / 1.25, (y - 703) / 5.3)
-    const hollow = spot(u / 2.7, (y - 708.7) / 1.96)
-    const relief = front * (0.54 * collar + 0.49 * throat - 0.52 * hollow)
-    // The painted chest is more open to the viewer than the shoulder
-    // sockets. Trace it in a separate frame, turning towards the navel
-    // at (301, 750). Taper back into the original cage below the hips.
-    const turn = smoothstep(y, 720, 750)
-    const angle = 0.32 + 0.36 * turn
-    const dx = x - (313.9 - 4.4 * turn)
-    const across = dx * cos(angle) + z * sin(angle)
-    const forward = z * cos(angle) - dx * sin(angle)
+    const nx = n.getX(i),
+      ny = n.getY(i),
+      nz = n.getZ(i)
+    const twist = smoothstep(y, 712, 758)
+    const axis = 313.6 - 5.6 * smoothstep(y, 717, 750)
+    const yaw = mix(0.51, 1.05, twist)
+    const dx = x - axis
+    const across = dx * cos(yaw) + z * sin(yaw)
+    const forward = z * cos(yaw) - dx * sin(yaw)
     const width = abs(across)
-    const trunk =
-      smoothstep(y, 708, 717) *
-      (1 - smoothstep(y, 755, 764)) *
-      smoothstep(x, 296 - 4 * turn, 299 - 4 * turn) *
-      (1 - smoothstep(x, 321.5, 324))
-    const plane = trunk * smoothstep(forward, 2.2, 9.1) * (1 - smoothstep(width, 7.4, 11.9))
-    // Fit a single curved section through the sternum and both sides.
-    // The shadow follows the lower arc, higher under the extended arm.
-    const h = y - 721.2 - 0.117 * across
-    const r = width - 7.2
-    const rib = spot(r / 4.38, h / (h < 0 ? 5.9 : 3.8))
-    const fold = spot(r / 4.1, (h - 4.0 + 0.105 * r * r) / 1.55)
-    const chest = 10.56 - 0.024 * across * across + 3.91 * rib - 0.42 * fold
-    // Retain the curvature where the surface turns under the near arm.
-    const base = mix(forward, 10.15, 0.77 * smoothstep(across, 3, 8))
-    const waist = spot((y - 736.7) / 5.6)
-    const belly = spot((y - 748.7) / 9.3, across / 8.6)
-    const navel = spot((y - 749.8) / 1.05, across / 1.22)
-    const lift =
-      plane * (0.91 * spot((y - 721) / 8.8) * (chest - base) - 0.48 * waist + 0.93 * belly - 0.62 * navel)
-    // Follow the long left contour from the ribs to the abdomen and the
-    // shorter concave line between the near waist and the hanging hand.
-    const hip = spot((y - 755.6) / 10.2)
-    const far = 1 - smoothstep(dx, -9, -2)
-    const contour =
-      trunk *
-      (far * (smoothstep(y, 716, 724) * 2.46 * spot((y - 726.4) / 8.3) + 1.68 * spot((y - 748) / 9.8)) +
-        smoothstep(dx, 3, 10) * (2.47 * hip - 1.16 * waist))
-    const slim = 0.087 * spot((y - 702) / 5, side / 8.2) * side
+    const torso = (1 - smoothstep(width, 10.7, 16.1)) * (1 - smoothstep(y, 770, 783))
+    const front = torso * smoothstep(forward, 2.2, 8.6)
+    const back = torso * smoothstep(-forward, 2.8, 9.0)
+    const chest = smoothstep(y, 708, 716) * (1 - smoothstep(y, 730, 739))
+    const collarY = 709.8 - 0.206 * width + 0.019 * width * width
+    const collar = front * spot((width - 6) / 5.4, (y - collarY) / 2.34)
+    const throat = front * spot((width - 2.3 + 0.23 * (y - 704)) / 1.53, (y - 702.8) / 5.3)
+    const hollow = front * spot(width / 2.85, (y - 708.3) / 2.31)
+
+    // The breast follows the low arc of the rib cage. The raised arm lifts
+    // the far side. Let the upper edge run into the chest across a broad slope.
+    const bustY = 721.8 + 0.17 * across
+    const rib = front * chest * spot((width - 6.8) / 5.1, (y - bustY) / 8.6)
+    const breast = front * spot((width - 6.7) / 4.8, (y - bustY) / (y < bustY ? 6.2 : 3.7))
+    const underside =
+      front * spot((width - 6.1) / 5.25, (y - bustY - 5.1 + 0.08 * (width - 6.1) ** 2) / 3.5)
+    const sternum = front * spot(across / 2.8, (y - 719.4) / 7.5)
+    const ribMargin = front * spot((width - 6.5) / 4.3, (y - 731.2 + 0.42 * width) / 3.6)
+
+    const waist = spot((y - 737.8) / 7.4)
+    const flank = torso * spot((width - 11.5) / 4.7, (y - 741.5) / 12.6)
+    const abdomen = front * spot((y - 748.3) / 9.7, (across + 0.63) / 8.4)
+    const lowerBelly = front * spot((y - 757.2) / 5.3, (across + 0.48) / 6.5)
+    const navel = front * spot((y - 749.8) / 1.52, (across + 0.62) / 1.56)
+    const iliac = front * spot((width - 9.4) / 3.38, (y - 750.7 - 0.15 * across) / 5.1)
+
+    // The shoulder blades wrap around the cage. The opening between
+    // them narrows down the back, above the sacrum and the loaded hips.
+    const bladeY = y - 720.4 - 0.29 * across
+    const shoulderBlade = back * spot((width - 7.0 + 0.28 * bladeY) / 3.76, bladeY / 7.0)
+    const bladeEdge = back * spot((width - 3.8 + 0.19 * bladeY) / 2.45, (bladeY - 1.5) / 6.3)
+    const lumbar = back * spot((width - 3.66) / 3.2, (y - 740.2) / 8.5)
+    const spine = back * spot(width / 2.0, (y - 731.5) / 13.8)
+    const sacrum = back * spot(width / 3.45, (y - 754) / 10.2)
+    const glute = back * spot((width - 7.9) / 4.75, (y - 760.9 - 0.22 * across) / 9.8)
+    const reliefDepth =
+      0.71 * collar +
+      0.37 * throat -
+      0.44 * hollow +
+      0.63 * rib +
+      1.16 * breast -
+      0.36 * underside +
+      0.57 * sternum +
+      0.38 * ribMargin +
+      1.27 * abdomen +
+      0.51 * lowerBelly -
+      0.59 * navel +
+      0.48 * iliac -
+      1.41 * shoulderBlade +
+      0.35 * bladeEdge -
+      0.65 * lumbar +
+      0.49 * spine +
+      0.52 * sacrum -
+      1.35 * glute
+
+    // Bring the narrow waist out of the turn in the ribs and carry the
+    // widening pelvis around the femoral heads on both sides.
+    const hips = torso * spot((y - 756.5) / 10.7)
+    const edge = smoothstep(width, 4.6, 12.7) * Math.sign(across)
+    const sidePush = edge * (2.13 * hips + 0.9 * torso * chest - 1.21 * torso * waist)
+    const farContour = (1 - smoothstep(dx, -8.4, -2.9)) * (1 - smoothstep(abs(forward), 8, 15))
+    const farRib = farContour * smoothstep(y, 716, 723) * 1.34 * spot((y - 728) / 7.9)
+    const slim = 0.082 * spot((y - 702) / 5, across / 8.2) * across
     const neck = 1 - smoothstep(y, 695.5, 704)
-    const near = smoothstep(z, 4, 8) * smoothstep(x, 321, 325)
-    const elbow = near * spot((y - 735) / 2.1, (x - 327) / 2.45)
-    const arm = near * (0.49 * spot((y - 717) / 5.1) + 0.24 * spot((y - 744) / 5.64))
-    const kneeSide = smoothstep(z, -5, 5)
-    const kneeX = mix(306.2, 312, kneeSide)
-    const kneeY = mix(795.8, 800, kneeSide)
-    const patella = spot((y - kneeY) / 3.7, (x - kneeX) / 3.2)
-    const kneeFold = spot((y - kneeY + 0.21 * (x - kneeX - 7)) / 1.45, (x - kneeX - 7) / 3.7)
-    const round = arm - 0.29 * elbow + 0.64 * patella - 0.34 * kneeFold
 
-    // The shaded edge under the extended forearm ends before the clasp.
-    const reach = smoothstep(x, 278, 282) * (1 - smoothstep(x, 287, 292))
-    const acrossArm = y - 736 + 0.52 * (x - 272)
-    const underside = reach * smoothstep(acrossArm, 0.3, 3.6)
-    const forearm = reach * spot((acrossArm + 0.8) / 2.25) * smoothstep(n.getZ(i), 0.16, 0.83)
+    const nearArm = smoothstep(z, 3, 8) * smoothstep(x, 322, 326) * (1 - smoothstep(y, 754, 762))
+    const farArm = (1 - smoothstep(x, 295, 302)) * smoothstep(x, 275, 282) * (1 - smoothstep(y, 737, 745))
+    const nearDeltoid = nearArm * spot((y - 718.2) / 6.9, (x - 330.5) / 6.25)
+    const farDeltoid = spot((x - 299) / 7.6, (y - 715.7) / 6.3) * (1 - smoothstep(z, -2, 4))
+    const nearElbow = nearArm * spot((y - 735.8) / 3.2, (x - 330) / 4.7)
+    const farElbow = farArm * spot((x - 289) / 4.7, (y - 728) / 3.7)
+    const ulna = nearArm * spot((y - 747.2) / 8.8, (z - 8.3) / 3.9)
+    const forearm = farArm * spot((y - 735.8 + 0.51 * (x - 272)) / 2.8) * smoothstep(nz, 0.07, 0.83)
+    const elbowRelief = (nearElbow + farElbow) * mix(-0.28, 0.49, smoothstep(-nz, 0, 0.78))
+    const armRelief = 0.82 * nearDeltoid + 0.66 * farDeltoid + elbowRelief + 0.32 * ulna + 0.31 * forearm
+    // The anterior axillary fold is the broad turn of the pectoral
+    // into the inside of the upper arm. Fill the cage's hollow there.
+    const axilla = spot((x - 321.5) / 5.8, (y - 724.5) / 6.5) * smoothstep(z, 2.6, 9.4)
+    const chestPlane = spot((x - 313.9) / 8.1, (y - 721.7) / 7.9) * smoothstep(z, 4.5, 10)
+    const breastContour = chestPlane * (1.2 + 0.92 * spot((x - 316.1) / 4.5, (y - 723) / 4.9))
 
-    // Continue the near shoulder's twist over the hidden back. The inner
-    // blade edges converge lower down, above the hollow of the waist.
-    const back = smoothstep(-depth, 3.6, 8.4) * (1 - smoothstep(u, 10, 14))
-    const bladeY = y - 720.7 - 0.22 * side
-    const shoulderBlade = back * spot((u - 6.3 + 0.2 * bladeY) / 3.15, bladeY / 6.3)
-    const lumbar = back * spot((u - 3.8) / 3.45, (y - 740.3) / 8.1)
-    const spine = back * spot(u / 1.8, (y - 731.9) / 13.2)
-    const pelvis = back * spot((u - 6.4) / 4.5, (y - 758.8 + 0.24 * side) / 9.2)
-    const sacrum = back * spot(u / 3.75, (y - 752) / 8.3)
-    const backRelief = 1.18 * shoulderBlade + 0.47 * lumbar - 0.43 * spine + 0.97 * pelvis - 0.47 * sacrum
-    const reliefDepth = relief - backRelief
+    const nearLeg = smoothstep(z, -4.5, -3.5)
+    const kneeX = mix(307.1, 312.4, nearLeg)
+    const kneeY = mix(795.8, 800, nearLeg)
+    const kneeZ = mix(-7, 7, nearLeg)
+    const legSide = z - kneeZ
+    const hinge = y - kneeY
+    const cap = spot((x - kneeX + 2.8) / 3.85, hinge / 4.55) * spot(legSide / 4.6)
+    const tendon = spot((x - kneeX - 1.15) / 5.44, (hinge - 3) / 2.85) * spot(legSide / 2.3)
+    const kneeFold = spot((x - kneeX - 6.6) / 3.82, (hinge + 1.5) / 2.65) * spot(legSide / 5.8)
+    const thigh = spot((x - kneeX + 1.7) / 7.7, (hinge + 16.6) / 11.7)
+    const calfAxis = kneeX + 6.2 + 1.82 * (hinge - 2)
+    const calf = spot((x - calfAxis) / 6.3, (hinge - 7.9) / 5.8)
+    const outerLeg = smoothstep((2 * nearLeg - 1) * legSide, -1.2, 4.0)
+    const thighRelief = 0.85 * thigh * outerLeg
+    const legRelief = 0.86 * cap + 0.39 * tendon - 0.58 * kneeFold + thighRelief + 0.77 * calf * outerLeg
+    // The knees bear on the bank. Keep the relief on the upper calf and
+    // outer sides, fading the offset before the ankle and bearing surface.
+    const bearing = 1 - smoothstep(-ny, 0.12, 0.68)
+    const round = armRelief + legRelief * bearing
+    const split = smoothstep(y, 763, 784) * (1 - smoothstep(y, 807, 817))
+    const turnLeg = 2 * smoothstep(z, -7, 6) - 1
+    const separation = split * bearing * turnLeg
     const [footX, footY] = kneelingFoot(x, y, z)
+    const taper = 2.8 * nearLeg * spot((x - 334) / 5.5, (y - 813) / 5.9)
     p.setXYZ(
       i,
       footX -
         f.ox -
-        sin(a) * reliefDepth -
-        cos(a) * slim +
-        round * n.getX(i) +
-        contour -
-        sin(angle) * lift,
-      f.oy - footY + 3.12 * neck + round * n.getY(i),
+        sin(yaw) * reliefDepth +
+        cos(yaw) * (sidePush - slim) -
+        farRib +
+        round * nx +
+        1.85 * separation,
+      f.oy - footY + 3.12 * neck + round * ny + taper,
       z +
-        cos(a) * reliefDepth -
-        sin(a) * slim +
+        cos(yaw) * reliefDepth +
+        sin(yaw) * (sidePush - slim) +
         2.87 * neck +
-        round * n.getZ(i) +
-        cos(angle) * lift +
-        0.37 * forearm
+        round * nz +
+        2.15 * axilla +
+        breastContour +
+        1.66 * separation
     )
 
-    // Translucent earth beneath bone, pale ridges and reflected green at
-    // the shadow edge. The same brushwork continues around the far side.
-    const shade = spot((y - 701) / 4.2, u / 7.7) + 0.6 * spot((y - 719) / 8.7, (u - 13.5) / 3.3)
-    const joints = spot((y - 737) / 6, (x - 330) / 4.6) + spot((y - 728) / 5, (x - 288) / 6)
-    const knee = spot((y - kneeY) / 4.7, (x - kneeX) / 5.9)
-    const flank = trunk * spot((across - 10.4) / 5.6, (y - 739) / 16)
-    const under = plane * spot((y - 759.4 + 0.065 * across * across) / 2.5, across / 8.8)
-    const blush = plane * spot(r / 1.65, (h - 0.13) / 1.33)
-    const stroke =
-      0.037 * fb(0.31 * x + 0.12 * z, 0.142 * y + 0.09 * z) +
-      0.029 * trunk * fb(0.53 * across + 0.16 * forward, 0.083 * y + 0.29 * belly)
+    // Keep broad, translucent transitions between warm joints, cool
+    // flanks and ivory planes. Light and shadow come from the volume.
+    const underArm = (nearElbow + farElbow) * smoothstep(-nz, 0.03, 0.84)
     dye
-      .lerp(
-        chalk,
-        0.12 +
-          front * (0.31 * collar + 0.17 * throat) +
-          plane * (0.23 * rib + 0.32 * belly) +
-          0.24 * forearm
-      )
-      .lerp(
-        earth,
-        0.29 * shade + front * 0.33 * hollow + plane * (0.26 * fold + 0.49 * navel) + 0.16 * elbow
-      )
-      .lerp(ochre, 0.38 * blush + 0.19 * under + 0.1 * waist * flank)
-      .lerp(rose, 0.22 * joints + 0.18 * knee)
-      .lerp(
-        halfLight,
-        0.27 * flank +
-          0.12 * trunk * hip * smoothstep(-forward, 1, 9) +
-          0.19 * shoulderBlade +
-          0.065 * pelvis
-      )
-      .lerp(
-        reflected,
-        0.15 * smoothstep(-depth, 3, 12) + 0.21 * underside + 0.12 * spine + 0.14 * kneeFold
-      )
-      .multiplyScalar(
-        1 + stroke + 0.046 * (plane * rib + front * (collar + throat)) + 0.045 * knee + 0.051 * round
-      )
+      .copy(skin)
+      .lerp(chalk, 0.08 + 0.17 * rib + 0.12 * sternum + 0.16 * abdomen + 0.12 * forearm + 0.11 * cap)
+      .lerp(earth, 0.15 * hollow + 0.12 * underside + 0.16 * navel + 0.12 * underArm)
+      .lerp(rose, 0.15 * (nearElbow + farElbow) + 0.11 * cap + 0.08 * breast)
+      .lerp(ochre, 0.13 * lowerBelly + 0.11 * glute)
+      .lerp(halfLight, 0.17 * flank + 0.16 * shoulderBlade + 0.11 * hips * smoothstep(-forward, 1, 8))
+      .lerp(reflected, 0.13 * spine + 0.17 * kneeFold + 0.09 * sacrum)
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
-  smoothSurface(f, g, true)
-  g.computeVertexNormals()
-  f.surface(g, 0.29)
+  smoothSurface(
+    f,
+    g,
+    (x, y, z) => 0.61 * (1 - smoothstep(Math.hypot(x - 315, y - 722, z - 13), 4.2, 8.3))
+  )
   bind(g, 0, shoulder, (x, y) => (1 - smoothstep(f.oy - y, 714, 744)) * smoothstep(x + f.ox, 282, 304))
   const { joints } = g.attributes
   for (let i = 0; i < p.count; i++) {
@@ -244,7 +253,7 @@ function figure(f, g, face) {
 }
 
 // Keep the clasp fixed at the carpus. The fingers hang below the sleeve.
-function handsAndFeet(f, parts) {
+function handsAndFeet(f, skin, parts) {
   const turn = (center, rotation) =>
     new Matrix4()
       .makeTranslation(...center)
@@ -257,12 +266,21 @@ function handsAndFeet(f, parts) {
     f.p(...freeWrist),
     new Matrix4().makeRotationAxis(new Vector3(cos(freeAngle), -sin(freeAngle), 0), 2.62)
   )
+  const joins = [],
+    removed = new Set()
+  const footOffset = new Vector3()
   for (const g of parts) {
     const { position: p, color: c } = g.attributes
     const hand = f.oy - p.getY(0) < 790 ? (p.getX(0) + f.ox < 285 ? held : free) : null
+    const near = p.getZ(0) > -4
+    const [ankleX, ankleY, ankleZ] = near ? [343, 820, 2] : [339, 816, -10]
+    const [heelX, heelY] = kneelingFoot(ankleX, ankleY, ankleZ)
     if (hand) {
+      if (g.interior) {
+        removed.add(g)
+        continue
+      }
       g.applyMatrix4(hand)
-      if (g.interior) g.interior.centre = new Vector3(...g.interior.centre).applyMatrix4(hand).toArray()
     }
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) + f.ox
@@ -275,9 +293,9 @@ function handsAndFeet(f, parts) {
         const along = (x - wx) * cos(angle) + (y - wy) * sin(angle)
         const across = -(x - wx) * sin(angle) + (y - wy) * cos(angle)
         const bend = smoothstep(along, 5.65, 12.8)
-        const lift = (clasped ? 0.39 : 0.68) * bend
-        const spread = (clasped ? 0.1 : 0.13) * across * bend
-        const curl = (clasped ? 1.61 - 0.12 * across : 1.03 + 0.18 * across) * bend
+        const lift = (clasped ? 0.52 - 0.048 * across : 0.5 - 0.071 * across) * bend
+        const spread = (clasped ? 0.06 : 0.045) * across * bend
+        const curl = (clasped ? 1.31 - 0.235 * across : 1.03 + 0.26 * across) * bend
         const thumb = clasped ? smoothstep(across, 3.55, 5.7) * (1 - smoothstep(along, 5.9, 8.2)) : 0
         p.setXYZ(
           i,
@@ -287,14 +305,136 @@ function handsAndFeet(f, parts) {
         )
       } else {
         const [footX, footY] = kneelingFoot(x, y, z)
-        p.setXY(i, footX - f.ox, f.oy - footY)
+        const roll = smoothstep(y, ankleY - 0.5, ankleY + 6.6)
+        const pitch = (near ? 0.61 : -0.38) * roll
+        const tilt = (near ? -1.02 : 1.1) * roll
+        // The forefeet follow the slope. They turn away from one
+        // another in depth so the far toes clear the near ankle.
+        const du = footX - heelX
+        const dv = heelY - footY
+        const rotatedY = du * sin(pitch) + dv * cos(pitch)
+        footOffset.set(
+          du * cos(pitch) - dv * sin(pitch),
+          rotatedY * cos(tilt) - (z - ankleZ) * sin(tilt),
+          rotatedY * sin(tilt) + (z - ankleZ) * cos(tilt)
+        )
+        p.setXYZ(i, heelX - f.ox + footOffset.x, f.oy - heelY + footOffset.y, ankleZ + footOffset.z)
       }
       const shade =
         0.035 * spot((y - 738) / 4.9) - 0.05 * spot((y - 819) / 5.3) + 0.045 * spot((y - 765) / 1.8)
       c.setXYZ(i, c.getX(i) * (1 - shade), c.getY(i) * (1 - shade), c.getZ(i) * (1 - shade))
     }
     g.computeVertexNormals()
+    // The first two stations sit inside the original cuff. Join the
+    // surviving rings to the forearm or shin on the same skin surface.
+    const stations = hand ? 6 : 8
+    if (p.count === 18 * stations && g.index.count === 18 * 6 * (stations - 1)) {
+      const anchor = hand
+        ? f.p(...(hand === held ? heldWrist : freeWrist))
+        : p.getZ(0) < -4
+          ? f.p(339, 817, -10)
+          : f.p(343, 821, 2)
+      joins.push({ g, anchor })
+      removed.add(g)
+    }
   }
+  joinExtremities(f, skin, joins)
+  f.shapes = f.shapes.filter((g) => !removed.has(g))
+}
+
+function joinExtremities(f, skin, joins) {
+  const { position, color, joints } = skin.attributes
+  const positions = Array.from(position.array),
+    colors = Array.from(color.array),
+    weights = Array.from(joints.array),
+    faces = Array.from(skin.index.array)
+  const edges = new Map()
+  const stride = position.count
+  for (let i = 0; i < faces.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const a = faces[i + j],
+        b = faces[i + ((j + 1) % 3)]
+      const key = Math.min(a, b) * stride + Math.max(a, b)
+      if (edges.has(key)) edges.delete(key)
+      else edges.set(key, [a, b])
+    }
+  }
+  const boundary = new Map(edges.values())
+  const cuffs = []
+  const point = new Vector3()
+  while (boundary.size) {
+    const first = boundary.keys().next().value
+    const ids = []
+    const center = new Vector3()
+    let i = first
+    while (boundary.has(i)) {
+      ids.push(i)
+      center.add(point.fromBufferAttribute(position, i))
+      const next = boundary.get(i)
+      boundary.delete(i)
+      i = next
+    }
+    if (i === first) cuffs.push({ ids, center: center.divideScalar(ids.length) })
+  }
+  const sides = 18,
+    first = 2 * sides
+  const root = new Vector3()
+  const ankles = []
+  for (const { g, anchor } of joins) {
+    root.fromArray(anchor)
+    const cuff = cuffs.find(({ center }) => center.distanceToSquared(root) < 56)
+    if (cuff.center.y < 35) ankles.push(cuff.center)
+    const { position: p, color: c } = g.attributes
+    const n = cuff.ids.length
+    let offset = 0,
+      best = Infinity
+    for (let k = 0; k < sides; k++) {
+      let sum = 0
+      for (let j = 0; j < n; j++) {
+        root.fromBufferAttribute(position, cuff.ids[j])
+        const index = first + ((k - Math.round((sides * j) / n) + sides) % sides)
+        sum += root.distanceToSquared(point.fromBufferAttribute(p, index))
+      }
+      if (sum < best) {
+        offset = k
+        best = sum
+      }
+    }
+    const start = positions.length / 3 - first
+    for (let j = first; j < p.count; j++) {
+      positions.push(p.getX(j), p.getY(j), p.getZ(j))
+      colors.push(c.getX(j), c.getY(j), c.getZ(j))
+      weights.push(0, 0, 0)
+    }
+    for (let j = first * 6; j < g.index.count; j++) faces.push(start + g.index.array[j])
+    const ring = (j) => start + first + ((offset - (j % sides) + sides) % sides)
+    let a = 0,
+      b = 0
+    while (a < n || b < sides) {
+      const start = cuff.ids[a % n],
+        end = ring(b)
+      if (b === sides || (a < n && (a + 0.5) / n < (b + 0.5) / sides)) {
+        faces.push(cuff.ids[(a + 1) % n], start, end)
+        a++
+      } else {
+        faces.push(start, end, ring(b + 1))
+        b++
+      }
+    }
+  }
+
+  skin.setIndex(faces)
+  skin.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+  skin.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3))
+  skin.setAttribute('joints', new BufferAttribute(new Uint8Array(weights), 3))
+  skin.setAttribute('wind', new BufferAttribute(new Float32Array(positions.length / 3), 1))
+  skin.deleteAttribute('normal')
+  smoothSurface(f, skin, (x, y, z) => {
+    const r = Math.min(...ankles.map((o) => Math.hypot(x - f.ox - o.x, f.oy - y - o.y, z - o.z)))
+    return 0.55 * (1 - smoothstep(r, 3.2, 6.0))
+  })
+  skin.computeVertexNormals()
+  f.surface(skin, 0.18)
 }
 
 function complexion(g, face, base) {
@@ -384,7 +524,7 @@ export function eve(f, start, face) {
   figure(f, f.shapes[0], face)
   const parts = f.shapes.slice(start + 1)
   const first = parts.findIndex((g) => g.hasAttribute('joints'))
-  handsAndFeet(f, parts.slice(0, first))
+  handsAndFeet(f, f.shapes[0], parts.slice(0, first))
   for (const g of parts.slice(first)) {
     if (g.attributes.joints.getY(0) === 0) tresses(f, g, face)
     else complexion(g, face, g === parts[first])
@@ -414,7 +554,8 @@ export function eve(f, start, face) {
     // The eyes settle first. The lids follow the downward glance while a
     // separate, brief blink can still close the remaining slit.
     const gaze = pulse(s, 0.51, 1.58, 5.96, 7.18)
-    const close = 0.27 + 0.54 * pulse(s, 0.89, 2.31, 5.88, 7.02)
+    const reply = pulse(s, 6.76, 7.2, 7.89, 8.34)
+    const close = 0.7 + 0.26 * pulse(s, 0.89, 2.31, 5.88, 7.02) - 0.32 * reply
     expression(
       b,
       face,

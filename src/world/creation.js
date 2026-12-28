@@ -1,3 +1,6 @@
+import { foot } from './extremities.js'
+import { Leaves, treeCrown, terrainY } from './grove.js'
+import { meetingScale, meetingU, X, Z, base } from './map.js'
 import { vineBirds } from './pond/bank.js'
 import { seat, drape } from './seat.js'
 import { adam } from './adam.js'
@@ -12,19 +15,21 @@ import { portrait } from './portrait.js'
 import { Study, Model, cream, gold } from './art.js'
 import { TAU, color, randomSeed } from '../paint.js'
 import { lamina } from './botany.js'
-import { radial } from '../forms.js'
+import { Forms, radial } from '../forms.js'
 const skin = 0xe3c996
 function head(f, x, y, z, r, h, hair, len, side = 0) {
   // Keep the tableau's seeded stream independent of the portrait detail.
   for (let j = 0; j < 31; j++) f.world.r()
   const pose =
-    side > 0 ? [-0.28, 0.927, 0.119] : side < 0 ? [0.204, -0.994, -0.084] : [0.046, 0.139, 0.011]
+    side > 0 ? [-0.307, 1.169, 0.095] : side < 0 ? [0.227, -0.71, -0.084] : [0.046, 0.139, 0.011]
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,
     skin: side < 0 ? 0xf0d7b5 : skin,
     wig: hair,
     length: len / h - 0.16,
     hero: true,
+    eden: true,
+    sitter: true,
   })
 }
 const faceFrame = new T.Matrix4(),
@@ -191,11 +196,39 @@ function vestment(f, scale) {
     0xe8af93
   )
 }
+// A line of toes emerges on the right in tile 210. Behind it the two
+// feet take the weight on separate patches, clear of Adam's insteps.
+function stance(f, s) {
+  const x = X(f.u),
+    z = Z(f.v),
+    level = base(f.u, f.v)
+  for (const side of [-1, 1]) {
+    const start = f.shapes.length
+    const forward = side > 0
+    foot(f, [0, 0.079, 0], false, side, 0xc68e5c, false)
+    // The inside of the ankle continues into the shadow of the robe.
+    f.oval([0, 0.117, -0.004], [0.037, 0.094, 0.041], 0xa5704d, [], 18)
+    for (const g of f.shapes.slice(start)) {
+      g.rotateY(forward ? 1.015 : 1.09)
+      g.translate(forward ? 0.082 : -0.006, 0, forward ? 0.036 : -0.143)
+      const { position: p, color: c } = g.attributes
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i),
+          v = p.getZ(i)
+        const bed = f.world.ground ? terrainY(f.world.ground, x + u, z + v) - level : 0
+        const highlight = 0.56 + 0.43 * T.MathUtils.smoothstep(u, 0.12, 0.27)
+        p.setXYZ(i, u / s, (bed + p.getY(i) - 0.0006) / s, v / s)
+        c.setXYZ(i, c.getX(i) * highlight, c.getY(i) * highlight, c.getZ(i) * highlight)
+      }
+      g.computeVertexNormals()
+    }
+  }
+}
 export function creation(w) {
-  const f = new Study(w, 230, 830, 'Сотворение Евы', 232, 835)
-  const s = 0.044
+  const f = new Study(w, meetingU, 830, 'Сотворение Евы', 232, 835)
+  const s = meetingScale
   vestment(f, s)
-  head(f, 229, 660, 4, 11.4, 14.7, 0x715020, 29)
+  head(f, 229, 660, 4, 11.4, 14.7, 0x876338, 32)
   const blessCreator = creator(f, 0, f.faces[0])
   const adamStart = f.shapes.length
   sitter(f, false, skin)
@@ -204,9 +237,10 @@ export function creation(w) {
   seat(f, adamStart, s, false)
   const eveStart = f.shapes.length
   sitter(f, true, 0xf0d7b5)
-  head(f, 315, 689, 3, 10.81, 13.38, 0xb2853d, 72, -1)
+  head(f, 315, 689, 3, 10.81, 13.38, 0x987232, 74, -1)
   const bowEve = eve(f, eveStart, f.faces[2])
   seat(f, eveStart, s, true)
+  stance(f, s)
   assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
   o.material = w.creationPaint
@@ -235,9 +269,60 @@ export function creation(w) {
     },
     { faces: f.faces, jointCount: creationSlots }
   )
-  for (const x of [137, 166, 191, 230, 307, 328])
-    w.block(o.position.x + (x - 232) * s, o.position.z, x === 230 ? 1.22 : 0.57)
+  // Leave a walkable perimeter around the actual bodies, including
+  // the offered wrist, the blessing hand and the ends of the feet.
+  for (const [x, z, radius] of [
+    [130, 4, 21],
+    [160, 3, 18],
+    [188, 5, 14],
+    [232, 1, 30],
+    [220, 26, 12],
+    [270, 20, 13],
+    [307, 2, 21],
+    [337, -3, 14],
+  ])
+    w.block(o.position.x + (x - 232) * s, o.position.z + z * s, radius * s)
   tree(w)
+  if (w.ground) woodland(w)
+}
+
+// The tree line in tiles 145–147 descends towards the grassy field on
+// Eve's side. Set the trunks behind the dais, clear of the path between
+// the group and the pool. No draws from the placement stream.
+function woodland(w) {
+  const hedge = new Forms(),
+    leaves = new Leaves()
+  const random = randomSeed(1480)
+  for (const [dx, dz, size] of [
+    [-6.3, -6.1, 1.39],
+    [-4.7, -4.91, 1.27],
+    [-3.57, -6.56, 1.55],
+    [-2.66, -4.95, 1.38],
+    [-1.33, -6.26, 1.48],
+    [-0.51, -4.38, 1.46],
+    [0.62, -5.83, 1.32],
+    [1.43, -4.43, 1.11],
+    [2.75, -5.8, 0.96],
+  ]) {
+    const x = X(meetingU) + dx,
+      z = Z(830) + dz
+    treeCrown(
+      hedge,
+      leaves,
+      x,
+      terrainY(w.ground, x, z),
+      z,
+      size,
+      Array.from({ length: 8 }, () => random(1.94, 2.82)),
+      w.ground
+    )
+    w.block(x, z, 0.174 * size)
+    ;(w.trees ??= []).push({ x, z, r: 0.19 * size })
+  }
+  leaves.mesh(hedge)
+  const trees = hedge.mesh(w.paint)
+  trees.name = 'Роща за первой парой'
+  w.scene.add(trees)
 }
 function tree(w) {
   const m = new Model(w, 78, 814, 'Драконово дерево'),
@@ -269,6 +354,34 @@ function tree(w) {
     },
     bark
   )
+  // A small reddish accent in a wound in the grey bark. Reading it as
+  // resin is a reconstruction. Keep the vine and its berries separate.
+  const scar = (y, a, offset) => {
+    const [x, , z] = axis(y)
+    const barkRadius =
+      0.57 -
+      0.014 * y +
+      0.29 * Math.exp(-y * 1.75) +
+      0.071 * Math.cos(6 * a + y) +
+      0.038 * Math.sin(11 * a - y * 1.7)
+    const d = barkRadius * (0.995 + 0.033 * Math.sin(y * 8 + 1.2 * Math.sin(a * 4 + y * 0.78))) + offset
+    return [x + Math.cos(a) * d, y, z + Math.sin(a) * d]
+  }
+  const seam = (t) => scar(2.42 - 0.56 * t, 1.22 + 0.042 * Math.sin(t * 6) + 0.12 * t, 0.014)
+  const crack = Array.from({ length: 23 }, (_, i) => seam(i / 22))
+  m.curl(crack, [0.006, 0.045, 0.024, 0.032, 0.002], 0x613624, 28, 7)
+  m.curl(
+    crack.slice(3, 18).map(([x, y, z]) => [x + 0.008, y, z + 0.026]),
+    [0.011, 0.028, 0.018, 0.012, 0.002],
+    0x9f3921,
+    21,
+    8
+  )
+  for (const t of [0.32, 0.57, 0.82]) {
+    const [x, y, z] = seam(t)
+    m.oval([x + 0.009, y, z + 0.026], [0.026, 0.053, 0.024], 0x8c2714, [], 13)
+    m.oval([x + 0.004, y + 0.023, z + 0.047], [0.006, 0.01, 0.004], 0xf9b353, [], 9)
+  }
   radial(11, (u, v, a, i) => {
     const d = r(0.86, 1.39)
     m.curl(

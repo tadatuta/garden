@@ -2,7 +2,7 @@ import { bank, blackPool } from '../pond/bank.js'
 import { PlaneGeometry } from 'three'
 import { Study } from '../art.js'
 import { color, mix, clamp } from '../../paint.js'
-import { pulse } from '../rig.js'
+import { bind, pulse } from '../rig.js'
 
 // Below the gathered sash a pale diagonal returns from the right hip to
 // the feet. Interpret the dark strip underneath as the turned lining.
@@ -30,16 +30,17 @@ export default function (w) {
     const tuck = clamp(t / 0.17)
     // Pick up the corner above Adam’s toes with the lower gown.
     // The lining and both seams use the same lifted edge.
-    const pickup = 11.6 * (1 - clamp((u - 0.06) / 0.24)) ** 2
+    const pickup = 17.2 * (1 - clamp((u - 0.025) / 0.35)) ** 2
     const bottom = 831 + 3 * Math.sin(6 * u) - 55 * u ** 1.25 - pickup
     const y = mix(745 - 23 * u, bottom, t) + 1.1 * t * fold(u, t)
     const radius = 17.7 + 0.067 * (y - 722) + 1.4 * clamp((y - 784) / 36)
-    const azimuth = mix(-0.66 + 0.39 * t, 0.99 + 0.73 * t, u) + 0.063 * Math.sin(t * 6)
+    const azimuth =
+      mix(0.101 + 0.37 * Math.sin(t * 3.22) - 0.32 * t, 1.35 + 0.39 * t, u) + 0.063 * Math.sin(t * 6)
     // Let the selvage curl back into the skirt, leaving a line of shade.
     const turn = clamp((t - 0.932) / 0.068)
     const [face, crease] = diagonal(u, t)
     const roll = 2.65 * face * (1 - 0.58 * crease)
-    const pleat = mix(-3.5, 4.1 + 1.21 * fold(u, t), tuck) + roll - inside - 3.4 * turn ** 2
+    const pleat = mix(-3.5, 4.5 + 1.05 * fold(u, t), tuck) + roll - inside - 3.4 * turn ** 2
     return m.p(
       236 - 4 * clamp((y - 751) / 80) + (1.276 * radius + pleat) * Math.sin(azimuth),
       y - inside * 0.46 - 1.16 * turn ** 2,
@@ -62,7 +63,7 @@ export default function (w) {
       const [face, crease] = diagonal(u, t)
       const rosy = color(lining ? 0x933c42 : 0xc25258)
       return rosy
-        .lerp(color(lining ? 0xdf8c87 : 0xffc3aa), 0.76 - 0.56 * u ** 2)
+        .lerp(color(lining ? 0xdf8c87 : 0xffceaf), 0.76 - 0.56 * u ** 2)
         .lerp(color(lining ? 0xcd7c72 : 0xf5d3b7), (lining ? 0.28 : 0.72) * face)
         .lerp(color(lining ? 0x7d3935 : 0xa54b48), 0.58 * crease)
         .multiplyScalar(0.97 + 0.066 * fold(u, t) - 0.09 * Math.exp(-t * 7))
@@ -76,6 +77,11 @@ export default function (w) {
   const edge = Array.from({ length: rows + 1 }, (_, j) => point(0, j / rows))
   m.curl(edge, [0.24, 0.52, 0.42, 0.12], 0xe8a587, 73, 7)
   const cloth = m.place()
+  // The turned lining is a child of the group. Give it the same
+  // palette and world-space weave as the gown without an extra pose.
+  bind(cloth.geometry, 0)
+  cloth.material = w.creationPaint
+  cloth.onBeforeRender = group.onBeforeRender
   group.add(cloth)
   const pivot = m.p(244, 734, 17)
   cloth.geometry.translate(...pivot.map((v) => -v))

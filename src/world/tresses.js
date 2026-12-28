@@ -7,7 +7,7 @@ const bell = (t) => exp(-t * t)
 // A continuous layer of hair with the ridges in the direction of growth.
 // The sides turn back above the ear. Each style has its own forehead,
 // temple, nape and parting, also visible in views from above.
-export function hair(m, h, k, length, hero) {
+export function hair(m, h, k, length, hero, eden) {
   const long = length > 1.05,
     close = k === 3 && !hero
   const [part, high, temple, fringe, wave] = [
@@ -18,6 +18,7 @@ export function hair(m, h, k, length, hero) {
     [-0.42, 0.75, 0.15, 0.04, 0.14],
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
+  const hairline = eden ? [0.69, 0.55, 0.738][k] : high
   const rows = hero ? 45 : m.world?.cpu ? 25 : 34,
     n = hero ? 196 : m.world?.cpu ? 112 : 164
   const scalp = (f, a, thread = 0) => {
@@ -27,7 +28,7 @@ export function hair(m, h, k, length, hero) {
     const recede = temple * bell((Math.abs(a) - 0.76) / 0.38)
     const line =
       0.16 +
-      front * (high - 0.16) -
+      front * (hairline - 0.16) -
       0.66 * back ** 0.95 -
       0.202 * templeLine +
       recede -
@@ -44,7 +45,11 @@ export function hair(m, h, k, length, hero) {
     const ridge = (0.018 * flow + 0.009 * sin(13 * a + f * 4)) * sin(arc)
     const split = close ? 0 : bell((a - part) / 0.042) * front
     const plume = 0.031 * crest * front * (1 + sin(3 * a + 0.82))
-    const thickness = 0.07 + plume + ridge + thread - 0.016 * split * sin(arc)
+    // Taper the roots into the scalp. Facing the light the fair hair
+    // of the central figure almost disappears over his brow.
+    const feather = eden ? front * clamp((f - 0.67) / 0.33) ** 2 : 0
+    const thickness =
+      0.07 + plume + ridge + thread - 0.016 * split * sin(arc) - feather * (0.071 + 0.012 * sin(31 * a))
     const r = sin(arc)
     const x = (0.684 + thickness) * r * sin(b)
     const z = -0.057 + (0.789 + thickness) * r * cos(b)
@@ -68,8 +73,11 @@ export function hair(m, h, k, length, hero) {
     (x, y, z, i) => {
       const a = ((i % n) * TAU) / n,
         f = 1 - Math.max(0, Math.floor(i / n) - 1) / (rows - 2)
+      const warm = eden ? [0xdeb77d, 0x966839, 0xe0b454][k] : h
+      const root = eden ? (k === 0 ? 0.71 : 0.43) * clamp(cos(a)) * f ** 3 : 0
       return pigment
         .clone()
+        .lerp(color(warm), root)
         .multiplyScalar(
           0.92 +
             0.13 * y +
@@ -87,6 +95,23 @@ export function hair(m, h, k, length, hero) {
       return scalp(f, a + 0.014 * cos(j + f * 9), 0.006)
     })
     m.curl(path, [0.001, 0.004, 0.006, 0.005, 0.002, 0.0002], tone(h, 1.13 + 0.32 * sin(j * 2.17)), 26, 4)
+  }
+  if (eden) {
+    // Uneven fine tips on the parting, then short arcs at both temples.
+    for (let j = 0; j < 86; j++) {
+      const a = (j - 42.5) * 0.031
+      const curl = k === 1 ? 0.089 : 0.039
+      const path = Array.from({ length: 12 }, (_, i) => {
+        const t = i / 11
+        const f = 0.76 + t * (0.246 + 0.041 * sin(j * 6.74))
+        const bend = curl * sin(5 * t - j * 0.31) * t
+        return scalp(f, a + bend, 0.011 + 0.014 * sin(PI * t))
+      })
+      const dye = pigment
+        .clone()
+        .lerp(color(k === 0 ? 0xdec38c : 0xe3bb61), (k === 0 ? 0.43 : 0.22) + 0.19 * cos(2.4 * j))
+      m.curl(path, [0.001, 0.006, 0.005, 0.0004], () => dye, 13, 4)
+    }
   }
   if (close) {
     // Overlapping arcs, each sunk into the cap at both ends.

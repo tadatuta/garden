@@ -74,7 +74,7 @@ export function drape(f, fold, s) {
     level = base(f.u, f.v)
   function gather(p, w) {
     const amount = w * ease(-p[0], 0, 29)
-    p[0] += 9.4 * amount
+    p[0] += 12.6 * amount
     p[2] -= 6.6 * amount * ease(p[2], -13, 13)
     return p
   }
@@ -92,7 +92,9 @@ export function drape(f, fold, s) {
       0.57 * ease(-x, -7, 2) * ease(z, 4, 14)
     )
     const lift = 1 + 1.2 * Math.sin(a * 3.5) ** 2
-    p[1] += (bed + lift + 16 * foot - y) * w
+    const step = ease(x, 8, 18) * (1 - ease(Math.abs(z - 13), 5, 13))
+    const pickup = ease(z, 4, 19) * (1 - ease(x, 1, 13))
+    p[1] += (bed + lift + Math.max(16 * foot, 8.4 * step, 14.5 * pickup) - y) * w
     return p
   }
 }

@@ -29,29 +29,7 @@ import { Forms, radial } from '../forms.js'
 
 export function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')
-  m.lathe(
-    [0, 0, 0],
-    [
-      [6.1, -2],
-      [5.91, 0],
-      [3.1, 4.32],
-      [2.35, 6.2],
-      [3.06, 6.51],
-      [3.06, 6.99],
-      [1.4, 7.41],
-      [0.43, 10.41],
-      [0.11, 15.2],
-      [0, 16.3],
-    ],
-    0xc69843,
-    28
-  )
-  m.ring([0, 6.84, 0], 2.99, 0.34, 0x7f792c)
   gold(m)
-  for (const k of [-1, 1]) {
-    m.ring([0.18, 8.9 + k * 1.81, 0.65], 1.61, 0.283, 0xd5a351, [0, 0.28 * k, 0])
-    m.rod([0, 7, 1.04], [k * 2.34, 11.6, 0.04], 0.324, 0.016, 0xefce72)
-  }
   m.place(1, 0, 5.73)
   for (const [i, u, v, h] of [
     [0, 193, 182, 11],
@@ -223,7 +201,7 @@ export function pondCreatures(w) {
 // Retain the painted neck and mane of the standing sculpture. A bend
 // through the long neck carries the skull, including its independent turn.
 function spottedGiraffe(w) {
-  const local = transplant(w, (t) => giraffe(t, 0, 0, 1.22), 336, 404, 1, 0, 0, base(336, 404))
+  const local = transplant(w, (t) => giraffe(t, 0, 0, 0.78), 336, 404, 1, 0, 0, base(336, 404))
   const [animal] = local.scene.children
   const [body, head] = animal.children
   animal.name = 'Жираф у источника'

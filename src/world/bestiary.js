@@ -172,7 +172,7 @@ export function rabbits(w) {
         },
       }
     )
-    plant(m, 1.13, seated ? 1.55 : -0.29, 0.19)
+    plant(m, 0.49, seated ? 1.55 : -0.29, 0.19)
   }
 }
 

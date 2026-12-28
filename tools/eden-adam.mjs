@@ -4,7 +4,7 @@ import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { creation } from '../src/world/creation.js'
 import { terrainY } from '../src/world/grove.js'
-import { height } from '../src/world/map.js'
+import { height, meetingScale } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -29,19 +29,29 @@ for (const cpu of [true, false]) {
     face = actor.faces[1],
     { position: p, joints: j } = o.geometry.attributes,
     point = new T.Vector3()
+  assert.equal(o.scale.x, meetingScale)
   const supports = Array.from({ length: 5 }, () => ({ i: -1, gap: Infinity }))
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + 232,
       z = p.getZ(i)
-    if (x > 232 || p.getY(i) > 56) continue
-    const zone = x < 130 ? 0 : x < 173 ? 1 + Number(z > 0) : 3 + Number(z > 4)
+    if (p.getY(i) > 56 || z < -16 || z > 23) continue
+    const zone =
+      x >= 111 && x < 130
+        ? 0
+        : x >= 134 && x < 173
+          ? 1 + Number(z > 0)
+          : x >= 210 && x < 221 && (z < 0 || z > 7)
+            ? 3 + Number(z > 4)
+            : -1
+    if (zone < 0) continue
     point.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)
     const gap = point.y - terrainY(w.ground, point.x, point.z)
     if (gap < supports[zone].gap) supports[zone] = { i, gap }
   }
   for (const support of supports) {
-    assert.ok(Math.abs(support.gap) < 0.005, `support gap ${support.gap}`)
+    assert.ok(Math.abs(support.gap) < 0.002, `support gap ${support.gap} m`)
     support.at = new T.Vector3().fromBufferAttribute(p, support.i)
+    support.world = support.at.clone().applyMatrix4(o.matrixWorld)
   }
 
   const rib = new T.Vector3(-91, 69, 0),
@@ -59,10 +69,15 @@ for (const cpu of [true, false]) {
   for (let frame = 0; frame <= 520; frame++) {
     const t = frame / 20
     pose(t)
-    for (const { i, at } of supports) {
+    for (const { i, at, world } of supports) {
       first.copy(at).applyMatrix4(b[j.getX(i)])
       second.copy(at).applyMatrix4(b[j.getY(i)])
-      assert.ok(first.lerp(second, j.getZ(i) / 255).distanceTo(at) < 0.001, `support slips at ${t}s`)
+      first.lerp(second, j.getZ(i) / 255).applyMatrix4(o.matrixWorld)
+      assert.ok(first.distanceTo(world) < 0.00001, `support slips at ${t}s`)
+      assert.ok(
+        Math.abs(first.y - terrainY(w.ground, first.x, first.z)) < 0.002,
+        `support lifts at ${t}s`
+      )
     }
   }
   for (const start of [0, 13]) {

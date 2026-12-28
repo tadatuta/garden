@@ -2,75 +2,201 @@ import { color } from '../paint.js'
 import { X, Z, base } from './map.js'
 import { terrainY } from './grove.js'
 import { smallBird } from './pond/bank.js'
+import { rings } from './sculpt.js'
 import * as T from 'three'
 
-// A vaulted gold lintel, a round mouth in the rising volute, and a
-// smaller loop viewed obliquely above it. Extend the ribs around the
-// back of the opening instead of presenting a flat black patch.
+// Closed rings around the rock and the inside wall of each opening. The
+// profiles run from the near lip around the outside and back along the bore.
+function aperture(m, profiles, rock, shade, sides) {
+  return rings(
+    m,
+    profiles.length + 1,
+    sides,
+    (row, a) => {
+      const [x, y, z, rx, ry, square = 1] = profiles[row % profiles.length]
+      const u = Math.cos(a),
+        v = -Math.sin(a)
+      const ripple = 1 + 0.033 * Math.sin(3 * a + 0.8) + 0.019 * Math.cos(7 * a + z)
+      return [
+        x + rx * Math.sign(u) * Math.abs(u) ** square * ripple,
+        y + ry * Math.sign(v) * Math.abs(v) ** square * ripple,
+        z + rx * (0.11 * u + 0.055 * v + 0.033 * Math.sin(3 * a)),
+      ]
+    },
+    (x, y, z, i) => rock(x, y, z).lerp(shade, profiles[Math.floor(i / sides) % profiles.length].at(-1))
+  )
+}
+
+// On the atlas the broad lower lintel is interrupted towards the right.
+// Above the green shelf the round opening exposes both its clay-red bore
+// and the distant sky. The thin upper curls are separate silhouettes.
 export function gold(m) {
+  const ochre = color(0xb0824f),
+    straw = color(0xe7c879)
   const gilt = (x, y, z) =>
-    color(0x94552f).lerp(
-      color(0xffe395),
-      0.49 + 0.101 * z + 0.09 * Math.sin(9 * x - 4 * y) + 0.037 * Math.sin(37 * y)
+    ochre
+      .clone()
+      .lerp(
+        straw,
+        T.MathUtils.clamp(
+          0.62 + 0.075 * z - 0.11 * x + 0.084 * Math.sin(5 * x - 8 * y) + 0.039 * Math.sin(29 * y),
+          0,
+          1
+        )
+      )
+  const moss = (x, y, z) =>
+    color(0x666124).lerp(
+      color(0xaea345),
+      0.47 + 0.18 * Math.sin(2.12 * x + 0.91 * z) + 0.1 * Math.sin(9 * y + 5 * x)
     )
-  const shade = 0x271c16
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [d * 2.49, 0.11, 4.8],
-        [d * 1.93, 1.91, 3.94],
-        [d * 1.69, 3.71, 3.21],
-        [d * 1.84, 5.84, 2.05],
-        [d * 2.19, 6.51, 1.13],
-      ],
-      [1.01, 0.87, 0.43, 0.25, 0.13],
-      gilt,
-      29,
-      14
-    )
-    m.curl(
-      [
-        [d * 1.84, 6.98, 0.4],
-        [d * 1.76, 8.16, 0.86],
-        [d * 0.68, 9.19, 1.12],
-        [-d * 0.51, 9.41, 1.05],
-        [-d * 2.4, 11.35, 0.29],
-      ],
-      [0.19, 0.23, 0.35, 0.31, 0.027],
-      gilt,
-      32,
-      12
-    )
-  }
+
+  m.lathe(
+    [0, 0, 0],
+    [
+      [6.1, -2],
+      [5.91, 0],
+      [4.94, 1.25],
+      [4.33, 2.33],
+      [3.94, 2.88],
+      [3.18, 3.28],
+      [0, 3.37],
+    ],
+    gilt,
+    38
+  )
+  aperture(
+    m,
+    [
+      [0.92, 4.46, 3.16, 1.23, 1.01, 0.37, 0.3],
+      [0.93, 4.46, 3.38, 1.34, 1.03, 0.36, 0.03],
+      [-0.22, 4.49, 3.53, 2.65, 1.6, 0.42, 0],
+      [-0.24, 4.47, 3.28, 2.94, 1.76, 0.43, 0],
+      [-0.29, 4.45, 1.21, 3.0, 1.91, 0.53, 0.02],
+      [-0.21, 4.44, -1.76, 2.71, 1.82, 0.47, 0.07],
+      [-0.03, 4.47, -2.86, 2.43, 1.56, 0.44, 0.09],
+      [0.82, 4.39, -2.73, 1.22, 1.03, 0.55, 0.24],
+      [0.72, 4.45, -1.38, 1.08, 0.91, 0.43, 0.64],
+      [0.83, 4.52, 0.76, 1.05, 0.83, 0.39, 0.74],
+      [0.9, 4.46, 2.43, 1.12, 0.91, 0.35, 0.61],
+    ],
+    gilt,
+    color(0x70432e),
+    48
+  )
+  m.oval([0.02, 6.5, 0.36], [3.21, 0.45, 3.29], moss, [-0.052, 0, 0.036], 40)
+
+  aperture(
+    m,
+    [
+      [-0.42, 8.03, 2.8, 0.87, 0.87, 0.94, 0.16],
+      [-0.43, 8.04, 2.97, 0.97, 0.95, 0.93, 0.03],
+      [-0.31, 8.09, 2.72, 1.35, 1.38, 0.96, 0.01],
+      [-0.2, 8.1, 2.24, 1.65, 1.51, 0.96, 0.02],
+      [-0.19, 8.13, 1.41, 1.73, 1.48, 0.95, 0.05],
+      [0.04, 8.18, 0.34, 1.52, 1.43, 0.94, 0.07],
+      [0.11, 8.28, -0.18, 1.16, 1.23, 0.93, 0.1],
+      [0.15, 8.33, -0.07, 0.89, 0.97, 0.93, 0.31],
+      [0.03, 8.19, 0.64, 0.82, 0.83, 0.94, 0.64],
+      [-0.2, 8.14, 1.53, 0.81, 0.81, 0.95, 0.75],
+      [-0.39, 8.07, 2.51, 0.84, 0.84, 0.95, 0.58],
+    ],
+    gilt,
+    color(0x9d593b),
+    54
+  )
+
+  // Flanking slabs, the short C-shaped curl, and the narrow ring around
+  // the needle. Each is rooted in the shelf or in the next visible fold.
+  m.curl(
+    [
+      [-2.63, 6.67, 2.58],
+      [-1.96, 7.19, 2.33],
+      [-1.49, 7.97, 1.94],
+    ],
+    [0.16, 0.31, 0.19],
+    gilt,
+    23,
+    10
+  )
+  m.curl(
+    [
+      [2.04, 6.75, 2.14],
+      [1.72, 7.92, 1.9],
+      [1.37, 9.24, 1.7],
+    ],
+    [0.49, 0.34, 0.09],
+    gilt,
+    25,
+    12
+  )
+  m.curl(
+    [
+      [1.56, 6.79, -0.57],
+      [1.57, 8.26, -0.37],
+      [1.21, 9.69, -0.12],
+      [0.78, 10.69, -0.15],
+    ],
+    [0.69, 0.57, 0.3, 0.17],
+    gilt,
+    24,
+    12
+  )
+  m.curl(
+    [
+      [-1.36, 8.99, 1.41],
+      [-1.83, 9.59, 1.32],
+      [-1.87, 10.42, 1.2],
+      [-1.36, 10.94, 1.08],
+      [-0.69, 10.73, 1.07],
+      [-0.66, 10.34, 1.08],
+      [-0.92, 10.31, 1.07],
+    ],
+    [0.27, 0.24, 0.21, 0.18, 0.125, 0.086, 0.008],
+    gilt,
+    35,
+    12
+  )
+  m.curl(
+    [
+      [-0.72, 9.24, 1.53],
+      [-0.19, 10.31, 1.0],
+      [0.78, 11.37, 0.57],
+      [2.18, 12.63, 0.21],
+    ],
+    [0.42, 0.46, 0.34, 0.024],
+    gilt,
+    27,
+    13
+  )
+  m.curl(
+    [
+      [-0.49, 10.79, 0.29],
+      [-0.43, 12.66, 0.23],
+      [-0.27, 14.47, 0.01],
+      [-0.18, 16.3, -0.13],
+    ],
+    [0.36, 0.3, 0.16, 0.009],
+    gilt,
+    30,
+    12
+  )
+  m.oval([-0.7, 9.58, 2.03], [0.19, 0.23, 0.16], gilt, [0, 0, 0.36], 19)
   m.oval([1.93, 2.52, 3.94], [0.72, 0.221, 0.42], gilt, [], 22)
-  m.oval([0, 4.02, 3.36], [1.78, 1.38, 0.88], shade, [], 28)
-  m.oval([0, 5.41, 3.06], [1.98, 0.29, 0.99], gilt, [0.22, 0, 0], 22)
-  m.oval([0, 7.97, 1.49], [1.43, 1.27, 1.38], gilt, [], 30)
-  m.oval([0, 8, 2.75], [0.84, 0.84, 0.234], shade, [], 24)
-  m.ring([0, 8, 2.856], 0.858, 0.182, gilt, [0, 0, 0], 38)
-  for (let i = 0; i < 37; i++) {
-    const a = (i * Math.PI * 2) / 37
+
+  const loop = m.ring([-0.46, 12.6, 0.22], 1.36, 0.093, gilt, [0, -0.27, -0.09], 46)
+  loop.translate(0.46, -12.6, -0.22).scale(0.72, 1.22, 1).translate(-0.46, 12.6, 0.22)
+  for (let i = 0; i < 28; i++) {
+    const a = (i * Math.PI * 2) / 28
     m.oval(
-      [0.901 * Math.cos(a), 8 + 0.901 * Math.sin(a), 3.014],
-      [0.058, 0.057, 0.055],
-      i % 4 ? 0xf3cb68 : 0x993923,
+      [
+        -0.43 + 0.98 * Math.cos(a),
+        8.04 + 0.96 * Math.sin(a),
+        2.94 + 0.1 * Math.cos(a) - 0.05 * Math.sin(a),
+      ],
+      [0.039, 0.035, 0.031],
+      i % 5 ? 0xe3c974 : 0xb79152,
       [],
-      8
-    )
-  }
-  m.ring([-0.81, 9.56, 0.22], 1.27, 0.191, gilt, [0, 0.18, 0.29])
-  m.ring([0.22, 12.14, 0.06], 1.43, 0.119, gilt, [0, -0.54, 0])
-  m.oval([0.73, 9.43, 1.23], [0.226, 0.271, 0.21], 0xb57551, [], 16)
-  for (let j = 0; j < 43; j++) {
-    const a = j * 2.399,
-      y = 0.21 + (j % 11) * 0.552,
-      r = y < 4.32 ? 5.9 - y * 0.65 : 3.1 - (y - 4.32) * 0.4
-    m.oval(
-      [Math.sin(a) * r, y, Math.cos(a) * r],
-      [0.061, 0.114, 0.044],
-      j % 2 ? 0xf6d684 : 0x794324,
-      [0, a, -0.27],
-      8
+      7
     )
   }
 }

@@ -1,7 +1,7 @@
 import { strands, clusters } from '../src/world/distant.js'
 import { distanceDetail } from '../src/world/distance.js'
 import { land } from '../src/world/land.js'
-import { height } from '../src/world/map.js'
+import { entrance, height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -46,6 +46,55 @@ function index(scene) {
     return gap
   }
 }
+
+function openMouths(gold) {
+  const ray = new T.Raycaster()
+  ray.far = 12
+  for (const side of [-1, 1]) {
+    ray.ray.direction.set(0, 0, -side)
+    for (const [x, y, open] of [
+      [0.8, 4.51, true],
+      [-0.9, 4.51, false],
+      [-0.2, 8.12, true],
+      [1.14, 8.12, false],
+    ]) {
+      ray.ray.origin.set(x, y, 6 * side).add(gold.position)
+      assert.equal(ray.intersectObject(gold).length === 0, open, [x, y, side])
+    }
+  }
+}
+
+function behindMouth(w, gold, flight) {
+  const { x, y, z } = entrance('horizon', 'gold')
+  const eye = new T.Vector3(x, y, z)
+  const ray = new T.Raycaster()
+  const m = new T.Matrix4()
+  const bird = new T.Vector3()
+  const direction = new T.Vector3()
+  const foreground = w.scene.children.filter((o) => !o.isInstancedMesh)
+  // Follow the same instance behind the rock from the painted side.
+  for (const [t, inMouth, visible] of [
+    [22.5, true, false],
+    [23, true, true],
+    [24.5, false, false],
+    [25.5, false, true],
+  ]) {
+    w.animate.forEach((f) => f(t))
+    flight.getMatrixAt(51, m)
+    bird.setFromMatrixPosition(m).add(flight.position)
+    assert(bird.z < gold.position.z - 0.3)
+    const lipZ = gold.position.z + 2.85
+    const fraction = (eye.z - lipZ) / (eye.z - bird.z)
+    const u = eye.x + fraction * (bird.x - eye.x) - gold.position.x
+    const v = eye.y + fraction * (bird.y - eye.y) - gold.position.y
+    assert.equal(((u + 0.43) / 0.9) ** 2 + ((v - 8.04) / 0.91) ** 2 < 1, inMouth, t)
+    ray.set(eye, direction.subVectors(bird, eye).normalize())
+    ray.far = eye.distanceTo(bird)
+    if (visible) assert.equal(ray.intersectObjects(foreground).length, 0, t)
+    else assert(ray.intersectObject(gold).length > 0, t)
+  }
+}
+
 for (const cpu of [true, false]) {
   detail(cpu)
   const w = {
@@ -161,6 +210,7 @@ for (const cpu of [true, false]) {
     where ?? 'clear'
   )
   const gold = w.scene.getObjectByName('Золотая скала со стаей птиц')
+  behindMouth(w, gold, flights[0])
   const near = gold.geometry
   // Use a separate scene handle for the single LOD target.
   const test = { scene: new T.Scene(), dispose() {} }
@@ -172,6 +222,7 @@ for (const cpu of [true, false]) {
     test.detailAt(origin.clone().add(new T.Vector3(0, 0, d)), i)
     counts.push(gold.geometry.index.count)
     assert.equal(gold.geometry.attributes.position, near.attributes.position)
+    openMouths(gold)
   }
   assert(counts[0] > counts[1] && counts[1] > counts[2] && counts[0] === counts[3], counts)
   test.dispose()

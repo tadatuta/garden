@@ -238,8 +238,8 @@ export function bank(w) {
     x,
     y,
     z
-  )
-  w.block?.(x, z, 0.58)
+  ).scale.setScalar(0.63)
+  w.block?.(x, z, 0.37)
   for (const [i, name, u, v, s, coat, tail] of [
     [3, 'Ворон под норой', 405, 838, 1.46, 0x141314, ink],
     [4, 'Золотая грудка', 304, 899, 1.37, 0x2a2823, 0x983a26],

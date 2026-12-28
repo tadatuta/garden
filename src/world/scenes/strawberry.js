@@ -1,5 +1,5 @@
-import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
-import { actorAt, study } from '../acting.js'
+import { CatmullRomCurve3, MathUtils, Quaternion, Vector3 } from 'three'
+import { actorAt, plant, study } from '../acting.js'
 import { Model, ivory } from '../art.js'
 import { pulse } from '../rig.js'
 import { sweep } from '../sculpt.js'
@@ -81,8 +81,41 @@ function vane(m, rows, finish) {
     )
 }
 
+// At the right edge of the group both shins trail on the lawn. Hinge at
+// the hips, leaving the ankles planted and taking the load on the hands.
+// Each wrist is measured from the bank after the crowd has been arranged.
+function kneelByFruit(w, a) {
+  if (!a) return
+  a.restBend = 1.18
+  a.bank = w.ground
+  const { b, o, update } = a
+  const grips = a.body.arms.map(({ id, d, wrist, elbow, shoulder, finger }) => {
+    const aim = new Vector3(...wrist).sub(new Vector3(...elbow)).normalize()
+    const turn = new Quaternion().setFromUnitVectors(aim, new Vector3(-0.07 * d, -1, 0.18).normalize())
+    const offset = new Vector3(...wrist).applyQuaternion(turn)
+    const palm = new Vector3(0.184 * d, 0, 0.536 + d * 0.055)
+    const target = new Vector3()
+    const pole = [d * 0.42, 0, -1]
+    return () => {
+      target.copy(palm).applyMatrix4(o.matrixWorld)
+      const h = (w.height(target.x, target.z) - o.position.y) / o.scale.y
+      target.copy(palm).sub(offset)
+      target.y += h + 0.174
+      b[id + 2].makeRotationFromQuaternion(turn).setPosition(target)
+      b[finger].copy(b[id + 2])
+      plant(b, id, shoulder, elbow, wrist, b[2], b[id + 2], pole)
+    }
+  })
+  a.update = (...args) => {
+    update(...args)
+    for (const grip of grips) grip()
+  }
+}
+
 export default function (w) {
-  const actor = actorAt(w, 1020, 950)
+  const sitter = actorAt(w, 1020, 950)
+  const actor = actorAt(w, 995, 930)
+  kneelByFruit(w, actorAt(w, 1058, 933))
   const berry = w.scene.getObjectByName('Земляника')
   const seeds = new Vector3()
   const stalk = new Vector3()
@@ -106,7 +139,7 @@ export default function (w) {
         breath: 0.14 * fruit,
       }
     },
-    actor
+    sitter
   )
   study(
     w,
@@ -132,7 +165,6 @@ export default function (w) {
     1020,
     950,
     (t) => {
-      // Keep the headdress clear of the fruit during the exchange.
       const inhale = beat(t, 5.3, 6.1, 6.35, 7.95)
       const smile = beat(t, 6.25, 7.1, 8.1, 9.65)
       return {
@@ -149,7 +181,7 @@ export default function (w) {
 
   if (!actor) return
   const { face } = actor.body
-  const hat = new Model(w, 1020, 950, 'Двуцветные перья у земляники')
+  const hat = new Model(w, 995, 930, 'Двуцветные перья у земляники')
   const red = 0x743623
   hat.oval(point(478, 377, -9), [31, 12, 35], red, [0, 0, -0.13], 22)
   vane(hat, [
@@ -209,7 +241,7 @@ export default function (w) {
   const rest = face.frame.clone().scale(new Vector3().setScalar(face.h / 43))
   cap.matrix.copy(rest)
   // The hooked twig is free to flex at the knot, carrying both dark fruits.
-  const twig = new Model(w, 1020, 950, 'Две чёрные ягоды на усике')
+  const twig = new Model(w, 995, 930, 'Две чёрные ягоды на усике')
   twig.curl(
     [
       [0, 0, 0],

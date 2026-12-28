@@ -251,9 +251,14 @@ function pods(w) {
   const b = new Model(w, 1026, 930, 'Земляника')
   berry(b, 0, 1.81, 0, 1.967, 269)
   b.place(1, 0.16, 1.63)
-  person(w, 1020, 950, 2.01, -0.41, 'sit', 1)
-  person(w, 995, 930, 1.94, 0.71, 'bend', 0)
-  person(w, 1058, 933, 1.92, -1.29, 'bend', 2)
+  const sitter = person(w, 1020, 950, 2.01, -0.41, 'sit', 0)
+  sitter.actor.restBend = 0.18
+  // Keep the overhanging fork in front of the berry when the wearer turns.
+  // arrange() carries the blocking circle to the same landing.
+  const leaner = person(w, 995, 930, 1.94, 0.56, 'bend', 1)
+  leaner.position.z += 0.82
+  leaner.position.y = w.height(leaner.position.x, leaner.position.z)
+  person(w, 1058, 933, 1.92, -0.85, 'kneel', 2, undefined, 0, 0, false)
   const p = new Model(w, 1071, 963, 'Плод с длинными тычинками')
   p.oval([0, 1.09, 0], [1.51, 1.51, 1.48], pink)
   radial(13, (dx, dz, a, i) => {

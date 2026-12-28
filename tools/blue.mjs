@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { blueTaster } from '../src/world/blueTaster.js'
+import { person } from '../src/world/people.js'
+import { perform } from '../src/world/rig.js'
+import { randomSeed } from '../src/paint.js'
 import { height } from '../src/world/map.js'
 import { blueFruit } from '../src/world/blueFruit.js'
 import duck, { blueDuckFeet } from '../src/world/scenes/blue.js'
@@ -10,8 +14,26 @@ import { voices, locate } from '../src/acoustics.js'
 for (const cpu of [true, false]) {
   detail(cpu)
   const scene = new T.Scene()
-  const w = { cpu, height, scene, animate: [], paints: [], cast: [], block() {} }
+  const w = {
+    cpu,
+    height,
+    scene,
+    animate: [],
+    paints: [],
+    cast: Array(486),
+    blocks: [],
+    after: [],
+    r: randomSeed(7934),
+    block(...args) {
+      this.blocks.push(args)
+    },
+  }
   const rind = surface(blueFruit(w))
+  const sitter = person(w, 841, 886, 1.81, -1.14, 'kneel', 0)
+  blueTaster(w, sitter)
+  w.cast = w.cast.filter(Boolean)
+  const guest = surface(sitter, sitter.actor.b)
+  const touch = partition(guest)
   duck(w)
   scene.updateMatrixWorld()
   const at = (name) => scene.getObjectByName(name)
@@ -46,6 +68,39 @@ for (const cpu of [true, false]) {
     const t = (period * k) / 240
     for (const fn of w.animate) fn(t, eye)
     scene.updateMatrixWorld()
+    perform(w, t, eye)
+    scene.updateMatrixWorld()
+    if (k % 10 === 0) {
+      guest.skin()
+      const hit = test(guest)
+      if (hit) assert.fail(hit.b + ' crosses the seat at ' + t + ' ' + hit.point.toArray())
+      if (!k) {
+        const probe = new T.Vector3()
+        // Check the two ledges separately to distinguish a wrist hovering
+        // above the blue skin from contact at the back of the pelvis.
+        for (const [bone, x, y, z] of [
+          [1, -3.64, 3.746, 36.136],
+          [18, -3.747, 3.664, 35.852],
+        ]) {
+          let gap = Infinity
+          const peak = new T.Vector3(x, y, z)
+          for (const point of rind.points) {
+            if (point.distanceToSquared(peak) > 0.005) continue
+            for (const item of guest.tris) {
+              if (item.bone !== bone) continue
+              gap = Math.min(gap, item.tri.closestPointToPoint(point, probe).distanceTo(point))
+            }
+          }
+          assert(gap < 0.008, 'Lost support at joint ' + bone + ' gap ' + gap)
+        }
+      }
+      let gap = Infinity
+      const p = pos(berry)
+      for (const { tri } of guest.tris)
+        gap = Math.min(gap, tri.closestPointToPoint(p, q).distanceTo(p) - 0.0891)
+      assert(gap > 0, 'Berry enters the face at ' + t)
+      if (!(k % 240)) assert(gap < 0.021, 'Missed offered berry ' + gap)
+    }
     if (!(k % 240)) assert(pos(berry).distanceTo(reference) < 1e-6)
     for (const tip of beak) assert(Math.abs(pos(berry).distanceTo(pos(tip)) - 0.0891) < 1e-6)
     for (const [i, foot] of feet.entries()) assert(pos(foot).distanceTo(supports[i]) < 1e-7)
@@ -53,8 +108,8 @@ for (const cpu of [true, false]) {
     if (k % 10 === 0)
       for (const m of parts) {
         m.skin()
-        const hit = test(m)
-        if (hit) assert.fail(hit.b + ' crosses the rind at ' + t + ' ' + hit.point.toArray())
+        const hit = test(m) ?? touch(m)
+        if (hit) assert.fail(hit.b + ' crossed ' + hit.a + ' at ' + t + ' ' + hit.point.toArray())
       }
   }
   console.log(

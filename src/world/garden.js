@@ -1,3 +1,4 @@
+import { blueTaster } from './blueTaster.js'
 import { blueFruit } from './blueFruit.js'
 import { footbird } from './footbird.js'
 import { restByOwl } from './owlRest.js'
@@ -252,8 +253,8 @@ function pods(w) {
       thorn(m, 0.18, d * 1.72, 0, 0.58 * d)
       m.place(1, 0, 0.579 * d)
     }
-    for (let i = 0; i < (d > 2 ? 4 : 2); i++)
-      person(
+    for (let i = 0; i < (d > 2 ? 4 : 2); i++) {
+      const o = person(
         w,
         u - 14 + i * 10,
         v + 9 + 4 * (i % 2),
@@ -262,6 +263,8 @@ function pods(w) {
         i % 2 ? 'sit' : 'kneel',
         i % 3
       )
+      if (u === 855 && i === 0) blueTaster(w, o)
+    }
   }
   const s = new Model(w, 909, 846, 'Серебряная рыба')
   carp(s, 0x737b78)

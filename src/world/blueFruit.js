@@ -98,6 +98,28 @@ export function blueFruit(w) {
       }
     }
   }
+  // A return of the rind runs under the sitter and divides before
+  // the hanging heel. The shorter fold supports the far hand.
+  for (const [x, y, z] of [
+    [-3.64, 3.746, 36.136],
+    [-3.747, 3.664, 35.852],
+  ]) {
+    const edge = relative(x, y - 0.075, z)
+    m.curl(
+      [
+        relative(-5.04, 3.89, 36.42),
+        relative(-4.72, 3.51, 36.22),
+        relative(-4.07, 3.47, z),
+        relative(x - 0.14, y - 0.118, z),
+        edge,
+      ],
+      [0.119, 0.156, 0.11, 0.076, 0.052],
+      0x173d56,
+      26,
+      10
+    )
+    m.oval(edge, [0.105, 0.075, 0.062], 0x335569, [], 22)
+  }
   // The ochre toes fold over the narrow, upturned ends of the torn skin.
   for (const [i, [x, y, z]] of blueDuckFeet().entries()) {
     const seat = relative(x, y - 0.064, z)
@@ -108,7 +130,7 @@ export function blueFruit(w) {
       seat,
     ]
     m.curl(fold, [0.135, 0.178, 0.117, 0.058], i ? 0x27485a : 0x386780, 22, 10)
-    m.oval(seat, [0.084, 0.061, 0.112], 0x9e8863, [], 20)
+    m.oval(seat, [0.084, 0.061, 0.074], 0x9e8863, [], 20)
   }
   return m.place(1, 0, 1.81, 0)
 }

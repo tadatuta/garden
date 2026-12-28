@@ -630,12 +630,12 @@ export function ironMoon(w, o, recruit) {
     if (!a.nearBodies?.length) return
     const length = pikeLength * shaft.scale.y
     const padding = 0.023 * shaft.scale.y
-    const reach = 0.147 * o.scale.y
-    const margin = 0.026
+    const reach = 0.217 * o.scale.y
+    const margin = 0.031
     slide.set(0, 0, 0)
     // Move the complete hand and shaft if a passing elbow uses this
     // strip of ground. Replant the elbow with its cleared direction.
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 5; pass++) {
       let nearest = margin
       push.set(0, 0, 0)
       for (const other of a.nearBodies) {

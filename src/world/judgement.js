@@ -10,6 +10,7 @@ import { lower } from './abyss/lower.js'
 import { upper as suspended } from './abyss/upper.js'
 import { avarice } from './abyss/avarice.js'
 import { gluttony } from './abyss/gluttony.js'
+import { immersed } from './abyss/immersed.js'
 import * as T from 'three'
 import { Model, ink, gold, cream } from './art.js'
 import { color } from '../paint.js'
@@ -285,15 +286,6 @@ function pit(w, u, v) {
         .lerp(color(0x180d0b), T.MathUtils.smoothstep(-h + 0.085, 0.04, 0.61))
         .multiplyScalar(0.855 + 0.095 * Math.cos(27 * x + 8 * z))
   )
-  // One half-submerged face picks up the gold reflected from the opposite wall.
-  const first = m.shapes.length
-  portrait(m, [0.684, waterline - 0.089, -0.429], 4, [-1.09, -0.64, 0.387], {
-    size: 0.224,
-    skin: 0x815336,
-    wig: 0x2f1a10,
-    length: 0.66,
-  })
-  for (const g of m.shapes.slice(first)) g.deleteAttribute('joints')
   m.place()
 }
 // Arcs at the hem are rolled back over the cheeks, leaving a dark lining.
@@ -564,11 +556,12 @@ function pavilion(w, u, v) {
 
 export function judgement(w, u, v) {
   pit(w, u, v)
+  const wakes = immersed(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
   const shell = membrane(w, u, v)
   const cast = penitents(w, u, v)
-  const flow = pitFlow(w, shell.position, cast.face)
+  const flow = pitFlow(w, shell.position, cast.face, wakes)
   const mirrorMount = pavilion(w, u, v)
   w.judgement = {
     mirrorMount,

@@ -57,8 +57,12 @@ function makeLevels(w, object, s, cache, keepOriginal = false) {
   if (w.handheld) {
     // Shared human templates give many close portraits for the cost
     // of a single mesh. Keep their full near level, even on a phone.
-    const near = keepOriginal || indices.length < 4800 ? indices : mid
-    lists = compact(g, [near, mid, far]) ?? lists
+    const detailed = keepOriginal || indices.length < 4800
+    const near = detailed ? indices : mid
+    // Only after an interrupted launch, drop one more level. Keep the
+    // shared portraits at medium detail and all CPU deformations intact.
+    const reduced = detailed ? mid : far
+    lists = compact(g, w.recovery ? [reduced, reduced, far] : [near, mid, far]) ?? lists
   }
   const levels = new Map([[lists[0], g]])
   if (lists[0] !== indices) g.setIndex(new T.BufferAttribute(lists[0], 1))

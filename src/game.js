@@ -1,4 +1,4 @@
-import { displayProfile } from './world/resolution.js'
+import { displayProfile, phoneLaunch } from './world/resolution.js'
 import { movement, remember, modes } from './world/mode.js'
 import { worldClock } from './world/clock.js'
 import { views, entrance } from './world/map.js'
@@ -11,12 +11,9 @@ import { loadLevels } from './world/reductions.js'
 
 export async function game(canvas, input, start, angle) {
   let spawnPoint = entrance(start, angle)
-  // All passes are opaque and use their own render targets. In particular
-  // the default canvas does not need a depth buffer or multisampling.
   const gl = canvas.getContext('webgl2', {
     powerPreference: 'high-performance',
     alpha: false,
-    depth: false,
     antialias: false,
   })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
@@ -30,7 +27,9 @@ export async function game(canvas, input, start, angle) {
     (navigator.maxTouchPoints > 1 &&
       matchMedia('(pointer: coarse)').matches &&
       Math.min(screen.width, screen.height) <= 1024)
-  const profile = displayProfile(software, handheld)
+  const launch = handheld ? phoneLaunch() : undefined
+  const recovery = launch?.recovery ?? false
+  const profile = displayProfile(software, handheld, recovery)
   const cpu = profile.lite
   const [panels, indices] = await Promise.all([loadPanels(handheld), loadLevels(cpu), ready])
   let fullScale, fastScale
@@ -50,19 +49,20 @@ export async function game(canvas, input, start, angle) {
   window.addEventListener('resize', resize)
   const progress = document.querySelector('#arrival progress')
   const initial = movement()
-  const stages = assemble(
-    renderer,
-    cpu,
-    panels,
-    indices,
-    initial === 'still' ? 'near' : initial,
-    handheld
-  )
+  const stages = assemble(renderer, cpu, panels, indices, initial === 'still' ? 'near' : initial, {
+    handheld,
+    recovery,
+  })
+  function checkContext() {
+    if (gl.isContextLost())
+      throw new Error('Браузер прервал работу WebGL. Закройте другие вкладки и обновите страницу.')
+  }
   let state = stages.next()
   while (!state.done) {
     progress.value = state.value
     if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
     else await new Promise((resolve) => setTimeout(resolve, 8))
+    checkContext()
     state = stages.next()
   }
   const world = state.value
@@ -83,7 +83,6 @@ export async function game(canvas, input, start, angle) {
   }
   displayMode()
   input.onPace(changePace)
-  progress.value = 18
   world.step = input.sound.step
   world.pitSound = (x, z, kind, y) => input.sound.water(camera, x, z, kind, y)
   world.chime = (x, z, k, y, flat) => input.sound.ducat(camera, x, z, k, y, flat)
@@ -222,7 +221,11 @@ export async function game(canvas, input, start, angle) {
     clock.tick(dt, p, () => input.sound.mix(camera, world))
     world.draw(renderer, camera)
   }
-  renderer.setAnimationLoop(frame)
   frame(performance.now())
+  checkContext()
+  renderer.setAnimationLoop(frame)
+  progress.value = progress.max
   canvas.dataset.loaded = 'true'
+  // Give the GPU a chance to present the first submitted frames.
+  if (launch) setTimeout(launch.finish, 1500)
 }

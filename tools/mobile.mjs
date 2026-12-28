@@ -1,4 +1,4 @@
-import { chromium } from 'playwright-core'
+import { chromium, devices } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 const browser = await chromium.launch({
@@ -8,11 +8,12 @@ const browser = await chromium.launch({
 await mkdir('research', { recursive: true })
 try {
   const page = await browser.newPage({
+    ...devices['Pixel 7'],
     viewport: { width: 393, height: 852 },
-    isMobile: true,
-    hasTouch: true,
   })
   const errors = []
+  const requests = new Set()
+  page.on('request', (r) => requests.add(new URL(r.url()).pathname))
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
@@ -46,6 +47,7 @@ try {
   await page.evaluate(() => window.advance())
   await touch('touchEnd', [])
   await page.screenshot({ path: 'research/turned.png', timeout: 120000 })
+  assert([...requests].some((path) => path.endsWith('/world/phone/panel1.webp')))
   assert.deepEqual(errors, [])
   console.log('Mobile load, two concurrent touch gestures and release complete.')
 } finally {

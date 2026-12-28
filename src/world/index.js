@@ -41,7 +41,14 @@ export function triptych(...args) {
   while (!state.done)
   return state.value
 }
-export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld = false) {
+export function* assemble(
+  renderer,
+  cpu,
+  panels,
+  cache,
+  mode = 'near',
+  { handheld = false, recovery = false } = {}
+) {
   detail(cpu)
   const blocks = [],
     scene = new T.Scene()
@@ -49,6 +56,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld 
     scene,
     cpu,
     handheld,
+    recovery,
     blocks,
     mounts: [],
     animate: [],
@@ -107,7 +115,12 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld 
   routes(w, mode)
   yield 13
   distanceDetail(w, cache, mobile)
-  if (handheld) w.poses?.clear()
+  if (handheld) {
+    // The phone buffers own their remapped indices. Release the decoded
+    // source lists before allocating the shadow atlas and GPU buffers.
+    cache?.clear()
+    w.poses?.clear()
+  }
   yield 14
   slopes(w)
   shore(w)

@@ -1,3 +1,4 @@
+import { blueCherry } from './blueCherry.js'
 import { lawnFish } from './lawnFish.js'
 import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
@@ -267,6 +268,7 @@ function pods(w) {
         i % 3
       )
       if (u === 855 && i === 0) blueTaster(w, o)
+      if (u === 855 && i === 1) blueCherry(w, o)
       if (u === 855 && i === 2) blueInverted(w, o)
       if (u === 855 && i === 3) blueHandstand(w, o)
     }

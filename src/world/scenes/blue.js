@@ -2,7 +2,7 @@ import { CatmullRomCurve3, Group, Vector3 } from 'three'
 import { Model } from '../art.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 import { X, Z, base } from '../map.js'
-import { actorAt, study } from '../acting.js'
+import { study } from '../acting.js'
 import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 import { cuts } from '../../foley.js'
@@ -756,22 +756,9 @@ export default function (w) {
   pose(0)
   w.animate.push(pose)
 
-  // The seated neighbour turns to the offered berry. The figure in the
-  // smaller inverted shell follows the inner petal instead.
   study(w, 841, 886, (t) => ({
     brow: 0.18 * watch(t, 5.66, 6.41, 6.94, 7.73),
     breath: -0.12 * watch(t, 6.12, 6.63, 7.13, 7.64) + 0.23 * watch(t, 7.38, 8.07, 8.25, 9.46),
     part: 0.31 * watch(t, 5.99, 6.59, 7.12, 7.81),
   }))
-  study(
-    w,
-    851,
-    890,
-    (t) => ({
-      fix: 0.44 * watch(t, 6.54, 7.17, 7.88, 8.86),
-      brow: 0.11 * watch(t, 6.68, 7.23, 7.64, 8.55),
-      breath: 0.15 * watch(t, 7.41, 8.12, 8.4, 9.68),
-    }),
-    actorAt(w, 841, 886)
-  )
 }

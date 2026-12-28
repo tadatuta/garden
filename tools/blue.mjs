@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { lawnFish } from '../src/world/lawnFish.js'
+import { blueCherry } from '../src/world/blueCherry.js'
 import { blueHandstand } from '../src/world/blueHandstand.js'
 import { blueInverted } from '../src/world/blueInverted.js'
 import { terrainY } from '../src/world/grove.js'
@@ -38,7 +39,13 @@ for (const cpu of [true, false]) {
   const rind = surface(blueFruit(w))
   const sitter = person(w, 841, 886, 1.81, -1.14, 'kneel', 0)
   blueTaster(w, sitter)
-  w.cast.length = 488
+  const giver = person(w, 851, 890, 1.81, -0.51, 'sit', 1)
+  const offer = blueCherry(w, giver)
+  const giving = surface(giver, giver.actor.b)
+  const gift = surface(scene.getObjectByName('Вишня между пальцами'))
+  const giftRest = offer.fruit().clone()
+  partition(giving)
+  partition(gift)
   const inverted = person(w, 861, 886, 1.81, 0.12, 'kneel', 2)
   const shell = surface(blueInverted(w, inverted))
   const legs = surface(inverted, inverted.actor.b)
@@ -98,6 +105,8 @@ for (const cpu of [true, false]) {
     perform(w, t, eye)
     scene.updateMatrixWorld()
     if (k % 10 === 0) {
+      giving.skin()
+      gift.skin()
       guest.skin()
       legs.skin()
       balance.skin()
@@ -112,6 +121,11 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        test(giving) ??
+        touch(giving) ??
+        inside(giving) ??
+        reach(giving) ??
+        test(gift) ??
         flank(legs) ??
         flank(balance) ??
         test(guest) ??
@@ -160,6 +174,21 @@ for (const cpu of [true, false]) {
         const hit = test(m) ?? touch(m) ?? reach(m) ?? inside(m) ?? palms(m)
         if (hit) assert.fail(hit.b + ' crossed ' + hit.a + ' at ' + t + ' ' + hit.point.toArray())
       }
+  }
+  for (const cycle of [0, 1, 2]) {
+    const t = cycle * offer.period
+    perform(w, t, eye)
+    assert(offer.fruit().distanceTo(giftRest) < 1e-6, 'Offered cherry drifted')
+    const { arms } = giver.actor.body
+    for (const { id, elbow, wrist } of arms) {
+      for (const [joint, p] of [
+        [id, elbow],
+        [id + 1, wrist],
+      ]) {
+        const atJoint = (j) => new T.Vector3(...p).applyMatrix4(giver.actor.b[j])
+        assert(atJoint(joint).distanceTo(atJoint(joint + 1)) < 1e-6, 'Giver lost contact at ' + joint)
+      }
+    }
   }
   console.log(
     cpu ? 'lite' : 'full',

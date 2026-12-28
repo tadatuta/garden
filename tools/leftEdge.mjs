@@ -1,3 +1,4 @@
+import { edgeFlight } from '../src/world/edgeFlight.js'
 import { edgeBlackbird } from '../src/world/edgeBlackbird.js'
 import { edgeShadow } from '../src/world/edgeShadow.js'
 import { edgeBirdSeat } from '../src/world/edgeBirdSeat.js'
@@ -62,7 +63,13 @@ for (const cpu of [true, false]) {
     )
     return { tris: birdSkin.tris.filter(({ tri }) => pads.has(tri.a)) }
   })
+  const flight = edgeFlight(w)
+  const wing = surface(flight, flight.actor.b)
+  const wingHit = partition(wing)
   const sources = voices(w)
+  const call = sources.find((s) => s.actor === flight.actor)
+  assert.deepEqual(call.cue, [12.6, 4.26])
+  assert.equal(call.bone, flight.actor.b[3])
   const chirp = sources.find((s) => s.actor === bird.actor)
   assert.equal(chirp.bone, bird.actor.b[3])
   assert.deepEqual(chirp.cue, [13.28, 5.24])
@@ -94,6 +101,12 @@ for (const cpu of [true, false]) {
     for (const part of parts) part.body.skin()
     pear.skin()
     birdSkin.skin()
+    wing.skin()
+    assert(!wingHit(birdSkin) && !wingHit(pear), 'flight path at ' + t)
+    for (const { body } of parts) {
+      const clip = wingHit(body)
+      if (clip) assert.fail(clip.a + ' in ' + clip.b + ' at ' + t)
+    }
     if (frame % 6 === 0) {
       for (const foot of feet) {
         const clearance = gap(foot, 0, parts[4].body)

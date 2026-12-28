@@ -1,3 +1,4 @@
+import { edgeFlight } from './edgeFlight.js'
 import { edgeBlackbird } from './edgeBlackbird.js'
 import { edgeShadow } from './edgeShadow.js'
 import { edgeBirdSeat } from './edgeBirdSeat.js'
@@ -552,6 +553,10 @@ function groups(w) {
   ]) {
     if (u === 690) {
       edgeBlackbird(w, perch)
+      continue
+    }
+    if (u === 474) {
+      edgeFlight(w)
       continue
     }
     if (u === 1299) {

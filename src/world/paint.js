@@ -51,6 +51,7 @@ export function light(w, panels) {
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
+    secondCaptive: { value: 0 },
     candle: { value: new T.Vector4(0, -50, 0, 0) },
     processionLights: { value: [new T.Vector3(0, -50, 0), new T.Vector3(0, -50, 0)] },
     sink: { value: new T.Vector3() },
@@ -189,6 +190,9 @@ export function light(w, panels) {
          transform*=deformation();
          form=individualShape(position);
          tint=individualDye(color,art.z);
+         #ifdef FEAST
+           tint=captiveGlaze(tint);
+         #endif
        #endif
        vec4 p=transform*vec4(form,1.);
        #ifdef SOUL
@@ -246,7 +250,7 @@ export function light(w, panels) {
     ${coveInk}
     uniform vec4 bankCoord;
     ${arrivalFragment}
-    uniform float soulHem;
+    uniform float soulHem, soulSeat;
     uniform vec3 sink;
     uniform vec3 processionLights[2];
     uniform vec4 candle;
@@ -814,7 +818,11 @@ export function light(w, panels) {
        float inside=smoothstep(3.18,3.29,wp.y-soulHem);
        float tone=dot(tint0,vec3(.27,.56,.17))*(.397+.87*max(0.,dot(n,normalize(vec3(-.65,.49,.55)))));
        vec3 lapis=mix(vec3(.017,.032,.061),vec3(.47,.678,.793),tone*tone);
+       // Fall off into the recess behind the lip, without a hard cut
+       // across the shoulder seen from the floor of the pit.
+       float well=smoothstep(soulSeat-1.61,soulSeat-.19,wp.y);
        c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);
+       c=mix(c,vec3(.006,.009,.014),well*.97);
      #endif
      float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
      float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));

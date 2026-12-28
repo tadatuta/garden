@@ -224,6 +224,18 @@ export function soundscape() {
       [0, 1720, 487, 0.041, 1.74],
       [0.033, 3220, 1460, 0.017, 3.4],
     ],
+    // The second captive barely inhales before the beak closes.
+    shortGasp: [
+      [0, 528, 887, 0.069, 3.65],
+      [0.033, 1834, 1267, 0.039, 1.36],
+      [0.058, 3641, 2049, 0.018, 0.92],
+    ],
+    caughtBreath: [
+      [0, 382, 258, 0.067, 4.65],
+      [0.024, 807, 483, 0.061, 2.17],
+      [0.115, 1926, 1248, 0.03, 1.36],
+      [0.178, 602, 352, 0.049, 2.1],
+    ],
     // A soft palm impact, the skitter of claws, then the sleeve settling.
     clutch: [
       [0, 331, 83, 0.27, 1.25],
@@ -255,6 +267,14 @@ export function soundscape() {
       [0.16, 730, 180, 0.11, 0.9],
     ],
     // Soft membrane sounds, shorter and quieter than the impacts below.
+    settle: [
+      [0, 241, 96, 0.079, 2.2],
+      [0.113, 408, 182, 0.036, 1.9],
+    ],
+    draw: [
+      [0, 536, 266, 0.052, 3.6],
+      [0.096, 302, 123, 0.066, 2.8],
+    ],
     slip: [
       [0, 305, 126, 0.085, 2.8],
       [0.119, 734, 242, 0.047, 2.1],
@@ -305,13 +325,15 @@ export function soundscape() {
       dz = z - camera.position.z
     const d = Math.hypot(dx, dz, camera.position.y - y)
     const range =
-      plate.has(kind) || kind === 'web' || kind === 'fin'
-        ? 4
-        : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
-          ? 5
-          : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
-            ? 6
-            : 15
+      kind === 'settle' || kind === 'draw' || kind === 'shortGasp' || kind === 'caughtBreath'
+        ? 9
+        : plate.has(kind) || kind === 'web' || kind === 'fin'
+          ? 4
+          : kind === 'sip' || kind === 'jug' || kind === 'rub' || kind === 'linen'
+            ? 5
+            : kind === 'paddle' || kind === 'slip' || kind === 'peel' || frozen.has(kind)
+              ? 6
+              : 15
     if (d >= range || !sprays[kind]) return
     const pan = ctx.createStereoPanner()
     pan.pan.value = (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(d, 1)

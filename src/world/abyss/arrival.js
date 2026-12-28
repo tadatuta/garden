@@ -4,6 +4,16 @@
 export const arrivalVertex = `
 #ifdef FEAST
   varying vec4 offering;
+  uniform float secondCaptive;
+  // Match the darker locks of the feet-first figure and the warmer
+  // umber of the one reaching down. Both changes happen behind the cut.
+  vec3 captiveGlaze(vec3 dye){
+    if(offering.w<.5)return dye;
+    float lock=1.-smoothstep(.24,.48,dye.r);
+    vec3 first=mix(vec3(.998,.957,.879),vec3(.646,.649,.692),lock);
+    vec3 second=mix(vec3(1.024,1.03,1.07),vec3(1.),lock);
+    return dye*mix(first,second,secondCaptive);
+  }
   void markOffering(){
     float j=joints.x;
     offering=vec4(position,float(j==16.||j==18.||(j>=22.&&j<=30.)));

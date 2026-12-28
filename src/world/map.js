@@ -75,6 +75,9 @@ function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, ancho
 function study(degrees, name, u, v, to, at, height, pitch, anchorU = 1483, anchorV = 936) {
   return { ...portraitView(name, u, v, to, at, height, pitch, anchorU, anchorV), portraitAngle: degrees }
 }
+function roadside(degrees, name, u, v, to, at, pitch) {
+  return { ...vantage(name, u, v, to, at, pitch), y: base(u, v) + 1.61, portraitAngle: degrees }
+}
 export const closeUps = {
   fire: {
     sentinel: study(23, 'Латунный крест', 1469, 210, 1483.3, 220.1, 3.47, -0.32, 1518, 225),
@@ -86,6 +89,14 @@ export const closeUps = {
     ford: study(15, 'Чёрный страж брода', 1583, 279, 1619.58, 265.69, 3.08, -0.55, 1620.31, 265.17),
     mailguard: study(15, 'Латник за костром', 1708, 312, 1699.24, 284.51, 2.55, -0.228, 1699.43, 283.56),
     eddy: study(15, 'Седой у омута', 1442, 254, 1445.51, 281.54, 1.58, -0.094, 1449.25, 286.75),
+    // At this bend the road itself is at eye level. Dropping in from
+    // above hides both guards' eyes behind the brims of their helmets.
+    ringer: roadside(24, 'Звонарь под пиками', 1741.61, 332.01, 1722.4, 327.5, -0.238),
+    hawk: roadside(23, 'Ястреб на склоне', 1717, 358, 1727.019, 345.023, -0.226),
+    flaxguard: roadside(24, 'У городских ворот', 1621.77, 313.54, 1637.48, 303.446, 0.098),
+    candle: roadside(32, 'Взгляд к мосту', 1491.37, 267.19, 1513.16, 267.88, -0.49),
+    carver: roadside(40, 'Пластинка в ладони', 1708.8, 310.45, 1723.93, 299.97, -0.361),
+    wolf: roadside(25, 'У острия ножа', 1541.18, 315.83, 1541.88, 301.29, -0.51),
     hauler: study(22, 'Седой у колеса', 1464, 209, 1459, 221, 3.414, -0.36, 1518, 225),
     roper: study(22, 'Вздох у дальней кромки', 1456, 209, 1462, 221, 3.584, -0.565, 1518, 225),
     fuller: study(22, 'Белый мазок над бровью', 1465, 210, 1472, 221, 3.357, -0.408, 1518, 225),
@@ -248,6 +259,7 @@ export const closeUps = {
     grasp: portraitView('Две руки в синей оболочке', 1712, 869, 1718, 837, 4.986, -0.004, 1718, 835),
     brow: vantage('Ладонь на лбу', 1724, 856, 1740, 836, -0.373),
     coins: vantage('Последний дукат', 1712, 856, 1697, 835, -0.5),
+    descent: study(59, 'Два падения', 1702, 953, 1705, 835, 6.46, -0.041, 1718, 835),
     shell: vantage('Под троном', 1718, 886, 1718, 835, 0.233),
     pit: vantage('У края ямы', 1719, 863, 1718, 835, -0.303),
   },

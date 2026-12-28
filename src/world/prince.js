@@ -5,7 +5,7 @@ import { restingArm, brace, taps, pad } from './abyss/brace.js'
 import { gildedSeat } from './abyss/seat.js'
 import { feetInClay, balance } from './abyss/ewers.js'
 import { soot } from './abyss/soot.js'
-import { portrait } from './portrait.js'
+import { offering } from './abyss/guarded.js'
 import { captiveBody, captiveEffort } from './abyss/captive.js'
 import { flight, soar, originAt } from './abyss/fan.js'
 import { stageAt, catches, plunges } from './cycle.js'
@@ -28,18 +28,28 @@ const glaze = (x, y, z) =>
     )
 export function furniture(m, w, u, v) {
   gildedSeat(m, w, u, v)
+  // The shadow at the top of the blue sac is a passage. A flat board
+  // here cut the second prisoner's shoulders away from his hands.
   m.lathe(
     [0, 0, 0],
     [
-      [0.001, 6.337],
-      [0.86, 6.271],
-      [0.93, 6.241],
-      [1.049, 6.296],
+      [0.001, 7.34],
+      [1.23, 7.34],
+      [1.286, 7.24],
+      [1.298, 6.42],
+      [1.306, 6.299],
+      [1.343, 6.256],
+      [1.386, 6.255],
+      [1.426, 6.289],
       [1.49, 6.282],
       [1.618, 6.317],
       [1.65, 6.432],
     ],
-    (x, y, z) => color(Math.hypot(x, z) < 0.99 ? deep : 0x804420),
+    (x, y, z) => {
+      const r = Math.hypot(x, z)
+      if (r < 1.32) return color(deep).multiplyScalar(0.61 - 0.52 * T.MathUtils.smoothstep(y, 6.28, 7.3))
+      return color(r < 1.41 ? 0xb98038 : 0x804420).multiplyScalar(0.85 + 0.14 * fb(12 * x, 16 * z))
+    },
     68
   )
   silk(m)
@@ -71,62 +81,6 @@ function follow(g, joints) {
   }
 }
 
-// During the handoff the head and arms are briefly visible below the
-// beak. The forearms fold up under the cheek on both sides of the neck.
-function offering(f) {
-  const first = f.shapes.length
-  const skin = 0xe5c9a4
-  f.curl(
-    [
-      [-0.729, 0.041, 0.147],
-      [-0.558, 0.033, 0.137],
-      [-0.399, 0.054, 0.139],
-    ],
-    [0.141, 0.116, 0.133],
-    skin,
-    14,
-    12
-  )
-  portrait(f, [-0.341, 0.045, 0.145], 0, [1.06, 0.22, -1.46], {
-    size: 0.242,
-    skin,
-    length: 0.47,
-    wig: 0x634432,
-  })
-  for (const side of [-1, 1]) {
-    const z = 0.16 + side * 0.26
-    const tone = side === 1 ? skin : 0xc59876
-    f.curl(
-      [
-        [-0.938, 0.002, z],
-        [-0.837, -0.094, z + side * 0.053],
-        [-0.723, -0.226, z + side * 0.049],
-        [-0.576, -0.289, z],
-        [-0.375, -0.247, z - side * 0.098],
-      ],
-      [0.104, 0.119, 0.084, 0.072, 0.052],
-      tone,
-      18,
-      11
-    )
-    f.oval([-0.323, -0.233, z - side * 0.096], [0.094, 0.044, 0.065], tone, [0, 0.12, 0.32], 14)
-    for (let j = 0; j < 4; j++) {
-      const tip = z - side * (0.135 - 0.027 * j)
-      f.curl(
-        [
-          [-0.28, -0.224, tip],
-          [-0.209, -0.191, tip],
-          [-0.183 + 0.009 * j, -0.149, tip - 0.012 * side],
-        ],
-        [0.018, 0.015, 0.008],
-        tone,
-        7,
-        5
-      )
-    }
-  }
-  for (const piece of f.shapes.slice(first)) bind(piece, 18)
-}
 const palm = new T.Vector3(),
   grip = new T.Matrix4(),
   tilt = new T.Euler()
@@ -163,7 +117,8 @@ function feed(b, pose, hold) {
     const swing = loading ? 1 - T.MathUtils.smootherstep(lift, 0.21, 0.669) : ready
     const roll = (first ? 0.17 : -0.13) * empty
     const x = (palm.x - support[0]) * empty - 0.37 * arc
-    const y = (palm.y - support[1]) * empty + 0.072 * bill * (1 - empty)
+    const raise = loading ? pulse(lift, 0.292, 0.478, 0.772, 0.916) : 0
+    const y = (palm.y - support[1]) * empty + 0.072 * bill * (1 - empty) + 0.098 * raise
     const z = (palm.z - support[2]) * empty
     const pitch = 0.055 * empty - 0.084 * arc - 0.049 * catchWeight
     if (hold) {
@@ -229,10 +184,26 @@ function feed(b, pose, hold) {
   pivot(b[17], b[0], pin, 0, 0, swing(pose.t))
   // Slot 18 was a temporary knee pivot. The face follows the neck
   // until the upper mandible occludes it, then stays inside the skull.
-  const draw = loading ? T.MathUtils.smootherstep(settle, 0.49, 0.807) : 1
+  const draw = loading ? T.MathUtils.smootherstep(settle, 0.64, 0.926) : 1
   const size = 1 - 0.999 * draw
   b[18].makeScale(size, size, size).setPosition(-0.23 * draw, 0.224 * draw, 0.094 * draw)
   if (draw < 1) b[18].premultiply(grip)
+  // The forearms recoil at the catch, then draw in below the cheeks.
+  // Their proximal weights stay on the shoulder as the elbows flex.
+  const flinch = turn
+    ? pulse(pose.t, 11.05, 11.36, 11.45, 11.88)
+    : pulse(pose.t, 22.96, 23.48, 23.68, 24.89)
+  const fold = turn
+    ? pulse(pose.t, 11.46, 11.72, 11.99, 12.38)
+    : pulse(pose.t, 23.79, 24.46, 25.52, 26.58)
+  pivot(
+    b[21],
+    b[18],
+    [-0.713, -0.338, 0.155],
+    0,
+    0.027 * flinch,
+    (turn ? -0.138 : -0.104) * flinch + 0.105 * fold
+  )
 }
 // Both arms share the chair frame. The head nods independently.
 function feedArms(w, m) {
@@ -631,12 +602,12 @@ function kettle(f) {
     [-0.113, 0.05, 0.955 * d - 0.03],
     [-0.681, -0.3, 0.904 * d],
     [-0.994, -0.537, 0.718 * d],
-    [-1.11, -0.698, 0.429 * d],
-    [-1.163, -0.787, 0.221 * d],
+    [-1.135, -0.763, 0.429 * d],
+    [-1.19, -0.91, 0.221 * d],
   ]
   const radii = [0.031, 0.032, 0.034, 0.033, 0.032, 0.029, 0.027]
   const bail = f.curl(
-    [...cheek(1), [-1.187, -0.822, 0], ...cheek(-1).reverse()],
+    [...cheek(1), [-1.207, -0.934, 0], ...cheek(-1).reverse()],
     [...radii, 0.028, ...radii.reverse()],
     (x, y, z) => iron(x, y, z).lerp(color(0xa78e56), 0.1 + 0.11 * fb(24 * x + 13 * z, 21 * y)),
     94,
@@ -649,9 +620,15 @@ function kettle(f) {
 }
 const pin = [0.227 + 0.123 * Math.sin(0.681), 0.727 + 0.123 * Math.cos(0.681), 0.803]
 const clinks = [8.78, 15.565]
+function admission(t) {
+  return pulse(t, 11.32, 11.7, 12.07, 12.7) + pulse(t, 23.54, 24.47, 25.44, 26.35)
+}
 function swing(t) {
   const dt = t - clinks[t < 13 ? 0 : 1]
-  return 0.064 * pulse(dt, -0.29, 0, 0.19, 1.58) * Math.cos(9 * dt) * Math.exp(-1.69 * Math.max(0, dt))
+  return (
+    0.033 * admission(t) +
+    0.064 * pulse(dt, -0.29, 0, 0.19, 1.58) * Math.cos(9 * dt) * Math.exp(-1.69 * Math.max(0, dt))
+  )
 }
 function orient(rotation, pose) {
   const { bill, breath, jaw, gulp, second } = pose
@@ -721,13 +698,18 @@ function head(w, u, v, y, chair) {
     o,
     ({ b }) => {
       const { flutter, t, jaw, gulp } = w.judgement.pose
+      // Open before the hands reach the lower jaw, then ease the
+      // tongue back up behind the wrists.
+      const admit = admission(t)
       pivot(
         b[19],
         b[0],
-        [-0.591, -0.084, 0.07],
+        [-0.591 + 0.541 * admit, -0.084, 0.07],
         0,
         0,
-        0.283 * jaw - 0.296 * (pulse(t, 8.8, 10, 11.39, 11.92) + pulse(t, 15.95, 16.92, 23.42, 24.88))
+        0.283 * jaw +
+          0.27 * admit -
+          0.296 * (pulse(t, 8.8, 10, 11.39, 11.92) + pulse(t, 15.95, 16.92, 23.42, 24.88))
       )
       const closed =
         0.988 *
@@ -790,6 +772,8 @@ function head(w, u, v, y, chair) {
   const score = [
     [catches[0], 'clutch'],
     [catches[1], 'clutch'],
+    [catches[0] + 0.107, 'shortGasp'],
+    [catches[1] + 0.196, 'caughtBreath'],
     ...taps.map((at) => [at, 'rub']),
     ...rustles.map((at) => [at, 'linen']),
     [gulps[0], 'gulp'],
@@ -804,6 +788,7 @@ function head(w, u, v, y, chair) {
     brace(seat, w.judgement.pose)
     billow(w.judgement.pose.t)
     if (w.uniforms.arrival) w.uniforms.arrival.value = w.judgement.pose.reveal
+    if (w.uniforms.secondCaptive) w.uniforms.secondCaptive.value = w.judgement.pose.turn
     passage(seat, w.judgement.pose)
     orient(o.rotation, w.judgement.pose)
     inverse.makeRotationFromEuler(o.rotation)
@@ -820,6 +805,14 @@ function head(w, u, v, y, chair) {
           contact.fromArray(fold).applyMatrix4(seat[10]).add(chair.position)
         } else if (kind === 'rub') {
           contact.fromArray(pad).applyMatrix4(seat[4]).add(chair.position)
+        } else if (kind === 'shortGasp' || kind === 'caughtBreath') {
+          // Bone 18 is in head space. Use the lip under the chin,
+          // before the wrist has swung the next face into the beak.
+          contact
+            .set(-0.395, -0.141, 0.137)
+            .applyMatrix4(actor.b[18])
+            .applyEuler(o.rotation)
+            .add(o.position)
         } else if (kind === 'clutch') {
           contact.fromArray(contactPad).applyMatrix4(seat[16]).add(chair.position)
         } else {

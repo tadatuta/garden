@@ -45,7 +45,7 @@ function section(o, include) {
   const src = o.geometry.index.array
   for (let i = 0; i < src.length; i += 3) {
     const a = src[i]
-    if (!include(joints.getX(a), position.getX(a), position.getY(a))) continue
+    if (!include(joints.getX(a), position.getX(a), position.getY(a), joints.getY(a))) continue
     for (let j = 0; j < 3; j++) {
       const id = src[i + j]
       if (!used.has(id)) used.set(id, used.size)
@@ -63,6 +63,26 @@ function section(o, include) {
   part.matrixWorld = o.matrixWorld
   assert(ids.length > 0)
   return mesh(part, o === head ? actor.b : chairBones)
+}
+// A collision at the lip can last less than a 30 Hz frame. Test the
+// head, neck and both arms against the exposed roof of the beak, the
+// entire lower mandible and the tongue on both approaches.
+const shelter = section(head, (id) => id === 18)
+const gape = section(head, (id, x, y, other) => id === 19 || (id === 0 && other === 0 && x < -0.891))
+for (const [start, end] of [
+  [11.15, 12.48],
+  [23.1, 26.1],
+]) {
+  for (let i = 0; i <= Math.ceil((end - start) * 60); i++) {
+    const t = start + i / 60
+    for (const f of w.animate) f(t)
+    actor.update(actor, t)
+    w.scene.updateMatrixWorld()
+    shelter.skin()
+    gape.skin()
+    const hit = gape.hit(shelter)
+    assert(!hit, 'Beak collision at ' + t + 's ' + JSON.stringify(hit))
+  }
 }
 const bail = section(head, (id, x, y) => id === 17 && y < 0.686)
 const face = section(head, (id, x, y) => id !== 17 && (y < 0.753 || id >= 16))

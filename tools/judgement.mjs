@@ -31,7 +31,12 @@ const w = {
   animate: [],
   after: [],
   block() {},
-  uniforms: { sink: { value: new T.Vector3() }, soulHem: { value: 0 }, arrival: { value: 1 } },
+  uniforms: {
+    sink: { value: new T.Vector3() },
+    soulHem: { value: 0 },
+    arrival: { value: 1 },
+    secondCaptive: { value: 0 },
+  },
 }
 prince(w, 1718, 835)
 horn(w)
@@ -181,6 +186,7 @@ function frame(t) {
     shell.material.uniforms.crest.value,
     shell.material.uniforms.wash.value,
     shell.material.uniforms.aperture.value,
+    shell.material.uniforms.hollow.value,
   ]
   assert(snapshot.every(Number.isFinite))
   return snapshot
@@ -200,6 +206,7 @@ for (let k = 0; k <= period * 60; k++) {
   const current = frame(t)
   const phase = t % period
   const { pressure, crest } = shell.material.uniforms
+  assert.equal(w.uniforms.secondCaptive.value, Number(phase >= 10.4 && phase < 17.5))
   if (pressure.value > 0) {
     const y = shell.position.y + crest.value * shell.scale.y
     if (lastCrest == null) passes.push(phase)
@@ -236,7 +243,13 @@ for (let k = 0; k <= period * 60; k++) {
   if ([10.2, 17.1].includes(t % period))
     assert(new T.Vector3(-4.019, -0.218, 0.377).applyMatrix4(heel).length() < 0.4)
   if (t === 20) assert(upper.visible && !lower.visible && upper.position.y < reference - 6)
-  if (t === 22) assert(!upper.visible && !lower.visible)
+  // The empty interval after each passage must read even in silhouette.
+  const { aperture, hollow } = shell.material.uniforms
+  if (phase === 17) assert(aperture.value === 0 && hollow.value > 0.59 && upper.visible)
+  if (phase === 22) assert(!upper.visible && !lower.visible && hollow.value > 0.99)
+  if (phase === 24.5) assert(lower.visible && !upper.visible && lower.position.y > reference + 2)
+  if (phase === 26.5) assert(lower.position.y < reference + 0.02 && upper.position.y > reference + 1)
+  if (phase === 27.5) assert(lower.visible && upper.visible && upper.position.y < reference + 0.12)
   if (t === 16) assert(lower.position.y < reference - 1.79 && jet.count > 8)
   if (t === 19) assert(!lower.visible)
   if (t === 23) assert(lower.visible && lower.position.y > reference + 2)
@@ -264,9 +277,13 @@ for (const [i, t] of passes.entries()) {
   assert(t > onset && t - onset < 0.034)
 }
 for (const [kind, n] of [
+  ['settle', 1],
+  ['draw', 1],
   ['slip', 1],
   ['peel', 1],
   ['clutch', 2],
+  ['shortGasp', 1],
+  ['caughtBreath', 1],
   ['rub', 2],
   ['linen', 4],
   ['iron', 2],
@@ -300,6 +317,11 @@ for (const event of sounds) {
   assert(event.y > 10 && event.x < origin.x - 1.5 && Math.abs(event.z - origin.z - 0.209) < 1e-5)
 }
 for (const hit of sounds) {
+  if (hit.kind === 'settle' || hit.kind === 'draw') {
+    assert(Math.abs(hit.y - origin.y - 6.29) < 1e-6)
+    const at = hit.kind === 'settle' ? 23.47 : 26.51
+    assert(Math.abs((hit.seconds % period) - at) < 0.034)
+  }
   if (hit.kind === 'slip' || hit.kind === 'peel') {
     const t = hit.seconds % period
     const at = hit.kind === 'slip' ? 13.7 : 18.61
@@ -315,6 +337,11 @@ for (const hit of sounds) {
     )
   }
   if (hit.kind === 'rub') assert(Math.abs(hit.y - origin.y - 9.132) < 1e-5 && hit.z > origin.z + 1.7)
+  if (hit.kind === 'shortGasp' || hit.kind === 'caughtBreath') {
+    const at = hit.kind === 'shortGasp' ? catches[0] + 0.107 : catches[1] + 0.196
+    assert(Math.abs((hit.seconds % period) - at) < 0.034)
+    assert(hit.y > origin.y + 8 && hit.y < origin.y + 10.5 && hit.x < origin.x - 1)
+  }
   if (hit.kind === 'clutch') {
     assert(hit.x < origin.x - 3 && hit.y < origin.y + 9.4 && hit.y > origin.y + 8.2)
   }

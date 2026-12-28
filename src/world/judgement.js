@@ -150,17 +150,17 @@ function membrane(w, u, v) {
   // Rounded lower opening around the hips. The crown runs up inside the bowl.
   const path = new T.CatmullRomCurve3(
     [
-      [0.36, 3.192, -0.145],
-      [0.598, 3.239, -0.088],
+      [0.542, 3.192, 0.025],
+      [0.674, 3.239, 0.022],
       [0.973, 3.452, -0.029],
       [1.283, 3.82, 0],
       [1.431, 4.231, 0.018],
       [1.453, 4.671, 0.033],
       [1.373, 5.117, 0.051],
       [1.216, 5.559, 0.054],
-      [1.021, 5.948, 0.062],
-      [0.891, 6.29, 0.057],
-      [0.868, 6.706, 0.018],
+      [1.218, 5.948, 0.022],
+      [1.264, 6.29, 0.009],
+      [1.285, 6.706, 0.004],
     ].map((p) => new T.Vector3(...p))
   )
   const profile = Array.from({ length: 69 }, (_, i) => path.getPoint(i / 68))
@@ -180,6 +180,7 @@ function membrane(w, u, v) {
       ...w.uniforms,
       wash: { value: 0 },
       aperture: { value: 0 },
+      hollow: { value: 0 },
       pressure: { value: 0 },
       crest: { value: 6.24 },
     },
@@ -187,7 +188,7 @@ function membrane(w, u, v) {
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 wp,n,local,rest;
-   uniform float aperture, pressure, crest;
+   uniform float aperture, pressure, crest, hollow;
    varying float swell;
    void main(){
     local=position;rest=position;
@@ -195,13 +196,20 @@ function membrane(w, u, v) {
     float offset=(local.y-crest)*3.;
     swell=pressure*exp(-offset*offset);
     float radial=length(local.xz);
-    local.xz*=1.+aperture*band*.75/max(.36,radial)+.057*swell;
+    float az=atan(local.z,local.x);
+    // An unloaded membrane slackens into folds, starting at its free
+    // edge. The top stays seated in the wooden rebate during both falls.
+    float slack=hollow*(1.-smoothstep(3.19,5.81,local.y));
+    float fold=sin(6.*az+local.y*.79);
+    float shrink=slack*(.28+.49*band+.064*fold);
+    local.xz*=1.+aperture*band*.71/max(.54,radial)+.049*swell-shrink;
     local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
     // Bend the reflection with the pressure front. The chair is on
     // world axes and the membrane is stretched separately on each one.
     vec3 scale=vec3(modelMatrix[0].x,modelMatrix[1].y,modelMatrix[2].z);
     vec3 bent=normal;
     bent.y+=.342*dot(position.xz,normal.xz)*offset*swell;
+    bent.xz+=vec2(-sin(az),cos(az))*.384*slack*cos(6.*az+local.y*.79);
     n=bent/scale;
     vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;
     gl_Position=projectionMatrix*viewMatrix*v;}`,

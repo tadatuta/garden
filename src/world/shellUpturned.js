@@ -98,11 +98,15 @@ function lining(w) {
       (j, a) => {
         const t = (j / (rows - 1)) * Math.PI,
           y = -Math.cos(t)
+        // The underside sweeps back over the head in the lower opening.
+        const recess = taper > 1 ? MathUtils.smoothstep(-y, -0.91, -0.27) : 0
+        const swept = taper * MathUtils.smoothstep(-y, 0.35, 1)
+        const reach = recess * (1 - MathUtils.smoothstep(-y, 0.35, 1))
         const side = Math.sin(t) ** 0.75 * (1 + 0.045 * Math.sin(3 * a) * Math.sin(t))
         return [
-          cx - X(621) + rx * side * Math.sin(a),
+          cx - X(621) + rx * (1 - 0.44 * recess) * side * Math.sin(a),
           cy + ry * y,
-          cz - Z(929) + rz * side * Math.cos(a) - taper * MathUtils.smoothstep(-y, 0.35, 1),
+          cz - Z(929) + rz * side * Math.cos(a) * (1 - 0.55 * reach) - swept - 0.39 * reach,
         ]
       },
       dye

@@ -21,7 +21,14 @@ function cut(n) {
   const tear =
     hypot((x - 1.23) / 0.742, (arc + 1.06) / 0.837) - 1 + 0.091 * sin(7 * edge) + 0.073 * cos(5 * edge)
   const notch = ((x - 1.18) / 0.667) ** 4 + ((arc + 1.56) / 0.665) ** 4 - 1 + 0.093 * sin(15 * x + arc)
-  return min(top, slit, eye, tear, notch) + 0.018 * sin(17 * x + 13 * arc) + 0.014 * cos(29 * arc - 7 * x)
+  // The upper lip hides the back, with a narrow cut for the thorn
+  // farther to the right. Keep the channel below it open for the hand.
+  const lip = arc + 1.22 - 0.95 * MathUtils.smoothstep(x, 0.78, 1.47) + 0.044 * sin(18 * x)
+  return (
+    min(top, slit, eye, max(lip, min(tear, notch))) +
+    0.018 * sin(17 * x + 13 * arc) +
+    0.014 * cos(29 * arc - 7 * x)
+  )
 }
 function folds(n) {
   return 7 * atan2(n.x, n.z) + 0.58 * sin(4 * n.y) + 0.38 * n.x
@@ -318,6 +325,14 @@ export function roseThorn(w) {
       .clone()
       .lerp(dark, MathUtils.smoothstep(x, 1.3, 3.1))
       .multiplyScalar(0.82 + 0.18 * sin(23 * y + 3 * x))
+  // Curl the thicker end back into the inner wall above the notch.
+  m.curl(
+    [p(-21.78, 2.49, 42.54), p(-21.64, 2.47, 42.19), p(-21.52, 2.38, 41.98), p(-21.37, 2.3, 41.99)],
+    [0.102, 0.084, 0.066, 0.051],
+    iron,
+    18,
+    12
+  )
   const spine = [
     p(-21.39, 2.31, 41.98),
     p(-20.52, 2.01, 42.38),
@@ -356,14 +371,14 @@ export function roseThorn(w) {
     9
   )
   m.curl(
-    [p(-20.02, 1.797, 42.57), p(-19.88, 1.45, 42.69), p(-19.96, 1.306, 42.67)],
+    [p(-20.02, 1.797, 42.57), p(-19.88, 1.45, 42.42), p(-19.96, 1.306, 42.32)],
     [0.013, 0.009, 0.011],
     0x211d18,
     17,
     8
   )
-  m.oval(p(-19.96, 1.19, 42.67), [0.113, 0.132, 0.108], 0x121718, [], 19)
-  m.oval(p(-19.986, 1.248, 42.76), [0.026, 0.03, 0.016], 0x717260, [], 9)
-  m.rod(p(-20.02, 1.107, 42.7), p(-20.05, 1.044, 42.72), 0.029, 0.002, 0x100f0d, 8)
+  m.oval(p(-19.96, 1.19, 42.32), [0.113, 0.132, 0.108], 0x121718, [], 19)
+  m.oval(p(-19.986, 1.248, 42.41), [0.026, 0.03, 0.016], 0x717260, [], 9)
+  m.rod(p(-20.02, 1.107, 42.35), p(-20.05, 1.044, 42.37), 0.029, 0.002, 0x100f0d, 8)
   return m.place(1, 0, 0, centre.y)
 }

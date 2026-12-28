@@ -59,6 +59,7 @@ if (center) {
   positions.blueCurls = [851, 841, 6.92, 4.18]
   positions.lawnPair = [754, 909, 1.16, 4.85]
   positions.roseShell = [621, 929, 2.13, 8.9]
+  positions.roseLegs = [642, 943, 1.02, 3.18]
   positions.roseFaces = [613, 942, 3.3, 2.45]
   positions.roseTube = [611, 944, 1.42, 3.18]
   positions.roseFlower = [619, 902, 2.81, 2.67]
@@ -180,11 +181,17 @@ try {
         d = 2.46
         lift = lift === 0 ? -0.31 : -0.097
       }
+      // Look over the nearer shoulder from the left.
+      if (center && name === 'roseFaces' && angle === -1.35) {
+        angle = -1.16
+        lift = 0.98
+        d = 1.32
+      }
       if (center && name === 'roseFaces' && angle === Math.PI) d = 1.03
       // Stand beside the shell for a clear line to the fingers and flower.
       if (center && name === 'roseFlower' && angle === 0) {
-        angle = lift === 0 ? -1.02 : -0.58
-        d = lift === 0 ? 1.88 : 2.51
+        angle = lift === 0 ? 0.19 : -0.58
+        d = lift === 0 ? 1.36 : 2.51
       }
       if (center && name === 'roseStem' && angle === 0 && lift > 0 && lift < 1) {
         lift = 0.735

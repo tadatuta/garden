@@ -1,3 +1,4 @@
+import { shellLegs } from './shellLegs.js'
 import { shellLean } from './shellLean.js'
 import { shellUpturned } from './shellUpturned.js'
 import { shellTube } from './shellTube.js'
@@ -301,6 +302,7 @@ function pods(w) {
       if (u === 621 && i === 0) shellLean(w, o, rose)
       if (u === 621 && i === 1) shellUpturned(w, o)
       if (u === 621 && i === 2) shellTube(w, o)
+      if (u === 621 && i === 3) shellLegs(w, o)
       if (u === 855 && i === 0) blueTaster(w, o)
       if (u === 855 && i === 1) offer = blueCherry(w, o)
       if (u === 855 && i === 2) blueInverted(w, o)

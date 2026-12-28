@@ -6,6 +6,7 @@ import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { shellLean } from '../src/world/shellLean.js'
 import { shellUpturned } from '../src/world/shellUpturned.js'
+import { shellLegs } from '../src/world/shellLegs.js'
 import { shellTube } from '../src/world/shellTube.js'
 import { roseShell, roseTube, roseThorn } from '../src/world/roseShell.js'
 import { shellFriend } from '../src/world/shellFriend.js'
@@ -43,6 +44,7 @@ for (const cpu of [true, false]) {
   const lean = shellLean(w, person(w, 607, 938, 1.81, -1.14, 'kneel', 0), rose)
   const inside = shellUpturned(w, person(w, 617, 942, 1.81, -0.51, 'sit', 1))
   const face = shellTube(w, person(w, 627, 938, 1.81, 0.12, 'kneel', 2))
+  const legs = shellLegs(w, person(w, 637, 942, 1.81, 0.75, 'sit', 0))
   const lining = w.scene.getObjectByName('Внутренний гребень розовой скорлупы')
   const friend = person(w, 656, 869, 1.91, 0, 'lift', 2)
   const flower = person(w, 674, 876, 1.91, 0, 'reach', 0)
@@ -68,7 +70,11 @@ for (const cpu of [true, false]) {
   }
   const rind = inspect(rose)
   const crest = inspect(lining)
-  const scenery = [rind, crest, ...[glass, tube, thorn].map(inspect)]
+  const spike = inspect(thorn)
+  const cylinder = inspect(tube)
+  assert(rind.hits(spike.mesh), 'thorn missing its root')
+  assert(rind.hits(cylinder.mesh), 'tube detached from the opening')
+  const scenery = [rind, crest, inspect(glass), cylinder, spike]
   for (const { mesh } of scenery) {
     let low = Infinity
     for (const p of mesh.points) low = Math.min(low, p.y - terrainY(w.ground, p.x, p.z))
@@ -76,14 +82,16 @@ for (const cpu of [true, false]) {
   }
   const [a, b, c, bud, twig] = [friend, flower, hat, flower.children[0], hat.children[0]].map(inspect)
   const [outside, seated, window] = [lean, inside, face].map(inspect)
-  const parts = [outside, seated, window, a, b, c, bud, twig]
+  const folded = inspect(legs)
+  const parts = [outside, seated, window, folded, a, b, c, bud, twig]
   const eye = new T.Vector3(-22.4, 3.7, 39.04)
   const line = new T.Line3(),
     q = new T.Vector3()
   let nearest = Infinity,
     shoulder = 0,
     fingers = 0
-  let palm = 0,
+  let brace = 0,
+    palm = 0,
     hip = 0
   for (let i = 0; i <= 68; i++) {
     if (i === 32) eye.set(-22.86, 3.71, 43.87)
@@ -114,6 +122,21 @@ for (const cpu of [true, false]) {
     if (i % 8 === 0) {
       if (i === 0) assert(gap(bud.mesh, null, b.mesh) < 0.005)
       if (i === 0) assert(gap(twig.mesh, null, c.mesh) < 0.006)
+      // The knees and toes carry the weight on the sloping grass.
+      for (const { thigh } of legs.actor.body.legs) {
+        let knee = Infinity,
+          toe = Infinity
+        for (const { bone, tri } of folded.mesh.tris) {
+          if (bone < thigh || bone > thigh + 2) continue
+          for (const p of [tri.a, tri.b, tri.c]) {
+            const d = p.y - terrainY(w.ground, p.x, p.z)
+            if (bone === thigh + 2) toe = Math.min(toe, d)
+            else knee = Math.min(knee, d)
+          }
+        }
+        assert(knee > 0 && knee < 0.005 && toe > 0 && toe < 0.005, 'knee ' + knee + ', toes ' + toe)
+      }
+      brace = Math.max(brace, gap(folded.mesh, legs.actor.body.arms[0].id + 2, rind.mesh))
       palm = Math.max(palm, gap(outside.mesh, 15, rind.mesh))
       hip = Math.max(hip, gap(seated.mesh, 1, crest.mesh))
       nearest = Math.min(nearest, gap(twig.mesh, null, rind.mesh))
@@ -124,7 +147,7 @@ for (const cpu of [true, false]) {
       )
     }
   }
-  console.log(cpu ? 'lite' : 'full', { nearest, shoulder, fingers, palm, hip })
-  assert(palm < 0.013 && hip < 0.015)
+  console.log(cpu ? 'lite' : 'full', { nearest, shoulder, fingers, palm, hip, brace })
+  assert(brace < 0.013 && palm < 0.013 && hip < 0.015)
   assert(nearest > 0.035 && shoulder < 0.02 && fingers < 0.02)
 }

@@ -253,7 +253,9 @@ export function torsoStudy(body, k, lite, pelvic = false) {
     // Compression under the ischial tuberosities. Keep the centre of
     // the saddle and the lifted thighs free of the support plane.
     if (pose === 'sit' && p.y < 0.083 && p.z < 0.1) {
-      const seatMask = wash((0.083 - p.y) / 0.064) * wash((0.1 - p.z) / 0.061)
+      // Even the unloaded side can sit 4 cm higher before compression.
+      // Bring both contact patches down before blending into the fold.
+      const seatMask = wash((0.083 - p.y) / 0.042) * wash((0.1 - p.z) / 0.061)
       const support = 0.0014 + 0.38 * (x - 0.061) ** 2 + 0.31 * (p.z + 0.026) ** 2
       p.y += seatMask * (support - p.y)
     }

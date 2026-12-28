@@ -7,6 +7,7 @@ import { pageVictim } from './pageVictim.js'
 import { neckVictim } from './neckVictim.js'
 import { gurdyLoad, gurdyLoadCue } from './gurdyLoad.js'
 import { bowl } from './lute.js'
+import { boats } from './tavern/boats.js'
 import { drawer } from './tavern/drawer.js'
 import { beak } from './tavern/beak.js'
 import { peeper } from './tavern/peeper.js'
@@ -130,21 +131,6 @@ export function tavern(w) {
         ash
       )
     }
-    for (let k = 0; k < 6; k++) {
-      const h = k * 0.087
-      m.curl(
-        [
-          [4 * j - 3, 0.97 + h, 0],
-          [4 * j - 2, 0.24 + h, 1.1],
-          [4 * j, 0.06 + h, 1.52],
-          [4 * j + 2, 0.29 + h, 1.21],
-          [4 * j + 3, 0.98 + h, 0],
-        ],
-        [0.049, 0.091, 0.081, 0.084, 0.057],
-        k % 2 ? brown : ink,
-        23
-      )
-    }
     m.rod([-3.8 + j * 0.37, 0, 4.9], [-2.67 + j * 0.37, 9, 2.91], 0.051, 0.047, ash)
   }
   for (let k = 0; k < 23; k++) {
@@ -154,6 +140,7 @@ export function tavern(w) {
     m.rod([x - 0.37, y, z], [x + 0.37, y, z], 0.041, 0.041, brown)
   }
   m.ring([1, 11.89, 0], 5.92, 0.051, ash)
+  boats(w)
   shell(m)
   vault(m)
   lip(m)

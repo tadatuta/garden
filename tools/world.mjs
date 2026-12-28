@@ -200,6 +200,7 @@ assert.equal(
 )
 const keyedDetails = details.filter((s) => s.detailKey)
 assert.deepEqual(keyedDetails.map((s) => s.detailKey).sort(), [
+  'crystal/thread',
   'rivers/azure-shoot',
   'rivers/moon-tree',
   'rivers/thorn-hoop',

@@ -11,7 +11,7 @@ export const groups = {
   animals: ['eden bestiary marsh/index', 'bestiary pool shore-birds'],
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
-  crystal: ['towers skyRiders', 'garden'],
+  crystal: ['towers skyRiders rosePalace', 'garden rosePalace'],
   rivers: [
     '../towers falls azureBud thornPalace moonPalace',
     'eden-flow riverFountain azureBud thornPalace moonPalace',

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { person } from '../people.js'
 import { pulse } from '../rig.js'
+import { cueOffset } from '../events.js'
 import { Model } from '../art.js'
 import { clamp, color, randomSeed } from '../../paint.js'
 
@@ -115,7 +116,7 @@ export default function (w) {
   crown.position.x += 0.33
   crown.userData.foley = { profile: ['brush', 32, 0.14, 31, 0.87, 'silk'], point: [0, 3.6, 0] }
 
-  // The thorn stem already present in towers.js supports the thread.
+  // The built thorn stem supports the thread and the acrobat.
   const stem = new T.CatmullRomCurve3(roseStem.map((p) => new T.Vector3(...p)))
   const briar = new Model(w, 610, 322, 'Шипы над галереей')
   for (let i = 0; i < 24; i++) {
@@ -197,9 +198,19 @@ export default function (w) {
   const bob = fruit.place(1, 0, 0, anchor.y)
   bob.position.x += anchor.x
   bob.position.z += anchor.z
+  const cue = [16.8, 4.32]
+  bob.userData.foley = {
+    key: 'crystal/thread',
+    profile: ['silk', 5.8, 0.042, cue[0], 1.15],
+    cue,
+    point: [0, -0.11, 0],
+  }
   w.animate.push((t) => {
-    const gust = Math.sin(0.81 * t) + 0.43 * Math.sin(1.53 * t)
-    bob.rotation.z = 0.075 * Math.sin(2.16 * t) + 0.016 * gust
-    bob.rotation.x = 0.032 * Math.cos(2.16 * t)
+    const lean = cueOffset(t, cue, 1.23)
+    const stretch = pulse(lean, -1.19, 0, 0.14, 1.15)
+    const rebound = pulse(lean, 0.57, 1.57, 1.63, 3.13)
+    const after = pulse(lean, 2.48, 3.66, 3.74, 5.71)
+    bob.rotation.z = 0.092 * stretch - 0.056 * rebound + 0.025 * after
+    bob.rotation.x = -0.024 * stretch + 0.036 * rebound - 0.014 * after
   })
 }

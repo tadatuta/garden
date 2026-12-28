@@ -459,6 +459,13 @@ function cave(w) {
 }
 function groups(w) {
   const { r } = w
+  // The berry bearer stands to the right of the seated figure. The bent
+  // neighbour belongs by the jar. The generated ellipse put both on top
+  // of the low faces and the kneeling flower bearer at the amber door.
+  const bank = new Map([
+    [1, [1107, 823]],
+    [6, [1129, 775]],
+  ])
   // Grouping, orientation and central objects follow each knot of the front tier.
   for (const [u, v, n, s, a, b] of [
     [488, 911, 8, 2.51, 28, 46],
@@ -476,9 +483,11 @@ function groups(w) {
   ]) {
     for (let i = 0; i < n; i++) {
       const t = i * 2.399 + u * 0.69,
-        d = Math.sqrt((i + 1) / n),
-        x = u + a * d * Math.sin(t) + (u === 1057 ? -26 : u === 1131 ? 21 : 0),
-        z = v + b * d * Math.cos(t)
+        d = Math.sqrt((i + 1) / n)
+      const [x, z] = (u === 1057 && bank.get(i)) || [
+        u + a * d * Math.sin(t) + (u === 1057 ? -26 : u === 1131 ? 21 : 0),
+        v + b * d * Math.cos(t),
+      ]
       const c = i === 1 && u % 2 ? 3 : i % 3
       const yaw = t + Math.PI + r(-0.59, 0.59)
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
@@ -494,10 +503,9 @@ function groups(w) {
       }
     }
   }
-  const f = new Model(w, 1003, 766, 'Рыба над плечом')
-  carp(f, 0xb4a66a)
-  f.place(1.66, 3.05, 0, base(1003, 766) + 3.66)
-  person(w, 1003, 766, 1.849, -0.82, 'lift', 2)
+  // The single fish belongs at the door. Keep the registered neighbour
+  // at the edge of the group, looking across the bank.
+  person(w, 1003, 766, 1.849, 1.61, 'open', 2)
   // Larger exotic birds among the fish and fruit.
   for (const [u, v, s, yaw, c] of [
     [690, 887, 1.17, -1.61, teal],

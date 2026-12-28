@@ -43,6 +43,14 @@ for (const cpu of [true, false]) {
   const eye = root.clone().add(new T.Vector3(0, 3, 5))
   const meshes = [surface(house), ...w.cast.map((a) => surface(a.o, a.b))]
   const ornament = surface(w.scene.getObjectByName('Полумесяц и золотые усики янтарного дома'))
+  const gifts = [
+    ['Рыба над плечом', 454, [18, 26]],
+    ['Красный цветок у янтарного дома', 459, [15, 25]],
+  ].map(([name, owner, bones]) => {
+    const mesh = surface(w.scene.getObjectByName(name))
+    partition(mesh)
+    return { name, owner, bones, mesh }
+  })
   const tests = meshes.map((m) => partition(m))
   // The outer wrist used to pass through the thigh as the knees straightened.
   // Reuse the listener's deformed triangles for the two smaller bounding trees.
@@ -89,10 +97,20 @@ for (const cpu of [true, false]) {
     w.scene.updateMatrixWorld()
     perform(w, t, eye)
     if (k % 12) continue
+    for (const { mesh } of gifts) mesh.skin()
     for (let i = 1; i < meshes.length; i++) {
       const a = w.cast[i - 1],
         m = meshes[i]
       m.skin()
+      for (const { mesh, name, owner, bones } of gifts) {
+        assert(!tests[i](mesh), name + ' intersects ' + a.id + ' at ' + t)
+        if (a.id !== owner) continue
+        const { joints } = a.o.geometry.attributes
+        let high = -Infinity
+        for (const [j, p] of m.points.entries())
+          if (bones.includes(joints.getX(j))) high = Math.max(high, p.y)
+        assert(Math.abs(mesh.box.min.y - high - 0.003) < 0.0001, name + ' lost palm support at ' + t)
+      }
       if (m === listener) {
         arm.skin()
         legs.skin()

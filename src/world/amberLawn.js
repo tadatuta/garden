@@ -1,3 +1,4 @@
+import { carryFish, redFlower, blueCalyx } from './amberGifts.js'
 import { plant } from './acting.js'
 import { lawnSupports, palmTarget } from './lawnSupports.js'
 import { terrainY } from './grove.js'
@@ -93,6 +94,9 @@ function onBank(w, o, j) {
       plant(b, id, shoulder, elbow, wrist, b[2], hand, pole)
     }
   })
+  if (j === 1) carryFish(w, o, targets[1].hand)
+  if (j === 3) blueCalyx(w, o)
+  if (j === 6) redFlower(w, o, targets[0].hand)
 }
 
 // Keep the original registration order around the two people in the door.

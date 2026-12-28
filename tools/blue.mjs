@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { bluePeering } from '../src/world/bluePeering.js'
+import { blueCurls } from '../src/world/blueCurls.js'
 import { blueFair } from '../src/world/blueFair.js'
 import { bluePointer } from '../src/world/bluePointer.js'
 import { blueFisher } from '../src/world/blueFisher.js'
@@ -89,6 +90,9 @@ for (const cpu of [true, false]) {
   const points = partition(pointing)
   const peering = bluePeering(w, person(w, 917, 815, 1.99, 0, 'kneel', 2))
   const fair = blueFair(w, person(w, 928, 788, 1.99, 0, 'sit', 0))
+  const curled = blueCurls(w, person(w, 883, 805, 1.99, 0, 'stand', 1))
+  const curls = surface(curled.o, curled.b)
+  const far = partition(curls)
   const behind = surface(peering.o, peering.b)
   const seated = surface(fair.o, fair.b)
   const peer = partition(behind)
@@ -118,7 +122,7 @@ for (const cpu of [true, false]) {
   const pos = (o) => o.getWorldPosition(new T.Vector3())
   const head = at('Движение головы утки')
   const sources = voices(w)
-  for (const a of [dark.actor, peering, fair]) {
+  for (const a of [dark.actor, peering, fair, curled]) {
     const { face } = a.body
     const source = sources.find((s) => s.actor === a)
     assert.deepEqual(source.cue, [face.breathPeriod, face.breathAt - 0.29])
@@ -169,6 +173,7 @@ for (const cpu of [true, false]) {
           for (const p of [tri.a, tri.b, tri.c])
             handGap = Math.min(handGap, p.y - fishHeight(p.x, -p.z, 0))
       assert(handGap >= 0 && handGap < 0.006, 'Palm left the pale fish by ' + handGap)
+      curls.skin()
       behind.skin()
       seated.skin()
       pointing.skin()
@@ -194,6 +199,12 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        test(curls) ??
+        far(behind) ??
+        far(seated) ??
+        far(pointing) ??
+        far(giving) ??
+        far(profile) ??
         test(behind) ??
         test(seated) ??
         peer(seated) ??
@@ -267,8 +278,9 @@ for (const cpu of [true, false]) {
           }
           assert(clearance >= 0 && clearance < 0.006, 'Lost knee or foot ' + bones + ' by ' + clearance)
         }
-        const fold = surfaceSampler(top, -33, -30.4)
+        const fold = surfaceSampler(top, -33, -28.5)
         for (const [mesh, bones] of [
+          [curls, [20, 21, 23, 24]],
           [pointing, [20, 21, 23, 24]],
           [behind, [20, 21, 23, 24]],
           [seated, [1, 21, 24]],

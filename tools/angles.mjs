@@ -56,6 +56,7 @@ if (center) {
   positions.blueRind = [819, 882, 2.56, 6.9]
   positions.bluePoint = [837, 858, 6.57, 4.1]
   positions.blueRear = [866, 856, 6.69, 5.6]
+  positions.blueCurls = [851, 841, 6.92, 4.18]
   positions.blueOffer = [858, 893, 4.19, 3.1]
   positions.blueCherry = [870, 868, 6.46, 3.2]
   positions.blueBunch = [889, 870, 6.45, 3.7]
@@ -156,8 +157,8 @@ try {
       }
       // A wide orbit here runs inside the rind and the next group.
       if (center && name === 'blueDrink' && Math.abs(angle) === 1.35) {
-        d = angle < 0 ? 3.95 : 2.8
-        angle *= 0.86
+        d = angle < 0 ? 4.23 : 3.91
+        angle = angle < 0 ? -1.16 : 0.79
       }
       const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position

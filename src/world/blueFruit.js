@@ -251,6 +251,36 @@ export function blueFruit(w) {
         .clone()
         .lerp(pearl, MathUtils.smoothstep(y, 5.24, 5.68) * 0.46 + 0.07 * Math.cos(19 * z + 3 * x))
   )
+  // The short rear lobe slopes down below the two rows of feet.
+  const rear = [
+    // z, centre x, height, half-width, depth
+    [28.48, -4.01, 5.828, 0, 0],
+    [28.58, -4.018, 5.858, 0.375, 0.096],
+    [28.758, -4.013, 5.877, 0.573, 0.163],
+    [29.09, -3.991, 5.877, 0.683, 0.237],
+    [29.29, -3.977, 5.877, 0.746, 0.264],
+    [29.705, -3.939, 5.892, 0.815, 0.303],
+    [29.943, -3.91, 5.892, 0.838, 0.365],
+    [30.275, -3.886, 5.864, 0.768, 0.402],
+    [30.617, -3.851, 5.73, 0.586, 0.379],
+    [30.978, -3.857, 5.597, 0.46, 0.32],
+    [31.321, -3.879, 5.522, 0.419, 0.206],
+    [31.69, -3.936, 5.474, 0, 0],
+  ]
+  rings(
+    m,
+    rear.length,
+    20,
+    (i, angle) => {
+      const [z, x, top, width, d] = rear[i]
+      const curve = MathUtils.clamp(Math.cos(angle) * 3.4, -1, 1)
+      return relative(x - width * Math.sin(angle), top - d * (1 - curve) * 0.5, z)
+    },
+    (x, y, z) =>
+      sea
+        .clone()
+        .lerp(pearl, MathUtils.smoothstep(y, 5.44, 5.94) * 0.53 + 0.07 * Math.cos(16 * x + 2 * z))
+  )
   // The ochre toes fold over the narrow, upturned ends of the torn skin.
   for (const [i, [x, y, z]] of blueDuckFeet().entries()) {
     const seat = relative(x, y - 0.064, z)

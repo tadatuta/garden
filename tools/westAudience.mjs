@@ -1,3 +1,4 @@
+import { checkSpectators } from './lib/motion-check.mjs'
 // Spectators between the west horizon and the first riders.
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -35,6 +36,7 @@ for (const cpu of [true, false]) {
     const hit = partition(mesh)
     return { a, mesh, hit, fold: shoulderContact(mesh), origin: new T.Vector3(), travel: 0 }
   })
+  checkSpectators(w)
   arrange(w)
   const eye = new T.Vector3(-32, 2.8, -19),
     point = new T.Vector3()

@@ -1,4 +1,4 @@
-import { physicalChecks, seatedBank } from './lib/motion-check.mjs'
+import { physicalChecks, seatedBank, checkSpectators } from './lib/motion-check.mjs'
 import { limbContacts } from './lib/limbs.js'
 // Exercise actual camera, animation, skin and geometry at sparse times. This
 // process owns exactly one workshop so GPU-independent checks stay bounded.
@@ -10,6 +10,7 @@ const key = process.argv[2]
 const cpu = !process.argv.includes('--full')
 const w = createScene(key, { cpu })
 physicalChecks(w, key)
+if (key === 'circle' || key === 'blue') checkSpectators(w)
 const bank = key === 'blue' ? seatedBank(w) : null
 const seen = new Map()
 const stamps = [0, 0.35, 1.2, 2.6, 4.1, 6.7, 9.2, 13.8, 19, 25.45, 32]

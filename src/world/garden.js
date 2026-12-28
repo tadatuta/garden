@@ -298,8 +298,8 @@ function pods(w) {
   }
   // The ochre fruit is carried, with no people inside. Use those two
   // former slots for the seated pair at the west edge of the procession.
-  westAudience(w, 0)
-  westAudience(w, 1)
+  westAudience(w, 493)
+  westAudience(w, 494)
   let drink
   for (let i = 0; i < 4; i++) {
     const o = person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
@@ -458,6 +458,12 @@ function groups(w) {
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
   let listener, friend, pear, perch
+  // Keep the original drawing order and both random draws per person.
+  const firstSlot = new Map([
+    [488, 504],
+    [656, 512],
+    [735, 518],
+  ])
   const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener, edgeBirdSeat, edgeShadow]
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
@@ -485,6 +491,7 @@ function groups(w) {
     [1297, 843, 7, 2.06, 36, 19],
     [1036, 705, 7, 1.69, 19, 17],
   ]) {
+    const start = firstSlot.get(u)
     for (let i = 0; i < n; i++) {
       const t = i * 2.399 + u * 0.69,
         d = Math.sqrt((i + 1) / n)
@@ -496,14 +503,7 @@ function groups(w) {
       const yaw = t + Math.PI + r(-0.59, 0.59)
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
-      if (u === 488 && i >= 6) {
-        westAudience(w, i - 4)
-        continue
-      }
-      if (u === 656 && i < 2) {
-        westAudience(w, i + 4)
-        continue
-      }
+      if (start && westAudience(w, start + i)) continue
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 488 && i < edgeRow.length) {
         edgeRow[i](w, sitter, pear)

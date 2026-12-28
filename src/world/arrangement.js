@@ -50,9 +50,7 @@ export function arrange(w) {
     if (u === 1569 && v === 746) relocate(a, p.x - 0.83, p.z - 0.63)
     // The twin bows of the trumpet now support the captive at the foot of the shawm.
     if (u === 1618 && v === 761) relocate(a, p.x + 0.79, p.z + 1.18)
-    // Make room for the pair with the cherry. Move the fruit bearer
-    // with the bunch, and allow the other sitter to stretch both legs.
-    if (Math.round(u) === 740 && Math.round(v) === 910) relocate(a, -15.31, 37.52)
+    // Allow the sitter behind the cherry pair to stretch both legs.
     if (Math.round(u) === 750 && Math.round(v) === 897) relocate(a, -11.75, 35.68)
     // On the return path from the blue fruit the walker brushes the
     // outstretched hand at the front of the group.

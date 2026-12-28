@@ -25,7 +25,8 @@ import { brim } from './procession/p67.js'
 import { charcoal } from './procession/p68.js'
 import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
-import { Model, ink, ivory, brown, gold } from './art.js'
+import { harbourBoat, quayGable } from './harbour.js'
+import { Model, ink, gold } from './art.js'
 import { X, Z, base } from './map.js'
 import { person } from './people.js'
 import { terrainY } from './grove.js'
@@ -125,14 +126,14 @@ function sparks(w) {
   fire.frustumCulled = false
   w.scene.add(fire)
 }
-function house(w, u, v, tall, castle) {
+function house(w, u, v, tall, castle, quay) {
   const m = new Model(w, u, v, 'Силуэт города')
   const { r } = w,
     h = tall,
     d = r(0.96, 1.86),
     b = castle ? r(1.23, 1.7) : r(0.81, 1.84)
   const stone = r() > 0.36 ? coal : 0x2f201e
-  masonry(m, b, d, h, castle)
+  if (!quay) masonry(m, b, d, h, castle)
   if (castle) {
     m.lathe(
       [0, 0, 0],
@@ -153,10 +154,13 @@ function house(w, u, v, tall, castle) {
     m.oval([0, h + 6.01, 0], [0.132, 0.187, 0.132], gold)
   } else {
     m.box([0, h * 0.5 - 0.59, 0], [2 * b, h + 1.18, 2 * d], stone)
-    for (const i of [-1, 1])
-      m.box([i * b * 0.534, h + b * 0.521, 0], [1.7 * b, 0.24, 2 * d + 0.51], pitch, [0, 0, -0.83 * i])
-    m.box([0, h, 0], [b * 1.39, b * 1.39, d * 1.99], stone, [0, 0, 0.785])
-    m.box([-0.7 * b, h + 0.72, 0.51], [0.39, 1.97, 0.37], coal)
+    if (quay) quayGable(m, b, d, h, quay === 2)
+    else {
+      for (const i of [-1, 1])
+        m.box([i * b * 0.534, h + b * 0.521, 0], [1.7 * b, 0.24, 2 * d + 0.51], pitch, [0, 0, -0.83 * i])
+      m.box([0, h, 0], [b * 1.39, b * 1.39, d * 1.99], stone, [0, 0, 0.785])
+      m.box([-0.7 * b, h + 0.72, 0.51], [0.39, 1.97, 0.37], coal)
+    }
   }
   for (let k = 1; k < h - 0.37; k += 1.69)
     radial(castle ? 8 : 6, (x, z, a, j) => {
@@ -174,6 +178,13 @@ function house(w, u, v, tall, castle) {
           0x311f22,
           [0, yaw, 0]
         )
+      }
+      // Most façades read as silhouettes against the burning roofs.
+      // Use the bay index so downstream actors keep their pose seeds.
+      if (Math.sin(1.27 * u + 4.34 * j + 0.94 * k) < 0.52) {
+        m.box(loc, [0.26, 0.69, 0.072], 0x080909, [0, yaw, 0])
+        m.oval([loc[0], k + 0.302, loc[2]], [0.13, 0.23, 0.061], 0x080909, [0, yaw, 0], 8)
+        return
       }
       m.luminous(m.box(loc, [0.21, 0.671, 0.078], c, [0, castle ? a : 0, 0]))
       m.luminous(m.oval([loc[0], k + 0.302, loc[2]], [0.104, 0.236, 0.081], c, [0, castle ? a : 0], 8))
@@ -246,40 +257,7 @@ export function bridge(w) {
   glassblower(w, rank[12], rank[11].actor)
   brim(w, rank[13], rank[12].actor)
   charcoal(w, rank[14], rank[13].actor)
-  // A red sail in the reflection of the blaze.
-  const b = new Model(w, 1634, 222, 'Красный парус')
-  b.curl(
-    [
-      [-2, 0.6, 0],
-      [-1, 0.161, 0],
-      [0.87, 0.17, 0],
-      [1.78, 0.47, 0],
-    ],
-    [0.041, 0.326, 0.381, 0.041],
-    ink
-  )
-  b.rod([0, 0, 0], [0.76, 3.48, 0], 0.053, 0.019, brown)
-  for (let j = 0; j < 14; j++) {
-    const a = j / 14
-    b.curl(
-      [
-        [0.13 + 0.62 * a, 0.61 + 2.79 * a, 0],
-        [-0.72 + a, 0.539 + 2.41 * a, 0.34],
-        [-1.39 + a, 0.69 + 2.38 * a, 0.11],
-      ],
-      [0.116, 0.15, 0.107],
-      j % 3 ? 0xa53e21 : 0x8e311d,
-      9,
-      6
-    )
-  }
-  const skiff = b.place(1, -0.34, 0, 0)
-  w.animate.push((t) => {
-    skiff.rotation.x = 0.057 * Math.sin(t * 1.46)
-    skiff.rotation.z = 0.032 * Math.sin(t * 1.01 + 2.31)
-    skiff.position.y = 0.024 * Math.sin(2.91 * t)
-    skiff.position.z = Z(222) + 0.184 * Math.cos(t * 0.46)
-  })
+  harbourBoat(w)
 }
 export function city(w) {
   const { r } = w
@@ -289,7 +267,9 @@ export function city(w) {
         v = 79 + j * 51 + r(-10, 10)
       if (j > 0 && Math.abs(1585 - u) < 42) continue
       const castle = i % 4 === 1 && j < 2
-      house(w, u, v, castle ? r(7, 16) : r(3, 9) - j, castle)
+      const quay = j === 2 && (i === 2 || i === 4) ? i : 0
+      const height = castle ? r(7, 16) : r(3, 9) - j
+      house(w, u, v, height, castle, quay)
       if (i % 2 === 0) blaze(w, u + 8, v + 11, r(0.65, 1.84))
     }
   bridge(w)

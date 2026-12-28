@@ -4,7 +4,7 @@ import { TAU, randomSeed } from '../paint.js'
 
 // The jet is parameterised by time of flight, not arc length. Ripples in
 // the column, the streaks of light and individual beads accelerate together.
-export function cascade(w, z, spouts, impact) {
+export function cascade(w, z, spouts, impact, firstHit = 0.17) {
   const positions = [],
     flow = [],
     index = [],
@@ -16,7 +16,7 @@ export function cascade(w, z, spouts, impact) {
   for (const [id, [x, d, lip, end, h, width]] of spouts.entries()) {
     const duration = Math.sqrt((2 * h) / 9.81),
       offset = r(0, TAU)
-    const clock = { period: duration + 0.79 + id * 0.081, delay: 0.17 + 0.384 * id, age: 0 }
+    const clock = { period: duration + 0.79 + id * 0.081, delay: firstHit + 0.384 * id, age: 0 }
     clocks.push(clock)
     const origin = positions.length / 3
     for (let j = 0; j <= rows; j++) {

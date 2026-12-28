@@ -1,3 +1,4 @@
+import { wellsprings } from './wellsprings.js'
 import { azureBud } from './azureBud.js'
 import { thornPalace } from './thornPalace.js'
 import { moonPalace } from './moonPalace.js'
@@ -10,6 +11,7 @@ const peach = 0xd78076
 export function towers(w) {
   transplant(w, (local) => spring(local, (...args) => w.pitSound?.(...args)), 216, 546, 1.07, 0, -10)
   riverFountain(w)
+  wellsprings(w)
   transplant(w, treeMan, 1551, 524, 0.95, 0, -9)
   harp(w)
   vault(w)

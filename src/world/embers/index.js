@@ -19,7 +19,7 @@ import p83, { owl } from './p83.js'
 import p84, { moon } from './p84.js'
 import p85, { gapGuard } from './p85.js'
 import p86 from './p86.js'
-import p87 from './p87.js'
+import p87, { scribe } from './p87.js'
 import p88 from './p88.js'
 import p89 from './p89.js'
 const slope = [
@@ -122,4 +122,5 @@ export function fugitives(w) {
   owl(w, rank[14])
   moon(w, rank[15], rank[8].actor)
   gapGuard(w, rank[16])
+  scribe(w, rank[18])
 }

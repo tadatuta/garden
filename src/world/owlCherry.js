@@ -194,12 +194,13 @@ export function offerCherry(w, o) {
   a.carrier = true
   a.restYaw = 0.08
   a.study = (t) => {
+    const watch = pulse(t % 9, 0.74, 2.11, 4.18, 6.35)
     const lift = pulse(t % 9, 2.74, 3.36, 3.76, 4.55)
     return {
-      fix: 0.72 + 0.2 * lift,
-      breath: 0.57 * lift,
-      brow: 0.12 + 0.28 * lift,
-      part: 0.11 + 0.24 * lift,
+      fix: 0.72 * watch + 0.2 * lift,
+      breath: 0.32 * lift,
+      brow: 0.08 * watch + 0.2 * lift,
+      part: 0.11 * watch + 0.24 * lift,
     }
   }
   const world = (p, bone, out) => out.copy(p).applyMatrix4(b[bone]).applyMatrix4(o.matrixWorld)

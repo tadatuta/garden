@@ -260,6 +260,10 @@ export function blueCherry(w, o) {
   const offer = limb(near.shoulder, near.elbow, near.wrist, near.id)
   const brace = limb(far.shoulder, far.elbow, far.wrist, far.id)
   grasp(m, offer.end, near.id + 2)
+  near.knuckle = offer.end
+    .clone()
+    .add(new Vector3(0, 0.077, 0.008))
+    .toArray()
   for (const g of m.shapes)
     if (!g.hasAttribute('art'))
       g.setAttribute('art', new BufferAttribute(new Float32Array(3 * g.attributes.position.count), 3))

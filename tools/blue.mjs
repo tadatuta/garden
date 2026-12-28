@@ -11,7 +11,9 @@ import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
 import { randomSeed } from '../src/paint.js'
 import { height } from '../src/world/map.js'
-import { blueFruit } from '../src/world/blueFruit.js'
+import { blueProfile } from '../src/world/blueProfile.js'
+import { blueGrapes } from '../src/world/blueGrapes.js'
+import { blueFruit, fruitStalk } from '../src/world/blueFruit.js'
 import duck, { blueDuckFeet } from '../src/world/scenes/blue.js'
 import { surface, partition } from './mesh-contact.mjs'
 import { voices, locate } from '../src/acoustics.js'
@@ -52,7 +54,21 @@ for (const cpu of [true, false]) {
   const inside = partition(shell),
     reach = partition(legs)
   const partner = person(w, 871, 890, 1.81, 0.75, 'sit', 0)
-  blueHandstand(w, partner)
+  const crown = blueHandstand(w, partner)
+  const holder = blueGrapes(w, person(w, 935, 857, 1.81, -1.14, 'kneel', 0))
+  fruitStalk(w, crown, holder)
+  const stalk = scene.getObjectByName('Черешок между гроздью и соплодием')
+  const receiver = blueProfile(w, person(w, 945, 861, 1.81, -0.51, 'sit', 1), (out) =>
+    out.copy(offer.fruit())
+  )
+  const profile = surface(receiver.o, receiver.b)
+  const kneeling = surface(holder.o, holder.b)
+  const branch = surface(stalk)
+  const cluster = surface(scene.getObjectByName('Наклонённая синяя гроздь'))
+  const crosses = partition(profile)
+  const rest = partition(kneeling)
+  partition(branch)
+  partition(cluster)
   const balance = surface(partner, partner.actor.b)
   const weight = surface(scene.getObjectByName('Янтарно-розовое соплодие над пятками'))
   const palms = partition(balance)
@@ -105,6 +121,10 @@ for (const cpu of [true, false]) {
     perform(w, t, eye)
     scene.updateMatrixWorld()
     if (k % 10 === 0) {
+      profile.skin()
+      kneeling.skin()
+      branch.skin()
+      cluster.skin()
       giving.skin()
       gift.skin()
       guest.skin()
@@ -121,6 +141,14 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        crosses(giving) ??
+        crosses(gift) ??
+        crosses(kneeling) ??
+        crosses(cluster) ??
+        rest(branch) ??
+        rest(giving) ??
+        test(kneeling) ??
+        test(profile) ??
         test(giving) ??
         touch(giving) ??
         inside(giving) ??
@@ -164,6 +192,9 @@ for (const cpu of [true, false]) {
       assert(gap > 0, 'Berry enters the face at ' + t)
       if (!(k % 240)) assert(gap < 0.021, 'Missed offered berry ' + gap)
     }
+    const tip = new T.Vector3(0, 1, 0).applyMatrix4(stalk.matrixWorld)
+    assert(holder.grapeStem(q, t).distanceTo(tip) < 1e-6, 'Stalk detached at ' + t)
+    assert(holder.grapeHold(q, t).distanceTo(holder.grapeHold(new T.Vector3())) < 1e-6)
     if (!(k % 240)) assert(pos(berry).distanceTo(reference) < 1e-6)
     for (const tip of beak) assert(Math.abs(pos(berry).distanceTo(pos(tip)) - 0.0891) < 1e-6)
     for (const [i, foot] of feet.entries()) assert(pos(foot).distanceTo(supports[i]) < 1e-7)
@@ -178,6 +209,16 @@ for (const cpu of [true, false]) {
   for (const cycle of [0, 1, 2]) {
     const t = cycle * offer.period
     perform(w, t, eye)
+    scene.updateMatrixWorld()
+    profile.skin()
+    let lipGap = Infinity
+    for (const { tri, bone } of profile.tris)
+      if (bone === 3 || bone === 11)
+        lipGap = Math.min(
+          lipGap,
+          tri.closestPointToPoint(giftRest, q).distanceTo(giftRest) - offer.radius
+        )
+    assert(lipGap > 0 && lipGap < 0.022, 'Gap to offered cherry ' + lipGap)
     assert(offer.fruit().distanceTo(giftRest) < 1e-6, 'Offered cherry drifted')
     const { arms } = giver.actor.body
     for (const { id, elbow, wrist } of arms) {

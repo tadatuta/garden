@@ -469,4 +469,5 @@ export function blueHandstand(w, o) {
   w.afterHands.push((t) => {
     if (a.last === t) follow(t)
   })
+  return fruit
 }

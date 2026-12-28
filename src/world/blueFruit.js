@@ -1,4 +1,4 @@
-import { PlaneGeometry, MathUtils } from 'three'
+import { PlaneGeometry, MathUtils, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
@@ -77,7 +77,10 @@ export function blueFruit(w) {
       count = 16 + j * 2
     for (let i = 0; i < count; i++) {
       const a = (TAU * (i + 0.5 * (j % 2))) / count
-      const [x, y, z] = xyz(a, t)
+      // Set the two crown studs inside their rings, clear of the shin
+      // under the bunch and of the fingers crossed beneath the cherry.
+      const seat = j === 4 && i === 4 ? -0.02 : j === 5 && i === 5 ? -0.018 : 0
+      const [x, y, z] = xyz(a, t + seat)
       if (y < 1.33) continue
       const path = []
       for (let k = 0; k <= 14; k++) {
@@ -133,4 +136,37 @@ export function blueFruit(w) {
     m.oval(seat, [0.084, 0.061, 0.074], 0x9e8863, [], 20)
   }
   return m.place(1, 0, 1.81, 0)
+}
+
+// The grape cluster and the compound fruit touch in projection. Across the
+// depth of the path the ochre stalk bows between two moving supports.
+export function fruitStalk(w, crown, holder) {
+  const model = new Model(w, 935, 857, 'Черешок между гроздью и соплодием')
+  const sections = w.cpu ? 12 : 22
+  const line = Array.from({ length: sections + 1 }, (_, i) => {
+    const t = i / sections
+    return [0.13 * Math.sin(Math.PI * t), t, 0.042 * Math.sin(TAU * t)]
+  })
+  const gold = color(0xbaa25d),
+    brown = color(0x6d592d)
+  model.curl(
+    line,
+    line.map((_, i) => 0.061 - (0.008 * i) / sections),
+    (x, y, z) =>
+      brown.clone().lerp(gold, 0.38 + 0.17 * Math.cos(46 * x + 4 * y) + 0.31 * Math.cos(18 * z - y)),
+    sections,
+    9
+  )
+  const stalk = model.place()
+  const direction = new Vector3(),
+    up = new Vector3(0, 1, 0)
+  const follow = () => {
+    crown.updateWorldMatrix(true, false)
+    stalk.position.set(0, 0.465, 0).applyMatrix4(crown.matrixWorld)
+    holder.grapeStem(direction).sub(stalk.position)
+    stalk.scale.y = direction.length()
+    stalk.quaternion.setFromUnitVectors(up, direction.normalize())
+    stalk.updateMatrixWorld()
+  }
+  ;(w.afterHands ??= []).push(follow)
 }

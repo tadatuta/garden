@@ -1,9 +1,11 @@
+import { blueProfile } from './blueProfile.js'
+import { blueGrapes } from './blueGrapes.js'
 import { blueCherry } from './blueCherry.js'
 import { lawnFish } from './lawnFish.js'
 import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
-import { blueFruit } from './blueFruit.js'
+import { blueFruit, fruitStalk } from './blueFruit.js'
 import { footbird } from './footbird.js'
 import { restByOwl } from './owlRest.js'
 import { offerCherry } from './owlCherry.js'
@@ -225,6 +227,7 @@ function orchard(w) {
     )
 }
 function pods(w) {
+  let crown, offer
   for (const [u, v, d, c, box] of [
     [621, 929, 3.23, 0xcc9078, [567, 875, 111, 99]],
     [855, 877, 3.02, blue, [812, 825, 85, 108]],
@@ -232,7 +235,7 @@ function pods(w) {
     [527, 891, 1.51, gold, [493, 848, 39, 64]],
   ]) {
     if (u === 855) blueFruit(w)
-    else {
+    else if (u !== 949) {
       const m = new Model(w, u, v, 'Раскрывшийся плод')
       husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
       m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], 0x712b21)
@@ -268,9 +271,11 @@ function pods(w) {
         i % 3
       )
       if (u === 855 && i === 0) blueTaster(w, o)
-      if (u === 855 && i === 1) blueCherry(w, o)
+      if (u === 855 && i === 1) offer = blueCherry(w, o)
       if (u === 855 && i === 2) blueInverted(w, o)
-      if (u === 855 && i === 3) blueHandstand(w, o)
+      if (u === 855 && i === 3) crown = blueHandstand(w, o)
+      if (u === 949 && i === 0) fruitStalk(w, crown, blueGrapes(w, o))
+      if (u === 949 && i === 1) blueProfile(w, o, (out) => out.copy(offer.fruit()))
     }
   }
   const s = new Model(w, 909, 846, 'Серебряная рыба')

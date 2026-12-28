@@ -15,6 +15,9 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 await ready
 const cpu = !process.argv.includes('--full')
+const handheld = process.argv.includes('--phone')
+if (handheld)
+  assert(cpu && !process.argv.includes('--update'), 'Phone tests use the lite cache read-only')
 const refresh = process.argv.includes('--update') ? await levelCache(cpu) : null
 const cache =
   refresh?.cache ??
@@ -23,9 +26,10 @@ const cache =
     : readLevels(gunzipSync(await readFile('public/world/' + (cpu ? 'lite' : 'full') + '.idx'))))
 const size = cache?.size
 console.time('Assemble world')
-const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache)
+const w = triptych({ render() {}, setRenderTarget() {} }, cpu, undefined, cache, 'near', { handheld })
 console.timeEnd('Assemble world')
-if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
+if (handheld && cache) assert.equal(cache.size, 0, 'Release the mobile source levels before drawing')
+else if (!refresh) assert.equal(cache?.size, size, 'Stale indices, rebuild with npm run levels')
 function checkGarden(w) {
   const shells = []
   w.scene.traverse((o) => {

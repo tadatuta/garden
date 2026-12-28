@@ -86,6 +86,9 @@ export function blueHidden(w, o) {
   finishPortrait(model, face)
 
   perchPortrait(w, o, reference, model, body, { skin: complexion, margin: 0.13 })
+  // The return loop from the lawn can climb behind the fold. Although
+  // the sitter has no ground collider, the shins are at head height there.
+  a.pathObstacles = body.legs.flatMap(({ knee, ankle }) => [vector(knee), vector(ankle)])
   a.focusTarget = companion
   const { b } = a
   const waist = [body.hips, body.pelvis, 0]

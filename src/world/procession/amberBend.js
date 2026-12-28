@@ -1,4 +1,4 @@
-import { Group, Object3D } from 'three'
+import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -347,6 +347,7 @@ export function amberBend(w, parent) {
   ]
 
   const positions = arm.geometry.attributes.position
+  positions.setUsage(DynamicDrawUsage)
   const rest = positions.array.slice()
   const pivot = relative(elbow, hip)
   const lever = relative(wrist, elbow)

@@ -1,4 +1,4 @@
-import { Group, Object3D } from 'three'
+import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -386,6 +386,7 @@ export function gilded(w, parent) {
 
   const geometry = reach.geometry
   const positions = geometry.attributes.position
+  positions.setUsage(DynamicDrawUsage)
   const rest = positions.array.slice()
   const joint = relative(elbow, hips)
   const lever = relative(wrist, elbow)

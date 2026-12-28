@@ -1,4 +1,4 @@
-import { Group, Object3D } from 'three'
+import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -395,6 +395,7 @@ export function peak(w, parent) {
   const glint = anchor(fitting, 'Шорох металла', [0.004, -0.004, 0.019])
 
   const positions = nearArm.geometry.attributes.position
+  positions.setUsage(DynamicDrawUsage)
   const normals = nearArm.geometry.attributes.normal
   const rest = positions.array.slice()
   const baseNormals = normals.array.slice()

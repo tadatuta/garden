@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Group, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
+import { DynamicDrawUsage, CatmullRomCurve3, Group, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
 import { color } from '../paint.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
@@ -531,6 +531,7 @@ function pawAndArm(part, figure, anchor, d, cpu) {
   join(arm, [-0.033 + d * 0.066, 1.66, -0.132], [0.19, 0.17, 0.16], 0.69)
   const mesh = mount(m, figure, [0, 0, 0])
   const p = mesh.geometry.attributes.position
+  p.setUsage(DynamicDrawUsage)
   const rest = p.array.slice()
   const previous = new Vector3()
   const shift = new Vector3()

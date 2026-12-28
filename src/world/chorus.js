@@ -1,6 +1,6 @@
 // Musicians in the right panel. A moving part has a local pivot, so a
 // beater follows its own hand and the tongue stays attached to the mouth.
-import { CylinderGeometry, Object3D, Vector3 } from 'three'
+import { DynamicDrawUsage, CylinderGeometry, Object3D, Vector3 } from 'three'
 import { color } from '../paint.js'
 import { Model, cream, gold } from './art.js'
 import { base } from './map.js'
@@ -149,6 +149,7 @@ function cantorMouth(j) {
 function cantorJaw(jaw) {
   const g = jaw.geometry
   const p = g.attributes.position
+  p.setUsage(DynamicDrawUsage)
   const rest = p.array.slice()
   const follow = new Float32Array(p.count)
   for (let i = 0; i < p.count; i++) {

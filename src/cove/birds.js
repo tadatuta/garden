@@ -1,3 +1,4 @@
+import { DynamicDrawUsage } from 'three'
 import { wing, articulate } from './wings.js'
 import { blink, drift, pulse } from '../world/rig.js'
 import { plume } from './plumage.js'
@@ -461,6 +462,7 @@ function mallard(w) {
 
   const lower = jaw.finish([982, 1105, d])
   const { position, normal } = duckBody.geometry.attributes
+  position.setUsage(DynamicDrawUsage)
   const restPosition = position.array.slice(0, shell.position.count * 3)
   const restNormal = normal.array.slice(0, shell.normal.count * 3)
   const p = point(0, 0, d),

@@ -348,9 +348,7 @@ function bathers(w) {
   // The original 42 placement attempts left these gaps along the river.
   // Retain the same people, atlas anchors and yaw draws when a bank moves.
   // swimming.js fits the group to free water after the palaces are built.
-  const gaps = w.cpu
-    ? [0, 2, 5, 16, 17, 22, 23, 24, 26]
-    : [7, 9, 10, 18, 20, 21, 24, 33, 34, 35, 37]
+  const gaps = w.cpu ? [0, 2, 5, 16, 17, 22, 23, 24, 26] : [7, 9, 10, 18, 20, 21, 24, 33, 34, 35, 37]
   for (let i = 0; i < 42; i++) {
     const u = r(459, 1344),
       v = r(296, 326)

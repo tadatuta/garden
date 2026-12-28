@@ -76,6 +76,9 @@ export function arrange(w) {
     if (Math.round(u) === 1448 && Math.round(v) === 664) relocate(a, p.x + 0.27, p.z - 0.19)
     if (Math.round(u) === 723 && Math.round(v) === 875) relocate(a, p.x - 0.42, p.z - 0.27)
     if (Math.round(u) === 1303 && Math.round(v) === 836) relocate(a, p.x + 0.38, p.z + 0.31)
+    // The raised hand in the back row reached the standing neighbour’s
+    // thigh at 6.7 s when the seated pair below shifted their knees.
+    if (Math.round(u) === 771 && Math.round(v) === 786) relocate(a, p.x - 0.34, p.z - 0.91)
     // Leave space for the fruit bearer's shin and the opposite sitter's
     // outstretched hand. Replant on the same bank before choosing the yaw.
     if (Math.round(u) === 757 && Math.round(v) === 794) relocate(a, p.x - 0.64, p.z - 0.68)

@@ -50,6 +50,8 @@ export function seatedBank(w) {
     [757, 794, 'sit'],
     [760, 802, 'lift'],
     [777, 797, 'sit'],
+    [771, 786, 'stand'],
+    [786, 791, 'stand'],
   ].map(([u, v, pose]) => {
     const a = w.cast.find((a) => Math.round(a.u) === u && Math.round(a.v) === v && a.pose === pose)
     if (!a) failPose('Missing bank actor', 0, [u + ',' + v])
@@ -58,10 +60,13 @@ export function seatedBank(w) {
   })
   return (t) => {
     for (const p of people) p.mesh.skin()
-    const [sitter, ...neighbours] = people
-    for (const other of neighbours) {
-      const hit = sitter.intersects(other.mesh)
-      if (hit) failPose(hit.a + ' crossed ' + hit.b, t, [sitter.key, other.key], hit.point)
+    for (const [i, j] of [
+      [0, 1],
+      [0, 2],
+      [3, 4],
+    ]) {
+      const hit = people[i].intersects(people[j].mesh)
+      if (hit) failPose(hit.a + ' crossed ' + hit.b, t, [people[i].key, people[j].key], hit.point)
     }
   }
 }

@@ -1,9 +1,12 @@
 import * as T from 'three'
 
-export function surface(o, bones, include) {
+export function surface(o, bones, include, displaced) {
   const g = o.geometry,
     { position: p, joints: j } = g.attributes
-  const source = Array.from({ length: p.count }, (_, i) => new T.Vector3().fromBufferAttribute(p, i))
+  const source = Array.from(
+    { length: p.count },
+    (_, i) => displaced?.(i) ?? new T.Vector3().fromBufferAttribute(p, i)
+  )
   const v = source.map((x) => x.clone()),
     q = new T.Vector3(),
     skin = () => {

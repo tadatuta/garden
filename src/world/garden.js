@@ -1,3 +1,4 @@
+import { edgeBlackbird } from './edgeBlackbird.js'
 import { edgeShadow } from './edgeShadow.js'
 import { edgeBirdSeat } from './edgeBirdSeat.js'
 import { edgePear } from './edgePear.js'
@@ -453,7 +454,7 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
-  let listener, friend, pear
+  let listener, friend, pear, perch
   const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener, edgeBirdSeat, edgeShadow]
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
@@ -496,6 +497,7 @@ function groups(w) {
       if (u === 488 && i < edgeRow.length) {
         edgeRow[i](w, sitter, pear)
         if (i === 2) pear = sitter.actor
+        if (i === 4) perch = sitter.actor
         continue
       }
       if (u === 656 && (i === 2 || i === 3)) {
@@ -548,6 +550,10 @@ function groups(w) {
     [1299, 786, 1.37, 3.66, blue],
     [1168, 870, 0.91, 0.22, teal],
   ]) {
+    if (u === 690) {
+      edgeBlackbird(w, perch)
+      continue
+    }
     if (u === 1299) {
       footbird(w, w.owlGrip)
       continue

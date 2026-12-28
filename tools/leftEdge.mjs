@@ -1,3 +1,4 @@
+import { edgeBlackbird } from '../src/world/edgeBlackbird.js'
 import { edgeShadow } from '../src/world/edgeShadow.js'
 import { edgeBirdSeat } from '../src/world/edgeBirdSeat.js'
 // The standing group at the left edge of the foreground meadow.
@@ -51,7 +52,20 @@ for (const cpu of [true, false]) {
   const loadHit = partition(pear)
   const hold = [0, 0]
   assert.equal(people[3].actor.focusTarget(), people[2].actor)
+  const bird = edgeBlackbird(w, people[4].actor)
+  const birdSkin = surface(bird, bird.actor.b)
+  const birdHit = partition(birdSkin)
+  const feet = [-1, 1].map((d) => {
+    const { position } = bird.geometry.attributes
+    const pads = new Set(
+      birdSkin.points.filter((pt, i) => position.getY(i) < 0.006 && position.getZ(i) * d > 0)
+    )
+    return { tris: birdSkin.tris.filter(({ tri }) => pads.has(tri.a)) }
+  })
   const sources = voices(w)
+  const chirp = sources.find((s) => s.actor === bird.actor)
+  assert.equal(chirp.bone, bird.actor.b[3])
+  assert.deepEqual(chirp.cue, [13.28, 5.24])
   const parts = people.map((o) => {
     const a = o.actor
     if (a.study) {
@@ -62,7 +76,7 @@ for (const cpu of [true, false]) {
     const face = a.body.face
     assert.equal(voice.bone, a.b[face.slot])
     assert.deepEqual(voice.cue, [face.breathPeriod, face.breathAt - 0.29])
-    const body = surface(o, a.b)
+    const body = surface(o, a.b, undefined, a.birdPerch?.crownPoint)
     return { a, body, hit: partition(body), voice, anchor: new T.Vector3(), travel: 0 }
   })
   w.scene.updateMatrixWorld()
@@ -79,10 +93,19 @@ for (const cpu of [true, false]) {
     w.scene.updateMatrixWorld()
     for (const part of parts) part.body.skin()
     pear.skin()
+    birdSkin.skin()
+    if (frame % 6 === 0) {
+      for (const foot of feet) {
+        const clearance = gap(foot, 0, parts[4].body)
+        assert(clearance > 0 && clearance < 0.002, 'perch ' + clearance)
+      }
+    }
     const crease = fold()
     if (crease) assert.fail(crease.a + ' intersects ' + crease.b + ' at ' + t)
     for (const [i, part] of parts.entries()) {
       const { a, body, hit, voice, anchor } = part
+      const peck = birdHit(body)
+      if (peck) assert.fail(peck.a + ' in ' + peck.b + ' at ' + t)
       const contact = loadHit(body)
       if (contact) assert.fail(contact.b + ' in fruit at ' + t + ' ' + contact.point.toArray())
       if (i === 2 && frame % 6 === 0)

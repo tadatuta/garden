@@ -83,6 +83,8 @@ function crownPerch(actor) {
   // X crosses the skull, Z points toward the brow and Y is the crown normal.
   // The world frame retains the actor's scale. Offsets remain in bind units.
   return {
+    // Bind-space hair vertices with the portrait shader displacement.
+    crownPoint: (id) => points.get(id),
     width: 0.08,
     depth: 0.09,
     frame(out = new Matrix4()) {

@@ -61,6 +61,7 @@ if (center) {
   positions.roseShell = [621, 929, 2.13, 8.9]
   positions.roseLegs = [642, 943, 1.02, 3.18]
   positions.leftEdge = [511, 934, 2.74, 9.5]
+  positions.edgeCanopy = [505, 925, 5.18, 5.7]
   positions.edgePear = [493, 937, 3.74, 4.94]
   positions.edgeApple = [531, 941, 4.39, 3.95]
   positions.grapeBank = [569, 877, 3.18, 3.1]

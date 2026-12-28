@@ -1,3 +1,4 @@
+import { westCorner } from './westCorner.js'
 import { westShade } from './westShade.js'
 import { westEar } from './westEar.js'
 import { westCrown } from './westCrown.js'
@@ -21,6 +22,7 @@ const seats = {
   517: [westShade, 447.625, 411.75, 1.145, 1.18],
   518: [westEar, 446, 402.4, 1.145, 1.2],
   519: [westCrown, 462.25, 391.5, 1.145, 1.16],
+  520: [westCorner, 448.75, 392.0833333333333, 1.145, 1.15],
 }
 export const spectatorSlots = Object.keys(seats).map(Number)
 export function spectatorKey(slot) {

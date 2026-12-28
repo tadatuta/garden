@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { Line3, Mesh, Ray, Scene, Vector3 } from 'three'
+import { Line3, Mesh, PerspectiveCamera, Ray, Scene, Vector3 } from 'three'
 import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { arrange } from '../src/world/arrangement.js'
 import { terrainY } from '../src/world/grove.js'
-import { height } from '../src/world/map.js'
+import { framing } from '../src/world/framing.js'
+import { entrance, height } from '../src/world/map.js'
 import { perform } from '../src/world/rig.js'
 import { terrain } from './lib/terrain.mjs'
 import { assertClear, failPose, partition, surface } from './lib/contacts.mjs'
@@ -13,6 +14,26 @@ import { westernShow } from './lib/west-audience.mjs'
 const floor = terrain()
 const at = (p) => terrainY(floor, p.x, p.z)
 const v = () => new Vector3()
+
+// The tips of the pink buds used to fall outside a portrait phone.
+// Check the shot on foot as well as the narrower studio lens.
+function checkFrame(parts) {
+  const view = entrance('circle', 'canopy')
+  const lens = framing('circle', view)
+  const projected = v()
+  for (const [ratio, angle] of [[16 / 9], [9 / 19.5], [16 / 9, 47]]) {
+    const camera = new PerspectiveCamera(angle ?? lens.angle(ratio), ratio, 0.04, 320)
+    camera.position.set(view.x, terrainY(floor, view.x, view.z) + 1.61, view.z)
+    camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ')
+    camera.updateMatrixWorld()
+    for (const part of parts)
+      for (const point of part.points) {
+        projected.copy(point).project(camera)
+        if (Math.max(Math.abs(projected.x), Math.abs(projected.y)) > 0.97 || Math.abs(projected.z) > 1)
+          failPose('Canopy clipped at aspect ' + ratio, 0, ['circle/canopy'], point)
+      }
+  }
+}
 
 function inspect(mesh, bones, accepts = () => true) {
   const patch = {
@@ -207,6 +228,7 @@ for (const cpu of [true, false]) {
     assertClear(trunk.crosses(shoulders.patch), t)
     assertClear(trunk.crosses(knees.patch), t)
     acrobat.skin()
+    if (!i) checkFrame([shell, mesh, acrobat])
     assertClear(overhead(mesh), t)
     for (const { skin, hit } of seatSurfaces) {
       skin.skin()

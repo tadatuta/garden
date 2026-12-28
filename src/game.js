@@ -200,7 +200,7 @@ export async function game(canvas, input, start, angle) {
     player.tick(dt)
     const p = camera.position
     world.cove.visible = Math.hypot(p.x + 26, p.z - 8) < 116
-    if (start === 'world' || spawnPoint.portraitAngle) {
+    if (lens.active) {
       lens.move(p, dt)
       const fov = lens.angle(camera.aspect)
       if (fov !== camera.fov) {

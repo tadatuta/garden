@@ -1,13 +1,25 @@
 export default function ({ vantage, portraitView }) {
+  // The arches and the sphere are measured from the waterline. Moving
+  // a sandbank under a pier must not change the framing of its crown.
+  const aboveWater = (name, u, v, to, at, y, pitch) => ({
+    ...vantage(name, u, v, to, at, pitch),
+    flight: true,
+    y,
+  })
   return {
     main: vantage('Четыре реки', 951, 417, 907, 313, 0.462),
     close: {
-      moon: portraitView('Дворец с месяцем', 1024, 405, 1024, 213, 9.46, 0.003, 1024, 213),
-      channel: vantage('Под розовым сводом', 1011, 280, 1011, 213, 0.044),
-      thorns: portraitView('Сфера с шипами', 1206, 566, 1206, 313, 13.68, 0.004, 1206, 313),
-      hoop: portraitView('Кольцо над розовой ладьёй', 1161, 379, 1171, 342, 21.48, -0.133, 1206, 313),
-      bud: portraitView('Лазурный бутон', 783, 392, 783, 215, 10.28, -0.025, 783, 215),
-      budpass: vantage('Под лазурной скалой', 827.25, 267.5, 827.25, 215, 0.004),
+      plate: {
+        ...aboveWater('Как на картине', 905, 772, 905, 313, 31, -0.356),
+        panoramaAngle: 65,
+      },
+      moon: aboveWater('Дворец с месяцем', 1059, 365, 1059, 185, 9.05, 0.003),
+      channel: vantage('Под розовым сводом', 1046, 252, 1046, 185, 0.044),
+      thorns: aboveWater('Сфера с шипами', 1206, 541, 1206, 313, 11.88, 0.004),
+      hoop: aboveWater('Кольцо над розовой ладьёй', 1165.5, 372.4, 1174.5, 339.1, 18.9, -0.133),
+      bud: aboveWater('Лазурный бутон', 757, 364, 757, 187, 10.91, -0.025),
+      budpass: vantage('Под лазурной скалой', 801.25, 239.5, 801.25, 187, 0.004),
+      well: vantage('У истока под скалой', 787, 151, 786, 125, -0.15),
       facade: portraitView('Синяя сфера', 970, 372, 907, 313, 4.98, 0.087, 907, 313),
       spire: portraitView('Три шпиля над водой', 907, 488, 907, 313, 11.27, 0.002, 907, 313),
       outlet: portraitView('У правого излива', 970, 357, 949, 313, 9.19, 0.02, 907, 313),

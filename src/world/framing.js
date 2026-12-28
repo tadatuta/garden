@@ -4,10 +4,18 @@ import { clamp, mix } from '../paint.js'
 // A map visit and Home both start a fresh shot. Close studies use a
 // narrow lens. Looking around preserves it.
 export function framing(start, point) {
-  let weight = point.portraitAngle != null || start === 'world' ? 1 : 0
+  const active = point.portraitAngle != null || point.panoramaAngle != null || start === 'world'
+  let weight = active ? 1 : 0
   function angle(aspect) {
     const ordinary = aspect < 1 ? 81 : 62
     if (!weight) return ordinary
+    // Frame all five buildings across the width, even after a phone
+    // rotates. On ultrawide displays keep the spires and river in shot.
+    if (point.panoramaAngle) {
+      const span = Math.tan(MathUtils.degToRad(point.panoramaAngle / 2))
+      const half = Math.atan(span / clamp(aspect, 0.4, 2))
+      return mix(ordinary, 2 * MathUtils.radToDeg(half), weight)
+    }
     const opening = point.portraitAngle
       ? Math.min(76, point.portraitAngle / Math.min(1, aspect))
       : Math.min(104, (2 * Math.atan(1.072 / aspect) * 180) / Math.PI)
@@ -25,5 +33,5 @@ export function framing(start, point) {
       weight = Math.min(weight, Math.max(target, weight - dt * 1.5))
     }
   }
-  return { angle, move }
+  return { active, angle, move }
 }

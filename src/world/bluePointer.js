@@ -157,7 +157,7 @@ export function bluePointer(w, o) {
   const rest = local([-5.205, 7.125, 32.225])
   const lift = direction([-0.47, 0.87, 0.12]).multiplyScalar(0.074 / scale)
   const turn = direction([0, 0, 1])
-  const elbowPole = direction([-0.025, -0.98, 0.2]).toArray()
+  const elbowPole = direction([-0.025, -0.98, 1.045]).toArray()
   const bracePole = direction([0.18, -0.92, -0.55]).toArray()
   const braceAxis = direction([-0.42, -0.88, 0.23])
   const braceBack = direction([0.12, 0.19, -0.975])

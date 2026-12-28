@@ -1,3 +1,4 @@
+import { below, passengers } from './shelter.js'
 import { roots } from './roots.js'
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
@@ -82,8 +83,8 @@ function shell(m, hull) {
 
   // Seats and floorboards are inset. Vary each plank individually, leaving
   // a deep open well on the right just aft of the mast.
-  for (let k = -3; k <= 3; k++) {
-    const extent = length * (0.818 - 0.034 * k * k)
+  for (let k = -4; k <= 4; k++) {
+    const extent = length * (0.818 - 0.025 * k * k)
     m.box([0, -0.134, k * 0.16], [extent * 2, 0.088, 0.156], timber(k % 2 ? 0x493629 : 0x39251a))
   }
   for (const side of [-1, 1]) {
@@ -96,7 +97,7 @@ function shell(m, hull) {
       9
     )
     for (let k = -5; k <= 5; k++) {
-      const t = k * 0.174
+      const t = k === -2 ? -0.447 : k === 2 ? 0.491 : k * 0.174
       const rib = inside.map(([h, z]) => point(t, h * 0.927 + 0.033, side * z * (0.91 + 0.038 * h)))
       m.curl(
         rib,
@@ -123,6 +124,8 @@ function shell(m, hull) {
     m.oval(point(t, 1.122, 0), [0.08, 0.031, 0.062], grey, [], 10)
   }
 
+  // Flatten the rail beneath the plank to the right-hand assembly.
+  if (right) m.box([2.754, 0.802, 0.92472], [0.269, 0.042, 0.112], timber(0x696556), [0, 0.426, 0])
   // Narrow bow platform with rim, mast socket and coil of rope.
   for (let k = 0; k < 7; k++) {
     const t = 0.515 + 0.061 * k
@@ -202,6 +205,7 @@ function rig(m, hull) {
 
 export function boats(w) {
   roots(w)
+  below(w)
   for (const d of [-1, 1]) {
     const hull = vessel(d)
     const m = new Model(w, 1551, 524, d < 0 ? 'Лодка у лестницы' : 'Лодка под белым стволом')
@@ -209,6 +213,7 @@ export function boats(w) {
     rig(m, hull)
     const boat = m.place(scale, hull.yaw, 0, 0)
     boat.position.x += d * scale * 4
+    passengers(w, boat, hull)
     for (let i = -5; i <= 5; i++) {
       const t = i / 5
       const [x, , z] = hull.transform(t * hull.length, 0, 0)

@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Group, MathUtils, Object3D, Vector3 } from 'three'
+import { DynamicDrawUsage, CatmullRomCurve3, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { color, fb, mix, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -413,6 +413,7 @@ function anchor(parent, name, p) {
 
 function limbNormals(part, sample) {
   const { position, normal } = part.geometry.attributes
+  normal.setUsage(DynamicDrawUsage)
   const seam = []
   const width = 0.008
   const n = new Vector3()
@@ -441,6 +442,7 @@ function limbNormals(part, sample) {
 function deform(part, region, finish) {
   const g = part.geometry
   const vertices = g.attributes.position
+  vertices.setUsage(DynamicDrawUsage)
   const rest = vertices.array.slice()
   const moving = []
   const p = new Vector3()

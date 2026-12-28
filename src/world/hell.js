@@ -547,10 +547,11 @@ export function gaming(w) {
   bettors(w, thrown, root)
   paper(w)
 }
-export function hell(w) {
+export function hell(w, collect) {
   ears(w)
   tavern(w)
   music(w)
+  collect?.()
   king(w)
   gaming(w)
   frozenLake(w)

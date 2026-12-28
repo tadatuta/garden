@@ -1,4 +1,4 @@
-import { Group, Object3D, Vector3 } from 'three'
+import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -608,6 +608,7 @@ export function copperBend(w, parent) {
   far.thumb.rotation.set(-0.43, 0, 0.27)
 
   const vertices = arm.geometry.attributes.position
+  vertices.setUsage(DynamicDrawUsage)
   const rest = vertices.array.slice()
   const weights = new Float32Array(closeArm.length)
   for (let row = 17; row < closeArm.length; row++) weights[row] = clamp((row - 16) / 12)

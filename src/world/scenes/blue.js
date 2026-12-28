@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Group, Vector3 } from 'three'
+import { DynamicDrawUsage, CatmullRomCurve3, Group, Vector3 } from 'three'
 import { Model } from '../art.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 import { X, Z, base } from '../map.js'
@@ -428,6 +428,7 @@ function bendNeck(mesh, skull) {
     joint = new Vector3(...skullRoot),
     p = new Vector3(),
     q = new Vector3()
+  position.setUsage(DynamicDrawUsage)
   mesh.geometry.computeBoundingSphere()
   mesh.geometry.boundingSphere.radius += 3
   return () => {
@@ -527,6 +528,7 @@ function eye(w, skull, s, surface) {
       }
     )
     const lid = part(model, orbit)
+    lid.geometry.attributes.position.setUsage(DynamicDrawUsage)
     return (blink) => {
       surface(blink)
       lid.geometry.attributes.position.array.set(points)

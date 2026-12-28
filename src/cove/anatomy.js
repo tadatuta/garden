@@ -212,6 +212,7 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
   const width = scale * px * 205
   const g = mesh.geometry
   const { position, normal } = g.attributes
+  position.setUsage(T.DynamicDrawUsage)
   const roll = side * (1.2 - 0.084 * open)
   const angle = Math.atan2(y - ty, tx - x)
   const freeTips = []

@@ -15,7 +15,7 @@ import { perform } from './rig.js'
 import { meadow } from './grove.js'
 import { shore } from './shore.js'
 import { optics } from './optics.js'
-import { distanceDetail } from './distance.js'
+import { distanceDetail, mobileLevels } from './distance.js'
 import { garden } from './garden.js'
 import { fruits } from './fruits.js'
 import { carousel } from './carousel.js'
@@ -58,22 +58,28 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld 
     bounds,
     block: (x, z, r) => blocks.push([x, z, r]),
   }
+  const mobile = mobileLevels(w, cache)
   yield 1
   light(w, panels)
   yield 2
   land(w)
+  mobile?.collect()
   yield 3
   towers(w)
   yield 4
   creation(w)
   yield 5
   eden(w)
+  mobile?.collect()
   yield 6
   city(w)
+  mobile?.collect()
   yield 7
-  hell(w)
+  hell(w, mobile?.collect)
+  mobile?.collect()
   yield 8
   carousel(w)
+  mobile?.collect()
   yield 9
   fruits(w)
   yield 10
@@ -83,6 +89,7 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld 
   w.cove = local.rookery
   w.scene.updateMatrixWorld()
   for (const build of Object.values(scenes)) build(w)
+  mobile?.collect()
   litter(w)
   tavernPortraits(w)
   captives(w)
@@ -99,7 +106,8 @@ export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld 
   bathers(w, mode)
   routes(w, mode)
   yield 13
-  distanceDetail(w, cache)
+  distanceDetail(w, cache, mobile)
+  if (handheld) w.poses?.clear()
   yield 14
   slopes(w)
   shore(w)

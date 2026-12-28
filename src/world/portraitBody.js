@@ -1,4 +1,8 @@
 import { BufferAttribute, BufferGeometry, Group } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { color } from '../paint.js'
+import { skins } from './portrait.js'
+import { individuality } from './individuality.js'
 import { person } from './people.js'
 
 // Make a private rig without registering an extra visitor, voice or collider.
@@ -46,4 +50,43 @@ export function portraitBody(source, arm) {
     body.setAttribute(name, new BufferAttribute(array, attr.itemSize, attr.normalized))
   }
   return body
+}
+
+// A sitter above walking height no longer occupies the ground under its
+// original crowd slot. Keep the source mesh intact for later cache hits.
+export function perchPortrait(w, o, reference, model, body, { arm, skin, margin = 0.22 } = {}) {
+  const fitted = portraitBody(reference.geometry, arm)
+  if (skin != null) {
+    const tint = fitted.attributes.color
+    const complexion = color(skin)
+    const base = color(skins[reference.actor.k])
+    for (let i = 0; i < tint.count; i++)
+      tint.setXYZ(
+        i,
+        (tint.getX(i) * complexion.r) / base.r,
+        (tint.getY(i) * complexion.g) / base.g,
+        (tint.getZ(i) * complexion.b) / base.b
+      )
+  }
+  for (const shape of model.shapes)
+    if (!shape.hasAttribute('art'))
+      shape.setAttribute(
+        'art',
+        new BufferAttribute(new Float32Array(3 * shape.attributes.position.count), 3)
+      )
+
+  for (const [key, cached] of w.poses) if (cached === o) w.poses.set(key, o.clone(false))
+  const a = o.actor
+  body.face = model.faces[0]
+  o.geometry = mergeGeometries([fitted, model.mesh(w.flesh).geometry])
+  o.geometry.sitter = body
+  o.geometry.computeBoundingSphere()
+  o.geometry.boundingSphere.radius += margin
+  o.name = model.name
+  a.body = body
+  a.pose = reference.actor.pose
+  individuality(a)
+  a.carrier = true
+  if (a.collider === w.blocks?.length - 1) w.blocks.pop()
+  delete a.collider
 }

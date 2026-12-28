@@ -1,3 +1,5 @@
+import { blueCrowned } from './blueCrowned.js'
+import { blueRim } from './blueRim.js'
 import { blueVessel } from './blueVessel.js'
 import { blueDrinker } from './blueDrinker.js'
 import { blueFisher } from './blueFisher.js'
@@ -31,7 +33,6 @@ import { radial } from '../forms.js'
 import { blade } from '../land.js'
 
 import { person } from './people.js'
-import { carp } from './carousel.js'
 import { bird } from './fauna.js'
 import { bind } from './rig.js'
 import { husk, bramble, berry, thorn, glass } from './fruits.js'
@@ -281,14 +282,13 @@ function pods(w) {
       if (u === 949 && i === 1) blueProfile(w, o, (out) => out.copy(offer.fruit()))
     }
   }
-  const s = new Model(w, 909, 846, 'Серебряная рыба')
-  carp(s, 0x737b78)
-  s.place(2.47, 0.229, 0, base(909, 846) + 3.89)
   let drink
   for (let i = 0; i < 4; i++) {
     const o = person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
     if (i === 0) drink = blueDrinker(w, o)
     if (i === 1) blueVessel(w, o, drink.grip)
+    if (i === 2) blueCrowned(w, o)
+    if (i === 3) blueRim(w, o)
   }
   lawnFish(w)
   const b = new Model(w, 1026, 930, 'Земляника')

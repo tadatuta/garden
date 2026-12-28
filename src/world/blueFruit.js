@@ -1,5 +1,6 @@
 import { PlaneGeometry, MathUtils, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
+import { rings } from './sculpt.js'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
 import { blueDuckFeet } from './scenes/blue.js'
@@ -170,6 +171,38 @@ export function blueFruit(w) {
     )
     m.oval(edge, [0.105, 0.075, 0.062], 0x335569, [], 22)
   }
+  // The return on the shaded side supports the leaning figure. The lip is
+  // hidden behind the standing neighbour on the panel. Two flat strips
+  // beneath the soles curve together and roll back into the rind.
+  const ledge = [
+    // x, centre z, top, width to each side, thickness
+    [-7.125, 34.75, 1.965, 0, 0],
+    [-7.06, 34.785, 2.012, 0.195, 0.084],
+    [-6.98, 34.831, 2.04, 0.32, 0.128],
+    [-6.8, 34.843, 2.04, 0.394, 0.162],
+    [-6.51, 35.02, 2.04, 0.624, 0.203],
+    [-6.04, 35.08, 2.04, 0.628, 0.224],
+    [-5.83, 34.94, 2.015, 0.514, 0.221],
+    [-5.62, 34.78, 1.967, 0.493, 0.201],
+    [-5.38, 34.61, 1.943, 0.421, 0.18],
+    [-5.19, 34.47, 1.938, 0, 0],
+  ]
+  rings(
+    m,
+    ledge.length,
+    16,
+    (i, angle) => {
+      const [x, z, top, width, d] = ledge[i]
+      const c = Math.cos(angle),
+        s = Math.sin(angle)
+      const curve = Math.max(-1, Math.min(1, c * 2.67))
+      return relative(x, top - d * (1 - curve) * 0.5, z + width * s)
+    },
+    (x, y, z) =>
+      deep
+        .clone()
+        .lerp(sea, 0.14 + 0.54 * MathUtils.smoothstep(y, 1.89, 2.04) + 0.04 * Math.sin(z * 24 + 7 * x))
+  )
   // The ochre toes fold over the narrow, upturned ends of the torn skin.
   for (const [i, [x, y, z]] of blueDuckFeet().entries()) {
     const seat = relative(x, y - 0.064, z)

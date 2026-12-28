@@ -187,6 +187,7 @@ function frame(t) {
     shell.material.uniforms.wash.value,
     shell.material.uniforms.aperture.value,
     shell.material.uniforms.hollow.value,
+    ...shell.material.uniforms.lobe.value.toArray(),
   ]
   assert(snapshot.every(Number.isFinite))
   return snapshot
@@ -246,7 +247,10 @@ for (let k = 0; k <= period * 60; k++) {
   // The empty interval after each passage must read even in silhouette.
   const { aperture, hollow } = shell.material.uniforms
   if (phase === 17) assert(aperture.value === 0 && hollow.value > 0.59 && upper.visible)
-  if (phase === 22) assert(!upper.visible && !lower.visible && hollow.value > 0.99)
+  if (phase === 22) assert(!upper.visible && !lower.visible && hollow.value > 0.99 && !shell.visible)
+  if (phase === 23) assert(shell.visible && shell.scale.y > 0.15 && shell.scale.y < 0.5)
+  if (phase === 24 || phase === 26.6)
+    assert(shell.visible && Math.abs(shell.material.uniforms.lobe.value.z) > 0.003)
   if (phase === 24.5) assert(lower.visible && !upper.visible && lower.position.y > reference + 2)
   if (phase === 26.5) assert(lower.position.y < reference + 0.02 && upper.position.y > reference + 1)
   if (phase === 27.5) assert(lower.visible && upper.visible && upper.position.y < reference + 0.12)

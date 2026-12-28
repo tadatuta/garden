@@ -182,6 +182,7 @@ function membrane(w, u, v) {
       wash: { value: 0 },
       aperture: { value: 0 },
       hollow: { value: 0 },
+      lobe: { value: new T.Vector4(0, 0, 0, 1) },
       pressure: { value: 0 },
       crest: { value: 6.24 },
     },
@@ -190,6 +191,7 @@ function membrane(w, u, v) {
     side: T.DoubleSide,
     vertexShader: `varying vec3 wp,n,local,rest;
    uniform float aperture, pressure, crest, hollow;
+   uniform vec4 lobe;
    varying float swell;
    void main(){
     local=position;rest=position;
@@ -200,10 +202,18 @@ function membrane(w, u, v) {
     float az=atan(local.z,local.x);
     // An unloaded membrane slackens into folds, starting at its free
     // edge. The top stays seated in the wooden rebate during both falls.
-    float slack=hollow*(1.-smoothstep(3.19,5.81,local.y));
+    float slack=hollow*(1.-smoothstep(.0,.42,aperture))*(1.-smoothstep(3.19,5.81,local.y));
     float fold=sin(6.*az+local.y*.79);
     float shrink=slack*(.28+.49*band+.064*fold);
     local.xz*=1.+aperture*band*.71/max(.54,radial)+.049*swell-shrink;
+    // A free lateral mode travels around the heavy belly. The neck and
+    // opening stay concentric so the hands clear the hem on each descent.
+    float belly=smoothstep(3.21,4.1,position.y)*(1.-smoothstep(4.75,6.22,position.y));
+    float hung=1.-smoothstep(4.75,6.29,position.y);
+    float throwSide=lobe.z*sin(2.*az+.87*position.y);
+    local.xz*=1.+belly*(throwSide-.55*lobe.y)-.56*lobe.x*hung;
+    local.x+=belly*.76*lobe.z;
+    local.y+=belly*(.54*lobe.z*cos(az)+.31*lobe.y*sin(3.*az));
     local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
     // Bend the reflection with the pressure front. The chair is on
     // world axes and the membrane is stretched separately on each one.
@@ -211,10 +221,12 @@ function membrane(w, u, v) {
     vec3 bent=normal;
     bent.y+=.342*dot(position.xz,normal.xz)*offset*swell;
     bent.xz+=vec2(-sin(az),cos(az))*.384*slack*cos(6.*az+local.y*.79);
+    bent.xz+=vec2(-sin(az),cos(az))*(-2.*belly*lobe.z*cos(2.*az+.87*position.y));
     n=bent/scale;
     vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;
     gl_Position=projectionMatrix*viewMatrix*v;}`,
     fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,local,rest;
+    uniform vec4 lobe;
     varying float swell;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
@@ -229,7 +241,8 @@ function membrane(w, u, v) {
       float tracks=texture2D(varnish,vec2(sweep*1.67,p.y*.098)).g-.47;
       float crosshatch=texture2D(varnish,vec2((q.y-.69*q.x)*.81,q.x*.13)).r-.53;
       float tooth=.79*tracks+.64*crosshatch+.18*coarse;
-      vec3 N=normalize(n+.077*base+.026*tooth);
+      vec3 facet=cross(dFdx(wp),dFdy(wp));
+      vec3 N=normalize(mix(normalize(n),facet*sign(dot(n,facet))/max(length(facet),1.e-9),.37)+.077*base+.026*tooth);
       float f=clamp(abs(dot(eye,N)),0.,1.);
       float rim=pow(1.-f,2.7);
       float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65+.86*wash,.49-.42*wash,.781)))+.053*streak,0.,1.),64.);
@@ -245,7 +258,7 @@ function membrane(w, u, v) {
       float lip=1.-smoothstep(3.19,3.246,rest.y);
       c+=vec3(.23,.21,.17)*lip;
       float opacity=gl_FrontFacing?.24+.51*rim+.47*flare+.38*coarse+.14*streak+.17*lip+.26*tooth:.81;
-      gl_FragColor=vec4(c,clamp(opacity+.21*seat,.05,1.));
+      gl_FragColor=vec4(c,clamp(opacity+.21*seat,.05,1.)*smoothstep(.002,.17,lobe.w));
     }`,
   })
   shell.renderOrder = 3

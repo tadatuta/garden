@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { lawnFish } from '../src/world/lawnFish.js'
 import { blueHandstand } from '../src/world/blueHandstand.js'
 import { blueInverted } from '../src/world/blueInverted.js'
 import { terrainY } from '../src/world/grove.js'
@@ -50,6 +51,8 @@ for (const cpu of [true, false]) {
   const palms = partition(balance)
   partition(weight)
   w.cast = w.cast.filter(Boolean)
+  const fish = surface(lawnFish(w))
+  const flank = partition(fish)
   const guest = surface(sitter, sitter.actor.b)
   const touch = partition(guest)
   duck(w)
@@ -75,6 +78,11 @@ for (const cpu of [true, false]) {
   })
   for (const m of parts) partition(m)
   rind.skin()
+  fish.skin()
+  let minimum = Infinity
+  for (const { x, y, z } of fish.points) minimum = Math.min(minimum, y - terrainY(w.ground, x, z))
+  assert(Math.abs(minimum - 0.003) < 0.0001, 'Fish on slope ' + minimum)
+  assert(!flank(rind), 'Fish crossed the rind')
   shell.skin()
   for (const point of supports) {
     let gap = Infinity
@@ -104,6 +112,8 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        flank(legs) ??
+        flank(balance) ??
         test(guest) ??
         inside(legs) ??
         test(legs) ??

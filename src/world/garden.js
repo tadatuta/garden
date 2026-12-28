@@ -1,3 +1,4 @@
+import { lawnFish } from './lawnFish.js'
 import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
@@ -274,9 +275,7 @@ function pods(w) {
   carp(s, 0x737b78)
   s.place(2.47, 0.229, 0, base(909, 846) + 3.89)
   for (let i = 0; i < 4; i++) person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
-  const f = new Model(w, 841, 971, 'Рыба на траве')
-  carp(f, cream)
-  f.place(2.73, 3.106, 0.61, base(841, 971) + 0.829)
+  lawnFish(w)
   const b = new Model(w, 1026, 930, 'Земляника')
   berry(b, 0, 1.81, 0, 1.967, 269)
   b.place(1, 0.16, 1.63)

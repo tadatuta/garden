@@ -1,3 +1,4 @@
+import { blueFisher } from './blueFisher.js'
 import { blueProfile } from './blueProfile.js'
 import { blueGrapes } from './blueGrapes.js'
 import { blueCherry } from './blueCherry.js'
@@ -444,6 +445,7 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
+      if (u === 913 && i === 0) blueFisher(w, sitter)
       if (pose === 'lift' || (pose === 'stand' && i % 3 === 1)) {
         sitter.actor.carrier = true
         const m = new Model(w, x, z, 'Вишни и ягоды')

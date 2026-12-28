@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { blueFisher } from '../src/world/blueFisher.js'
 import { lawnFish } from '../src/world/lawnFish.js'
 import { blueCherry } from '../src/world/blueCherry.js'
 import { blueHandstand } from '../src/world/blueHandstand.js'
@@ -75,8 +76,19 @@ for (const cpu of [true, false]) {
   const weight = surface(scene.getObjectByName('Янтарно-розовое соплодие над пятками'))
   const palms = partition(balance)
   partition(weight)
+  const flankMesh = lawnFish(w)
+  const fish = surface(flankMesh)
+  w.cast.length = 550
+  const hidden = blueFisher(w, person(w, 927, 800, 1.99, -0.5, 'stand', 0))
+  const arm = surface(hidden, hidden.actor.b)
+  partition(arm)
+  const flankTop = flankMesh.geometry
+    .clone()
+    .applyMatrix4(flankMesh.matrixWorld)
+    .rotateX(Math.PI / 2)
+  const fishHeight = surfaceSampler(flankTop, -38.1, -37)
+  flankTop.dispose()
   w.cast = w.cast.filter(Boolean)
-  const fish = surface(lawnFish(w))
   const flank = partition(fish)
   const guest = surface(sitter, sitter.actor.b)
   const touch = partition(guest)
@@ -123,6 +135,13 @@ for (const cpu of [true, false]) {
     perform(w, t, eye)
     scene.updateMatrixWorld()
     if (k % 10 === 0) {
+      arm.skin()
+      let handGap = Infinity
+      for (const { tri, bone } of arm.tris)
+        if (bone === 18 || bone === 26)
+          for (const p of [tri.a, tri.b, tri.c])
+            handGap = Math.min(handGap, p.y - fishHeight(p.x, -p.z, 0))
+      assert(handGap >= 0 && handGap < 0.006, 'Palm left the pale fish by ' + handGap)
       profile.skin()
       kneeling.skin()
       branch.skin()
@@ -156,6 +175,11 @@ for (const cpu of [true, false]) {
         inside(giving) ??
         reach(giving) ??
         test(gift) ??
+        test(arm) ??
+        flank(arm) ??
+        touch(arm) ??
+        reach(arm) ??
+        inside(arm) ??
         flank(legs) ??
         flank(balance) ??
         test(guest) ??

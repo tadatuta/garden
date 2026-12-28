@@ -52,6 +52,14 @@ if (center) {
   positions.amber = [1077, 745, 5.21, 15]
   positions.nightbird = [1268, 745, 3.76, 10]
   positions.blue = [871, 888, 3.87, 10.8]
+  positions.blueDrink = [793, 881, 1.61, 5.8]
+  positions.blueRind = [819, 882, 2.56, 6.9]
+  positions.bluePoint = [837, 858, 6.57, 4.1]
+  positions.blueRear = [866, 856, 6.69, 5.6]
+  positions.blueOffer = [858, 893, 4.19, 3.1]
+  positions.blueCherry = [870, 868, 6.46, 3.2]
+  positions.blueBunch = [889, 870, 6.45, 3.7]
+  positions.blueLegs = [911, 901, 2.8, 6.7]
   positions.mussel = [729, 746, 2.38, 9]
 }
 const root = process.argv[2] || process.cwd()
@@ -137,6 +145,19 @@ try {
         d = angle < 0 ? 3.65 : 5.3
         if (angle < 0) angle = -1.83
         target.y -= 0.41
+      }
+      // From a steep angle the foreground heads no longer overlap the
+      // returning fold. Compare their silhouettes almost level with the lip.
+      if (center && name === 'blueRear' && angle === 0 && lift > 0 && lift < 1) {
+        angle = -0.115
+        lift = 0.086
+        d = 8.4
+        target.y = 7.46
+      }
+      // A wide orbit here runs inside the rind and the next group.
+      if (center && name === 'blueDrink' && Math.abs(angle) === 1.35) {
+        d = angle < 0 ? 3.95 : 2.8
+        angle *= 0.86
       }
       const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position

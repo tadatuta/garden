@@ -1,3 +1,4 @@
+import { paper } from './wagers/paper.js'
 import { edge } from './wagers/edge.js'
 import { behind } from './wagers/behind.js'
 import { reedWood } from './reedWood.js'
@@ -439,38 +440,6 @@ function carvedDie(d) {
     placeParts(d, first, [0, 0.5, 0], angles)
   }
 }
-function playingCard(card, j) {
-  card.ink(mergeVertices(new RoundedBoxGeometry(0.862, 0.026, 1.289, 2, 0.011)), ivory)
-  for (const d of [-1, 1]) {
-    card.box([0.391 * d, 0.014, 0], [0.009, 0.004, 1.204], 0xb68247)
-    card.box([0, 0.015, 0.602 * d], [0.795, 0.004, 0.009], 0xb68247)
-  }
-  const tone = j % 2 ? 0x262422 : 0xbb4623
-  const marks =
-    j < 6
-      ? faces[j]
-      : [
-          ...faces[5],
-          ...(j === 6
-            ? [[0, 0]]
-            : [
-                [-1, 0],
-                [1, 0],
-              ]),
-        ]
-  for (const [a, b] of marks) {
-    const x = a * 0.255,
-      z = b * 0.339
-    if (j % 3 === 0) {
-      for (let d of [-1, 1])
-        card.oval([x + d * 0.033, 0.018, z - 0.028], [0.052, 0.005, 0.056], tone, [], 12)
-      card.box([x, 0.017, z + 0.01], [0.117, 0.004, 0.117], tone, [0, 0.785, 0])
-    } else {
-      card.oval([x, 0.017, z], [0.079, 0.005, 0.088], tone, [], 16)
-      card.ring([x, 0.018, z], 0.059, 0.005, gold, undefined, 14)
-    }
-  }
-}
 // A bound folio propped at the foot of the lute. Thread, ruling and ink
 // flecks are geometry, so the book retains relief from a grazing angle.
 function folio(b) {
@@ -659,13 +628,7 @@ export function gaming(w) {
   w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
   w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
   bettors(w, thrown, root)
-  for (let j = 0; j < 8; j++) {
-    const u = w.r(1402, 1500),
-      v = w.r(966, 997)
-    const card = new Model(w, u, v, 'Карты')
-    playingCard(card, j)
-    card.place(1, j, 0, base(u, v) + 0.071)
-  }
+  paper(w)
 }
 export function hell(w) {
   ears(w)

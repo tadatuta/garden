@@ -7,8 +7,8 @@ import { prince } from '../src/world/prince.js'
 import { period } from '../src/world/cycle.js'
 import { crossing, surface } from './mesh-contact.mjs'
 
-// Check the two skinned meshes independently of the depth buffer. The
-// rim test uses the minor axis and the most contracted fold of the shader.
+// Test the moving skin itself, including the bridge and the aperture,
+// instead of estimating clearance from an undeformed circular hem.
 const cpu = !process.argv.includes('--full')
 detail(cpu)
 const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
@@ -34,9 +34,10 @@ horn(w)
 for (const f of w.after) f()
 w.scene.updateMatrixWorld()
 
-const { lower, upper, shell } = w.judgement
+const { lower, upper, shell, left, right, hood } = w.judgement
 const origin = shell.position.clone()
-const actors = [lower, upper].map((o) => w.cast.find((a) => a.o === o))
+const wrap = surface(shell)
+const actors = [lower, upper, left, right, hood].map((o) => w.cast.find((a) => a.o === o))
 const models = actors.map((a) => surface(a.o, a.b))
 const v = new T.Vector3()
 const hz = 15
@@ -48,28 +49,29 @@ for (let i = 0; i <= period * hz; i++) {
   for (const f of w.animate) f(t)
   for (const a of actors) a.update(a, t)
   w.scene.updateMatrixWorld()
-  const { hollow, aperture } = shell.material.uniforms
-  const radius =
-    (0.542 * (1 - 0.837 * hollow.value) + 0.71 * aperture.value) *
-    Math.min(shell.scale.x, 0.968 * shell.scale.z)
+  if (shell.visible) wrap.skin()
   for (const [index, a] of actors.entries()) {
-    if (!a.o.visible) continue
+    if (!a.o.visible || (index > 1 && (!shell.visible || t < 14.5 || t > 21.24))) continue
     const model = models[index]
     model.skin()
-    let maxHem = 0,
-      maxBore = 0
-    for (const p of model.points) {
-      v.copy(p).sub(origin)
-      const r = Math.sqrt(v.x * v.x + v.z * v.z)
-      if (v.y > 6.23 && v.y < 7.34) maxBore = Math.max(maxBore, r)
-      if (Math.abs(p.y - shell.position.y - 3.19 * shell.scale.y) < 0.043) maxHem = Math.max(maxHem, r)
+    if (index < 2) {
+      for (const p of model.points) {
+        v.copy(p).sub(origin)
+        if (v.y > 6.23 && v.y < 7.34 && v.x * v.x + v.z * v.z >= 1.269 ** 2)
+          assert.fail('Shoulder through seat at ' + t)
+      }
     }
-    assert(maxBore < 1.269, 'Shoulder through seat at ' + t)
-    assert(maxHem < radius, 'Hem too tight at ' + t + ' for ' + a.o.name + ' by ' + (maxHem - radius))
+    if (shell.visible) {
+      const hit = crossing(model, wrap)
+      if (hit)
+        assert.fail(
+          hit.a + ' through blue film at ' + t + ' s: ' + hit.point.sub(origin).toArray().join(' ')
+        )
+    }
   }
   if (lower.visible && upper.visible) {
-    const hit = crossing(...models)
+    const hit = crossing(models[0], models[1])
     assert(!hit, 'Prisoners crossed at ' + t + ' s, ' + hit?.a + ' and ' + hit?.b)
   }
 }
-console.log(frames, 'poses, separate prisoners, rim and chair clear')
+console.log(frames, 'poses, separate prisoners, blue film clear of all five figures, seat clear')

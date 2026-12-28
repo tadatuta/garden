@@ -1,3 +1,4 @@
+import { membraneMotion, hem, crown } from './abyss/jelly.js'
 import { vanity } from './abyss/vanity.js'
 import { mirror } from './abyss/mirror.js'
 import w152 from './abyss/w152.js'
@@ -18,7 +19,7 @@ import { portrait } from './portrait.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand } from './people.js'
 import { assign, bind, attach, blink, drift, pivot, pulse } from './rig.js'
-import { stageAt, play, plunges, waterline } from './cycle.js'
+import { stageAt, play, plunges, waterline, filmContacts } from './cycle.js'
 import { pitFlow } from './pitFlow.js'
 import { expression } from './acting.js'
 import { X, Z, base } from './map.js'
@@ -151,7 +152,7 @@ function membrane(w, u, v) {
   // Rounded lower opening around the hips. The crown runs up inside the bowl.
   const path = new T.CatmullRomCurve3(
     [
-      [0.542, 3.192, 0.025],
+      [0.542, hem, 0.025],
       [0.674, 3.239, 0.022],
       [0.973, 3.452, -0.029],
       [1.283, 3.82, 0],
@@ -161,10 +162,11 @@ function membrane(w, u, v) {
       [1.216, 5.559, 0.054],
       [1.218, 5.948, 0.022],
       [1.264, 6.29, 0.009],
-      [1.285, 6.706, 0.004],
+      [1.285, crown, 0.004],
     ].map((p) => new T.Vector3(...p))
   )
-  const profile = Array.from({ length: 69 }, (_, i) => path.getPoint(i / 68))
+  const sides = w.cpu ? 56 : 88
+  const profile = Array.from({ length: 113 }, (_, i) => path.getPoint(i / 112))
   const point = (i, a) => {
     const { x: r, y, z: offset } = profile[i]
     const edge = Math.sin(a * 3 + i * 0.042) * 0.012 + Math.cos(a * 7 - i * 0.032) * 0.006
@@ -174,60 +176,34 @@ function membrane(w, u, v) {
       (r * 0.968 + edge) * Math.cos(a),
     ]
   }
-  rings(m, profile.length, 96, point, blue)
+  rings(m, profile.length, sides, point, blue)
   const shell = m.place()
   shell.material = new T.ShaderMaterial({
     uniforms: {
       ...w.uniforms,
       wash: { value: 0 },
-      aperture: { value: 0 },
-      hollow: { value: 0 },
-      lobe: { value: new T.Vector4(0, 0, 0, 1) },
       pressure: { value: 0 },
       crest: { value: 6.24 },
     },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
-    vertexShader: `varying vec3 wp,n,local,rest;
-   uniform float aperture, pressure, crest, hollow;
-   uniform vec4 lobe;
-   varying float swell;
-   void main(){
-    local=position;rest=position;
-    float band=1.-smoothstep(3.19,4.28,local.y);
-    float offset=(local.y-crest)*3.;
-    swell=pressure*exp(-offset*offset);
-    float radial=length(local.xz);
-    float az=atan(local.z,local.x);
-    // An unloaded membrane slackens into folds, starting at its free
-    // edge. The top stays seated in the wooden rebate during both falls.
-    float slack=hollow*(1.-smoothstep(.0,.42,aperture))*(1.-smoothstep(3.19,5.81,local.y));
-    float fold=sin(6.*az+local.y*.79);
-    float shrink=slack*(.28+.49*band+.064*fold);
-    local.xz*=1.+aperture*band*.71/max(.54,radial)+.049*swell-shrink;
-    // A free lateral mode travels around the heavy belly. The neck and
-    // opening stay concentric so the hands clear the hem on each descent.
-    float belly=smoothstep(3.21,4.1,position.y)*(1.-smoothstep(4.75,6.22,position.y));
-    float hung=1.-smoothstep(4.75,6.29,position.y);
-    float throwSide=lobe.z*sin(2.*az+.87*position.y);
-    local.xz*=1.+belly*(throwSide-.55*lobe.y)-.56*lobe.x*hung;
-    local.x+=belly*.76*lobe.z;
-    local.y+=belly*(.54*lobe.z*cos(az)+.31*lobe.y*sin(3.*az));
-    local.y+=.045*aperture*band*sin(5.*atan(local.z,local.x));
-    // Bend the reflection with the pressure front. The chair is on
-    // world axes and the membrane is stretched separately on each one.
-    vec3 scale=vec3(modelMatrix[0].x,modelMatrix[1].y,modelMatrix[2].z);
-    vec3 bent=normal;
-    bent.y+=.342*dot(position.xz,normal.xz)*offset*swell;
-    bent.xz+=vec2(-sin(az),cos(az))*.384*slack*cos(6.*az+local.y*.79);
-    bent.xz+=vec2(-sin(az),cos(az))*(-2.*belly*lobe.z*cos(2.*az+.87*position.y));
-    n=bent/scale;
-    vec4 v=modelMatrix*vec4(local,1.);wp=v.xyz;
-    gl_Position=projectionMatrix*viewMatrix*v;}`,
-    fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,local,rest;
-    uniform vec4 lobe;
-    varying float swell;
+    vertexShader: `attribute vec3 bindPoint;
+    uniform float pressure, crest;
+    varying vec3 wp,n,rest;
+    varying float swell,seat;
+    void main(){
+      rest = bindPoint;
+      // Pigment travels with the skin. The shadow stays under the chair.
+      seat=smoothstep(5.81,6.34,position.y);
+      float offset=(rest.y-crest)*3.;
+      swell=pressure*exp(-offset*offset);
+      n=normal;
+      vec4 v=modelMatrix*vec4(position,1.);wp=v.xyz;
+      gl_Position=projectionMatrix*viewMatrix*v;
+    }`,
+    fragmentShader: `uniform sampler2D oil,grain,varnish; uniform float wash;varying vec3 wp,n,rest;
+    varying float swell,seat;
     void main(){
       vec3 eye=normalize(cameraPosition-wp);
       // Curved, crossed brush tracks in the unmoving pigment layer.
@@ -246,25 +222,25 @@ function membrane(w, u, v) {
       float f=clamp(abs(dot(eye,N)),0.,1.);
       float rim=pow(1.-f,2.7);
       float flare=pow(clamp(dot(reflect(-eye,N),normalize(vec3(-.65+.86*wash,.49-.42*wash,.781)))+.053*streak,0.,1.),64.);
-      float core=.09+.056*local.y+.58*coarse+.34*streak+.64*tooth;
+      float core=.09+.056*rest.y+.58*coarse+.34*streak+.64*tooth;
       vec3 c=mix(vec3(.014,.031,.071),vec3(.124,.278,.441),clamp(core,0.,1.));
       float warm=smoothstep(-.15,.84,N.x-.41*N.y);
       c+=vec3(.081,.137,.174)*rim+vec3(.55,.48,.33)*flare;
       float glint=smoothstep(.68,.96,rim)*(1.+tooth);
       c+=glint*mix(vec3(.08,.14,.21),vec3(.79,.57,.35),warm);
       c+=vec3(.15,.22,.28)*swell*(.9+.36*streak);
-      float seat=smoothstep(5.81,6.34,rest.y);
       c*=1.-.54*seat;
       float lip=1.-smoothstep(3.19,3.246,rest.y);
       c+=vec3(.23,.21,.17)*lip;
       float opacity=gl_FrontFacing?.24+.51*rim+.47*flare+.38*coarse+.14*streak+.17*lip+.26*tooth:.81;
-      gl_FragColor=vec4(c,clamp(opacity+.21*seat,.05,1.)*smoothstep(.002,.17,lobe.w));
+      gl_FragColor=vec4(c,clamp(opacity+.21*seat,.05,1.));
     }`,
   })
   shell.renderOrder = 3
   w.after.push(() => w.scene.add(shell))
   w.scene.remove(shell)
-  return shell
+  const deform = membraneMotion(shell, profile, sides)
+  return { shell, deform, film: filmContacts(shell, deform, sides) }
 }
 
 function pit(w, u, v) {
@@ -572,15 +548,16 @@ export function judgement(w, u, v) {
   const wakes = immersed(w, u, v)
   const lower = soul(w, u, v, false),
     upper = soul(w, u, v, true)
-  const shell = membrane(w, u, v)
+  const { shell, deform, film } = membrane(w, u, v)
   const cast = penitents(w, u, v)
-  const flow = pitFlow(w, shell.position, cast.face, wakes)
+  const flow = pitFlow(w, shell.position, cast.face, wakes, film)
   const mirrorMount = pavilion(w, u, v)
   w.judgement = {
     mirrorMount,
     lower,
     upper,
     shell,
+    deform,
     flow,
     ...cast,
     coins: coins(w, u, v),

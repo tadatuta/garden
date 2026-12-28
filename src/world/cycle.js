@@ -1,4 +1,4 @@
-import { jelly } from './abyss/jelly.js'
+import { detach, hem, tailDrop } from './abyss/jelly.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { pivot, pulse } from './rig.js'
 import { base } from './map.js'
@@ -38,10 +38,10 @@ export function secondFall(t) {
 }
 
 // The two contractions follow the throat and breast. Their crests
-// travel only downwards. The second leaves less time before hand entry.
+// travel only downwards. The second travels with the upper lobe.
 const strokes = [
   [9.82, fallStart, 'slip'],
-  [16.56, handAt - 1.15, 'peel'],
+  [16.56, detach, 'peel'],
 ]
 
 export const plunges = [
@@ -102,7 +102,7 @@ export function stageAt(seconds) {
   const [onset, off] = strokes[t < 15 ? 0 : 1]
   const progress = MathUtils.clamp((t - onset) / (off - onset), 0, 1)
   const pressure = pulse(t, onset, onset + 0.44, off, off + 0.37)
-  const crest = pressure > 0 ? 6.24 - 2.81 * progress : 6.24
+  const crest = pressure > 0 ? 6.24 - (t < 15 ? 2.81 : 0.94) * progress : 6.24
   const shiver = release * Math.sin(5.37 * t)
   return {
     t,
@@ -133,6 +133,33 @@ export function stageAt(seconds) {
     refill,
     incoming,
   }
+}
+
+// The lowest pair of folds and the trailing tip cross the surface at
+// different times. Solve in material coordinates once, then sample the
+// actual moving vertices so a skipped frame cannot displace a splash.
+export function filmContacts(shell, deform, sides) {
+  const { bindPoint, position } = shell.geometry.attributes
+  let tip = position.count - sides
+  for (let i = tip + 1; i < position.count; i++) if (bindPoint.getY(i) > bindPoint.getY(tip)) tip = i
+  function contact(i, path, force, sound) {
+    const travel = bindPoint.getY(i) - waterline
+    let lo = fallStart,
+      hi = 22
+    for (let j = 0; j < 26; j++) {
+      const t = (lo + hi) / 2
+      if (path(t) < travel) lo = t
+      else hi = t
+    }
+    const t = hi
+    deform(stageAt(t), fallAt(t), secondFall(t), waterline)
+    return { t, x: position.getX(i), z: position.getZ(i), force, sound, vertex: i }
+  }
+  return [
+    contact(sides / 4, fallAt, 0.55, 'slosh'),
+    contact((3 * sides) / 4, fallAt, 0.46),
+    contact(tip, tailDrop, 0.32, 'drip'),
+  ]
 }
 
 // The hooded man's fingers and the mouth share the head transform. Sample
@@ -273,35 +300,14 @@ export function play(w, scene, origin) {
   let previous
   function poseAt(seconds) {
     const pose = (scene.pose = stageAt(seconds))
-    const { t, breath, slip, recoil, drop, release, gather } = pose
+    const { t, recoil, drop, gather } = pose
     // Keep the full painted column of three coins and the open mouth in
     // the still mode. In motion neither liquid nor gold hangs suspended.
     const beat = (pose.beat = w.motion === 'still' ? 11.63 : t)
-    const { fill, hollow, bounce, roll } = jelly(t)
-    const loaded =
-      1 +
-      slip * 0.09 -
-      recoil * 0.132 +
-      0.114 * pulse(t, 16.3, 18.25, 19.1, 20.36) -
-      0.16 * pulse(t, 20.3, 21.98, 22.6, 25.08)
-    // Keep an invertible transform inside the seat. As the lower pole
-    // rebounds the belly widens in the perpendicular direction.
-    const stretch = 0.022 + fill * (loaded + bounce - 0.022)
-    scene.shell.visible = fill > 0.002
-    scene.shell.scale.set(1 - 0.037 * breath, stretch, 1 + 0.029 * breath)
-    scene.shell.material.uniforms.lobe.value.set(hollow, bounce, roll, fill)
-    scene.shell.position.y = origin.y - 6.31 * (stretch - 1)
-    const { wash, aperture, pressure, crest } = scene.shell.material.uniforms
-    pressure.value = pose.pressure
-    // Keep the pressure front travelling down in world space during recoil.
-    crest.value = 6.31 + ((pose.crest - 6.31) * loaded) / (loaded + bounce)
-    wash.value = breath
-    // Make a second, narrower opening for the head and shoulders. The
-    // hem contracts in the gap, then cups the returning knees.
-    aperture.value = Math.max(release - 0.13 * pose.second, 0.34 * pulse(t, 23.25, 24.39, 25.14, 26.41))
-    scene.shell.material.uniforms.hollow.value =
-      0.61 * pulse(t, 16.06, 16.97, 17.31, 18.5) + pulse(t, 19.53, 21.38, 22.49, 24.62)
-    if (w.uniforms.soulHem) w.uniforms.soulHem.value = scene.shell.position.y + 3.19 * (stretch - 1)
+    // Continue the outgoing trajectories under water even when the two
+    // actor meshes have already been recycled inside the chair.
+    const lip = scene.deform(pose, fallAt(t), secondFall(t), waterline)
+    if (w.uniforms.soulHem) w.uniforms.soulHem.value = origin.y + lip - 3.19
     scene.lower.position.set(origin.x, origin.y - drop, origin.z)
     scene.lower.rotation.y = -0.205 * gather + 0.04 * pose.shiver
     scene.lower.visible = drop < 6.1 && drop > -6.56
@@ -339,8 +345,12 @@ export function play(w, scene, origin) {
       if (crossed(26.51)) w.pitSound(origin.x, origin.z, 'draw', origin.y + 6.29)
       for (const [, at, kind] of strokes) {
         if (!crossed(at)) continue
-        const y = scene.shell.position.y + 3.19 * stretch
+        const y = origin.y + (kind === 'peel' ? 6.29 : hem - fallAt(at))
         w.pitSound(origin.x, origin.z, kind, y)
+      }
+      for (const hit of scene.flow.film) {
+        if (hit.sound && crossed(hit.t))
+          w.pitSound(origin.x + hit.x, origin.z + hit.z, hit.sound, surface)
       }
       const feet = plunges[0],
         hand = plunges[4]

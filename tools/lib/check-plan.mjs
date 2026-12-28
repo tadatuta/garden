@@ -12,7 +12,7 @@ export const groups = {
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
   crystal: ['towers skyRiders', 'garden'],
-  rivers: ['../towers falls', 'eden-flow riverFountain'],
+  rivers: ['../towers falls moonPalace', 'eden-flow riverFountain moonPalace'],
   circle: [
     'carousel train/index swimming westAudience',
     'parade bathing withers levade azure westAudience westDome westCrawler westHanger westLongbill westHare westRed westRunner',

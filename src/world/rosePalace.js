@@ -62,7 +62,7 @@ function flesh(m, rows, pigment, sides = 24, axis = [0, 0, 1]) {
   return sweep(m, sections, pigment, m.world.cpu ? Math.ceil(sides * 0.62) : sides, axis)
 }
 
-function gateShape(x, half, foot, jamb, head, left, right, top) {
+function gateShape(x, half, foot, jamb, head, left, right, top, taper = 0) {
   const s = new T.Shape()
   s.moveTo(left, foot)
   s.lineTo(x - half, foot)
@@ -71,8 +71,27 @@ function gateShape(x, half, foot, jamb, head, left, right, top) {
   s.bezierCurveTo(x + half * 0.45, head, x + half, head - 0.24, x + half, jamb)
   s.lineTo(x + half, foot)
   s.lineTo(right, foot)
-  s.lineTo(right, top)
-  s.lineTo(left, top)
+  s.lineTo(right, top - taper)
+  if (taper) {
+    s.bezierCurveTo(
+      right - 0.17 * taper,
+      top - 0.66 * taper,
+      x + 0.89 * taper,
+      top,
+      x + 0.23 * taper,
+      top
+    )
+    s.bezierCurveTo(
+      x - 0.67 * taper,
+      top,
+      left + 0.15 * taper,
+      top - 0.16 * taper,
+      left,
+      top - 0.73 * taper
+    )
+  } else {
+    s.lineTo(left, top)
+  }
   s.closePath()
   return s
 }
@@ -138,7 +157,7 @@ function undercroft(m) {
   slab(m, gateShape(0.62, 1.19, -0.68, 2.48, 3.82, -4.06, 4.52, 6.72), 0.47, 0.22, stoneBack)
   slab(
     m,
-    gateShape(0.48, 1.32, -0.68, 2.27, 3.54, -4.02, 4.34, 7.23),
+    gateShape(0.48, 1.32, -0.68, 2.27, 3.54, -4.02, 4.34, 7.64, 1.04),
     0.43,
     -2.21,
     stone(0x793837, 0xbc7567)
@@ -261,7 +280,7 @@ function galleries(m) {
     )
   }
 
-  const back = gateShape(0.27, 0.91, 8.9, 9.6, 10.37, -3.27, 3.56, 11.19)
+  const back = gateShape(0.27, 0.91, 8.9, 9.6, 10.37, -3.27, 3.31, 11.36, 1.58)
   slab(m, back, 0.44, -2.43, wall)
   for (const [x, z, width] of [
     [-3.17, -0.65, 0.72],
@@ -317,8 +336,32 @@ function galleries(m) {
     30
   )
   collar.rotateX(1.31).rotateZ(-0.21).translate(0.62, 12.1, 0.92)
-  slab(m, gateShape(-0.07, 0.8, 11.58, 12.91, 14.03, -1.61, 1.63, 15.29), 0.58, -1.66, stone(deep, clay))
+  slab(
+    m,
+    gateShape(-0.07, 0.8, 11.58, 12.91, 14.03, -1.67, 1.73, 15.54, 1.65),
+    0.58,
+    -1.66,
+    stone(deep, clay)
+  )
   m.box([-0.12, 11.78, -0.27], [2.74, 0.17, 2.34], stone(clay, rose))
+  // Continue both jambs into the lip of the crown. Seen from the river
+  // the rear wall reads as a thick split casing around the opening.
+  for (const side of [-1, 1]) {
+    const outer = side < 0 ? 1.93 : 1.71
+    flesh(
+      m,
+      [
+        [outer * side, 10.82, -1.49, 0.22, 0.24],
+        [(outer - 0.11) * side, 11.93, -1.52, 0.54, 0.53],
+        [(outer - 0.52) * side, 13.16, -1.55, 0.52, 0.43],
+        [0.96 * side, 14.42, -1.34, 0.38, 0.39],
+        [0.37 * side, 15.43, -0.62, 0.27, 0.24],
+        [0.21 * side, 15.78, -0.39, 0.04, 0.04],
+      ],
+      stone(0x913f40, 0xc28174),
+      23
+    )
+  }
 }
 
 function folds(m) {

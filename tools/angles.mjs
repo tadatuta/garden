@@ -59,6 +59,8 @@ if (center) {
   positions.blueCurls = [851, 841, 6.92, 4.18]
   positions.lawnPair = [754, 909, 1.16, 4.85]
   positions.roseShell = [621, 929, 2.13, 8.9]
+  positions.roseFaces = [613, 942, 3.3, 2.45]
+  positions.roseTube = [611, 944, 1.42, 3.18]
   positions.roseFlower = [619, 902, 2.81, 2.67]
   positions.roseStem = [637, 897, 3.4, 7.5]
   positions.blueOuter = [798, 858, 6.17, 5.55]
@@ -172,6 +174,13 @@ try {
         target.y = 6.44
         angle = 1.09
       }
+      // Look through the tube along its axis, away from the dark plug.
+      if (center && name === 'roseTube' && angle === 0) {
+        angle = -0.54
+        d = 2.46
+        lift = lift === 0 ? -0.31 : -0.097
+      }
+      if (center && name === 'roseFaces' && angle === Math.PI) d = 1.03
       // Stand beside the shell for a clear line to the fingers and flower.
       if (center && name === 'roseFlower' && angle === 0) {
         angle = lift === 0 ? -1.02 : -0.58

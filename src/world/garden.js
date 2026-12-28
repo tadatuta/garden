@@ -1,3 +1,6 @@
+import { shellLean } from './shellLean.js'
+import { shellUpturned } from './shellUpturned.js'
+import { shellTube } from './shellTube.js'
 import { shellFriend } from './shellFriend.js'
 import { shellFlower } from './shellFlower.js'
 import { roseShell, roseTube, roseThorn } from './roseShell.js'
@@ -248,7 +251,7 @@ function orchard(w) {
     )
 }
 function pods(w) {
-  let crown, offer
+  let crown, offer, rose
   for (const [u, v, d, c, box] of [
     [621, 929, 3.23, 0xcc9078, [567, 875, 111, 99]],
     [855, 877, 3.02, blue, [812, 825, 85, 108]],
@@ -257,7 +260,7 @@ function pods(w) {
   ]) {
     if (u === 855) blueFruit(w)
     else if (u === 621) {
-      roseShell(w)
+      rose = roseShell(w)
       roseTube(w)
       roseThorn(w)
     } else if (u !== 949) {
@@ -295,6 +298,9 @@ function pods(w) {
         i % 2 ? 'sit' : 'kneel',
         i % 3
       )
+      if (u === 621 && i === 0) shellLean(w, o, rose)
+      if (u === 621 && i === 1) shellUpturned(w, o)
+      if (u === 621 && i === 2) shellTube(w, o)
       if (u === 855 && i === 0) blueTaster(w, o)
       if (u === 855 && i === 1) offer = blueCherry(w, o)
       if (u === 855 && i === 2) blueInverted(w, o)

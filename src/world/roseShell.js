@@ -20,7 +20,8 @@ function cut(n) {
   const edge = atan2(arc + 1.06, x - 1.23)
   const tear =
     hypot((x - 1.23) / 0.742, (arc + 1.06) / 0.837) - 1 + 0.091 * sin(7 * edge) + 0.073 * cos(5 * edge)
-  return min(top, slit, eye, tear) + 0.018 * sin(17 * x + 13 * arc) + 0.014 * cos(29 * arc - 7 * x)
+  const notch = ((x - 1.18) / 0.667) ** 4 + ((arc + 1.56) / 0.665) ** 4 - 1 + 0.093 * sin(15 * x + arc)
+  return min(top, slit, eye, tear, notch) + 0.018 * sin(17 * x + 13 * arc) + 0.014 * cos(29 * arc - 7 * x)
 }
 function folds(n) {
   return 7 * atan2(n.x, n.z) + 0.58 * sin(4 * n.y) + 0.38 * n.x

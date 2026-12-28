@@ -423,10 +423,12 @@ export function voices(w) {
       'Демон с выпуклым зеркалом': [-4.3, 1.3, 1.2],
       'Заяц-охотник': [0, 1.8, 0],
       'Паломник на лестнице': [0, 0.73, 0.15],
-      'Голова совы': [0, 8, 19],
+      'Голова совы': [0.5, 4.6, 22.4],
       'Колпица на коньках': [0.3, 1.4, 0],
     }[o.name]
-    add(profile, o.voiceAnchor ?? o, point || [0, 0, 0], { owner: o })
+    const cue = o.userData.callCue
+    if (cue) add(profile.slice(0, 5), o, point, { owner: o, event: true, cue })
+    else add(profile, o.voiceAnchor ?? o, point || [0, 0, 0], { owner: o })
   })
   // Localised resonances. Leave time between the strokes for a sympathetic
   // vibration from another direction to sound through.

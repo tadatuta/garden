@@ -351,6 +351,19 @@ export function light(w, panels) {
        vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
          +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
          +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
+       #ifdef CREATION
+         // One field for paint in the large planes, one for the much
+         // finer crackle. A muted fissure never replaces a feature of a face.
+         float hairMask=1.-smoothstep(.01,.03,abs(uvInk.z+.22));
+         float roseMask=smoothstep(.11,.32,tint.r-tint.g)*
+                        (1.-smoothstep(.09,.19,tint.g-tint.b))*(1.-hairMask);
+         vec3 small=skinUV*1.72+vec3(.398,.193,.663);
+         vec3 broken=texture2D(incarnate,small.zy).rgb*weights.x
+                    +texture2D(incarnate,small.xz).rgb*weights.y
+                    +texture2D(incarnate,small.xy).rgb*weights.z-.5;
+         distemper=vec3(.46*broken.r,.39*distemper.g+.25*broken.g,.62*distemper.b+.38*broken.b);
+         raised=.000142;
+       #endif
        if (flexion.y>0.) {
           // Blend pigment, not coordinates. The scales remain fixed
           // through the transition at the waist and down the legs.
@@ -363,6 +376,9 @@ export function light(w, panels) {
        float flesh=smoothstep(.048,.217,tint.r)*(1.-smoothstep(.008,.132,tint.b-tint.r));
        // Remove the fabric weave only on exposed skin.
        flesh*=smoothstep(.036,.11,abs(uvInk.z+.38));
+       #ifdef CREATION
+         flesh*=(1.-hairMask)*(1.-roseMask);
+       #endif
        imprint=mix(imprint,distemper.r+.16*distemper.g,.51*flesh);
      #endif
      // Recover the slope in world units from screen derivatives. No
@@ -383,7 +399,7 @@ export function light(w, panels) {
        #ifdef CREATION
          // Suppress greens from the meadow near painted contours.
          float cover=1.-smoothstep(.24,.64,length(tint-layer));
-         tint0=mix(tint,layer,cover*uvInk.z);
+         tint0=mix(tint,layer,cover*uvInk.z*mix(.38,.68,roseMask));
        #else
          tint0=mix(tint,layer,uvInk.z);
        #endif
@@ -602,6 +618,33 @@ export function light(w, panels) {
        vec3 chalk=mix(vec3(.031,.019,.008),vec3(.057,.057,.048),lit);
        light+=fineMask*(lake*distemper.b+chalk*distemper.g);
        light-=fineMask*crack*vec3(.014,.049,.061);
+       #ifdef CREATION
+         // Cool, thin lead white across the plane facing the sky; a
+         // warmer ground showing through beside the turning contour.
+         float soft=1.-smoothstep(.18,.92,lit);
+         float stroke=strokeTone.g-.53*strokeTone.r;
+         float brokenEdge=clamp(soft*.73+.28*edge+.26*stroke,0.,1.);
+         vec3 undercoat=mix(vec3(.014,.026,.04),vec3(.031,-.012,-.021),brokenEdge);
+         light+=fineMask*(undercoat+.083*stroke+.033*oil2.g);
+         light-=fineMask*shade*vec3(.046,.081,.103);
+         // Hair has a fine light combed through a broader lock. Fade
+         // each frequency independently as its strokes become subpixel.
+         float across=uvInk.x*6.2831853;
+         float along=uvInk.y;
+         float lockTurn=across*62.+2.7*sin(5.*along+7.*across);
+         float filament=across*283.+3.6*sin(7.*along+4.*across);
+         float stria=sin(lockTurn)*(1.-smoothstep(.6,3.14,fwidth(lockTurn)));
+         float gold=pow(.5+.5*cos(filament),4.)*(1.-smoothstep(.5,3.14,fwidth(filament)));
+         float sheenBand=pow(.5+.5*sin(24.*along+3.*sin(lockTurn*.22)),3.);
+         float strand=hairMask*detail;
+         tooth+=strand*(.118*stria+.19*gold+.053*sheenBand);
+         light+=strand*vec3(.235,.169,.069)*(.15+gold+sheenBand*.67)*(.33+.67*skyLight);
+         // Rosy fabric catches a long broken stroke down the folds.
+         vec2 wool=objectPoint.xy*vec2(9.3,1.65)+objectPoint.z*vec2(6.9,.36);
+         float nap=texture2D(glazes,wool+.035*oil1.xy).g-.5;
+         tooth+=roseMask*detail*(.136*nap+.08*stroke);
+         light+=roseMask*vec3(.029,.01,.017)*(.8+edge);
+       #endif
        light*=mix(vec3(1.),vec3(.964,.994,.957),fineMask*(1.-night));
      #elif defined(COAT)
        tooth+=imprint*.174*detail;

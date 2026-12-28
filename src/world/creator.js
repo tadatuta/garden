@@ -2,7 +2,6 @@ import * as T from 'three'
 import { clamp, color, mix, TAU } from '../paint.js'
 import { bind, blink, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
-import { digit } from './extremities.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
 
 const { sin, cos, exp, PI, abs } = Math
@@ -137,8 +136,8 @@ function sleeve(f, raised) {
         [266, 731, 18, 7.25],
       ]
   const axis = curve(rows),
-    n = 48,
-    count = 40,
+    n = f.world.cpu ? 36 : 64,
+    count = f.world.cpu ? 34 : 58,
     sections = []
   for (let j = 0; j <= count; j++) {
     const t = j / count,
@@ -160,21 +159,37 @@ function sleeve(f, raised) {
       dz = p.getZ(i) - z
     const drape = raised ? smooth(-dx + 0.16 * dz, -4, 7) : smooth(-dx - 0.45 * dz, -2, 8)
     const turn = smooth(t, 0.74, 1)
-    const crease = cos(6 * a + sin(9 * t)) + 0.42 * sin(11 * a - 7 * t) + 0.18 * cos(16 * a + 5 * t)
-    const gather = sin(48 * t + 2 * cos(a + 1) + sin(4 * a)) * bell((t - (raised ? 0.65 : 0.78)) / 0.16)
-    const fold = 0.084 * crease + 0.118 * gather
+    const outer = (1 - drape) * (0.45 + 0.55 * smooth(dz, -5, 5))
+    const drag = a + (raised ? 0.34 : -0.63) * t + 0.13 * sin(9 * t)
+    const tuck = bell((t - 0.72 - 0.1 * cos(a + 0.47)) / 0.063)
+    const bottom = bell((t - 0.84 - 0.065 * cos(a - 0.82)) / 0.038)
+    const overlap = bell((t - 0.8 - 0.066 * cos(a - 0.86)) / 0.043)
+    const length = cos(5 * drag + 0.7 * sin(4 * a)) + 0.34 * cos(9 * drag - t * 4)
+    const ripple = 0.013 * sin(19 * a + 8 * t) * sin(55 * t + 3 * sin(a))
+    const fold =
+      (0.066 + 0.046 * drape * turn) * length +
+      outer * (0.131 * tuck + 0.139 * bottom - 0.109 * overlap) +
+      ripple
+    const sweepBack = (raised ? 0.55 : 1.15) * turn * smooth(dz, -4, 4)
     const pt = [
-      x + dx * (1 + fold) - 2.3 * drape * turn,
-      y + dy * (1 + fold) - (raised ? 11 : 5) * turn * drape,
-      z + dz * (1 + fold),
+      x + dx * (1 + fold) - (raised ? 1.72 : 2.3) * drape * turn,
+      y + dy * (1 + fold) - (raised ? 10.2 : 5.8) * turn * drape,
+      z + dz * (1 + fold) - sweepBack,
     ]
     p.setXYZ(i, ...pt)
     if (j === count) rim.push(pt)
-    const depth = (raised ? 0.22 : 0.62) + 0.12 * sin(a) - 0.18 * turn - 0.123 * crease - 0.21 * gather
+    const depth =
+      (raised ? 0.23 : 0.6) +
+      0.12 * sin(a) -
+      0.18 * turn -
+      0.11 * length +
+      outer * (0.23 * overlap - 0.14 * tuck - 0.07 * bottom)
+    const grain = sin(27 * a + 16 * t + 0.4 * sin(9 * t)) * sin(77 * t + 2 * cos(a))
     const tint = wool
       .clone()
       .lerp(madder, clamp(depth))
-      .lerp(flax, 0.24 * turn)
+      .lerp(flax, 0.21 * turn + 0.09 * tuck * outer)
+      .multiplyScalar(1 + 0.032 * grain)
     c.setXYZ(i, tint.r, tint.g, tint.b)
   }
   // Fair the outside of the elbow where the sweep turns sharply.
@@ -206,7 +221,11 @@ function sleeve(f, raised) {
     },
     (_, y, z, i) => madder.clone().lerp(flax, [0.46, 0.22, 0.05, 0][Math.floor(i / n)])
   )
-  f.curl([...rim, rim[0]], [0.24, 0.32, 0.25], 0xf1be87, 78, 7)
+  const thread = color(0xd69e6a),
+    litThread = color(0xf3d5ad)
+  const hem = (x, y, z) =>
+    thread.clone().lerp(litThread, clamp(0.55 + 0.17 * sin(3 * x + y * 0.73) + 0.06 * (z - 16)))
+  f.curl([...rim, rim[0]], [0.157, 0.19, 0.16], hem, 96, 7)
   return cloth
 }
 
@@ -288,193 +307,470 @@ function mantle(f, gown, cloth, d) {
 }
 
 function clasp(f) {
-  const bronze = color(0x54351d),
-    gilding = color(0xb98b39),
-    paleGold = color(0xffde90)
-  const metal = (x, y, z) => {
-    const u = (x + f.ox - 234.3) / 2.61,
-      v = (y - f.oy + 686) / 2.9
-    const shine = bell((u + 0.73 + v * 0.14) / 0.14) + 0.64 * bell((u + 0.36 + v * 0.11) / 0.09)
-    return bronze
+  const bronze = color(0x4b2e16),
+    gilding = color(0xa9752b),
+    paleGold = color(0xffe2a0)
+  const x = 234.3,
+    y = 686,
+    z = 22.36
+  const n = f.world.cpu ? 40 : 72
+  const courses = [
+    [2.72, -0.62, 0.19],
+    [2.85, -0.08, 0.31],
+    [2.66, 0.42, 0.47],
+    [2.42, 0.76, 0.69],
+    [2.25, 0.78, 0.83],
+    [2.09, 0.56, 0.45],
+    [1.96, 0.4, 0.26],
+    [1.77, 0.43, 0.49],
+    [1.61, 0.62, 0.82],
+    [1.45, 0.61, 0.67],
+    [1.31, 0.4, 0.42],
+    [1.12, 0.19, 0.34],
+    [0.74, 0.08, 0.29],
+    [0.05, 0.07, 0.23],
+  ]
+  rings(
+    f,
+    courses.length,
+    n,
+    (j, a) => {
+      const [r, relief] = courses[j]
+      const u = r * sin(a - 0.035),
+        v = r * cos(a)
+      return f.p(x + 0.95 * u + 0.085 * v, y + 1.12 * v, z + relief - 0.16 * u)
+    },
+    (x, y, _, i) => {
+      const j = Math.floor(i / n)
+      const u = ((i % n) * TAU) / n
+      const gold = courses[j][2] * (0.74 + 0.26 * sin(u - 0.65))
+      const shine =
+        (0.78 * bell((u - 4.36) / 0.23) + 0.51 * bell((u - 2.79) / 0.32)) * bell((j - 4.4) / 1.3) +
+        0.81 * bell((u - 5.21) / 0.43) * bell((j - 8.3) / 1.1)
+      const speck = 0.045 * sin(23 * u + 2.1 * j) * sin(31 * u - j)
+      return bronze
+        .clone()
+        .lerp(gilding, clamp(gold + speck))
+        .lerp(paleGold, clamp(shine))
+    }
+  )
+}
+
+// Each metacarpal ends in its own knuckle. Adjacent finger roots share
+// the side of the same cross-section down to the web of the fingers.
+function hand(f, rows, fingers, thumb, raised) {
+  const n = f.world.cpu ? 12 : 20
+  const quarter = n / 4
+  const front = new T.Vector3(0, 0, 1)
+  const centres = rows.map(([x, y, z]) => new T.Vector3(...f.p(x, y, z)))
+  const across = (direction) => new T.Vector3().crossVectors(direction, front).normalize()
+  const direction = centres.at(-1).clone().sub(centres.at(-2)).normalize()
+  const side = across(direction)
+  const origin = centres.at(-1)
+  const depth = new T.Vector3().crossVectors(side, direction)
+  const vertices = [],
+    pigment = [],
+    index = [],
+    flex = []
+  const earth = color(0x9d5f48),
+    plaster = color(0xf5cc9e),
+    nail = color(0xeeceb0),
+    cool = color(0xa99a7b)
+  function vertex(point, dye, bend = 0) {
+    if (!raised) {
+      // Bring the soft underside down to the carpus while leaving the
+      // dorsal ridges and the thumb on the far side of the wrist.
+      const x = point.x + f.ox,
+        y = f.oy - point.y
+      const reach =
+        (0.76 + 0.42 * bell((x - 272) / 1.08)) * bell((x - 270.9) / 4.3) * bell((y - 736.55) / 3.36)
+      point.z -= reach * smooth(point.z, 21.75, 23.77) * (1 - smooth(point.z, 24.55, 26.08))
+    }
+    const i = flex.length
+    vertices.push(...point.toArray())
+    pigment.push(dye.r, dye.g, dye.b)
+    flex.push(bend)
+    return i
+  }
+  function bridge(a, b, skipFrom = 0, skipTo = 0) {
+    for (let i = 0; i < a.length; i++) {
+      if (i >= skipFrom && i < skipTo) continue
+      const k = (i + 1) % a.length
+      index.push(a[i], a[k], b[i], a[k], b[k], b[i])
+    }
+  }
+  function handTint(point, warm, light, crease = 0) {
+    const x = point.x,
+      y = point.y,
+      z = point.z
+    const grain = sin(5.8 * x + 2.6 * z + 1.7 * sin(6.1 * y)) * cos(4.1 * y - 3.4 * z)
+    const wash = sin(0.56 * y + 1.6 * sin(0.58 * x + z * 0.51))
+    return complexion(x, y, z)
+      .lerp(earth, clamp(0.18 * warm + 0.31 * crease))
+      .lerp(plaster, clamp(0.32 * light))
+      .lerp(cool, clamp(0.13 * (1 - light) * (1 - warm)))
+      .multiplyScalar(0.997 + 0.019 * grain + 0.021 * wash)
+  }
+  const boundaries = fingers
+    .map(([from]) => from)
+    .map((x, j, a) => (j === 0 ? x - 0.84 : (a[j - 1] + x) / 2))
+  boundaries.push(fingers.at(-1)[0] + 0.92)
+  const web = []
+  const roots = fingers.map(([, rise, h], j) => {
+    const low = boundaries[j],
+      high = boundaries[j + 1]
+    const ring = Array.from({ length: n }, (_, i) => {
+      // The inner sides have an identical row of indices on both
+      // phalanges. The outer sides round out into the palm perimeter.
+      if (j > 0 && (i === 0 || i >= 3 * quarter)) return web[j - 1][(n / 2 + 3 * quarter - i) % n]
+      const a = (TAU * i) / n - PI / 4
+      const u = clamp(Math.SQRT2 * sin(a), -1, 1)
+      const v = cos(a)
+      const outer =
+        (j === 0 && u < -0.99) || (j === fingers.length - 1 && u > 0.99) ? 0.23 * bell(v / 0.52) : 0
+      const lateral = mix(low, high, 0.5 + 0.5 * u) - Math.sign(u) * outer
+      const joint = 1 - abs(u)
+      const point = origin
+        .clone()
+        .addScaledVector(side, lateral)
+        .addScaledVector(direction, rise * joint)
+        .addScaledVector(depth, h * v)
+      return vertex(point, handTint(point, 0.43 + 0.27 * joint, 0.4 + 0.32 * v))
+    })
+    web[j] = ring
+    return ring
+  })
+  const rim = []
+  for (let j = 0; j < roots.length; j++) rim.push(...roots[j].slice(0, quarter))
+  rim.push(...roots.at(-1).slice(quarter, 2 * quarter))
+  for (let j = roots.length - 1; j >= 0; j--) rim.push(...roots[j].slice(2 * quarter, 3 * quarter))
+  rim.push(...roots[0].slice(3 * quarter))
+  const rimAngles = rim.map((i) => {
+    const delta = new T.Vector3().fromArray(vertices, 3 * i).sub(origin)
+    return Math.atan2(delta.dot(side) / 3.5, delta.dot(depth))
+  })
+
+  const palm = []
+  const portWidth = (n - 6) / 2
+  const portStart = Math.round(4.5 * quarter - portWidth / 2)
+  const portEnd = portStart + portWidth
+  for (let j = 0; j < rows.length - 1; j++) {
+    const point = centres[j]
+    const tangent = centres[j + 1]
       .clone()
-      .lerp(gilding, clamp(0.4 + 0.24 * v - 0.24 * u + 0.14 * (z - 22)))
-      .lerp(paleGold, clamp(shine))
-  }
-  f.oval(f.p(234.3, 686, 21.3), [2.89, 3.05, 1.42], 0x793a28, [], 24)
-  f.oval(f.p(234.3, 686, 22.4), [2.77, 2.93, 0.68], metal, [], 32)
-  f.oval(f.p(234.3, 686, 23.03), [1.45, 1.82, 0.36], metal, [], 24)
-  for (const [r, depth] of [
-    [1.56, 23.25],
-    [2.51, 22.79],
-  ]) {
-    const rim = Array.from({ length: 45 }, (_, i) => {
-      const a = (TAU * i) / 44
-      const x = r * sin(a)
-      return f.p(234.3 + x, 686 + r * 1.1 * cos(a), depth - 0.14 * x)
+      .sub(centres[Math.max(0, j - 1)])
+      .normalize()
+    const a = across(tangent)
+    const b = new T.Vector3().crossVectors(a, tangent)
+    const [, , , width, height] = rows[j]
+    const t = j / (rows.length - 2)
+    const section = rimAngles.map((angle, i) => {
+      if (j > 3 && j < 6 && i > portStart && i < portEnd) return -1
+      const u = sin(angle),
+        v = cos(angle)
+      const face = Math.max(0, v)
+      const tendon = fingers.reduce((sum, [at]) => sum + bell((u - at / 3.47 - 0.1 * (1 - t)) / 0.115), 0)
+      const pad = raised
+        ? (0.61 * bell((u - 0.54) / 0.33) + 0.41 * bell((u + 0.65) / 0.28)) * bell((t - 0.69) / 0.24)
+        : 0.2 * bell((u - 0.54) / 0.35) * bell((t - 0.61) / 0.29)
+      // Pressed creases are depressions of the skin, with the heel of
+      // the palm and the tendons remaining visible as the hand turns.
+      const crease = raised
+        ? face *
+          (0.65 * bell((t - 0.83 + 0.048 * (u + 0.4) ** 2) / 0.072) * bell(u / 0.74) +
+            0.72 * bell((u - 0.12 - 3.6 * (t - 0.64) ** 2) / 0.15) * bell((t - 0.65) / 0.18))
+        : face * 0.19 * bell((t - 0.86 + 0.07 * u) / 0.12)
+      const jaw = (raised ? 1 - face : face) * 0.24 * tendon * bell((t - 0.79) / 0.22)
+      const profile = height * Math.sign(v) * abs(v) ** (raised ? 0.79 : 0.68)
+      const p = point
+        .clone()
+        .addScaledVector(a, width * u)
+        .addScaledVector(b, profile + face * pad + Math.sign(v) * jaw - 0.18 * crease)
+      const stain = 0.42 * bell((t - 0.25 - u * 0.08) / 0.13) + 0.27 * face
+      return vertex(p, handTint(p, stain, 0.23 + 0.35 * face + 0.87 * jaw, crease))
     })
-    f.curl(rim, [0.18, 0.2], metal, 48, 7)
+    if (j > 0) {
+      if (j >= 4 && j <= 6) bridge(palm[j - 1], section, portStart, portEnd)
+      else bridge(palm[j - 1], section)
+    }
+    palm.push(section)
   }
-}
+  bridge(palm.at(-1), rim)
+  const thumbJoint = [
+    ...palm[3].slice(portStart, portEnd),
+    ...[3, 4, 5].map((row) => palm[row][portEnd]),
+    ...palm[6].slice(portStart + 1, portEnd + 1).reverse(),
+    ...[6, 5, 4].map((row) => palm[row][portStart]),
+  ]
 
-// Palm to fingertip is a little over half the face height in the panel.
-// The tips of the last two fingers turn back against the heel of the palm.
-function blessing(f) {
-  const rows = [
-    [217, 716, 27, 4.4, 4.3],
-    [219, 710, 28, 3.6, 3.8],
-    [221, 706, 29, 2.81, 2.6],
-    [222, 704, 30, 2.53, 2.12],
-    [222.2, 702.4, 30.5, 3.1, 1.97],
-    [222.4, 700.3, 30.6, 3.68, 1.94],
-    [222.7, 698, 30.51, 3.58, 1.67],
-    [222.9, 696.8, 30.42, 3.17, 1.16],
-    [223, 696.15, 30.43, 1.7, 0.27],
-  ]
-  const palm = sweep(
-    f,
-    rows.map(([x, y, z, w, r]) => [...f.p(x, y, z), w, r]),
-    complexion,
-    36
-  )
-  const { position: p, color: c } = palm.attributes
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + f.ox - 222.5,
-      y = f.oy - p.getY(i)
-    const pad =
-      bell((x - 1.8) / 1.42) * bell((y - 701) / 2.2) +
-      0.53 * bell((x + 2) / 1.36) * bell((y - 700) / 2.63)
-    p.setZ(i, p.getZ(i) + 0.65 * pad * smooth(p.getZ(i), 30, 31.4))
-    c.setY(i, c.getY(i) * (0.98 - 0.058 * pad))
+  function phalanges(nodes, base, size, back, move, isThumb = false) {
+    const points = nodes.map(([x, y, z]) => new T.Vector3(...f.p(x, y, z)))
+    const stations = isThumb ? [0, 0.27, 0.56, 1] : [0, 0.43, 0.73, 1]
+    const path = (t) => {
+      const k = t < stations[1] ? 0 : t < stations[2] ? 1 : 2
+      const along = (j, u) =>
+        points[j].clone().lerp(points[j + 1], (u - stations[j]) / (stations[j + 1] - stations[j]))
+      for (const j of [1, 2]) {
+        const u = (t - stations[j]) / 0.068
+        if (abs(u) < 1) return along(j - 1, t).lerp(along(j, t), 0.5 + 0.5 * u)
+      }
+      return along(k, t)
+    }
+    const steps = f.world.cpu ? 17 : 30
+    let last = base
+    let offset
+    let surface = back.clone()
+    const begin = isThumb ? Math.ceil(steps * 0.31) : 1
+    for (let row = begin; row < steps; row++) {
+      const t = row / steps
+      const p = path(t)
+      const tangent = path(Math.min(1, t + 0.01))
+        .sub(path(Math.max(0, t - 0.01)))
+        .normalize()
+      const width = new T.Vector3().crossVectors(tangent, surface).normalize()
+      surface.crossVectors(width, tangent).normalize()
+      const joint = bell((t - stations[1]) / 0.08) + 0.73 * bell((t - stations[2]) / 0.068)
+      const fold =
+        bell((t - stations[1] - 0.027) / 0.022) + 0.82 * bell((t - stations[2] - 0.024) / 0.019)
+      const pad = bell((t - 0.88) / 0.11)
+      const tip = Math.sqrt(Math.max(0.012, 1 - smooth(t, 0.87, 1) ** 2))
+      const radius = size * tip * (1.01 - 0.32 * t + 0.068 * joint + 0.084 * pad)
+      const ring = Array.from({ length: n }, (_, i) => {
+        const a = (TAU * i) / n - PI / 4
+        const v = cos(a)
+        const u = sin(a)
+        const dorsal = Math.max(0, v) ** 2
+        const volar = Math.max(0, -v) ** 2
+        const edge = t - 0.765 - 0.038 * u * u
+        const nailField =
+          smooth(edge, 0, 0.038) * (1 - smooth(t + 0.04 * u * u, 0.963, 0.99)) * smooth(v, 0.59, 0.78)
+        const ridge = 0.07 * bell(edge / 0.031) * smooth(v, 0.52, 0.94)
+        const crease = fold * (0.17 * dorsal + 0.67 * volar)
+        const pt = p
+          .clone()
+          .addScaledVector(width, radius * u)
+          .addScaledVector(
+            surface,
+            radius *
+              (v * (0.82 + 0.075 * pad) +
+                0.034 * joint * dorsal -
+                0.1 * pad * volar +
+                0.026 * nailField -
+                ridge +
+                0.037 * crease)
+          )
+        const dye = handTint(
+          pt,
+          0.63 * joint + 0.38 * volar + 0.25 * pad,
+          0.44 * dorsal + 0.23 * pad,
+          crease
+        )
+        dye.lerp(nail, 0.57 * nailField).lerp(plaster, 0.15 * nailField * bell((t - 0.958) / 0.056))
+        return vertex(pt, dye, move * smooth(t, 0.16, 0.78))
+      })
+      if (offset === undefined) {
+        let best = Infinity
+        for (let shift = 0; shift < n; shift++) {
+          let cost = 0
+          for (let i = 0; i < n; i++) {
+            const a = 3 * base[i],
+              b = 3 * ring[(i + shift) % n]
+            cost +=
+              (vertices[a] - vertices[b]) ** 2 +
+              (vertices[a + 1] - vertices[b + 1]) ** 2 +
+              (vertices[a + 2] - vertices[b + 2]) ** 2
+          }
+          if (cost < best) {
+            best = cost
+            offset = shift
+          }
+        }
+      }
+      const arc = ring.slice(offset).concat(ring.slice(0, offset))
+      bridge(last, arc)
+      last = arc
+    }
+    const point = points.at(-1)
+    const end = vertex(point, handTint(point, 0.29, 0.48), move)
+    for (let i = 0; i < n; i++) index.push(last[i], last[(i + 1) % n], end)
   }
-  palm.computeVertexNormals()
-  const sample = surfaceSampler(palm, f.oy - 704, f.oy - 697)
-  for (const nodes of [
-    [
-      [219.9, 699],
-      [221, 698.86],
-      [222.4, 699.05],
-      [223.7, 699.62],
-    ],
-    [
-      [225.26, 698.8],
-      [223.9, 699.66],
-      [223.2, 701.1],
-      [223.64, 702.6],
-    ],
-    [
-      [220.6, 703.65],
-      [221.8, 703.86],
-      [223, 703.92],
-      [224, 703.7],
-    ],
-  ]) {
-    const path = nodes.map(([u, v]) => {
-      const [x, y] = f.p(u, v)
-      return [x, y, sample(x, y, 31.9)]
-    })
-    f.curl(path, [0.012, 0.057, 0.038, 0.01], 0xa16a4f, 12, 5)
-  }
-  const fingers = [
-    [
-      [225.05, 698.2, 30.4],
-      [225.44, 695.08, 30.78],
-      [225.83, 692.79, 31.31],
-      [225.95, 690.86, 31.72],
-    ],
-    [
-      [223.33, 697.9, 30.5],
-      [223.84, 694.72, 30.74],
-      [224.25, 692.02, 31.25],
-      [224.95, 690.43, 31.65],
-    ],
-    [
-      [221.58, 697.95, 30.6],
-      [221.62, 695.84, 31.57],
-      [221.57, 696.57, 33.32],
-      [221.39, 698.61, 33.22],
-    ],
-    [
-      [219.98, 698.69, 30.7],
-      [219.91, 696.74, 31.59],
-      [219.92, 697.52, 33.21],
-      [220.04, 699.27, 32.99],
-    ],
-    [
-      [224.05, 701.92, 31.16],
-      [226.1, 700.61, 31.95],
-      [226.93, 698.75, 32.29],
-      [227.52, 696.58, 32.61],
-    ],
-  ]
   for (let j = 0; j < fingers.length; j++) {
-    const path = curve(fingers[j].map((pt) => f.p(...pt)))
-    const back = j === 4 ? [0.94, 0, 0.28] : [0, 0, -1]
-    const finger = digit(
-      f,
-      (t) => path.getPointAt(t).toArray(),
-      [0.87, 0.91, 0.89, 0.82, 1.19][j],
-      skin,
-      back,
-      0.93
+    const [lateral, rise, , size, nodes] = fingers[j]
+    const start = origin
+      .clone()
+      .addScaledVector(side, lateral)
+      .addScaledVector(direction, rise * 0.61)
+    phalanges(
+      [[start.x + f.ox, f.oy - start.y, start.z], ...nodes],
+      roots[j],
+      size,
+      raised ? front.clone().negate() : front,
+      raised && j >= 2 ? 1 : 0
     )
-    if (j < 2) bind(finger, 31, 34, (_, y) => smooth(y, f.oy - 697.6, f.oy - (j ? 692.1 : 693)))
+  }
+  phalanges(
+    thumb,
+    thumbJoint,
+    raised ? 1.21 : 1.43,
+    raised ? new T.Vector3(0.89, 0.22, -0.35) : new T.Vector3(0.1, -0.1, -1),
+    0,
+    true
+  )
+
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  f.ink(g, (_, __, ___, i) => new T.Color().fromArray(pigment, i * 3))
+  if (raised) {
+    bind(g, 0, 31, (_, y) => smooth(y, f.oy - 718, f.oy - 705))
+    for (let i = 0; i < flex.length; i++)
+      if (flex[i]) g.attributes.joints.setXYZ(i, 31, 34, Math.round(255 * flex[i]))
   }
 }
 
-// The knuckles lie across the top of Eve's carpus at (272, 736, 22).
-// Only the last phalanges and the thumb curl behind that contact.
-function support(f) {
-  const rows = [
-    [266, 725, 11, 4.6, 4.1],
-    [264, 728, 17, 3.7, 3.58],
-    [263.81, 730.51, 21.61, 2.86, 2.69],
-    [264.9, 732.43, 23.68, 2.71, 2.31],
-    [266.54, 733.65, 24.31, 3.26, 2.02],
-    [268.64, 734.09, 25.09, 3.59, 1.74],
-    [270.71, 734.73, 25.35, 3.81, 1.55],
-    [271.77, 735.19, 25.38, 3.22, 1.26],
-    [272.25, 735.44, 25.29, 2.25, 0.48],
-  ]
-  // Transport the cross-section from the knuckles back up the bent wrist.
-  const hand = sweep(
+// Index and middle finger incline together. The other fingers fold in
+// sequence into the palm, with the thumb standing clear of the index.
+function blessing(f) {
+  hand(
     f,
-    rows.reverse().map(([x, y, z, w, r]) => [...f.p(x, y, z), w, r]),
-    complexion,
-    26
-  )
-  const { position: p, color: c } = hand.attributes
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + f.ox - 268,
-      y = f.oy - p.getY(i) - 734
-    const tendon = cos(3.59 * (y - 0.37 * x)) * bell(x / 3) * smooth(p.getZ(i), 24.4, 26.5)
-    p.setZ(i, p.getZ(i) + 0.171 * tendon)
-    c.setY(i, c.getY(i) * (0.96 + 0.048 * tendon))
-  }
-  hand.computeVertexNormals()
-  const thumb = curve(
     [
-      [264.26, 732, 23.45],
-      [265.57, 733.36, 21.45],
-      [267.73, 734.68, 19.48],
-      [271.08, 735.53, 19.3],
-    ].map((pt) => f.p(...pt))
-  )
-  digit(f, (t) => thumb.getPointAt(t).toArray(), 1.43, skin, [0, 0, -1])
-  for (let j = 0; j < 4; j++) {
-    const x = 269.15 + 0.72 * j,
-      y = 736.53 - 1.37 * j,
-      tip = [7.1, 7.97, 8.22, 7.34][j],
-      press = [0.73, 0.58, 0.96, 1.44][j]
-    const bend = curve(
+      [217, 716, 27, 4.25, 4.05],
+      [219, 710, 28, 3.52, 3.08],
+      [221, 706, 29, 2.8, 2.29],
+      [222, 704, 30, 2.49, 1.91],
+      [222.2, 702.4, 30.5, 2.95, 1.74],
+      [222.4, 701.05, 30.6, 3.31, 1.64],
+      [222.55, 699.95, 30.59, 3.46, 1.46],
+      [222.65, 699.11, 30.5, 3.49, 1.25],
+      [222.73, 698.2, 30.48],
+    ],
+    [
       [
-        [x, y, 25.46 - 0.13 * j - press],
-        [x + tip * 0.46, y + 0.63, 25.84 - 0.19 * j - 0.63 * press],
-        [x + tip * 0.82, y + 1.69, 25.42 - 0.28 * j - 0.16 * press],
-        [x + tip, y + 2.78 + 0.22 * j, 22.94 - 0.36 * j],
-      ].map((pt) => f.p(...pt))
-    )
-    digit(f, (t) => bend.getPointAt(t).toArray(), 1.02 - 0.057 * j, skin, [0, 0, 1])
-  }
+        -2.51,
+        -0.25,
+        0.92,
+        0.79,
+        [
+          [220.06, 696.56, 31.28],
+          [219.96, 697.27, 32.9],
+          [220.12, 698.93, 32.96],
+        ],
+      ],
+      [
+        -0.94,
+        0.38,
+        1.12,
+        0.95,
+        [
+          [221.58, 695.38, 31.46],
+          [221.39, 696.26, 33.2],
+          [221.61, 698.36, 33.31],
+        ],
+      ],
+      [
+        0.77,
+        0.76,
+        1.13,
+        0.91,
+        [
+          [223.82, 694.57, 30.78],
+          [224.51, 692.0, 31.27],
+          [225.05, 690.26, 31.71],
+        ],
+      ],
+      [
+        2.42,
+        0.36,
+        1.02,
+        0.87,
+        [
+          [225.42, 695.18, 30.59],
+          [225.91, 692.82, 31.02],
+          [226.01, 691.07, 31.44],
+        ],
+      ],
+    ],
+    [
+      [223.62, 702.25, 30.87],
+      [225.56, 701.14, 31.54],
+      [226.55, 699.48, 31.98],
+      [227.4, 696.78, 32.57],
+    ],
+    true
+  )
+}
+
+// The dorsum lies over Eve's carpus. The thumb opposes the fingers on
+// the far side and the distal phalanges turn down past the wrist.
+function support(f) {
+  hand(
+    f,
+    [
+      [266, 725, 11, 4.45, 4.07],
+      [264, 728, 17, 3.66, 3.31],
+      [263.81, 730.51, 21.61, 2.78, 2.45],
+      [264.9, 732.43, 23.68, 2.66, 1.95],
+      [266.54, 733.65, 24.45, 3.09, 1.52],
+      [268.12, 733.94, 24.96, 3.24, 1.41],
+      [269.17, 734.3, 25.13, 3.39, 1.3],
+      [270.03, 734.56, 25.3, 3.41, 1.13],
+      [270.89, 734.83, 25.32],
+    ],
+    [
+      [
+        -2.51,
+        -0.37,
+        0.81,
+        0.79,
+        [
+          [274.23, 732.39, 25.11],
+          [276.03, 733.43, 24.39],
+          [276.67, 734.29, 22.99],
+        ],
+      ],
+      [
+        -0.93,
+        0.33,
+        1.03,
+        0.86,
+        [
+          [274.42, 734.36, 25.63],
+          [277.09, 735.5, 24.76],
+          [278.07, 736.7, 22.91],
+        ],
+      ],
+      [
+        0.75,
+        0.57,
+        1.09,
+        0.9,
+        [
+          [274.36, 735.89, 25.63],
+          [277.18, 737.37, 24.81],
+          [278.16, 738.68, 22.72],
+        ],
+      ],
+      [
+        2.43,
+        0.06,
+        1.05,
+        0.91,
+        [
+          [273.56, 737.0, 25.54],
+          [276.06, 738.59, 24.63],
+          [277.21, 740.04, 22.87],
+        ],
+      ],
+    ],
+    [
+      [264.15, 732.36, 23.29],
+      [265.64, 733.71, 21.01],
+      [268.25, 735.03, 19.14],
+      [271.19, 735.6, 19.3],
+    ],
+    false
+  )
 }
 
 // Use face-local coordinates to keep the cheeks, hairline and animated
@@ -656,8 +952,8 @@ export function creator(f, start, face) {
       b,
       face,
       close,
-      -0.18 + 0.86 * eveEyes - 0.67 * adamEyes,
-      -0.06 - 0.27 * eveEyes - 0.58 * adamEyes,
+      -0.31 + 0.99 * eveEyes - 0.6 * adamEyes,
+      0.035 - 0.365 * eveEyes - 0.675 * adamEyes,
       0.28 * inhale - 0.15 * bow,
       0.07 * adamEyes,
       0.21 * inhale

@@ -5,7 +5,8 @@ import { randomSeed } from '../src/paint.js'
 import { creation } from '../src/world/creation.js'
 import mantle from '../src/world/scenes/creation.js'
 import { worldClock } from '../src/world/clock.js'
-import { height } from '../src/world/map.js'
+import { terrainY } from '../src/world/grove.js'
+import { height, closeUps, views } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -30,6 +31,37 @@ for (const cpu of [true, false]) {
   const { position: p, joints: j } = o.geometry.attributes
   const wrist = new T.Vector3(40, 99, 22),
     point = new T.Vector3()
+  // Compare the standing head and the seated heads in world units.
+  // A taller dais or a change of focal length must not change the result.
+  const size = o.getWorldScale(new T.Vector3())
+  assert(size.x === size.y && size.y === size.z)
+  const centres = faces.map((face) => new T.Vector3(...face.origin).applyMatrix4(o.matrixWorld))
+  const heads = faces.map((face) => 2 * face.h * size.y)
+  for (const diameter of heads) assert(diameter > 0.21 && diameter < 0.28)
+  o.geometry.computeBoundingBox()
+  const stature = o.geometry.boundingBox.max.y * size.y
+  assert(stature > 1.7 && stature < 1.85)
+  const reach = centres[1].distanceTo(centres[2])
+  assert(reach > 1.65 && reach < 1.91)
+  console.log({ stature, heads, reach })
+  for (const [key, face] of [
+    ['creator', 0],
+    ['adam', 1],
+    ['eve', 2],
+  ]) {
+    const view = closeUps.creation[key]
+    assert(!view.flight && !views.creation.flight)
+    const cam = new T.PerspectiveCamera(view.portraitAngle, 1.5, 0.04, 320)
+    cam.position.set(view.x, terrainY(w.ground, view.x, view.z) + 1.61, view.z)
+    cam.rotation.set(view.pitch, view.yaw, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    for (const v of [-1, 1]) {
+      point.copy(centres[face])
+      point.y += v * heads[face] * 0.52
+      point.project(cam)
+      assert(Math.abs(point.x) < 0.75 && Math.abs(point.y) < 0.995, key + ' cropped ' + point.toArray())
+    }
+  }
   let count = 0
   for (let i = 0; i < p.count; i++) {
     if (point.fromBufferAttribute(p, i).distanceTo(wrist) > 4.5) continue

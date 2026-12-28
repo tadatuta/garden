@@ -1,3 +1,6 @@
+import { foot } from './extremities.js'
+import { terrainY } from './grove.js'
+import { meetingScale, meetingU, X, Z, base } from './map.js'
 import { vineBirds } from './pond/bank.js'
 import { seat, drape } from './seat.js'
 import { adam } from './adam.js'
@@ -18,13 +21,15 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
   // Keep the tableau's seeded stream independent of the portrait detail.
   for (let j = 0; j < 31; j++) f.world.r()
   const pose =
-    side > 0 ? [-0.28, 0.927, 0.119] : side < 0 ? [0.204, -0.994, -0.084] : [0.046, 0.139, 0.011]
+    side > 0 ? [-0.307, 1.169, 0.095] : side < 0 ? [0.227, -0.71, -0.084] : [0.046, 0.139, 0.011]
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,
     skin: side < 0 ? 0xf0d7b5 : skin,
     wig: hair,
     length: len / h - 0.16,
     hero: true,
+    eden: true,
+    sitter: true,
   })
 }
 const faceFrame = new T.Matrix4(),
@@ -191,11 +196,39 @@ function vestment(f, scale) {
     0xe8af93
   )
 }
+// A line of toes emerges on the right in tile 210. Behind it the two
+// feet take the weight on separate patches, clear of Adam's insteps.
+function stance(f, s) {
+  const x = X(f.u),
+    z = Z(f.v),
+    level = base(f.u, f.v)
+  for (const side of [-1, 1]) {
+    const start = f.shapes.length
+    const forward = side > 0
+    foot(f, [0, 0.079, 0], false, side, 0xc68e5c, false)
+    // The inside of the ankle continues into the shadow of the robe.
+    f.oval([0, 0.117, -0.004], [0.037, 0.094, 0.041], 0xa5704d, [], 18)
+    for (const g of f.shapes.slice(start)) {
+      g.rotateY(forward ? 1.015 : 1.09)
+      g.translate(forward ? 0.082 : -0.006, 0, forward ? 0.036 : -0.143)
+      const { position: p, color: c } = g.attributes
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i),
+          v = p.getZ(i)
+        const bed = f.world.ground ? terrainY(f.world.ground, x + u, z + v) - level : 0
+        const highlight = 0.56 + 0.43 * T.MathUtils.smoothstep(u, 0.12, 0.27)
+        p.setXYZ(i, u / s, (bed + p.getY(i) - 0.0006) / s, v / s)
+        c.setXYZ(i, c.getX(i) * highlight, c.getY(i) * highlight, c.getZ(i) * highlight)
+      }
+      g.computeVertexNormals()
+    }
+  }
+}
 export function creation(w) {
-  const f = new Study(w, 230, 830, 'Сотворение Евы', 232, 835)
-  const s = 0.044
+  const f = new Study(w, meetingU, 830, 'Сотворение Евы', 232, 835)
+  const s = meetingScale
   vestment(f, s)
-  head(f, 229, 660, 4, 11.4, 14.7, 0x715020, 29)
+  head(f, 229, 660, 4, 11.4, 14.7, 0x876338, 32)
   const blessCreator = creator(f, 0, f.faces[0])
   const adamStart = f.shapes.length
   sitter(f, false, skin)
@@ -204,9 +237,10 @@ export function creation(w) {
   seat(f, adamStart, s, false)
   const eveStart = f.shapes.length
   sitter(f, true, 0xf0d7b5)
-  head(f, 315, 689, 3, 10.81, 13.38, 0xb2853d, 72, -1)
+  head(f, 315, 689, 3, 10.81, 13.38, 0x987232, 74, -1)
   const bowEve = eve(f, eveStart, f.faces[2])
   seat(f, eveStart, s, true)
+  stance(f, s)
   assign(f, 0, 0)
   const o = f.place(s, 0, 0.0)
   o.material = w.creationPaint
@@ -235,8 +269,19 @@ export function creation(w) {
     },
     { faces: f.faces, jointCount: creationSlots }
   )
-  for (const x of [137, 166, 191, 230, 307, 328])
-    w.block(o.position.x + (x - 232) * s, o.position.z, x === 230 ? 1.22 : 0.57)
+  // Leave a walkable perimeter around the actual bodies, including
+  // the offered wrist, the blessing hand and the ends of the feet.
+  for (const [x, z, radius] of [
+    [130, 4, 21],
+    [160, 3, 18],
+    [188, 5, 14],
+    [232, 1, 30],
+    [220, 26, 12],
+    [270, 20, 13],
+    [307, 2, 21],
+    [337, -3, 14],
+  ])
+    w.block(o.position.x + (x - 232) * s, o.position.z + z * s, radius * s)
   tree(w)
 }
 function tree(w) {

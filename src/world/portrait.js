@@ -78,7 +78,7 @@ const cranium = rawCranium.map((row) => {
       h * t * (1 - t) * (((1 - t) * (c[j] - a[j])) / (c[0] - a[0]) - (t * (d[j] - v)) / (d[0] - b[0]))
   )
 })
-function features(m, k, c, wig, hero, slot, longHair, sitter) {
+function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
   const shade = color(c),
     pale = k === 0 || k === 2
@@ -91,7 +91,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter) {
     const jaw = clamp((-y - 0.468) * 1.2)
     const dye = shade
       .clone()
-      .lerp(color(0xb84b2c), 0.226 * cheek)
+      .lerp(color(0xb84b2c), (eden ? 0.119 : 0.226) * cheek)
       .lerp(color(0xc4875c), front * 0.17 * bump((u - 0.443) / 0.103, (y + 0.372) / 0.108))
       .lerp(color(0x69332a), front * 0.135 * bump((u - 0.26) / 0.184, (y - 0.127) / 0.041))
       .lerp(color(0xb86842), 0.261 * front * bump(u / 0.129, (y + 0.29) / 0.091))
@@ -133,12 +133,27 @@ function features(m, k, c, wig, hero, slot, longHair, sitter) {
       const ink = 0.12 * trough + 0.29 * nostril + 0.17 * corner
       dye.multiplyScalar(1 + front * (0.107 * plane + 0.08 * bone - ink))
     }
+    if (eden) {
+      // Thin verdaccio at the temples, red lake at the wings of the
+      // nose and cheeks. These colours turn with the underlying face.
+      const temple = bump((u - 0.547) / 0.132, (y - 0.078) / 0.354)
+      const orbit = bump((u - 0.257) / 0.179, (y - 0.078) / 0.075)
+      const plane = bump((u - 0.35) / 0.192, (y + 0.181 - 0.12 * (u - 0.35)) / 0.129)
+      const rim = bump((u - 0.21) / 0.118, (y + 0.058) / 0.031)
+      const tip = bump(x / 0.096, (y + 0.283) / 0.063)
+      const umber = k === 0 ? 0.23 : k === 1 ? 0.11 : 0.032
+      dye
+        .lerp(color(0xa57650), umber)
+        .lerp(color(0x787251), front * (0.27 * temple + 0.2 * orbit + 0.19 * rim))
+        .lerp(color(0xcb6c54), front * ((k === 2 ? 0.044 : 0.107) * plane + 0.1 * tip))
+        .multiplyScalar(1 + front * (0.128 * plane + 0.092 * tip - 0.084 * orbit))
+    }
     return dye
   }
   const face = rings(
     m,
     cranium.length,
-    hero ? 96 : m.world?.cpu ? 64 : 82,
+    eden ? (m.world?.cpu ? 108 : 156) : hero ? 96 : m.world?.cpu ? 64 : 82,
     (j, t) => {
       // Spend more of the profile on the bridge of the nose and the lips.
       t -= 0.725 * Math.sin(t)
@@ -220,6 +235,23 @@ function features(m, k, c, wig, hero, slot, longHair, sitter) {
             (pale ? 0.007 : 0.022) * under +
             0.018 * chin)
         jaw -= (pale ? 0.078 : 0.045) * T.MathUtils.smoothstep(-y, 0.31, 0.789)
+      }
+      if (eden) {
+        // The panel shows a straight, projecting profile on the left,
+        // a shorter rounded chin on the right, and a broad, bearded jaw.
+        const lower = T.MathUtils.smoothstep(-y, 0.22, 0.8)
+        const nasal = bump(x / 0.1, (y + 0.206) / 0.185)
+        const alar = bump((u - 0.095) / 0.048, (y + 0.282) / 0.054)
+        const chin = bump(x / 0.29, (y + 0.748) / 0.168)
+        const cheek = bump((u - 0.41) / 0.152, (y + 0.275) / 0.196)
+        jaw += [0.159, 0.072, 0.129][k] * lower
+        jaw += (k === 2 ? 0.026 : -0.023) * bump(y / 0.19, 0)
+        z +=
+          front *
+          ([0.003, 0.029, -0.024][k] * nasal +
+            [0.008, 0.02, 0.002][k] * alar +
+            [0.029, 0.044, 0.006][k] * chin +
+            [0.011, -0.003, 0.024][k] * cheek)
       }
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
       return [x * jaw + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
@@ -324,7 +356,9 @@ function features(m, k, c, wig, hero, slot, longHair, sitter) {
   const span = [0.175, 0.206, 0.168, 0.215, 0.194, 0.179][k]
   const split = (t) => {
     const x = span * t
-    const y = -0.49 - 0.011 * (1 - t * t) + 0.009 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
+    const y = eden
+      ? -0.493 + 0.006 * Math.cos(t * 6) - [0.024, 0.015, 0.021][k] * t * t + 0.004 * t
+      : -0.49 - 0.011 * (1 - t * t) + 0.009 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
     return [x, y, muzzle(x, y, 0.68) + 0.005 + 0.019 * (1 - t * t)]
   }
   const smile = (x) => T.MathUtils.smoothstep(Math.abs(x), 0.02, span)
@@ -400,11 +434,24 @@ export function portrait(m, origin, k, angles, options = {}) {
     eyeline: k % 2 ? 0.039 : 0.054,
   })
   const length = options.length ?? profiles[k][5]
-  features(m, k, c, wig, hero, slot, length > 1.05, options.sitter)
+  features(m, k, c, wig, hero, slot, length > 1.05, options.sitter, options.eden)
   const locks = m.shapes.length
-  hair(m, wig, k, length, hero)
-  for (const g of m.shapes.slice(locks))
+  hair(m, wig, k, length, hero, options.eden)
+  for (const g of m.shapes.slice(locks)) {
     bind(g, slot, hero ? 0 : 2, (_, y) => T.MathUtils.smoothstep(-y, 0.53, 2.69) * 0.79)
+    if (options.eden) {
+      // Store the direction of growth before the tresses are laid over
+      // the shoulders. The front and back meet on the same whole turn.
+      const p = g.attributes.position
+      const dye = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i)
+        const turn = Math.atan2(p.getX(i), p.getZ(i) + 0.057) / (2 * Math.PI)
+        dye.setXYZ(i, turn, y, -0.22)
+      }
+      g.setAttribute('art', dye)
+    }
+  }
   if (options.beard) {
     for (let j = -10; j <= 10; j++) {
       const x = j * 0.047

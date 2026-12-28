@@ -21,6 +21,9 @@ export const pond = [
   [1603, 552, 248, 74],
   [1547, 231, 191, 34],
 ]
+// A 190-unit standing figure, from the crown to the turn of the hem.
+export const meetingScale = 0.00945
+export const meetingU = U(-53.25)
 export function height(x, z) {
   const u = U(x),
     v = V(z)
@@ -42,12 +45,17 @@ export function height(x, z) {
   const ridge = clamp((12 - Math.abs(x + 23)) * 0.26) * clamp((4 - z) * 0.21) * clamp((z + 9) * 0.21)
   const bankShelf =
     clamp((10 - Math.abs(x + 26)) * 0.4) * clamp((z - 10.8) * 0.25) * clamp((21 - z) * 0.26)
-  // Two raised banks support the seated and kneeling figures.
-  const dais = clamp((4.5 - Math.abs(z - 28.8)) * 0.39)
-  const seat =
-    1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
+  // The two sitters rest on either side of the standing figure. Centre
+  // the low fold on a terrain vertex so the collision mesh and visible
+  // ground share the same two slopes, even in the light profile.
+  const dx = x - X(meetingU)
+  const dz = Math.abs(z - Z(830))
+  const reach = Math.abs(dx)
+  const bankHeight = dx < 0 ? 0.338 : 0.301
+  const riseToSeat = clamp(reach / 0.75) * (1 - clamp((reach - 0.75) / 0.75))
+  const terrace = 1.54 + riseToSeat * bankHeight
+  const blend = clamp((3.45 - reach) / 1.95) * clamp((2.43 - dz) / 2.15)
   const floor =
-    seat * dais +
     2.92 * ridge +
     1.04 * bankShelf -
     0.48 +
@@ -56,7 +64,7 @@ export function height(x, z) {
     edge * 6
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)
-  return floor + (1.24 - floor) * lip
+  return floor + (1.24 - floor) * lip + (terrace - floor) * blend
 }
 export const base = (u, v) => height(X(u), Z(v))
 export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 106 }
@@ -64,6 +72,12 @@ export const local = (u, v) => [X(u), base(u, v), Z(v)]
 export const views = {}
 function vantage(name, u, v, to, at, pitch = 0.09) {
   return { name, u, v, x: X(u), z: Z(v), yaw: Math.atan2(X(u) - X(to), Z(v) - Z(at)), pitch }
+}
+// Portraits of the first people are shot from the path, with the
+// same eye height, gravity and collision capsule as the whole walk.
+function studyOnFoot(angle, ...args) {
+  const point = vantage(...args)
+  return { ...point, portraitAngle: angle, y: height(point.x, point.z) + 1.61 }
 }
 export function view(key, ...args) {
   views[key] = vantage(...args)
@@ -394,9 +408,10 @@ export const closeUps = {
     vine: portraitView('Птицы на лозе', 49, 841, 61, 822, 6.85, -0.04, 78, 814),
     frogs: vantage('У кромки чёрной воды', 369, 907, 363, 895, -0.69),
     crest: vantage('Белый хохол', 204, 997, 216, 987, -0.53),
-    adam: portraitView('Адам внимает', 206, 851, 175.55, 831.25, 5.02, -0.103),
-    creator: portraitView('Благословение', 238, 862, 228.35, 832, 7.34, -0.11),
-    eve: portraitView('Взгляд Евы', 244, 851, 275.65, 831.62, 6.4, -0.108),
+    adam: studyOnFoot(35, 'Адам внимает', meetingU - 5, 837.4, meetingU - 11.7, 830.5, -0.596),
+    creator: studyOnFoot(50, 'Благословение', meetingU + 1.75, 837.2, meetingU - 0.3, 830.5, -0.07),
+    eve: studyOnFoot(38, 'Взгляд Евы', meetingU + 3.6, 836.8, meetingU + 9.8, 830.5, -0.329),
+    hands: studyOnFoot(26, 'Запястье и ладонь', meetingU + 5.3, 838.4, meetingU + 4.5, 831.8, -0.641),
     heads: portraitView('Три головы', 275, 934, 259, 891, 3.74, -0.359, 259, 891),
     fork: vantage('Два рулевых пера', 348, 911, 337, 895, -0.182),
     hunter: vantage('Зубастая птица', 377, 903, 389, 890, -0.31),
@@ -408,7 +423,7 @@ export const closeUps = {
     rabbits: vantage('У кроличьей норы', 400, 824, 385, 797, -0.351),
     cat: vantage('Охота у воды', 44, 877, 58, 864, -0.47),
     tree: vantage('Под драконовым деревом', 134, 901, 78, 814, 0.423),
-    portrait: vantage('У подножия', 250, 871, 231, 827, 0.59),
+    portrait: vantage('У подножия', meetingU + 1, 845.9, meetingU, 830, -0.218),
   },
 }
 export function entrance(start, angle) {
@@ -421,7 +436,7 @@ view('crystal', 'Розовая башня', 741, 438, 599, 311, 0.345)
 view('source', 'Источник жизни', 147, 704, 218, 539, 0.389)
 view('horizon', 'Синие скалы', 236, 313, 293, 164, 0.17)
 view('fire', 'Горящий город', 1585, 330, 1544, 153, 0.254)
-view('creation', 'Сотворение Евы', 221, 891, 229, 830, 0.343)
+view('creation', 'Сотворение Евы', meetingU - 3.3, 851, meetingU, 830, -0.176)
 view('animals', 'Единорог и слон', 122, 462, 157, 325, 0.135)
 view('treeman', 'Человек-дерево', 1581, 679, 1551, 524, 0.332)
 view('music', 'Музыкальный ад', 1495, 880, 1510, 733, 0.192)

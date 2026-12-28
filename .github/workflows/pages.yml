@@ -13,6 +13,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 16
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tools/check-test.mjs
+      - run: node tools/events.mjs
+      - run: node tools/bake-test.mjs
+      - name: Check affected scenes independently
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$BEFORE" HEAD; then
+            npm run check -- --ci --changed --base="$BEFORE"
+          else
+            npm run check -- --ci --all
+          fi
+      - run: node tools/world.mjs --full --profile
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -39,7 +65,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, checks]
     runs-on: ubuntu-latest
     permissions:
       pages: write

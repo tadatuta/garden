@@ -1,3 +1,4 @@
+import { blueFruit } from './blueFruit.js'
 import { footbird } from './footbird.js'
 import { restByOwl } from './owlRest.js'
 import { offerCherry } from './owlCherry.js'
@@ -225,29 +226,32 @@ function pods(w) {
     [949, 848, 1.58, pink, [926, 817, 45, 32]],
     [527, 891, 1.51, gold, [493, 848, 39, 64]],
   ]) {
-    const m = new Model(w, u, v, 'Раскрывшийся плод')
-    husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
-    m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], u === 855 ? 0x183445 : 0x712b21)
-    for (let i = 0; i < 119; i++) {
-      const a = i * 2.399,
-        b = 1.12 + 1.711 * (i / 119),
-        x = Math.sin(b) * Math.sin(a),
-        y = Math.sin(b) * Math.cos(a),
-        z = Math.cos(b)
-      const p = [d * x, d * (y * 1.12 + 0.839), d * 0.88 * z]
-      if (i % 8 === 2)
-        m.rod(
-          p,
-          p.map((a, j) => a + (j === 1 ? y : j === 0 ? x : z) * 0.82),
-          0.086,
-          0.005,
-          cream,
-          6
-        )
-      else m.oval(p, [0.132, 0.169, 0.11], i % 4 === 1 ? gold : c, [0, a, b], 8)
+    if (u === 855) blueFruit(w)
+    else {
+      const m = new Model(w, u, v, 'Раскрывшийся плод')
+      husk(m, [0, d * 0.839, 0], [d, d * 1.12, d * 0.88], c, 1.013, u < 740 ? -0.18 : 0.133, box, 0.32)
+      m.oval([0, d * 0.83, -0.41 * d], [d * 0.74, d * 0.77, d * 0.44], 0x712b21)
+      for (let i = 0; i < 119; i++) {
+        const a = i * 2.399,
+          b = 1.12 + 1.711 * (i / 119),
+          x = Math.sin(b) * Math.sin(a),
+          y = Math.sin(b) * Math.cos(a),
+          z = Math.cos(b)
+        const p = [d * x, d * (y * 1.12 + 0.839), d * 0.88 * z]
+        if (i % 8 === 2)
+          m.rod(
+            p,
+            p.map((a, j) => a + (j === 1 ? y : j === 0 ? x : z) * 0.82),
+            0.086,
+            0.005,
+            cream,
+            6
+          )
+        else m.oval(p, [0.132, 0.169, 0.11], i % 4 === 1 ? gold : c, [0, a, b], 8)
+      }
+      thorn(m, 0.18, d * 1.72, 0, 0.58 * d)
+      m.place(1, 0, 0.579 * d)
     }
-    thorn(m, 0.18, d * 1.72, 0, 0.58 * d)
-    m.place(1, 0, 0.579 * d)
     for (let i = 0; i < (d > 2 ? 4 : 2); i++)
       person(
         w,

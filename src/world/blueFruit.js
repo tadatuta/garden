@@ -1,0 +1,114 @@
+import { PlaneGeometry, MathUtils } from 'three'
+import { color, TAU } from '../paint.js'
+import { Model } from './art.js'
+import { X, Z } from './map.js'
+import { blueDuckFeet } from './scenes/blue.js'
+import { terrainY } from './grove.js'
+
+// Atlas 199, 215, 231. The bright circles continue over the crown, but
+// turn dark as soon as the lip curves into the cut at the left.
+export function blueFruit(w) {
+  const m = new Model(w, 855, 877, 'Синяя кожура с золотыми кругами')
+  const cols = w.cpu ? 72 : 136,
+    rows = w.cpu ? 34 : 66
+  const cx = X(855),
+    cz = Z(877)
+  const deep = color(0x10283b),
+    sea = color(0x215778),
+    pearl = color(0x8eabb6)
+  const amber = color(0xb0925d),
+    inner = color(0x07182c),
+    cool = color(0x1b3c58)
+  const relative = (x, y, z) => [x - cx, y, z - cz]
+  const xyz = (a, t, inside = false) => {
+    const c = Math.cos(a),
+      s = Math.sin(a)
+    const r = inside ? 0.081 : 0
+    const cutX = -3.84 + (1.337 + r) * c
+    const cutY = 4.66 + (1.82 + r) * s
+    const cutZ = 36.16 - 0.19 * c - 0.25 * s
+    const u = Math.min(1, t * 2)
+    const v = (Math.max(0, t * 2 - 1) * Math.PI) / 2
+    const radius = Math.cos(v)
+    const shellX = -3.12 + (3.19 - r) * c * radius
+    const shellY = 4.03 + (2.96 - r) * s * radius
+    const shellZ = 34.02 - (2.27 - r) * Math.sin(v)
+    const bow = Math.sin((Math.PI / 2) * u),
+      back = 1 - Math.cos((Math.PI / 2) * u)
+    const x = cutX + (shellX - cutX) * bow
+    const y = cutY + (shellY - cutY) * bow
+    const z =
+      cutZ +
+      (shellZ - cutZ) * back -
+      r * (1 - u) -
+      0.58 * Math.max(0, c) * Math.sin(Math.PI * u) -
+      0.82 * MathUtils.smoothstep(y, 4.34, 4.78) * MathUtils.smoothstep(x, -3.32, -2.73) * (1 - back)
+    const floor = w.ground ? terrainY(w.ground, x, z) : w.height(x, z)
+    return relative(x, Math.max(floor + 0.006 + r, y), z)
+  }
+  for (const inside of [false, true]) {
+    const g = new PlaneGeometry(1, 1, cols, rows)
+    const p = g.attributes.position
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++)
+        p.setXYZ(j * (cols + 1) + i, ...xyz((i * TAU) / cols, j / rows, inside))
+    if (inside) g.index.array.reverse()
+    g.computeVertexNormals()
+    m.ink(g, (x, y, z, i) => {
+      const t = Math.floor(i / (cols + 1)) / rows
+      const a = ((i % (cols + 1)) / cols) * TAU
+      const streak = 0.07 * Math.sin(14 * a + 4 * t) + 0.043 * Math.cos(28 * a - 11 * t)
+      if (inside) return inner.clone().lerp(cool, Math.max(0, 0.89 - 3 * t + streak))
+      const dye = deep.clone().lerp(sea, 0.11 + 0.102 * y + streak)
+      return dye.lerp(pearl, Math.max(0, (y - 3.2) * 0.22 + streak))
+    })
+  }
+  const lip = new PlaneGeometry(1, 1, cols, 1)
+  for (let i = 0; i <= cols; i++)
+    for (let j = 0; j < 2; j++)
+      lip.attributes.position.setXYZ(j * (cols + 1) + i, ...xyz((TAU * i) / cols, 0, !!j))
+  lip.computeVertexNormals()
+  m.ink(lip, (x, y) => cool.clone().lerp(amber, Math.max(0, 0.11 * y - 0.12)))
+  // Thin interrupted gold rings and blue studs lie on the curved skin.
+  // Use the very same radial coordinates on both tiers.
+
+  for (let j = 0; j < 6; j++) {
+    const t = 0.061 + j * 0.084,
+      count = 16 + j * 2
+    for (let i = 0; i < count; i++) {
+      const a = (TAU * (i + 0.5 * (j % 2))) / count
+      const [x, y, z] = xyz(a, t)
+      if (y < 1.33) continue
+      const path = []
+      for (let k = 0; k <= 14; k++) {
+        const b = (k * TAU) / 14
+        const pt = xyz(a + (2.94 / count) * Math.cos(b), t + 0.039 * Math.sin(b))
+        path.push(pt)
+      }
+      m.curl(
+        path,
+        path.map((_, k) => 0.007 + 0.003 * Math.cos(k * 0.57)),
+        j % 2 ? 0x9b865e : 0x94754a,
+        14,
+        4
+      )
+      if ((i + j) % 3 === 0 || y > 5.1) {
+        m.oval([x, y, z], [0.079, 0.083, 0.073], 0x0b3551, [], 9)
+        m.oval([x - 0.023, y + 0.055, z + 0.039], [0.029, 0.03, 0.026], 0xb2c1bc, [], 7)
+      }
+    }
+  }
+  // The ochre toes fold over the narrow, upturned ends of the torn skin.
+  for (const [i, [x, y, z]] of blueDuckFeet().entries()) {
+    const seat = relative(x, y - 0.064, z)
+    const fold = [
+      relative(x + 0.36, y - 0.8, 34.5),
+      relative(x + 0.35, y - 0.62, z - 0.42),
+      relative(x + 0.11, y - 0.29, z - 0.06),
+      seat,
+    ]
+    m.curl(fold, [0.135, 0.178, 0.117, 0.058], i ? 0x27485a : 0x386780, 22, 10)
+    m.oval(seat, [0.084, 0.061, 0.112], 0x9e8863, [], 20)
+  }
+  return m.place(1, 0, 1.81, 0)
+}

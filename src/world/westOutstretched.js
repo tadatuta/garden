@@ -17,6 +17,46 @@ const period = 16.58
 const sighAt = 9.16
 const rest = new Matrix4()
 
+// Compress the popliteal surfaces where the folded calf approaches the thigh.
+function shapeKnee(o, leg) {
+  const { b } = o.actor
+  const { hip, knee, ankle, thigh } = leg
+  const middle = new Vector3(...knee).applyMatrix4(b[thigh])
+  const upper = new Vector3(...hip).applyMatrix4(b[thigh]).sub(middle).normalize()
+  const lower = new Vector3(...ankle)
+    .applyMatrix4(b[thigh + 1])
+    .sub(middle)
+    .normalize()
+  const cosine = upper.dot(lower)
+  const inwardUp = lower.clone().addScaledVector(upper, -cosine).normalize()
+  const inwardDown = upper.clone().addScaledVector(lower, -cosine).normalize()
+  const { position, joints } = o.geometry.attributes
+  const p = new Vector3(),
+    a = new Vector3(),
+    c = new Vector3()
+  const transform = new Matrix4()
+  const amount = (along) =>
+    MathUtils.smoothstep(along, -0.072, 0.009) * (1 - MathUtils.smoothstep(along, 0.112, 0.223))
+  for (let i = 0; i < position.count; i++) {
+    const first = joints.getX(i)
+    const second = joints.getY(i)
+    const femur = first === thigh || second === thigh
+    const shin = first === thigh + 1 || second === thigh + 1
+    if (!femur && !shin) continue
+    const mix = joints.getZ(i) / 255
+    const calf = (first === thigh + 1 ? 1 - mix : 0) + (second === thigh + 1 ? mix : 0)
+    for (let j = 0; j < 16; j++)
+      transform.elements[j] = MathUtils.lerp(b[first].elements[j], b[second].elements[j], mix)
+    p.fromBufferAttribute(position, i).applyMatrix4(transform).sub(middle)
+    const section = MathUtils.smoothstep(calf, 0.29, 0.71)
+    a.copy(inwardUp).multiplyScalar(Math.max(0, p.dot(inwardUp)) * amount(p.dot(upper)) * (1 - section))
+    c.copy(inwardDown).multiplyScalar(Math.max(0, p.dot(inwardDown)) * amount(p.dot(lower)) * section)
+    p.add(middle).addScaledVector(a, -0.76).addScaledVector(c, -0.76)
+    p.applyMatrix4(transform.invert())
+    position.setXYZ(i, p.x, p.y, p.z)
+  }
+}
+
 export function westOutstretched(w, o) {
   const a = o.actor
   const { b } = a
@@ -97,8 +137,8 @@ export function westOutstretched(w, o) {
   }
   const fixed = b.slice(19, 25).map((matrix) => matrix.clone())
   const footTargets = [
-    [-0.112, 0.31, 0.09],
-    [0.178, 0.704, 0.09],
+    [-0.13, 0.435, 0.09],
+    [0.205, 0.776, 0.09],
   ]
   const ground = (x, z) => (w.ground ? terrainY(w.ground, x, z) : height(x, z))
 
@@ -127,13 +167,13 @@ export function westOutstretched(w, o) {
     o.position.y = ground(o.position.x, o.position.z)
     o.updateWorldMatrix(true, false)
     b[1].identity()
-    o.position.y += 0.003 - gap(seat)
+    o.position.y += 0.006 - gap(seat)
     o.updateWorldMatrix(true, false)
     for (const [i, { hip, knee, ankle, thigh, d }] of body.legs.entries()) {
       const [x, z, yaw] = footTargets[i]
       const foot = pivot(b[thigh + 2], rest, ankle, -0.01, d * yaw, 0, x - ankle[0], 0, z - ankle[2])
       foot.elements[13] += (0.003 - gap(soles[i])) / o.scale.y
-      plant(b, thigh, hip, knee, ankle, rest, foot, i === 0 ? [0.43, 1, -0.14] : [0.16, 1, 0.032])
+      plant(b, thigh, hip, knee, ankle, rest, foot, i === 0 ? [0.43, 1, -0.14] : [0.17, 1, 0.12])
     }
     for (let i = 0; i < fixed.length; i++) fixed[i].copy(b[19 + i])
     nearPalm.copy(nearPalmBase)
@@ -236,6 +276,7 @@ export function westOutstretched(w, o) {
   fitGround()
   a.update = pose
   pose(a, 0)
+  shapeKnee(o, body.legs[0])
   fairShoulders(o, 16)
   supportedPose(w, a, () => {})
   return o

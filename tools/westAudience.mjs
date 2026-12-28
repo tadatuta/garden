@@ -51,6 +51,14 @@ for (const cpu of [true, false]) {
     assert.equal(a.study(0).fix, 0)
     assert.equal(a.study(face.breathPeriod).fix, 0)
   }
+  // A tight bend can put the calf through the thigh even when both
+  // feet are grounded and the leg clears the neighbouring spectator.
+  const bent = people[1].mesh
+  const segment = (bone) => ({ tris: bent.tris.filter((t) => t.bone === bone), skin() {} })
+  const thigh = segment(19)
+  const calf = segment(20)
+  const insideKnee = partition(thigh, true)
+  partition(calf)
   const first = people[0].mesh
   const knee = { tris: first.tris.filter((t) => t.bone === 19 || t.bone === 20), skin() {} }
   partition(knee)
@@ -64,6 +72,9 @@ for (const cpu of [true, false]) {
     perform(w, t, eye)
     w.scene.updateMatrixWorld()
     for (const { mesh } of people) mesh.skin()
+    thigh.skin()
+    calf.skin()
+    assert.equal(insideKnee(calf), undefined, 'folded knee of 494 at ' + t)
     knee.skin()
     for (const [j, part] of people.entries()) {
       const { a, mesh, hit, fold, origin } = part

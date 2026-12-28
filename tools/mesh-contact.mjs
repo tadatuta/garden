@@ -144,3 +144,24 @@ export function partition(source) {
   }
   return (other) => test(tree, other.tree)
 }
+
+// Use after testing triangle crossings. This is a vertex-to-surface
+// estimate of the small positive clearance at a support.
+export function gap(figure, bone, skin) {
+  const pts = new Set()
+  for (const item of figure.tris)
+    if (item.bone === bone) for (const p of [item.tri.a, item.tri.b, item.tri.c]) pts.add(p)
+  const q = new T.Vector3()
+  let min = Infinity
+  function visit(node, p) {
+    if (node.bounds.distanceToPoint(p) >= min) return
+    if (node.items) {
+      for (const { tri } of node.items) min = Math.min(min, tri.closestPointToPoint(p, q).distanceTo(p))
+    } else {
+      visit(node.lo, p)
+      visit(node.hi, p)
+    }
+  }
+  for (const point of pts) visit(skin.tree, point)
+  return min
+}

@@ -55,6 +55,14 @@ export function portraitBody(source, arm) {
 // A sitter above walking height no longer occupies the ground under its
 // original crowd slot. Keep the source mesh intact for later cache hits.
 export function perchPortrait(w, o, reference, model, body, { arm, skin, margin = 0.22 } = {}) {
+  replacePortrait(w, o, model, body, { reference, arm, skin, margin })
+  const a = o.actor
+  if (a.collider === w.blocks?.length - 1) w.blocks.pop()
+  delete a.collider
+}
+
+// Figures on the bank retain their ground colliders and their original pose.
+export function replacePortrait(w, o, model, body, { reference = o, arm, skin, margin = 0.22 } = {}) {
   const fitted = portraitBody(reference.geometry, arm)
   if (skin != null) {
     const tint = fitted.attributes.color
@@ -87,6 +95,4 @@ export function perchPortrait(w, o, reference, model, body, { arm, skin, margin 
   a.pose = reference.actor.pose
   individuality(a)
   a.carrier = true
-  if (a.collider === w.blocks?.length - 1) w.blocks.pop()
-  delete a.collider
 }

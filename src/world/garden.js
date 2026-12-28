@@ -1,3 +1,6 @@
+import { lawnListener } from './lawnListener.js'
+import { lawnCherry } from './lawnCherry.js'
+import { mottledFruit, tornFruit } from './lawnFruit.js'
 import { bluePale } from './bluePale.js'
 import { blueHidden } from './blueHidden.js'
 import { blueLeftProfile } from './blueLeftProfile.js'
@@ -426,6 +429,17 @@ function cave(w) {
   person(w, u + 10, v + 12, 1.84, -0.9, 'sit', 1)
   person(w, u - 11, v + 17, 1.55, 0.41, 'kneel', 0)
 }
+// Keep registration in groups() so the two faces retain their original IDs.
+// Both sitters look at the same cherry as it rises and falls in the hand.
+export function lawnPair(w, listener, sitter) {
+  lawnListener(w, listener)
+  const { cherry } = lawnCherry(w, sitter, listener.actor)
+  listener.actor.focusTarget = cherry
+  const mottled = mottledFruit(w, -10.36, 37.7, 0.46, 2.035)
+  const shell = tornFruit(w, -11.865, 39.415, 0.33, 1.779)
+  return { mottled, ...shell }
+}
+
 function groups(w) {
   const { r } = w
   // The berry bearer stands to the right of the seated figure. The bent
@@ -438,6 +452,7 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
+  let listener
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,
@@ -476,6 +491,14 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
+      if (u === 837 && i === 4) {
+        listener = sitter
+        continue
+      }
+      if (u === 837 && i === 5) {
+        lawnPair(w, listener, sitter)
+        continue
+      }
       if (u === 837 && i >= 6) {
         outerRow[i - 6](w, sitter)
         continue

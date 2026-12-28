@@ -57,6 +57,7 @@ if (center) {
   positions.bluePoint = [837, 858, 6.57, 4.1]
   positions.blueRear = [866, 856, 6.69, 5.6]
   positions.blueCurls = [851, 841, 6.92, 4.18]
+  positions.lawnPair = [754, 909, 1.16, 4.85]
   positions.blueOuter = [798, 858, 6.17, 5.55]
   positions.blueCheek = [820, 852, 6.51, 4.7]
   positions.blueOffer = [858, 893, 4.19, 3.1]

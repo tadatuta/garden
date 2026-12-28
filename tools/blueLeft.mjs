@@ -18,26 +18,7 @@ import { blueRim } from '../src/world/blueRim.js'
 import { height } from '../src/world/map.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
-import { surface, partition } from './mesh-contact.mjs'
-
-function gap(figure, bone, skin) {
-  const pts = new Set()
-  for (const item of figure.tris)
-    if (item.bone === bone) for (const p of [item.tri.a, item.tri.b, item.tri.c]) pts.add(p)
-  const q = new T.Vector3()
-  let min = Infinity
-  function visit(node, p) {
-    if (node.bounds.distanceToPoint(p) >= min) return
-    if (node.items) {
-      for (const { tri } of node.items) min = Math.min(min, tri.closestPointToPoint(p, q).distanceTo(p))
-    } else {
-      visit(node.lo, p)
-      visit(node.hi, p)
-    }
-  }
-  for (const point of pts) visit(skin.tree, point)
-  return min
-}
+import { surface, partition, gap } from './mesh-contact.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)

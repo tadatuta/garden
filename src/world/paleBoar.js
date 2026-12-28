@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { cuts } from '../foley.js'
 import { clamp, color, mix, TAU } from '../paint.js'
@@ -348,7 +349,7 @@ export function paleBoar(m, beast) {
     const rest = 1 - (a.stride?.weight ?? 0)
     const u = t % period,
       cycle = Math.floor(t / period)
-    const sample = (u - startAt) * pitch * (0.975 + 0.05 * random(id, cycle)) * 20
+    const sample = (u - startAt) * pitch * cueSpeed(id, cycle) * 20
     const i = Math.floor(sample),
       env = cuts.croak[2]
     const voice =

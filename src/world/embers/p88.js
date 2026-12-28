@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -7,7 +8,7 @@ import { limbs } from '../clearance.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -485,7 +486,7 @@ export function steelWatch(w, o, owl) {
     const beat = euclideanModulo(t - at + 2.21, period) - 2.21
     const heard = euclideanModulo(t - owlAt, period)
     const round = Math.floor((t - at + 2.21) / period)
-    const sample = beat * character.rate * (0.975 + 0.05 * random(a.id, round))
+    const sample = beat * character.rate * cueSpeed(a.id, round)
     const close = 1 - smoothstep(o.position.distanceTo(owl.o.position), 3.1, 5.7)
     listen = close * pulse(heard, 0.26, 1.03, 2.24, 4.45)
     gather = pulse(beat, -1.42, -0.45, 0.4, 2.19)

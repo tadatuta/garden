@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { color, mix } from '../../paint.js'
 import { Model } from '../art.js'
@@ -320,7 +321,7 @@ export function flyingFish(w) {
     ({ b, id, phase }, t) => {
       // Work in seconds of the feather recording, including the small
       // rate variation applied by the sound engine on every repeat.
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const lift = pulse(s, -0.48, 0.29, 2.11, 3.4)
       const beat =
         pulse(s, -0.16, 0.125, 0.136, 0.47) * 0.51 +

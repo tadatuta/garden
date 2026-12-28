@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../foley.js'
 import { clamp, color, mix, TAU } from '../paint.js'
@@ -329,7 +330,7 @@ export function woodDog(m, beast) {
       step = stride?.angle ?? 0
     const phase = t % period,
       cycle = Math.floor(t / period)
-    const s = (phase - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+    const s = (phase - at) * pitch * cueSpeed(id, cycle)
     const f = s * 20,
       i = Math.floor(f),
       env = cuts.bark[2]

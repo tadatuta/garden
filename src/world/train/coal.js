@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
 import { clamp, color, fb, mix, TAU } from '../../paint.js'
 import { bind, drift, pivot, pulse, random } from '../rig.js'
@@ -360,7 +361,7 @@ export function react(a, t) {
     voiceCue: [period, at],
   } = beast
   const u = t % period
-  const s = (u - at) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = (u - at) * voice[4] * cueSpeed(id, Math.floor(t / period))
   const breath = 0.5 + 0.5 * Math.sin(t * (1.51 + 0.683 * random(id, 97)) + phase)
   const step = a.stride?.angle ?? (a.rideTime ?? t) * (a.pace ?? 0) + phase
   const gait = a.stride?.weight ?? a.gaitWeight ?? (a.pace ? 1 : 0)

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -5,7 +6,7 @@ import { Model, gold, teal } from '../art.js'
 import { digit, hand } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -413,7 +414,7 @@ export function gapGuard(w, o) {
   a.study = (t) => {
     const beat = euclideanModulo(t - at + 2.3, period) - 2.3
     const cycle = Math.floor((t - at) / period)
-    const sample = beat * character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const sample = beat * character.rate * cueSpeed(a.id, cycle)
     examine = pulse(beat, -2.12, -0.99, 0.45, 2.05)
     brace = pulse(beat, -1.49, -0.58, 0.16, 0.92)
     release = pulse(sample, 0.079, 0.329, 0.73, 1.28)

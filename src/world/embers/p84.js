@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -7,7 +8,7 @@ import { limbs } from '../clearance.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -484,7 +485,7 @@ export function moon(w, o, ringer) {
     const since = t - at
     const beat = euclideanModulo(since + 2.2, period) - 2.2
     const cycle = Math.floor((since + 2.2) / period)
-    const sample = beat * character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const sample = beat * character.rate * cueSpeed(a.id, cycle)
     const heard = euclideanModulo(t - callAt, callPeriod)
     const listen =
       pulse(heard, 0.19, 1.04, 1.45, 2.91) *

@@ -1,3 +1,4 @@
+import { crossedCue } from './events.js'
 import { detach, hem, tailDrop } from './abyss/jelly.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { pivot, pulse } from './rig.js'
@@ -45,11 +46,11 @@ const strokes = [
 ]
 
 export const plunges = [
-  { t: contact + 0.005, x: -0.096, z: 0.33, force: 0.66 },
+  { t: contact + 0.005, x: -0.096, z: 0.33, force: 0.66, sound: 'plunge' },
   { t: contact + 0.056, x: 0.435, z: 0.032, force: 0.54 },
   { t: contact + 1.47, x: -0.19, z: 0.036, force: 1.24 },
   { t: contact + 2.33, x: 0.264, z: 0.81, force: 0.89 },
-  { t: handAt, x: -0.537, z: 0.803, force: 0.45 },
+  { t: handAt, x: -0.537, z: 0.803, force: 0.45, sound: 'dive' },
   { t: handAt + 0.23, x: 0.19, z: 0.32, force: 1.37 },
   { t: handAt + 0.69, x: -0.11, z: -0.19, force: 0.84 },
   { t: handAt + 1.38, x: 0.17, z: -0.18, force: 0.37 },
@@ -326,7 +327,7 @@ export function play(w, scene, origin) {
       coin.position.copy(origin)
       coin.rotation.set(0, 0, 0)
     }
-    const crossed = (at) => previous !== undefined && previous < at && t >= at && t - previous <= 0.45
+    const crossed = (at) => crossedCue(previous, seconds, period, at, 0.45) != null
     for (const f of flights) {
       if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k, surface, f.flat)
       if (beat < f.start || beat > f.t + 0.71) continue
@@ -348,22 +349,17 @@ export function play(w, scene, origin) {
         const y = origin.y + (kind === 'peel' ? 6.29 : hem - fallAt(at))
         w.pitSound(origin.x, origin.z, kind, y)
       }
-      for (const hit of scene.flow.film) {
-        if (hit.sound && crossed(hit.t))
+      for (const hit of scene.flow.audible) {
+        if (crossed(hit.t))
           w.pitSound(origin.x + hit.x, origin.z + hit.z, hit.sound, surface)
       }
-      const feet = plunges[0],
-        hand = plunges[4]
-      if (crossed(feet.t)) w.pitSound(origin.x + feet.x, origin.z + feet.z, 'plunge', surface)
-      if (crossed(hand.t)) w.pitSound(origin.x + hand.x, origin.z + hand.z, 'dive', surface)
       // The first drop carries two cues. Its launch point stays at the lips
       // even after the head recoils and the drop reaches the pool.
-      for (const { s, p, t, x, z } of scene.flow.sounds) {
+      for (const { s, p } of scene.flow.sounds) {
         if (crossed(s)) w.pitSound(origin.x + p.x, origin.z + p.z, 'retch', origin.y + p.y)
-        if (crossed(t)) w.pitSound(origin.x + x, origin.z + z, 'pour', surface)
       }
     }
-    previous = t
+    previous = seconds
   }
   poseAt(0)
   w.animate.push(poseAt)

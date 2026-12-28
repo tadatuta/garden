@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { BufferGeometry, Float32BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three'
 import { color, clamp } from '../paint.js'
 import { bind, drift, pivot, pulse, random } from './rig.js'
@@ -314,7 +315,7 @@ export function rabbitGrazer(m, x, y) {
       // The two rustles peak 0.46 and 1.15 seconds into the brush cut.
       // The alternate silk recording has one shorter, earlier accent.
       const cycle = Math.floor(t / period)
-      const sample = (u - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const sample = (u - at) * pitch * cueSpeed(id, cycle)
       const tug =
         cycle % 3 === 1
           ? pulse(sample, 0, 0.27, 0.34, 0.63)

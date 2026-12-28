@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix } from '../../paint.js'
@@ -308,7 +309,7 @@ export function springInk(m) {
     voicePoint: [0.203, 0.416, 0],
     update(a, t, eye) {
       const { id, b, phase } = a
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
         env = cuts.croak[2]

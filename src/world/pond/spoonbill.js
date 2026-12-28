@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -362,7 +363,7 @@ export function spoonbill(m) {
     update(a, t, viewer) {
       const { b, id, phase } = a
       const u = t % period
-      const s = (u - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = (u - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const i = Math.floor(20 * s),
         env = cuts.croak[2]
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, 20 * s - i)

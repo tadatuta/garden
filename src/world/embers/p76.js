@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
@@ -5,7 +6,7 @@ import { waterY } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { setHair } from '../procession/portrait.js'
-import { pulse, random } from '../rig.js'
+import { pulse } from '../rig.js'
 
 const profile = {
   name: 'Седой у омута',
@@ -229,7 +230,7 @@ export function eddy(w, o) {
     const cycle = Math.floor((t - at) / period)
     const phase = t - at - cycle * period
     const before = phase > period - 3 ? phase - period : phase
-    const speed = character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const speed = character.rate * cueSpeed(a.id, cycle)
     const audible = phase * speed
     const i = Math.floor(audible * 20)
     const level = lerp(voice[i] ?? 0, voice[i + 1] ?? 0, audible * 20 - i)

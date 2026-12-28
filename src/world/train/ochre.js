@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
 import { clamp, color, mix } from '../../paint.js'
 import { bind, drift, pivot, pulse, random } from '../rig.js'
@@ -310,7 +311,7 @@ export function react(a, t) {
     voiceCue: [period, cue],
   } = beast
   const u = t % period
-  const s = (u - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = (u - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   // The white horse on the inside calls at 6.32. The near ear turns
   // first, then the poll. Let the jaw relax on the second gust.
   const listen = pulse(u, 6.43, 6.68, 7.86, 8.72)

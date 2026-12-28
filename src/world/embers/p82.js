@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -5,7 +6,7 @@ import { Model, gold, teal } from '../art.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -360,7 +361,7 @@ export function wolf(w, o, neighbor) {
     const since = t - at
     const beat = euclideanModulo(since + 1.8, period) - 1.8
     const cycle = Math.floor(since / period)
-    const sample = cycle < 0 ? -1 : beat * character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const sample = cycle < 0 ? -1 : beat * character.rate * cueSpeed(a.id, cycle)
     const heard = euclideanModulo(t - neighborAt, neighborPeriod)
     const distance = o.position.distanceTo(neighbor.o.position)
     listen = pulse(heard, 0.52, 1.33, 2.04, 3.35) * (1 - smoothstep(distance, 6.5, 7.6))

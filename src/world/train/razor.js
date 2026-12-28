@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, clamp } from '../../paint.js'
@@ -378,7 +379,7 @@ export function react(a, t) {
     },
   } = a
   const u = t % period
-  const s = (u - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = (u - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   const f = 20 * s,
     k = Math.floor(f),
     env = cuts.grunt[2]

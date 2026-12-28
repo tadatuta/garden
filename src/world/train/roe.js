@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { clamp, color, mix } from '../../paint.js'
@@ -244,7 +245,7 @@ export function react(a, t) {
     voiceCue: [period, at],
   } = beast
   const cycle = Math.floor(t / period)
-  const s = ((t % period) - at) * voice[4] * (0.975 + 0.05 * random(id, cycle))
+  const s = ((t % period) - at) * voice[4] * cueSpeed(id, cycle)
   const soft = cycle % 3 === 1
   // Ears point first. Hold the chin up for two quick alarm barks,
   // then turn one ear back as the nose drops to catch another scent.

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -6,7 +7,7 @@ import { Model, gold, ivory, teal } from '../art.js'
 import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -393,7 +394,7 @@ export function redGuard(w, o, sentry) {
     const from = t - at
     const cycle = Math.floor(from / period)
     const beat = euclideanModulo(from + 2, period) - 2
-    const rate = character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const rate = character.rate * cueSpeed(a.id, cycle)
     const sample = beat * rate
     const distance = o.position.distanceTo(sentry.o.position)
     const response = euclideanModulo(t - sentryAt, sentryPeriod)

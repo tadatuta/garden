@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { clamp, color, fb, mix, TAU } from '../../paint.js'
 import { bind, drift, pivot, pulse, random } from '../rig.js'
@@ -326,7 +327,7 @@ export function react(a, t) {
     voiceCue: [period, cue],
   } = beast
   const now = t % period
-  const s = (now - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = (now - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   const breath = 0.5 + 0.5 * Math.sin(t * (1.51 + 0.683 * random(id, 97)) + phase)
   const puff =
     0.48 * pulse(s, 0.105, 0.321, 0.413, 0.602) +

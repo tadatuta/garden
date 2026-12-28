@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { Matrix4, Vector3 } from 'three'
 import { cuts } from '../foley.js'
 import { clamp, color, mix } from '../paint.js'
@@ -242,7 +243,7 @@ export function hillBoar(m, beast) {
     const { b, id } = a
     const u = t % period,
       cycle = Math.floor(t / period)
-    const note = (u - at) * pitch * (0.975 + 0.05 * random(id, cycle)) * 20
+    const note = (u - at) * pitch * cueSpeed(id, cycle) * 20
     const k = Math.floor(note),
       env = cuts.grunt[2]
     const voice = cycle % 3 === 1 ? 0 : mix(env[k] ?? 0, env[k + 1] ?? 0, note - k)

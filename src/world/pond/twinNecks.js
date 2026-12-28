@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -505,7 +506,7 @@ export function twinNecks(m) {
     voicePoint: [1.014, 1.411, -0.094],
     update(a, t, eye) {
       const { id, b, phase } = a
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
         env = cuts.crow[2]

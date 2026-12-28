@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb, TAU } from '../../paint.js'
@@ -6,7 +7,7 @@ import { digit } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { skins } from '../portrait.js'
-import { bind, pivot, pulse, random } from '../rig.js'
+import { bind, pivot, pulse } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 
 const profile = {
@@ -383,7 +384,7 @@ export function fairGuard(w, o) {
   a.study = (t) => {
     const dt = t - at
     const beat = euclideanModulo(dt + 2.35, period) - 2.35
-    const speed = character.rate * (0.975 + 0.05 * random(a.id, Math.floor(dt / period)))
+    const speed = character.rate * cueSpeed(a.id, Math.floor(dt / period))
     const sample = beat * speed
     const scan = pulse(beat, -2.08, -0.89, 0.37, 2.35)
     const gather = pulse(beat, -0.63, -0.14, 0.25, 1.24)

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import * as T from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -551,7 +552,7 @@ export function reader(w) {
     m,
     ({ id, b, phase, noticedAt }, t) => {
       const cycle = Math.floor(t / period)
-      const time = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const time = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       const [, duration, curve] = cycle % 3 === 1 ? cuts.mallard : cuts.croak
       const sample = time * 20,
         i = Math.floor(sample)

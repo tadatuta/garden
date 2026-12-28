@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { BufferGeometry, Float32BufferAttribute, Matrix4, MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color } from '../../paint.js'
@@ -377,7 +378,7 @@ export function goldFan(m) {
     update(a, t, eye) {
       const { b, id } = a
       const cycle = Math.floor(t / period)
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       const frame = s * 20,
         i = Math.floor(frame),
         env = cuts.warble[2]

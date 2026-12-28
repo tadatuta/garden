@@ -1,7 +1,8 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { clamp, color, mix, TAU } from '../../paint.js'
-import { bind, blink, drift, pivot, pulse, random } from '../rig.js'
+import { bind, blink, drift, pivot, pulse } from '../rig.js'
 import { rings } from '../sculpt.js'
 
 const ease = MathUtils.smoothstep
@@ -268,7 +269,7 @@ export function react(a, t) {
     voiceCue: [period, cue],
   } = beast
   const cycle = Math.floor(t / period)
-  const s = ((t % period) - cue) * voice[4] * (0.975 + 0.05 * random(id, cycle))
+  const s = ((t % period) - cue) * voice[4] * cueSpeed(id, cycle)
   const env = cuts.bellow[2],
     f = 20 * s,
     i = Math.floor(f)

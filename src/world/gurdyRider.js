@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import { wheelScale } from './stature.js'
 import { BufferGeometry, Color, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { cuts } from '../foley.js'
@@ -6,7 +7,7 @@ import { Model, gold, ink } from './art.js'
 import { mount, resonator } from './chorus.js'
 import { base, X, Z } from './map.js'
 import { person } from './people.js'
-import { blink, drift, pivot, pulse, random } from './rig.js'
+import { blink, drift, pivot, pulse } from './rig.js'
 
 const rim = 0.062
 const grip = new Vector3(-0.215, 0.938, 0.17)
@@ -297,7 +298,7 @@ export function gurdyRider(w) {
     const cycle = Math.floor((t - cue[1]) / cue[0])
     const local = t - cue[1] - cycle * cue[0]
     const beat = local > cue[0] - 1 ? local - cue[0] : local
-    const sample = local * rate * (0.975 + 0.05 * random(id, cycle)) * 20
+    const sample = local * rate * cueSpeed(id, cycle) * 20
     const i = Math.floor(sample)
     role.lip = 0.83 * ((curve[i] || 0) * (1 + i - sample) + (curve[i + 1] || 0) * (sample - i))
     const plead = pulse(beat, -0.73, 0.31, 0.92, 2.26)

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
@@ -5,7 +6,7 @@ import { waterY } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z } from '../map.js'
 import { setHair } from '../procession/portrait.js'
-import { pulse, random } from '../rig.js'
+import { pulse } from '../rig.js'
 
 export default {
   name: 'Красильщица у кромки воды',
@@ -212,7 +213,7 @@ export function waterside(w, o) {
     const cycle = Math.floor((t - at) / period)
     const playhead = t - at - cycle * period
     const time = playhead > period - 2 ? playhead - period : playhead
-    const speed = character.rate * (0.975 + 0.05 * random(a.id, cycle))
+    const speed = character.rate * cueSpeed(a.id, cycle)
     const audible = playhead * speed
     const sample = audible * 20
     const i = Math.floor(sample)

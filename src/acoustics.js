@@ -1,3 +1,4 @@
+import { cueSpeed, crossedCue } from './world/events.js'
 import * as T from 'three'
 import { cuts } from './foley.js'
 import { random } from './world/rig.js'
@@ -826,16 +827,16 @@ export function orchestra(w, context, output, buffer) {
     }
     // Consume missed cues while muted or out of earshot. Compare the
     // unwrapped time to keep the last frame of each cycle continuous.
-    if (time > previous && time - previous < 0.4)
+    if (time > previous)
       for (const source of timed) {
         const [period, at] = source.cue
-        const cycle = Math.floor((time - at) / period)
-        if (previous >= at + cycle * period || now < source.next || playing.size >= 12) continue
+        const cycle = crossedCue(previous, time, period, at)
+        if (cycle == null || now < source.next || playing.size >= 12) continue
         if (locate(source, point).distanceTo(camera.position) >= source.range) continue
         const seed = source.slot ?? source.actor?.id ?? source.id
         const variation = source.slot != null ? (cycle + seed) % 3 === 0 : cycle % 3 === 1
         const key = source.second && variation ? source.second : source.name
-        const rate = source.pitch * (0.975 + 0.05 * random(seed, cycle))
+        const rate = source.pitch * cueSpeed(seed, cycle)
         if (source.slot != null) source.actor.b.vocal ??= {}
         play(source, camera, now, key, rate)
         source.next = now + cuts[key][1] / rate

@@ -1,3 +1,4 @@
+import { cueSpeed } from './events.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { assign, bind, pivot, pulse, random } from './rig.js'
@@ -376,7 +377,7 @@ export function quilled(m) {
     update(a, t, eye) {
       const { b, id } = a
       const cycle = Math.floor(t / period)
-      const s = ((t % period) - at) * pitch * (0.975 + 0.05 * random(id, cycle))
+      const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       // Two taps and a long scrape in brush. The silk take dies out after the second tap.
       const silk = cycle % 3 === 1
       const rattle = (u) =>

@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
 import { cuts } from '../../foley.js'
 import { clamp, color, fb, mix, TAU } from '../../paint.js'
@@ -333,7 +334,7 @@ export function react(a, t) {
     voiceCue: [period, cue],
   } = beast
   const now = t % period
-  const s = (now - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = (now - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   const env = cuts.whinny[2],
     f = 20 * s,
     k = Math.floor(f)

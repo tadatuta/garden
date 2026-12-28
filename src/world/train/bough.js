@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { CatmullRomCurve3, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../../paint.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from '../rig.js'
@@ -446,7 +447,7 @@ export function react(a, t) {
   } = beast
   const s = t % period,
     cycle = Math.floor(t / period)
-  const u = (s - cue) * voice[4] * (0.975 + 0.05 * random(id, cycle))
+  const u = (s - cue) * voice[4] * cueSpeed(id, cycle)
   const held =
     pulse((s + 1.4) % period, 0.31, 1.16, 1.72, 2.89) +
     pulse(s, cue - 1.146, cue - 0.137, cue + 0.447, cue + 1.91)

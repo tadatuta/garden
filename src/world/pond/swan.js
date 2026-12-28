@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
 import { cuts } from '../../foley.js'
 import { color, mix, TAU } from '../../paint.js'
@@ -392,7 +393,7 @@ export function swan(m) {
     update(a, t, eye) {
       const { id, phase, b } = a
       const u = t % period
-      const frame = (u - at) * 20 * pitch * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+      const frame = (u - at) * 20 * pitch * cueSpeed(id, Math.floor(t / period))
       const i = Math.floor(frame),
         env = cuts.mallard[2]
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)

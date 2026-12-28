@@ -1,7 +1,8 @@
+import { cueSpeed } from './events.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { clearHead } from './footing.js'
-import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
+import { assign, bind, blink, drift, pivot, pulse } from './rig.js'
 import { sweep } from './sculpt.js'
 import { alert, animalMotion } from './wildlife.js'
 
@@ -166,7 +167,7 @@ export function hillStag(m, beast) {
     const cycle = Math.floor(t / period)
     const u = (t % period) - at
     const long = cycle % 3 === 1
-    const s = u * pitch * (0.975 + 0.05 * random(id, cycle))
+    const s = u * pitch * cueSpeed(id, cycle)
     const cry = long
       ? pulse(s, 1.26, 1.49, 1.88, 2.44)
       : 0.39 * pulse(s, 0.18, 0.33, 0.42, 0.58) + pulse(s, 0.88, 1.05, 1.17, 1.56)

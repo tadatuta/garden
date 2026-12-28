@@ -1,3 +1,4 @@
+import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
 import { clamp, color, mix } from '../../paint.js'
 import { bind, drift, pivot, pulse, random } from '../rig.js'
@@ -213,7 +214,7 @@ export function react(a, t) {
     reach,
     eye,
   } = beast
-  const s = ((t % period) - cue) * voice[4] * (0.975 + 0.05 * random(id, Math.floor(t / period)))
+  const s = ((t % period) - cue) * voice[4] * cueSpeed(id, Math.floor(t / period))
   // The quieter puff at 0.37 s precedes the longer rush at 1.12 s.
   const draw = pulse(s, -0.563, -0.182, 0.009, 0.372)
   const blow = 0.58 * pulse(s, 0.113, 0.352, 0.398, 0.677) + pulse(s, 0.798, 1.085, 1.146, 1.631)

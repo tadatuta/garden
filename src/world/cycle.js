@@ -350,8 +350,7 @@ export function play(w, scene, origin) {
         w.pitSound(origin.x, origin.z, kind, y)
       }
       for (const hit of scene.flow.audible) {
-        if (crossed(hit.t))
-          w.pitSound(origin.x + hit.x, origin.z + hit.z, hit.sound, surface)
+        if (crossed(hit.t)) w.pitSound(origin.x + hit.x, origin.z + hit.z, hit.sound, surface)
       }
       // The first drop carries two cues. Its launch point stays at the lips
       // even after the head recoils and the drop reaches the pool.

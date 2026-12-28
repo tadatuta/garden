@@ -1,5 +1,6 @@
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import * as T from 'three'
+import { beginScene, resumeCast } from '../src/world/identity.js'
 import { detail } from '../src/forms.js'
 import horn from '../src/world/scenes/throne.js'
 import { prince } from '../src/world/prince.js'
@@ -16,6 +17,7 @@ const w = {
   ground,
   scene: new T.Scene(),
   paints: [],
+  cast: [],
   animate: [],
   after: [],
   block() {},
@@ -26,7 +28,10 @@ const w = {
     arrival: { value: 1 },
   },
 }
+beginScene(w, 'throne')
+resumeCast(w, 145, 4)
 prince(w, 1718, 835)
+beginScene(w, 'scenes/throne')
 horn(w)
 for (const f of w.after) f()
 w.scene.updateMatrixWorld()

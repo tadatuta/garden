@@ -16,25 +16,26 @@ import p167 from './p167.js'
 import p168 from './p168.js'
 import p169 from './p169.js'
 
-// The two banks behind the drapery. Turn their knees obliquely
-// towards the chair, freeing the steps between the adjacent rows.
+// Keep the atlas anchors and actor keys. The last pair is the actual
+// footprint in metres about the seat. Its drapes are only 2.6 m wide
+// on each side. Lower faces sit in the openings between standing ones.
 const rows = [
-  [p158, 1637, 744, 1.02],
-  [p159, 1782, 749, -0.24],
-  [p160, 1654, 755, 0.28],
-  [p161, 1767, 759, -0.71],
-  [p162, 1634, 767, 0.83],
-  [p163, 1784, 769, -0.45],
-  [p164, 1652, 775, 0.31],
-  [p165, 1766, 779, -0.71],
-  [p166, 1640, 786, 0.94],
-  [p167, 1782, 789, -0.54],
-  [p168, 1654, 797, 0.52],
-  [p169, 1767, 804, -0.93],
+  [p158, 1637, 744, 0.73, -3.84, -1.52],
+  [p159, 1782, 749, -0.81, 2.18, -2.57],
+  [p160, 1654, 755, 0.38, -2.35, -2.33],
+  [p161, 1767, 759, -0.41, 3.33, -1.04],
+  [p162, 1634, 767, 1.13, -3.68, -0.25],
+  [p163, 1784, 769, -0.48, 3.17, -3.38],
+  [p164, 1652, 775, 0.43, -1.24, -2.69],
+  [p165, 1766, 779, -0.62, 1.12, -2.43],
+  [p166, 1640, 786, 0.97, -3.27, -2.66],
+  [p167, 1782, 789, -0.51, 4.12, -1.63],
+  [p168, 1654, 797, 0.57, -2.85, -1.17],
+  [p169, 1767, 804, -0.82, 2.98, -1.96],
 ]
 const feminine = new Set([p158, p167, p168])
 export function retinue(w) {
-  for (const [i, [role, u, v, angle]] of rows.entries()) {
+  for (const [i, [role, u, v, angle, x, z]] of rows.entries()) {
     // Keep the old two samples per observer for the card table.
     w.r(0, 1)
     w.r(0, 1)
@@ -57,6 +58,7 @@ export function retinue(w) {
     if (a.pose !== 'sit') a.bank = w.ground
     else a.fitGround = () => seatOnBank(a, w.ground)
     if (a.pose === 'kneel') kneePads(a, w.ground)
+    a.court = { x, z }
     a.listener = true
     witness(w, a)
   }

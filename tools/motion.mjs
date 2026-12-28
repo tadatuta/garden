@@ -1,6 +1,7 @@
 import { triptych } from '../src/world/index.js'
 import { readLevels } from '../src/world/reductions.js'
-import { routes, travel } from '../src/world/walk.js'
+import { worldClock } from '../src/world/clock.js'
+import { travel } from '../src/world/walk.js'
 import { blink } from '../src/world/rig.js'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -8,8 +9,10 @@ import * as T from 'three'
 import assert from 'node:assert/strict'
 const levels = readLevels(gunzipSync(await readFile('public/world/lite.idx')))
 const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, 'posed')
-const eye = new T.Vector3(9, 2.21, 40),
-  blocks = w.blocks
+const eye = new T.Vector3(9, 2.21, 40)
+const clock = worldClock(w, 'posed')
+const bodies = w.walkingCast
+const wakes = w.wakes
 const paired = w.cast.filter((a) => a.peer)
 assert.ok(paired.length > 160 && paired.every((a) => a.peer.peer === a))
 assert.equal(w.walkers.length, 0)
@@ -40,9 +43,20 @@ assert.ok(closed && social && watcher.noticedAt < 2)
 assert.ok(w.cast.filter((a) => a.noticedAt != null).length < 4)
 console.log('Posed, blink, glance, response', w.cast.length, 'rigs', paired.length / 2, 'pairs')
 for (const mode of ['near', 'roam']) {
-  w.blocks = blocks
-  w.lastWalk = 0
-  routes(w, mode)
+  clock.setMode(mode)
+  assert.equal(w.motion, mode)
+  assert.equal(w.walkingCast, bodies)
+  assert.equal(w.wakes, wakes)
+  assert.equal(
+    w.swimmers.some((a) => a.bather.run),
+    mode === 'roam'
+  )
+  const active = w.walkers
+  clock.setStill(true)
+  assert.equal(w.motion, 'still')
+  clock.setStill(false)
+  assert.equal(w.motion, mode)
+  assert.equal(w.walkers, active)
   assert.ok(w.walkers.length >= 29)
   const moved = new Set(),
     longest = Math.max(...w.walkers.map((a) => a.route.span))
@@ -129,9 +143,12 @@ for (const mode of ['near', 'roam']) {
       )
     }
   }
-  for (const a of w.walkers) {
-    a.o.position.copy(a.route.origin)
-    a.o.rotation.y = a.route.homeYaw
+  const homes = w.walkers.map((a) => [a, a.route.origin, a.route.homeYaw])
+  clock.setMode('posed')
+  assert.equal(w.walkers.length, 0)
+  assert.ok(w.swimmers.every((a) => !a.bather.run && a.bather.radius === 0))
+  for (const [a, origin, yaw] of homes) {
+    assert.ok(a.o.position.equals(origin) && a.o.rotation.y === yaw && !a.stride && !a.route)
   }
 }
 // Stand in front of a horse across the lap seam, then let it leave.

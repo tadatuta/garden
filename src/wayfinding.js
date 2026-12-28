@@ -1,3 +1,5 @@
+import { modes, movement, remember, runningMode } from './world/mode.js'
+
 // A temporary map above the canvas. Closing the native dialog preserves
 // the running world's position, camera and flight mode.
 export function wayfinding(canvas, player, clear, sound) {
@@ -7,7 +9,28 @@ export function wayfinding(canvas, player, clear, sound) {
   const flight = modal.querySelector('[data-do="fly"]')
   let lock = false,
     visit,
-    changePace
+    applyPace
+  // The map can open while the renderer is still loading. Own the
+  // selection here and hand the latest pair to the world when ready.
+  let mode = movement()
+  let running = runningMode(mode)
+  const animation = modal.querySelector('[data-do="animation"]')
+  function displayMode() {
+    canvas.dataset.motion = mode
+    animation.textContent = mode === 'still' ? 'Оживить мир' : 'Остановить мир'
+  }
+  displayMode()
+  function changePace(next = mode === 'still' ? running : 'still') {
+    if (!modes.includes(next)) return
+    mode = next
+    if (mode !== 'still') running = mode
+    applyPace?.(mode, running)
+    remember(mode, running)
+    const url = new URL(location.href)
+    url.searchParams.set('motion', mode)
+    history.replaceState(null, '', url)
+    displayMode()
+  }
   function close() {
     if (!modal.open) return
     modal.close()
@@ -23,9 +46,8 @@ export function wayfinding(canvas, player, clear, sound) {
       modal.showModal()
     }
     if (map) {
-      const params = new URLSearchParams(location.search)
       const url = new URL('./world.html', location.href)
-      if (params.has('motion')) url.searchParams.set('motion', params.get('motion'))
+      url.searchParams.set('motion', mode)
       if (frame.contentWindow.location.href !== url.href) frame.contentWindow.location.replace(url.href)
     } else {
       flight.textContent = player()?.flying ? 'Приземлиться' : 'Взлететь'
@@ -42,8 +64,18 @@ export function wayfinding(canvas, player, clear, sound) {
   // Native dialogs focus the return button. Arrow keys can enter the
   // list of destinations, while Tab/Escape still close the overlay.
   function navigate(e) {
-    if (!modal.open || frame.hidden || !e.code.startsWith('Arrow') || e.target.matches?.('input')) return
+    if (!modal.open || frame.hidden) return
     const doc = frame.contentDocument
+    const scroll = doc.scrollingElement
+    if (scroll && ['PageDown', 'PageUp', 'Home', 'End'].includes(e.code)) {
+      e.preventDefault()
+      const step = scroll.clientHeight * 0.9
+      if (e.code === 'Home' || e.code === 'End')
+        scroll.scrollTop = e.code === 'Home' ? 0 : scroll.scrollHeight
+      else scroll.scrollTop += e.code === 'PageDown' ? step : -step
+      return
+    }
+    if (!e.code.startsWith('Arrow') || e.target.matches?.('input')) return
     const stops = [...doc.querySelectorAll('header .enter,#scenes a,#close a')]
     if (!stops.length) return
     e.preventDefault()
@@ -79,14 +111,15 @@ export function wayfinding(canvas, player, clear, sound) {
     if (cmd === 'fly') player()?.toggleFlight()
     if (cmd === 'sit') player()?.toggleCrouch()
     if (cmd === 'jump') player()?.jump()
-    if (cmd === 'animation') changePace?.()
+    if (cmd === 'animation') changePace()
     if (cmd === 'mute') sound.toggle()
   })
   window.addEventListener('message', (e) => {
     if (!modal.open || e.source !== frame.contentWindow || e.origin !== location.origin) return
     if (e.data === 'close-chart') close()
-    if (e.data?.type === 'pace') changePace?.(e.data.mode)
-    if (e.data?.type === 'visit') {
+    if (e.data?.type === 'pace' && modes.includes(e.data.mode)) changePace(e.data.mode)
+    if (e.data?.type === 'visit' && modes.includes(e.data.mode)) {
+      if (e.data.mode !== mode) changePace(e.data.mode)
       close()
       if (visit) visit(e.data)
       else {
@@ -99,8 +132,10 @@ export function wayfinding(canvas, player, clear, sound) {
   return {
     show,
     close,
+    changePace,
     onPace(fn) {
-      changePace = fn
+      applyPace = fn
+      fn(mode, running)
     },
     onVisit(callback) {
       visit = callback

@@ -127,7 +127,7 @@ function paths(w, shapes) {
       const room = r + (shape >= shapes.length ? reachRadius(a.beast.kind) * a.o.scale.y : a.radius)
       const dist = Math.hypot(a.home.x - x, a.home.z - z)
       if (dist < room) return false
-      if (dist > room + (w.motion === 'roam' ? 24 : 6)) continue
+      if (dist > room + 24) continue
       nearby.push({ x, z, room2: room * room })
       const extent = room + 0.046
       const i0 = Math.max(0, Math.floor((x - extent) / step) + 248)
@@ -157,28 +157,27 @@ function paths(w, shapes) {
   // Seats for guests in the host's forward field of view. Prefer open
   // ground a couple of steps away from someone already in the tableau.
   const seats = new Map()
-  if (w.motion === 'roam')
-    for (const host of w.cast) {
-      if (
-        !host.body ||
-        host.collider == null ||
-        patrol(host) ||
-        ['open', 'stand', 'ride'].includes(host.pose)
-      )
-        continue
-      const centre = host.o.position
-      for (const side of [-0.72, 0.22, 0.78, -0.24]) {
-        const angle = host.o.rotation.y + side
-        for (const r of [1.65, 2.19, 2.53]) {
-          const key = cell(flat(centre.x + r * Math.sin(angle), centre.z + r * Math.cos(angle)))
-          if (blocked(key) || Math.abs(ground[key] - centre.y) > 0.52) continue
-          const p = point(key)
-          if (p.distanceTo(flat(centre.x, centre.z)) < 1.4) continue
-          seats.set(key, host)
-          break
-        }
+  for (const host of w.cast) {
+    if (
+      !host.body ||
+      host.collider == null ||
+      patrol(host) ||
+      ['open', 'stand', 'ride'].includes(host.pose)
+    )
+      continue
+    const centre = host.o.position
+    for (const side of [-0.72, 0.22, 0.78, -0.24]) {
+      const angle = host.o.rotation.y + side
+      for (const r of [1.65, 2.19, 2.53]) {
+        const key = cell(flat(centre.x + r * Math.sin(angle), centre.z + r * Math.cos(angle)))
+        if (blocked(key) || Math.abs(ground[key] - centre.y) > 0.52) continue
+        const p = point(key)
+        if (p.distanceTo(flat(centre.x, centre.z)) < 1.4) continue
+        seats.set(key, host)
+        break
       }
     }
+  }
   return (a, far, variant = 0, previous = []) => {
     if (!field(a)) return
     const start = a.home,
@@ -269,14 +268,45 @@ function paths(w, shapes) {
   }
 }
 
+function plan(route, a, animal, far) {
+  const path = route(a, far) ?? (far ? route(a, false) : undefined)
+  if (!path) return
+  const s = a.o.scale.y
+  const alternatives = [path]
+  for (let v = 1; v < 3; v++) {
+    const next = route(a, far, v, alternatives)
+    if (next) alternatives.push(next)
+  }
+  for (const leg of alternatives) {
+    leg.count = Math.max(2, Math.round(leg.span / (animal ? 1.182 * s : 0.429 * s)))
+    leg.duration = leg.count * (animal ? 1.018 : 0.611)
+    if (far && leg.span > 4) {
+      // A guest delayed by a long crossing can use the clear first
+      // strides of this same validated path and try the visit later.
+      const n = Math.min(leg.points.length - 1, Math.ceil(10 * s))
+      const span = (leg.span * n) / (leg.points.length - 1)
+      const count = Math.max(2, Math.round((leg.count * span) / leg.span))
+      leg.shortWalk = {
+        points: leg.points.slice(0, n + 1),
+        span,
+        count,
+        duration: count * (animal ? 1.018 : 0.611),
+        host: undefined,
+        turnTo: undefined,
+      }
+    }
+  }
+  return alternatives
+}
+
+// The shadow bake, shrub clearances and collision bodies outlive a
+// change of pace. Reserve the union, but only advance the active routes.
 export function routes(w, mode) {
   groundAnimals(w)
-  w.motion = mode
-  w.walkers = []
-  if (mode === 'posed') return
   const shapes = obstacles(w)
-  const route = paths(w, shapes),
-    moving = new Set()
+  const route = paths(w, shapes)
+  const moving = new Set()
+  w.walkingCast = []
   for (const a of w.cast) {
     const animal = a.beast && a.u && a.v && a.beast.kind !== 'bird'
     if (
@@ -290,39 +320,40 @@ export function routes(w, mode) {
     a.home = flat(a.o.position.x, a.o.position.z)
     a.radius = walkingRadius(a)
     a.restAngle = a.o.rotation.y
-    const far = mode === 'roam'
-    const path = route(a, far) ?? (far ? route(a, false) : undefined)
-    if (!path) continue
-    const s = a.o.scale.y
+    const near = plan(route, a, animal, false)
+    const roam = plan(route, a, animal, true)
+    if (!near && !roam) continue
+    a.paths = { near, roam }
     a.neighbours = shapes.filter(
-      (b) => b.owner !== a.collider && Math.hypot(a.home.x - b.x, a.home.z - b.z) < b.r + (far ? 25 : 8)
+      (b) => b.owner !== a.collider && Math.hypot(a.home.x - b.x, a.home.z - b.z) < b.r + 25
     )
-    const alternatives = [path]
-    for (let v = 1; v < 3; v++) {
-      const next = route(a, far, v, alternatives)
-      if (next) alternatives.push(next)
-    }
-    for (const leg of alternatives) {
-      leg.count = Math.max(2, Math.round(leg.span / (animal ? 1.182 * s : 0.429 * s)))
-      leg.duration = leg.count * (animal ? 1.018 : 0.611)
-      if (far && leg.span > 4) {
-        // A guest delayed by a long crossing can use the clear first
-        // strides of this same validated path and try the visit later.
-        const n = Math.min(leg.points.length - 1, Math.ceil(10 * s))
-        const span = (leg.span * n) / (leg.points.length - 1)
-        const count = Math.max(2, Math.round((leg.count * span) / leg.span))
-        leg.shortWalk = {
-          points: leg.points.slice(0, n + 1),
-          span,
-          count,
-          duration: count * (animal ? 1.018 : 0.611),
-          host: undefined,
-          turnTo: undefined,
-        }
+    w.walkingCast.push(a)
+    moving.add(a.collider)
+  }
+  w.blocks = w.blocks.filter((_, index) => !moving.has(index))
+  setWalkMode(w, mode)
+}
+
+export function setWalkMode(w, mode) {
+  w.motion = mode
+  w.walkers = []
+  w.lastWalk = 0
+  for (const a of w.walkingCast) {
+    if (a.route) {
+      a.o.position.copy(a.route.origin)
+      a.o.rotation.y = a.restAngle = a.route.homeYaw
+      a.route = null
+      a.stride = null
+      a.tuck = 0
+      if (a.greeting) {
+        a.greeting.partner.greeting = null
+        a.greeting = null
       }
     }
+    const alternatives = a.paths[mode]
+    if (!alternatives) continue
     a.route = {
-      ...path,
+      ...alternatives[0],
       alternatives,
       n: 0,
       homeYaw: a.restAngle,
@@ -330,12 +361,9 @@ export function routes(w, mode) {
     }
     a.clock = 0
     a.queued = 0
-    a.wait = 0.875 + random(a.id, 42) * (far ? 7.3 : 12.25)
-    a.stride = null
+    a.wait = 0.875 + random(a.id, 42) * (mode === 'roam' ? 7.3 : 12.25)
     w.walkers.push(a)
-    moving.add(a.collider)
   }
-  w.blocks = w.blocks.filter((_, index) => !moving.has(index))
 }
 
 function sample(path, u, out) {

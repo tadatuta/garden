@@ -9,7 +9,7 @@ const vite = await preview({
   logLevel: 'error',
 })
 try {
-  for (const file of ['test', 'interactive', 'mobile']) {
+  for (const file of ['test', 'gestures', 'interactive', 'mobile']) {
     const { stdout } = await promisify(execFile)(
       process.execPath,
       ['tools/' + file + '.mjs', vite.resolvedUrls.local[0]],

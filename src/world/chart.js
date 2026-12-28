@@ -48,18 +48,26 @@ for (const [label, entries] of panels) {
 // Entrances are separate from the numbered motifs so several views of
 // one subject stay accessible without stacking pins on narrow screens.
 const close = document.querySelector('#close nav')
+// Many newer entrances have no thumbnail yet. Keep them as text links
+// without requesting a missing image for every stop on the map.
+const thumbnails = new Set(Object.keys(import.meta.glob('/public/details/*.webp')))
 for (const [start, variants] of Object.entries(closeUps)) {
   for (const [angle, view] of Object.entries(variants)) {
     const link = document.createElement('a')
     const label = document.createElement('span')
-    const shot = document.createElement('img')
+    const file = start + '-' + angle + '.webp'
     link.href = './?' + new URLSearchParams({ start, view: angle })
     label.textContent = view.name
-    shot.src = './details/' + start + '-' + angle + '.webp'
-    shot.alt = ''
-    shot.width = 480
-    shot.height = 330
-    link.append(shot, label)
+    if (thumbnails.has('/public/details/' + file)) {
+      const shot = document.createElement('img')
+      shot.src = './details/' + file
+      shot.alt = ''
+      shot.width = 480
+      shot.height = 330
+      shot.loading = 'lazy'
+      link.append(shot)
+    } else link.className = 'text-view'
+    link.append(label)
     close.append(link)
   }
 }
@@ -76,9 +84,9 @@ function select(mode, save) {
   choices.querySelector('[value="' + mode + '"]').checked = true
   document.querySelector('#pace-note').textContent = explanation[mode]
   if (save) {
-    remember(mode)
     if (window.frameElement?.id === 'walk-chart')
       window.parent.postMessage({ type: 'pace', mode }, location.origin)
+    else remember(mode)
   }
   // Keep explicit choices in the link, including on browsers without storage.
   for (const a of document.querySelectorAll('#painting a,#scenes a,#close a,header .enter')) {

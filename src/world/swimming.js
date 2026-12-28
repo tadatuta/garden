@@ -112,6 +112,81 @@ export function bathers(w, mode) {
         break outer
       }
   }
+  // Refit lanes from the original waterline, never from a swimmer's
+  // current stroke. Only the lane state changes, not the wake mesh.
+  const starts = group.map(({ o }) => ({ point: o.position.clone(), yaw: o.rotation.y }))
+  const pool = { height: w.height, ground: w.ground, blocks: w.blocks.slice() }
+  w.setSwimMode = (pace) => {
+    group.forEach(({ o }, i) => {
+      o.position.copy(starts[i].point)
+      o.rotation.y = starts[i].yaw
+    })
+    lanes(pool, group, pace)
+  }
+  w.setSwimMode(mode)
+  const drinkers = (w.drinkers = w.cast
+    .filter((a) => a.beast?.lip || a.beast?.billTip)
+    .map((actor) => ({
+      actor,
+      point: new T.Vector3(),
+      raised: false,
+      time: -Infinity,
+    })))
+  const paddles = (w.paddles = w.cast
+    .filter((a) => a.beast?.paddle)
+    .flatMap((actor) => {
+      const { point, first, period } = actor.beast.paddle
+      return [1, -1].map((side) => ({
+        actor,
+        period,
+        at: first + (side === 1 ? 0 : period / 2),
+        source: new T.Vector3(point[0], point[1], side * point[2]),
+        hit: new T.Vector3(),
+        last: -1,
+      }))
+    }))
+  // A single, smaller ring as each animal splashes back down.
+  for (const actor of w.cast) {
+    if (!actor.beast?.skip) continue
+    paddles.push({ actor, ...actor.beast.skip, source: new T.Vector3(), hit: new T.Vector3(), last: -1 })
+  }
+  const trails = (w.trails = w.cast
+    .filter((a) => a.beast?.fin)
+    .map((actor) => ({
+      actor,
+      hit: new T.Vector3(),
+      time: -Infinity,
+      side: 0,
+      edge: null,
+    })))
+  if (!group.length && !drinkers.length && !paddles.length && !trails.length) return
+  // One draw call. Rings stay at the point of entry as the swimmer glides away.
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec2 p;varying float amp;
+   void main(){p=uv-.5;amp=instanceMatrix[1].y;
+   gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 p;varying float amp;
+   void main(){float r=length(p)+.014*sin(32.*p.x)*cos(p.y*51.);
+    float crest=1.-smoothstep(.006,.026,abs(r-.428));
+    crest+=.38*(1.-smoothstep(.003,.022,abs(r-.343)));
+    gl_FragColor=vec4(.82,.91,.78,crest*amp*(.43+.21*sin(p.y*20.)));
+    #include <colorspace_fragment>
+   }`,
+  })
+  const rings = (w.wakes = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    material,
+    group.length * 2 + drinkers.length + paddles.length + trails.length + 1
+  ))
+  rings.name = 'Круги на воде'
+  rings.frustumCulled = false
+  rings.count = 0
+  w.scene.add(rings)
+}
+
+function lanes(w, group, mode) {
   for (const a of group) {
     const { position: p, scale: s } = a.o
     let room = 3.3
@@ -220,67 +295,8 @@ export function bathers(w, mode) {
     })
     s.shoulder = 0.358 + 0.079 * (1 - smoothstep(cluster, 0.25, 1.2)) + 0.017 * s.gesture
   }
-  const drinkers = (w.drinkers = w.cast
-    .filter((a) => a.beast?.lip || a.beast?.billTip)
-    .map((actor) => ({
-      actor,
-      point: new T.Vector3(),
-      raised: false,
-      time: -Infinity,
-    })))
-  const paddles = (w.paddles = w.cast
-    .filter((a) => a.beast?.paddle)
-    .flatMap((actor) => {
-      const { point, first, period } = actor.beast.paddle
-      return [1, -1].map((side) => ({
-        actor,
-        period,
-        at: first + (side === 1 ? 0 : period / 2),
-        source: new T.Vector3(point[0], point[1], side * point[2]),
-        hit: new T.Vector3(),
-        last: -1,
-      }))
-    }))
-  // A single, smaller ring as each animal splashes back down.
-  for (const actor of w.cast) {
-    if (!actor.beast?.skip) continue
-    paddles.push({ actor, ...actor.beast.skip, source: new T.Vector3(), hit: new T.Vector3(), last: -1 })
-  }
-  const trails = (w.trails = w.cast
-    .filter((a) => a.beast?.fin)
-    .map((actor) => ({
-      actor,
-      hit: new T.Vector3(),
-      time: -Infinity,
-      side: 0,
-      edge: null,
-    })))
-  if (!group.length && !drinkers.length && !paddles.length && !trails.length) return
-  // One draw call. Rings stay at the point of entry as the swimmer glides away.
-  const material = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `varying vec2 p;varying float amp;
-   void main(){p=uv-.5;amp=instanceMatrix[1].y;
-   gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 p;varying float amp;
-   void main(){float r=length(p)+.014*sin(32.*p.x)*cos(p.y*51.);
-    float crest=1.-smoothstep(.006,.026,abs(r-.428));
-    crest+=.38*(1.-smoothstep(.003,.022,abs(r-.343)));
-    gl_FragColor=vec4(.82,.91,.78,crest*amp*(.43+.21*sin(p.y*20.)));
-    #include <colorspace_fragment>
-   }`,
-  })
-  const rings = (w.wakes = new T.InstancedMesh(
-    new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    material,
-    group.length * 2 + drinkers.length + paddles.length + trails.length + Number(!!exchange)
-  ))
-  rings.name = 'Круги на воде'
-  rings.frustumCulled = false
-  rings.count = 0
-  w.scene.add(rings)
 }
+
 export function swim(w, t, eye) {
   for (const a of w.swimmers) {
     const {

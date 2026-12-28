@@ -154,10 +154,11 @@ export function grazingGround(w) {
     else if (a.beast.kind === 'bird') reserve(x, z, s * 1.61)
     else if (a.beast.kind === 'rabbit') reserve(x, z, s * 0.73)
   }
-  for (const a of w.walkers ?? [])
+  for (const a of w.walkingCast ?? [])
     if (a.beast)
-      for (const path of a.route.alternatives)
-        for (const p of path.points) reserve(p.x, p.z, reachRadius(a.beast.kind) * a.o.scale.y + 0.07)
+      for (const paths of Object.values(a.paths))
+        for (const path of paths ?? [])
+          for (const p of path.points) reserve(p.x, p.z, reachRadius(a.beast.kind) * a.o.scale.y + 0.07)
   return (x, z, r) => {
     const k = cell(x, z)
     for (let j = -3; j <= 3; j++)

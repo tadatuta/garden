@@ -151,12 +151,12 @@ export function* assemble(
   beginScene(w, 'shore')
   shore(w)
   for (const group of w.mounts) group.visible = false
-  for (const a of w.walkers) a.o.visible = false
+  for (const a of w.walkingCast) a.o.visible = false
   yield 15
   for (const a of w.swimmers) a.o.visible = false
   w.bake(renderer)
   for (const a of w.swimmers) a.o.visible = true
-  for (const a of w.walkers) a.o.visible = true
+  for (const a of w.walkingCast) a.o.visible = true
   for (const group of w.mounts) group.visible = true
   yield 16
   beginScene(w, 'meadow')

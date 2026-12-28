@@ -1,5 +1,4 @@
 import { displayProfile, phoneLaunch } from './world/resolution.js'
-import { movement, remember, modes } from './world/mode.js'
 import { worldClock } from './world/clock.js'
 import { views, entrance } from './world/map.js'
 import * as T from 'three'
@@ -62,8 +61,7 @@ export async function game(canvas, input, start, angle) {
   resize()
   window.addEventListener('resize', resize)
   const progress = document.querySelector('#arrival progress')
-  const initial = movement()
-  const stages = assemble(renderer, cpu, panels, indices, initial === 'still' ? 'near' : initial, {
+  const stages = assemble(renderer, cpu, panels, indices, 'near', {
     handheld,
     recovery,
     baked,
@@ -81,23 +79,14 @@ export async function game(canvas, input, start, angle) {
     state = stages.next()
   }
   const world = state.value
-  const clock = worldClock(world, initial)
-  const animationButton = document.querySelector('[data-do="animation"]')
-  function displayMode() {
-    canvas.dataset.motion = world.motion
-    animationButton.textContent = world.motion === 'still' ? 'Оживить мир' : 'Остановить мир'
-  }
-  function changePace(mode = world.motion === 'still' ? clock.running : 'still') {
-    if (mode !== 'still' && mode !== clock.running) return
+  const clock = worldClock(world, world.motion)
+  input.onPace((mode, running) => {
+    if (running !== clock.running) {
+      clock.setMode(running)
+      presented = false
+    }
     clock.setStill(mode === 'still')
-    remember(mode)
-    const url = new URL(location.href)
-    url.searchParams.set('motion', mode)
-    history.replaceState(null, '', url)
-    displayMode()
-  }
-  displayMode()
-  input.onPace(changePace)
+  })
   world.step = input.sound.step
   world.pitSound = (x, z, kind, y) => input.sound.water(camera, x, z, kind, y)
   world.chime = (x, z, k, y, flat) => input.sound.ducat(camera, x, z, k, y, flat)
@@ -143,10 +132,6 @@ export async function game(canvas, input, start, angle) {
     canvas.dataset.start = start
   }
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyP' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && !input.paused) {
-      e.preventDefault()
-      changePace()
-    }
     if (e.code === 'Home' && !e.repeat && !input.paused) {
       e.preventDefault()
       reset()
@@ -158,23 +143,12 @@ export async function game(canvas, input, start, angle) {
     previousLook = new T.Quaternion()
   let resting = 0
   reset()
-  input.onVisit(({ start: key, view, mode }) => {
+  input.onVisit(({ start: key, view }) => {
     if (!Object.hasOwn(views, key)) return
     const url = new URL(location.href)
     url.searchParams.set('start', key)
     if (view) url.searchParams.set('view', view)
     else url.searchParams.delete('view')
-    if (!modes.includes(mode)) return
-    if (mode !== world.motion && (mode === 'still' || mode === clock.running)) {
-      changePace(mode)
-      url.searchParams.set('motion', mode)
-    }
-    if (mode !== world.motion) {
-      // Locomotion routes and the static shadow atlas depend on this mode.
-      url.searchParams.set('motion', mode)
-      location.assign(url)
-      return
-    }
     history.replaceState(null, '', url)
     start = key
     spawnPoint = entrance(key, view)

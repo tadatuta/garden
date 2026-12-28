@@ -20,6 +20,7 @@ try {
   })
   // Keep software WebGL from queuing costly frames ahead of keyboard input.
   await page.addInitScript(() => {
+    if (window !== window.top) return
     let tick
     window.requestAnimationFrame = (fn) => {
       tick = fn
@@ -66,6 +67,23 @@ try {
     polling: 200,
     timeout: 60000,
   })
+  // Exercise the real world callback and a frame after every switch.
+  // A navigation would discard both the canvas and the loaded world.
+  const initial = await canvas.elementHandle()
+  for (const mode of ['roam', 'still', 'posed', 'near']) {
+    await page.keyboard.press('Tab')
+    const chart = page.frameLocator('#walk-chart')
+    await chart.locator('#motion input[value="' + mode + '"]').check()
+    await page.waitForFunction((m) => document.querySelector('canvas').dataset.motion === m, mode, {
+      polling: 100,
+    })
+    await page.keyboard.press('Tab')
+    await page.locator('dialog').waitFor({ state: 'hidden' })
+    await page.evaluate(() => window.advance())
+    assert(await initial.evaluate((c) => c === document.querySelector('canvas') && !!c.dataset.loaded))
+    assert.equal(await canvas.getAttribute('data-start'), 'world')
+    assert.equal(new URL(page.url()).searchParams.get('motion'), mode)
+  }
   assert.equal(sound.size, 5)
   assert.deepEqual(errors, [])
   console.log('High bank and five sound requests verified.')

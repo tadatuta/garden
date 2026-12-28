@@ -13,13 +13,15 @@ try {
     await page.goto(new URL('world.html', process.argv[2] || 'http://localhost:3000/').href)
     await page.locator('#painting a').first().waitFor()
     await page.evaluate(async () => {
+      // Include offscreen thumbnails in the full-page capture.
+      for (const img of document.images) img.loading = 'eager'
       await document.fonts.ready
       await Promise.all([...document.images].map((i) => i.decode()))
     })
     assert.ok(
       await page
         .locator('#close img')
-        .evaluateAll((images) => images.every((img) => img.naturalWidth > 0)),
+        .evaluateAll((images) => images.length > 0 && images.every((img) => img.naturalWidth > 0)),
       'Missing view thumbnail'
     )
     const actual = await page

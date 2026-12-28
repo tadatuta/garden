@@ -1,12 +1,22 @@
+import { setWalkMode } from './walk.js'
+
 // The eye, physics and level of detail follow real time. The tableau
 // gets exactly one pose on cold start and no ticks while it is still.
 export function worldClock(w, initial) {
-  const running = initial === 'still' ? 'near' : initial
+  let running = initial === 'still' ? 'near' : initial
   w.motion = initial
   let t = 0,
     posed = false
   return {
-    running,
+    get running() {
+      return running
+    },
+    setMode(mode) {
+      setWalkMode(w, mode)
+      w.setSwimMode(mode)
+      running = mode
+      posed = false
+    },
     setStill(still) {
       w.motion = still ? 'still' : running
     },

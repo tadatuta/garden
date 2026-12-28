@@ -1,4 +1,4 @@
-body {
+body.chart {
   overflow: auto;
   touch-action: auto;
   background: radial-gradient(ellipse at 42% 31%, #303429, #101613 78%);
@@ -240,6 +240,11 @@ footer {
   flex-direction: column;
   font: 500 clamp(18px, 1.54vw, 23px)/1.09 var(--serif);
   gap: 10px;
+}
+#close a.text-view {
+  justify-content: center;
+  padding: 9px 0;
+  border-top: 1px solid #beae7755;
 }
 #close img {
   display: block;

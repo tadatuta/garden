@@ -68,7 +68,7 @@ export function shore(w) {
         }
     }
     feet.fill(0)
-    for (const { o, beast } of w.walkers) {
+    for (const { o, beast } of w.walkingCast) {
       const x = (o.position.x + 76) * 2 - 0.5,
         z = (o.position.z + 56) * 2 - 0.5
       const size = (beast ? 2.54 : 0.937) * o.scale.y

@@ -32,6 +32,11 @@ export function controls(canvas) {
       return
     }
     if (guide.open || e.repeat) return
+    if (e.code === 'KeyP') {
+      e.preventDefault()
+      guide.changePace()
+      return
+    }
     sound.start()
     if (e.code === 'KeyG') player?.toggleFlight()
     if (e.code === 'Space') {
@@ -64,6 +69,15 @@ export function controls(canvas) {
   canvas.onclick = (e) => {
     if (e.pointerType === 'mouse' || (!e.pointerType && matchMedia('(pointer:fine)').matches)) lock()
   }
+  // A long press opens the dialog under the finger. Do not let the
+  // release generate a second, synthetic click on the newly visible menu.
+  canvas.addEventListener(
+    'touchend',
+    (e) => {
+      if (guide.open && e.cancelable) e.preventDefault()
+    },
+    { passive: false }
+  )
   canvas.onpointermove = (e) => {
     if (!player || document.pointerLockElement) return
     if (pad?.id === e.pointerId) {

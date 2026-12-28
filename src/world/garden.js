@@ -1,3 +1,4 @@
+import { greenGrotto } from './greenGrotto.js'
 import { westHanger } from './westHanger.js'
 import { westDome } from './westDome.js'
 import { westCrawler } from './westCrawler.js'
@@ -287,90 +288,8 @@ export function grottoWalls(w) {
 }
 
 function cave(w) {
-  const u = grottoU,
-    v = grottoV
-  const m = new Model(w, u, v, 'Зелёный грот')
-  radial(14, (x, z, a, i) => {
-    const h = 2.67 + Math.sin(i * 2.41)
-    if (z > 0.36) return
-    m.oval(
-      [x * 3.61, h - 0.92, z * 3.3],
-      [1.94, h, 1.74],
-      i % 2 ? 0x485523 : 0x323c18,
-      [0.31, a, 0.34],
-      13
-    )
-  })
-  m.oval([0, 4.16, 0], [4.42, 1.67, 4.21], 0x4e5420, [], 26)
-  for (let j = 0; j < 55; j++) {
-    const t = j * 2.4,
-      x = Math.sin(t) * 4,
-      z = Math.cos(t) * 3.89
-    m.oval(
-      [x, 4.63 + 0.43 * Math.sin(t * 5), z],
-      [0.73, 0.822, 0.513],
-      j % 3 ? 0x485125 : leaf,
-      [0.44, t, 0.71],
-      10
-    )
-    if (z > 0)
-      m.curl(
-        [
-          [x, 4.64, z],
-          [x + 0.14, 4.11, z],
-          [x - 0.19, 3.14 + 0.72 * Math.cos(t * 3), z],
-        ],
-        [0.054, 0.027, 0.006],
-        leaf
-      )
-  }
-
-  const tube = new T.Mesh(new T.CylinderGeometry(0.51, 0.651, 3.82, 28, 1, true), w.film)
-  tube.position.set(X(u) - 2.22, base(u, v) + 1.91, Z(v) + 3.6)
-  tube.rotation.z = -0.052
-  w.after.push(() => w.scene.add(tube))
-  for (let k = 0; k < 290; k++) {
-    const a = k * 2.4,
-      x = Math.sin(a),
-      z = Math.cos(a),
-      h = 1.94 + 1.48 * Math.cos(3.67 * k),
-      d = 4.62 + 0.37 * Math.sin(k * 0.57)
-    const side = z < 0.45
-    m.oval(
-      [x * d, side ? h : 3.68 + h * 0.39, z * d],
-      [0.144, 0.32, 0.069],
-      k % 4 ? leaf : 0x888633,
-      [0.46, a, Math.sin(k)],
-      9,
-      0.024
-    )
-    if (k % 8 === 1)
-      m.oval(
-        [x * d, side ? h - 0.13 : 3.53 + h * 0.39, z * d],
-        [0.077, 0.089, 0.079],
-        k % 3 ? red : gold,
-        [],
-        8,
-        0.026
-      )
-  }
-  for (let k = 0; k < 11; k++) {
-    const x = k * 0.41 - 2
-    m.oval(
-      [x, 0.14, 2.21 + 0.49 * Math.cos(k * 5.11)],
-      [0.45, 0.25, 0.39],
-      k % 2 ? 0x797245 : 0xac9466,
-      [0.19, k, 0.19],
-      11
-    )
-  }
-  for (const y of [0.13, 0.26, 3.67, 3.76])
-    m.ring([-2.32 + 0.052 * y, y, 3.6], 0.671 - y * 0.039, 0.098, y > 3 ? gold : ink)
-  m.place(1, 0)
   grottoWalls(w)
-  w.block(X(u) - 2.2, Z(v) + 3.6, 0.71)
-  person(w, u + 10, v + 12, 1.84, -0.9, 'sit', 1)
-  person(w, u - 11, v + 17, 1.55, 0.41, 'kneel', 0)
+  greenGrotto(w, grottoU, grottoV)
 }
 // Keep registration in groups() so the two faces retain their original IDs.
 // Both sitters look at the same cherry as it rises and falls in the hand.

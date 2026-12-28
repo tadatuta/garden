@@ -1,3 +1,5 @@
+import { cuts } from '../../foley.js'
+import { cueCycle, cueOffset, cueSpeed } from '../events.js'
 import { Model, ivory } from '../art.js'
 import { actorAt, study } from '../acting.js'
 import { pulse } from '../rig.js'
@@ -39,11 +41,14 @@ function perch(w, m, upper) {
   if (upper) m.oval([0.087, 0.185, 0], [0.104, 0.047, 0.079], 0xcab889, [0, 0, 0.56], 12)
   for (const s of [-1, 1]) {
     const f = s * 0.046
+    // The feet straddle the tangent of the narrow lip. Curl the toes
+    // across its rounded section while the breast moves above them.
+    const foot = 0.012 + s * 0.034
     m.curl(
       [
         [0.048, 0.13, f],
         [-0.019, 0.067, f],
-        [0.012, 0, f],
+        [foot, 0.006, 0.002 * s],
       ],
       [0.018, 0.011, 0.008],
       0x99653b,
@@ -53,9 +58,9 @@ function perch(w, m, upper) {
     for (const j of [-1, 1])
       m.curl(
         [
-          [0.012, 0, f],
-          [0.035 * j, -0.004, f + j * 0.01],
-          [0.065 * j, -0.032, f + j * 0.017],
+          [foot, 0.006, 0.002 * s],
+          [foot + 0.012 * j, -0.004, 0.027 * j],
+          [foot + 0.02 * j, -0.032, 0.042 * j],
         ],
         [0.009, 0.007, 0.002],
         0xc39c66,
@@ -121,6 +126,7 @@ function perch(w, m, upper) {
     head.oval([0.055, 0.034, s * 0.092], [0.02, 0.02, 0.011], 0xb99454, [], 10)
     head.oval([0.056, 0.035, s * 0.097], [0.014, 0.016, 0.011], black, [], 9)
     head.oval([0.06, 0.04, s * 0.107], [0.004, 0.004, 0.003], ivory, [], 6)
+    if (!upper && s === -1) continue
     head.rod(
       [0.096, 0.006 * s, 0],
       [upper ? 0.258 : 0.21, -0.037 + s * 0.003, 0],
@@ -133,8 +139,32 @@ function perch(w, m, upper) {
   bird.position.x += root[0] + Math.cos(yaw) * 0.158
   bird.position.y += root[1] + 0.303
   bird.position.z += root[2] - Math.sin(yaw) * 0.158
-  if (!upper) bird.userData.foley = { profile: ['warble', 7, 0.064, 22, 1.14], point: [0.17, 0, 0] }
+  let bill
+  const cue = [22, 1.92],
+    rate = 1.14,
+    cueSeed = 1305939
+  if (!upper) {
+    const lower = new Model(w, 1305, 939, 'Подклювье птицы на стекле')
+    lower.rod([0, 0, 0], [0.114, -0.034, 0], 0.021, 0.002, 0x956535)
+    bill = lower.place()
+    bird.add(bill)
+    bill.position.set(0.096, -0.006, 0)
+    bird.userData.foley = {
+      profile: ['warble', 7, 0.064, cue[0], rate],
+      point: [0.17, -0.03, 0],
+      cue,
+      cueSeed,
+    }
+  }
   w.animate.push((t) => {
+    if (bill) {
+      // Same take and pitch as the spatial voice, including later variations.
+      const sample = cueOffset(t, cue) * 20 * rate * cueSpeed(cueSeed, cueCycle(t, ...cue))
+      const envelope = cuts.warble[2],
+        i = Math.floor(sample)
+      const gape = (envelope[i] ?? 0) * (1 - (sample - i)) + (envelope[i + 1] ?? 0) * (sample - i)
+      bill.rotation.z = -0.37 * gape
+    }
     const phase = t * (upper ? 1.12 : 1.47) + a
     bird.rotation.set(
       0,
@@ -193,37 +223,5 @@ export default function (w) {
     color(0x515b48).lerp(color(ivory), clamp((y - 2.69) * 13 + 0.56))
   )
   for (const up of [true, false]) perch(w, m, up)
-  const wall = (a, h) => [
-    -2.32 + h * 0.052 + Math.sin(a) * (0.66 - 0.037 * h),
-    h,
-    3.6 + Math.cos(a) * (0.66 - 0.037 * h),
-  ]
-  for (const a of [-0.98, -0.2, 0.67, 1.72, 3.1]) {
-    m.curl(
-      [3.66, 3.14, 2.73, 1.87, 0.3].map((h) => wall(a, h)),
-      [0.004, 0.014, 0.003, 0.01, 0.002],
-      0xb9c8ae,
-      12,
-      5
-    )
-  }
-  const vine = (i) => wall(i * 0.094 - 1.65, 1.16 + 0.046 * i + 0.13 * Math.cos(i * 0.28))
-  m.curl(
-    Array.from({ length: 19 }, (_, i) => vine(i * 2)),
-    [0.008, 0.021, 0.017, 0.004],
-    0x595025,
-    32,
-    5
-  )
-  for (let i = 0; i < 36; i++) {
-    const [x, h, z] = vine(i)
-    m.oval(
-      [x, h + 0.041 * (i % 2 ? 1 : -1), z],
-      [0.044, 0.08, 0.021],
-      i % 3 ? 0x525020 : 0x979137,
-      [0.36, i * 0.094 - 1.65, Math.sin(i * 3.42)],
-      8
-    )
-  }
   m.place()
 }

@@ -33,7 +33,7 @@ export const groups = {
     'redTent blue vessel blueLeft lawnPair roseShell grapeBank leftEdge westAudience',
   ],
   strawberry: ['garden', 'garden'],
-  cave: ['garden', 'garden'],
+  cave: ['garden greenGrotto', 'garden greenGrotto'],
   fire: ['city embers/index', 'arch procession ashbank'],
   treeman: [
     'hell tavern/index skaters/index ../wings',

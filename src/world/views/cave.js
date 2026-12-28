@@ -1,6 +1,10 @@
-export default function ({ vantage }) {
+export default function ({ vantage, study }) {
   return {
     main: vantage('Зелёный грот', 1345, 1016, 1304, 941, 0.064),
-    close: { portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21) },
+    close: {
+      shelter: study(47, 'Вход в зелёный грот', 1305, 1030, 1305, 940, 4.05, -0.12, 1305, 939),
+      birds: study(50, 'Птицы на стекле', 1269.75, 990.42, 1277.88, 971.67, 3.64, -0.085, 1305, 939),
+      portrait: vantage('Под сводом грота', 1302, 966, 1295, 958, 0.21),
+    },
   }
 }

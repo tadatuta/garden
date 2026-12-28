@@ -342,14 +342,30 @@ function keeper(m, ear) {
   )
   assign(m, first, 14)
   const rod = [
-    [-0.773, 1.054, 1.299],
-    [0.792, 2.08, 1.282],
+    [-0.773, 1.054, 1.54],
+    [0.792, 2.08, 1.621],
   ]
   m.rod(...rod, 0.015, 0.012, 0x151716, 10)
   m.oval(rod[1], [0.069, 0.079, 0.04], 0x141514, [], 14)
-  const wrist = mix(...rod, 0.23)
-  limb(m, [-0.041, 1.618, 1.117], [-0.31, 1.517, 1.14], wrist, cloth, false, 1.18)
+  const wrist = mix(...rod, 0.208)
+  limb(m, [-0.041, 1.618, 1.117], [-0.475, 1.497, 1.211], wrist, cloth, false, 1.18)
   m.oval(wrist, [0.049, 0.04, 0.041], skin, [], 12)
+  for (let j = 0; j < 4; j++) {
+    const [x, y, z] = mix(...rod, 0.191 + j * 0.011)
+    m.curl(
+      [
+        [x - 0.013, y + 0.019, z - 0.031],
+        [x - 0.023, y + 0.035, z],
+        [x - 0.015, y + 0.021, z + 0.032],
+        [x + 0.004, y - 0.008, z + 0.047],
+        [x + 0.021, y - 0.029, z + 0.021],
+      ],
+      [0.008, 0.009, 0.01, 0.009, 0.005],
+      0x735e45,
+      12,
+      7
+    )
+  }
   // Cloth comes over the brow. Its tail runs back down the shoulders.
   const hood = m.shapes.length
   m.oval([-0.27, 1.576, 1.223], [0.126, 0.141, 0.132], cloth, [-0.14, 0, 0.12], 24)

@@ -154,7 +154,9 @@ function reach(b, arm, palm) {
       aim.set(-0.37, 1, -0.41 - 0.08 * listen).normalize()
       normal.set(-1, -0.1, 0.16)
       end.set(0.202, y + 0.282 + 0.032 * listen, 0.275 - 0.018 * reply)
-      e.set(0.216, y + 0.308 + 0.006 * breath, -0.018 + 0.014 * reply)
+      // Keep the upper arm directed out of the shoulder socket even at
+      // the deepest breath. The planted palm stays on its original mark.
+      e.set(0.227, y + 0.308 + 0.006 * breath, -0.018 + 0.014 * reply)
     }
     edge.crossVectors(normal, aim).normalize()
     normal.crossVectors(aim, edge)

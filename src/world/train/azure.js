@@ -220,9 +220,9 @@ export function pod(w, mount, group) {
       .sub(new Vector3(0, o.scale.y * a.body.pelvis, 0).applyQuaternion(o.quaternion))
     cradle.add(o)
   }
-  passenger(prow, 0, 0.08, 0, 0.54, 0.24)
-  passenger(lapis, 1, 0, 0.18, 0, 0.19, true)
-  passenger(indigo, 3, -0.068, 0.2, -0.54, 0.31, true)
+  passenger(prow, 0, 0.08, -0.006, 0.54, 0.24)
+  passenger(lapis, 1, 0, 0.174, -0.012, 0.19, true)
+  passenger(indigo, 3, -0.068, 0.188, -0.554, 0.31, true)
   const beast = mount.actor.beast
   beast.bounds = [
     [-0.53, 0.586, 0.39, 3.59],

@@ -1,4 +1,7 @@
 import { terrain as makeTerrain } from './lib/terrain.mjs'
+import { resumeCast } from '../src/world/identity.js'
+import { limbContacts } from './lib/limbs.js'
+import { failPose } from './lib/contacts.mjs'
 import { voices } from '../src/acoustics.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -22,18 +25,19 @@ const w = {
   mounts: [],
   r: randomSeed(254),
   paints: [],
-  cast: Array(246),
+  cast: [],
   block() {},
 }
 // The first three groups include the preceding fish and its rider.
+w.sceneKey = 'carousel'
+resumeCast(w, cpu ? 246 : 250, 19)
 race(w, 1, 4)
-w.cast = w.cast.slice(246)
 w.scene.updateMatrixWorld()
 groundAnimals(w)
 const [animal, ...passengers] = w.cast.slice(7)
 assert.deepEqual(
   [animal, ...passengers].map((a) => a.id),
-  [254, 255, 10001, 10002]
+  [cpu ? 254 : 258, cpu ? 255 : 259, 10020, 10021]
 )
 const tracks = voices(w).filter((v) => v.actor === animal || passengers.includes(v.actor))
 assert.deepEqual(
@@ -77,11 +81,18 @@ const frames = [
   8.76,
   9.5,
   10.2,
+  // The far shoulder used to fold inward during the long exhale on full.
+  21.25,
+  21.75,
+  32,
 ].sort((a, b) => a - b)
 for (const t of frames) {
   for (const update of w.animate) update(t)
   w.scene.updateMatrixWorld()
   perform(w, t, eye)
+  limbContacts(passengers, (a, b, part, depth, point) => {
+    failPose(part + ' overlap ' + Math.round(depth * 1000) + ' mm', t, [a.o.name, b.o.name], point)
+  })
   frame.copy(animal.b[1]).invert().multiply(cradle.matrix)
   plant = Math.max(plant, Math.abs(frame.elements[13] - 2.263))
   let next = Infinity,

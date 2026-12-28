@@ -13,7 +13,7 @@ export const groups = {
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
   crystal: ['towers skyRiders', 'garden'],
   rivers: ['../towers falls', 'eden-flow'],
-  circle: ['carousel train/index swimming', 'parade bathing withers levade'],
+  circle: ['carousel train/index swimming', 'parade bathing withers levade azure'],
   spiral: ['carousel spiral litter', 'litter'],
   rookery: ['../cove/index fruits', 'birds coveSupports berry-gap'],
   fruit: ['fruits ../cove/shallows', 'garden'],

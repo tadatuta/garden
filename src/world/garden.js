@@ -1,3 +1,4 @@
+import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit } from './blueFruit.js'
 import { footbird } from './footbird.js'
@@ -264,6 +265,7 @@ function pods(w) {
         i % 3
       )
       if (u === 855 && i === 0) blueTaster(w, o)
+      if (u === 855 && i === 2) blueInverted(w, o)
     }
   }
   const s = new Model(w, 909, 846, 'Серебряная рыба')

@@ -756,9 +756,8 @@ export default function (w) {
   pose(0)
   w.animate.push(pose)
 
-  const berryPoint = new Vector3()
-  const berryWorld = () => grip.berry.getWorldPosition(berryPoint)
-  // The caught breath draws a neighbour's eyes before the third guest follows the berry.
+  // The seated neighbour turns to the offered berry. The figure in the
+  // smaller inverted shell follows the inner petal instead.
   study(w, 841, 886, (t) => ({
     brow: 0.18 * watch(t, 5.66, 6.41, 6.94, 7.73),
     breath: -0.12 * watch(t, 6.12, 6.63, 7.13, 7.64) + 0.23 * watch(t, 7.38, 8.07, 8.25, 9.46),
@@ -774,17 +773,5 @@ export default function (w) {
       breath: 0.15 * watch(t, 7.41, 8.12, 8.4, 9.68),
     }),
     actorAt(w, 841, 886)
-  )
-  study(
-    w,
-    861,
-    886,
-    (t) => ({
-      fix: 0.42 * watch(t, 7.04, 7.71, 8.6, 9.72),
-      yaw: -0.032 * watch(t, 7.44, 8.18, 8.75, 9.71),
-      brow: -0.08 * watch(t, 7.73, 8.29, 8.56, 9.3),
-      breath: 0.12 * watch(t, 8.15, 8.92, 9.2, 10.32),
-    }),
-    berryWorld
   )
 }

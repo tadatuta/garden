@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { blueInverted } from '../src/world/blueInverted.js'
+import { terrainY } from '../src/world/grove.js'
 import { blueTaster } from '../src/world/blueTaster.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
@@ -28,9 +30,18 @@ for (const cpu of [true, false]) {
       this.blocks.push(args)
     },
   }
+  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+  const terrain = w.ground.attributes.position
+  for (let i = 0; i < terrain.count; i++) terrain.setY(i, height(terrain.getX(i), terrain.getZ(i)))
   const rind = surface(blueFruit(w))
   const sitter = person(w, 841, 886, 1.81, -1.14, 'kneel', 0)
   blueTaster(w, sitter)
+  w.cast.length = 488
+  const inverted = person(w, 861, 886, 1.81, 0.12, 'kneel', 2)
+  const shell = surface(blueInverted(w, inverted))
+  const legs = surface(inverted, inverted.actor.b)
+  const inside = partition(shell),
+    reach = partition(legs)
   w.cast = w.cast.filter(Boolean)
   const guest = surface(sitter, sitter.actor.b)
   const touch = partition(guest)
@@ -57,6 +68,7 @@ for (const cpu of [true, false]) {
   })
   for (const m of parts) partition(m)
   rind.skin()
+  shell.skin()
   for (const point of supports) {
     let gap = Infinity
     for (const { tri } of rind.tris)
@@ -72,7 +84,16 @@ for (const cpu of [true, false]) {
     scene.updateMatrixWorld()
     if (k % 10 === 0) {
       guest.skin()
-      const hit = test(guest)
+      legs.skin()
+      for (const bone of [15, 18]) {
+        let ground = Infinity
+        for (const { tri, bone: id } of legs.tris)
+          if (id === bone)
+            for (const v of [tri.a, tri.b, tri.c])
+              ground = Math.min(ground, v.y - terrainY(w.ground, v.x, v.z))
+        assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
+      }
+      const hit = test(guest) ?? inside(legs) ?? test(legs) ?? touch(legs) ?? touch(shell)
       if (hit) assert.fail(hit.b + ' crosses the seat at ' + t + ' ' + hit.point.toArray())
       if (!k) {
         const probe = new T.Vector3()
@@ -108,7 +129,7 @@ for (const cpu of [true, false]) {
     if (k % 10 === 0)
       for (const m of parts) {
         m.skin()
-        const hit = test(m) ?? touch(m)
+        const hit = test(m) ?? touch(m) ?? reach(m) ?? inside(m)
         if (hit) assert.fail(hit.b + ' crossed ' + hit.a + ' at ' + t + ' ' + hit.point.toArray())
       }
   }

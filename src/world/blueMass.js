@@ -11,13 +11,13 @@ import { portrait } from './portrait.js'
 import { expression } from './acting.js'
 import { digit, hand, foot } from './extremities.js'
 import { assign, bind, attach, pivot, pulse, blink } from './rig.js'
-import { rings, sweep, placeParts, surfaceSampler } from './sculpt.js'
+import { rings, sweep, placeParts, surfaceSampler, join } from './sculpt.js'
 
 const {sin,cos,PI} = Math
 const { smoothstep,lerp } = T.MathUtils
 const u=1417,v=405,origin=base(u,v),period=17.42
 const ink=0x191f22, brass=0x987b48, chalk=0xf1dfbc, iron=0x676862
-const linen=0x7299ac, lapis=0x265572, flesh=0xc5b293
+const lapis=0x265572, flesh=0xc5b293
 const model=(w,name)=>new Model(w,u,v,name)
 const ground=(w,x,z)=>terrainY(w.ground,X(u)+x,Z(v)+z)-origin
 const bell=x=>Math.exp(-x*x)
@@ -53,17 +53,32 @@ function mantle(m,rows,shade,floor){
 }
 function arm(m,a,b,c,r,dye){
   const row=(p,q,t,k)=>[...p.map((v,i)=>lerp(v,q[i],t)),r*k,r*k*.91]
-  band(m,[row(a,b,-.064,.36),row(a,b,.05,1.04),row(a,b,.21,1.14),row(a,b,.6,.93),
-    row(a,b,.89,.77),row(a,b,1,.79),row(b,c,.14,.86),row(b,c,.31,.8),row(b,c,.73,.56),row(b,c,1,.47)],dye,[0,0,1],18)
+  // Turn a round elbow even for the acute bend of the carrying arm.
+  const bend=t=>{
+    const near=row(a,b,.818),far=row(b,c,.182)
+    const pt=b.map((x,i)=>x+(1-t)**2*(near[i]-x)+t*t*(far[i]-x))
+    return pt.concat(r*.783,r*.781)
+  }
+  return band(m,[row(a,b,-.064,.36),row(a,b,.003,.92),row(a,b,.094,1.12),row(a,b,.21,1.14),
+    row(a,b,.38,1.05),row(a,b,.6,.93),bend(0),bend(.29),bend(.5),bend(.71),bend(1),
+    row(b,c,.31,.841),row(b,c,.57,.71),row(b,c,.73,.56),row(b,c,.94,.452),row(b,c,1,.47)],dye,[0,0,1],18)
 }
 function tell(w){
   const m=model(w,'Колпица над книгой')
   mantle(m,[[-2.32,0,.91,.209,.28,.084],[-2.32,0,.91,.21,.28,.081],[-2.34,.55,.9,.19,.244],[-2.36,1.19,.88,.157,.19],
     [-2.33,1.58,.88,.201,.22],[-2.33,1.78,.88,.178,.219],[-2.29,1.91,.88,.115,.147],[-2.27,1.95,.88,.06,.07]],lapis,true)
-  const cloak=patina(0x80a4b4)
+  const cloak=patina(0x7394a5)
+  mantle(m,[[-2.346,1.587,.88,.218,.326],[-2.342,1.615,.88,.22,.329],
+    [-2.336,1.702,.88,.211,.307],[-2.314,1.819,.88,.145,.231],[-2.282,1.906,.88,.118,.155]],
+    0x437083,false)
   for(const d of [-1,1]){
-    const z=.88+d*.148
+    const z=.88+d*.144
     arm(m,[-2.3,1.74,z],[-2.271,1.447,z+d*.096],[-2.021,1.665,z+d*.053],.112,cloak)
+    const cuff=[-2.091,1.604,z+d*.076]
+    band(m,[[-2.315,1.485,z+d*.098,.087,.098],[-2.27,1.434,z+d*.09,.09,.126],[-2.191,1.459,z+d*.084,.097,.122],
+      [-2.117,1.534,z+d*.091,.085,.113],[-2.088,1.607,z+d*.077,.064,.072]],cloak)
+    m.rod(cuff,[-2.075,1.623,z+d*.065],.099,.079,0x234d5b)
+    m.rod([-2.075,1.623,z+d*.065],[-2.067,1.633,z+d*.062],.083,.082,0x719294)
     m.oval([-2.016,1.666,z+d*.053],[.053,.049,.044],0x39667a)
     const start=m.shapes.length
     if(d===1){
@@ -79,7 +94,9 @@ function tell(w){
   }
   const head=m.shapes.length
   // The base folds over the nape, then opens into a long oval spoon.
-  band(m,[[-2.351,1.821,.88,.096],[-2.31,1.938,.88,.156],[-2.285,2.104,.88,.153],[-2.263,2.152,.88,.048],[-2.253,2.16,.88,.001]],cloak)
+  band(m,[[-2.351,1.821,.88,.096],[-2.321,1.899,.88,.137],[-2.31,1.938,.88,.156],
+    [-2.292,2.022,.88,.163],[-2.285,2.104,.88,.141],[-2.272,2.149,.88,.08],
+    [-2.263,2.16,.88,.048],[-2.253,2.164,.88,.001]],cloak,[0,0,1],26)
   band(m,[[-2.341,1.98,.88,.06],[-2.299,2.029,.88,.113],[-2.201,2.035,.88,.127],[-2.127,2.001,.88,.102],[-2.056,1.968,.88,.04],[-2.013,1.955,.88,.023]],patina(0xb6c3bc))
   for(const d of [-1,1]){
     m.curl([[-2.31,2.137,.88],[-2.281,2.07,.88+d*.142],[-2.24,1.97,.88+d*.139],[-2.201,1.897,.88+d*.079],[-2.17,1.896,.88]],[.006,.013,.016,.009,.005],0xa7c6d0,21,7)
@@ -89,7 +106,7 @@ function tell(w){
   }
   for(const side of [1,-1]){
     const lower=side<0
-    const rows=[[0,.048,.034],[.1,.032,.022],[.57,.024,.016],[.702,.038,.021],[.817,.076,.023],[.904,.096,.024],[.973,.064,.019],[1,.004,.003]]
+    const rows=[[0,.048,.034],[.1,.032,.022],[.57,.024,.016],[.702,.038,.021],[.817,.076,.023],[.904,.096,.024],[.973,.064,.019],[.996,.028,.009],[1,.004,.003]]
     band(m,rows.map(([t,r,d])=>[-2.09+1.18*t,1.975-.394*t-.039*t*t+side*(d*.84+.0018),.88+.273*t,r,d]),(x,y,z)=>color(lower?0x8e8d78:0xaab1a3).multiplyScalar(.95+.077*cos(118*x)+.065*sin(218*z)),[0,1,0],24)
   }
   assign(m,head,1)
@@ -101,34 +118,44 @@ function tell(w){
 }
 function captive(w){
   const m=model(w,'Живая скамья')
-  const c=patina(0x9b896d),skin=0xae9879
+  const skin=0xae9879
+  const c=(x,y,z)=>{
+    const spine=bell((x+1.649)/.023)*bell((z-1.442)/.32)
+    const shoulder=bell((Math.abs(x+1.664)-.083)/.055)*bell((z-1.564)/.113)
+    const scrim=.03*sin(y*107+z*88+x*25)+.017*cos(y*278+x*106)
+    return color(skin).multiplyScalar(.935+scrim-.19*spine+.14*shoulder)
+  }
   // Torso is horizontal under the reader. The centre of the back bears
   // on his seat, while the near elbow and the two knees take the load.
-  band(m,[[-1.627,.676,.899,.02,.044],[-1.626,.695,.982,.12,.087],[-1.626,.704,1.068,.175,.132],
+  const trunk=band(m,[[-1.627,.676,.899,.02,.044],[-1.626,.695,.982,.12,.087],[-1.626,.704,1.068,.175,.132],
     [-1.632,.679,1.238,.131,.142],[-1.638,.667,1.385,.147,.156],[-1.656,.66,1.536,.169,.146],[-1.676,.678,1.616,.197,.131],
-    [-1.708,.696,1.695,.128,.09],[-1.742,.735,1.787,.062,.066],[-1.755,.76,1.86,.045,.044]],c,[0,1,0],26)
+    [-1.708,.696,1.695,.128,.09],[-1.735,.713,1.747,.085,.075],[-1.759,.732,1.789,.067,.066],[-1.792,.739,1.86,.057,.058],[-1.822,.747,1.91,.052,.049]],c,[0,1,0],26)
   for(const d of [-1,1]){
     const x=-1.626+.087*d,y=ground(w,x,1.105)
-    band(m,[[x,.715,1.065,.079,.09],[x,.657,1.07,.093,.097],[x,.539,1.102,.082,.091],[x,y+.123,1.104,.06,.071],
+    const thigh=band(m,[[x,.756,1.059,.068,.072],[x,.711,1.073,.089,.105],[x,.657,1.07,.093,.106],[x,.539,1.102,.082,.091],[x,y+.123,1.104,.06,.071],
       [x,y+.078,1.095,.053,.062],[x,y+.065,1.037,.05,.053],[x,y+.085,.932,.057,.062],[x,y+.159,.731,.046,.049],[x,y+.189,.648,.032,.031],[x,y+.135,.589,.039,.037],[x,y+.039,.575,.035,.023],[x,y+.025,.571,.008,.008]],c,[1,0,0],16)
+    for(const shell of [trunk,thigh])join(shell,[x,.694,1.066],[.118,.166,.184])
     m.oval([x,y+.066,1.092],[.054,.064,.056],skin)
     for(let i=0;i<5;i++)m.oval([x+.013*d*(i-2),y+.034+i*.004,.568],[.010,.019,.014],skin,[],9)
   }
-  const right=[-1.935,ground(w,-1.935,1.826)+.048,1.826]
-  arm(m,[-1.822,.662,1.581],right,[-1.947,.65,1.956],.059,c)
-  const left=[-1.385,.414,1.813],palm=[-1.519,ground(w,-1.519,2.022)+.031,2.022]
-  arm(m,[-1.49,.662,1.572],left,palm,.059,c)
+  const right=[-1.935,ground(w,-1.935,1.826)+.0185,1.826]
+  const nearArm=arm(m,[-1.815,.662,1.581],right,[-1.947,.66,1.956],.064,c)
+  for(const g of [nearArm,trunk])join(g,[-1.814,.66,1.587],[.148,.147,.167])
+  const left=[-1.385,.414,1.813],palm=[-1.519,ground(w,-1.519,2.022)+.0257,2.022]
+  const flatArm=arm(m,[-1.501,.662,1.572],left,palm,.065,c)
+  for(const g of [flatArm,trunk])join(g,[-1.505,.668,1.565],[.148,.147,.167])
   m.oval([-1.557,palm[1],2.053],[.062,.025,.046],skin,[0,-.67,0])
   for(let i=0;i<4;i++)digit(m,t=>{
     const x=-1.564-.105*t+.012*i,z=2.029+.083*t+.013*i
-    return [x,ground(w,x,z)+.013+.014*(1-t),z]
+    return [x,ground(w,x,z)+.008+.011*(1-t),z]
   },.011,skin,[0,1,0])
   digit(m,t=>[-1.565-.078*t,palm[1]+.012,2.029-.022*t],.013,skin,[0,1,0])
   const head=[-1.834,.771,1.934]
-  portrait(m,head,5,[-.27,.42,.34],{skin,wig:0x291e15,length:.43,sitter:true})
-  m.oval([-1.944,.708,1.961],[.029,.075,.046],skin,[.1,.06,.05])
+  portrait(m,head,3,[-.27,.42,.34],{skin,wig:0x291e15,length:.43,sitter:true})
+  band(m,[[-1.948,.634,1.951,.024,.027],[-1.947,.662,1.955,.027,.037],
+    [-1.945,.703,1.963,.026,.043],[-1.942,.741,1.956,.021,.042],[-1.942,.755,1.958,.016,.029]],c)
   for(let i=0;i<4;i++)digit(m,t=>[-1.947-.017*sin(2.8*t),.739+.095*t-.009*i,1.987-.018*i-.029*t],.011,skin,[-1,0,0])
-  digit(m,t=>[-1.95+.047*t,.698+.047*t,1.976+.054*t],.014,skin,[0,0,1])
+  digit(m,t=>[-1.95+.039*t,.698+.061*t,1.981+.049*t],.014,skin,[0,0,1])
   return animate(m,'groan',.864,.092,4.027,[-1.789,.715,2.027],3,(b,t)=>{
     const turn=pulse(t,3,4,4.82,6.95)
     pivot(b[3],b[0],head,-.065*turn,.039*turn)
@@ -137,12 +164,13 @@ function captive(w){
 }
 // An open codex. The sewing line stays between both palms when a corner
 // lifts. Rubrics and the double torn edge follow the page's curvature.
-function codex(m){
-  const point=(t,f,d,height=0)=>{
+function pagePoint(t,f,d,height=0){
     const x=.222*t
     const h=.058*f-.018*sin(f*PI)+height
     return [-1.136+.856*x-.517*h,1.184+.517*x+.856*h,1.355+.161*d*f]
-  }
+}
+function codex(m){
+  const point=pagePoint
   for(const d of [-1,1]){
     const start=m.shapes.length
     for(const [h,col] of [[-.025,0x512817],[-.019,brass],[-.015,0x927855],[-.01,0xcbb88c],[-.005,0xa28f6d],[0,0xe4d1a2]]){
@@ -165,37 +193,51 @@ function reader(w){
   const x=-1.602,z=1.355,sleeve=patina(0x8bb1c6)
   // The saddle bridges the back, with separate knees and hanging skirts
   // on the two sides. The knee on the far side is further forward.
-  mantle(m,[[x,.826,z,.11,.052],[x,.868,z,.17,.147],[x,.922,z,.177,.175],
+  mantle(m,[[x,.822,z,.11,.052],[x,.868,z,.17,.147],[x,.922,z,.177,.175],
     [x,.997,z,.144,.151],[x+.039,1.194,z,.155,.171],[x+.053,1.355,z,.133,.198],
-    [x+.073,1.435,z,.123,.134],[x+.08,1.534,z,.092,.078]],0x457995,false)
+    [x+.059,1.398,z,.122,.114],[x+.068,1.442,z,.081,.078]],0x457995,false)
   for(const d of [-1,1]){
     const k=z+d*.246, dx=d<0?.07:0
     const y=ground(w,-1+dx,k)
-    mantle(m,[[-.978+dx,y,k,.16,.139,.137],[-.993+dx,y,k,.169,.142,.137],[-1.054+dx,y+.146,k,.158,.126,.096],
-      [-1.146+dx,.557,k,.118,.111,.079],[-1.235+dx,.804,k,.123,.117],[-1.267+dx,.866,k,.127,.123],[-1.286+dx,.915,k,.085,.088]],lapis,true)
-    band(m,[[x-.085,.921,z+.124*d,.067,.055],[x,.948,z+.161*d,.12,.106],
+    const robe=mantle(m,[[-.978+dx,y,k,.16,.139,.137],[-.993+dx,y,k,.169,.142,.137],[-1.054+dx,y+.146,k,.158,.126,.096],
+      [-1.088+dx,.494,k,.149,.136,.084],[-1.148+dx,.62,k,.137,.129,.086],
+      [-1.222+dx,.787,k,.124,.12],[-1.26+dx,.847,k,.117,.109],[-1.287+dx,.919,k,.082,.071]],lapis,true)
+    const knee=band(m,[[x-.085,.921,z+.124*d,.067,.055],[x,.948,z+.161*d,.12,.106],
       [x+.092,.936,z+.203*d,.12,.109],[-1.296+dx,.856,k,.124,.108],
       [-1.216+dx,.828,k,.113,.097],[-1.161+dx,.791,k,.068,.069],[-1.149+dx,.762,k,.003,.004]],patina(0x326783),[0,1,0],24)
+    for(const g of [robe,knee])join(g,[-1.253+dx,.829,k],[.241,.226,.22])
     const a=[-1.577,1.351,z+.137*d],b=[-1.503,1.055,z+.231*d],c=[-1.244,1.123,z+.15*d]
     arm(m,a,b,c,.098,sleeve)
     // The full blue sleeve hangs from the elbow almost to the knee.
     band(m,[[b[0],1.018,b[2],.088,.117],[-1.412,1.034,z+.212*d,.087,.125],
       [-1.355,1.076,z+.193*d,.077,.088],[-1.282,1.11,z+.167*d,.067,.066],c.concat(.05,.044)],sleeve,[0,1,0])
     m.oval([-1.209,1.137,z+d*.138],[.061,.022,.043],flesh,[0,0,.26],15)
-    for(let i=0;i<4;i++)digit(m,t=>[-1.206+.111*t,1.134+.055*t-.014*sin(3*t),z+d*(.159-.017*i-.01*t)],.01,flesh,[0,-1,0])
-    digit(m,t=>[-1.223+.056*t,1.145+.061*t,z+d*(.151+.024*sin(2.9*t))],.013,flesh,[0,.21,d])
+    for(let i=0;i<4;i++){
+      const span=.151-.018*i
+      const end=pagePoint(.16+.068*sin(i*1.28),span/.161,d,-.032)
+      digit(m,t=>[lerp(-1.186,end[0],t)+.002*sin(PI*t),
+        lerp(1.131,end[1],t)-.013*sin(PI*t),z+d*span],.01,flesh,[0,-1,0])
+    }
+    digit(m,t=>[-1.229+.062*t,1.145+.078*t,z+d*(.151+.022*sin(2.9*t))],.013,flesh,[0,.21,d])
   }
+  // A short cowl laid over the shoulders and a lined throat. The mouth
+  // of the hood looks down along the nose, towards the illuminated page.
+  mantle(m,[[-1.576,1.197,z,.172,.288],[-1.571,1.218,z,.177,.291],[-1.56,1.325,z,.169,.269],
+    [-1.566,1.392,z,.146,.203],[-1.558,1.431,z,.093,.109],[-1.542,1.481,z,.059,.081]],0x477493,false)
+  band(m,[[-1.526,1.39,z,.079,.083],[-1.486,1.477,z,.061,.064],[-1.45,1.554,z,.064,.063]],patina(0x966f48))
   codex(m)
-  const head=[-1.431,1.566,z]
+  const head=[-1.42,1.573,z]
   portrait(m,head,4,[.605,1.53,-.03],{length:.39,skin:0xb59a69,wig:0x2e2519,sitter:true})
   const hood=m.shapes.length
   // The face is seen inside a forward-canted hood, open at the rim.
   const profile=[[-1.893,.002,.002,1.114],[-1.769,.098,.091,1.355],[-1.653,.191,.168,1.469],
-    [-1.548,.213,.179,1.53],[-1.46,.178,.162,1.557],[-1.337,.148,.149,1.557],[-1.316,.141,.141,1.555],[-1.328,.133,.134,1.554],[-1.468,.129,.127,1.545]]
+    [-1.548,.213,.179,1.53],[-1.46,.178,.162,1.557],[-1.337,.148,.149,1.557],[-1.316,.143,.142,1.564],[-1.328,.135,.135,1.563],[-1.468,.129,.127,1.545],[-1.532,.113,.105,1.554],[-1.609,.002,.002,1.553]]
   const n=w.cpu?24:44
   rings(m,profile.length,n,(i,a)=>{
     const [cx,r,h,y]=profile[i]
-    return [cx+.39*h*cos(a),y+h*cos(a),z-r*sin(a)]
+    const ripple=sin(7*a+cx*11)+.655*sin(a*3+.11)
+    const pleat=(i<4?.057:.038)*ripple
+    return [cx+.39*h*cos(a),y+h*(1+pleat)*cos(a),z-r*(1+pleat)*sin(a)]
   },(x,y,z,i)=>color(i>=n*7?0x163240:i>=n*6?0xa6bad0:0x50809d).multiplyScalar(.87+.117*sin(z*69+13*y)))
   assign(m,hood,3)
   const axis=new T.Vector3(.856,.517,0).normalize()
@@ -222,7 +264,11 @@ function marionette(w){
   // finer stays have a fixed end and a mobile end at a limb.
   band(m,[[x,.958,z,.034,.044],[x,.987,z,.118,.111],[x,1.045,z,.156,.133],
     [x,1.131,z+.013,.182,.151],[x,1.243,z,.173,.127],[x,1.295,z,.19,.094],[x,1.334,z,.098,.072],[x,1.371,z,.06,.06]],dye,[0,0,1],24)
-  m.oval([x,1.16,z+.074],[.128,.166,.083],patina(0x8b764c),[],18)
+  for(let i=-7;i<=7;i++) {
+    const k=i*.011+.005*sin(i*5),h=.119-.031*(k/.077)**2
+    m.curl([[x+k,1.293,z+.093],[x+k*1.39,1.203,z+h+.01],[x+k*1.51+.006*sin(i*2.33),1.123+.031*cos(i),z+h+.045],[x+k,1.076+.016*cos(i*4),z+.118]],
+      [.001,.005,.002,.0001],0x675739,10,4)
+  }
   m.curl([[x-.022,1.118,z+.157],[x,1.11,z+.159],[x+.019,1.119,z+.159]],[.001,.008,.001],0x44311c)
   const tail=m.shapes.length
   m.curl([[x,1.024,z-.068],[x+.061,.827,z-.08],[x+.03,.706,z],[x-.194,.558,z+.076],[x-.16,.437,z+.081],[x+.147,.476,z+.084],[x+.191,.417,z+.08],[x+.162,.401,z+.09]],[.035,.024,.016,.013,.012,.008,.005,.0007],0x736046,43,10)
@@ -251,12 +297,17 @@ function marionette(w){
   assign(m,0,1)
   const root=m.shapes.length
   m.oval(head,[.123,.108,.109],dye,[],23)
-  m.oval([x,1.359,z+.138],[.089,.066,.054],0x5d4e3a)
+  m.oval([x,1.351,z+.138],[.081,.058,.059],0x53442d,[],16)
+  for(let i=-5;i<=5;i++){
+    const a=i*.015
+    m.curl([[x+a,1.358,z+.151],[x+a*1.26,1.338,z+.122],[x+a*.86,1.285+.022*cos(i*2),z+.102]],[.003,.007,.0003],0x564328,8,4)
+  }
   for(const d of [-1,1]){
     m.oval([x+.126*d,1.401,z+.022],[.055,.054,.025],dye)
     m.oval([x+.131*d,1.408,z+.045],[.033,.041,.009],0x32231b)
-    m.oval([x+.044*d,1.411,z+.153],[.029,.023,.013],0x0c0805)
-    m.oval([x+.041*d,1.419,z+.165],[.006,.005,.003],chalk)
+    m.curl([[x+.006*d,1.431,z+.154],[x+.042*d,1.437,z+.143],[x+.075*d,1.419,z+.126]],[.006,.009,.002],0x403323)
+    m.oval([x+.044*d,1.411,z+.153],[.019,.016,.013],0x0c0805)
+    m.oval([x+.041*d,1.417,z+.165],[.003,.003,.003],chalk)
     m.oval([x+.014*d,1.377,z+.19],[.011,.008,.006],ink)
   }
   m.curl([[x-.043,1.341,z+.181],[x,1.33,z+.191],[x+.043,1.341,z+.181]],[.001,.009,.001],0x2e1c16)
@@ -344,7 +395,7 @@ function penitent(w){
   const study=torsoStudy(shape,5,w.cpu,true)
   const point=(a,h,b)=>[a,pelvis+c*h-s*b,s*h+c*b]
   const rows=[[.036,.175,.133],[.092,.17,.121],[.146,.15,.117],[.211,.135,.111],
-    [.269,.149,.115],[.319,.167,.12],[.383,.179,.115],[.426,.18,.117],[.45,.182,.11],
+    [.269,.149,.115],[.319,.167,.12],[.383,.163,.115],[.426,.167,.117],[.45,.175,.11],
     [.478,.182,.105],[.489,.186,.097],[.501,.188,.095],[.516,.182,.087],[.527,.177,.084],
     [.542,.16,.083],[.554,.133,.08],[.567,.095,.073],[.598,.062,.068],[.662,.054,.062],[.712,.043,.05]]
   const torso=rings(m,rows.length,24,(i,t)=>{
@@ -383,7 +434,7 @@ function penitent(w){
     shape.arms.push({shoulder})
     const elbow=[d*.186,.997+high,.236]
     const wrist=[d*.052,1.046+high*3,.356]
-    const arm=band(m,[[d*.2,1.243,.154,.061],[d*.211,1.166,.176,.057],[d*.206,1.116,.19,.053],
+    const arm=band(m,[[d*.223,1.248,.154,.057],[d*.228,1.166,.176,.052],[d*.219,1.116,.19,.049],
       [d*.193,1.046+high,.21,.046],elbow.concat(.041),[d*.161,1.012+high,.271,.043],
       [d*.126,1.019+high*2,.315,.04],wrist.concat(.026)],shade,[0,0,1],28)
     bind(arm,1)
@@ -394,7 +445,7 @@ function penitent(w){
     digit(m,t=>[d*(.05-.063*t),wrist[1]+.021+.011*sin(2*t),.373-.028*t],.011,flesh,[0,1,0])
     assign(m,fingers,1)
   }
-  const skin=skinCage(m,torso,24,0,rows.length-1,[[15,8,6,7],[3,8,6,7]],limbs,study.model,[study.sharpen,study.crease])
+  const skin=skinCage(m,torso,24,0,rows.length-1,[[15,6,6,9],[3,6,6,9]],limbs,study.model,[study.sharpen,study.crease])
   study.finish(skin)
   placeParts(m,0,[x,y,z],[0,PI/2,0])
   const head=[x+.224,y+1.547,z+.02]
@@ -495,7 +546,7 @@ function moth(w,man){
     for(let i=-1;i<2;i++){
       const x=1.626+.008*i,y=1.279+.083*i
       const tip=d*(shoulder(x,y,d*z+.056)+.001)
-      bind(m.curl([[1.79,1.28,z],[1.707,1.284+.064*i,z+.042*d],[1.65,1.28+.079*i,z+.079*d],[x,y,tip]],[.014,.011,.008,.0005],0xb9af8f,14,6),6)
+      bind(m.curl([[1.79,1.28,z],[1.707,1.284+.064*i,z+.069*d],[1.65,1.28+.079*i,z+.086*d],[x,y,tip]],[.014,.011,.008,.0005],0xb9af8f,14,6),6)
     }
   }
   const head=m.shapes.length,hinge=[2.281,1.409,1.63]
@@ -505,7 +556,7 @@ function moth(w,man){
     m.oval([2.192,1.47,1.63+.109*d],[.03,.03,.022],ink,[],17)
     m.oval([2.179,1.482,1.63+.129*d],[.009,.008,.004],chalk,[],9)
     m.curl([[2.309,1.519,1.63+.076*d],[2.47,1.667,1.63+.131*d],[2.512,1.851,1.63+.158*d],[2.488,1.898,1.63+.173*d]],[.012,.011,.006,.001],0xb1a375)
-    m.curl([[2.498,1.774,1.63+.164*d],[2.554,1.815,1.63+.176*d],[2.612,1.808,1.63+.182*d]],[.009,.006,.001],0xb1a375)
+    m.curl([[2.47,1.667,1.63+.131*d],[2.506,1.772,1.63+.164*d],[2.554,1.815,1.63+.176*d],[2.612,1.808,1.63+.182*d]],[.009,.006,.001],0xb1a375)
   }
   band(m,[[2.179,1.477,1.63,.086,.055],[2.088,1.508,1.63,.044,.032],[1.97,1.555,1.63,.002,.002]],patina(0xb2a481),[0,1,0])
   assign(m,head,1)

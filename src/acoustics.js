@@ -1,3 +1,4 @@
+import { seedOf } from './world/identity.js'
 import { cueSpeed, crossedCue } from './world/events.js'
 import * as T from 'three'
 import { cuts } from './foley.js'
@@ -244,9 +245,12 @@ export function voices(w) {
     const extra = props.actor?.additional
     const actor = props.actor
     const keyed = actor?.keyed
-    const bank = keyed ? named : extra ? additional : list
+    const bank = keyed || props.detailKey ? named : extra ? additional : list
     let id = (extra ? 10001 : 1) + bank.length
-    if (keyed) {
+    // Named props have their own negative seeds. A new sound must not
+    // move the last held object or change its take in the original bank.
+    if (props.detailKey) id = -1 - seedOf(props.detailKey)
+    else if (keyed) {
       // Named voices keep their variation even when another actor joins.
       const take = takes.get(actor) ?? 0
       id = actor.id + take * 2 ** 32
@@ -407,7 +411,12 @@ export function voices(w) {
   // Queue their rustles so they do not renumber sounds later in the walk.
   const rustles = []
   function detail(o, f) {
-    add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event || !!f.cue, cue: f.cue })
+    add(f.profile, o, f.point ?? [0, 0, 0], {
+      detail: true,
+      detailKey: f.key,
+      event: !!f.event || !!f.cue,
+      cue: f.cue,
+    })
   }
   w.scene.traverse((o) => {
     const f = o.userData.foley

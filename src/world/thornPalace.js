@@ -553,7 +553,7 @@ function hangingRing(m) {
   mount.position.copy(pivot)
   const cue = [14.4, 3.84]
   ring.userData.foley = {
-    additional: true,
+    key: 'rivers/thorn-hoop',
     profile: ['creak', 6.75, 0.052, cue[0], 1.22],
     point: [0, 0.075, 0],
     cue,

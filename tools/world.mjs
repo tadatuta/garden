@@ -195,10 +195,20 @@ assert.equal(rustles[0].name, 'brush')
 assert.deepEqual(rustles[0].cue, [16.74, 4.52])
 assert.equal(
   rustles[0].id,
-  Math.max(...sources.filter((s) => s.id < 10001).map((s) => s.id)),
+  Math.max(...sources.filter((s) => s.id > 0 && s.id < 10001).map((s) => s.id)),
   'Insert the grape rustle after the original sound bank'
 )
-assert.equal(details.filter((s) => s.object !== cluster).length, Object.keys(scenes).length)
+const keyedDetails = details.filter((s) => s.detailKey)
+assert.deepEqual(keyedDetails.map((s) => s.detailKey).sort(), [
+  'rivers/azure-shoot',
+  'rivers/moon-tree',
+  'rivers/thorn-hoop',
+])
+assert.equal(new Set(keyedDetails.map((s) => s.id)).size, keyedDetails.length)
+assert.equal(
+  details.filter((s) => s.object !== cluster && !s.detailKey).length,
+  Object.keys(scenes).length
+)
 for (const s of details) {
   const centre = locate(s, new T.Vector3())
   assert(centre.toArray().every(Number.isFinite), s.object.name)

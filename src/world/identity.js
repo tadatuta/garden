@@ -22,7 +22,7 @@ const starts = {
 }
 
 // Consistent integer seeds in Node, WebKit and Chromium.
-function seedOf(name) {
+export function seedOf(name) {
   let hash = 2166136261
   for (let i = 0; i < name.length; i++) hash = Math.imul(hash ^ name.charCodeAt(i), 16777619)
   return hash >>> 0

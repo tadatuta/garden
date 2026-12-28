@@ -667,7 +667,7 @@ function tree(w) {
   o.position.x += 1.67
   const cue = [16.8, 4.35]
   o.userData.foley = {
-    additional: true,
+    key: 'rivers/moon-tree',
     profile: ['brush', 9, 0.099, cue[0], 1.18],
     cue,
     point: [0.84, 2.35, 0.19],

@@ -793,7 +793,7 @@ function fronds(w, root) {
   leaves.position.set(2.79, 9.35, 1.51).add(foot)
   const cue = [13.76, 6.32]
   leaves.userData.foley = {
-    additional: true,
+    key: 'rivers/azure-shoot',
     profile: ['brush', 13.4, 0.083, cue[0], 1.42],
     cue,
     point: onStem(lower, 0.49).sub(foot).toArray(),

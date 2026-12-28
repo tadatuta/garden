@@ -1,3 +1,4 @@
+import { harpScale } from './stature.js'
 import { BufferGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { person } from './people.js'
 import { base, X, Z } from './map.js'
@@ -176,12 +177,12 @@ function reach(b, arm, target, pole) {
 }
 
 export function harpFigure(w) {
-  const o = person(w, 1465, 733, 2.33, yaw, 'lift', 1, base(1459, 729) + 3.41)
+  const o = person(w, 1465, 733, 2.33 * harpScale, yaw, 'lift', 1, base(1459, 729) + 3.41 * harpScale)
   // Seen from the book it is the back that faces the viewer. Reflect the
   // whole kinematic chain through the strings, keeping the high hand left.
-  o.scale.set(2.33, 2.33, -2.33)
-  o.position.x = X(1459) + 1.1 * (origin.x * Math.cos(yaw) - origin.z * Math.sin(yaw))
-  o.position.z = Z(729) + 1.1 * (-origin.z * Math.cos(yaw) - origin.x * Math.sin(yaw))
+  o.scale.set(2.33, 2.33, -2.33).multiplyScalar(harpScale)
+  o.position.x = X(1459) + 1.1 * harpScale * (origin.x * Math.cos(yaw) - origin.z * Math.sin(yaw))
+  o.position.z = Z(729) + 1.1 * harpScale * (-origin.z * Math.cos(yaw) - origin.x * Math.sin(yaw))
   const { b, body, id } = o.actor
   const { arms, legs, face, pelvis } = body
   o.name = 'На золотых струнах'

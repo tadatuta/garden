@@ -1,3 +1,4 @@
+import { wheelScale } from './stature.js'
 // The coif, two hands and the little iron triangle emerge from opposite
 // sides of the key chest. The upper hand suspends the instrument by a loop.
 import { MathUtils } from 'three'
@@ -280,7 +281,7 @@ export function triangle(w) {
   bind(forearm, 0, 14, (x) => MathUtils.smoothstep(x, 0.49, 0.98))
   bind(m.oval(beaterWrist, [0.059, 0.078, 0.079], shade, [], 16), 14)
   assign(m, 0, 0)
-  const chest = m.place(1, -0.147)
+  const chest = m.place(wheelScale, -0.147)
   chest.material = w.tableau
   const { b } = attach(w, chest, watch, { face, u: m.u, v: m.v })
 

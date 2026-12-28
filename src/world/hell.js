@@ -1,3 +1,4 @@
+import { luteScale, reedScale, wheelScale } from './stature.js'
 import { ossuary } from './ossuary.js'
 import { paper } from './wagers/paper.js'
 import { edge } from './wagers/edge.js'
@@ -35,7 +36,7 @@ import { placeParts } from './sculpt.js'
 import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
 import { frozenLake } from './ice.js'
 import { accents, cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
-import { prince } from './prince.js'
+import { dais } from './abyss/dais.js'
 import { crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { treeFace } from './tavern/treeFace.js'
 import { vault } from './tavern/vault.js'
@@ -92,7 +93,7 @@ export function tavernPortraits(w) {
 export function king(w) {
   const u = 1718,
     v = 835
-  prince(w, u, v)
+  dais(w, u, v)
   retinue(w)
 }
 
@@ -140,7 +141,7 @@ export function instruments(w) {
     )
   }
   stringsAndKeys(m)
-  crank(w, m.place(0.055, -0.147, 30))
+  crank(w, m.place(0.055 * wheelScale, -0.147, 30))
   const b = new Model(w, 1414, 757, 'Лютня над раскрытой книгой')
   bowl(b)
   b.box([1.42, 6.39, 1.13], [0.53, 6.24, 0.41], brown, [0, 0, -0.296])
@@ -158,9 +159,9 @@ export function instruments(w) {
   rose(b)
   // The long neck is almost upright on the panel. Keep the pegs, courses
   // and the bound wrists together when canting the body back onto the book.
-  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 1.623)
+  const lute = b.place(luteScale, 0.1, 1.5, base(1414, 757) + 0.41 + 1.213 * luteScale)
   lute.rotateZ(0.231)
-  lute.position.x += 0.428
+  lute.position.x += 0.428 * luteScale
   strings(w, 'lute', lute, [0.23, 2.76, 1.43], courses, 0.014)
   const book = new Model(w, 1414, 757, 'Раскрытая книга')
   folio(book)
@@ -192,7 +193,7 @@ export function instruments(w) {
   })
   reedWood(drum)
   shawm(drum)
-  resonator(w, 'reed', drum.place(1.14, 0.31, 1), [4.15, 7.41, 0.18])
+  resonator(w, 'reed', drum.place(1.14 * reedScale, 0.31, 1), [4.15, 7.41, 0.18])
   cantor(w)
   triangle(w)
   drummer(w)

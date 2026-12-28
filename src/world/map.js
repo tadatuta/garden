@@ -1,3 +1,4 @@
+import { throneScale, harpScale, reedScale, wheelScale, luteScale } from './stature.js'
 import { clamp, fb } from '../paint.js'
 // Positions are registered on the 1800 × 1024 atlas. Ground distances are
 // stretched along the direction of travel to unfold the painted perspective.
@@ -426,7 +427,7 @@ view('creation', 'Сотворение Евы', 221, 891, 229, 830, 0.343)
 view('animals', 'Единорог и слон', 122, 462, 157, 325, 0.135)
 view('treeman', 'Человек-дерево', 1581, 679, 1551, 524, 0.332)
 view('music', 'Музыкальный ад', 1495, 880, 1510, 733, 0.192)
-view('throne', 'Птицеголовый князь', 1674, 933, 1713, 835, 0.29)
+view('throne', 'Птицеголовый князь', 1697, 883, 1715, 835, 0.197)
 view('dice', 'Игральные кости', 1536, 1017, 1510, 912, 0.064)
 view('circle', 'Круг всадников', 945, 495, 899, 442, 0.046)
 view('spiral', 'Раковина на плечах', 1204, 521, 1230, 447, 0.163)
@@ -440,3 +441,37 @@ view('nightbird', 'Сова на ветвях', 1255, 814, 1261, 746, 0.28)
 view('strawberry', 'Земляника', 985, 998, 1026, 928, 0.021)
 view('cave', 'Зелёный грот', 1345, 1016, 1304, 941, 0.064)
 view('blue', 'Синий плод', 830, 944, 853, 871, 0.151)
+
+// Carry close views along with their subject. Where the new vantage
+// lies below landing height, use a standing observer and tilt towards
+// the same spot instead of dropping the player through the floor.
+function refit(points, names, u, v, s, offset = 0) {
+  const floor = base(u, v)
+  for (const name of names.split(' ')) {
+    const p = points[name]
+    const original = p.y ?? base(p.u, p.v) + 1.61
+    const dist = Math.max(1, Math.hypot(p.x - X(u), p.z - Z(v)))
+    p.u = u + (p.u - u) * s
+    p.v = v + (p.v - v) * s
+    p.x = X(p.u)
+    p.z = Z(p.v)
+    p.y = floor + (original - floor) * s + offset
+    const bank = base(p.u, p.v)
+    if (p.y < bank + 2.77) {
+      p.pitch = Math.atan(Math.tan(p.pitch) + (p.y - bank - 1.61) / (s * dist))
+      p.y = bank + 1.61
+      delete p.flight
+    }
+  }
+}
+refit(
+  closeUps.throne,
+  'bill bail sash silk rest ewers kettle catch crook flock curtain grasp descent mirror brow coins shell pit undertow',
+  1718,
+  835,
+  throneScale
+)
+refit(closeUps.music, 'drum reed shawm claw smoke hatch player under ears pipe', 1594, 759, reedScale)
+refit(closeUps.music, 'strings tension', 1459, 729, harpScale)
+refit(closeUps.music, 'triangle bowl load', 1540, 758, wheelScale)
+refit(closeUps.music, 'cinder frets', 1414, 757, luteScale, 0.41 * (1 - luteScale))

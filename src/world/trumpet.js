@@ -1,3 +1,4 @@
+import { terrainY } from './grove.js'
 import { Vector3 } from 'three'
 import { color } from '../paint.js'
 import { Model } from './art.js'
@@ -78,6 +79,38 @@ export function trumpet(w, parent) {
   // Both the mouthpiece and the flared lip bear on the bank.
   const o = mount(m, parent, [0, -0.0469, 0])
   o.rotation.z = -0.00825
+  o.updateMatrix()
+  const before = o.matrix.clone().invert()
+  // Fit a rigid brass instrument, not two independently sheared ends.
+  // A new scale or slope changes which lip vertex meets the ground.
+  if (w.ground) {
+    const p = o.geometry.attributes.position,
+      point = new Vector3()
+    for (let k = 0; k < 4; k++) {
+      o.updateWorldMatrix(true, false)
+      const feet = [
+        [Infinity, 0],
+        [Infinity, 0],
+      ]
+      for (let j = 0; j < p.count; j++) {
+        const x = p.getX(j)
+        if (x >= 1.2 && x <= 3.6) continue
+        point.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld)
+        const gap = (point.y - terrainY(w.ground, point.x, point.z) - 0.002) / parent.scale.y
+        const foot = feet[x < 1.2 ? 0 : 1]
+        if (gap < foot[0]) {
+          foot[0] = gap
+          foot[1] = x
+        }
+      }
+      const [[a, x], [b, z]] = feet
+      const turn = (a - b) / (z - x)
+      o.position.y -= a + turn * x
+      o.rotation.z += turn
+    }
+  }
+  o.updateMatrix()
+  o.userData.footing = o.matrix.clone().multiply(before)
   resonator(w, 'trumpetBow', o, [2.36, 0.074, 0.24])
   parent.updateWorldMatrix(true, false)
   for (const [x, z, r] of [

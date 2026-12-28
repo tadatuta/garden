@@ -1,3 +1,4 @@
+import { repose } from '../abyss/repose.js'
 import { captiveEffort } from '../abyss/captive.js'
 import { CubicBezierCurve3, Vector3, MathUtils, Quaternion } from 'three'
 import { color, fb, TAU } from '../../paint.js'
@@ -12,6 +13,7 @@ import { period } from '../cycle.js'
 export default function (w) {
   const head = w.judgement?.head
   if (!head) return
+  if (w.scene.getObjectByName('Князь и яма')) repose(w)
   const m = new Model(w, 1718, 835, 'Изогнутый рог под ступнями пленника')
   const tube = new CubicBezierCurve3(
     new Vector3(),

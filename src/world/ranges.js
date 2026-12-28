@@ -29,9 +29,13 @@ export function ranges(w) {
         v = 20 + dz * radius
       const fold = fb(u * 0.045, v * 0.059)
       const shoulder = fb(u * 0.013 + layer * 3.1, v * 0.018)
-      const crest =
+      const raw =
         (13.4 + layer * 7 + 10.6 * shoulder + fold * 5.6 + 2.3 * fb(u * 0.183, v * 0.136)) *
         (1 - 0.57 * T.MathUtils.smoothstep(v, 56, 117))
+      // Beyond the spires the central panel has a band of low blue hills.
+      // Let the silhouettes of the city break the sky in the east.
+      const backSky = T.MathUtils.smoothstep(-v, 45, 79)
+      const crest = raw + backSky * (5.1 + raw * 0.31 + 1.32 * Math.cos(u * 0.116 + layer) - raw)
       const profile = []
       for (let j = 0; j <= rows; j++) {
         const t = j / rows,
@@ -90,8 +94,13 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
     rise = clamp((-z - 66) * 0.027)
   const y0 = bank(z)
   // Vary a family of low saddles, rounded escarpments, and split needles.
-  const height = (h + 3.8) * (shape < 0.49 ? 0.68 : shape < 0.88 ? 1.04 : 1.39) * (1 + rise * 0.23)
-  const taper = shape < 0.49 ? 0.73 : shape < 0.88 ? 0.41 : 0.87
+  const accent = (h + 3.8) * (shape < 0.49 ? 0.68 : shape < 0.88 ? 1.04 : 1.39) * (1 + rise * 0.23)
+  const behind = Math.max(
+    T.MathUtils.smoothstep(-z, 40, 80),
+    0.62 * (1 - T.MathUtils.smoothstep(z, -16, 66))
+  )
+  const height = accent + behind * (6.6 + 0.21 * accent - accent)
+  const taper = behind * 0.28 + (1 - behind) * (shape < 0.49 ? 0.73 : shape < 0.88 ? 0.41 : 0.87)
   const cols = 28,
     rows = 16
   const geo = new T.BufferGeometry()

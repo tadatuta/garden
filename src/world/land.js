@@ -34,6 +34,26 @@ export function land(w) {
       .lerp(color(0x1b2022), soot)
       .lerp(warm, stain * (1 - 0.93 * soot * clamp((-z + 19) * 0.035)))
       .multiplyScalar(1 + 0.11 * fb(x * 1.4, z * 1.45))
+    if (z < 49) {
+      // Long transverse strokes pick out the grass terraces. The sunny
+      // ochre lips give way to moss in the hollows between them.
+      const wave = Math.sin(
+        z * 0.43 + 0.61 * Math.sin(x * 0.41) + x * 0.11 + 0.48 * fb(x * 0.21, z * 0.12)
+      )
+      const high = clamp(0.34 + wave * 0.21 + y * 0.17)
+      const pasture = color(0x536121).lerp(color(x < -37 ? 0xb4ac40 : 0xcac457), high)
+      pigment.lerp(pasture, (1 - soot) * (0.24 + 0.26 * clamp((-z + 5) * 0.1)))
+      // Above the waterline of the bathers the original has a narrow
+      // strip of warm, bare earth. Use height so it follows every inlet.
+      if (x > -12 && x < 14 && z > -22 && z < -12) {
+        const lip = clamp(1 - Math.abs(y - 0.21) / 0.43)
+        pigment.lerp(color(0xae7834), lip * 0.91)
+      }
+      if (soot > 0 && z < 8) {
+        const ash = clamp((y - 0.54) * 0.54)
+        pigment.lerp(color(0x493c32).lerp(color(0x192126), high), soot * ash * 0.66)
+      }
+    }
     if (z > 52) {
       const valley = fb(x * 0.066 + 3.8, z * 0.042)
       const bank = clamp((z - 52) * 0.22) * (1 - soot)
@@ -81,7 +101,6 @@ function mountains(w, cached) {
 }
 
 function trees(w, cached) {
-  const r = w.r
   // Scalloped hedges frame the three basins without closing their shores.
   for (const [u, v, du, dv, n, k] of [
     [60, 601, 336, 24, 39, 1.2],
@@ -94,7 +113,11 @@ function trees(w, cached) {
     [74, 300, 218, 79, 16, 0.7],
     [432, 478, 67, 213, 23, 0.88],
     [1374, 244, -6, 608, 44, 1.18],
+    // The two diagonals flanking the rivers die out at the palace walls.
+    [744, 222, -83, 51, 12, 0.79],
+    [1096, 224, 51, 36, 9, 0.73],
   ]) {
+    const r = sceneRandom('land/hedge/' + v, w.cpu)
     const hedge = new Forms(),
       leaves = new Leaves()
     for (let i = 0; i < n; i++) {
@@ -165,7 +188,8 @@ function trees(w, cached) {
 }
 
 function flowers(w, cached) {
-  const r = w.r
+  // The meadow continues this stream, including on cache hits.
+  const r = (w.r = sceneRandom('land/flowers', w.cpu))
   // Blooming ridge on either side of the descent.
   for (const sign of [-1, 1]) {
     const turf = new Forms()

@@ -1,3 +1,4 @@
+import { glassFilm } from './fruits.js'
 import { sitterPigment } from './people.js'
 import * as T from 'three'
 import { color, TAU, clamp } from '../paint.js'
@@ -92,17 +93,7 @@ function canopy(m) {
       const p = g.attributes.position
       for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 8.4 + tilt(p.getX(i)))
       g.computeVertexNormals()
-      // In the isolated workshop the glass spheres that mix the film are absent.
-      const material =
-        w.film ??
-        new T.MeshBasicMaterial({
-          color: 0xd4dfcb,
-          transparent: true,
-          opacity: 0.16,
-          depthWrite: false,
-          side: T.DoubleSide,
-        })
-      const skirt = new T.Mesh(g, material)
+      const skirt = new T.Mesh(g, glassFilm(w))
       skirt.name = 'Прозрачный козырёк янтарного дома'
       house.add(skirt)
     })

@@ -59,6 +59,8 @@ for (const cpu of [true, false]) {
   const ornament = w.scene.getObjectByName('Полумесяц и золотые усики янтарного дома')
   const bead = w.scene.getObjectByName('Чёрная капля на золотой петле')
   const pieces = attached(w, house)
+  assert.equal(skirt.material, w.film)
+  assert(skirt.material.isShaderMaterial)
   assert(skirt.material.transparent)
   const walls = measured(house),
     fixed = measured(ornament),

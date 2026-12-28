@@ -225,25 +225,26 @@ export function thorn(m, x, y, z, s) {
     if (j % 2 === 1) m.oval([x + u, y + 0.74 * h, z + z0], [0.093 * s, 0.11 * s, 0.084 * s], red, [], 11)
   }
 }
-export function glass(w, u, v, y, r, cap = false) {
+export function glassFilm(w) {
   // A thin Fresnel film lets the figures and the water show through the globe.
-  const o = new T.Mesh(
-    new T.SphereGeometry(r, 48, 32, 0, TAU, 0, cap ? 1.62 : Math.PI),
-    (w.film ??= new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: w.uniforms,
-      side: T.DoubleSide,
-      vertexShader: `varying vec3 n,p;void main(){
+  return (w.film ??= new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: w.uniforms,
+    side: T.DoubleSide,
+    vertexShader: `varying vec3 n,p;void main(){
  vec4 q=modelMatrix*vec4(position,1.);p=q.xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*q;}`,
-      fragmentShader: `uniform sampler2D strokes;uniform vec3 sun; varying vec3 n,p;
+    fragmentShader: `uniform sampler2D strokes;uniform vec3 sun; varying vec3 n,p;
  void main(){vec3 v=normalize(cameraPosition-p);vec3 h=normalize(n);float a=1.-abs(dot(v,h));
  float refl=pow(max(0.,dot(reflect(-v,h),sun)),22.);
  float scratch=texture2D(strokes,vec2(p.x+p.z,p.y-p.z)*.293).r;
  vec3 c=mix(vec3(.68,.854,.867),vec3(1.,.916,.72),refl+.46*pow(a,3.));
  gl_FragColor=vec4(c,.061+.6*refl+.68*pow(a,4.)+.069*(scratch-.44));}`,
-    }))
-  )
+  }))
+}
+
+export function glass(w, u, v, y, r, cap = false) {
+  const o = new T.Mesh(new T.SphereGeometry(r, 48, 32, 0, TAU, 0, cap ? 1.62 : Math.PI), glassFilm(w))
   o.position.set(X(u), y, Z(v))
   w.after.push(() => w.scene.add(o))
   const m = new Model(w, u, v, 'Блик на стекле')

@@ -72,10 +72,6 @@ export function arrange(w) {
     if (Math.round(u) === 825 && Math.round(v) === 809) a.o.rotation.y -= 0.54
     // Allow the arm its full reach behind the fruit bearer.
     if (Math.round(u) === 955 && Math.round(v) === 903) relocate(a, p.x - 0.29, p.z - 0.06)
-    if (v === 747 && Math.abs(u - 1268) === 6)
-      relocate(a, X(1268) + Math.sign(u - 1268) * 0.76, Z(745) + 1.31)
-    if (v === 742 && Math.abs(u - 1268) === 9)
-      relocate(a, X(1268) + Math.sign(u - 1268) * 1.38, Z(745) - 0.78, p.y - 0.23)
   }
   // Resolve shoulder width and seated knees at rest before reserving routes.
   // Skip mounted, reclining and elevated poses with custom contact points.

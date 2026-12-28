@@ -131,6 +131,8 @@ try {
         angle *= 0.51
         lift += 0.25
       }
+      // Keep the flanks inside the fruit tree and the neighbouring urn.
+      if (center && name === 'nightbird' && Math.abs(angle) === 1.35) d = 5.3
       const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position
         .set(d * Math.cos(lift) * Math.sin(yaw), d * Math.sin(lift), d * Math.cos(lift) * Math.cos(yaw))

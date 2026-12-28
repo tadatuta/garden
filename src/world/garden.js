@@ -1,3 +1,9 @@
+import { footbird } from './footbird.js'
+import { restByOwl } from './owlRest.js'
+import { offerCherry } from './owlCherry.js'
+import { owlLeft } from './owlLeft.js'
+import { owlRight } from './owlRight.js'
+import { plum, cherry, roseCup, shoots } from './owlFruit.js'
 import { nightOwl } from './nightOwl.js'
 import { amberLawn } from './amberLawn.js'
 import { fitAmberPointer } from './amberPointer.js'
@@ -8,7 +14,7 @@ import { fitAmberRight } from './amberRight.js'
 import { amberHouse, chamberLight } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
-import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
@@ -153,39 +159,33 @@ export function citrine(w) {
 
 export function owl(w) {
   nightOwl(w)
-  const m = new Study(w, 1268, 745, 'Розовый плод под совой', 1276, 771)
-  m.egg(1276, 704, 0, 22, 23, 19, 0xc87967)
-  m.place(0.05)
-  const b = new Model(w, 1268, 745, 'Ветви и плоды совы')
-  for (let j = 0; j < 7; j++) {
-    const a = j * 2.399,
-      dx = 3.13 * Math.cos(a),
-      dz = 2.37 * Math.sin(a)
-    const h = 2.5 + j * 0.48
-    b.curl(
-      [
-        [0, 3.13, 0],
-        [dx * 0.5, 3.89, dz * 0.74],
-        [dx, h, dz],
-      ],
-      [0.097, 0.061, 0.011],
-      leaf,
-      11
-    )
-    cherries(b, dx, h, dz, 0.196)
-    for (let k = 0; k < 8; k++)
-      b.oval(
-        [dx * 0.51 + k * 0.116, 3.95 + k * 0.059, dz * 0.68],
-        [0.119, 0.21, 0.082],
-        k % 3 ? leaf : 0x92914c,
-        [0.155, a, k % 2 ? 0.62 : -0.62],
-        8
-      )
-  }
-  b.place(1, 0, 0.73)
-  for (let j of [-1, 1]) {
-    person(w, 1268 + 6 * j, 747, 2.01, -j * 0.46, 'lift', j > 0 ? 2 : 1)
-    person(w, 1268 + 9 * j, 742, 1.89, j * 1.38, 'open', 0, base(1268, 745) + 1.92, 0.057 * j)
+  const cup = roseCup(w)
+  shoots(w)
+  for (const j of [-1, 1]) {
+    const carrier = person(w, 1268 + 6 * j, 747, 2.01, j * 1.54, 'open', j > 0 ? 2 : 1)
+    carrier.position.copy(cup.position).add(new T.Vector3(0.43 * j, 0, 0.06 * j))
+    carrier.actor.carrier = true
+    const hold = (j < 0 ? owlLeft : owlRight)(w, carrier)
+    carrier.actor.gift = cherry(w, 1268 + 6 * j, 747, 0.165, hold)
+    const baseBlock = w.blocks?.[carrier.actor.collider]
+    if (baseBlock) {
+      baseBlock[0] = carrier.position.x
+      baseBlock[1] = carrier.position.z
+    }
+    const o = person(w, 1268 + 9 * j, 742, 1.89, 0, 'open', 0)
+    if (j < 0) {
+      restByOwl(w, o)
+      o.actor.plum = plum(w, o)
+    } else {
+      const grip = offerCherry(w, o)
+      w.owlGrip = grip
+      cherry(w, 1277, 742, 0.111, grip.cherry)
+    }
+    const block = w.blocks?.[o.actor.collider]
+    if (block) {
+      block[0] = o.position.x
+      block[1] = o.position.z
+    }
   }
 }
 function orchard(w) {
@@ -449,6 +449,10 @@ function groups(w) {
     [1299, 786, 1.37, 3.66, blue],
     [1168, 870, 0.91, 0.22, teal],
   ]) {
+    if (u === 1299) {
+      footbird(w, w.owlGrip)
+      continue
+    }
     const b = new Model(w, u, v, 'Садовые птицы')
     bird(b, c, ink, gold, s > 1.5 ? 'heron' : 'jay')
     b.place(s, yaw, 0.46)

@@ -1,4 +1,4 @@
-import { Group, Object3D } from 'three'
+import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -349,6 +349,7 @@ export function silverBrow(w, root) {
   // One surface follows the bend from the shoulder through the forearm.
   // A gradually shifted hinge gives the elbow room to fold without a seam.
   const positions = continuousArm.geometry.attributes.position
+  positions.setUsage(DynamicDrawUsage)
   const rest = positions.array.slice()
   const pivot = relative(elbow, waist)
   const end = relative(wrist, elbow)

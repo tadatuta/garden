@@ -1,8 +1,8 @@
 // Separate touch hardware from software WebGL. Both use smaller meshes,
 // but phones still have a GPU and should retain detail during movement.
-export function displayProfile(software, handheld) {
+export function displayProfile(software, handheld, recovery = false) {
   const lite = software || handheld
-  const budget = software ? 814000 : handheld ? 1040000 : 3686400
+  const budget = recovery ? 440000 : software ? 814000 : handheld ? 1040000 : 3686400
   const step = handheld ? 0.12 : 0.085
   const target = handheld ? 1 / 30 : 1 / 48
   let scale = 1,
@@ -10,7 +10,7 @@ export function displayProfile(software, handheld) {
     mean = target,
     level = 0
   function resize(width, height, dpr) {
-    scale = Math.min(dpr, lite ? 1.5 : 2, Math.sqrt(budget / (width * height)))
+    scale = Math.min(dpr, recovery ? 1 : lite ? 1.5 : 2, Math.sqrt(budget / (width * height)))
     age = 0
     level = 0
     mean = target
@@ -33,4 +33,29 @@ export function displayProfile(software, handheld) {
     }
   }
   return { lite, resize, adapt }
+}
+
+// A killed WebContent process cannot signal failure to JS. Its replacement
+// in the same tab can see the unfinished launch. Ordinary navigation runs
+// pagehide, and a stale marker must not permanently reduce quality.
+export function phoneLaunch() {
+  const key = 'hortus.loading'
+  try {
+    const storage = window.sessionStorage
+    const now = Date.now()
+    const age = now - Number(storage.getItem(key))
+    storage.setItem(key, String(now))
+    function finish() {
+      window.removeEventListener('pagehide', finish)
+      try {
+        storage.removeItem(key)
+      } catch {
+        /* Storage can become inaccessible after navigation. */
+      }
+    }
+    window.addEventListener('pagehide', finish, { once: true })
+    return { recovery: age >= 0 && age < 10 * 60 * 1000, finish }
+  } catch {
+    // The normal mobile profile works even with storage disabled.
+  }
 }

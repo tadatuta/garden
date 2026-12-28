@@ -1,4 +1,4 @@
-import { Group, Object3D, Vector3 } from 'three'
+import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
 import { clamp, color, TAU } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
@@ -517,6 +517,7 @@ export function goldLean(w, parent) {
 
   const armGeometry = nearArm.geometry
   const p = armGeometry.attributes.position
+  p.setUsage(DynamicDrawUsage)
   const rest = p.array.slice()
   const [ex, ey] = relative(elbow, hip)
   const [wx, wy, wz] = relative(wrist, hip)

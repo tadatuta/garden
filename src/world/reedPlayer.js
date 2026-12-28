@@ -1,4 +1,4 @@
-import { Group, Quaternion, Vector3 } from 'three'
+import { DynamicDrawUsage, Group, Quaternion, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
@@ -140,6 +140,7 @@ function face(part, head) {
   }
   const base = mount(m, head, [0, 0, 0])
   const p = base.geometry.attributes.position
+  p.setUsage(DynamicDrawUsage)
   const count = flesh.attributes.position.count
   const rest = p.array.slice(0, count * 3)
   const weights = new Float32Array(count)

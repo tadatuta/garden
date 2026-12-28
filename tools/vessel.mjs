@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 // The narrow end is held between two hands. The wider mouth of the
 // vessel faces the next figure. Inspect the final poses after all grips.
 import assert from 'node:assert/strict'
@@ -55,9 +56,7 @@ for (const cpu of [true, false]) {
       this.blocks.push(args)
     },
   }
-  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-  const p = w.ground.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+  w.ground = makeTerrain()
   const seated = person(w, 881, 846, 1.81, 0, 'lift', 0)
   const drink = blueDrinker(w, seated)
   const standing = person(w, 894, 846, 1.81, 0.319, 'lift', 1)

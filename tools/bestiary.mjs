@@ -1,10 +1,11 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import * as T from 'three'
 import { strict as assert } from 'node:assert'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
 import { eden } from '../src/world/eden.js'
 import { terrainY } from '../src/world/grove.js'
-import { height, X } from '../src/world/map.js'
+import { X } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -16,14 +17,12 @@ for (const cpu of [true, false]) {
     cast: [],
     r: randomSeed(7934),
     after: [],
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
     blocks: [],
     block(...args) {
       this.blocks.push(args)
     },
   }
-  const p = w.ground.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
   eden(w)
   w.scene.updateMatrixWorld()
   const actors = w.cast.filter((a) =>

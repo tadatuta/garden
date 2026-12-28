@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
@@ -12,9 +13,7 @@ import { surfaceSampler } from '../src/world/sculpt.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
-const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const p = ground.attributes.position
-for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+const ground = makeTerrain()
 const w = {
   cpu,
   ground,

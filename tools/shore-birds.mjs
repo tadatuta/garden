@@ -1,8 +1,9 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
-import { height, U, V } from '../src/world/map.js'
+import { U, V } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { groundAnimals } from '../src/world/footing.js'
 import { pondCreatures } from '../src/world/eden.js'
@@ -19,10 +20,8 @@ for (const cpu of [true, false]) {
     animate: [],
     r: randomSeed(7934),
     cast: Array.from({ length: 18 }, () => ({})),
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const pos = w.ground.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
   pondCreatures(w)
   w.scene.updateMatrixWorld()
   groundAnimals(w)

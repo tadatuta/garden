@@ -1,9 +1,9 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import { surface, crossing } from './mesh-contact.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
-import { height } from '../src/world/map.js'
 import { wimple } from '../src/world/wagers/wimple.js'
 import { debtor } from '../src/world/wagers/debtor.js'
 import { inkwell } from '../src/world/wagers/ink.js'
@@ -11,9 +11,7 @@ import { charter } from '../src/world/wagers/charter.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
-const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const p = ground.attributes.position
-for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+const ground = makeTerrain()
 const w = {
   scene: new T.Scene(),
   cpu,

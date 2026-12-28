@@ -1,7 +1,7 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { inlet, shore } from '../src/world/pond/inlet.js'
-import { height } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import { detail } from '../src/forms.js'
 for (const cpu of [true, false]) {
@@ -19,10 +19,8 @@ for (const cpu of [true, false]) {
       calls.add(part)
       count++
     },
-    ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+    ground: makeTerrain(),
   }
-  const v = w.ground.attributes.position
-  for (let i = 0; i < v.count; i++) v.setY(i, height(v.getX(i), v.getZ(i)))
   inlet(w)
   const critters = shore.map((row) => w.scene.getObjectByName(row[4]))
   const low = critters.map(() => Infinity)

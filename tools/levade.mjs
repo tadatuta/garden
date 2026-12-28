@@ -1,3 +1,4 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 import { voices, hoofbeats } from '../src/acoustics.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -12,10 +13,7 @@ import { terrainY } from '../src/world/grove.js'
 
 const cpu = !process.argv.includes('--full')
 detail(cpu)
-const ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
-const groundPoints = ground.attributes.position
-for (let i = 0; i < groundPoints.count; i++)
-  groundPoints.setY(i, height(groundPoints.getX(i), groundPoints.getZ(i)))
+const ground = makeTerrain()
 const w = {
   cpu,
   ground,

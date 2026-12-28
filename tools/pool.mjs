@@ -1,10 +1,10 @@
+import { terrain as makeTerrain } from './lib/terrain.mjs'
 // The bank in isolation, using the same ground triangles, time, wrappers,
 // and skin weights as the two runtime profiles.
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { detail } from '../src/forms.js'
 import { placeAnimal } from '../src/world/fauna.js'
-import { height } from '../src/world/map.js'
 import { groundAnimals } from '../src/world/footing.js'
 import { herd } from '../src/world/pasture.js'
 import { terrainY } from '../src/world/grove.js'
@@ -21,10 +21,8 @@ const w = {
   cast: [{}, {}, {}],
   blocks: [],
   block() {},
-  ground: new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16),
+  ground: makeTerrain(),
 }
-const grid = w.ground.attributes.position
-for (let i = 0; i < grid.count; i++) grid.setY(i, height(grid.getX(i), grid.getZ(i)))
 const unicorn = placeAnimal(w, ...herd[0]).actor
 const horse = placeAnimal(w, ...herd[1]).actor
 const dark = placeAnimal(w, ...herd[2]).actor

@@ -3,14 +3,12 @@ import { Line3, Scene, Vector3 } from 'three'
 import { locate, voices } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { terrainY } from '../src/world/grove.js'
-import { beginScene, resumeCast } from '../src/world/identity.js'
 import { height } from '../src/world/map.js'
 import { perform } from '../src/world/rig.js'
-import { westLongbill } from '../src/world/westLongbill.js'
-import { westRunner } from '../src/world/westRunner.js'
-import { assertClear, failPose, partition, surface } from './lib/contacts.mjs'
+import { assertClear, crossing, failPose, partition, surface } from './lib/contacts.mjs'
 import { limbContacts } from './lib/limbs.js'
 import { terrain } from './lib/terrain.mjs'
+import { billStudy } from './lib/west-bill.js'
 import { shoulderContact } from './mesh-contact.mjs'
 
 function region(mesh, bones) {
@@ -35,11 +33,12 @@ for (const cpu of [true, false]) {
     },
   }
   const shift = cpu ? 0 : 2
-  beginScene(w, 'garden')
-  resumeCast(w, 523 + shift, 28)
-  const runner = westRunner(w)
-  resumeCast(w, 609 + shift, 28)
-  const bird = westLongbill(w)
+  const { red, runner, bird, hare } = billStudy(w)
+  assert.equal(red.actor.id, 523 + shift)
+  assert.equal(hare.actor.key, 'garden/bill-hare')
+  const rider = surface(red, red.actor.b)
+  const shell = surface(red.shell)
+  const fur = surface(hare, hare.actor.b)
   const a = runner.actor
   const {
     b,
@@ -108,6 +107,7 @@ for (const cpu of [true, false]) {
     samples.add(event + period)
   }
   w.scene.updateMatrixWorld()
+  shell.skin()
   for (const t of Array.from(samples).sort((a, b) => a - b)) {
     const phase = t % period
     a.noticedAt = isNear(t) ? t - phase + 3.11 : undefined
@@ -121,6 +121,15 @@ for (const cpu of [true, false]) {
     }
 
     check('Runner changed position', runner.position.distanceToSquared(sceneOrigin) < 1e-14)
+    // The pairwise studies cover each contact with the bird. Check the
+    // space between the three neighbours as they move together.
+    rider.skin()
+    fur.skin()
+    for (const other of [rider, shell]) {
+      assertClear(crossing(other, fur), t)
+      assertClear(crossing(other, human), t)
+    }
+    assertClear(crossing(fur, human), t)
     assertClear(hitBird(human), t)
     assertClear(fold(), t)
     for (const [a, b] of pairs) assertClear(a.hit(b.part), t)

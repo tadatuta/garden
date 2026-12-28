@@ -15,13 +15,13 @@ export function ribbon(m, n, rows, at, dye) {
   return m.ink(g, dye)
 }
 const arch = (t) => Math.max(0, 1 - t * t)
-export function eye(m, k, c, wig, slot, d, sample, complexion) {
+export function eye(m, k, c, wig, slot, d, sample, complexion, sitter) {
   const n = m.world?.cpu ? 18 : 26
   const x = d * 0.259,
     y = k % 2 ? 0.039 : 0.054
   const width = [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
   const tip = [0.009, -0.001, 0.013, 0.014, -0.005, -0.009][k]
-  const height = [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k]
+  const height = [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k] + (sitter ? 0.005 : 0)
   const line = (t) => y - 0.008 + tip * t
   // The bulge continues beneath both rims. This keeps the moving iris
   // behind the upper lid even when the eye turns sideways.
@@ -47,7 +47,8 @@ export function eye(m, k, c, wig, slot, d, sample, complexion) {
   const first = m.shapes.length
   const pupil = x - 0.003 + 0.007 * Math.sin(k * 4.3)
   const iris = color([0x708254, 0x946233, 0x577575, 0x68402e, 0x7c5832, 0x776047][k])
-  const radius = 0.046
+  if (sitter) iris.multiplyScalar(0.75)
+  const radius = sitter ? 0.05 : 0.046
   const z = 0.655 - 0.45 * d * (pupil - x)
   rings(
     m,

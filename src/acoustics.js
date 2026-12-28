@@ -272,8 +272,13 @@ export function voices(w) {
       })
     }
     if (a.masque) {
-      const { voice, rate, origin, cue, joint, gain = 0.159 } = a.masque
-      add([voice, 10, gain, cue[0], rate], o, origin, { cue, event: true, actor: a, bone: a.b[joint] })
+      const { voice, rate, origin, cue, joint, frame, gain = 0.159 } = a.masque
+      add([voice, 10, gain, cue[0], rate], o, origin, {
+        cue,
+        event: true,
+        actor: a,
+        bone: frame ?? a.b[joint],
+      })
       continue
     }
     if (a.beast) {

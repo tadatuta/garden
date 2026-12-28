@@ -1,4 +1,4 @@
-import { BufferAttribute, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
+import { BufferAttribute, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
 import { plant } from '../acting.js'
@@ -303,6 +303,8 @@ function carve(w, a, grip) {
   const vertex = new Vector3()
   const dye = ink.clone()
   const flesh = color(skins[a.k])
+  const anchor = new Vector3(...a.character.pin)
+  let seam
   let count = 0
   let eyes = false
   for (let i = 0; i < position.count; i++) {
@@ -317,9 +319,11 @@ function carve(w, a, grip) {
     if (!joint || oldCap || (neck && eyes) || joint === grip.joint) continue
     keep[i] = count++
     vertex.fromBufferAttribute(position, i)
+    const stitch = joint === 2 && vertex.distanceToSquared(anchor) < 1e-10
     if (joint >= 3 && joint <= 12 && !neck) visage(vertex, dye, a, joint)
     else if (joint === 15) dye.lerp(rust, 0.13 + 0.12 * fb(41 * vertex.x, 77 * vertex.y + 12 * vertex.z))
     else if (joint <= 17 || (joint >= 19 && joint <= 24)) tailoring(vertex, dye, art, i, joint, a, flesh)
+    if (stitch) seam = { pin: vertex.clone(), link, weight: joints.getZ(i) / 255 }
     position.setXYZ(i, vertex.x, vertex.y, vertex.z)
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
   }
@@ -348,6 +352,7 @@ function carve(w, a, grip) {
   geometry.computeBoundingSphere()
   a.o.geometry = geometry
   for (const part of parts) part.dispose()
+  return seam
 }
 
 function diamond(w, a) {
@@ -381,6 +386,9 @@ function diamond(w, a) {
   )
   surface(face, -0.23)
   m.oval([0.003, 0.005, 0.017], [0.0044, 0.0044, 0.0029], steel, undefined, 9)
+  // The metal back and the loop pass through the wool below the pin.
+  m.rod([0, 0, -0.018], [0, 0, 0.005], 0.005, 0.009, oxide, 10)
+  m.oval([0, 0, -0.004], [0.015, 0.018, 0.008], ink, [], 14)
   const clasp = m.place()
   a.o.add(clasp)
   return clasp
@@ -442,22 +450,24 @@ export function steelWatch(w, o, owl) {
   const a = o.actor
   const { b, body, character } = a
   const grip = palmFrame(body.arms[1])
-  carve(w, a, grip)
+  const { pin, link, weight } = carve(w, a, grip)
   const clasp = diamond(w, a)
   const staff = pike(w, a)
   const owlStaff = w.scene.getObjectByName('Посох · ' + owl.o.name)
   const mouth = new Object3D()
   o.add(mouth)
   mouth.name = 'Дыхание · ' + o.name
-  const pin = new Vector3(...character.pin).add(new Vector3(0, 0.004, 0.017))
+  const secondary = new Quaternion()
+  const post = new Vector3()
+  pin.z += 0.009
   const lip = new Vector3(-0.012, -0.475, 0.783).applyMatrix4(b[28])
   a.masque = {
     voice: character.voice,
     cue: character.cue,
     rate: character.rate,
     gain: 0.041,
-    joint: 2,
-    origin: pin.toArray(),
+    frame: clasp.matrix,
+    origin: [0, 0, 0],
   }
   a.focusTarget = owl
   a.restYaw = 0.1
@@ -610,8 +620,11 @@ export function steelWatch(w, o, owl) {
     staff.position.copy(heel)
     staff.quaternion.setFromUnitVectors(up, axis)
     staff.updateMatrixWorld(true)
-    clasp.position.copy(pin).applyMatrix4(b[2])
-    clasp.quaternion.setFromRotationMatrix(b[2])
+    // Follow the exact blend of spine and ribs at the tailored stitch.
+    post.copy(pin).applyMatrix4(b[link])
+    clasp.position.copy(pin).applyMatrix4(b[2]).lerp(post, weight)
+    secondary.setFromRotationMatrix(b[link])
+    clasp.quaternion.setFromRotationMatrix(b[2]).slerp(secondary, weight)
     clasp.rotateY(-0.224 + 0.124 * tick)
     clasp.updateMatrixWorld(true)
     mouth.position.copy(lip).applyMatrix4(b[3])

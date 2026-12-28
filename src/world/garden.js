@@ -1,3 +1,10 @@
+import { footbird } from './footbird.js'
+import { restByOwl } from './owlRest.js'
+import { offerCherry } from './owlCherry.js'
+import { owlLeft } from './owlLeft.js'
+import { owlRight } from './owlRight.js'
+import { plum, cherry, roseCup, shoots } from './owlFruit.js'
+import { nightOwl } from './nightOwl.js'
 import { amberLawn } from './amberLawn.js'
 import { fitAmberPointer } from './amberPointer.js'
 import { fitAmberProfile } from './amberProfile.js'
@@ -7,7 +14,7 @@ import { fitAmberRight } from './amberRight.js'
 import { amberHouse, chamberLight } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
-import { Model, Study, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, teal, coral, pink, ivory, gold, cream, brown } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
@@ -15,7 +22,7 @@ import { blade } from '../land.js'
 import { person } from './people.js'
 import { carp } from './carousel.js'
 import { bird } from './fauna.js'
-import { bind, blink, drift, pulse } from './rig.js'
+import { bind } from './rig.js'
 import { husk, bramble, berry, thorn, glass } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
@@ -150,108 +157,35 @@ export function citrine(w) {
   jar.place(1, -0.12, 1.37)
 }
 
-function owl(w) {
-  const m = new Study(w, 1268, 745, 'Сова над садом', 1276, 771)
-  m.egg(1278, 656, 0, 25, 35, 23, 0x645039, 0, 0.974, 38)
-  const head = new Study(w, 1268, 745, 'Голова совы', 1276, 771)
-  head.egg(1276, 640, 0, 24, 18, 19, 0x51412b, 0.18, 0.97, 34)
-  const eyes = []
-  for (const i of [-1, 1]) {
-    const feathers = new Study(w, 1268, 745, 'Крыло совы', 1276, 771)
-    feathers.egg(1276 + i * 18, 661, -1, 9, 28, 17, 0x4f3c23, i * 0.142)
-    for (let j = 0; j < 8; j++) {
-      const z = 10 - j * 3.18,
-        x = 1276 + i * (20 + 5 * Math.sin(j * 0.449))
-      feathers.line(
-        [
-          [x - 5 * i, 644, 1, z],
-          [x, 656, 3.4, z],
-          [x + 2 * i, 672, 2.21, z - 2],
-          [x + 3 * i, 688 - 0.64 * j, 0.19, z - 5],
-        ],
-        j % 2 ? 0x5b4221 : 0x89704d,
-        0.82,
-        7
-      )
+export function owl(w) {
+  nightOwl(w)
+  const cup = roseCup(w)
+  shoots(w)
+  for (const j of [-1, 1]) {
+    const carrier = person(w, 1268 + 6 * j, 747, 2.01, j * 1.54, 'open', j > 0 ? 2 : 1)
+    carrier.position.copy(cup.position).add(new T.Vector3(0.43 * j, 0, 0.06 * j))
+    carrier.actor.carrier = true
+    const hold = (j < 0 ? owlLeft : owlRight)(w, carrier)
+    carrier.actor.gift = cherry(w, 1268 + 6 * j, 747, 0.165, hold)
+    const baseBlock = w.blocks?.[carrier.actor.collider]
+    if (baseBlock) {
+      baseBlock[0] = carrier.position.x
+      baseBlock[1] = carrier.position.z
     }
-    const shoulder = new T.Vector3(...feathers.p(1276 + i * 17, 643, 0))
-    const wing = feathers.place(0.05)
-    wing.geometry.translate(...shoulder.clone().negate())
-    wing.position.addScaledVector(shoulder, 0.05)
-    wing.userData.wing = i
-    w.animate.push((t) => {
-      const stretch = pulse((t + 0.42) % 6.56, 0.6, 1.431, 2.081, 3.211)
-      wing.rotation.z = i * (0.017 + 0.016 * Math.sin(2.18 * t) + 0.207 * stretch)
-      wing.rotation.x = 0.12 * stretch
-    })
-    const iris = new Study(w, 1268, 745, 'Глаз совы', 1276, 771)
-    iris.egg(1276 + i * 9, 636, 16, 6.6, 6.5, 4, 0xc7aa61)
-    iris.egg(1276 + i * 9, 636, 19, 4.5, 4.5, 2.5, ink, 0, 0.24)
-    iris.egg(1275 + i * 9, 635, 21, 1.1, 0.94, 0.71, ivory, 0, 0)
-    const eye = iris.place()
-    eye.geometry.translate(0, -135, 0)
-    eye.position.set(0, 12, 0)
-    eyes.push(eye)
-    for (let j = -1; j < 2; j++)
-      m.line(
-        [
-          [1277 + i * 9, 681, 2, 1],
-          [1278 + i * 9 + j * 2, 688, 1.46, 6],
-          [1278 + i * 8 + j * 3, 691, 0.51, 9],
-        ],
-        gold
-      )
-  }
-  head.line(
-    [
-      [1276, 637, 3.1, 18],
-      [1276, 645, 2.3, 21],
-      [1276, 648, 0.21, 20],
-    ],
-    gold
-  )
-  const face = head.place(0.05)
-  face.geometry.translate(0, -123, 0)
-  face.position.y += 123 * 0.05
-  face.add(...eyes)
-  w.animate.push((t) => {
-    face.rotation.y = 0.412 * drift(t, 1276, 0, 2.51, 0.172)
-    face.rotation.z = 0.129 * drift(t, 1276, 1, 4.712)
-    const shut = blink(t, 1276)
-    for (const eye of eyes) eye.scale.y = 1 - 0.93 * shut
-  })
-  m.egg(1276, 704, 0, 22, 23, 19, 0xc87967)
-  m.place(0.05)
-  const b = new Model(w, 1268, 745, 'Ветви и плоды совы')
-  for (let j = 0; j < 7; j++) {
-    const a = j * 2.399,
-      dx = 3.13 * Math.cos(a),
-      dz = 2.37 * Math.sin(a)
-    const h = 2.5 + j * 0.48
-    b.curl(
-      [
-        [0, 3.13, 0],
-        [dx * 0.5, 3.89, dz * 0.74],
-        [dx, h, dz],
-      ],
-      [0.097, 0.061, 0.011],
-      leaf,
-      11
-    )
-    cherries(b, dx, h, dz, 0.196)
-    for (let k = 0; k < 8; k++)
-      b.oval(
-        [dx * 0.51 + k * 0.116, 3.95 + k * 0.059, dz * 0.68],
-        [0.119, 0.21, 0.082],
-        k % 3 ? leaf : 0x92914c,
-        [0.155, a, k % 2 ? 0.62 : -0.62],
-        8
-      )
-  }
-  b.place(1, 0, 0.73)
-  for (let j of [-1, 1]) {
-    person(w, 1268 + 6 * j, 747, 2.01, -j * 0.46, 'lift', j > 0 ? 2 : 1)
-    person(w, 1268 + 9 * j, 742, 1.89, j * 1.38, 'open', 0, base(1268, 745) + 1.92, 0.057 * j)
+    const o = person(w, 1268 + 9 * j, 742, 1.89, 0, 'open', 0)
+    if (j < 0) {
+      restByOwl(w, o)
+      o.actor.plum = plum(w, o)
+    } else {
+      const grip = offerCherry(w, o)
+      w.owlGrip = grip
+      cherry(w, 1277, 742, 0.111, grip.cherry)
+    }
+    const block = w.blocks?.[o.actor.collider]
+    if (block) {
+      block[0] = o.position.x
+      block[1] = o.position.z
+    }
   }
 }
 function orchard(w) {
@@ -515,6 +449,10 @@ function groups(w) {
     [1299, 786, 1.37, 3.66, blue],
     [1168, 870, 0.91, 0.22, teal],
   ]) {
+    if (u === 1299) {
+      footbird(w, w.owlGrip)
+      continue
+    }
     const b = new Model(w, u, v, 'Садовые птицы')
     bird(b, c, ink, gold, s > 1.5 ? 'heron' : 'jay')
     b.place(s, yaw, 0.46)

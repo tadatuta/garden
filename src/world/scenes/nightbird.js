@@ -1,20 +1,21 @@
 import { Vector3 } from 'three'
 import { Model, ink, cream } from '../art.js'
-import { actorAt, study } from '../acting.js'
+import { actorAt, study, breathCue } from '../acting.js'
 import { pulse } from '../rig.js'
 import { clamp, color } from '../../paint.js'
 
 // The fork under the feet crosses the rose-coloured fruit. Work in the
 // same atlas units as the owl, about the low point of the bough.
 export default function (w) {
-  // The lower pair glance up and then catch each other's eye. The outward
-  // figures follow the cherries on their own side after the wing stretch.
+  // The two raised cherries draw the gaze after the wing stretch.
   const wingBeat = (t, start, full, release, end) => pulse(t % 13.12, start, full, release, end)
   const left = actorAt(w, 1262, 747)
   const right = actorAt(w, 1274, 747)
-  const fruit = w.scene.getObjectByName('Ветви и плоды совы')
-  const leftCherry = fruit?.localToWorld(new Vector3(-3.25, 4.42, -0.41))
-  const rightCherry = fruit?.localToWorld(new Vector3(2.81, 4.9, -1.28))
+  const resting = actorAt(w, 1259, 742)
+  const hand = new Vector3()
+  const wrist = resting?.body.arms[0].wrist
+  breathCue(w, 1259, 742, 13.12, 3.33, 'sigh', 0.92, 0.052)
+  breathCue(w, 1277, 742, 9, 3.36, 'sigh', 1.07, 0.059)
   study(
     w,
     1262,
@@ -30,7 +31,7 @@ export default function (w) {
         fix: 0.42 * across,
       }
     },
-    right
+    left?.gift?.position
   )
   study(
     w,
@@ -49,7 +50,7 @@ export default function (w) {
         squint: 0.12 * up,
       }
     },
-    left
+    right?.gift?.position
   )
   study(
     w,
@@ -60,21 +61,9 @@ export default function (w) {
       breath: 0.14 * wingBeat(t, 2.65, 3.33, 3.62, 4.5),
       fix: 0.4 * wingBeat(t, 1.69, 2.22, 2.93, 3.65),
     }),
-    leftCherry
+    resting &&
+      (() => hand.fromArray(wrist).applyMatrix4(resting.b[15]).applyMatrix4(resting.o.matrixWorld))
   )
-  study(
-    w,
-    1277,
-    742,
-    (t) => ({
-      brow: -0.08 * wingBeat(t, 1.66, 2.16, 2.59, 3.24),
-      breath: 0.16 * wingBeat(t, 3.25, 3.85, 4.16, 4.98),
-      fix: 0.38 * wingBeat(t, 2.12, 2.69, 3.26, 4.12),
-      part: 0.16 * wingBeat(t, 2.87, 3.43, 3.76, 4.47),
-    }),
-    rightCherry
-  )
-
   const perch = new Model(w, 1268, 745, 'Развилка под лапами совы')
   const spray = new Model(w, 1268, 745, 'Синие трилистники на ветке')
   const bark = (x, y, z) =>
@@ -120,45 +109,6 @@ export default function (w) {
       [45, -72, -2],
     ].map(([x, y, z]) => [side * x, y, z])
     perch.curl(path, [0.09, 1.21, 0.7, 0.032], (x, y, z) => color(z > 2.8 ? 0x824032 : 0x301f1a), 22, 7)
-    // Two forward digits close over the bark. The other toes are behind it.
-    const foot = 2 + side * 8
-    perch.curl(
-      [
-        [foot, 7, -8],
-        [foot, 4, -4],
-        [foot, 3, -0.75],
-      ],
-      [2.9, 2.1, 1.58],
-      0x978463,
-      9,
-      8
-    )
-    for (const d of [-1, 1]) {
-      const x = foot + d * 1.58,
-        y = Math.abs(x) * 0.082
-      perch.curl(
-        [
-          [foot, 3, -1],
-          [x, y + 2.18, 0.4],
-          [x + d * 0.45, y + 1.46, 1.83],
-        ],
-        [1.28, 1.03, 0.66],
-        0xc6a872,
-        8,
-        7
-      )
-      perch.curl(
-        [
-          [x + d * 0.45, y + 1.46, 1.83],
-          [x + d * 0.6, y + 0.53, 2.15],
-          [x + d * 0.63, y - 0.48, 1.76],
-        ],
-        [0.69, 0.43, 0.035],
-        ink,
-        7,
-        6
-      )
-    }
   }
   // The green twig weaves up and back over the main fork.
   spray.curl(

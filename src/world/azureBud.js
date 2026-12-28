@@ -624,7 +624,10 @@ function bow(w, m) {
   const o = glass.place(1, 0, 0, 0)
   o.material = new T.ShaderMaterial({
     transparent: true,
-    depthWrite: false,
+    // The aerial wash uses the depth buffer. Keep the bow in front
+    // of the distant ridge even where only sky lies behind the glass.
+    depthWrite: true,
+    forceSinglePass: false,
     side: T.DoubleSide,
     vertexShader: `varying vec3 n,v;
     void main(){

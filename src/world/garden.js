@@ -1,3 +1,5 @@
+import { edgeReach } from './edgeReach.js'
+import { edgeApple } from './edgeApple.js'
 import { grapeBearer } from './grapeBearer.js'
 import { shellLegs } from './shellLegs.js'
 import { shellLean } from './shellLean.js'
@@ -470,6 +472,7 @@ function groups(w) {
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
   let listener, friend
+  const edgeRow = [edgeApple, edgeReach]
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,
@@ -508,6 +511,10 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
+      if (u === 488 && i < edgeRow.length) {
+        edgeRow[i](w, sitter)
+        continue
+      }
       if (u === 656 && (i === 2 || i === 3)) {
         if (i === 2) friend = sitter
         else {

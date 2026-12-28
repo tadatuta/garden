@@ -1,0 +1,103 @@
+// The standing group at the left edge of the foreground meadow.
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { voices, locate } from '../src/acoustics.js'
+import { detail } from '../src/forms.js'
+import { edgeReach } from '../src/world/edgeReach.js'
+import { edgeApple } from '../src/world/edgeApple.js'
+import { terrainY } from '../src/world/grove.js'
+import { height } from '../src/world/map.js'
+import { person } from '../src/world/people.js'
+import { perform } from '../src/world/rig.js'
+import { surface, partition } from './mesh-contact.mjs'
+
+for (const cpu of [true, false]) {
+  detail(cpu)
+  const w = {
+    cpu,
+    height,
+    scene: new T.Scene(),
+    paints: [],
+    blocks: [],
+    animate: [],
+    block(...p) {
+      this.blocks.push(p)
+    },
+  }
+  w.ground = new T.PlaneGeometry(192, 204, 256, 272).rotateX(-Math.PI / 2).translate(0, 0, 16)
+  const pos = w.ground.attributes.position
+  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)))
+  const portraits = [
+    [edgeApple, 483, 897, 'lift'],
+    [edgeReach, 485, 934, 'reach'],
+  ]
+  const people = portraits.map(([build, u, v, pose], i) => {
+    const o = person(w, u, v, 2.51, 0, pose, i % 3)
+    o.actor.id = 504 + i
+    build(w, o)
+    return o
+  })
+  const sources = voices(w)
+  const parts = people.map((o) => {
+    const a = o.actor
+    const voice = sources.find((s) => s.actor === a)
+    const face = a.body.face
+    assert.equal(voice.bone, a.b[face.slot])
+    assert.deepEqual(voice.cue, [face.breathPeriod, face.breathAt - 0.29])
+    const body = surface(o, a.b)
+    return { a, body, hit: partition(body), voice, anchor: new T.Vector3(), travel: 0 }
+  })
+  w.scene.updateMatrixWorld()
+  const eye = new T.Vector3(-31.2, 4.53, 45.48)
+  const point = new T.Vector3()
+  const line = new T.Line3()
+  const period = Math.max(...parts.map(({ a }) => a.body.face.breathPeriod))
+  for (let frame = 0; frame <= 72; frame++) {
+    if (frame === 19) eye.set(-28.94, 4.48, 42.95)
+    if (frame === 52) eye.set(-32.6, 4.31, 39.8)
+    const t = (frame * period) / 36
+    perform(w, t, eye)
+    w.scene.updateMatrixWorld()
+    for (const part of parts) part.body.skin()
+    for (const [i, part] of parts.entries()) {
+      const { a, body, hit, voice, anchor } = part
+      locate(voice, point)
+      if (!frame) anchor.copy(point)
+      part.travel = Math.max(part.travel, point.distanceTo(anchor))
+      for (const neighbour of parts.slice(i + 1)) {
+        const cross = hit(neighbour.body)
+        if (cross) assert.fail(cross.a + ' and ' + cross.b + ' at ' + t + ' ' + cross.point.toArray())
+      }
+      for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
+        for (const [j, start, end, radius] of [
+          [id, shoulder, elbow, 0.045],
+          [id + 1, elbow, wrist, 0.04],
+          [id + 2, wrist, knuckle, 0.032],
+        ]) {
+          line.start.fromArray(start).applyMatrix4(a.b[j])
+          line.end.fromArray(end).applyMatrix4(a.b[j])
+          for (const ball of a.shell) {
+            line.closestPointToPoint(ball.local, true, point)
+            if (j === id && point.distanceTo(line.start) < 1e-5) continue
+            assert(
+              point.distanceTo(ball.local) > ball.radius + radius - 0.005,
+              a.id + ' arm ' + j + ' into torso at ' + t
+            )
+          }
+        }
+      }
+      if (frame % 6) continue
+      for (const { thigh } of a.body.legs) {
+        let low = Infinity
+        for (const { bone, tri } of body.tris)
+          if (bone === thigh + 2)
+            for (const p of [tri.a, tri.b, tri.c]) low = Math.min(low, p.y - terrainY(w.ground, p.x, p.z))
+        assert(low > 0 && low < 0.01, a.id + ' toes ' + low)
+      }
+    }
+  }
+  for (const { a, travel } of parts) {
+    assert(travel > 0.002, a.id + ' stationary voice')
+    console.log(cpu ? 'lite' : 'full', a.id, travel)
+  }
+}

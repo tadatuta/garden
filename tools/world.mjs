@@ -148,7 +148,11 @@ const rustles = details.filter((s) => s.object === cluster)
 assert.equal(rustles.length, 1)
 assert.equal(rustles[0].name, 'brush')
 assert.deepEqual(rustles[0].cue, [16.74, 4.52])
-assert(rustles[0].id >= 10001, 'Extra fruit sounds must preserve existing variation seeds')
+assert.equal(
+  rustles[0].id,
+  Math.max(...sources.filter((s) => s.id < 10001).map((s) => s.id)),
+  'Insert the grape rustle after the original sound bank'
+)
 assert.equal(details.filter((s) => s.object !== cluster).length, Object.keys(scenes).length)
 for (const s of details) {
   const centre = locate(s, new T.Vector3())

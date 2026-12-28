@@ -238,7 +238,7 @@ export function voices(w) {
     const [name, range, gain, rest, pitch, second] = profile
     // Give later additions their own variation seeds. Inserting the
     // passenger in the middle would retune every following voice.
-    const extra = props.actor?.additional || object?.userData.foley?.additional
+    const extra = props.actor?.additional
     const bank = extra ? additional : list
     const id = (extra ? 10001 : 1) + bank.length
     bank.push({
@@ -392,10 +392,16 @@ export function voices(w) {
       })
     }
   }
+  // Held objects enter the graph among the original scene sources.
+  // Queue their rustles so they do not renumber sounds later in the walk.
+  const rustles = []
+  function detail(o, f) {
+    add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event || !!f.cue, cue: f.cue })
+  }
   w.scene.traverse((o) => {
     const f = o.userData.foley
-    if (f)
-      add(f.profile, o, f.point ?? [0, 0, 0], { detail: true, event: !!f.event || !!f.cue, cue: f.cue })
+    if (f?.additional) rustles.push(o)
+    else if (f) detail(o, f)
     if (known.has(o) || o.userData.wing) return
     if (o.userData.coveVoice) {
       const profile = match(birds, o.name) || animals.bird
@@ -556,12 +562,13 @@ export function voices(w) {
     const anchor = w.resonators?.[key]
     if (anchor) add([name, range, gain, 7.2, pitch], anchor, [0, 0, 0], { event: true, cue: [7.2, at] })
   }
-  // Wing shakes accompany an actor, independently of the one ambient
-  // detail for each scene. Append them without reseeding existing sounds.
-  for (const a of w.cast) {
-    if (!a.wingSound) continue
-    const { anchor, profile, cue } = a.wingSound
-    add(profile, anchor, [0, 0, 0], { actor: a, event: true, cue })
+  // Keep the wing shakes in their original slots before the held props.
+  const shakes = w.cast.filter((a) => a.wingSound)
+  for (const source of [...shakes, ...rustles]) {
+    if (source.wingSound) {
+      const { anchor, profile, cue } = source.wingSound
+      add(profile, anchor, [0, 0, 0], { actor: source, event: true, cue })
+    } else detail(source, source.userData.foley)
   }
   return list.concat(additional)
 }

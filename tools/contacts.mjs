@@ -13,14 +13,13 @@ assert.ok(['near', 'roam', 'posed'].includes(mode))
 const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, mode)
 // The walker from the foreground could brush the flower bearer only
 // on the second, longer approach. Check every segment, even between frames.
-// The same test covers the shins of the kneeling figure above the
-// return path from the blue fruit, where walker 541 used to clip a knee.
-for (const [id, n] of [
-  [459, 2],
-  [550, 4],
-]) {
-  const actor = w.cast.find((a) => a.id === id)
-  assert.equal(actor.pathObstacles.length, n)
+const flower = w.cast.find((a) => a.id === 459)
+assert.equal(flower.pathObstacles.length, 2)
+// The return path from the blue fruit used to pass through the shins
+// of the kneeling figure. Check both knees and both ankles as well.
+const knees = w.cast.find((a) => a.o.name === 'Синий плод · лицо между соседями')
+assert.equal(knees.pathObstacles.length, 4)
+for (const actor of [flower, knees]) {
   for (const anchor of actor.pathObstacles) {
     const point = anchor.clone().applyMatrix4(actor.o.matrixWorld)
     point.y = 0
@@ -31,7 +30,7 @@ for (const [id, n] of [
           new T.Line3(points[i - 1], points[i]).closestPointToPoint(point, true, q)
           assert(
             point.distanceTo(q) >= walker.radius + 0.15 * actor.o.scale.y,
-            'Route of ' + walker.id + ' crossed a limb of ' + id
+            'Route of ' + walker.id + ' crossed a limb of ' + actor.o.name
           )
         }
   }

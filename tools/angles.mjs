@@ -58,6 +58,9 @@ if (center) {
   positions.blueRear = [866, 856, 6.69, 5.6]
   positions.blueCurls = [851, 841, 6.92, 4.18]
   positions.lawnPair = [754, 909, 1.16, 4.85]
+  positions.roseShell = [621, 929, 2.13, 8.9]
+  positions.roseFlower = [619, 902, 2.81, 2.67]
+  positions.roseStem = [637, 897, 3.4, 7.5]
   positions.blueOuter = [798, 858, 6.17, 5.55]
   positions.blueCheek = [820, 852, 6.51, 4.7]
   positions.blueOffer = [858, 893, 4.19, 3.1]
@@ -168,6 +171,16 @@ try {
         d = 3.58
         target.y = 6.44
         angle = 1.09
+      }
+      // Stand beside the shell for a clear line to the fingers and flower.
+      if (center && name === 'roseFlower' && angle === 0) {
+        angle = lift === 0 ? -1.02 : -0.58
+        d = lift === 0 ? 1.88 : 2.51
+      }
+      if (center && name === 'roseStem' && angle === 0 && lift > 0 && lift < 1) {
+        lift = 0.735
+        target.y = 3.68
+        d = 8.2
       }
       const yaw = center && name !== 'cave' ? angle : views[name].yaw + angle
       c.position

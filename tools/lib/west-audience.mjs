@@ -1,3 +1,4 @@
+import { westHanger } from '../../src/world/westHanger.js'
 import { westDome } from '../../src/world/westDome.js'
 import { westCrawler } from '../../src/world/westCrawler.js'
 import { beginScene, resumeCast } from '../../src/world/identity.js'
@@ -15,8 +16,10 @@ export function westernSpectators(w) {
 }
 
 export function westernShow(w) {
-  westernSpectators(w)
+  const seats = westernSpectators(w)
   resumeCast(w, 520 + (w.cpu ? 0 : 2), 28)
   const shell = westDome(w)
-  westCrawler(w, shell)
+  const crawler = westCrawler(w, shell)
+  const hanger = westHanger(w, shell)
+  return { seats, dome: shell, crawler, hanger }
 }

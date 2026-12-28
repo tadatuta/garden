@@ -4,14 +4,11 @@ import { voices, locate } from '../src/acoustics.js'
 import { detail } from '../src/forms.js'
 import { arrange } from '../src/world/arrangement.js'
 import { terrainY } from '../src/world/grove.js'
-import { resumeCast } from '../src/world/identity.js'
 import { height } from '../src/world/map.js'
 import { perform } from '../src/world/rig.js'
-import { westCrawler } from '../src/world/westCrawler.js'
-import { westDome } from '../src/world/westDome.js'
 import { terrain } from './lib/terrain.mjs'
 import { assertClear, failPose, partition, surface } from './lib/contacts.mjs'
-import { westernSpectators } from './lib/west-audience.mjs'
+import { westernShow } from './lib/west-audience.mjs'
 
 const floor = terrain()
 const at = (p) => terrainY(floor, p.x, p.z)
@@ -65,10 +62,7 @@ for (const cpu of [true, false]) {
       this.blocks.push(args)
     },
   }
-  const seats = westernSpectators(w)
-  resumeCast(w, 520 + (cpu ? 0 : 2), 28)
-  const dome = westDome(w)
-  const o = westCrawler(w, dome)
+  const { seats, dome, crawler: o, hanger } = westernShow(w)
   arrange(w)
   w.scene.updateMatrixWorld()
   const a = o.actor
@@ -117,6 +111,8 @@ for (const cpu of [true, false]) {
     ({ a, b, c }) => Math.max(a.y, b.y, c.y) < o.position.y + 0.383
   )
   const knees = inspect(mesh, [19, 22], ({ a, b, c }) => Math.max(a.y, b.y, c.y) < o.position.y + 0.306)
+  const acrobat = surface(hanger, hanger.actor.b)
+  const overhead = partition(acrobat)
   const seatSurfaces = seats.map((seat) => {
     const skin = surface(seat, seat.actor.b)
     return { skin, hit: partition(skin) }
@@ -210,9 +206,13 @@ for (const cpu of [true, false]) {
       for (const second of groups.slice(j + 1)) assertClear(first.crosses(second.patch), t)
     assertClear(trunk.crosses(shoulders.patch), t)
     assertClear(trunk.crosses(knees.patch), t)
+    acrobat.skin()
+    assertClear(overhead(mesh), t)
     for (const { skin, hit } of seatSurfaces) {
       skin.skin()
       assertClear(hit(mesh), t)
+      assertClear(hit(acrobat), t)
+      assertClear(hit(shell), t)
     }
     for (const hit of braces)
       if (!hit(trunk.patch))

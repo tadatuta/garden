@@ -77,7 +77,7 @@ export function seatedBank(w) {
 export function checkSpectators(w, seatsOnly = false) {
   const cast = new Map(w.cast.map((a) => [a.key, a]))
   const entries = spectatorSlots.map((slot) => [slot, spectatorKey(slot)])
-  if (!seatsOnly) entries.push([521, 'garden/@501,405'])
+  if (!seatsOnly) entries.push([521, 'garden/@501,405'], [522, 'garden/@496.75,361'])
   for (const [slot, key] of entries) {
     const actor = cast.get(key)
     if (actor?.id !== slot + (w.cpu ? 0 : 2))

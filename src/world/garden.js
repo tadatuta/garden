@@ -1,3 +1,4 @@
+import { westHanger } from './westHanger.js'
 import { westDome } from './westDome.js'
 import { westCrawler } from './westCrawler.js'
 import { westAudience } from './westAudience.js'
@@ -459,7 +460,7 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
-  let listener, friend, pear, perch
+  let listener, friend, pear, perch, shell
   // Keep the original drawing order and both random draws per person.
   const firstSlot = new Map([
     [488, 504],
@@ -507,7 +508,12 @@ function groups(w) {
       const scale = s * r(0.876, 1.027)
       if (start && westAudience(w, start + i)) continue
       if (u === 735 && i === 3) {
-        westCrawler(w, westDome(w))
+        shell = westDome(w)
+        westCrawler(w, shell)
+        continue
+      }
+      if (u === 735 && i === 4) {
+        westHanger(w, shell)
         continue
       }
       const sitter = person(w, x, z, scale, yaw, pose, c)

@@ -79,3 +79,14 @@ export function fairShoulders(o, passes) {
   }
   geometry.computeVertexNormals()
 }
+
+// Roll the skin around the humerus. The two joint centres and the
+// planted wrist stay in place as the inside of the elbow turns out.
+export function armRoll(arm, angle) {
+  const shoulder = new Vector3(...arm.shoulder)
+  const axis = new Vector3(...arm.elbow).sub(shoulder).normalize()
+  return new Matrix4()
+    .makeTranslation(shoulder)
+    .multiply(new Matrix4().makeRotationAxis(axis, angle))
+    .multiply(new Matrix4().makeTranslation(shoulder.negate()))
+}

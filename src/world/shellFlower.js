@@ -1,3 +1,4 @@
+import { fairShoulders, armRoll } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -195,6 +196,7 @@ export function shellFlower(w, o) {
   const reference = portraitRig(w, a, 0, true)
   const body = { ...reference.actor.body }
   const [holding, free] = body.arms
+  const roll = armRoll(free, 0.34)
   const { origin } = body.face
   const m = new Model(w, a.u, a.v, 'Луг · фигура с синим цветком')
   portrait(m, origin, 0, [0, 0, 0], { size: 0.13, length: 0.99, wig: hair, skin, sitter: true })
@@ -369,6 +371,7 @@ export function shellFlower(w, o) {
 
     b[free.id + 2].copy(farHand)
     plant(b, free.id, free.shoulder, free.elbow, free.wrist, b[2], b[free.id + 2], [0.825, 0.538, -0.173])
+    b[free.id].multiply(roll)
     pivot(b[free.finger], b[free.id + 2], free.knuckle, -0.09 - 0.032 * breath)
     shoulderBasis.multiplyMatrices(o.matrixWorld, b[2])
   }
@@ -378,12 +381,13 @@ export function shellFlower(w, o) {
   a.shoulderContact = (out, normal, along) => {
     normal.set(0.46, 0.88, 0.11).transformDirection(shoulderBasis)
     along.set(0.87, -0.46, 0.08).transformDirection(shoulderBasis)
-    return out.copy(shoulder).applyMatrix4(shoulderBasis).addScaledVector(normal, 0.04)
+    return out.copy(shoulder).applyMatrix4(shoulderBasis).addScaledVector(normal, -0.044)
   }
   a.fitGround = fitGround
   a.focusTarget = (out = aim) => out.copy(friend)
   fitGround()
   pose(a, 0)
+  fairShoulders(o, 22)
 
   const plantModel = new Model(w, a.u, a.v, 'Синий цветок с двумя зелёными листьями')
   const held = b[holding.id + 2]

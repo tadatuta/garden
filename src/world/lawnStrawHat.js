@@ -1,3 +1,4 @@
+import { fairShoulders } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -532,6 +533,7 @@ export function lawnStrawHat(w, o) {
   assign(ornaments, 0, 2)
   m.shapes.push(...ornaments.shapes)
   replacePortrait(w, o, m, body, { reference, arm: reach, margin: 0.5 })
+  fairShoulders(o, 7)
 
   const twigModel = new Model(w, a.u, a.v, 'Синий стебель с тремя тёмными ягодами')
   const exit = [-21.76, 3.87, 41.51]

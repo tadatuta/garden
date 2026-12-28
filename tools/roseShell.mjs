@@ -86,7 +86,7 @@ for (const cpu of [true, false]) {
   const parts = [outside, seated, window, folded, a, b, c, bud, twig]
   // Use the skinned points from the same mesh on both sides of the
   // shoulder. A bent arm can fold across the ribs inside its capsule.
-  const shoulderChecks = [outside, seated, window, folded].map(({ mesh }) => {
+  const shoulderChecks = [outside, seated, window, folded, a, b, c].map(({ mesh }) => {
     function region(bones) {
       const patch = { tris: mesh.tris.filter((t) => bones.includes(t.bone)), skin() {} }
       const hit = partition(patch, true)

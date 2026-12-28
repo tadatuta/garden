@@ -1,3 +1,4 @@
+import { fairShoulders, armRoll } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -193,7 +194,8 @@ export function shellFriend(w, o, peer) {
   const armEnd = new Matrix4()
   const headWorld = new Matrix4()
   const headInverse = new Matrix4()
-  const contactPole = [1, -0.2, -0.73]
+  const roll = armRoll(touch, 0.34)
+  const contactPole = [1, -0.15, -0.73]
   a.focusTarget = (out = target) => {
     const otherFace = peer.body.face
     return out
@@ -216,6 +218,7 @@ export function shellFriend(w, o, peer) {
     const hand = b[touch.id + 2]
     handFrame(hand, at, along, normal).multiply(wristInverse)
     plant(b, touch.id, touch.shoulder, touch.elbow, touch.wrist, b[2], hand, contactPole)
+    b[touch.id].multiply(roll)
     b[touch.finger].copy(hand)
   }
 
@@ -296,6 +299,7 @@ export function shellFriend(w, o, peer) {
   fitGround()
   a.update = pose
   pose(a, 0)
+  fairShoulders(o, 16)
   supportedPose(w, a, () => {})
   w.afterHands.push((t) => {
     if (a.last !== t) return

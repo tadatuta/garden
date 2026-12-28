@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { bluePointer } from '../src/world/bluePointer.js'
 import { blueFisher } from '../src/world/blueFisher.js'
 import { lawnFish } from '../src/world/lawnFish.js'
 import { blueCherry } from '../src/world/blueCherry.js'
@@ -80,6 +81,17 @@ for (const cpu of [true, false]) {
   const fish = surface(flankMesh)
   w.cast.length = 550
   const hidden = blueFisher(w, person(w, 927, 800, 1.99, -0.5, 'stand', 0))
+  const dark = person(w, 898, 794, 1.99, 0.2, 'open', 3)
+  bluePointer(w, dark)
+  const pointing = surface(dark, dark.actor.b)
+  const points = partition(pointing)
+  // These patches share the final skinned vertices of the pointing figure.
+  // The far elbow used to fold through the back during the gesture.
+  const patch = (ids) => ({ tris: pointing.tris.filter(({ bone }) => ids.includes(bone)), skin() {} })
+  const back = patch([1, 2])
+  const forearms = patch([14, 15, 17, 18])
+  const torso = partition(back)
+  partition(forearms)
   const arm = surface(hidden, hidden.actor.b)
   partition(arm)
   const flankTop = flankMesh.geometry
@@ -142,6 +154,9 @@ for (const cpu of [true, false]) {
           for (const p of [tri.a, tri.b, tri.c])
             handGap = Math.min(handGap, p.y - fishHeight(p.x, -p.z, 0))
       assert(handGap >= 0 && handGap < 0.006, 'Palm left the pale fish by ' + handGap)
+      pointing.skin()
+      back.skin()
+      forearms.skin()
       profile.skin()
       kneeling.skin()
       branch.skin()
@@ -162,6 +177,11 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        torso(forearms) ??
+        test(pointing) ??
+        points(giving) ??
+        points(profile) ??
+        points(kneeling) ??
         crosses(giving) ??
         crosses(gift) ??
         crosses(kneeling) ??
@@ -217,6 +237,14 @@ for (const cpu of [true, false]) {
               for (const t of [0, 0.25, 0.5, 0.75]) check(q.lerpVectors(a, b, t))
           }
           assert(clearance >= 0 && clearance < 0.006, 'Lost knee or foot ' + bones + ' by ' + clearance)
+        }
+        const fold = surfaceSampler(top, -32.42, -31)
+        for (const bone of [20, 21, 23, 24]) {
+          let gap = Infinity
+          for (const { bone: id, tri } of pointing.tris)
+            if (id === bone)
+              for (const v of [tri.a, tri.b, tri.c]) gap = Math.min(gap, v.y - fold(v.x, -v.z, 0))
+          assert(gap >= 0 && gap < 0.016, 'Rear fold at ' + bone + ' by ' + gap)
         }
         top.dispose()
         const probe = new T.Vector3()

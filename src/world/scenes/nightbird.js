@@ -120,45 +120,6 @@ export default function (w) {
       [45, -72, -2],
     ].map(([x, y, z]) => [side * x, y, z])
     perch.curl(path, [0.09, 1.21, 0.7, 0.032], (x, y, z) => color(z > 2.8 ? 0x824032 : 0x301f1a), 22, 7)
-    // Two forward digits close over the bark. The other toes are behind it.
-    const foot = 2 + side * 8
-    perch.curl(
-      [
-        [foot, 7, -8],
-        [foot, 4, -4],
-        [foot, 3, -0.75],
-      ],
-      [2.9, 2.1, 1.58],
-      0x978463,
-      9,
-      8
-    )
-    for (const d of [-1, 1]) {
-      const x = foot + d * 1.58,
-        y = Math.abs(x) * 0.082
-      perch.curl(
-        [
-          [foot, 3, -1],
-          [x, y + 2.18, 0.4],
-          [x + d * 0.45, y + 1.46, 1.83],
-        ],
-        [1.28, 1.03, 0.66],
-        0xc6a872,
-        8,
-        7
-      )
-      perch.curl(
-        [
-          [x + d * 0.45, y + 1.46, 1.83],
-          [x + d * 0.6, y + 0.53, 2.15],
-          [x + d * 0.63, y - 0.48, 1.76],
-        ],
-        [0.69, 0.43, 0.035],
-        ink,
-        7,
-        6
-      )
-    }
   }
   // The green twig weaves up and back over the main fork.
   spray.curl(

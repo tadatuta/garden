@@ -151,6 +151,8 @@ for (const mode of ['near', 'roam']) {
     assert.ok(a.o.position.equals(origin) && a.o.rotation.y === yaw && !a.stride && !a.route)
   }
 }
+// In posed mode the walking cast still uses dynamic collision bodies.
+const blocks = w.blocks.concat(bodies.map(({ home, radius }) => [home.x, home.z, radius]))
 // Stand in front of a horse across the lap seam, then let it leave.
 const first = w.mounts[0]
 const groupTime = first.children[0].actor

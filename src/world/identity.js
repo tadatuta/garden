@@ -40,6 +40,15 @@ export function beginScene(w, name) {
 // Temporary sculpting worlds often inherit w but use a separate cast.
 // Conversely a scaled group can share the real cast through a local w.
 const records = new WeakMap()
+// Isolated workshops can omit the preceding legacy ensembles without
+// changing phase numbers or adding empty actors to the live cast.
+const offsets = new WeakMap()
+export function resumeCast(w, preceding, additional) {
+  const named = records.get(w.cast)?.seeds.size ?? 0
+  offsets.set(w.cast, preceding + additional + named - w.cast.length)
+  w.additionalActors = additional
+}
+
 export function identity(w, object, props) {
   const cast = w.cast
   let record = records.get(cast)
@@ -61,7 +70,9 @@ export function identity(w, object, props) {
   // For existing ensembles retain the exact numeric phases and voice
   // choices. A named addition consumes neither legacy counter.
   const extra = w.additionalActors ?? 0
-  const id = props.additional ? 10001 + extra : cast.length + 1 - extra - record.seeds.size
+  const id = props.additional
+    ? 10001 + extra
+    : cast.length + 1 - extra - record.seeds.size + (offsets.get(cast) ?? 0)
   if (props.additional) w.additionalActors = extra + 1
   const anchor =
     Number.isFinite(props.u) && Number.isFinite(props.v)

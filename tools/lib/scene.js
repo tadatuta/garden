@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { terrain } from './terrain.mjs'
 import { detail } from '../../src/forms.js'
-import { beginScene } from '../../src/world/identity.js'
+import { beginScene, resumeCast } from '../../src/world/identity.js'
 import { height, bounds, views } from '../../src/world/map.js'
 import { light } from '../../src/world/paint.js'
 import { scenes } from '../../src/world/scenes/index.js'
@@ -32,6 +32,7 @@ import { reedCourt } from '../../src/world/reedCourt.js'
 import { leafChoir } from '../../src/world/leafChoir.js'
 
 function shore(w, build) {
+  resumeCast(w, w.cpu ? 615 : 617, 28)
   beginScene(w, 'cove')
   const local = transplant(w, build, 573, 656, 1.33, 0, -32)
   w.cove = local.rookery
@@ -107,11 +108,42 @@ export function createScene(key, { cpu = true, panels, mode = 'near' } = {}) {
     fire: 'city',
   }
   beginScene(w, scope[key] ?? key)
-  for (const build of workshops[key]) build(w)
+  // Original starting positions before each legacy ensemble. New named
+  // actors have independent seeds and consume neither of these counters.
+  const shift = cpu ? 0 : 2
+  const starts = {
+    animals: [1, 0],
+    fire: [53, 0],
+    treeman: [89, 4],
+    music: [113, 4],
+    throne: [145, 4],
+    dice: [169, 4],
+    circle: [cpu ? 190 : 194, 18],
+    spiral: [388 + shift, 28],
+    fruit: [422 + shift, 28],
+    dew: [422 + shift, 28],
+    rookery: [422 + shift, 28],
+    egg: [429 + shift, 28],
+    mussel: [435 + shift, 28],
+    amber: [449 + shift, 28],
+    nightbird: [459 + shift, 28],
+    strawberry: [482 + shift, 28],
+    cave: [501 + shift, 28],
+    blue: [459 + shift, 28],
+  }
+  if (starts[key]) resumeCast(w, ...starts[key])
+  for (const build of workshops[key]) {
+    if (build === pods) resumeCast(w, 482 + shift, 28)
+    if (build === groups) resumeCast(w, 503 + shift, 28)
+    build(w)
+  }
   w.scene.updateMatrixWorld()
   beginScene(w, 'scenes/' + key)
+  resumeCast(w, 651 + shift, 28)
   scenes[key](w)
   for (const build of finish[key] ?? []) {
+    const extra = { tavernPortraits: 29, captives: 32, reedCourt: 34, leafChoir: 37 }[build.name]
+    if (extra) resumeCast(w, 652 + shift, extra)
     beginScene(w, build.name)
     build(w)
   }

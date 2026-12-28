@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Object3D, Scene } from 'three'
 import { voices } from '../src/acoustics.js'
 import { randomSeed } from '../src/paint.js'
-import { beginScene, sceneRandom } from '../src/world/identity.js'
+import { beginScene, sceneRandom, resumeCast } from '../src/world/identity.js'
 import { cueSpeed, cueOffset, crossedCue } from '../src/world/events.js'
 import { attach, random } from '../src/world/rig.js'
 
@@ -17,6 +17,23 @@ for (const cpu of [true, false]) {
   beginScene(w, 'garden')
   assert.equal(w.r(), saved())
   assert.notEqual(sceneRandom('scenes/throne', cpu)(), sceneRandom('scenes/dice', cpu)())
+}
+
+// The first rider keeps the phase used in the actual procession, even
+// though a workshop skips the preceding figures and the rest of Hell.
+for (const preceding of [190, 194]) {
+  const w = { scene: new Scene(), cast: [] }
+  const add = (props = {}) => attach(w, new Object3D(), () => {}, props)
+  beginScene(w, 'carousel')
+  resumeCast(w, preceding, 18)
+  assert.equal(add().id, preceding + 1)
+  assert.equal(add({ additional: true }).id, 10019)
+  add({ key: 'new-rider' })
+  assert.equal(add().id, preceding + 2)
+  resumeCast(w, 501, 28)
+  assert.equal(add().id, 502)
+  assert.equal(add({ additional: true }).id, 10029)
+  assert.equal(w.cast.length, 6)
 }
 
 // Adding a named bird should not change numeric IDs, breathing phases or

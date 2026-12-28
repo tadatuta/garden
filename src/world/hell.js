@@ -99,38 +99,6 @@ function ears(w) {
 export function tavern(w) {
   const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')
   for (const j of [-1, 1]) {
-    // Uneven splinters and veins run down both white trunks.
-    for (let i = 0; i < 11; i++) {
-      const t = i * 0.561,
-        x = 0.523 * Math.cos(t),
-        z = 0.552 * Math.sin(t)
-      m.curl(
-        [
-          [4 * j + x, 0.27, z],
-          [3.38 * j + x * 1.52, 4, z * 1.5],
-          [3.77 * j + x, 6, z],
-          [3.16 * j + x, 9, z],
-          [2.95 * j + x * 0.16, 12, z * 0.4],
-        ],
-        [0.033, 0.047, 0.038, 0.061, 0.006],
-        i % 3 ? ash : ivory,
-        19,
-        5
-      )
-    }
-    for (let i = 0; i < 8; i++) {
-      const h = 2.68 + i * 0.51
-      m.curl(
-        [
-          [3.4 * j, h, 0],
-          [(4.15 + i * 0.062) * j, h + 0.38, 0.32],
-          [4.35 * j, h + 1.11, 0.87],
-          [(5 + i * 0.17) * j, h + 2.55, 0.98],
-        ],
-        [0.228, 0.11, 0.044, 0.004],
-        ash
-      )
-    }
     m.rod([-3.8 + j * 0.37, 0, 4.9], [-2.67 + j * 0.37, 9, 2.91], 0.051, 0.047, ash)
   }
   for (let k = 0; k < 23; k++) {

@@ -1,3 +1,4 @@
+import { roots } from './roots.js'
 import { Model } from '../art.js'
 import { X, Z } from '../map.js'
 import { rings, sweep } from '../sculpt.js'
@@ -96,7 +97,7 @@ function shell(m, hull) {
     )
     for (let k = -5; k <= 5; k++) {
       const t = k * 0.174
-      const rib = inside.map(([h, z]) => point(t, h - 0.028, side * z * 0.921))
+      const rib = inside.map(([h, z]) => point(t, h * 0.927 + 0.033, side * z * (0.91 + 0.038 * h)))
       m.curl(
         rib,
         rib.map(() => 0.048),
@@ -200,6 +201,7 @@ function rig(m, hull) {
 }
 
 export function boats(w) {
+  roots(w)
   for (const d of [-1, 1]) {
     const hull = vessel(d)
     const m = new Model(w, 1551, 524, d < 0 ? 'Лодка у лестницы' : 'Лодка под белым стволом')

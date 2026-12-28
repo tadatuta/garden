@@ -223,7 +223,8 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       if (!edges.has(id)) edges.set(id, [a, b, c])
       else edges.get(id).push(c)
     }
-  if (m.body?.pose === 'bend') {
+  const lap = m.body?.pose === 'sit' && limbs[0].foot
+  if (m.body?.pose === 'bend' || lap) {
     // The thigh and the underside of the belly meet at an acute angle.
     // Redistribute stations on that inside arc before subdivision.
     const inner = []
@@ -231,8 +232,14 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       const { p, b } = vertices[i]
       if (!neighbours[i].size || ![1, 2, 19, 22].includes(b[0][0])) continue
       const h = p.y - m.body.pelvis
-      const front = T.MathUtils.smoothstep(p.z, -0.065, 0.078)
-      const influence = 1 - T.MathUtils.smoothstep(Math.abs(h + 0.047), 0.061, 0.149)
+      // A high knee folds around the outer hip. Open that short return
+      // without lifting either bearing patch away from the bench.
+      const front = lap
+        ? T.MathUtils.smoothstep(p.y, 0.043, 0.129) * (1 - T.MathUtils.smoothstep(p.z, 0.135, 0.258))
+        : T.MathUtils.smoothstep(p.z, -0.065, 0.078)
+      const influence = lap
+        ? 1 - T.MathUtils.smoothstep(Math.abs(h - 0.065), 0.075, 0.17)
+        : 1 - T.MathUtils.smoothstep(Math.abs(h + 0.047), 0.061, 0.149)
       if (front * influence > 0)
         inner.push({
           p,

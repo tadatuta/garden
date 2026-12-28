@@ -188,7 +188,7 @@ export function torsoStudy(body, k, lite) {
       const flank = bell((h - 0.028) / 0.127) * wash((x - 0.093) / 0.088)
       lateral += (feminine ? 0.014 : 0.005) * flank
       if (z > 0.025 && j < 3) {
-        const fade = wash((z - 0.025) / 0.054)
+        const fade = wash((z - 0.025) / 0.054) * (pose === 'sit' ? wash((0.164 - z) / 0.036) : 1)
         const inguinal = bell((h + 0.047 - 0.7 * x) / 0.014) * bell((x - 0.092) / 0.061)
         const hollow = bell((x - 0.115) / 0.043) * bell((h - 0.096) / 0.06)
         const navel = bell(dx / 0.012) * bell((h - 0.165) / 0.009)

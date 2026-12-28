@@ -102,6 +102,18 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
         tint.getZ(i) * (1 - shade - rose)
       )
   }
+  // On a straight leg the adductors flatten against the opposite thigh.
+  // Keep the two inner walls apart before blending them into the shared
+  // seam. Follow the lateral shift of the weight-bearing pelvis.
+  if (!arm && !['sit', 'ride', 'bend', 'guard'].includes(m.body.pose)) {
+    for (let j = 3; j <= 5; j++) {
+      const middle = m.body.hips * [0.8835, 0.7925, 0.645][j - 3]
+      for (let i = j * n; i < (j + 1) * n; i++) {
+        const u = (p.getX(i) - middle) * d
+        if (u < 0.05) p.setX(i, middle + d * (0.05 - 0.034 * Math.tanh((0.05 - u) / 0.034)))
+      }
+    }
+  }
   if (!arm && m.body.pose === 'bend') {
     // In the loaded leg the thigh and calf turn through nearly 80°.
     // Space the three inside rows along the short arc between the
@@ -413,7 +425,9 @@ function sculpt(m, pose, k, feminine) {
       foot: m.shapes[legRoot + 1],
       kneel,
       n: 16,
-      cut: 3,
+      // The proximal ring of the raised thigh lies inside the abdomen.
+      // Connect the seat to the next one, clear of the iliac crest.
+      cut: sit ? 4 : 3,
       side: d,
       curve: saddle,
     })
@@ -565,7 +579,8 @@ function sculpt(m, pose, k, feminine) {
       // plane shallow. Use a cool glaze for the hollows and warm reflected
       // light at the crest, on both sides of the rotating trunk.
       if (a > 0.032 && a < 0.396 && side < 0.211 && forward > 0.025 && bones[0][0] <= 2) {
-        const fade = clamp(16 * (forward - 0.025)) * clamp(30 * (0.211 - side))
+        const lap = sit ? 1 - T.MathUtils.smoothstep(front, 0.128, 0.164) : 1
+        const fade = lap * clamp(16 * (forward - 0.025)) * clamp(30 * (0.211 - side))
         const mid = a - 0.163
         const navel = bell(mid / 0.013) * bell(side / 0.012)
         const belly = bell((a - 0.137) / 0.087) * bell((side - 0.046) / 0.087)

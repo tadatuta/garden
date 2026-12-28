@@ -1,3 +1,5 @@
+import { blueFair } from './blueFair.js'
+import { bluePeering } from './bluePeering.js'
 import { bluePointer } from './bluePointer.js'
 import { blueCrowned } from './blueCrowned.js'
 import { blueRim } from './blueRim.js'
@@ -455,6 +457,8 @@ function groups(w) {
       const sitter = person(w, x, z, scale, yaw, pose, c)
       if (u === 913 && i === 0) blueFisher(w, sitter)
       if (u === 913 && i === 1) bluePointer(w, sitter)
+      if (u === 913 && i === 2) bluePeering(w, sitter)
+      if (u === 913 && i === 3) blueFair(w, sitter)
       if (pose === 'lift' || (pose === 'stand' && i % 3 === 1)) {
         sitter.actor.carrier = true
         const m = new Model(w, x, z, 'Вишни и ягоды')

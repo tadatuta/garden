@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
+import { bluePeering } from '../src/world/bluePeering.js'
+import { blueFair } from '../src/world/blueFair.js'
 import { bluePointer } from '../src/world/bluePointer.js'
 import { blueFisher } from '../src/world/blueFisher.js'
 import { lawnFish } from '../src/world/lawnFish.js'
@@ -85,6 +87,12 @@ for (const cpu of [true, false]) {
   bluePointer(w, dark)
   const pointing = surface(dark, dark.actor.b)
   const points = partition(pointing)
+  const peering = bluePeering(w, person(w, 917, 815, 1.99, 0, 'kneel', 2))
+  const fair = blueFair(w, person(w, 928, 788, 1.99, 0, 'sit', 0))
+  const behind = surface(peering.o, peering.b)
+  const seated = surface(fair.o, fair.b)
+  const peer = partition(behind)
+  const sits = partition(seated)
   // These patches share the final skinned vertices of the pointing figure.
   // The far elbow used to fold through the back during the gesture.
   const patch = (ids) => ({ tris: pointing.tris.filter(({ bone }) => ids.includes(bone)), skin() {} })
@@ -109,7 +117,14 @@ for (const cpu of [true, false]) {
   const at = (name) => scene.getObjectByName(name)
   const pos = (o) => o.getWorldPosition(new T.Vector3())
   const head = at('Движение головы утки')
-  const voice = voices(w).filter((s) => s.object === head)
+  const sources = voices(w)
+  for (const a of [dark.actor, peering, fair]) {
+    const { face } = a.body
+    const source = sources.find((s) => s.actor === a)
+    assert.deepEqual(source.cue, [face.breathPeriod, face.breathAt - 0.29])
+    assert.equal(source.bone, a.b[face.slot])
+  }
+  const voice = sources.filter((s) => s.object === head)
   assert.equal(voice.length, 1)
   const [period, cue] = voice[0].cue
   assert.equal(cue, 5.45)
@@ -154,6 +169,8 @@ for (const cpu of [true, false]) {
           for (const p of [tri.a, tri.b, tri.c])
             handGap = Math.min(handGap, p.y - fishHeight(p.x, -p.z, 0))
       assert(handGap >= 0 && handGap < 0.006, 'Palm left the pale fish by ' + handGap)
+      behind.skin()
+      seated.skin()
       pointing.skin()
       back.skin()
       forearms.skin()
@@ -177,6 +194,18 @@ for (const cpu of [true, false]) {
           assert(ground >= 0 && ground < 0.006, 'Palm at ' + ground)
         }
       const hit =
+        test(behind) ??
+        test(seated) ??
+        peer(seated) ??
+        peer(pointing) ??
+        peer(giving) ??
+        peer(profile) ??
+        peer(kneeling) ??
+        sits(pointing) ??
+        sits(giving) ??
+        sits(profile) ??
+        sits(kneeling) ??
+        sits(cluster) ??
         torso(forearms) ??
         test(pointing) ??
         points(giving) ??
@@ -238,14 +267,19 @@ for (const cpu of [true, false]) {
           }
           assert(clearance >= 0 && clearance < 0.006, 'Lost knee or foot ' + bones + ' by ' + clearance)
         }
-        const fold = surfaceSampler(top, -32.42, -31)
-        for (const bone of [20, 21, 23, 24]) {
-          let gap = Infinity
-          for (const { bone: id, tri } of pointing.tris)
-            if (id === bone)
-              for (const v of [tri.a, tri.b, tri.c]) gap = Math.min(gap, v.y - fold(v.x, -v.z, 0))
-          assert(gap >= 0 && gap < 0.016, 'Rear fold at ' + bone + ' by ' + gap)
-        }
+        const fold = surfaceSampler(top, -33, -30.4)
+        for (const [mesh, bones] of [
+          [pointing, [20, 21, 23, 24]],
+          [behind, [20, 21, 23, 24]],
+          [seated, [1, 21, 24]],
+        ])
+          for (const bone of bones) {
+            let gap = Infinity
+            for (const { bone: id, tri } of mesh.tris)
+              if (id === bone)
+                for (const v of [tri.a, tri.b, tri.c]) gap = Math.min(gap, v.y - fold(v.x, -v.z, 0))
+            assert(gap >= 0 && gap < 0.016, 'Rear fold at ' + bone + ' by ' + gap)
+          }
         top.dispose()
         const probe = new T.Vector3()
         // Check the two ledges separately to distinguish a wrist hovering

@@ -35,6 +35,10 @@ const east = channel(
   [979, 281, 3.21],
   [926, 302, 4.35]
 )
+// The traced channels disappear behind stone. Continue their beds up
+// the east arch of the blue bud and beneath the crescent palace.
+const budSpring = channel([827, 186, 1.24], [827, 237, 1.32])
+const crescentSpring = channel([1011, 195, 1.06], [1008, 233, 1.12])
 // The two lateral arms narrow behind the flanking palaces.
 const across = channel(
   [456, 316, 1.29],
@@ -68,6 +72,8 @@ function knoll(x, z) {
 }
 
 export function floodplain(u, v, bank) {
+  if (v > 150 && v < 260 && u > 755 && u < 1080)
+    bank = Math.min(bank, budSpring(u, v), crescentSpring(u, v))
   if (u > 390 && u < 1410 && v > 170 && v < 375) {
     if (v > 256) bank = Math.min(bank, across(u, v))
     if (u > 726 && u < 1108 && v < 355) bank = Math.min(bank, west(u, v), east(u, v))
@@ -112,6 +118,13 @@ export function hills(u, v) {
       1.26 * knoll((u - 491) / 106, (v - 356 - 0.14 * (u - 491)) / 36) +
       1.62 * knoll((u - 1337) / 85, (v - 517 + 0.29 * (u - 1337)) / 53)
   }
+  // Leave a dry saddle under the smaller western arch. The adjoining
+  // hill continues on both sides and rises again beyond the rear exit.
+  if (u > 695 && u < 769 && v > 160 && v < 270)
+    rise *= step((Math.hypot((u - 732) / 36, (v - 215) / 54) - 0.44) / 0.56)
+  // The spring climbs onto a shallow shelf at the far end of the wet arch.
+  if (u > 780 && u < 874 && v > 135 && v < 245)
+    rise *= step((Math.hypot((u - 827) / 46, (v - 190) / 54) - 0.34) / 0.66)
   if (u > 1360) {
     // Charcoal slopes between the moat and the ice, with a low saddle
     // behind the Tree Man and a higher bank to the right of the blade.

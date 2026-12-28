@@ -25,9 +25,17 @@ for (const cpu of [true, false]) {
   try {
     for (const dx of [-4.11, 3.54]) {
       motor.arrive(start(dx))
-      motor.keys.add('KeyW')
-      for (let i = 0; i < 190 && camera.position.z > z - 4; i++) motor.tick(1 / 60)
-      if (camera.position.z > z - 4) failPose('Blocked passage', 0, [stone.name], camera.position)
+      // The traced river now reaches into the eastern arch. Wading at
+      // 69% speed takes 3.15 s for eight metres even before acceleration.
+      for (const dir of [-1, 1]) {
+        motor.clear()
+        motor.keys.add(dir < 0 ? 'KeyW' : 'KeyS')
+        const started = camera.position.clone()
+        const limit = dx > 0 ? 252 : 190
+        for (let i = 0; i < limit && dir * (camera.position.z - z) < 4; i++) motor.tick(1 / 60)
+        if (dir * (camera.position.z - z) < 4 || Math.abs(camera.position.x - started.x) > 0.5)
+          failPose('Blocked passage', limit / 60, [stone.name], camera.position)
+      }
       for (const dz of [-1.5, -0.75, 0, 0.75, 1.5])
         for (const side of [-0.31, 0, 0.31]) {
           const p = new Vector3(x + dx + side, 0, z + dz)

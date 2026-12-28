@@ -11,6 +11,24 @@ const levels = readLevels(gunzipSync(await readFile('public/world/lite.idx')))
 const mode = process.argv[2] ?? 'roam'
 assert.ok(['near', 'roam', 'posed'].includes(mode))
 const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, mode)
+// The walker from the foreground could brush the flower bearer only
+// on the second, longer approach. Check every segment, even between frames.
+const flower = w.cast.find((a) => a.id === 459)
+assert.equal(flower.pathObstacles.length, 2)
+for (const anchor of flower.pathObstacles) {
+  const point = anchor.clone().applyMatrix4(flower.o.matrixWorld)
+  point.y = 0
+  const q = new T.Vector3()
+  for (const walker of w.walkers)
+    for (const { points } of walker.route.alternatives)
+      for (let i = 1; i < points.length; i++) {
+        new T.Line3(points[i - 1], points[i]).closestPointToPoint(point, true, q)
+        assert(
+          point.distanceTo(q) >= walker.radius + 0.15 * flower.o.scale.y,
+          'Route crossed the flower bearer’s hand: ' + walker.id
+        )
+      }
+}
 const eye = new T.Vector3(),
   near = eye.clone(),
   line = new T.Line3(),

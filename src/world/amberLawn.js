@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import { carryFish, redFlower, blueCalyx } from './amberGifts.js'
 import { plant } from './acting.js'
 import { lawnSupports, palmTarget } from './lawnSupports.js'
@@ -96,7 +97,12 @@ function onBank(w, o, j) {
   })
   if (j === 1) carryFish(w, o, targets[1].hand)
   if (j === 3) blueCalyx(w, o)
-  if (j === 6) redFlower(w, o, targets[0].hand)
+  if (j === 6) {
+    redFlower(w, o, targets[0].hand)
+    // Both fixed hands of the kneeling figure reach the walking lane,
+    // well outside the cylinder around the hips.
+    o.actor.pathObstacles = targets.map(({ knuckle, hand }) => new Vector3(...knuckle).applyMatrix4(hand))
+  }
 }
 
 // Keep the original registration order around the two people in the door.

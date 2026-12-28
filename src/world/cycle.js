@@ -252,11 +252,15 @@ export function ducatAt(t, f) {
   const { from, start, spin, vx, vy, vz } = f
   const dt = t - start,
     wet = Math.max(0, t - f.t)
-  const travel = dt - 0.8 * wet
+  // Water brakes the spinning disc. Drag is integrated in closed form
+  // so pause, seeking and different frame rates all give the same bend.
+  const travel = dt - wet + (0.2 * Math.log1p(3 * wet)) / 3
   return {
     x: from.x + vx * travel,
     z: from.z + vz * travel,
-    y: wet ? waterline - 1.34 * wet : from.y + vy * dt - 0.5 * gravity * dt * dt,
+    y: wet
+      ? waterline - (1.34 * Math.log1p(1.65 * wet)) / 1.65
+      : from.y + vy * dt - 0.5 * gravity * dt * dt,
     angle: spin * travel,
   }
 }
@@ -302,6 +306,7 @@ export function play(w, scene, origin) {
     )
     scene.upper.rotation.y = -0.41 * second
     scene.upper.visible = upperDrop < 10.21 && upperDrop > -2.64
+    scene.flow.gold.clear()
     for (const coin of scene.coins) {
       coin.visible = false
       coin.position.copy(origin)
@@ -310,12 +315,13 @@ export function play(w, scene, origin) {
     const crossed = (at) => previous !== undefined && previous < at && t >= at && t - previous <= 0.45
     for (const f of flights) {
       if (crossed(f.t)) w.chime?.(origin.x + f.x, origin.z + f.z, f.k, surface, f.flat)
-      if (beat < f.start || beat > f.t + 0.21) continue
+      if (beat < f.start || beat > f.t + 0.71) continue
       const coin = scene.coins[f.k]
       const { x, y, z, angle } = ducatAt(beat, f)
-      coin.visible = true
+      coin.visible = y > waterline - 0.21
       coin.position.set(origin.x + x, origin.y + y, origin.z + z)
       orientDucat(coin.rotation, f.k, angle)
+      scene.flow.gold.track(f.k, x, y, z, coin.rotation)
     }
     scene.flow.update(beat)
     if (w.pitSound) {

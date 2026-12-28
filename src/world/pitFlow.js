@@ -1,17 +1,21 @@
 import * as T from 'three'
+import { undertow, drownedGold } from './abyss/undertow.js'
 import { color, TAU } from '../paint.js'
 import { random } from './rig.js'
 import { flights, heaves, mouthAt, plunges, waterline } from './cycle.js'
 
 // Surface waves carry both height and pigment. Plane clipped to the actual
 // shaft, so the expanding crests end against the inside of the masonry.
-function basin(w, origin) {
+function basin(w, origin, gold) {
   const waves = Array.from({ length: 12 }, () => new T.Vector4())
   const material = new T.ShaderMaterial({
     uniforms: {
       grain: w.uniforms.grain,
       oil: w.uniforms.oil,
       waves: { value: waves },
+      ducats: { value: gold.centres },
+      normalsBelow: { value: gold.axes },
+      stampBelow: { value: gold.stamps },
       waveCount: { value: 0 },
     },
     vertexShader: `
@@ -48,6 +52,7 @@ function basin(w, origin) {
       }`,
     fragmentShader: `
       uniform mat4 modelMatrix;
+      ${drownedGold}
       varying vec3 point,stain;
       varying vec2 slope;
       uniform sampler2D grain,oil;
@@ -68,6 +73,8 @@ function basin(w, origin) {
         base=mix(base,vec3(.48,.226,.065),clamp(stain.y*(1.+strokes.g+tooth),0.,.71));
         base+=vec3(.9,.698,.392)*(.22+glint+.16*N.x)*stain.x;
         base+=vec3(.87,.56,.193)*stain.z*(.4+.63*strokes.b);
+        vec3 ray=refract(-V,N,.752);
+        base=submerged(point,ray,base,strokes.g);
         base*=1.-.64*smoothstep(1.32,1.425,r);
         gl_FragColor=vec4(base,1.);
       }`,
@@ -142,7 +149,8 @@ function spray(hits) {
 }
 
 export function pitFlow(w, origin, face) {
-  const pool = basin(w, origin)
+  const gold = undertow()
+  const pool = basin(w, origin, gold)
   const { drops, impacts, sounds } = streams(face)
   const hits = [...flights, ...impacts, ...plunges].sort((a, b) => a.t - b.t)
   const tracks = [...drops, ...spray(hits)]
@@ -206,5 +214,5 @@ export function pitFlow(w, origin, face) {
       waves.value[waveCount.value++].set(hit.x, hit.z, age, hit.force)
     }
   }
-  return { pool, jet, tracks, hits, sounds, update }
+  return { pool, jet, tracks, hits, sounds, update, gold }
 }

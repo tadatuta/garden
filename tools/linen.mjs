@@ -73,6 +73,7 @@ try {
       releases: [await sample('slip', 6), await sample('peel', 6)],
       returns: [await sample('settle', 9), await sample('draw', 9)],
       gasps: [await sample('shortGasp', 9), await sample('caughtBreath', 9)],
+      sip: await sample('sip', 5),
       linen: await sample('linen', 5),
     }
   })
@@ -96,6 +97,7 @@ try {
   console.log('Ducats, linen and releases, stereo, range, tail, pause and mute OK', {
     edge,
     face,
+    sip: check(results.sip),
     linen,
     slip,
     peel,

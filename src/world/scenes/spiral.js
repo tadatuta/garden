@@ -1,3 +1,4 @@
+import { fitPorters } from '../porters.js'
 import { Model } from '../art.js'
 import { sweep, join } from '../sculpt.js'
 import { pulse } from '../rig.js'
@@ -20,6 +21,7 @@ const legGestures = [
 export default function spiral(w) {
   const shell = w.scene.getObjectByName('Раковина на плечах')
   if (!shell) return
+  fitPorters(w, shell)
   const folds = new Model(w, 1227, 460, 'Пассажиры раковины')
   const clothSides = w.cpu ? 12 : 18
   const skinSides = w.cpu ? 12 : 16

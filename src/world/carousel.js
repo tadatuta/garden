@@ -374,22 +374,22 @@ function litter(w) {
       [1.84, 4.22, 0],
       [0.72, 3.86, 0],
     ],
-    [0.83, 1.02, 0.87, 0.52, 0.31, 0.2, 0.113, 0.014],
+    [0.83, 1.02, 0.89, 0.82, 0.48, 0.2, 0.113, 0.014],
     (x, y, z) =>
       color(0x763b36).lerp(
         color(0xe59e77),
-        0.48 + 0.22 * Math.sin(16.8 * x + 0.91 * y) + 0.16 * Math.cos(2.71 * z - 1.6 * y)
+        0.47 + 0.21 * Math.sin(13.8 * x + 1.6 * y) + 0.17 * Math.cos(2.71 * z - 1.6 * y)
       ),
-    47,
-    16
+    111,
+    23
   )
   // The figures at the mouth are already sculpted. Sample the bare
   // nacre inside the rim, avoiding a second silhouette on the shell.
   m.wash(g, [1205, 418, 27, 13], 0.29)
   m.oval([-2.81, 2.21, 0], [0.27, 0.79, 0.78], brown, [0, 0.42, 0], 18)
   m.ring([-2.9, 2.21, 0], 0.82, 0.07, cream, [0, 1.47, 0])
-  for (let i = 0; i < 12; i++)
-    m.ring([-2.65 + i * 0.358, 2.19, 0], 0.94 - 0.018 * i, 0.033, i % 3 ? pink : gold, [0, 1.571, 0], 19)
+  // Growth lines lie on the tapered coil. A separate circular hoop
+  // would float beside the tail and cut into the supporting hands.
   const shell = m.place(1, 0.23)
   for (let i = 0; i < 4; i++)
     for (let j of [-1, 1]) person(w, u - 21 + i * 12, v + 4.3 * j - i, 1.07, -1.1, 'bend', i % 3)

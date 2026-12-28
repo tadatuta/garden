@@ -20,7 +20,7 @@ export const groups = {
     'carousel train/index swimming westAudience',
     'parade bathing withers levade azure westAudience westDome westCrawler westHanger westLongbill westHare westRed westRunner',
   ],
-  spiral: ['carousel spiral litter', 'litter'],
+  spiral: ['carousel spiral litter', 'litter porters'],
   rookery: ['../cove/index fruits', 'birds coveSupports berry-gap'],
   fruit: ['fruits ../cove/shallows', 'garden'],
   egg: ['fruits eggshell', 'egg'],

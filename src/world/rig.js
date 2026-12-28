@@ -1,3 +1,4 @@
+import { identity } from './identity.js'
 import { clearLimbs, limbs } from './clearance.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
@@ -87,11 +88,17 @@ export function drift(t, id, channel, duration, travel = 0.46) {
 }
 export function attach(w, o, update, props = {}) {
   const cast = (w.cast ??= [])
-  // Additional figures must not reseed later portraits, sounds or gestures.
-  const extra = w.additionalActors ?? 0
-  const id = props.additional ? 10001 + extra : cast.length + 1 - extra
-  if (props.additional) w.additionalActors = extra + 1
-  const actor = { o, id, b: palette(props.jointCount), phase: random(id) * TAU, update, ...props }
+  const { key, id } = identity(w, o, props)
+  const actor = {
+    o,
+    id,
+    b: palette(props.jointCount),
+    phase: random(id) * TAU,
+    update,
+    ...props,
+    key,
+    keyed: props.key != null,
+  }
   cast.push(actor)
   o.onBeforeRender = (_r, _s, _c, _g, material) => {
     if (!material.defines?.ARTICULATED) return

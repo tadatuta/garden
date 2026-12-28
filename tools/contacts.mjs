@@ -13,7 +13,8 @@ assert.ok(['near', 'roam', 'posed'].includes(mode))
 const w = triptych({ render() {}, setRenderTarget() {} }, true, undefined, levels, mode)
 // The walker from the foreground could brush the flower bearer only
 // on the second, longer approach. Check every segment, even between frames.
-const flower = w.cast.find((a) => a.id === 459)
+const flower = w.cast.find((a) => a.key === 'garden/@1057,780')
+assert(flower, 'Missing flower bearer at 1057,780')
 assert.equal(flower.pathObstacles.length, 2)
 for (const anchor of flower.pathObstacles) {
   const point = anchor.clone().applyMatrix4(flower.o.matrixWorld)

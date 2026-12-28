@@ -1,3 +1,4 @@
+import { beginScene } from './identity.js'
 import { plank } from './plank.js'
 import { lanternCourt } from './lanternCourt.js'
 import { ewerCourt } from './ewerCourt.js'
@@ -549,11 +550,16 @@ export function gaming(w) {
 }
 export function hell(w, collect) {
   ears(w)
+  beginScene(w, 'treeman')
   tavern(w)
+  beginScene(w, 'music')
   music(w)
   collect?.()
+  beginScene(w, 'throne')
   king(w)
+  beginScene(w, 'dice')
   gaming(w)
+  beginScene(w, 'lake')
   frozenLake(w)
   ossuary(w)
   ewerCourt(w)
@@ -561,3 +567,4 @@ export function hell(w, collect) {
   shieldCourt(w)
   lanternCourt(w)
 }
+export { music }

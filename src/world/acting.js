@@ -1,4 +1,4 @@
-import { cueSpeed, cueOffset } from './events.js'
+import { cueSpeed, cueOffset, cueCycle } from './events.js'
 import { seatFoot } from './embers/ground.js'
 import { cuts } from '../foley.js'
 import { stroke } from './swimming.js'
@@ -358,7 +358,7 @@ function sight(a, t, eye, cue) {
 function flinch(a, t) {
   const role = a.character
   const [period, at] = role.cue
-  const cycle = Math.floor((t - at) / period)
+  const cycle = cueCycle(t, period, at)
   const local = cueOffset(t, role.cue)
   const approach = cueOffset(t, role.cue, 1)
   const speed = role.rate * cueSpeed(a.id, cycle)

@@ -234,14 +234,24 @@ export function hoofbeats(groups, camera, prev, now, strike) {
 export function voices(w) {
   const list = [],
     additional = [],
+    named = [],
+    takes = new Map(),
     known = new Set()
   function add(profile, object, point, props = {}) {
     const [name, range, gain, rest, pitch, second] = profile
     // Give later additions their own variation seeds. Inserting the
     // passenger in the middle would retune every following voice.
     const extra = props.actor?.additional
-    const bank = extra ? additional : list
-    const id = (extra ? 10001 : 1) + bank.length
+    const actor = props.actor
+    const keyed = actor?.keyed
+    const bank = keyed ? named : extra ? additional : list
+    let id = (extra ? 10001 : 1) + bank.length
+    if (keyed) {
+      // Named voices keep their variation even when another actor joins.
+      const take = takes.get(actor) ?? 0
+      id = actor.id + take * 2 ** 32
+      takes.set(actor, take + 1)
+    }
     bank.push({
       id,
       object,
@@ -564,7 +574,7 @@ export function voices(w) {
     const { anchor, profile, cue } = a.wingSound
     add(profile, anchor, [0, 0, 0], { actor: a, event: true, cue })
   }
-  return list.concat(additional)
+  return list.concat(additional, named)
 }
 // Audio is scheduled against the sound device clock. Animation may skip
 // frames. The mouth samples the envelope at the actual playback position.

@@ -9,9 +9,7 @@ const rose = 0xe7947a,
   gilt = 0xc69445,
   umber = 0x4a2625,
   ivory = 0xf8deb1,
-  lapis = 0x266286,
-  navy = 0x122f42,
-  sea = 0x6297a4
+  navy = 0x122f42
 
 // Local frame parallel to the tangent of a curved wall.
 function bay(theta, r, h = 0) {
@@ -347,14 +345,14 @@ export function roseVault(m) {
 }
 
 // A hollow ceramic globe revolved about the axis through the opening.
-// The rim, throat and shaded back wall are real geometry. Rotate the
-// whole profile downwards to place the entrance near the waterline.
-export function globe(m, eden) {
-  const r = eden ? 2.57 : 3.77,
-    h = eden ? 3.79 : 1.86,
-    pitch = eden ? -0.046 : 0.41
+// The rim, throat and shaded back wall are real geometry. Here the
+// opening faces the owl at the source. The river globe has its own profile.
+export function globe(m) {
+  const r = 2.57,
+    h = 3.79,
+    pitch = -0.046
   const axis = new T.Vector3(1, 0, 0)
-  const theta = Math.asin((eden ? 0.934 : 1.031) / r)
+  const theta = Math.asin(0.934 / r)
   const map = (u, v, z) =>
     new T.Vector3(u, v, z)
       .applyAxisAngle(axis, pitch)
@@ -362,8 +360,8 @@ export function globe(m, eden) {
       .toArray()
   const point = (t, a, f = 1) =>
     map(r * f * Math.sin(t) * Math.cos(a), r * f * Math.sin(t) * Math.sin(a), r * f * Math.cos(t))
-  const tint = eden ? rose : lapis,
-    shade = eden ? vermilion : navy
+  const tint = rose,
+    shade = vermilion
   rings(
     m,
     61,
@@ -373,7 +371,7 @@ export function globe(m, eden) {
       const mineral =
         Math.cos(3 * x - y + Math.sin(8 * z)) * 0.043 + Math.sin(4.1 * z + 2.76 * x + 3.6 * y) * 0.037
       return color(tint)
-        .lerp(color(eden ? blush : sea), 0.24 * clamp(y / (h + r)))
+        .lerp(color(blush), 0.24 * clamp(y / (h + r)))
         .multiplyScalar(0.796 + mineral + 0.282 * clamp((y - h + r) / (2 * r)))
     }
   )
@@ -397,91 +395,35 @@ export function globe(m, eden) {
   )
   for (const [offset, depth, w, c] of [
     [0.095, -0.034, 0.099, shade],
-    [0.071, 0.016, 0.051, eden ? blush : gilt],
-    [-0.026, -0.063, 0.039, eden ? vermilion : sea],
+    [0.071, 0.016, 0.051, blush],
+    [-0.026, -0.063, 0.039, vermilion],
     [-0.124, -0.261, 0.031, gilt],
   ]) {
     m.ring(map(0, 0, edge + depth), mouth + offset, w, c, [pitch, 0, 0], 68)
   }
   radial(23, (x, y, a, i) => {
     const f = mouth + 0.173
-    m.oval(
-      map(x * f, y * f, edge - 0.026),
-      [0.052, 0.054, 0.052],
-      i % 2 ? gilt : eden ? ivory : sea,
-      [],
-      9
-    )
+    m.oval(map(x * f, y * f, edge - 0.026), [0.052, 0.054, 0.052], i % 2 ? gilt : ivory, [], 9)
   })
-  if (eden) {
-    radial(15, (x, z, a, i) => {
-      const path = [-0.901, -0.616, -0.074, 0.389, 0.861].map((t) => [
-        x * r * Math.cos(t),
-        h + r * Math.sin(t),
-        z * r * Math.cos(t),
-      ])
-      if (i > 1 && i < 14) m.curl(path, [0.008, 0.019, 0.023, 0.029, 0.005], 0xbc6454, 27, 6)
-    })
-  } else {
-    // Hairline crazing beneath a small projecting gilt gallery.
-    for (let i = 0; i < 13; i++) {
-      const a = (i * TAU) / 13,
-        phi = (t, j = 0) => a + 0.063 * Math.sin(i * 34.11 + t * 9.8) + j
-      const p = Array.from({ length: 12 }, (_, k) =>
-        point(theta + 0.049 + 0.203 * k, phi(0.203 * k), 1.0014)
-      )
-      m.curl(p, [0.002, 0.009, 0.012, 0.008, 0.001], 0x193956, 46, 5)
-      const k = 3 + (i % 4)
-      m.curl(
-        [
-          p[k],
-          point(theta + 0.161 + 0.203 * k, phi(0.203 * k, 0.121), 1.003),
-          point(theta + 0.07 + 0.203 * k, phi(0.203 * k, 0.251), 1.003),
-        ],
-        [0.012, 0.007, 0.001],
-        navy,
-        17,
-        5
-      )
-    }
-    m.lathe(
-      [0, 0, 0],
-      [
-        [3.71, 1.138],
-        [3.763, 1.261],
-        [3.941, 1.317],
-        [4.086, 1.428],
-        [4.075, 1.583],
-        [3.764, 1.601],
-      ],
-      mottled(0xb78a41),
-      112
-    )
-    m.ring([0, 1.529, 0], 4.083, 0.038, ivory, undefined, 101)
-    radial(32, (x, z, a, i) => {
-      const f = bay(a, 4.081, 1.39)
-      m.oval(f(0, 0), [0.058, 0.066, 0.058], i % 2 ? navy : ivory, [], 10)
-      if (i % 2 === 1)
-        m.curl(
-          [f(0, 0.06, -0.039), f(0, -0.131, -0.126), f(0, -0.262, -0.299), f(0, -0.466, -0.471)],
-          [0.093, 0.086, 0.041, 0.017],
-          gilt,
-          14,
-          7
-        )
-    })
-  }
+
+  radial(15, (x, z, a, i) => {
+    const path = [-0.901, -0.616, -0.074, 0.389, 0.861].map((t) => [
+      x * r * Math.cos(t),
+      h + r * Math.sin(t),
+      z * r * Math.cos(t),
+    ])
+    if (i > 1 && i < 14) m.curl(path, [0.008, 0.019, 0.023, 0.029, 0.005], 0xbc6454, 27, 6)
+  })
 }
-export function crown(m, eden) {
-  const r = eden ? 3.982 : 1.32,
-    y = eden ? 6.131 : 9.886
-  const shell = eden ? rose : lapis,
-    carve = eden ? vermilion : navy,
-    rim = eden ? blush : ivory
-  radial(eden ? 28 : 14, (x, z, a, i) => {
-    const f = bay(a, r, y),
-      s = eden ? 1 : 0.65
-    m.oval(f(0, 0, 0.013), [s * 0.087, s * 0.104, s * 0.083], gilt, [], 11)
+export function crown(m) {
+  const r = 3.982,
+    y = 6.131
+  const shell = rose,
+    carve = vermilion,
+    rim = blush
+  radial(28, (x, z, a, i) => {
+    const f = bay(a, r, y)
+    m.oval(f(0, 0, 0.013), [0.087, 0.104, 0.083], gilt, [], 11)
     const path = [
       [-0.326, -0.099, -0.047],
       [-0.257, -0.231, -0.074],
@@ -490,84 +432,51 @@ export function crown(m, eden) {
       [0.326, -0.099, -0.047],
     ]
     m.curl(
-      path.map(([x, y, z]) => f(x * s, y * s, z)),
+      path.map(([x, y, z]) => f(x, y, z)),
       [0.021, 0.044, 0.052, 0.044, 0.021],
       rim,
       17,
       6
     )
-    m.oval(f(0, -0.345 * s, -0.086), [s * 0.054, s * 0.113, s * 0.059], i % 2 ? carve : gilt, [], 10)
+    m.oval(f(0, -0.345, -0.086), [0.054, 0.113, 0.059], i % 2 ? carve : gilt, [], 10)
   })
-  for (const [h, d] of eden
-    ? [
-        [6.05, 4.02],
-        [6.231, 4],
-        [7.232, 1.078],
-        [10.07, 0.647],
-        [14.856, 0.574],
-        [16.23, 0.544],
-      ]
-    : [
-        [5.592, 1.188],
-        [5.931, 1.002],
-        [9.341, 1.018],
-        [9.565, 1.176],
-        [9.966, 1.359],
-        [11.889, 0.733],
-        [14.414, 1.034],
-      ]) {
+  for (const [h, d] of [
+    [6.05, 4.02],
+    [6.231, 4],
+    [7.232, 1.078],
+    [10.07, 0.647],
+    [14.856, 0.574],
+    [16.23, 0.544],
+  ]) {
     m.ring([0, h, 0], d, 0.044, carve, undefined, 58)
     m.ring([0, h + 0.048, 0], d + 0.021, 0.023, gilt, undefined, 58)
   }
-  radial(eden ? 10 : 14, (x, z, a, i) => {
+  radial(10, (x, z, a, i) => {
     const p = bay(a, 0)
-    if (!eden) {
+    m.curl(
+      [p(0, 6.483, 3.791), p(0.152, 7.356, 2.873), p(0.181, 8.81, 2.649), p(0, 10.029, 2.617)],
+      [0.093, 0.052, 0.041, 0.017],
+      vermilion,
+      24,
+      8
+    )
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6,
+        offset = 2.727 - 0.748 * t
       m.curl(
         [
-          [0, 5.061, 1.961],
-          [0, 5.35, 1.435],
-          [0, 5.896, 1.01],
-          [0, 9.453, 1.012],
-          [0, 9.754, 1.361],
-        ].map((v) => p(...v)),
-        [0.053, 0.086, 0.057, 0.041, 0.077],
-        i % 2 ? sea : navy,
-        33,
+          p(0, 9.091 + 1.67 * t, offset - 0.229),
+          p(0.111, 9.228 + 1.67 * t, offset),
+          p(0.221, 9.427 + 1.67 * t, offset + 0.134),
+        ],
+        [0.08, 0.056, 0.001],
+        k % 2 ? gilt : blush,
+        11,
         7
       )
-      m.oval(p(0, 9.248, 1.001), [0.084, 0.279, 0.071], gilt, [0, a, 0], 11)
-      m.oval(p(0, 6.229, 1.02), [0.067, 0.178, 0.071], gilt, [0, a, 0], 11)
-    } else {
-      m.curl(
-        [p(0, 6.483, 3.791), p(0.152, 7.356, 2.873), p(0.181, 8.81, 2.649), p(0, 10.029, 2.617)],
-        [0.093, 0.052, 0.041, 0.017],
-        vermilion,
-        24,
-        8
-      )
-      for (let k = 0; k < 7; k++) {
-        const t = k / 6,
-          offset = 2.727 - 0.748 * t
-        m.curl(
-          [
-            p(0, 9.091 + 1.67 * t, offset - 0.229),
-            p(0.111, 9.228 + 1.67 * t, offset),
-            p(0.221, 9.427 + 1.67 * t, offset + 0.134),
-          ],
-          [0.08, 0.056, 0.001],
-          k % 2 ? gilt : blush,
-          11,
-          7
-        )
-      }
     }
     m.curl(
-      [
-        p(0, 14.45, eden ? 0.644 : 0.815),
-        p(0.188, 15.859, 0.812),
-        p(0.171, 16.932, 0.403),
-        p(0, 17.34, 0.129),
-      ],
+      [p(0, 14.45, 0.644), p(0.188, 15.859, 0.812), p(0.171, 16.932, 0.403), p(0, 17.34, 0.129)],
       [0.064, 0.021, 0.017, 0.006],
       i % 2 ? shell : gilt,
       24,

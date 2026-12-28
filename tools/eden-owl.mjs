@@ -31,7 +31,7 @@ for (const cpu of [true, false]) {
   )
 
   const ceramic = new Forms()
-  globe(ceramic, true)
+  globe(ceramic)
   const throat = new T.Mesh(ceramic.shapes[1], new T.MeshBasicMaterial({ side: T.DoubleSide }))
   throat.position.z = -10
   w.scene.add(throat)

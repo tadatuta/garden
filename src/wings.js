@@ -50,8 +50,8 @@ export function spring(world, impact = (...args) => world.pitSound?.(...args)) {
       }
     }
   }
-  globe(f, true)
-  crown(f, true)
+  globe(f)
+  crown(f)
   tawny(world)
   const spouts = []
   f.lathe(

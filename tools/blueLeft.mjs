@@ -9,6 +9,9 @@ import { blueCheek } from '../src/world/blueCheek.js'
 import { blueClosed } from '../src/world/blueClosed.js'
 import { blueCurls } from '../src/world/blueCurls.js'
 import { blueFruit } from '../src/world/blueFruit.js'
+import { bluePale } from '../src/world/bluePale.js'
+import { blueHidden } from '../src/world/blueHidden.js'
+import { blueLeftProfile } from '../src/world/blueLeftProfile.js'
 import { blueHigh } from '../src/world/blueHigh.js'
 import { bluePointer } from '../src/world/bluePointer.js'
 import { blueRim } from '../src/world/blueRim.js'
@@ -63,18 +66,21 @@ for (const cpu of [true, false]) {
   }
   const figures = [
     add(498, 920, 846, 'lift', 0, blueRim),
+    add(549, 857, 828, 'stand', 0, bluePale),
+    add(550, 833, 810, 'bend', 1, blueHidden),
     add(552, 898, 794, 'open', 3, bluePointer),
     add(555, 883, 805, 'stand', 1, blueCurls),
     add(556, 943, 810, 'bend', 2, blueCheek),
     add(557, 901, 781, 'lift', 0, blueClosed),
     add(558, 898, 822, 'reach', 1, blueHigh),
+    add(559, 950, 791, 'stand', 2, blueLeftProfile),
   ]
   w.cast = w.cast.filter(Boolean)
   w.scene.updateMatrixWorld()
   skin.skin()
   const sources = voices(w)
   for (const { actor, id } of figures) {
-    if (id < 556) continue
+    if (id < 556 && id !== 550 && id !== 549) continue
     const { face } = actor.body
     const source = sources.find((s) => s.actor === actor)
     assert.deepEqual(source.cue, [face.breathPeriod, face.breathAt - 0.29])
@@ -91,12 +97,12 @@ for (const cpu of [true, false]) {
   const head = part(3)
   const eye = new T.Vector3(-6.1, 7.12, 34.4)
   for (let i = 0; i <= 48; i++) {
-    const t = (i * 39) / 48
+    const t = (i * 43) / 48
     perform(w, t, eye)
     w.scene.updateMatrixWorld()
     for (const [index, { id, mesh, hits }] of figures.entries()) {
       mesh.skin()
-      if (id < 556) continue
+      if (id < 556 && id !== 550 && id !== 549) continue
       let hit = rind(mesh)
       for (let j = 0; j < index && !hit; j++) hit = hits(figures[j].mesh)
       if (hit) assert.fail(hit.a + ' and ' + hit.b + ' at ' + t + ' ' + hit.point.toArray())
@@ -113,12 +119,12 @@ for (const cpu of [true, false]) {
         assert(clearance < 0.021, 'Elbow left the curled tip by ' + clearance)
       }
       if (!i) {
-        for (const bone of id === 557 ? [1, 21, 24] : [20, 21, 23, 24]) {
+        for (const bone of id === 559 || id === 549 ? [1] : id === 557 ? [1, 21, 24] : [20, 21, 23, 24]) {
           const clearance = gap(mesh, bone, skin)
           assert(clearance < 0.012, id + ' unsupported at ' + bone + ' by ' + clearance)
         }
       }
     }
   }
-  console.log(cpu ? 'lite' : 'full', 'left return, knees, soles and seat over 39 seconds')
+  console.log(cpu ? 'lite' : 'full', 'left return, knees, soles and seat over 43 seconds')
 }

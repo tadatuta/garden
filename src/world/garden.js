@@ -1,3 +1,6 @@
+import { bluePale } from './bluePale.js'
+import { blueHidden } from './blueHidden.js'
+import { blueLeftProfile } from './blueLeftProfile.js'
 import { blueCheek } from './blueCheek.js'
 import { blueClosed } from './blueClosed.js'
 import { blueHigh } from './blueHigh.js'
@@ -435,6 +438,7 @@ function groups(w) {
   // Grouping, orientation and central objects follow each knot of the front tier.
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
+  const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,
     bluePointer,
@@ -444,6 +448,7 @@ function groups(w) {
     blueCheek,
     blueClosed,
     blueHigh,
+    blueLeftProfile,
   ]
   for (const [u, v, n, s, a, b] of [
     [488, 911, 8, 2.51, 28, 46],
@@ -471,6 +476,10 @@ function groups(w) {
       const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
       const scale = s * r(0.876, 1.027)
       const sitter = person(w, x, z, scale, yaw, pose, c)
+      if (u === 837 && i >= 6) {
+        outerRow[i - 6](w, sitter)
+        continue
+      }
       if (u === 913 && i < blueRow.length) {
         blueRow[i](w, sitter)
         continue

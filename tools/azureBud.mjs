@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Raycaster, Vector3 } from 'three'
+import { createScene } from './lib/scene.js'
+import { failPose, surface, crossing } from './lib/contacts.mjs'
+import { ready, walker } from '../src/walker.js'
+import { terrainY } from '../src/world/grove.js'
+import { X, Z } from '../src/world/map.js'
+import { voices, locate, bearing } from '../src/acoustics.js'
+
+await ready
+for (const cpu of [true, false]) {
+  const w = createScene('rivers', { cpu })
+  w.pose(0)
+  const stone = w.scene.getObjectByName('Лазурный бутон')
+  const bow = w.scene.getObjectByName('Стеклянная дуга')
+  const fan = w.scene.getObjectByName('Опахало над золотой чашей')
+  const camera = new PerspectiveCamera()
+  const x = X(783),
+    z = Z(215)
+  // Walk through both arches on Rapier's terrain. The water is on
+  // the east side, with a rising dry bank behind the western arch.
+  const ray = new Raycaster()
+  const start = (dx) => ({ x: x + dx, z: z + 4 })
+  const motor = walker(w, camera, start(-4.11))
+  try {
+    for (const dx of [-4.11, 3.54]) {
+      motor.arrive(start(dx))
+      motor.keys.add('KeyW')
+      for (let i = 0; i < 190 && camera.position.z > z - 4; i++) motor.tick(1 / 60)
+      if (camera.position.z > z - 4) failPose('Blocked passage', 0, [stone.name], camera.position)
+      for (const dz of [-1.5, -0.75, 0, 0.75, 1.5])
+        for (const side of [-0.31, 0, 0.31]) {
+          const p = new Vector3(x + dx + side, 0, z + dz)
+          p.y = Math.max(0, terrainY(w.ground, p.x, p.z))
+          if (dx > 0 && dz >= 0 && p.y > 0) failPose('Dry river mouth', 0, [stone.name], p)
+          ray.set(p, new Vector3(0, 1, 0))
+          const ceiling = ray.intersectObject(stone, false)[0]
+          if (!ceiling || ceiling.distance < 1.79 || ceiling.distance > 4.5)
+            failPose('Missing or low vault', 0, [stone.name], p)
+        }
+    }
+  } finally {
+    motor.dispose()
+  }
+  // Look for the physical seats of the bow, excluding the fine opaque
+  // highlights painted along the glass above them.
+  for (const s of [-1, 1]) {
+    const low = (p) => p.y < 8.31 && p.x * s > 1.48 && p.z > 1
+    const glass = surface(bow, null, low)
+    const cup = surface(stone, null, (p) => low(p) && p.y > 7.4)
+    glass.skin()
+    cup.skin()
+    if (!crossing(glass, cup))
+      failPose('Unsupported bow', 0, [bow.name, stone.name], new Vector3(x + s * 2, 8, z + 1.8))
+  }
+  const source = voices(w).find((v) => v.object === fan)
+  assert(source?.detail && source.event && source.name === 'brush' && source.gain < 0.12)
+  const [period, at] = source.cue
+  const origin = (t) => {
+    w.pose(t)
+    return locate(source, new Vector3())
+  }
+  const rest = origin(0),
+    gust = origin(at + 0.15)
+  assert(rest.distanceTo(gust) > 0.04 && gust.distanceTo(origin(period + at + 0.15)) < 1e-5)
+  assert(rest.distanceTo(origin(period)) < 1e-5)
+  camera.position.set(x + 3.54, 1.4, z + 3)
+  assert(bearing(camera, gust, source.range).gain > 0.08)
+  camera.position.set(X(907), 2, Z(313))
+  assert.equal(bearing(camera, gust, source.range).gain, 0)
+  console.log('Azure bud', cpu ? 'lite' : 'full', 'both arches, bow, local wind')
+}

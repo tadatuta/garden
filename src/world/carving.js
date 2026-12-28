@@ -8,8 +8,7 @@ const rose = 0xe7947a,
   vermilion = 0xac493f,
   gilt = 0xc69445,
   umber = 0x4a2625,
-  ivory = 0xf8deb1,
-  navy = 0x122f42
+  ivory = 0xf8deb1
 
 // Local frame parallel to the tangent of a curved wall.
 function bay(theta, r, h = 0) {
@@ -484,38 +483,6 @@ export function crown(m) {
     )
   })
 }
-export function pavilion(m, type, h) {
-  const stone = [rose, blush, 0xa5b9ac][type]
-  radial(8, (x, z, a, i) => {
-    const frame = bay(a, 1.879, h)
-    const path = lancet(1.071, 2.794)
-      .getPoints(12)
-      .slice(0, -1)
-      .map((p) => frame(p.x, p.y + 1.024, p.y * 0.009))
-    m.curl(path, [0.114, 0.099, 0.111, 0.099, 0.114], i % 2 ? stone : gilt, 48, 9)
-    m.oval(frame(0, 2.406), [0.412, 0.981, 0.124], type === 2 ? navy : umber, [0, a, 0], 18)
-    flower(m, bay(a, 2.005, h), 2.936, 0.294, stone)
-    const blade = [
-      frame(0.582, 0.211, 0.176),
-      frame(0.641, 2.12, 0.108),
-      frame(0.589, 3.482, 0.216),
-      frame(0.42, 4.813, 0.01),
-      frame(0.186, 5.72, -0.811),
-    ]
-    m.curl(blade, [0.109, 0.091, 0.083, 0.072, 0.021], stone, 31, 8)
-    m.oval(frame(0.628, 3.683, 0.164), [0.129, 0.234, 0.13], gilt, [], 11)
-  })
-  for (const [y, r] of [
-    [0.489, 2.171],
-    [0.614, 2.135],
-    [3.716, 1.997],
-    [4.013, 1.913],
-    [5.114, 1.317],
-    [6.432, 0.521],
-  ])
-    m.ring([0, h + y, 0], r, 0.054, gilt, undefined, 47)
-}
-
 // In the firelight use broad relief and broken outlines. Continuous
 // courses and corner quoins catch the light above the narrow streets.
 export function masonry(m, b, d, h, tower) {

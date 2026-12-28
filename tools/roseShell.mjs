@@ -16,7 +16,7 @@ import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
-import { surface, partition, gap } from './mesh-contact.mjs'
+import { surface, partition, gap, shoulderContact } from './mesh-contact.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -84,22 +84,9 @@ for (const cpu of [true, false]) {
   const [outside, seated, window] = [lean, inside, face].map(inspect)
   const folded = inspect(legs)
   const parts = [outside, seated, window, folded, a, b, c, bud, twig]
-  // Use the skinned points from the same mesh on both sides of the
-  // shoulder. A bent arm can fold across the ribs inside its capsule.
-  const shoulderChecks = [outside, seated, window, folded, a, b, c].map(({ mesh }) => {
-    function region(bones) {
-      const patch = { tris: mesh.tris.filter((t) => bones.includes(t.bone)), skin() {} }
-      const hit = partition(patch, true)
-      return { patch, hit }
-    }
-    const trunk = region([1, 2])
-    const arms = region([13, 14, 15, 16, 17, 18, 25, 26])
-    return () => {
-      trunk.patch.skin()
-      arms.patch.skin()
-      return trunk.hit(arms.patch)
-    }
-  })
+  const shoulderChecks = [outside, seated, window, folded, a, b, c].map(({ mesh }) =>
+    shoulderContact(mesh)
+  )
   const eye = new T.Vector3(-22.4, 3.7, 39.04)
   const line = new T.Line3(),
     q = new T.Vector3()

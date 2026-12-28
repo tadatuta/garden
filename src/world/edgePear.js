@@ -476,7 +476,7 @@ export function edgePear(w, o) {
   a.pose = 'stand'
   const load = fruit(w, a)
   o.add(load)
-  o.position.set(-31.85, 0, 41.24)
+  o.position.set(-31.56, 0, 41.07)
   o.rotation.set(0, 0.105, 0)
   o.scale.setScalar(2.48)
 
@@ -595,11 +595,11 @@ export function edgePear(w, o) {
       rest,
       suspension,
       -0.047 * lift,
-      0.039 * balance,
-      0.062 * lift - 0.041 * balance,
+      0.025 * balance,
+      0.062 * lift + 0.025 * balance,
       -0.011 * lift + 0.008 * balance,
       0.031 * lift + 0.007 * inhale,
-      0.015 * lift - 0.014 * balance
+      0.015 * lift + 0.012 * balance
     )
     for (const [arm, grip, pole] of [
       [upper, top, [-0.81, -0.61, -0.24]],

@@ -39,7 +39,7 @@ function rightHand(m, arm) {
   palm.addScaledVector(fingers, -palm.dot(fingers)).normalize()
   return new Matrix4()
     .makeBasis(vector().crossVectors(fingers, palm), fingers, palm)
-    .setPosition(-0.444, 1.922, 0.22)
+    .setPosition(-0.646, 1.727, 0.146)
     .multiply(frame.invert())
 }
 
@@ -103,7 +103,7 @@ export function edgeReach(w, o) {
   })
   const raisedHand = rightHand(m, raised)
   replacePortrait(w, o, m, body, { reference, arm: raised, skin, margin: 0.4 })
-  o.position.set(-30.64, 0, 42)
+  o.position.set(-30.89, 0, 42.39)
   o.rotation.set(0, -0.098, 0)
   o.scale.setScalar(2.51)
 
@@ -227,7 +227,7 @@ export function edgeReach(w, o) {
       raised.wrist,
       b[2],
       b[raised.id + 2],
-      [-0.41, -0.2, 0.85]
+      [-0.94, -0.57, 0.12]
     )
     pivot(
       b[raised.finger],

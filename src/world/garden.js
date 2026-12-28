@@ -1,3 +1,4 @@
+import { edgeBirdSeat } from './edgeBirdSeat.js'
 import { edgePear } from './edgePear.js'
 import { edgeListener } from './edgeListener.js'
 import { edgeReach } from './edgeReach.js'
@@ -452,7 +453,7 @@ function groups(w) {
   // Original cast slots and random draws stay fixed. The new portraits
   // carry their own gestures instead of the crowd's generic fruit.
   let listener, friend, pear
-  const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener]
+  const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener, edgeBirdSeat]
   const outerRow = [bluePale, blueHidden]
   const blueRow = [
     blueFisher,

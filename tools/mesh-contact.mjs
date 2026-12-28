@@ -168,3 +168,20 @@ export function gap(figure, bone, skin) {
   for (const point of pts) visit(skin.tree, point)
   return min
 }
+
+// Use the skinned points from the same mesh on both sides of the
+// shoulder. A bent arm can fold across the ribs inside its capsule.
+export function shoulderContact(mesh) {
+  function region(bones) {
+    const patch = { tris: mesh.tris.filter((t) => bones.includes(t.bone)), skin() {} }
+    const hit = partition(patch, true)
+    return { patch, hit }
+  }
+  const trunk = region([1, 2])
+  const arms = region([13, 14, 15, 16, 17, 18, 25, 26])
+  return () => {
+    trunk.patch.skin()
+    arms.patch.skin()
+    return trunk.hit(arms.patch)
+  }
+}

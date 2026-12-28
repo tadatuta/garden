@@ -371,7 +371,7 @@ export function edgeApple(w, o) {
     skin,
     margin: 0.37,
   })
-  o.position.set(-29.36, 0, 42.3)
+  o.position.set(-29.55, 0, 42.74)
   o.rotation.set(0, -0.22, 0)
   o.scale.setScalar(2.56)
   const floor = (x, z) => (w.ground ? terrainY(w.ground, x, z) : height(x, z))

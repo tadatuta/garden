@@ -1,3 +1,4 @@
+import { edgeBirdSeat } from '../src/world/edgeBirdSeat.js'
 // The standing group at the left edge of the foreground meadow.
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -11,7 +12,7 @@ import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
 import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
-import { surface, partition, gap } from './mesh-contact.mjs'
+import { surface, partition, gap, shoulderContact } from './mesh-contact.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -34,6 +35,7 @@ for (const cpu of [true, false]) {
     [edgeReach, 'reach'],
     [edgePear, 'stand'],
     [edgeListener, 'open'],
+    [edgeBirdSeat, 'kneel'],
   ]
   const people = portraits.map(([build, pose], i) => {
     const t = i * 2.399 + 488 * 0.69,
@@ -50,6 +52,10 @@ for (const cpu of [true, false]) {
   const sources = voices(w)
   const parts = people.map((o) => {
     const a = o.actor
+    if (a.study) {
+      assert.equal(a.study(0).fix, 0)
+      assert.equal(a.study(a.body.face.breathPeriod).fix, 0)
+    }
     const voice = sources.find((s) => s.actor === a)
     const face = a.body.face
     assert.equal(voice.bone, a.b[face.slot])
@@ -58,6 +64,7 @@ for (const cpu of [true, false]) {
     return { a, body, hit: partition(body), voice, anchor: new T.Vector3(), travel: 0 }
   })
   w.scene.updateMatrixWorld()
+  const fold = shoulderContact(parts[2].body)
   const eye = new T.Vector3(-31.2, 4.53, 45.48)
   const point = new T.Vector3()
   const line = new T.Line3()
@@ -70,6 +77,8 @@ for (const cpu of [true, false]) {
     w.scene.updateMatrixWorld()
     for (const part of parts) part.body.skin()
     pear.skin()
+    const crease = fold()
+    if (crease) assert.fail(crease.a + ' intersects ' + crease.b + ' at ' + t)
     for (const [i, part] of parts.entries()) {
       const { a, body, hit, voice, anchor } = part
       const contact = loadHit(body)

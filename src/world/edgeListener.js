@@ -41,7 +41,7 @@ export function edgeListener(w, o, pear) {
   })
   replacePortrait(w, o, model, body, { reference, skin, margin: 0.26 })
   a.pose = 'open'
-  o.position.set(-31.17, 0, 39.9)
+  o.position.set(-30.84, 0, 39.81)
   o.rotation.set(0, -0.16, 0)
   o.scale.setScalar(2.55)
 

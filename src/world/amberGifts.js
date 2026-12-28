@@ -35,7 +35,7 @@ function support(w, o, mesh, bone, finger, hand) {
 export function carryFish(w, o, hand) {
   const m = new Model(w, 1003, 766, 'Рыба над плечом')
   carp(m, (x, y, z) => color(0x838873).multiplyScalar(0.93 - 0.52 * y + 0.06 * Math.sin(25 * x + 8 * z)))
-  const fish = m.place(0.614, Math.PI - 0.1)
+  const fish = m.place(0.614, Math.PI - 0.72)
   fish.rotation.z = 0.085
   support(w, o, fish, 18, 26, hand)
 }

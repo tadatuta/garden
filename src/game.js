@@ -11,7 +11,14 @@ import { loadLevels } from './world/reductions.js'
 
 export async function game(canvas, input, start, angle) {
   let spawnPoint = entrance(start, angle)
-  const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance' })
+  // All passes are opaque and use their own render targets. In particular
+  // the default canvas does not need a depth buffer or multisampling.
+  const gl = canvas.getContext('webgl2', {
+    powerPreference: 'high-performance',
+    alpha: false,
+    depth: false,
+    antialias: false,
+  })
   if (!gl) throw new Error('WebGL 2 недоступен. Включите аппаратное ускорение в браузере.')
   const renderer = new T.WebGLRenderer({ canvas, context: gl })
   const camera = new T.PerspectiveCamera(66, 1, 0.04, 320)
@@ -25,7 +32,7 @@ export async function game(canvas, input, start, angle) {
       Math.min(screen.width, screen.height) <= 1024)
   const profile = displayProfile(software, handheld)
   const cpu = profile.lite
-  const [panels, indices] = await Promise.all([loadPanels(), loadLevels(cpu), ready])
+  const [panels, indices] = await Promise.all([loadPanels(handheld), loadLevels(cpu), ready])
   let fullScale, fastScale
   let lens = framing(start, spawnPoint)
   let presented = false
@@ -37,14 +44,20 @@ export async function game(canvas, input, start, angle) {
     const pixels = innerWidth * innerHeight
     fullScale = profile.resize(innerWidth, innerHeight, devicePixelRatio)
     fastScale = software ? Math.min(fullScale, Math.sqrt(133000 / pixels)) : fullScale
-    renderer.setPixelRatio(fullScale)
-    renderer.setSize(innerWidth, innerHeight, false)
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, fullScale)
   }
   resize()
   window.addEventListener('resize', resize)
   const progress = document.querySelector('#arrival progress')
   const initial = movement()
-  const stages = assemble(renderer, cpu, panels, indices, initial === 'still' ? 'near' : initial)
+  const stages = assemble(
+    renderer,
+    cpu,
+    panels,
+    indices,
+    initial === 'still' ? 'near' : initial,
+    handheld
+  )
   let state = stages.next()
   while (!state.done) {
     progress.value = state.value

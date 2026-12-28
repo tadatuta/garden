@@ -8,7 +8,7 @@ import { creationSlots, skin, vertexRig } from './rig.js'
 // Only the far, unchanging silhouettes are left in the large baked atlas.
 export function localSun(w) {
   const { cpu, uniforms: u } = w
-  const size = cpu ? 1024 : 2048,
+  const size = w.handheld ? 512 : cpu ? 1024 : 2048,
     radius = 11
   const near = new T.WebGLRenderTarget(size, size, { depthTexture: new T.DepthTexture(size, size) })
   u.nearShadow = { value: near.depthTexture }

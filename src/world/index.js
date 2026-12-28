@@ -41,13 +41,14 @@ export function triptych(...args) {
   while (!state.done)
   return state.value
 }
-export function* assemble(renderer, cpu, panels, cache, mode = 'near') {
+export function* assemble(renderer, cpu, panels, cache, mode = 'near', handheld = false) {
   detail(cpu)
   const blocks = [],
     scene = new T.Scene()
   const w = {
     scene,
     cpu,
+    handheld,
     blocks,
     mounts: [],
     animate: [],

@@ -289,6 +289,7 @@ function cluster(w, a, hold) {
   const prop = m.place(1, 0, 0, 0)
   prop.matrixAutoUpdate = false
   prop.userData.foley = {
+    additional: true,
     profile: ['brush', 4.35, 0.027, period, 1.12],
     point: [-0.051, 0.107, 0.033],
     cue: [period, steadyAt],

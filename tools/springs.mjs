@@ -3,8 +3,8 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { terrainY } from '../src/world/grove.js'
 import { X, Z } from '../src/world/map.js'
-import { headwaters } from '../src/world/relief.js'
-import { wellsprings } from '../src/world/wellsprings.js'
+import { headwaters, sinks } from '../src/world/relief.js'
+import { wellsprings, outlets } from '../src/world/wellsprings.js'
 import { terrain } from './lib/terrain.mjs'
 
 const bed = terrain()
@@ -16,7 +16,7 @@ for (const cpu of [true, false]) {
     scene: new T.Scene(),
     animate: [],
     after: [],
-    paints: [, new T.MeshBasicMaterial({ side: T.DoubleSide })],
+    paints: Array(3).fill(new T.MeshBasicMaterial({ side: T.DoubleSide })),
     uniforms: { time: { value: 0 } },
     block: (...args) => blocks.push(args),
   }
@@ -54,6 +54,20 @@ for (const cpu of [true, false]) {
     assert(blocks.some(([x, z, r]) => Math.hypot(origin.x - x, origin.z - z) < r))
     return ring
   })
+  outlets(w)
+  w.scene.updateMatrixWorld()
+  for (const [u, v] of sinks) {
+    const ledge = w.scene.children.find((o) => o.name === 'Промоина под берегом' && o.position.x === X(u))
+    for (const dx of [-0.32, 0, 0.32]) {
+      const p = new T.Vector3(X(u) + dx, 0.04, Z(v))
+      assert(terrainY(bed, p.x, p.z) < -0.1)
+      const cast = (y, z) =>
+        new T.Raycaster(p, new T.Vector3(0, y, z)).intersectObject(ledge)[0]?.distance
+      assert(cast(1, 0) > 0.19 && cast(1, 0) < 0.81)
+      assert(cast(0, 1) > 0.41 && cast(0, 1) < 1.34 && !cast(0, -1))
+      assert(blocks.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < r))
+    }
+  }
   const count = [0, 0]
   w.pitSound = (x, z, kind, y) => {
     const point = new T.Vector3(x, y, z)

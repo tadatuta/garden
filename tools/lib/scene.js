@@ -1,4 +1,4 @@
-import { wellsprings } from '../../src/world/wellsprings.js'
+import { wellsprings, outlets } from '../../src/world/wellsprings.js'
 import { azureBud } from '../../src/world/azureBud.js'
 import { thornPalace } from '../../src/world/thornPalace.js'
 import { moonPalace } from '../../src/world/moonPalace.js'
@@ -49,7 +49,7 @@ const workshops = {
   ],
   animals: [eden],
   horizon: [ranges],
-  rivers: [riverFountain, azureBud, thornPalace, moonPalace, wellsprings],
+  rivers: [riverFountain, azureBud, thornPalace, moonPalace, wellsprings, outlets],
   crystal: [vault],
   fruit: [cherryPool, (w) => knot({ ...w, rookery: w.banks.fruit })],
   dew: [cherryPool, bubble, (w) => orb({ ...w, rookery: w.banks.glass })],

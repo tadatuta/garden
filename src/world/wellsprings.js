@@ -4,13 +4,18 @@ import { cascade } from './falls.js'
 import { Leaves } from './grove.js'
 import { sceneRandom } from './identity.js'
 import { X, Z } from './map.js'
-import { headwaters } from './relief.js'
+import { headwaters, sinks } from './relief.js'
 import { rings } from './sculpt.js'
 
 // The two streams are lost behind the arches on the panel. Upstream,
 // let each seep out of a bedding plane, in the shade of a projecting lip.
-function ledge(w, u, v, h, side) {
-  const stone = new Model(w, u, v, side < 0 ? 'Ключ за бутоном' : 'Ключ за дворцом с месяцем')
+function ledge(w, u, v, h, side, outlet = false) {
+  const stone = new Model(
+    w,
+    u,
+    v,
+    outlet ? 'Промоина под берегом' : side < 0 ? 'Ключ за бутоном' : 'Ключ за дворцом с месяцем'
+  )
   const r = sceneRandom('rivers/spring/' + u, w.cpu)
   const leaves = new Leaves()
   const sides = w.cpu ? 20 : 36
@@ -78,6 +83,23 @@ function ledge(w, u, v, h, side) {
         )
     }
   }
+  if (outlet) {
+    // At the edges of the panel the water goes beneath the bank.
+    // A low overhang bridges two buried abutments. Keep the stream
+    // open below the ledge, with a dark recess beyond the waterline.
+    for (const d of [-1, 1]) {
+      slab(d * 1.47, -0.38, 0.91, 1.32, -0.82, h + (d === side ? 0.83 : 0.53), 1)
+      slab(d * 1.83, 0.21, 0.67, 0.98, -0.77, h * 0.73, 1)
+      w.block(X(u) + d * 1.52, Z(v) + 0.27, 0.98)
+    }
+    slab(0, -1.48, 1.54, 0.78, -0.84, h + 0.57, 0, 0.085)
+    slab(0, -0.37, 1.76, 1.37, h, h + 0.57, 1)
+    slab(-0.37 * side, -0.96, 1.46, 1.09, h + 0.37, h + 0.81, 1)
+    leaves.mesh(stone)
+    stone.place(1, Math.PI, 0, 0)
+    w.block(X(u), Z(v) + 0.24, 1.13)
+    return
+  }
   // The back wall closes the cleft. The nozzle starts inside it and
   // emerges between the sill and the underside of the broad lintel.
   slab(0, -1.42, 1.69, 1.05, -0.81, h + 0.53, 0)
@@ -115,4 +137,9 @@ export function wellsprings(w) {
       0
     )
   }
+}
+
+// Kept separate so the workshop can isolate either end of the valley.
+export function outlets(w) {
+  for (const [i, [u, v]] of sinks.entries()) ledge(w, u, v, i ? 0.43 : 0.52, i ? 1 : -1, true)
 }

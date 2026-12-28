@@ -506,7 +506,7 @@ export function steelWatch(w, o, owl) {
       smile: -0.15 * listen - 0.12 * gather,
       part: 0.23 * out,
       breath: 0.26 * gather - 0.12 * listen - 0.255 * out,
-      blink: 0.54 * pulse(heard, 2.42, 2.75, 2.88, 3.27),
+      blink: 0.54 * pulse(heard, 2.39, 2.75, 2.88, 3.27),
       leftCurl: 0.12 * gather - 0.17 * listen,
     }
   }

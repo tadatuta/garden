@@ -19,6 +19,12 @@ assert.deepEqual(affected(['README.md', 'docs/night-watch.md']), [])
 assert.deepEqual(affected(['src/new-file.js']), keys)
 assert(affected(['src/world/embers/ground.js']).length > 1)
 assert(dependencies(['tools/passage.mjs']).has('src/world/abyss/jelly.js'))
+// The renderer and the pose checks share the scene builder. Diagnostic
+// file writers must stay on the Node side of that boundary.
+for (const file of dependencies(['tools/studio/app.js'])) {
+  if (file.startsWith('tools/'))
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /(?:from|import)\s*['"]node:/, file)
+}
 const jobs = plan(keys, { full: true, ci: true })
 assert.equal(new Set(jobs.map((j) => j.args.join(' '))).size, jobs.length)
 assert(!jobs.some((j) => j.args[0] === 'tools/linen.mjs'))

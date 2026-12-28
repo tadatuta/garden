@@ -1,3 +1,4 @@
+import { spectatorKey, spectatorSlots } from '../../src/world/westAudience.js'
 import { Raycaster, Vector3 } from 'three'
 import { terrainY } from '../../src/world/grove.js'
 import { failPose, surface, partition } from './contacts.mjs'
@@ -68,5 +69,18 @@ export function seatedBank(w) {
       const hit = people[i].intersects(people[j].mesh)
       if (hit) failPose(hit.a + ' crossed ' + hit.b, t, [people[i].key, people[j].key], hit.point)
     }
+  }
+}
+
+// The same check runs in the two isolated scenes and in the complete world.
+// Changing a registration position otherwise desynchronises gaze and voice.
+export function checkSpectators(w, seatsOnly = false) {
+  const cast = new Map(w.cast.map((a) => [a.key, a]))
+  const entries = spectatorSlots.map((slot) => [slot, spectatorKey(slot)])
+  if (!seatsOnly) entries.push([521, 'garden/@501,405'], [522, 'garden/@496.75,361'])
+  for (const [slot, key] of entries) {
+    const actor = cast.get(key)
+    if (actor?.id !== slot + (w.cpu ? 0 : 2))
+      failPose('Unexpected spectator phase ' + actor?.id, 0, [key], actor?.o.position)
   }
 }

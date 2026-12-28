@@ -1,3 +1,4 @@
+import { checkSpectators } from './lib/motion-check.mjs'
 import { round as choirRound } from '../src/world/choir/response.js'
 import { scenes } from '../src/world/scenes/index.js'
 import { voices, locate, hoofbeats } from '../src/acoustics.js'
@@ -63,6 +64,7 @@ do {
   }
 } while (!state.done)
 const w = state.value
+checkSpectators(w)
 console.log('Process peak RSS', Math.round(process.resourceUsage().maxRSS / 1024), 'MiB')
 assert.equal(new Set(w.cast.map((a) => a.key)).size, w.cast.length, 'Duplicate actor key')
 assert(
@@ -219,7 +221,7 @@ const studies = w.cast.filter((a) => a.study)
 assert.equal(
   studies.filter((a) => !a.character?.response && !a.supper && !a.dance && !a.ice && !a.choir && !a.wager)
     .length,
-  80
+  86
 )
 assert.equal(studies.filter((a) => a.character?.response).length, 12)
 assert.equal(studies.filter((a) => a.supper).length, 4)

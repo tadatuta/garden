@@ -357,6 +357,35 @@ for (const f of flights) {
   assert(Math.abs(f.flat - flat) < 1e-7)
   assert(Math.abs(f.force - (0.23 + 0.19 * flat)) < 1e-7)
 }
+// The underwater image takes its centre and normal from the same mesh,
+// then travels on after the opaque water has covered the rim.
+for (const f of flights) {
+  const { ducats, normalsBelow, stampBelow } = pool.material.uniforms
+  const slot = f.k + 4
+  let lastDepth = 0
+  for (const dt of [0, 0.045, 0.13, 0.31, 0.65]) {
+    frame(f.t + dt)
+    const coin = coins[f.k]
+    const image = ducats.value[slot]
+    const expected = ducatAt(f.t + dt, f)
+    const at = new T.Vector3(image.x, image.y, image.z).add(pool.position)
+    assert.equal(image.w, 0.067)
+    assert(coin.position.distanceTo(at) < 1e-6)
+    assert(
+      new T.Vector3(0, 1, 0).applyQuaternion(coin.quaternion).distanceTo(normalsBelow.value[slot]) < 1e-6
+    )
+    assert(
+      new T.Vector3(1, 0, 0).applyQuaternion(coin.quaternion).distanceTo(stampBelow.value[slot]) < 1e-6
+    )
+    assert(Math.abs(image.y - (expected.y - waterline)) < 1e-6)
+    if (dt > 0) assert(image.y < lastDepth)
+    lastDepth = image.y
+    if (dt >= 0.31) assert(!coin.visible)
+  }
+  assert(lastDepth < -0.57)
+  frame(f.t + 0.75)
+  assert.equal(ducats.value[slot].w, 0)
+}
 for (const sound of calls) {
   frame(sound.cue[1])
   assert(sound.bone.determinant() > 0.9, 'Audible hidden source ' + sound.name)

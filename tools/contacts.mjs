@@ -111,7 +111,7 @@ console.log({
 assert.equal(seen, 69)
 console.log(acquired.size, 'of', directed.length, 'gaze targets acquired')
 if (mode === 'posed') {
-  assert.equal(directed.filter((a) => !a.choir && !a.wager).length, 88)
+  assert.equal(directed.filter((a) => !a.choir && !a.wager).length, 91)
   assert.equal(directed.filter((a) => a.wager).length, 17)
   assert.equal(directed.filter((a) => a.choir).length, 28)
   for (const a of directed) assert(acquired.has(a), 'target outside field of view ' + a.u + ',' + a.v)

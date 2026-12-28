@@ -1,3 +1,4 @@
+import { trail } from './descent.js'
 import { fb, clamp, color, TAU, randomSeed } from '../paint.js'
 import * as T from 'three'
 import { rings } from './sculpt.js'
@@ -280,7 +281,7 @@ export function meadow(w) {
         const x = (i + r()) * span,
           z = (j + r()) * span,
           y = terrainY(w.ground, x, z)
-        if (y < -0.069) continue
+        if (y < -0.069 || (z > 53 && Math.abs(x - trail(z)) < 0.67)) continue
         const wet = clamp(1 - y * 4)
         const field = fb(x * 0.18, z * 0.16) + 0.31 * fb(x * 0.948, z * 1.06)
         if (field < -0.11 && !wet && r() < 0.86) continue

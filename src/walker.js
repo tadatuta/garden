@@ -13,8 +13,12 @@ export function walker(state, camera, spawn) {
       R.TriMeshFlags.FIX_INTERNAL_EDGES
     )
   )
-  for (const [x, z, r] of state.blocks)
-    sim.createCollider(R.ColliderDesc.cylinder(6, r).setTranslation(x, 3, z))
+  for (const [x, z, r] of state.blocks) {
+    // The trees on the entrance spur stand up to forty metres above
+    // the water. Anchor their cylinders to the very same triangle.
+    const base = z > 52 ? terrainY(floor, x, z) : 0
+    sim.createCollider(R.ColliderDesc.cylinder(6, r).setTranslation(x, base + 3, z))
+  }
   // Follow the moving figures as well as the original static sculpture.
   // Offset the horse's head and hindquarters along its own forward axis.
   const crowd = []

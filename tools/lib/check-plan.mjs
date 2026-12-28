@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path/posix'
 // Scripts with a --full switch are run in both resolutions. The others
 // already exercise both internally or only have one mode.
 export const groups = {
-  horizon: ['ranges distant eden', 'eden-sky'],
+  horizon: ['ranges distant eden land descent', 'eden-sky terrain descent'],
   animals: ['eden bestiary marsh/index', 'bestiary pool shore-birds'],
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],

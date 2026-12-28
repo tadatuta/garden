@@ -786,6 +786,21 @@ export function light(w, panels) {
        c+=vec3(.031,.027,.002)*smoothstep(.12,.397,streak+flecks);
        c*=.43+.57*smoothstep(-.18,.53,wp.y);
        c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
+       if (wp.z > 51.) {
+         // Two broken streaks of pale soil. Keep the centre grassy in
+         // places, with an irregular margin worn into the rolling turf.
+         float lateral=abs(uvInk.x+.22*relief.r+.32*(field-.5));
+         float worn=1.-smoothstep(.24,1.46,lateral+.37*(stain-.5)+.22*flecks);
+         float tread=worn*(.8+.18*sin(11.*lateral+field*4.)+.36*flecks);
+         vec3 earth=vec3(.749,.597,.323)*(.77+.41*field+.27*flecks+.12*mark.r);
+         earth*=.67+.33*lit;
+         c=mix(c,earth,tread*smoothstep(51.,57.,wp.z)*.88);
+         float cut=smoothstep(.22,.53,1.-norm.y+.1*stain);
+         float silt=.5+.5*sin(wp.y*11.+wp.x*1.33+stain*6.+flecks*3.);
+         vec3 loam=mix(vec3(.31,.257,.147),vec3(.69,.583,.376),.63*field+.37*silt);
+         loam*=.62+.45*lit+.31*flecks;
+         c=mix(c,loam,cut*uvInk.y*.74*(1.-night));
+       }
       }
      }
      if(night>.0){

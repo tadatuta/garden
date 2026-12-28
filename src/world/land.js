@@ -1,3 +1,5 @@
+import { sceneRandom } from './identity.js'
+import { trail } from './descent.js'
 import { plantSite } from './pasture.js'
 import { Leaves, treeCrown, terrainY } from './grove.js'
 import { ranges, spur } from './ranges.js'
@@ -14,7 +16,11 @@ export function land(w) {
     art = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
   for (let i = 0; i < p.count; i++) {
     p.setY(i, height(p.getX(i), p.getZ(i)))
-    art.setZ(i, -1)
+    const x = p.getX(i),
+      z = p.getZ(i)
+    // Signed lateral distance and a wash following the eroded shoulders.
+    const shoulder = clamp((Math.abs(x) - 2) / 6) * clamp((z - 52) / 6)
+    art.setXYZ(i, clamp(x - trail(z), -6, 6), shoulder, -1)
   }
   g.computeVertexNormals()
   g.setAttribute('art', art)
@@ -24,10 +30,17 @@ export function land(w) {
     const warm = color(0x9eaa43)
       .lerp(color(0xbcb04c), T.MathUtils.smoothstep(x, -43, -30))
       .lerp(color(0xad6432), soot)
-    return color(0x525d25)
+    const pigment = color(0x525d25)
       .lerp(color(0x1b2022), soot)
       .lerp(warm, stain * (1 - 0.93 * soot * clamp((-z + 19) * 0.035)))
       .multiplyScalar(1 + 0.11 * fb(x * 1.4, z * 1.45))
+    if (z > 52) {
+      const valley = fb(x * 0.066 + 3.8, z * 0.042)
+      const bank = clamp((z - 52) * 0.22) * (1 - soot)
+      const sweep = 0.5 + 0.37 * Math.sin(0.44 * x - 0.167 * z + valley * 1.7)
+      pigment.lerp(color(0x586426).lerp(color(0xc7bc59), clamp(sweep + valley * 0.42)), bank * 0.67)
+    }
+    return pigment
   })
   w.ground = g
   w.scene.add(f.mesh(w.paint))
@@ -105,6 +118,50 @@ function trees(w, cached) {
     leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))
   }
+  // Repeat the scalloped copses in the foreground. Leave a window
+  // between the trunks on the axis of the fountain, even on a phone.
+  const grove = new Forms(),
+    leaves = new Leaves()
+  const seed = sceneRandom('land/orchard', w.cpu)
+  for (const [x, z, s] of [
+    [-5.48, 99.55, 1.48],
+    [-7.68, 98.2, 1.23],
+    [-10, 99.1, 1.66],
+    [5.65, 99.1, 1.42],
+    [7.2, 97.5, 1.61],
+    [9, 95.8, 1.11],
+    [-6.9, 85.1, 1.06],
+    [-8.4, 84.7, 1.16],
+    [-10.2, 85.4, 0.88],
+    [7.8, 75.1, 0.92],
+    [9.5, 75.8, 1.36],
+    [11.9, 74.4, 1.05],
+    [13.5, 75, 0.93],
+    [-10.9, 63.2, 1.44],
+    [-9.3, 63, 1.03],
+    [-7.5, 62, 0.97],
+    [-5.85, 61.4, 0.85],
+  ]) {
+    const y = terrainY(w.ground, x, z)
+    if (!cached)
+      treeCrown(
+        grove,
+        leaves,
+        x,
+        y,
+        z,
+        s,
+        Array.from({ length: 8 }, () => seed(1.67, 2.91)),
+        w.ground
+      )
+    w.block(x, z, 0.25 * s)
+  }
+  if (!cached) {
+    leaves.mesh(grove)
+    const group = grove.mesh(w.paint)
+    group.name = 'Рощицы над спуском'
+    w.scene.add(group)
+  }
 }
 
 function flowers(w, cached) {
@@ -119,7 +176,8 @@ function flowers(w, cached) {
       const scale = r(0.21, 0.67) * clamp(Math.abs(x) * 0.46)
       // Keep the placement stream identical for the remaining motifs.
       for (let j = 0; j < 8; j++) r()
-      if (!cached) herb(turf, x, y, z, scale, i)
+      const offset = Math.abs(x - trail(z))
+      if (!cached && offset > 1.12) herb(turf, x, y, z, scale * (0.65 + 0.35 * clamp(offset - 1)), i)
     }
     if (!cached) w.scene.add(turf.mesh(w.paint))
   }

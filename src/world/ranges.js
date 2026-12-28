@@ -3,10 +3,10 @@ import { Forms } from '../forms.js'
 import { fb, color, clamp, randomSeed, TAU } from '../paint.js'
 import { rings } from './sculpt.js'
 import { terrainY } from './grove.js'
+import { bank } from './descent.js'
 
 // Use world coordinates, not the centre of an individual rock, for both
 // the ground under the ridges and the washes of the three wings.
-const bank = (z) => 41.3 * clamp((z - 50) / 57)
 function washes(x, z) {
   const drift = x + 4.7 * fb(z * 0.053, x * 0.031)
   return [T.MathUtils.smoothstep(drift, -55, -23), T.MathUtils.smoothstep(drift, 20, 53)]

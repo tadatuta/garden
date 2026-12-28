@@ -1,3 +1,4 @@
+import { descent } from './descent.js'
 import riversView from './views/rivers.js'
 import crystalView from './views/crystal.js'
 import sourceView from './views/source.js'
@@ -63,6 +64,11 @@ export function height(x, z) {
   const u = U(x),
     v = V(z)
   const rough = fb(x * 0.104, z * 0.104)
+  const edge = clamp((Math.abs(x) - 70) / 15)
+  if (z >= 52) {
+    const t = clamp((z - 52) / 4)
+    return descent(x, z, rough) + edge * 6 * t * t * (3 - 2 * t)
+  }
   let bank = 8
   for (const [a, b, w, d] of pond) {
     if (Math.abs(v - b) > d + 52 || Math.abs(u - a) > w + 67) continue
@@ -72,8 +78,6 @@ export function height(x, z) {
     const shore = (Math.hypot((u - a) / w, (v - b) / d) - 1) * Math.min(w * 0.08, d * 0.12)
     bank = Math.min(bank, shore + 3.55 * (1 - weight) ** 2 * (1 + 2 * weight))
   }
-  const hill = clamp((z - 50) / 57)
-  const edge = clamp((Math.abs(x) - 70) / 15)
   const rise = clamp((-z - 43) / 21)
   const h =
     0.87 + 0.81 * rough + 0.22 * fb(x * 0.32, z * 0.32) + rise * (4.1 + fb(x * 0.067, z * 0.052) * 3)
@@ -96,7 +100,6 @@ export function height(x, z) {
     1.04 * bankShelf -
     0.48 +
     (0.48 + h) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
-    hill * 41.3 +
     edge * 6
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)

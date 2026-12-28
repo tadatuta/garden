@@ -1341,15 +1341,21 @@ function moth(w, man) {
       color(0x888479).multiplyScalar(0.68 + 0.64 * bell((sin(27 * x + 12 * z) - 0.216) / 0.34))
     m.rod([x, 0.369, z], [x + 0.048, 0.708, z], 0.079, 0.106, steel, 22)
     for (let j = 0; j < 3; j++)
-      m.ring([x + 0.015 * j, 0.359 + 0.113 * j, z], 0.08 + 0.008 * j, 0.008, 0x3b372c, [PI / 2, 0, -0.14])
+      m.ring([x + 0.015 * j, 0.369 + 0.113 * j, z], 0.08 + 0.008 * j, 0.008, 0x3b372c, [PI / 2, 0, -0.14])
     for (let i = 0; i < 11; i++) {
       const a = (i * 2 * PI) / 11
       m.oval([x + 0.106 * sin(a) + 0.036, 0.641, z + 0.104 * cos(a)], [0.01, 0.01, 0.01], 0xe4d5a6, [], 8)
-      for (let j = 0; j < 2; j++)
+      // The metal fringe follows the slanted rim of each greave.
+      // A short pin takes the top link. Its neighbour turns through it.
+      const rimX = x + 0.08 * sin(a)
+      const rimZ = z + 0.08 * cos(a)
+      const rimY = 0.369 - 0.011 * sin(a)
+      m.rod([rimX, rimY, rimZ], [rimX, rimY - 0.019, rimZ], 0.006, 0.004, iron)
+      for (let j = 0; j < 3; j++)
         m.ring(
-          [x + 0.073 * sin(a), 0.316 - 0.054 * j, z + 0.073 * cos(a)],
-          0.022,
-          0.004,
+          [rimX, rimY - 0.032 - 0.027 * j, rimZ],
+          0.018,
+          0.0037,
           0x8c8b75,
           [0, a + (j * PI) / 2, 0],
           9

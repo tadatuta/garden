@@ -2,9 +2,12 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
+import { terrain } from './lib/terrain.mjs'
+import { terrainY } from '../src/world/grove.js'
 import { bridge } from '../src/world/city.js'
 import { X, Z, closeUps } from '../src/world/map.js'
 
+const bed = terrain()
 for (const cpu of [true, false]) {
   detail(cpu)
   const w = {
@@ -56,5 +59,25 @@ for (const cpu of [true, false]) {
       key
     )
   }
-  console.log({ cpu, openings, width, landings: Object.keys(closeUps.fire).length })
+  // Roll and drift have different periods. Sample the hull, mast and cloth
+  // against the outermost stones and the actual triangles of the riverbed.
+  const boat = w.scene.getObjectByName('Красный парус')
+  const edge = new T.Box3().setFromObject(arch).min.z
+  const p = new T.Vector3()
+  const vertices = boat.geometry.attributes.position
+  let clearance = Infinity,
+    underKeel = Infinity
+  for (let t = 0; t <= 100; t += 0.25) {
+    for (const animate of w.animate) animate(t)
+    boat.updateMatrixWorld()
+    let keel = Infinity
+    for (let i = 0; i < vertices.count; i++) {
+      p.fromBufferAttribute(vertices, i).applyMatrix4(boat.matrixWorld)
+      clearance = Math.min(clearance, edge - p.z)
+      keel = Math.min(keel, p.y)
+      underKeel = Math.min(underKeel, p.y - terrainY(bed, p.x, p.z))
+    }
+    assert(keel < 0 && underKeel > 0 && clearance > 0, JSON.stringify({ t, keel, underKeel, clearance }))
+  }
+  console.log({ cpu, openings, width, landings: Object.keys(closeUps.fire).length, clearance, underKeel })
 }

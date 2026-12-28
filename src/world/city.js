@@ -270,7 +270,9 @@ export function city(w) {
       const quay = j === 2 && (i === 2 || i === 4) ? i : 0
       const height = castle ? r(7, 16) : r(3, 9) - j
       house(w, u, v, height, castle, quay)
-      if (i % 2 === 0) blaze(w, u + 8, v + 11, r(0.65, 1.84))
+      // Light the stepped gables from behind. The full-detail fire at
+      // the crane would otherwise reach across the quay into the sail.
+      if (i % 2 === 0) blaze(w, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
     }
   bridge(w)
   westBank(w)

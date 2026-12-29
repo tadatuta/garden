@@ -5,7 +5,10 @@ import { cuts } from '../src/foley.js'
 import { detail } from '../src/forms.js'
 import { X, Z } from '../src/world/map.js'
 import { crossings, abutment } from '../src/world/skyline.js'
-import { rafters } from '../src/world/embers/rafters.js'
+import { Model } from '../src/world/art.js'
+import { loft, landing } from '../src/world/embers/loft.js'
+import { quayGable } from '../src/world/harbour.js'
+import { loftFigures, rafters } from '../src/world/embers/rafters.js'
 
 const a = new Vector3(),
   b = new Vector3()
@@ -92,4 +95,60 @@ for (const cpu of [true, false]) {
   checkPose('ledge-watch', 2, 18, { side: -1, height: 0.4, dx: 0.9 })
   checkPose('staff-beam', 2, 18)
   assert(pale.max.x < east.min.x, 'overlap on the sloping beam')
+  const m = new Model(w, loft.u, loft.v, 'Круглое окно')
+  quayGable(m, loft.b, loft.d, loft.h)
+  const house = m.place(1, loft.yaw, 0)
+  house.updateMatrixWorld()
+  const inverse = house.matrixWorld.clone().invert()
+  const first = w.cast.length
+  loftFigures(w, house)
+  const neighbours = w.cast.slice(first)
+  const sources = voices(w).filter((s) => neighbours.includes(s.actor))
+  assert.equal(sources.length, neighbours.length)
+  const row = []
+  for (const actor of neighbours) {
+    const { o } = actor
+    const { joints: j, position: p } = o.geometry.attributes
+    const top = actor.key === 'city/round-climber'
+    const origin = landing(top)
+    const box = new Box3()
+    const sound = sources.find((s) => s.actor === actor)
+    assert(sound.event && cuts[sound.name] && sound.object === o)
+    const [period, at] = sound.cue
+    const pose = () => actor.b.flatMap((bone) => bone.elements)
+    o.updateMatrixWorld()
+    actor.update(actor, 0)
+    const still = pose()
+    let swing = 0
+    for (const t of [...Array.from({ length: 97 }, (_, i) => (period * i) / 96), at]) {
+      actor.update(actor, t)
+      const change = Math.max(...pose().map((x, i) => Math.abs(x - still[i])))
+      if (t === period) assert(change < 1e-5, actor.key + ' seam')
+      swing = Math.max(swing, change)
+      let min = Infinity
+      for (let i = 0; i < p.count; i++) {
+        a.fromBufferAttribute(p, i)
+        b.copy(a).applyMatrix4(actor.b[j.getY(i)])
+        a.applyMatrix4(actor.b[j.getX(i)]).lerp(b, j.getZ(i) / 255)
+        a.applyMatrix4(o.matrixWorld).applyMatrix4(inverse).sub(origin).divideScalar(loft.b)
+        min = Math.min(min, a.y)
+        box.expandByPoint(a)
+        if (a.y < 0.002) {
+          assert(a.x > (top ? -0.32 : -1.18) && a.x < (top ? 0.32 : 0.36), actor.key + ' beyond platform')
+          assert(a.z > (top ? -0.33 : -0.83) && a.z < (top ? 0.07 : 0.27), actor.key + ' beyond edge')
+        }
+      }
+      assert(min > -0.001 && min < 0.004, actor.key + ' foot height ' + min)
+    }
+    assert(swing > 0.001, actor.key + ' stationary')
+    if (top) assert(box.min.z > -0.17, actor.key + ' inside masonry')
+    else row.push(box)
+    console.log(
+      actor.key,
+      box.min.toArray().map((x) => x.toFixed(3)),
+      box.max.toArray().map((x) => x.toFixed(3))
+    )
+  }
+  row.sort((a, b) => a.min.x - b.min.x)
+  for (let i = 1; i < row.length; i++) assert(row[i - 1].max.x < row[i].min.x, 'overlap below ladder')
 }

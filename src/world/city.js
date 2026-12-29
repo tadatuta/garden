@@ -1,5 +1,5 @@
 import { loft } from './embers/loft.js'
-import { rafters } from './embers/rafters.js'
+import { loftFigures, rafters } from './embers/rafters.js'
 import { burntQuays, smokeLight } from './skyline.js'
 import { sceneRandom } from './identity.js'
 import { fireField, firelight } from './firelight.js'
@@ -359,7 +359,7 @@ export function city(w) {
   for (const u of [1400, 1696, 1768]) blaze(w, hearths, u, 302, 0.59)
   burntQuays(w, (...args) => blaze(w, hearths, ...args))
   rafters(w)
-  w.roundWindow = gable
+  loftFigures(w, gable)
   w.uniforms.hearthMap.value = fireField(hearths)
   w.after.push(() => {
     sparks(w, hearths)

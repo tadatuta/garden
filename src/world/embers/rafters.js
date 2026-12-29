@@ -1,3 +1,5 @@
+import { climber } from './climber.js'
+import { loft, landing } from './loft.js'
 import { staffBeam } from './staffBeam.js'
 import { ledgeWatch } from './ledgeWatch.js'
 import { sillWatch } from './sillWatch.js'
@@ -30,4 +32,11 @@ export function rafters(w) {
   sound(sillWatch(w, crossings[2]), 'sigh', 18, 7.68, 1.08, 0.84)
   sound(ledgeWatch(w, crossings[2]), 'huff', 18, 13.91, 1.01, 0.83)
   sound(staffBeam(w, crossings[2]), 'creak', 18, 6.82, 1.14, 0.18)
+}
+
+// At the foot of the ladder the onlookers turn in succession. The
+// upper figure has its own rhythm and does not mirror them each time.
+export function loftFigures(w, gable) {
+  const high = climber(w, gable, landing(true), loft.b)
+  sound(high, 'sigh', 17, 5.72, 0.91, 0.8)
 }

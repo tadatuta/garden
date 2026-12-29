@@ -51,7 +51,23 @@ function makeLevels(w, object, s, cache, keepOriginal = false) {
     }
     return !result.length || result.length > indices.length * 0.89 ? indices : result
   }
-  const mid = smallSubject ? reduce(0.096, 0.022) : reduce(0.32, 0.027)
+  let mid = smallSubject ? reduce(0.096, 0.022) : reduce(0.32, 0.027)
+  // Replace complete, detached components before mobile vertex compaction.
+  // Both levels still use the original vertex numbers. Leave the cache intact.
+  if (g.userData.keepMidJointPair && mid !== indices) {
+    const [root, tip] = g.userData.keepMidJointPair
+    const joints = g.attributes.joints
+    const keep = (v) => joints.getX(v) === root && joints.getY(v) === tip
+    const result = []
+    const copy = (list, protectedPart) => {
+      for (let i = 0; i < list.length; i += 3) {
+        if (keep(list[i]) === protectedPart) result.push(list[i], list[i + 1], list[i + 2])
+      }
+    }
+    copy(mid, false)
+    copy(indices, true)
+    mid = new indices.constructor(result)
+  }
   const far = smallSubject ? reduce(0.022, 0.068) : reduce(0.084, 0.086)
   let lists = [indices, mid, far]
   if (w.handheld) {

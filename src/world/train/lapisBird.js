@@ -337,6 +337,9 @@ export function lapisBird(w) {
     },
   })
   const o = m.place(1, 0, 0, 0)
+  // Only the two narrow shanks blend from the planted toes to the breast.
+  // At medium detail the simplifier otherwise leaves the toes floating.
+  o.geometry.userData.keepMidJointPair = [0, 1]
   o.position.set(0, 0, 0)
   return o
 }

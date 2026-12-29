@@ -515,10 +515,19 @@ function walk(w, a, dt, eye) {
   const target = back ? path.homeYaw : (path.turnTo ?? bearing(a, 1) + 0.471)
   const rest = unwrap(angle, target)
   const settle = 0.413 + 0.361 * Math.abs(rest - angle)
-  a.o.rotation.y = angle + (rest - angle) * ease(elapsed - path.duration, 0, settle)
+  // At a tight bend the walker still trails the path tangent when the
+  // last foot lands. Carry that angular lag into the turn towards the
+  // host, fading it completely by the original end of the visit.
+  if (a.body) {
+    path.arrivalLag ??= angle - a.o.rotation.y
+    path.arrivalLag *= Math.exp(-9.25 * dt)
+  }
+  const facing = angle - (path.arrivalLag ?? 0)
+  a.o.rotation.y = facing + (rest - facing) * ease(elapsed - path.duration, 0, settle)
   if (elapsed > path.duration + settle) {
     if (back) a.o.position.copy(path.origin)
     a.clock = 0
+    path.arrivalLag = undefined
     path.n++
     a.wait = (w.motion === 'roam' ? 2.38 : 4.21) + random(a.id, path.n + 100) * 6.732
     a.restAngle = back ? path.homeYaw : a.o.rotation.y

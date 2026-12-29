@@ -39,7 +39,7 @@ export const coveInk = `
             +texture2D(incarnate,st.xz+.71).rgb*plane.y
             +texture2D(incarnate,st.xy+.11).rgb*plane.z-.502;
           #endif
-          vec3 wash=vec3(.41,.065,-.19)*paint.b+.26*paint.g+.17*paint.r;
+          vec3 wash=vec3(.143,.025,-.063)*paint.b+.105*paint.g+.058*paint.r;
           c+=(.11+c)*(.39*pat.b+.16*pat.g+.057*pat.r+wash)*(1.-.72*coverage);
         }else if(materialUV.z>3.5){
           vec2 st=materialUV.xy;

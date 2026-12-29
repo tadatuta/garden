@@ -78,7 +78,11 @@ function articulate(w, s, parts, anchor, phase, support) {
       actor.engaged = engaged
       if (eye && (t - noticed < 2.6 || (t - noticed > 16 && t > (w.nextCoveLook ?? 0.86)))) {
         trunk.worldToLocal(target.copy(eye)).sub(o.position)
-        const angle = Math.atan2(target.x, target.z) - part.yaw
+        // Measure from the painted profile. Crossing the trunk's rear axis
+        // must not send a following head to the opposite neck limit.
+        const bearing = Math.atan2(target.x, target.z) - part.yaw
+        const angle = Math.atan2(Math.sin(bearing), Math.cos(bearing))
+        const radius = Math.hypot(target.x, target.z)
         if (
           t - noticed > 16 &&
           Math.abs(angle) < 0.94 &&
@@ -88,14 +92,18 @@ function articulate(w, s, parts, anchor, phase, support) {
           noticed = t
           w.nextCoveLook = t + 5.43 + random(id, 2) * 2.74
         }
-        const look = pulse(t - noticed, 0.082, 0.53, 1.573, 2.56)
-        const follow = pulse(t - noticed, 0.23, 0.73, 1.71, 2.6)
+        // Release the gaze before the visitor passes behind or overhead.
+        const visible =
+          (1 - T.MathUtils.smootherstep(Math.abs(angle), 1.04, 2.17)) *
+          T.MathUtils.smootherstep(radius, 0.06, 0.29)
+        const look = visible * pulse(t - noticed, 0.082, 0.53, 1.573, 2.56)
+        const follow = visible * pulse(t - noticed, 0.23, 0.73, 1.71, 2.6)
+        const elevation = Math.atan2(target.y, radius)
         actor.reaction = look
         actor.lookX = look * clamp((angle - yaw) * 2.2, -0.93, 0.93)
-        actor.lookY = look * clamp(Math.atan2(target.y, Math.hypot(target.x, target.z)) * 2, -0.94, 0.94)
+        actor.lookY = look * clamp(elevation * 2, -0.94, 0.94)
         yaw += (clamp(angle, -0.53, 0.53) - yaw) * follow
-        pitch +=
-          (clamp(-Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.31, 0.34) - pitch) * follow
+        pitch += (clamp(-elevation, -0.31, 0.34) - pitch) * follow
       }
       const tilt = 0.088 * drift(t, id, 55, 3.21) + turn * 0.059 * engaged
       // The listener's temples stay between the palms, even during a glance.

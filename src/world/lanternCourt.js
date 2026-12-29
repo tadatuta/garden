@@ -574,7 +574,19 @@ function pike(m, x, z, y, i) {
 const q = new Quaternion(),
   v1 = new Vector3(),
   v2 = new Vector3()
-function reach(a, arm, wrist, axis, pole) {
+// A raised arm starts folded across the chest. Share its twist between
+// shoulder and forearm so the elbow rings cannot counter-rotate by 180°.
+// Rotation around the bone itself keeps both planted ends fixed.
+const roll = new Matrix4()
+function turn(bone, start, end, angle) {
+  v1.fromArray(start)
+  v2.fromArray(end).sub(v1).normalize()
+  roll.makeRotationAxis(v2, angle)
+  v2.copy(v1).applyMatrix4(roll)
+  roll.setPosition(v1.sub(v2))
+  bone.multiply(roll)
+}
+function reach(a, arm, wrist, axis, pole, upper = 0, lower = 0) {
   const { id, shoulder, elbow, knuckle, finger } = arm
   const b = a.b
   v1.fromArray(knuckle).sub(v2.fromArray(arm.wrist)).normalize()
@@ -582,6 +594,8 @@ function reach(a, arm, wrist, axis, pole) {
   const target = b[id + 2].makeRotationFromQuaternion(q)
   target.setPosition(v1.fromArray(wrist).sub(v2.fromArray(arm.wrist).applyQuaternion(q)))
   plant(b, id, shoulder, elbow, arm.wrist, b[2], target, pole)
+  if (upper) turn(b[id], shoulder, elbow, upper)
+  if (lower) turn(b[id + 1], elbow, arm.wrist, lower)
   b[finger].copy(target)
 }
 
@@ -806,13 +820,13 @@ function throng(w) {
           plant(b, id, shoulder, elbow, arm.wrist, b[2], target, [d * 0.94, -1, -0.91])
           b[finger].multiplyMatrices(target, weapon.bend)
         } else if (i === 2 && d < 0) {
-          reach(a, arm, [-0.625, 1.309, 0.126], [-0.76, 0.5, 0.127], [-0.65, 0.61, 0.14])
+          reach(a, arm, [-0.625, 1.309, 0.126], [-0.76, 0.5, 0.127], [0, -0.08, 1], 1, -0.6)
         } else if (i === 7 && d < 0) {
-          reach(a, arm, [-0.396, 1.896, 0.153], [-0.082, 0.973, 0.135], [-1, 0.32, 0.1])
+          reach(a, arm, [-0.396, 1.896, 0.153], [-0.082, 0.973, 0.135], [-1, 0.32, 0.1], 0.8, -1.6)
         } else if (i === 4 && d < 0) {
           reach(a, arm, [-0.319, 1.388, 0.457], [-0.435, 0.416, 0.856], [-0.85, -0.741, -0.35])
         } else if (i === 5 && d > 0) {
-          reach(a, arm, [0.176, 1.598, 0.321], [-0.236, 0.341, -0.61], [1, 0.27, 0.41])
+          reach(a, arm, [0.176, 1.598, 0.321], [-0.236, 0.341, -0.61], [1, 0.27, 0.41], -0.4, 2.6)
         } else if (i === 0 && d < 0) {
           reach(a, arm, [-0.231, 0.689, 0.764], [-0.087, -0.923, 0.296], [-0.96, 0, -0.236])
         } else if (i === 16 && d < 0) {
@@ -823,7 +837,9 @@ function throng(w) {
             arm,
             [d * 0.151, 1.359 - 0.044 * d, 0.409],
             d < 0 ? [-0.164, 0.649, 0.887] : [0.198, 0.913, 0.195],
-            [d * 0.768, -0.547, 0.162]
+            [d * 0.768, -0.547, 0.162],
+            d < 0 ? 0.4 : 0,
+            d < 0 ? -2 : 1.4
           )
         } else {
           pivot(b[id], b[2], shoulder, -0.063 * lift, 0, (a.pose === 'stand' ? 0.158 : 0.037) * d)

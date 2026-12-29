@@ -1,5 +1,5 @@
 import { props } from './solids.js'
-import { Vector3, Matrix4 } from 'three'
+import { Vector3, Matrix4, MathUtils } from 'three'
 
 // Skin and depth pass share the same final joint palette. Work in bind
 // units so a large foreground figure and a small bather keep their proportions.
@@ -138,9 +138,25 @@ function freeDirection(balls, radius, length, d) {
   return best
 }
 
+// Remember directions in the actor's own frame. A turn of the mount
+// should never drag its rider's hand through the body. On seeks solve
+// the requested pose directly, with no dependence on the old frame.
+const source = v()
+function steer(target, from, limit) {
+  const dot = from.dot(target)
+  if (dot >= Math.cos(limit)) return
+  axis.crossVectors(from, target)
+  if (axis.lengthSq() < 1e-12) {
+    if (dot > 0) return
+    axis.set(0, 1, 0).cross(from)
+    if (axis.lengthSq() < 1e-12) axis.set(1, 0, 0)
+  }
+  target.copy(from).applyAxisAngle(axis.normalize(), limit)
+}
+
 // Rotate the entire downstream chain about its pivot. Find the tangent
 // to the expanded torso sphere, or a grazing endpoint for a short bone.
-function avoid(a, i, from, until, radius, limit, finger, d, balls) {
+function avoid(a, i, from, until, radius, last, finger, d, balls) {
   const { b } = a
   root.fromArray(from).applyMatrix4(b[i])
   end.fromArray(until).applyMatrix4(b[i])
@@ -148,6 +164,13 @@ function avoid(a, i, from, until, radius, limit, finger, d, balls) {
   const length = ray.length()
   if (length < 1e-6) return
   ray.divideScalar(length)
+  source.copy(ray)
+  // Swimmers need the full underwater stroke to keep pace with travel.
+  const prior = !a.bather && a.clearance[i]
+  const limit = a.clearance.dt * (i === last - 2 ? 2.6 : i === last - 1 ? 3.8 : 5)
+  // Approach the next gesture from the last reachable side of a prop.
+  // In particular, keep the same tangent when two rims are equally near.
+  if (prior && limit < Math.PI) steer(ray, prior, limit)
   ideal.copy(ray)
   for (let pass = 0; pass < 2; pass++) {
     const count = balls.length
@@ -168,25 +191,33 @@ function avoid(a, i, from, until, radius, limit, finger, d, balls) {
       if (axis.lengthSq() < 1e-10) axis.set(0, 0, d)
       axis.normalize()
       const angle = Math.acos(Math.min(1, bound / distance)) - Math.acos(Math.min(1, t / distance))
-      correction.makeRotationAxis(axis, Math.min(angle + 0.0001, 0.75))
-      offset.copy(root).applyMatrix4(correction).negate().add(root)
-      correction.setPosition(offset)
-      for (let j = i; j <= limit; j++) b[j].premultiply(correction)
-      b[finger].premultiply(correction)
-      ray.transformDirection(correction)
+      ray.applyAxisAngle(axis, Math.min(angle + 0.0001, 0.75))
       touched = true
     }
-    if (!touched) return
-    if (pass === 1) {
-      const selected = freeDirection(balls, radius, length, d)
-      axis.crossVectors(ray, selected)
-      if (axis.lengthSq() < 1e-11) return
-      correction.makeRotationAxis(axis.normalize(), ray.angleTo(selected))
-      offset.copy(root).applyMatrix4(correction).negate().add(root)
-      correction.setPosition(offset)
-      for (let j = i; j <= limit; j++) b[j].premultiply(correction)
-      b[finger].premultiply(correction)
-    }
+    if (!touched) break
+    if (pass === 1) ray.copy(freeDirection(balls, radius, length, d))
+  }
+  if (prior && limit < Math.PI) steer(ray, prior, limit)
+  // Apply just the net swing. Composing intermediate tangencies can
+  // introduce a sudden roll about the bone even with a stable endpoint.
+  axis.crossVectors(source, ray)
+  if (axis.lengthSq() < 1e-12) return
+  correction.makeRotationAxis(axis.normalize(), source.angleTo(ray))
+  correction.setPosition(offset.copy(root).applyMatrix4(correction).negate().add(root))
+  for (let j = i; j <= last; j++) b[j].premultiply(correction)
+  b[finger].premultiply(correction)
+}
+function remember(a) {
+  const history = a.clearance
+  function save(i, from, until) {
+    root.fromArray(from).applyMatrix4(a.b[i])
+    const dir = (history[i] ??= v())
+    dir.fromArray(until).applyMatrix4(a.b[i]).sub(root).normalize()
+  }
+  for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
+    save(id, shoulder, elbow)
+    save(id + 1, elbow, wrist)
+    save(id + 2, wrist, knuckle)
   }
 }
 // The knee may swivel around the hip–ankle line. Both feet and the
@@ -211,27 +242,33 @@ function legCost(joint) {
   }
   return cost
 }
-function kneeRoom({ b }, { hip, knee, ankle, thigh: i }) {
+function kneeRoom({ b, clearance }, { hip, knee, ankle, thigh: i }) {
   root.fromArray(hip).applyMatrix4(b[i])
   kneePoint.fromArray(knee).applyMatrix4(b[i])
   end.fromArray(ankle).applyMatrix4(b[i + 1])
   let best = legCost(kneePoint)
-  if (best < 1e-7) return
+  const previous = clearance[i] ?? 0
+  const stepLimit = 2.4 * clearance.dt
+  if (best < 1e-7 && !previous) return
   axis.subVectors(end, root).normalize()
   let angle = 0
-  for (const step of [0.07, 0.16, 0.28, 0.42, 0.56]) {
-    for (const sign of [-1, 1]) {
-      candidate
-        .subVectors(kneePoint, root)
-        .applyAxisAngle(axis, sign * step)
-        .add(root)
-      const cost = legCost(candidate) + 0.00025 * step ** 2
-      if (cost < best) {
-        best = cost
-        angle = sign * step
+  if (best >= 1e-7)
+    for (const step of [0.07, 0.16, 0.28, 0.42, 0.56]) {
+      for (const sign of [-1, 1]) {
+        candidate
+          .subVectors(kneePoint, root)
+          .applyAxisAngle(axis, sign * step)
+          .add(root)
+        const cost = legCost(candidate) + 0.00025 * step ** 2
+        if (cost < best) {
+          best = cost
+          angle = sign * step
+        }
       }
     }
-  }
+  // Swivel around the fixed hip–ankle axis, including on release.
+  angle = MathUtils.clamp(angle, previous - stepLimit, previous + stepLimit)
+  clearance[i] = angle
   if (angle) {
     correction.makeRotationAxis(axis, angle)
     correction.setPosition(offset.copy(root).applyMatrix4(correction).negate().add(root))
@@ -292,7 +329,14 @@ function solve(a, neighbours, refine = false) {
       if (o.outline)
         for (const ball of o.outline) obstacle(ball, o.size / a.size, a.shell[2].local, 0.012)
   }
-  if (!refine && (local.length > a.shell.length || a.pose === 'bend' || a.pose === 'sit'))
+  if (
+    !refine &&
+    (local.length > a.shell.length ||
+      a.pose === 'bend' ||
+      a.pose === 'sit' ||
+      a.clearance[19] ||
+      a.clearance[22])
+  )
     for (const leg of a.body.legs) kneeRoom(a, leg)
   for (const { id: i, shoulder, elbow, wrist, knuckle, finger, d } of a.body.arms) {
     const last = i + 2
@@ -317,6 +361,7 @@ function makeRoom(a, others) {
   for (const other of others) {
     normal.copy(other.shell[0].centre).applyMatrix4(inverse).sub(a.shell[0].local)
     if (Math.abs(normal.y) > 0.61) continue
+    const level = 1 - MathUtils.smootherstep(Math.abs(normal.y), 0.49, 0.61)
     normal.y = 0
     const distance = normal.length()
     const limit = (distance * a.size) / (a.size + other.size)
@@ -335,7 +380,8 @@ function makeRoom(a, others) {
       angle = Math.max(angle, Math.atan2(along, root.y) - Math.asin(allowed / reach))
     }
     if (angle <= 0) continue
-    correction.makeRotationAxis(axis, -Math.min(0.78, angle))
+    const weight = level * MathUtils.smootherstep(limit, 0.135, 0.18)
+    correction.makeRotationAxis(axis, -weight * Math.min(0.78, angle))
     correction.setPosition(offset.copy(base).applyMatrix4(correction).negate().add(base))
     for (let j = 2; j <= 18; j++) b[j].premultiply(correction)
     b[25].premultiply(correction)
@@ -383,7 +429,15 @@ export function clearLimbs(cast, t) {
       const gap = (a.shell[2].centre.distanceTo(other.shell[2].centre) - 0.23 * other.size) / a.size
       room = Math.min(room, Math.max(0.08, (gap - 0.22) * 1.65))
     }
-    a.room = room
+    const history = (a.clearance ??= {})
+    const elapsed = t - (history.time ?? t)
+    history.dt = history.time != null && elapsed >= 0 && elapsed <= 0.32 ? elapsed : Infinity
+    // The first gesture was authored with full reach. Ease into the
+    // available space instead of cutting its amplitude on frame two.
+    const adjust = history.time == null ? 0 : history.dt * 3
+    history.time = t
+    const was = a.room ?? 1
+    a.room = MathUtils.clamp(room, was - adjust, was + adjust)
     solve(a, neighbours)
     if (neighbours.length) limbs(a)
   }
@@ -402,4 +456,5 @@ export function clearLimbs(cast, t) {
     solve(a, a.nearBodies, true)
     limbs(a)
   }
+  for (const a of cast) if (a.shell && a.last === t) remember(a)
 }

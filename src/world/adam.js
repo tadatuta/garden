@@ -96,15 +96,20 @@ function model(f, g, face) {
       erectors = bell((side - 3.66) / 3.24, (h - 763) / 12.1),
       waist = bell((side - 11.5) / 6.6, (h - 761.5) / 11.1),
       axilla = bell((side - 13.9) / 3.9, (h - 749.6 + 1.35 * brace) / 5.5) * bell(depth / 6.24)
+    // The arm planted on the slope bears the weight. Follow the
+    // pectoral border from the sternum toward that shoulder and
+    // soften it on the side of the hand resting on the thigh.
+    const strain = front * thorax * (1 - ramp(side, 12, 17))
+    const pecBorder = strain * bell((side - 8.24) / 6.43, (h - 754.2 + 0.32 * side + 1.55 * brace) / 1.55)
     const chestRelief =
       0.7 * collar -
       0.21 * collarShadow -
       0.49 * hollow +
       0.36 * tendon +
-      0.39 * chestPlane -
-      0.46 * lowerChest +
+      0.79 * chestPlane -
+      0.29 * lowerChest +
       0.93 * fold +
-      0.21 * breastbone +
+      0.045 * breastbone +
       1.07 * ribCage +
       0.29 * costalMargin -
       0.39 * solarPlexus +
@@ -135,6 +140,10 @@ function model(f, g, face) {
       rose = front * (0.18 * lowerChest + 0.36 * navel + 0.76 * nipple),
       shade = front * (0.07 * solarPlexus + 0.075 * navel + 0.084 * nipple) + 0.12 * axilla,
       gold = front * thorax * (0.2 * collarShadow + 0.24 * costalMargin)
+
+    relief += strain * (0.21 * nipple - 0.24 * breastbone) - 0.36 * pecBorder
+    shade += 0.089 * pecBorder + 0.044 * thorax * front * breastbone
+    light += strain * 0.044 * chestPlane + back * thorax * 0.038 * bladeEdge - 0.046 * pecBorder
 
     const near = z > 0,
       armX = near ? 121 + 0.052 * (y - 754) : 152 + 0.19 * (y - 754) + 0.86 * Math.max(0, y - 768),
@@ -200,6 +209,29 @@ function model(f, g, face) {
     rose += 0.42 * glute + 0.33 * crest + 0.4 * tuck
     shade += 0.17 * tuck + 0.16 * cleft
     gold += 0.35 * tuck + 0.16 * crest
+
+    // The seated pelvis turns forward over the supporting thigh.
+    // Carry the fold out from the sacrum without displacing the
+    // contact patch on the slope or pulling the far hand with it.
+    const seatLine = h - 792.8 + 0.27 * brace + 0.055 * (side - 5.2) ** 2
+    const foldBack = rear * bell((side - 6.57) / 5.72, seatLine / 2.24)
+    const dimple = rear * bell((side - 4.29) / 1.91, (h - 779.7) / 2.56)
+    const bearing = ramp(ny, -0.87, -0.17)
+    const hollowHip = seat * bell((side - 14.7) / 2.8, (h - 785.8) / 3.32) * bell(depth / 7.0)
+    const inner = lap * bell((h - 786.1 + 0.48 * side) / 1.99, (side - 5.66) / 5.16)
+    const lowerWall = lap * bell(side / 4.71, (h - 784.9) / 4.93)
+    relief +=
+      bearing *
+      (0.47 * glute -
+        0.69 * foldBack -
+        0.34 * dimple -
+        0.37 * cleft -
+        0.41 * hollowHip -
+        0.44 * inner +
+        0.43 * lowerWall)
+    rose += 0.24 * foldBack + 0.21 * inner + 0.12 * lowerWall
+    shade += 0.097 * foldBack + 0.072 * dimple + 0.066 * hollowHip + 0.081 * inner
+    light += 0.043 * glute - 0.062 * cleft - 0.034 * inner + 0.027 * lowerWall
 
     // Separate the axes of the two legs where the knees overlap in the
     // panel. Displace the sides and top while the underside bears weight.
@@ -417,10 +449,14 @@ function portrait(g, face) {
         chin = forward * bell(x / 0.27, (y + 0.76) / 0.129),
         bridge = forward * bell(x / 0.118, (y + 0.114) / 0.16),
         mouth = forward * bell(x / 0.25, (y + 0.482) / 0.146)
+      const hinge = bell((y + 0.58) / 0.209, (z - 0.19) / 0.283)
+      const arch = forward * bell((u - 0.417) / 0.183, (y + 0.173 - 0.21 * (u - 0.36)) / 0.106)
+      const lip = forward * bell((y + 0.45) / 0.067, x / 0.242)
+      const rim = forward * bell((u - 0.268) / 0.151, (y + 0.07 - 0.13 * (u - 0.28)) / 0.036)
       // Move the lids, lips and nose contours in the same frame as the head.
-      pt.x *= 1 - 0.139 * jaw - 0.036 * forward - 0.044 * mouth
+      pt.x *= 1 + 0.051 * hinge - 0.139 * jaw - 0.036 * forward - 0.044 * mouth
       pt.y -= 0.024 * mouth + 0.019 * jaw
-      pt.z += 0.034 * bridge + 0.039 * chin + 0.017 * mouth
+      pt.z += 0.034 * bridge + 0.039 * chin + 0.017 * mouth + 0.024 * arch + 0.013 * lip
       if (skull && c.getX(i) > 0.58) {
         const cheek =
             forward * bell((u - 0.392) / 0.195, (y + 0.17) / 0.16) +
@@ -430,6 +466,10 @@ function portrait(g, face) {
           light =
             1 +
             0.038 * wash +
+            0.083 * rim +
+            0.062 * arch -
+            0.061 * hinge -
+            0.042 * lip +
             0.067 * chin +
             0.082 * bridge -
             0.082 * temple +

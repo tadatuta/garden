@@ -56,7 +56,7 @@ const chalk = color(0xfff5d7),
 
 // Soften both shoulder seams on the coarse mesh. After subdivision,
 // fair just the turn of the chest below the near socket.
-function smoothSurface(f, g, gainAt) {
+function smoothSurface(f, g, gainAt, passes = 3) {
   const { position: p } = g.attributes
   const tris = g.index.array,
     caps = new Map()
@@ -67,7 +67,7 @@ function smoothSurface(f, g, gainAt) {
   for (let i = 0; i < tris.length; i += 3)
     for (let j = 0; j < 3; j++) caps.get(tris[i + j])?.ring.push(tris[i + ((j + 1) % 3)])
   const point = new Vector3()
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     for (const [i, { gain, ring, mean }] of caps) {
       if (!ring.length) continue
       mean.setScalar(0)
@@ -83,6 +83,19 @@ function figure(f, g, face) {
     const r = Math.min(Math.hypot(x - 302, y - 715, z + 6), Math.hypot(x - 323, y - 715, z - 9))
     return 0.61 * (1 - smoothstep(r, 6, 12))
   })
+  // Open the inside of the far shoulder and the narrow saddle where
+  // the thighs meet. Fair the coarse bridge before adding the skin
+  // relief so the creases lie on a single continuous surface.
+  smoothSurface(
+    f,
+    g,
+    (x, y, z) => {
+      const shoulder = Math.hypot((x - 300) * 1.4, y - 718, z + 1)
+      const hip = Math.hypot(x - 307, y - 768, z * 1.75)
+      return 0.76 * Math.max(1 - smoothstep(shoulder, 6, 11), 1 - smoothstep(hip, 4, 9))
+    },
+    24
+  )
   refine(g, (p, count) => sockets(f, p, count))
   const { position: p, color: c, normal: n } = g.attributes
   const skin = color(0xeedcb9)
@@ -94,9 +107,12 @@ function figure(f, g, face) {
     const nx = n.getX(i),
       ny = n.getY(i),
       nz = n.getZ(i)
-    const twist = smoothstep(y, 712, 758)
-    const axis = 313.6 - 5.6 * smoothstep(y, 717, 750)
-    const yaw = mix(0.51, 1.05, twist)
+    // Match the actual turn of the rings in sitter, from .58 at the
+    // nape through .91 at the bust to 1.25 at the hip. Otherwise the
+    // plane of the breast misses the sternum as it turns into profile.
+    const twist = smoothstep(y, 686, 765)
+    const axis = 313.6 - 5.6 * smoothstep(y, 709, 748) + smoothstep(y, 754, 759)
+    const yaw = mix(0.58, 1.25, twist)
     const dx = x - axis
     const across = dx * cos(yaw) + z * sin(yaw)
     const forward = z * cos(yaw) - dx * sin(yaw)
@@ -117,6 +133,8 @@ function figure(f, g, face) {
     const breast = front * spot((width - 6.7) / 4.8, (y - bustY) / (y < bustY ? 6.5 : 4.3))
     const underside =
       front * spot((width - 6.1) / 5.25, (y - bustY - 5.1 + 0.08 * (width - 6.1) ** 2) / 3.5)
+    const areola = front * spot((width - 7.75) / 1.55, (y - bustY - 0.9) / 1.41)
+    const outerFold = front * spot((width - 10.48 + (y - bustY) * 0.28) / 2.8, (y - bustY + 3) / 5.6)
     const sternum = front * spot(across / 2.8, (y - 719.4) / 7.5)
     const ribMargin = front * spot((width - 6.5) / 4.3, (y - 731.2 + 0.42 * width) / 3.6)
 
@@ -136,14 +154,25 @@ function figure(f, g, face) {
     const spine = back * spot(width / 2.0, (y - 731.5) / 13.8)
     const sacrum = back * spot(width / 3.45, (y - 754) / 10.2)
     const glute = back * spot((width - 7.9) / 4.75, (y - 760.9 - 0.22 * across) / 9.8)
+    // The knees bear unevenly. Curve each seat fold up toward the
+    // outside of the femur, and return it to the inner thigh below
+    // the pelvic arch. Keep the centre of the saddle continuous.
+    const turn = y - 767.1 - 0.21 * across
+    const cleft = back * spot(across / 2.22, (turn + 5.3) / 7.3)
+    const dimple = back * spot((width - 4.36) / 1.78, (turn + 14.5) / 2.41)
+    const crease = back * spot((width - 5.7) / 5.58, (turn + 0.043 * (width - 4.7) ** 2) / 2.2)
+    const arch = front * spot(width / 9.65, (turn + 3.8 + 0.52 * width) / 1.91)
+    const adductor = front * spot((width - 4.7) / 3.2, (turn - 1.24) / 6.8)
     const reliefDepth =
       0.57 * collar +
       0.37 * throat -
       0.44 * hollow +
       0.63 * rib +
-      0.98 * breast -
-      0.36 * underside +
-      0.57 * sternum +
+      1.62 * breast +
+      0.22 * areola +
+      0.42 * outerFold -
+      0.63 * underside +
+      0.19 * sternum +
       0.38 * ribMargin +
       1.59 * abdomen +
       0.51 * lowerBelly -
@@ -154,7 +183,12 @@ function figure(f, g, face) {
       0.65 * lumbar +
       0.49 * spine +
       0.52 * sacrum -
-      1.35 * glute
+      1.74 * glute +
+      0.87 * cleft +
+      0.68 * crease +
+      0.29 * dimple -
+      0.49 * arch +
+      0.31 * adductor
 
     // Bring the narrow waist out of the turn in the ribs and carry the
     // widening pelvis around the femoral heads on both sides.
@@ -180,8 +214,6 @@ function figure(f, g, face) {
     // The anterior axillary fold is the broad turn of the pectoral
     // into the inside of the upper arm. Fill the cage's hollow there.
     const axilla = spot((x - 321.5) / 5.8, (y - 724.5) / 6.5) * smoothstep(z, 2.6, 9.4)
-    const chestPlane = spot((x - 313.9) / 8.1, (y - 721.7) / 7.9) * smoothstep(z, 4.5, 10)
-    const breastContour = chestPlane * (0.92 + 0.82 * spot((x - 316.1) / 4.9, (y - 724) / 5.3))
 
     const nearLeg = smoothstep(z, -4.5, -3.5)
     const kneeX = mix(307.1, 312.4, nearLeg)
@@ -224,7 +256,6 @@ function figure(f, g, face) {
         2.87 * neck +
         round * nz +
         2.15 * axilla +
-        breastContour +
         1.66 * separation
     )
 
@@ -234,7 +265,8 @@ function figure(f, g, face) {
     const litLeg = nearLeg * smoothstep(nz, 0.08, 0.84)
     const litArm = hangingArm * smoothstep(nz, 0.1, 0.89)
     const castShadow = (flank + 0.6 * litLeg * thigh) * smoothstep(nx, 0.09, 0.76)
-    const fold = front * spot((y - 764.5 + 0.27 * width) / 2.5, (across + 3) / 7.1)
+    const stroke = fb(0.21 * x + 0.11 * z, 0.071 * y - 0.04 * z)
+    const fold = 0.19 * cleft + 0.13 * crease + 0.14 * arch + 0.08 * dimple
     dye
       .copy(skin)
       .lerp(
@@ -247,11 +279,24 @@ function figure(f, g, face) {
           0.15 * litLeg * thigh +
           0.1 * litArm
       )
-      .lerp(earth, 0.12 * hollow + 0.09 * underside + 0.19 * navel + 0.12 * underArm)
-      .lerp(rose, 0.08 * (nearElbow + farElbow) + 0.052 * cap + 0.07 * breast)
+      .lerp(earth, fold + 0.12 * hollow + 0.19 * underside + 0.19 * navel + 0.12 * underArm)
+      .lerp(
+        rose,
+        0.08 * (nearElbow + farElbow) + 0.052 * cap + 0.07 * breast + 0.31 * areola + 0.055 * glute
+      )
       .lerp(ochre, 0.13 * lowerBelly + 0.11 * glute)
       .lerp(halfLight, 0.14 * flank + 0.15 * shoulderBlade + 0.11 * hips * smoothstep(-forward, 1, 8))
-      .lerp(reflected, 0.13 * spine + 0.17 * kneeFold + 0.09 * sacrum + 0.17 * castShadow + 0.13 * fold)
+      .lerp(reflected, 0.13 * spine + 0.17 * kneeFold + 0.09 * sacrum + 0.17 * castShadow)
+      .multiplyScalar(
+        1 +
+          0.042 * stroke +
+          0.032 * collar +
+          0.052 * breast -
+          0.06 * outerFold +
+          0.042 * glute +
+          0.04 * iliac -
+          0.049 * spine
+      )
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
   smoothSurface(
@@ -488,10 +533,19 @@ function complexion(g, face, base) {
     const bridge = front * spot(x / 0.083, (y + 0.091) / 0.23)
     const brow = front * spot((u - 0.25) / 0.21, (y - 0.11) / 0.081)
     const chin = spot((y + 0.68) / 0.21)
+    const lowerLid = front * spot((u - 0.26) / 0.138, (y + 0.071 - 0.15 * (u - 0.26)) / 0.039)
+    const wing = front * spot((u - 0.105) / 0.051, (y + 0.242) / 0.078)
+    const lipPlane = front * spot(x / 0.163, (y + 0.49) / 0.061)
+    const jaw = spot((z - 0.19) / 0.32, (y + 0.543) / 0.199)
     // A light forehead, fine straight bridge and nearly level mouth.
-    local.x *= 1 - 0.052 * chin
+    local.x *= 1 - 0.032 * chin + 0.049 * jaw
     local.y -= 0.017 * front * spot((u - 0.164) / 0.063, (y + 0.49) / 0.074)
-    local.z += 0.019 * cheek + 0.016 * bridge + 0.015 * front * spot(y / 0.4, x / 0.19)
+    local.z +=
+      0.028 * cheek +
+      0.022 * lipPlane +
+      0.012 * wing +
+      0.016 * bridge +
+      0.015 * front * spot(y / 0.4, x / 0.19)
     local.multiplyScalar(face.h).applyMatrix4(face.frame)
     p.setXYZ(i, local.x, local.y, local.z)
     if (base || lids) {
@@ -501,7 +555,12 @@ function complexion(g, face, base) {
         .lerp(rose, 0.19 * cheek)
         .lerp(earth, 0.14 * brow + 0.071 * chin)
         .multiplyScalar(
-          1 + 0.026 * fb(12 * x, 5.3 * y) - 0.047 * front * spot((u - 0.55) / 0.081, (y - 0.1) / 0.53)
+          1 +
+            0.09 * lowerLid -
+            0.09 * wing -
+            0.046 * jaw +
+            0.026 * fb(12 * x, 5.3 * y) -
+            0.047 * front * spot((u - 0.55) / 0.081, (y - 0.1) / 0.53)
         )
       c.setXYZ(i, dye.r, dye.g, dye.b)
     }

@@ -1,8 +1,11 @@
+// The fire catches the bent figures on the bank. The trade, the scrap
+// of bone and the hands examining its cut end are the walk's reading.
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
+import { cueOffset } from '../events.js'
 import { digit } from '../extremities.js'
 import { skins } from '../portrait.js'
 import { setHair } from '../procession/portrait.js'
@@ -12,7 +15,9 @@ import { sweep } from '../sculpt.js'
 
 const profile = {
   name: 'Резчица по кости за костром',
-  build: [0.68, -0.22, 0.38, -0.66],
+  // Keep the loaded knees at the contact mesh radius in individualShape.
+  // The taper above the shin is sculpted directly in the skin.
+  build: [0.68, -0.22, 0.38, 0.276],
   face: [0.47, -0.64, 0.92, 0.28, 0.69, -0.24, -0.71, -0.56],
   tones: [0.31, -0.84, -0.93, 0.46, 0.61],
   look: -0.86,
@@ -24,7 +29,7 @@ const profile = {
 }
 export default profile
 
-const { clamp, euclideanModulo, smoothstep } = MathUtils
+const { clamp, smoothstep } = MathUtils
 const dab = (x, y, w, h) => Math.exp(-((x / w) ** 2) - (y / h) ** 2)
 const light = color(0xca9878)
 const ochre = color(0x9f6e52)
@@ -50,6 +55,11 @@ function portrait(p, dye, pigment, joint) {
   const chin = front * dab(x + 0.03, y + 0.627, 0.185, 0.091)
   const fold = front * dab(side - 0.238 - 0.36 * (y + 0.39), y + 0.412, 0.043, 0.106)
   const mouth = front * dab(side - 0.17, y + 0.479 - 0.13 * x, 0.105, 0.069)
+  const arch = front * dab(side - 0.286, y - 0.097 + 0.15 * x, 0.19, 0.071)
+  const lid = front * dab(side - 0.298, y + 0.134 + 0.12 * x, 0.14, 0.043)
+  const jaw = smoothstep(z, 0, 0.55) * dab(side - 0.477, y + 0.405, 0.113, 0.138)
+  p.z += 0.022 * arch + 0.014 * lid
+  p.x += Math.sign(x) * 0.021 * jaw
   p.z += 0.035 * cheek - 0.024 * hollow - 0.02 * orbit + 0.024 * nose + 0.018 * chin - 0.01 * fold
   p.y -= 0.026 * mouth - 0.013 * nose
   if (joint === 12) return
@@ -57,7 +67,8 @@ function portrait(p, dye, pigment, joint) {
     .lerp(ochre, 0.1 + 0.18 * grain)
     .lerp(light, (0.44 * cheek + 0.28 * chin + 0.27 * nose) * (0.65 + 0.45 * grain))
     .lerp(ember, 0.22 * nose + 0.18 * cheek)
-    .lerp(umber, 0.37 * orbit + 0.28 * hollow + 0.15 * fold)
+    .lerp(umber, 0.37 * orbit + 0.28 * hollow + 0.15 * fold + 0.23 * jaw)
+    .multiplyScalar(1 + 0.11 * arch + 0.12 * lid - 0.17 * fold)
   if (joint !== 3) return
 
   const around = Math.atan2(x, z + 0.19)
@@ -90,8 +101,14 @@ function torso(body, p, dye, c, s) {
   const hollow = front * dab(x + 0.024, h - 0.136, 0.128, 0.049)
   const grain = fb(26 * x + 12 * depth, 35 * h - 14 * x)
   const brush = Math.sin(91 * h + 26 * x + 2 * Math.sin(11 * x + 17 * h))
+  const collar = front * dab(side - 0.101, h - 0.492 - 0.16 * side, 0.072, 0.017)
+  const nape = back * dab(side - 0.042 - 0.42 * (0.531 - h), h - 0.514, 0.023, 0.069)
+  const groove = back * dab(side - 0.05, h - 0.224 + 0.28 * x, 0.025, 0.12)
   const relief =
-    -0.018 * blade -
+    0.004 * collar -
+    0.003 * nape +
+    0.005 * groove -
+    0.018 * blade -
     0.007 * spine -
     0.012 * crest +
     0.008 * waist +
@@ -102,7 +119,8 @@ function torso(body, p, dye, c, s) {
   dye
     .lerp(ochre, 0.13 + 0.23 * grain)
     .lerp(light, (0.33 * blade + 0.22 * spine + 0.25 * crest + 0.15 * ribs) * (0.8 + 0.14 * brush))
-    .lerp(umber, 0.23 * waist + 0.26 * hollow + 0.1 * ribs * (1 - grain))
+    .lerp(umber, 0.23 * waist + 0.26 * hollow + 0.1 * ribs * (1 - grain) + 0.15 * groove)
+    .lerp(light, (0.23 * collar + 0.18 * nape) * (0.66 + 0.62 * grain))
 }
 
 function sculpt(a) {
@@ -128,7 +146,23 @@ function sculpt(a) {
     } else if (joint >= 13) {
       const { x, y, z } = p
       const grain = fb(48 * x + 18 * z, 37 * y - 13 * x)
-      const kneecap = joint === 19 || joint === 22 ? dab(y - 0.102, z - 0.179, 0.071, 0.071) : 0
+      const leg = joint >= 19 && joint < 25
+      const side = Number(leg ? joint >= 22 : joint >= 16 && joint !== 25)
+      const [bx, by, bz] = leg ? a.body.legs[side].knee : a.body.arms[side].elbow
+      const kneecap = leg ? dab(y - by - 0.02, z - bz - 0.051, 0.071, 0.071) : 0
+      if (leg) {
+        // The soft tissue above the shin narrows towards the heel.
+        const calf = smoothstep(y, 0.084, 0.127) * dab(z - bz + 0.164, y - by - 0.02, 0.143, 0.066)
+        p.x -= 0.004 * calf * Math.tanh((x - bx) / 0.022)
+        p.z += 0.0024 * kneecap * smoothstep(y, 0.084, 0.12)
+      } else {
+        const d = a.body.arms[side].d
+        const outer = smoothstep((x - bx) * d, 0.002, 0.037)
+        const elbow = outer * dab(y - by + 0.024, z - bz, 0.04, 0.036)
+        const ridge = outer * dab(y - by - 0.037, z - bz + 0.013, 0.064, 0.022)
+        p.x += d * (0.0023 * elbow + 0.0019 * ridge)
+        dye.lerp(ember, 0.34 * elbow).lerp(light, 0.29 * ridge * grain)
+      }
       const heel = joint === 21 || joint === 24 ? 0.73 : 0
       const grit = (1 - smoothstep(y, 0.05, 0.24)) * (0.2 + 0.39 * grain + heel)
       dye
@@ -168,7 +202,8 @@ function hands(w, a, frames) {
   const warm = color(skins[a.k]).lerp(ember, 0.28)
   const flesh = color(skins[a.k]).lerp(ash, 0.16).getHex()
   const paint = warm.clone()
-  for (const { d, joint, inward, point, across } of frames) {
+  for (const frame of frames) {
+    const { d, joint, inward, point, across } = frame
     const first = m.shapes.length
     const palm = [
       [-0.026, 0, 0, 0.023, 0.019],
@@ -178,35 +213,48 @@ function hands(w, a, frames) {
       [0.088, -0.003, 0.003, 0.029, 0.009],
       [0.099, -0.004, 0.003, 0.016, 0.003],
     ]
+    const sides = w.cpu ? 10 : 16
     sweep(
       m,
       palm.map(([l, v, h, r, t]) => [...point(l, v, h), r, t]),
-      (x, y, z) => paint.copy(warm).lerp(light, 0.18 + 0.36 * fb(x * 42, y * 40 + z * 9)),
-      w.cpu ? 10 : 16,
+      (x, y, z, i) => {
+        const row = Math.floor(i / sides)
+        const inside = Math.cos((i * 2 * Math.PI) / sides)
+        const crease = row === 2 ? 0.23 * Math.max(inside, 0) : 0
+        const knuckle = row === 3 ? 0.31 * Math.max(-inside, 0) : 0
+        return paint
+          .copy(warm)
+          .lerp(light, 0.18 + 0.36 * fb(x * 42, y * 40 + z * 9) + knuckle)
+          .lerp(umber, crease)
+      },
+      sides,
       inward.toArray()
     )
     const back = inward.clone().negate().toArray()
     for (let i = 0; i < 4; i++) {
-      const flex = d < 0 ? 1.5 + 0.23 * i : 0.51 + 0.36 * i
+      const flex = d < 0 ? [1.5, 1.73, 1.65, 1.36][i] : [0.42, 1.41, 1.61, 1.85][i]
       const reach = [0.073, 0.082, 0.074, 0.059][i]
-      digit(
-        m,
-        (t) => {
-          const u = flex * t
-          return point(
-            0.078 + (reach * Math.sin(u)) / flex,
-            (i - 1.5) * 0.0175 + 0.004 * t,
-            0.002 + (reach * (1 - Math.cos(u))) / flex
-          ).toArray()
-        },
-        0.0098 - 0.00065 * i,
-        flesh,
-        back
-      )
+      const arc = (t) => {
+        const u = flex * t
+        return point(
+          0.078 + (reach * Math.sin(u)) / flex,
+          (i - 1.5) * 0.0175 + 0.004 * t,
+          0.002 + (reach * (1 - Math.cos(u))) / flex
+        )
+      }
+      if (i === 0 && d > 0) frame.tip = arc(1).sub(frame.origin)
+      digit(m, (t) => arc(t).toArray(), 0.0098 - 0.00065 * i, flesh, back)
     }
     digit(
       m,
-      (t) => point(0.043 + 0.082 * t, -0.022 - 0.05 * t + 0.058 * t * t, 0.004 + 0.036 * t).toArray(),
+      d < 0
+        ? (t) =>
+            point(
+              0.043 + 0.05 * t,
+              -0.022 - 0.062 * t + 0.07 * t * t,
+              0.004 + 0.0683 * t - 0.036 * t * t
+            ).toArray()
+        : (t) => point(0.043 + 0.075 * t, -0.022 - 0.063 * t + 0.05 * t * t, 0.004 + 0.036 * t).toArray(),
       0.013,
       flesh,
       across.clone().negate().toArray()
@@ -224,22 +272,33 @@ function hands(w, a, frames) {
   for (const g of m.shapes) g.dispose()
 }
 
+const cradle = 0.095
+const height = 0.0213
+const end = 0.067
+
 function blank(w, a, frame) {
   const m = new Model(w, a.u, a.v, 'Костяная заготовка · ' + a.o.name)
   const pigment = bone.clone()
   const rows = [
     [-0.047, 0.001, 0.001],
-    [-0.041, 0.012, 0.008],
-    [-0.024, 0.013, 0.009],
-    [0.009, 0.01, 0.008],
-    [0.049, 0.011, 0.008],
-    [0.064, 0.007, 0.004],
-    [0.067, 0.001, 0.001],
+    [-0.041, 0.009, 0.007],
+    [-0.024, 0.0072, 0.0071],
+    [-0.005, 0.0071, 0.0071],
+    [0.011, 0.0076, 0.0075],
+    [0.029, 0.0076, 0.0075],
+    [0.049, 0.009, 0.008],
+    [0.064, 0.006, 0.004],
+    [end, 0.001, 0.001],
   ]
   sweep(
     m,
-    rows.map(([l, r, h]) => [...frame.point(0.119, l, 0.035), r, h]),
-    (x, y, z) => pigment.copy(boneShadow).lerp(bone, 0.35 + 0.6 * fb(x * 73, y * 49 + z * 52)),
+    rows.map(([l, r, h]) => [...frame.point(cradle, l, height), r, h]),
+    (x, y, z, i) => {
+      const angle = (i * 2 * Math.PI) / (w.cpu ? 8 : 14)
+      const grain = fb(93 * x - 32 * z, 65 * y + 23 * z)
+      const ridge = Math.cos(4 * angle + 0.79 * grain)
+      return pigment.copy(boneShadow).lerp(bone, 0.42 + 0.42 * grain + 0.13 * ridge)
+    },
     w.cpu ? 8 : 14,
     frame.inward.toArray()
   )
@@ -258,7 +317,6 @@ export function carver(w, o, guard) {
   kneePads(a, w.ground)
 
   a.bank = w.ground
-  a.focusTarget = guard
   a.restBend = 0.28
   a.restYaw = -0.13
   a.restPitch = 0.32
@@ -282,6 +340,16 @@ export function carver(w, o, guard) {
   let release = 0
   let inspect = 0
   let brush = 0
+  let examine = 0
+  const cut = frames[0].point(cradle, 0.049, height)
+  const sight = new Vector3()
+  // The gaze samples the last complete pose just as it does for the
+  // guard's face. Change targets in the pause between the two glances.
+  a.focusTarget = () =>
+    examine ? sight.copy(cut).applyMatrix4(b[15]).applyMatrix4(o.matrixWorld) : guard
+  // At this angle the pad of the index projects past its last station.
+  const edge = frames[0].point(cradle, end + 0.0024, height)
+  const touch = new Vector3()
   a.carry = (side, wrist, target) => {
     const holding = side < 0
     const frame = frames[Number(!holding)]
@@ -295,7 +363,7 @@ export function carver(w, o, guard) {
         0.629 + 0.059 * intake - 0.039 * release,
         0.451 - 0.028 * brush - 0.058 * glance
       )
-      aim.set(-0.79, -0.11 - 0.19 * brush, 0.43)
+      aim.set(-0.79, -0.11 - 0.35 * brush, 0.43 - 0.19 * brush)
       normal.set(-0.07, -1, -0.15)
     }
     aim.normalize()
@@ -305,15 +373,22 @@ export function carver(w, o, guard) {
     pose.premultiply(
       roll.setFromAxisAngle(aim, Math.atan2(aim.dot(cross.crossVectors(palm, normal)), palm.dot(normal)))
     )
+    // Work in the same chest frame for both hands. The fingertip
+    // finds the narrow end even as the other wrist lifts the blank.
+    if (!holding && brush) {
+      seat.lerp(offset.copy(frame.tip).applyQuaternion(pose).negate().add(touch), brush)
+      // Approach the cut face in a shallow arc, clear of the carved edge.
+      seat.x += 0.034 * brush * (1 - brush)
+    }
     seat.sub(offset.fromArray(wrist).applyQuaternion(pose))
-    target.makeRotationFromQuaternion(pose).setPosition(seat).premultiply(b[2])
+    target.makeRotationFromQuaternion(pose).setPosition(seat)
+    if (holding) touch.copy(edge).applyMatrix4(target)
+    target.premultiply(b[2])
   }
 
-  const [period, at] = character.cue
-  const [chainPeriod, chainAt] = guard.character.cue
   a.study = (t) => {
-    const beat = euclideanModulo(t - at + 3.1, period) - 3.1
-    const chain = euclideanModulo(t - chainAt, chainPeriod)
+    const beat = cueOffset(t, character.cue, 6)
+    const chain = cueOffset(t, guard.character.cue)
     const near = 1 - smoothstep(o.position.distanceTo(guard.o.position), 4.6, 7.2)
     const listen = near * pulse(chain, 0.32, 0.91, 1.45, 2.85)
     const hesitation = near * pulse(beat, -2.28, -0.77, 0.11, 1.65)
@@ -321,12 +396,10 @@ export function carver(w, o, guard) {
     intake = pulse(beat, -0.92, -0.34, -0.08, 0.32)
     release = pulse(beat, 0.09, 0.54, 0.91, sighLength / character.rate)
     inspect = pulse(beat, 0.93, 1.82, 2.34, 3.26)
-    brush = Math.max(
-      pulse(beat, -5.71 + period, -5.24 + period, -5.13 + period, -4.75 + period),
-      pulse(beat, 2.07, 2.47, 2.51, 3.05)
-    )
+    examine = pulse(beat, 1.65, 2.33, 2.76, 3.69)
+    brush = Math.max(pulse(beat, -5.71, -5.24, -5.13, -4.75), pulse(beat, 2.07, 2.47, 2.51, 3.05))
     return {
-      fix: 0.89 * glance,
+      fix: 0.89 * glance + 0.8 * examine,
       pitch: -0.095 * glance + 0.076 * inspect + 0.05 * release,
       yaw: -0.09 * listen + 0.043 * inspect,
       tilt: 0.065 * listen - 0.045 * inspect,

@@ -85,6 +85,11 @@ function trunk(f) {
       const spine = bell(q + 0.027 * hip, 0.04 + 0.013 * hip)
       const roll = 0.195 * bell(x + 2.05, 0.49)
       const rib = bell(x + 1.29 + 0.27 * across, 0.176) * bell(across - 0.193, 0.087)
+      // The chest faces down and narrows sharply under the folded
+      // arms. The sternum turns inwards under its load.
+      const chest = bell(x + 1.115 - 0.16 * q, 0.143) * bell(across - 0.131, 0.107)
+      const notch = bell(x + 1.126, 0.156) * bell(q, 0.04)
+      const tuck = bell(x + 1.252 - 0.3 * across, 0.041) * bell(across - 0.141, 0.097)
       const relief =
         0.025 * blades +
         0.016 * lumbar +
@@ -92,10 +97,19 @@ function trunk(f) {
         0.037 * seat -
         0.009 * dimple -
         (0.015 + 0.027 * hip) * spine
-      return [x, y + q * roll + up * h + clamp(up) * relief - 0.012 * clamp(-up) * rib, z + q]
+      return [
+        x,
+        y +
+          q * roll +
+          up * h +
+          clamp(up) * relief -
+          clamp(-up) * (0.012 * rib + 0.019 * chest - 0.009 * notch - 0.008 * tuck),
+        z + q,
+      ]
     },
     (x, y, z, up, side) => {
-      const shade = 0.41 * clamp((x + 1.7) * 1.32) + 0.15 * Math.max(0, -up)
+      const crease = bell(x + 1.252 - 0.078 * Math.abs(side), 0.051) * clamp(-up)
+      const shade = 0.141 * crease + 0.41 * clamp((x + 1.7) * 1.32) + 0.15 * Math.max(0, -up)
       const hip = bell(x + 2.036, 0.151)
       const groove = (0.097 + 0.17 * hip) * bell(side, 0.145) * clamp(up)
       const light = bell(Math.abs(side) - 0.56, 0.34) * clamp(up)

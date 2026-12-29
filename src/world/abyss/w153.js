@@ -10,6 +10,7 @@ const metal = (x, y, z) =>
   color(0x765437).lerp(flax, clamp(0.27 + 0.23 * y + 0.19 * fb(28 * x, 15 * y + 22 * z)))
 
 export default {
+  modelling: { tension: 0.46, lean: 0.39, flush: 0.74 },
   name: 'Гранатовый глаз',
   shade: 0xb5a17b,
   wig: 0x33291e,

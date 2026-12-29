@@ -19,6 +19,7 @@ function goldLeaf(x, y, z) {
 }
 
 export default {
+  modelling: { tension: 0.53, lean: -0.65, flush: 0.23 },
   name: 'Златорогий',
   shade: 0x8d7844,
   wig: 0x35281d,

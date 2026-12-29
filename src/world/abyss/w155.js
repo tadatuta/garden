@@ -19,6 +19,7 @@ function wornTin(x, y, z) {
 }
 
 export default {
+  modelling: { tension: 0.94, lean: 0.66, flush: 0.22 },
   name: 'Оловянная слеза',
   shade: 0x554638,
   wig: 0x291f1b,

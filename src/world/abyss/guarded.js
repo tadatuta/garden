@@ -1,7 +1,7 @@
 import { MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { digit } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter } from './sitter.js'
 import { bind } from '../rig.js'
 import { join, sweep } from '../sculpt.js'
 
@@ -114,12 +114,19 @@ export function offering(m) {
         .lerp(chalk, 0.09 * bell((y - 0.143) / 0.029)),
     m.world.cpu ? 18 : 28
   )
-  portrait(m, [-0.341, 0.045, 0.145], 0, [1.06, 0.22, -1.46], {
-    size: 0.242,
-    skin,
-    length: 0.47,
-    wig: 0x423123,
-  })
+  sitter(
+    m,
+    [-0.341, 0.045, 0.145],
+    0,
+    [1.06, 0.22, -1.46],
+    {
+      size: 0.242,
+      skin,
+      length: 0.47,
+      wig: 0x423123,
+    },
+    { tension: 0.82, lean: -0.33, flush: 0.25 }
+  )
   for (const piece of m.shapes.slice(start)) bind(piece, 18)
   shelter(m, 1)
   shelter(m, -1)

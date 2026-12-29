@@ -99,18 +99,33 @@ function feet(m) {
     const x = d < 0 ? 0.19 : -0.08
     const ankle = shellPoint(x, 1.03, d, 0.046)
     const z = d * 0.222
+    // Tile 167. The pale bars cross the front of the blue tarsus.
+    // Follow its changing slope, leaving the toe roots fixed on the shard.
+    const sides = m.world.cpu ? 11 : 17
+    const heel = [-0.405 + 0.062 * d, -0.49, z * 1.06, 0.04]
+    const bend = [-0.258 + 0.064 * d, -0.365, z * 1.12, 0.035]
+    const end = [x - 0.074, -0.208, ankle[2], 0.031]
+    const scales = m.world.cpu ? 4 : 6
+    const bars = (from, to) =>
+      Array.from({ length: scales * 2 }, (_, i) =>
+        from.map((value, k) => T.MathUtils.lerp(value, to[k], i / (2 * scales)))
+      )
     const shank = sweep(
       m,
       [
         [-0.23 + 0.056 * d, -0.848, z * 0.85, 0.067],
         [-0.34 + 0.054 * d, -0.655, z, 0.048],
-        [-0.405 + 0.062 * d, -0.49, z * 1.06, 0.04],
-        [-0.258 + 0.064 * d, -0.365, z * 1.12, 0.035],
-        [x - 0.074, -0.208, ankle[2], 0.031],
+        ...bars(heel, bend),
+        ...bars(bend, end),
+        end,
         [...ankle, 0.027],
       ],
-      (x, y, z) => color(slate).multiplyScalar(0.89 + 0.17 * Math.sin(122 * y - 73 * x + 14 * z) ** 2),
-      m.world.cpu ? 11 : 17
+      (x, y, z, i) => {
+        const row = Math.floor(i / sides)
+        const glint = row > 1 && row % 2 === 0 ? 0.33 : 0.048
+        return color(slate).lerp(color(0x98b6bb), glint * Math.cos((i * 2 * Math.PI) / sides) ** 4)
+      },
+      sides
     )
     bind(shank, 0, 1, (_x, y) => T.MathUtils.smoothstep(-y, 0.36, 0.76))
 
@@ -202,9 +217,9 @@ function head(m) {
     const p = shape.attributes.position
     for (let j = 0; j <= rows; j++) {
       const v = j / rows
-      const y = 0.234 - 0.601 * v
-      const centre = 0.135 - 0.32 * v + 0.16 * v ** 2
-      const span = 0.125 * Math.sin(Math.PI * v) ** 0.89 + 0.005
+      const y = 0.283 - 0.672 * v
+      const span = 0.148 * Math.sin(Math.PI * v) ** 0.82 * (0.81 + 0.41 * v) + 0.005
+      const centre = 0.162 - span - 0.042 * v ** 3
       for (let i = 0; i <= cols; i++) {
         const u = i / cols
         const x =
@@ -255,14 +270,14 @@ function wing(m, d) {
   for (let j = 0; j < 10; j++) {
     const q = j / 9,
       y = -1.115 - 0.483 * q,
-      z = 0.453 + 0.159 * Math.sin(q * 2.93 + 0.043)
-    const tip = -1.511 + 0.641 * q
+      z = 0.425 + 0.158 * Math.sin(q * 2.93 + 0.043)
+    const tip = -1.78 + 0.76 * q
     const spine = [
       P(0.534, y, z),
       P(0.133, y - 0.041, z + 0.046),
       P(-0.413, y + 0.016, z - 0.047),
-      P(tip + 0.261, -1.156 - 0.321 * q, 0.339),
-      P(tip, -1.151 - 0.263 * q, 0.272),
+      P(tip + 0.261, -1.156 - 0.321 * q, 0.255),
+      P(tip, -1.151 - 0.263 * q, 0.186),
     ]
     const width = [0.014, 0.055, 0.052, 0.032, 0.001]
     const depth = [0.012, 0.026, 0.025, 0.016, 0.001]
@@ -276,26 +291,33 @@ function wing(m, d) {
       m.world.cpu ? 8 : 13
     )
     const highlight = spine.map(([x, y, z], i) => [x, y, z + d * (depth[i] + 0.001)])
-    m.curl(highlight, [0.001, 0.006, 0.007, 0.005, 0.001], j % 4 === 0 ? 0xcdd2bc : 0x919f9d, 17, 5)
+    const silver = j === 1 || j === 3 || j === 5
+    m.curl(
+      highlight,
+      [0.001, 0.006, silver ? 0.011 : 0.005, 0.005, 0.001],
+      silver ? 0xd6d9cc : 0x738388,
+      17,
+      5
+    )
   }
   for (let j = 0; j < 15; j++) {
     const q = j / 14
     const y = -1.077 - q * 0.515
     const z = 0.409 + 0.176 * Math.sin(q * 2.736 + 0.21)
-    const tip = 0.27 - 0.43 * q + 0.016 * Math.sin(2.3 * j)
+    const tip = 0.39 - 0.36 * q + 0.016 * Math.sin(2.3 * j)
     sweep(
       m,
       [
         [...P(1.057 - 0.09 * q, y + 0.133, z - 0.248), 0.006, 0.008],
         [...P(0.831 - 0.085 * q, y + 0.085, z - 0.067), 0.044, 0.025],
-        [...P(tip + 0.16, y + 0.009, z + 0.044), 0.052, 0.028],
-        [...P(tip + 0.061, y - 0.012, z + 0.061), 0.039, 0.018],
-        [...P(tip, y - 0.015, z + 0.062), 0.006, 0.003],
+        [...P(tip + 0.16, y + 0.009, z + 0.08), 0.052, 0.028],
+        [...P(tip + 0.061, y - 0.012, z + 0.101), 0.039, 0.018],
+        [...P(tip, y - 0.015, z + 0.106), 0.006, 0.003],
       ],
       (x, y) =>
         color(j % 4 ? 0x336f90 : 0x4b86a2).lerp(
           color(0xd4d7bd),
-          (1 - T.MathUtils.smoothstep(x, tip + 0.012, tip + 0.081)) *
+          (1 - T.MathUtils.smoothstep(x, tip + 0.034, tip + 0.126)) *
             (0.67 + 0.19 * Math.sin(y * 62) ** 2)
         ),
       m.world.cpu ? 8 : 13
@@ -374,13 +396,16 @@ export function tit(w) {
       const breast = 0.18 + 0.21 * T.MathUtils.smoothstep(x, -0.84, 0.78)
       const bib = 1 - T.MathUtils.smoothstep(Math.abs(z), breast - 0.07, breast + 0.015 + 0.026 * down)
       const abdomen = T.MathUtils.smoothstep(y, -0.789, -0.631) * T.MathUtils.smoothstep(x, -1.39, -0.62)
-      const throat = T.MathUtils.smoothstep(x, 0.82, 1.39) * T.MathUtils.smoothstep(y, -1.17, -0.867)
+      const throat = T.MathUtils.smoothstep(x, 0.65, 1.19) * T.MathUtils.smoothstep(y, -1.26, -0.91)
+      const streak =
+        (1 - T.MathUtils.smoothstep(Math.abs(y + 0.753), 0.01, 0.043 + 0.048 * breast)) *
+        T.MathUtils.smoothstep(x, -0.26, 0.66)
       const back = 1 - T.MathUtils.smoothstep(y, -1.306, -1.096)
       const rump = 1 - T.MathUtils.smoothstep(x, -1.627, -0.87)
       return color(primrose)
         .lerp(color(0xe7e2b7), 0.12 + 0.23 * down)
         .lerp(color(0x565e49), Math.max(0.78 * back, rump))
-        .lerp(color(coal), 0.98 * Math.max(bib * abdomen, throat))
+        .lerp(color(coal), 0.98 * Math.max(bib * abdomen, throat, streak))
         .multiplyScalar(0.94 + 0.08 * Math.cos(x * 28 - y * 38 + 19 * Math.abs(z)))
     },
     39

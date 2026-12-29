@@ -46,6 +46,13 @@ import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
+import { jarWindow } from './jarWindow.js'
+import { jarCentre } from './jarCentre.js'
+import { jarLeft } from './jarLeft.js'
+import { jarRight } from './jarRight.js'
+import { jarScreen } from './jarScreen.js'
+import { jarBehind } from './jarBehind.js'
+import { jarDreamer } from './jarDreamer.js'
 import { orchardBerry } from './orchardBerry.js'
 import { orchardSeated } from './orchardSeated.js'
 import { orchardFork } from './orchardFork.js'
@@ -82,7 +89,7 @@ import { blade } from '../land.js'
 import { person } from './people.js'
 import { bird } from './fauna.js'
 import { tent } from './redTent.js'
-import { bramble, berry, thorn } from './fruits.js'
+import { bramble, berry } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
 function cherries(m, x, y, z, s) {
@@ -127,28 +134,8 @@ export function citrine(w) {
       chamberLight(o, 1)
     } else amberLawn(w, house, j)
   }
-  const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')
-  jar.lathe(
-    [0, 0, 0],
-    [
-      [0.08, 0],
-      [1.91, 0.25],
-      [1.93, 0.52],
-      [1.75, 0.83],
-      [0.39, 0.72],
-    ],
-    teal,
-    29
-  )
-  jar.ring([0, 0.83, 0], 1.72, 0.046, cream)
-  jar.wash(
-    jar.oval([0, 2.83, 0], [1.439, 2.37, 1.34], 0xd48661, [0, 0, -0.19], 34),
-    [1163, 712, 50, 65],
-    0.76
-  )
-  jar.oval([0.59, 5.26, 0], [1.02, 0.39, 0.87], pink, [], 21)
-  thorn(jar, 0.61, 5.41, -0.11, 1.34)
-  jar.place(1, -0.12, 1.37)
+  jarScreen(w)
+  jarWindow(w)
 }
 
 export function owl(w) {
@@ -203,12 +190,23 @@ function orchard(w) {
     if (x === 1318) orchardFork(m)
     m.place(1, 0, 0.27)
   }
-  const portraits = [orchardBerry, orchardSeated, orchardHigh, orchardKnee, orchardBite, orchardWatcher]
+  // The additional faces in the orchard belong at the rose vessel.
+  // Keep drawing their original anchors so later groups retain their phases.
+  const portraits = [
+    orchardBerry,
+    orchardSeated,
+    orchardHigh,
+    orchardKnee,
+    orchardBite,
+    orchardWatcher,
+    jarDreamer,
+    jarBehind,
+    jarCentre,
+    jarLeft,
+    jarRight,
+  ]
   // Leave room at both ends of the extended legs and around the offering.
   const neighbours = {
-    6: [1240, 588],
-    7: [1292, 590],
-    9: [1307, 591],
     11: [1211, 599],
     14: [1275, 585],
     16: [1325, 645],

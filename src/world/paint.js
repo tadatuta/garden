@@ -184,8 +184,8 @@ export function light(w, panels) {
       // Sample away from the black frame and from the pale seed-heads.
       // Mirror the edges of the sampled strip. A clamped row would
       // stretch the last stroke vertically over the lower sky.
-      float arc=abs(fract((d.y-.024)*2.94+.021*veil+.5)-.5)*2.;
-      float row=.913+.062*(.41*arc+.59*level)+.0025*veil;
+      float arc=abs(fract((d.y-.024)*1.41+.021*veil+.5)-.5)*2.;
+      float row=.913+.062*mix(arc,level,.16+.54*smoothstep(.38,.61,d.y))+.0025*veil;
       vec3 skyPaint=texture2D(westSky,vec2(.323+.062*bend,row)).rgb;
       vec3 second=texture2D(westSky,vec2(.54+.076*turn,row+.003*grainLine)).rgb;
       vec3 stain=mix(skyPaint,second,.46+.27*veil);
@@ -908,6 +908,20 @@ export function light(w, panels) {
        c*=1.+.124*(cloud(wp.xz*.036+vec2(stain*.051,time*.002))-.52)*(1.-night);
        c+=vec3(.024,.018,.011)*(1.-night)*smoothstep(.22,.68,wp.y);
        c+=vec3(.031,.027,.002)*smoothstep(.12,.397,streak+flecks);
+       // Thin yellow glazes follow the turf in the west. Sample the
+       // existing brushwork at a longer scale so patches still resolve
+       // behind the figures. Keep the wet edge and riverbed cool.
+       float edenTurf=day(wp.x)*smoothstep(.06,.65,wp.y)*smoothstep(-52.,-39.,wp.z);
+       if(edenTurf>0.){
+         vec2 weave=wp.xz*vec2(.043,.126)+.034*oil2.xy;
+         vec3 drag=texture2D(strokes,weave).rgb-.5;
+         float bristle=texture2D(varnish,vec2(weave.x+.18*weave.y,weave.y)*1.73).b-.5;
+         float scumble=.37*drag.b+.26*drag.g+.27*bristle+.08*mark.r;
+         vec3 earth=c*mix(vec3(.955,.802,.786),vec3(.986,.894,.693),smoothstep(.12,.71,c.g));
+         earth*=1.+scumble;
+         earth+=vec3(.045,.032,.009)*smoothstep(.092,.24,scumble);
+         c=mix(c,earth,edenTurf);
+       }
        c*=.43+.57*smoothstep(-.18,.53,wp.y);
        c+=vec3(.13,.107,.056)*exp(-abs(wp.y)*11.);
        if (wp.z > 51.) {
@@ -1041,8 +1055,12 @@ export function light(w, panels) {
        float lip=smoothstep(62.,167.,-wp.z);
        float grainBand=texture2D(grain,wp.xy*vec2(.143,.294)+wp.z*.028).g-.5;
        vec3 shore=mix(vec3(.22,.385,.432),vec3(.682,.725,.609),lip);
+       // The high eastern folds lie behind the right-hand spire.
+       // Let only their upper edges dissolve into the sky from Eden.
+       float crest=smoothstep(83.,127.,-wp.z)*smoothstep(4.2,10.8,wp.y+grainBand);
+       shore=mix(shore,vec3(.792,.784,.651),crest);
        haze=mix(haze,shore+.055*grainBand,west);
-       far=mix(far,max(far,.21+.61*lip),west*smoothstep(3.,25.,d));
+       far=mix(far,max(far,mix(.21+.61*lip,.97,crest)),west*smoothstep(3.,25.,d));
      }
      // Firelight caught in the smoke behind the left end of the bridge.
      // Integrate along the visible ray only, keeping the beast in silhouette

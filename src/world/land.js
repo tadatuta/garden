@@ -1,4 +1,5 @@
 import { sceneRandom } from './identity.js'
+import { deerBank } from './relief.js'
 import { trail } from './descent.js'
 import { plantSite } from './pasture.js'
 import { Leaves, treeCrown, terrainY } from './grove.js'
@@ -7,7 +8,7 @@ import * as T from 'three'
 import { herb } from './botany.js'
 import { Forms } from '../forms.js'
 import { color, fb, clamp, TAU } from '../paint.js'
-import { X, Z, height } from './map.js'
+import { X, Z, U, V, height } from './map.js'
 import { blade } from '../land.js'
 export function land(w) {
   const f = new Forms()
@@ -57,6 +58,21 @@ export function land(w) {
           (1 - T.MathUtils.smoothstep(z, Z(248), Z(273)))
         const bank = color(0x132f40).lerp(color(0x5a7464), clamp(0.37 + 0.5 * grain - 0.073 * fold))
         pigment.lerp(bank.lerp(color(0xb4ab45), glade), weight * (0.94 - 0.39 * glade))
+      }
+      // The deer look over an olive lip into the paler pasture. Carry
+      // the same crease through the two colours as through the mesh.
+      if (x > X(244) && x < X(442) && z > Z(211) && z < Z(363)) {
+        const side = deerBank(U(x), V(z))
+        const ruffle = fb(x * 0.83, z * 2.25)
+        const near = T.MathUtils.smoothstep(side + 2.3 * ruffle, -4, 1)
+        const green = color(0x56531b).lerp(color(0x91902c), clamp(0.65 + 0.49 * ruffle + 0.17 * wave))
+        const lip = color(0xc6b548).lerp(green, near)
+        const weight =
+          T.MathUtils.smoothstep(x, X(244), X(301)) *
+          (1 - T.MathUtils.smoothstep(x, X(394), X(442))) *
+          T.MathUtils.smoothstep(z, Z(211), Z(240)) *
+          (1 - T.MathUtils.smoothstep(z, Z(306), Z(363)))
+        pigment.lerp(lip, weight * 0.92)
       }
       // Turn the distant grass behind the last crags blue in the
       // hollows. Trace two ragged lips just above the darker wood.

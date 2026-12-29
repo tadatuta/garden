@@ -1,13 +1,61 @@
 import * as T from 'three'
+import { armRoll } from './fairShoulders.js'
+import { fitEggShoulders } from './eggShoulders.js'
+import { sitterPigment } from './people.js'
 import { expression } from './acting.js'
 import { supportedPose } from './supportedPose.js'
 import { terrainY } from './grove.js'
 import { height } from './map.js'
-import { blink, drift, pivot } from './rig.js'
+import { pivot, pulse } from './rig.js'
 
 const point = (p) => new T.Vector3(...p)
 const up = new T.Vector3(0, 1, 0)
 const identity = new T.Matrix4()
+
+// Tiles 167–168. Short chestnut waves above the pale triangular forehead.
+// Let the cool half-tone on the lit shoulder run down to the near knee.
+function rimPortrait(w, o, face) {
+  const tint = sitterPigment(w, o)
+  const { position, joints } = o.geometry.attributes
+  const p = new T.Vector3()
+  const smooth = T.MathUtils.smoothstep
+  const bell = (x) => Math.exp(-x * x)
+  for (let i = 0; i < position.count; i++) {
+    const bone = joints.getX(i)
+    const hair = bone === 3 && joints.getY(i) === 2
+    p.fromBufferAttribute(position, i)
+    const light = smooth(p.z, -0.12, 0.13) * smooth(p.y, 0.03, 0.32)
+    let tone = 0.84 + 0.15 * light
+    if (bone >= 3 && bone <= 12) {
+      p.applyMatrix4(face.inverse).divideScalar(face.h)
+      const { x, y, z } = p
+      const front = smooth(z, 0.18, 0.57)
+      if (hair) {
+        const fringe = front * smooth(y, 0.06, 0.29) * (1 - smooth(y, 0.46, 0.89))
+        const wave = Math.sin(16 * x + 1.59 * Math.sin(10 * y + 4 * z))
+        const ridge = smooth(y, -0.07, 0.65) * (0.051 + 0.048 * wave)
+        const hook = bell((x + 0.19) / 0.107)
+        p.y += fringe * (0.193 - 0.137 * hook) + ridge * y
+        p.z += ridge * z - fringe * (0.118 - 0.084 * hook)
+        p.x += ridge * x + 0.029 * fringe * wave
+        tone = 0.58 + 0.39 * smooth(y, 0.03, 1) + 0.16 * wave
+      } else {
+        const jaw = smooth(-y, 0.21, 0.81)
+        p.x *= 1 - 0.115 * jaw
+        p.z += 0.034 * front * bell(x / 0.16) * bell((y + 0.15) / 0.25)
+        tone += 0.044 * front - 0.064 * jaw
+      }
+      p.multiplyScalar(face.h).applyMatrix4(face.frame)
+      position.setXYZ(i, p.x, p.y, p.z)
+    }
+    tint.setXYZ(
+      i,
+      tint.getX(i) * tone,
+      tint.getY(i) * tone * (hair ? 1.09 : 1.041),
+      tint.getZ(i) * tone * (hair ? 0.99 : 1.09)
+    )
+  }
+}
 
 function landJoint(out, origin, length) {
   const rise = T.MathUtils.clamp(out.y - origin.y, -length + 0.001, length - 0.001)
@@ -116,9 +164,10 @@ function upperLip(lining) {
 
 export function fitEggRim(w, o, shell, lining) {
   const a = o.actor
-  const { b, body, id } = a
+  const { b, body } = a
   const { face, arms, legs, pelvis } = body
   const [raised, hidden] = arms
+  rimPortrait(w, o, face)
   const root = new T.Vector3(1.51, 0, 3.93)
   const terrain = (x, z) => (w.ground ? terrainY(w.ground, x, z) : height(x, z))
   shell.updateWorldMatrix(true, false)
@@ -141,9 +190,10 @@ export function fitEggRim(w, o, shell, lining) {
   const grip = up.clone().addScaledVector(lipInside, -up.dot(lipInside)).normalize()
   const wristAtLip = atLip.clone().addScaledVector(grip, -0.073).addScaledVector(lipInside, 0.045)
   const palmToward = lipInside.clone().negate()
-  const elbowPole = new T.Vector3(-1.4, -1.1, -0.4).transformDirection(shellToBody)
+  const elbowPole = new T.Vector3(-0.72, -1, -1).transformDirection(shellToBody)
 
   const raisedArm = chain([raised.shoulder, raised.elbow, raised.wrist])
+  const roll = armRoll(raised, 0.39)
   const palmAtLip = palm(raised)
   const feet = legs.map(({ hip, knee, ankle, thigh, d }) => {
     const limb = chain([hip, knee, ankle])
@@ -211,10 +261,23 @@ export function fitEggRim(w, o, shell, lining) {
   const neck = [face.origin[0], face.origin[1] - 0.108, face.origin[2] - 0.018]
   const pelvisPivot = [body.hips, pelvis, 0]
 
-  supportedPose(w, a, (_, t) => {
-    const breath = b[31].elements[7]
-    const attention = drift(t, id, 59, 5.23)
-    const watch = 0.24 * (a.study?.(t)?.fix ?? 0)
+  const viewer = new T.Vector3()
+  function pose(_, t, eye) {
+    const { breathPeriod = Infinity, breathAt = Infinity } = face
+    const phase = t % breathPeriod
+    const cue = a.study?.(t)
+    const watch = cue?.fix ?? 0
+    const follow = a.study?.(t - 0.23)?.fix ?? 0
+    const sigh = pulse(phase - breathAt, -0.24, 0.06, 0.35, 1.1)
+    const breath =
+      0.72 * Math.sin((10 * Math.PI * phase) / breathPeriod) + (cue?.breath ?? 0) - 0.39 * sigh
+    b[31].elements[7] = breath
+    const notice = pulse(t - (a.noticedAt ?? -10), 0.08, 0.39, 1.14, 2.03)
+    let glance = 0
+    if (notice) {
+      viewer.copy(eye).applyMatrix4(worldToBody).sub(point(face.origin))
+      glance = (notice * viewer.x) / Math.max(0.01, Math.hypot(viewer.x, viewer.z))
+    }
     const inward = 0.33 + 0.021 * breath
     b[1].identity()
     pivot(b[2], b[1], pelvisPivot, 0.045 + 0.011 * breath, -0.28, inward)
@@ -222,25 +285,27 @@ export function fitEggRim(w, o, shell, lining) {
       b[3],
       b[2],
       neck,
-      0.47 - face.angles[0] - 0.11 * watch,
-      0.22 - face.angles[1] - 0.11 * watch + 0.047 * attention,
-      0.216 - 0.041 * attention
+      0.395 - face.angles[0] + 0.16 * follow + 0.038 * sigh - 0.09 * notice,
+      0.22 - face.angles[1] - 0.17 * follow + 0.15 * glance,
+      0.273 + 0.054 * follow - 0.035 * notice
     )
+    const blink = (at) => pulse(phase, at, at + 0.069, at + 0.105, at + 0.244)
     expression(
       b,
       face,
-      blink(t, id),
-      -0.16 - 0.31 * watch,
-      -0.37,
-      -0.11 * watch,
-      -0.07 * watch,
-      0.032 + 0.014 * breath,
-      0.067 * watch
+      Math.max(blink(breathAt + 0.29), blink(8.32), blink(12.04), blink(15.27), blink(20.41)),
+      -0.16 - 0.46 * watch + 0.54 * glance,
+      -0.35 - 0.34 * watch + 0.27 * notice,
+      cue?.brow ?? 0,
+      0.084 + (cue?.smile ?? 0),
+      0.028 + 0.012 * breath + 0.29 * sigh,
+      cue?.squint ?? 0
     )
 
     const shoulder = point(raised.shoulder).applyMatrix4(b[2])
     const elbow = raisedArm.elbow(shoulder, wristAtLip, elbowPole)
     raisedArm.place(b[raised.id], b[raised.id + 1], shoulder, elbow, wristAtLip, b[2])
+    b[raised.id].multiply(roll)
     palmAtLip(b[raised.id + 2], wristAtLip, grip, palmToward)
     b[raised.finger].copy(b[raised.id + 2])
 
@@ -253,5 +318,8 @@ export function fitEggRim(w, o, shell, lining) {
 
     for (const { thigh, planted } of feet)
       for (let j = 0; j < planted.length; j++) b[thigh + j].copy(planted[j])
-  })
+  }
+  pose(a, 0)
+  fitEggShoulders(o, w.cpu ? 24 : 32)
+  supportedPose(w, a, pose)
 }

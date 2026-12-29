@@ -1,6 +1,6 @@
 # От золотой иглы до синей рощи
 
-[Полотно](ref-rock.jpg) · [Панорама](https://tadatuta.github.io/garden/?start=horizon&view=panorama) · [Синие скалы](https://tadatuta.github.io/garden/?start=horizon&view=spires) · [Верхняя дуга](https://tadatuta.github.io/garden/?start=horizon&view=needle) · [Животные на склоне](https://tadatuta.github.io/garden/?start=animals&view=ridge)
+[Полотно](ref-rock.jpg) · [Четыре плана](landscape.md) · [Панорама](https://tadatuta.github.io/garden/?start=horizon&view=panorama) · [Синие скалы](https://tadatuta.github.io/garden/?start=horizon&view=spires) · [Верхняя дуга](https://tadatuta.github.io/garden/?start=horizon&view=needle) · [Животные на склоне](https://tadatuta.github.io/garden/?start=animals&view=ridge)
 
 ![Панорама гребня в игре](frames/skyline.jpg)
 

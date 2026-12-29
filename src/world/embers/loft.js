@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Path, Shape, Vector3 } from 'three'
+import { BoxGeometry, ExtrudeGeometry, Path, Shape, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 
 // Local unit = half the gable width. The pose origin is at the centre
@@ -14,6 +14,33 @@ export function landing(high) {
   return new Vector3(high ? 0 : -0.81 * b, h + (high ? 0.38 : -1.17) * b, d + (high ? 0.36 : 1.03) * b)
 }
 
+// Cut the bevel into the edge of each board. Keep the centre of the
+// tread level. The grain curves around the dark heart of a knot.
+function plank(m, centre, width, thick, depth, i) {
+  const g = new BoxGeometry(width, thick, depth, m.world.cpu ? 6 : 13, 1, m.world.cpu ? 4 : 10)
+  const p = g.attributes.position
+  for (let j = 0; j < p.count; j++) {
+    const x = p.getX(j),
+      y = p.getY(j),
+      z = p.getZ(j)
+    if (Math.abs(z) < 0.49 * depth) p.setZ(j, (z * (depth - 0.009)) / (depth * (m.world.cpu ? 0.5 : 0.8)))
+    if (y > 0 && Math.abs(z) > 0.49 * depth) {
+      p.setY(j, y - 0.003 - 0.0015 * Math.cos(x * 15 + i * 9))
+    }
+  }
+  const knot = 0.18 * Math.sin(i * 11 + 1)
+  const timber = (x, y, z) => {
+    const drift = Math.hypot(x / width - knot, (1.15 * z) / depth)
+    const swirl = Math.exp(-18 * drift * drift)
+    const stain = fb(x * 3 + i * 31, (z / depth) * 8 + 0.39 * swirl)
+    const edge = Math.abs(z) > 0.49 * depth
+    return color(0x48382a).multiplyScalar(
+      (0.48 + 0.57 * stain + 0.13 * Math.sin(i * 8) - 0.27 * swirl) * (edge ? 0.28 : y < 0 ? 0.34 : 1)
+    )
+  }
+  m.ink(g, timber)
+  g.translate(...centre.toArray())
+}
 // The sill is cut through both faces. The light source is inside the
 // chamber, so approaching either side reveals a brick return and shadow.
 export function roundRoom(m) {
@@ -67,8 +94,8 @@ export function roundRoom(m) {
     )
   const offset = (p, x, y, z) => p.clone().addScaledVector(new Vector3(x, y, z), b)
   for (let i = 0; i < 4; i++) {
-    box(offset(top, 0, -0.025, 0.02 - 0.1 * i), [0.64, 0.05, 0.098], burnt)
-    box(offset(foot, -0.406, -0.034, 0.135 - i * 0.28), [1.55, 0.068, 0.279], burnt)
+    plank(m, offset(top, 0, -0.025, 0.02 - 0.1 * i), 0.64 * b, 0.05 * b, 0.099 * b, i)
+    plank(m, offset(foot, -0.406, -0.034, 0.106 - i * 0.28), 1.55 * b, 0.068 * b, 0.279 * b, i + 4)
   }
   for (const x of [-1.035, -0.38, 0.25]) {
     m.rod(

@@ -160,34 +160,36 @@ function head(m) {
     [0, 0, -0.171],
     40
   )
+  // On tile 167 the two halves close into one slender, dark tip.
+  // Keep the upper ridge on the skull. The jaw opens towards the bib.
   const beak = [
-    [1.642, -0.696, 0.105, 0.113],
-    [1.682, -0.553, 0.09, 0.087],
-    [1.695, -0.414, 0.056, 0.049],
+    [1.612, -0.696, 0.125, 0.113],
+    [1.644, -0.553, 0.113, 0.087],
+    [1.68, -0.414, 0.068, 0.049],
+    [1.702, -0.266, 0.022, 0.016],
     [1.706, -0.215, 0, 0],
   ]
-  rings(
-    m,
-    beak.length,
-    m.world.cpu ? 13 : 20,
-    (j, t) => {
-      const [x, y, h, w] = beak[j]
-      return [x + (Math.sin(t) > 0 ? 1 : 0.75) * h * Math.sin(t), y, w * Math.cos(t)]
-    },
-    (x, y, z) => color(0x202925).multiplyScalar(0.97 + 0.21 * T.MathUtils.smoothstep(x, 1.69, 1.75))
-  )
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [1.623, -0.612, d * 0.096],
-        [1.667, -0.489, d * 0.069],
-        [1.706, -0.215, 0],
-      ],
-      [0.008, 0.005, 0.001],
-      0x151a19,
-      12,
-      6
+  const sides = m.world.cpu ? 12 : 20
+  for (const lower of [false, true]) {
+    const bill = rings(
+      m,
+      beak.length,
+      sides,
+      (j, t) => {
+        const [x, y, h, w] = beak[j]
+        const arc = Math.sin(t)
+        const ridge = lower ? Math.min(0, arc) * 0.51 : Math.max(0, arc)
+        return [x + h * ridge, y, w * Math.cos(t)]
+      },
+      (x, y, z, i) => {
+        const arc = Math.sin((i * 2 * Math.PI) / sides)
+        if (lower ? arc > 0.01 : arc < -0.01) return color(0x4e3029)
+        return color(lower ? 0x151a19 : 0x202925).lerp(color(0x63726b), 0.46 * Math.max(0, arc) ** 6)
+      }
     )
+    bind(bill, lower ? 9 : 3)
+  }
+  for (const d of [-1, 1]) {
     // The white cheek is a field of short feathers on the skull. The
     // visible patch narrows toward the tip of the bill and rounds behind it.
     const rows = m.world.cpu ? 18 : 32
@@ -225,7 +227,7 @@ function head(m) {
   const eyes = m.shapes.length
   for (const d of [-1, 1]) {
     m.oval([1.674, -0.81, 0.386 * d], [0.055, 0.057, 0.036], 0x101617, [], 19)
-    m.oval([1.672, -0.792, 0.42 * d], [0.015, 0.016, 0.008], ivory, [], 11)
+    m.oval([1.672, -0.792, 0.42 * d], [0.02, 0.021, 0.009], ivory, [], 11)
   }
   assign(m, eyes, 6)
 }
@@ -274,7 +276,7 @@ function wing(m, d) {
       m.world.cpu ? 8 : 13
     )
     const highlight = spine.map(([x, y, z], i) => [x, y, z + d * (depth[i] + 0.001)])
-    m.curl(highlight, [0.001, 0.006, 0.007, 0.005, 0.001], j % 4 === 0 ? 0x9fa8a2 : 0x788c93, 17, 5)
+    m.curl(highlight, [0.001, 0.006, 0.007, 0.005, 0.001], j % 4 === 0 ? 0xcdd2bc : 0x919f9d, 17, 5)
   }
   for (let j = 0; j < 15; j++) {
     const q = j / 14
@@ -291,9 +293,10 @@ function wing(m, d) {
         [...P(tip, y - 0.015, z + 0.062), 0.006, 0.003],
       ],
       (x, y) =>
-        color(j % 4 ? 0x3c6d85 : 0x4b7791).lerp(
-          color(0xc1c2ab),
-          (1 - T.MathUtils.smoothstep(x, tip + 0.012, tip + 0.081)) * (0.51 + 0.2 * Math.sin(y * 62) ** 2)
+        color(j % 4 ? 0x336f90 : 0x4b86a2).lerp(
+          color(0xd4d7bd),
+          (1 - T.MathUtils.smoothstep(x, tip + 0.012, tip + 0.081)) *
+            (0.67 + 0.19 * Math.sin(y * 62) ** 2)
         ),
       m.world.cpu ? 8 : 13
     )
@@ -321,6 +324,9 @@ function hang(actor, t, eye) {
     0.228 * gaze,
     -0.245 * turn + 0.076 * gaze - 0.076 * call
   )
+  // The tip parts just before the note and closes before the neck settles.
+  const gape = pulse(u, callAt - 0.096, callAt, callAt + 0.13, callAt + 0.32)
+  pivot(b[9], b[3], [1.612, -0.696, 0], 0, 0, 0.166 * gape)
   const shut = active * blink(t, id)
   b[6]
     .makeScale(1, 1 - 0.94 * shut, 1)

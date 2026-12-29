@@ -1,6 +1,6 @@
 // Right bank, full reproduction at (27415,6080), 2220 x 985. Keep the
 // swimmers' relative sizes. The hidden legs fold back in the shallow channel.
-import { Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { color, clamp, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
@@ -57,6 +57,9 @@ function expression(w, head, swimmer) {
       const i = Math.floor(cursor),
         curve = f.profile[0] === 'huff' ? huff : cuts[f.profile[0]][2]
       open = (curve[i] || 0) * (1 - cursor + i) + (curve[i + 1] || 0) * (cursor - i)
+      // The first 50 ms window already contains the huff. Ease into it
+      // from the closed resting jaw without moving the later peaks.
+      if (i === 0) open *= MathUtils.smoothstep(cursor, 0, 1)
     }
     if (!(open || blink || last)) return
     last = open + blink

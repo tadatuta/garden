@@ -18,12 +18,10 @@ export function lawnSupports(w, o, arms) {
   const seat = []
   const soles = [[], []]
   const knees = []
-  const palm = []
   const rest = new Matrix4()
   const fixed = b.map((m) => m.clone())
   for (let i = 0; i < position.count; i++) {
     const j = joints.getX(i)
-    if (j === 18 || j === 26) palm.push(i)
     if (j === 1 && position.getY(i) < body.pelvis) seat.push(i)
     if (j === 21 || j === 24) soles[(j - 21) / 3].push(i)
     if (j === 19 || j === 22 || j === 20 || j === 23) knees.push(i)
@@ -59,20 +57,14 @@ export function lawnSupports(w, o, arms) {
       o.updateWorldMatrix(true, false)
       for (const [i, { hip, knee, ankle, d, thigh }] of legs.entries()) {
         const foot = fixed[thigh + 2]
-        const yaw = seated ? 0.87 : 0.09 * d
-        const shift = seated ? (d < 0 ? 0.22 : 0.38) : 0
-        pivot(foot, rest, ankle, 0, yaw, 0, shift, 0, seated ? -0.23 : 0)
+        const yaw = (seated ? 0.065 : 0.09) * d
+        const forward = seated ? (d < 0 ? 0.352 : 0.044) : 0
+        pivot(foot, rest, ankle, 0, yaw, 0, 0, 0, forward)
         for (let k = 0; k < 2; k++) foot.elements[13] += (0.004 - gap(soles[i])) / o.scale.y
         const pole = seated ? [0.34 * d, 1, 0.23] : [0.07 * d, 0, 1]
         plant(fixed, thigh, hip, knee, ankle, rest, foot, pole)
       }
       if (kneeling && pass < 3) o.position.y += 0.005 - gap(knees)
-    }
-    if (seated) {
-      const { wrist } = body.arms[1]
-      pivot(fixed[18], rest, wrist, 0, 0, 0, -0.014, 0, 0.155)
-      fixed[26].copy(fixed[18])
-      fixed[18].elements[13] += (0.005 - gap(palm)) / o.scale.y
     }
   }
   a.fitGround = fitGround
@@ -80,13 +72,7 @@ export function lawnSupports(w, o, arms) {
   supportedPose(w, a, (_, t, eye) => {
     b[1].identity()
     for (let j = 19; j <= 24; j++) b[j].copy(fixed[j])
-    if (pose === 'sit') {
-      const { shoulder, elbow, wrist } = body.arms[1]
-      b[18].copy(fixed[18])
-      b[26].copy(fixed[18])
-      plant(b, 16, shoulder, elbow, wrist, b[2], b[18], [1, 0, -0.31])
-    }
-    arms?.(a, t, eye)
+    arms(a, t, eye)
   })
 }
 

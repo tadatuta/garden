@@ -44,6 +44,31 @@ const atmosphere = `
  vec3 horizon(float x){
    return mix(mix(vec3(.94,.854,.64),vec3(.81,.913,.81),day(x)),vec3(.28,.153,.113),hell(x));
  }
+ // Average the exponential height profile along the segment to the eye.
+ // A low bank seen from a hill only occupies the last part of that ray.
+ float lowAir(float a,float b){
+   float dy=abs(b-a)*.176;
+   float mean=dy<.01?1.-.5*dy:(1.-exp(-dy))/dy;
+   return exp(-.176*min(a,b))*mean;
+ }
+ vec4 valleyAir(vec3 p,float d,float night,float gold){
+   float a=max(0.,cameraPosition.y), b=max(0.,p.y);
+   vec2 wind=time*vec2(.0034,-.0012);
+   // Weight the two samples towards the lower end of the line of sight.
+   // Drift is in world coordinates, so turning does not move a fog bank.
+   vec2 low=mix(cameraPosition.xz,p.xz,.5+.28*clamp((a-b)*.14,-1.,1.));
+   float wisp=texture2D(grain,low*vec2(.021,.034)-wind).b;
+   float curl=texture2D(grain,p.xz*vec2(.051,.076)-wind*1.71+.13*wisp).b;
+   float bank=smoothstep(.31,.68,.71*wisp+.29*curl);
+   float vapour=lowAir(a,b)*mix(.0024,.0082,bank);
+   float path=max(0.,d-4.);
+   float depth=pow(path*.00643,1.63)+vapour*path*smoothstep(2.,22.,path);
+   float amount=(1.-exp(-depth))*mix(.95,.72,night);
+   vec3 tint=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(gold,3.4));
+   tint+=bank*vec3(.047,.033,.014);
+   vec3 ash=mix(vec3(.37,.191,.12),vec3(.103,.114,.104),1.-smoothstep(-11.,31.,p.z));
+   return vec4(mix(tint,ash,night),amount);
+ }
  vec3 grainy(vec3 c){return c+.017*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);}
 `
 export function light(w, panels) {
@@ -114,11 +139,19 @@ export function light(w, panels) {
     // Thin green-blue washes of the sky, with an unpainted, light ground
     // showing through near the horizon. No hard solar disc.
     float haze=cloud(vec2(d.x+d.z*.35,d.y*2.)*.064+vec2(.1,c*.035));
-    float clouds=smoothstep(.37,.663,c+.13*(haze-.5));
+    // Stretched nacre along the lower edge of the cloud, split into
+    // smaller brush marks in the direction of the prevailing wind.
+    vec2 wind=q*vec2(1.62,3.94)+vec2(.14*haze,.073*c);
+    float scud=texture2D(grain,wind+vec2(-.0038,.00073)*time).b-.5;
+    float wash=c+.18*(haze-.5)+.23*scud;
+    float clouds=smoothstep(.37,.663,wash);
+    float lining=smoothstep(.414,.554,wash)*(1.-smoothstep(.56,.72,wash));
     float fibre=texture2D(grain,vec2(d.y*1.27,d.x*.97+d.z*.43)).g-.5;
     vec3 base=mix(vec3(.928,.909,.776),vec3(.201,.467,.579),pow(h,.514));
     base+=vec3(.049,.047,.028)*day(x)+.075*(haze-.5)+.026*fibre;
     base=mix(base,vec3(.97,.955,.852),clouds*(.25+.285*h));
+    base+=vec3(.061,.053,.037)*lining*clamp(.5+scud+fibre,0.,1.);
+    base-=vec3(.038,.034,.016)*smoothstep(.5,.71,wash)*(.5-scud);
     float a=max(0.,dot(d,sun));
     base+=vec3(.98,.937,.854)*(.155*pow(a,6.)+.125*pow(a,32.));
     // Reflected light in the plume sits above the actual town, so the
@@ -126,7 +159,9 @@ export function light(w, panels) {
     float fireline=exp(-pow(abs(d.y-.078-.15*billows)*6.2,2.));
     float pall=smoothstep(.26,.88,.501+billows+.41*(c-.44));
     vec3 smoke=mix(vec3(.214,.118,.087),vec3(.021,.034,.044),pow(h,.393));
-    smoke+=vec3(.137,.169,.169)*(.86*pall+.34*clouds+.62*fibre);
+    smoke+=vec3(.137,.169,.169)*(.86*pall+.34*clouds+.38*fibre);
+    smoke+=vec3(.114,.143,.122)*lining*toward*(.48+scud);
+    smoke*=1.-.31*smoothstep(.57,.83,wash+.36*billows);
     smoke+=vec3(.374,.141,.041)*fireline*(.31+.69*toward)*(.87-.76*pall);
     smoke+=vec3(.201,.256,.215)*exp(-2.66*abs(plume))*(.63+.63*ashCover)*toward;
     smoke=mix(smoke,vec3(.027,.033,.035),smoothstep(.38,.67,cloud(q*2.31+vec2(.1*drift,time*.0017)))*.48);
@@ -898,12 +933,9 @@ export function light(w, panels) {
        float burn=heatField.a*(.14+front*(.83+.25*edge))*(1.-.43*shade);
        c+=burn*vec3(.94,.39,.079)*(.29+1.35*tint0);
      }
-     float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
-     float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
-     far+=mist*smoothstep(6.,65.,d)*(1.-far);
-     vec3 haze=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(goldLight,3.4));
-     haze=mix(haze,mix(vec3(.37,.191,.12),vec3(.103,.114,.104),1.-smoothstep(-11.,31.,wp.z)),night);
-     far*=mix(.95,.72,night);
+     vec4 air=valleyAir(wp,d,night,goldLight);
+     float far=air.a;
+     vec3 haze=air.rgb;
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
      float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
      far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74*(1.-ridge)*(1.-smoothstep(1.,11.,wp.y)));
@@ -1174,6 +1206,10 @@ export function light(w, panels) {
    }
    c=mix(c,slate,ice);
  }
+ // Reflections already contain haze on the far side of the water.
+ // Veil the remaining path to the eye without whitening the near shore.
+ vec4 air=valleyAir(wp,distance(cameraPosition,wp),night,max(0.,dot(-view,sun)));
+ c=mix(c,air.rgb,air.a*(.64-.22*night));
  gl_FragColor=vec4(c,1.);
  }`,
     },

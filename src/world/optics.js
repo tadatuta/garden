@@ -1,3 +1,4 @@
+import { firelight } from './firelight.js'
 import * as T from 'three'
 
 // All the scene shaders output pigment colours in display space. Keep these
@@ -26,32 +27,47 @@ const depth = `
 // same orthographic projection as the shadows on the landscape.
 const air =
   depth +
+  firelight +
   `
+ uniform float time;
  uniform mat4 lightMatrix;
  uniform sampler2D shadow, grain;
  uniform vec3 sun;
  void main(){
   vec3 v=rotation*ray(q);
-  float d=min(85.,zAt(q));
+  // Integrate metres, not view-space z, even at the edge of a wide lens.
+  float d=min(94.,zAt(q)*length(v));
+  v=normalize(v);
   float dl=d/float(STEPS);
   vec3 delta=v*dl;
   vec3 point=eye+delta*jitter(gl_FragCoord.xy);
   vec3 stepLight=(lightMatrix*vec4(delta,0.)).xyz*.5;
   vec3 lightPos=(lightMatrix*vec4(point,1.)).xyz*.5+.5;
-  float airLight=0.;
+  float airLight=0.,embers=0.;
+  vec2 wind=vec2(.0034,-.0012)*time;
   for(int i=0;i<STEPS;i++){
     float visible=step(lightPos.z-.00015,texture2D(shadow,lightPos.xy).x);
-    float density=.12+.88*exp(-.098*max(0.,point.y-1.));
-    airLight+=visible*density*exp(-.012*float(i)*dl);
+    float roll=textureLod(grain,point.xz*vec2(.021,.034)-wind+point.y*vec2(.004,.023),1.).b;
+    float vapour=smoothstep(.28,.71,roll);
+    float density=.06+(.42+1.21*vapour)*exp(-.139*max(0.,point.y-1.));
+    float through=exp(-.014*float(i)*dl);
+    airLight+=visible*density*through;
+    if(point.x>24. && point.z< -28. && point.y<18.){
+      vec4 heat=radiantHeat(point,time);
+      embers+=heat.a*(.28+.96*vapour)*through;
+    }
     lightPos+=stepLight;point+=delta;
   }
-  float alignment=max(0.,dot(sun,normalize(v)));
+  float alignment=max(0.,dot(sun,v));
   float shafts=airLight*dl*mix(.00074+.0032*pow(alignment,5.),.0027+.016*pow(alignment,5.),night);
   vec3 bloom=vec3(0.);
   for(int x=0;x<2;x++)for(int y=0;y<2;y++){
     vec3 c=texture2D(colours,q+(vec2(x,y)-.5)*pixel*2.).rgb;
     bloom+=c*c*smoothstep(.62,1.,max(luma(c),.91*c.r))*.25;
   }
+  // Low amber light belongs to the air between observer and fire.
+  // The depth limit above keeps the backs of the gables in silhouette.
+  bloom+=vec3(.71,.34,.093)*(1.-exp(-.21*embers*dl));
   gl_FragColor=vec4(bloom,shafts);
  }`
 const diffuse = `
@@ -147,8 +163,9 @@ const final =
    c*=mix(bounce,vec3(1.),shade*shade*.29+.71*shade);
    vec4 glow=texture2D(soft,q);
    vec3 veil=mix(vec3(.887,.919,.856),vec3(.47,.20,.102),night)*glow.a;
-   c+=veil*(1.-clamp(c,0.,1.))*.73;
-   c+=glow.rgb*mix(vec3(.124,.124,.105),vec3(.48,.42,.32),night)*(1.-c*.77);
+   float foreground=smoothstep(.35,4.,-p.z);
+   c+=veil*(1.-clamp(c,0.,1.))*.73*foreground;
+   c+=glow.rgb*mix(vec3(.124,.124,.105),vec3(.48,.42,.32),night)*(1.-c*.77)*(.48+.52*foreground);
    // Aerial perspective over the two valleys. Apply the wash after
    // contact shadows, or the relief of hidden hills prints through the sky.
    float height=smoothstep(8.,29.,eye.y)*(1.-smoothstep(17.,36.,abs(eye.x)));
@@ -166,7 +183,10 @@ const final =
        sky+=.112*cloud;
        float fade=max(smoothstep(71.,97.,-world.z),smoothstep(1.,14.,world.y)*rim);
        vec3 blue=mix(vec3(.244,.485,.536),sky,fade);
-       c=mix(c,blue,air*depth*(.56+.44*fade));
+       // The sky dome already has its own drifting cloud and smoke.
+       // Preserve their relief above the distant ridge from the high bank.
+       float dome=smoothstep(.94*limits.y,.995*limits.y,-p.z);
+       c=mix(c,blue,air*depth*(.56+.44*fade)*(1.-dome*.58*smoothstep(-.13,.09,ray.y)));
      }
    }
    float value=luma(c);
@@ -199,6 +219,8 @@ export function optics(w) {
     lightMatrix: uniforms.sm,
     shadow: uniforms.shadowMapTex,
     grain: uniforms.grain,
+    time: uniforms.time,
+    hearthMap: uniforms.hearthMap,
     pixel: { value: new T.Vector2() },
     rotation: { value: new T.Matrix3() },
     eye: { value: new T.Vector3() },

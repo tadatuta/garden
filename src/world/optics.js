@@ -9,7 +9,7 @@ const vertex = `
 const depth = `
  varying vec2 q;
  uniform sampler2D colours, depthField;
- uniform vec2 pixel,frustum;
+ uniform vec2 pixel,frustum,shift;
  uniform vec3 eye;
  uniform mat3 rotation;
  uniform float night;
@@ -18,7 +18,7 @@ const depth = `
    float t=texture2D(depthField,p).x;
    return limits.x*limits.y/(limits.y+t*(limits.x-limits.y));
  }
- vec3 ray(vec2 p){return vec3((p*2.-1.)*frustum,-1.);}
+ vec3 ray(vec2 p){return vec3((p*2.-1.+shift)*frustum,-1.);}
  vec3 positionAt(vec2 p){return ray(p)*zAt(p);}
  float luma(vec3 c){return dot(c,vec3(.254,.662,.084));}
  float jitter(vec2 uv){return fract(52.982*fract(dot(uv,vec2(.06711056,.00583715))));}
@@ -176,10 +176,17 @@ const final =
      float rim=smoothstep(32.,42.,abs(world.x))*smoothstep(48.,77.,length(offset));
      float air=height*smoothstep(.5,.79,-ray.z)*smoothstep(40.,60.,-p.z);
      float depth=max(smoothstep(55.,77.,-world.z),rim*smoothstep(21.,42.,-world.z));
-     if(air*depth>0.){
+     // From high over the lake the distant ridge sits below eye level.
+     // Measure the angle down the valley, including at the sides of the lens.
+     float high=smoothstep(23.,35.,eye.y)*(1.-smoothstep(23.,60.,abs(eye.z)));
+     float slope=ray.y/max(.1,-ray.z);
+     float farBank=max(smoothstep(51.,63.,-world.z),smoothstep(32.,38.,abs(world.x)));
+     float haze=high*farBank*smoothstep(.41,.69,-ray.z)*smoothstep(40.,51.,-p.z);
+     if(air*depth+haze>0.){
        vec2 uv=ray.xy*vec2(.48,1.02)+vec2(.37,.27);
        float cloud=texture2D(grain,uv).b+.31*texture2D(grain,uv*3.7).b-.655;
        vec3 sky=mix(vec3(.881,.86,.689),vec3(.339,.651,.73),smoothstep(-.32,.09,ray.y));
+       sky=mix(sky,mix(vec3(.88,.854,.69),vec3(.32,.62,.72),smoothstep(-.455,-.10,slope)),high);
        sky+=.112*cloud;
        float fade=max(smoothstep(71.,97.,-world.z),smoothstep(1.,14.,world.y)*rim);
        vec3 blue=mix(vec3(.244,.485,.536),sky,fade);
@@ -187,6 +194,7 @@ const final =
        // Preserve their relief above the distant ridge from the high bank.
        float dome=smoothstep(.94*limits.y,.995*limits.y,-p.z);
        c=mix(c,blue,air*depth*(.56+.44*fade)*(1.-dome*.58*smoothstep(-.13,.09,ray.y)));
+       c=mix(c,sky,haze*smoothstep(-.54,-.38,slope));
      }
    }
    float value=luma(c);
@@ -224,6 +232,7 @@ export function optics(w) {
     pixel: { value: new T.Vector2() },
     rotation: { value: new T.Matrix3() },
     eye: { value: new T.Vector3() },
+    shift: { value: new T.Vector2() },
     frustum: { value: new T.Vector2() },
     limits: { value: new T.Vector2() },
     night: { value: 0 },
@@ -258,6 +267,7 @@ export function optics(w) {
     u.eye.value.copy(camera.position)
     u.rotation.value.setFromMatrix4(camera.matrixWorld)
     const m = camera.projectionMatrix.elements
+    u.shift.value.set(m[8], m[9])
     u.frustum.value.set(1 / m[0], 1 / m[5])
     u.limits.value.set(camera.near, camera.far)
     u.night.value = T.MathUtils.smoothstep(camera.position.x, 32, 44)

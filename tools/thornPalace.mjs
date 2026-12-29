@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { thornPalace } from '../src/world/thornPalace.js'
-import { X, Z } from '../src/world/map.js'
+import { framing } from '../src/world/framing.js'
+import { X, Z, closeUps } from '../src/world/map.js'
 import { bearing, locate, voices } from '../src/acoustics.js'
 import { crossedCue } from '../src/world/events.js'
 import { terrainY } from '../src/world/grove.js'
@@ -26,6 +27,25 @@ for (const cpu of [true, false]) {
   const stone = w.scene.getObjectByName('Сфера с шипами')
   assert.equal(stone.scale.y, 0.9)
   const world = (x, y, z) => stone.localToWorld(new T.Vector3(x, y, z))
+  // The red needle is at about (899, 77) in the 1100 x 490 detail.
+  // Project the highest vertex of the actual stone in both meshes.
+  const plate = closeUps.rivers.plate
+  const lens = framing('rivers', plate)
+  const eye = new T.PerspectiveCamera(lens.angle(1100 / 490), 1100 / 490, 0.04, 320)
+  eye.position.copy(plate)
+  eye.rotation.set(plate.pitch, plate.yaw, 0, 'YXZ')
+  const view = lens.capture(eye)
+  view.updateMatrixWorld()
+  const vertices = stone.geometry.attributes.position
+  let top = 0
+  for (let i = 1; i < vertices.count; i++) if (vertices.getY(i) > vertices.getY(top)) top = i
+  const tip = new T.Vector3()
+    .fromBufferAttribute(vertices, top)
+    .applyMatrix4(stone.matrixWorld)
+    .project(view)
+  assert(Math.abs((1 + tip.x) * 550 - 899) < 9 && Math.abs((1 - tip.y) * 245 - 77) < 8)
+  // Keep the lower edge of the socket above water.
+  assert(world(1.38, 2.55, 4.46).y > 0.9)
   const ray = new T.Raycaster()
   const hits = (origin, dir, o = stone) => {
     ray.set(origin, dir)
@@ -40,6 +60,8 @@ for (const cpu of [true, false]) {
     if (!underside || underside.y >= terrainY(bed, p.x, p.z))
       failPose('Base above the riverbed', 0, [stone.name], p)
   }
+  // A shift of the waterline moves both the keel and the six sockets.
+  const localHeight = (hit) => hit && stone.worldToLocal(hit.point.clone()).y
   // Check both ends of each shaft against the actual shell and rock.
   for (const [x, z] of [
     [-2.16, 0.55],
@@ -53,10 +75,10 @@ for (const cpu of [true, false]) {
     const above = hits(p, up)
     const below = hits(p, up.clone().negate())
     if (!(
-      above[0]?.point.y / stone.scale.y < 12.1 &&
-      above[1]?.point.y / stone.scale.y > 11.64 &&
-      below[0]?.point.y / stone.scale.y > 8 &&
-      below[1]?.point.y / stone.scale.y < 7.8
+      localHeight(above[0]) < 12.1 &&
+      localHeight(above[1]) > 11.64 &&
+      localHeight(below[0]) > 8 &&
+      localHeight(below[1]) < 7.8
     ))
       failPose('Column misses its footing or hull', 0, [stone.name], p)
     if (!(hits(p, front)[0]?.distance < 0.53)) failPose('Missing shaft', 0, [stone.name], p)

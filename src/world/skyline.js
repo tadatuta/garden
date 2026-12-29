@@ -255,7 +255,10 @@ export function smokeLight(w) {
         float heat=smoothstep(57.,65.,centre.x);
         vec3 dye=mix(vec3(.82,.74,.41),vec3(.53,.65,.61),heat);
         float fade=chord*chord*smoothstep(1.,4.,length(eye));
-        gl_FragColor=vec4(dye*(.51+.58*light),fade*light*.84);
+        // The low opening scatters a thin haze. The skyline shafts
+        // above it break through a much thicker cloud of smoke.
+        float density=mix(.29,.84,smoothstep(6.5,7.9,centre.y));
+        gl_FragColor=vec4(dye*(.51+.58*light),fade*light*density);
       }`,
   })
   for (const [u, v, y, a, b, d, angle, yaw = 0] of [

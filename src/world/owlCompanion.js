@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, Sphere, Vector3 } from 'three'
 import { breathCue, expression } from './acting.js'
-import { fairShoulders } from './fairShoulders.js'
+import { fitEggShoulders } from './eggShoulders.js'
 import { terrainY } from './grove.js'
 import { height } from './map.js'
 import { axes, bend, frame, segment } from './owlRest.js'
@@ -257,7 +257,7 @@ export function owlCompanion(w, cup) {
   a.carrier = true
   a.fitGround = fitGround
   fitGround()
-  fairShoulders(o, w.cpu ? 6 : 12)
+  fitEggShoulders(o, w.cpu ? 6 : 12)
   supportedPose(w, a, (_, t, eye) => apply(t, eye))
   return o
 }

@@ -42,8 +42,13 @@ function croppedHair(w, head) {
       const hairline = 0.033 * Math.sin(9 * angle + 0.12) + 0.018 * Math.sin(17 * angle)
       const hem = 0.12 + 0.47 * front + 0.105 * temple + hairline + 0.039 * side
       const arc = (1 - t) * Math.acos((hem - 0.14) / 0.955)
-      const sweep = angle + 0.19 * Math.sin(2.21 * t) * (0.74 + 0.26 * front)
-      const ridge = 0.017 * Math.sin(17 * angle + 6 * t + Math.sin(7 * angle))
+      // Uneven groups of short locks turn over the temple. Let them
+      // merge before the crown so the top stays rounded from above.
+      const sweep = angle + (0.18 + 0.09 * front + 0.07 * side) * Math.sin(2.21 * t)
+      const lock = 13 * angle + 3.4 * t + 1.45 * Math.sin(4 * angle - 2 * t)
+      const ridge =
+        (1 - smooth(t, 0.53, 0.96)) *
+        (0.013 * Math.sin(lock) + 0.008 * Math.cos(2 * lock + 3 * t) + 0.012 * Math.sin(5 * angle + t))
       const r = Math.sin(arc) * (j > 1 ? 1 : j ? 0.962 : 0.88)
       return [
         (0.748 + ridge) * r * Math.sin(sweep) - 0.037 * t,
@@ -51,17 +56,32 @@ function croppedHair(w, head) {
         -0.067 + (0.871 + ridge) * r * Math.cos(sweep) - 0.023 * t,
       ]
     },
-    (x, y, z) => {
-      const brush = fb(14 * x + 5 * z, 16 * y + 7 * z)
-      const grain = 0.5 + 0.5 * Math.sin(29 * x + 19 * z - 8 * y + Math.sin(11 * z + 5 * y))
+    (x, y, z, i) => {
+      const t = Math.max(0, Math.floor(i / sides) - 1) / (rows - 2)
+      const angle = (2 * Math.PI * (i % sides)) / sides
+      const brush = fb(8 * x + 4 * z, 11 * y + 4 * z)
+      const grain = 0.5 + 0.5 * Math.sin(19 * angle + 4 * t + Math.sin(5 * angle - t)) * (1 - t)
       const rim = patch(Math.hypot(x / 0.77, (y - 0.14) / 0.97) - 0.97, z + 0.04, 0.083, 0.32)
-      const broken = smooth(brush + 0.19 * grain, 0.46, 0.79)
-      return dye.copy(soot).lerp(slate, 0.08 + 0.24 * grain + 0.59 * rim * broken)
+      const broken = smooth(brush + 0.34 * grain, 0.14, 0.76)
+      return dye.copy(soot).lerp(slate, clamp(0.06 + 0.26 * grain + 0.11 * brush + 0.54 * rim * broken))
     }
   )
   bind(hair, 3, 2)
   hair.setAttribute('art', new BufferAttribute(new Float32Array(hair.attributes.position.count * 3), 3))
   return hair.applyMatrix4(head)
+}
+
+// Use the same thumb side and resting roll as hand() in extremities.js.
+function wristFrame({ wrist, knuckle, d, id }) {
+  const root = new Vector3(...wrist)
+  const along = new Vector3(...knuckle).sub(root).normalize()
+  const outer = new Vector3(d, 0, -0.18)
+  outer
+    .addScaledVector(along, -outer.dot(along))
+    .normalize()
+    .applyAxisAngle(along, -0.07 * d)
+  const across = new Vector3().crossVectors(outer, along).multiplyScalar(d)
+  return { root, along, across, outer, id }
 }
 
 function portrait(w, a) {
@@ -77,13 +97,8 @@ function portrait(w, a) {
   const c = Math.cos(body.theta)
   const s = Math.sin(body.theta)
   const turn = Math.sin(body.yaw)
-  const hands = body.arms.map(({ wrist, knuckle }) => {
-    const root = new Vector3(...wrist)
-    const along = new Vector3(...knuckle).sub(root).normalize()
-    const across = new Vector3(1, 0, 0).addScaledVector(along, -along.x).normalize()
-    const outer = new Vector3().crossVectors(along, across)
-    return { root, along, across, outer }
-  })
+  const hands = body.arms.map(wristFrame)
+  const wristNormals = []
   let reachedEyes = false
   for (let i = 0; i < position.count; i++) {
     let joint = joints.getX(i)
@@ -108,10 +123,21 @@ function portrait(w, a) {
       const orbit = front * patch(Math.abs(x) - 0.27, y - 0.018, 0.19, 0.103)
       const temple = patch(Math.abs(x) - 0.58, y - 0.22, 0.17, 0.29)
       const eye = joint >= 4 && joint <= 6
+      // The cheek flattens into the jaw below the ear. Keep the moving
+      // lids, lips and the edge of the nose clear of the hollow.
+      const hollow =
+        smooth(z, 0.07, 0.45) *
+        patch(Math.abs(x) - 0.483, y + 0.38 + 0.57 * (Math.abs(x) - 0.48), 0.138, 0.122)
+      if (joint === 3) {
+        p.x -= Math.sign(x) * 0.021 * hollow
+        p.z += 0.013 * cheek - 0.018 * hollow
+        p.applyMatrix4(b[28])
+        position.setXYZ(i, p.x, p.y, p.z)
+      }
       dye
         .lerp(soot, eye ? (joint === 4 ? 0.84 : 0.5) : 0.58)
         .lerp(slate, eye ? 0 : 0.41 * cheek + 0.26 * nose + 0.11 * temple)
-        .multiplyScalar(0.87 + 0.22 * grain - 0.29 * orbit)
+        .multiplyScalar(0.87 + 0.14 * grain - 0.29 * orbit - 0.19 * hollow)
     } else {
       const { x, y, z } = p
       const h = c * (y - body.pelvis) + s * z - x * body.dip
@@ -127,7 +153,10 @@ function portrait(w, a) {
       dye.lerp(soot, 0.72).multiplyScalar(0.86 + 0.19 * grain)
       if (trunk) {
         // Follow the loaded back around the waist and over the crest of the pelvis.
-        const relief = -0.012 * blade + 0.006 * spine + 0.009 * waist - 0.009 * hip
+        const column = back * patch(side - 0.031 - 0.044 * h, h - 0.235, 0.028, 0.146)
+        const ridge = back * patch(side - 0.104, h - 0.432 - 0.32 * (side - 0.09), 0.066, 0.026)
+        const relief =
+          -0.011 * blade + 0.005 * spine + 0.009 * waist - 0.009 * hip - 0.005 * column - 0.004 * ridge
         p.y -= s * relief
         p.z += c * relief
         if (joints.getY(i) === 3) {
@@ -137,7 +166,10 @@ function portrait(w, a) {
           joints.setZ(i, Math.round(MathUtils.lerp(joints.getZ(i), 255, join)))
         }
         position.setXYZ(i, p.x, p.y, p.z)
-        dye.lerp(umber, 0.32 * blade + 0.31 * hip).multiplyScalar(1 - 0.22 * spine - 0.08 * waist)
+        dye
+          .lerp(umber, 0.32 * blade + 0.31 * hip)
+          .lerp(slate, (0.23 + 0.1 * grain) * ridge + 0.09 * column)
+          .multiplyScalar(1 - 0.22 * spine - 0.08 * waist)
 
         const turnOfNeck = smooth(depth, -0.048, 0.034) * patch(x + 0.045, h - 0.63, 0.063, 0.07)
         const crease = h - 0.632 - 0.29 * x + 1.2 * x * x
@@ -148,18 +180,31 @@ function portrait(w, a) {
       } else if ((joint >= 13 && joint <= 18) || joint === 25 || joint === 26) {
         // The pale strokes run across the distal tendons and end on the back of each hand.
         const near = (joint >= 16 && joint <= 18) || joint === 26
-        const { root, along, across, outer } = hands[Number(near)]
+        const { root, along, across, outer, id } = hands[Number(near)]
         p.sub(root)
         const u = p.dot(across)
         const v = p.dot(along)
-        const plane = smooth(p.dot(outer), -0.006, 0.018)
-        const flash = patch(
-          u + (near ? 0.009 : -0.007) - 0.17 * v,
-          v - (near ? 0.015 : 0.048),
-          0.021,
-          0.043
-        )
-        dye.lerp(ash, plane * flash * (0.64 + 0.29 * grain)).multiplyScalar(1 + 0.22 * plane * flash)
+        const depth = p.dot(outer)
+        const dorsal = smooth(depth, 0.003, 0.017)
+        const index = patch(u + 0.009 + 0.21 * v, v - 0.033, 0.009, 0.054)
+        const middle = patch(u + 0.066 * v, v - 0.043, 0.008, 0.047)
+        const tendon = dorsal * (index + 0.78 * middle)
+        const flash = patch(u + 0.018 + 0.16 * v, v - (near ? 0.015 : 0.048), 0.014, 0.039)
+        const light = flash * smooth(depth, -0.016, 0.011) + 0.34 * tendon
+        dye.lerp(ash, clamp(light * (0.65 + 0.23 * grain)))
+        p.add(root).addScaledVector(outer, 0.0022 * tendon)
+        position.setXYZ(i, p.x, p.y, p.z)
+        // Both surfaces at the heel of the hand must bend through the
+        // same angle. Blend their normals across the elliptical carpus.
+        if (v > -0.034 && v < 0.019) {
+          joints.setXYZ(i, id + 1, id + 2, Math.round(255 * smooth(v, -0.034, 0.019)))
+          const radial = across
+            .clone()
+            .multiplyScalar(u)
+            .addScaledVector(outer, 1.38 * depth)
+            .normalize()
+          wristNormals.push([vertex[i], radial, bell((v + 0.005) / 0.017)])
+        }
       }
     }
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
@@ -181,6 +226,11 @@ function portrait(w, a) {
   skin.setIndex(index)
   const hair = croppedHair(w, b[28])
   skin.computeVertexNormals()
+  const normals = skin.attributes.normal
+  for (const [i, radial, weight] of wristNormals) {
+    p.fromBufferAttribute(normals, i).lerp(radial, weight).normalize()
+    normals.setXYZ(i, p.x, p.y, p.z)
+  }
   o.geometry = mergeGeometries([skin, hair])
   o.geometry.sitter = body
   o.geometry.computeBoundingSphere()
@@ -214,13 +264,20 @@ export function courier(w, o, ahead) {
   let gather = 0
   let strain = 0
   let drop = 0
+  let release = 0
   a.elbowDirection = { '-1': [-0.8, -0.08, -0.6], 1: [0.85, -0.23, 0.48] }
   a.carry = (side, wrist, target) => {
     const near = side > 0
-    const tension = 0.62 * strain + 0.46 * (character.lip ?? 0)
+    // The wrist holds its tension through the syllable. Following the
+    // individual mouth openings here made the whole forearm chatter.
+    const tension = 0.84 * strain + 0.16 * gather
     if (near) {
-      position.set(0.217 + 0.009 * tension, 0.552 + 0.041 * gather - 0.015 * drop, 0.522 + 0.025 * gather)
-      direction.set(-0.13 - 0.08 * tension, -1, 0.16 - 0.21 * drop)
+      position.set(
+        0.217 + 0.009 * tension,
+        0.552 + 0.041 * gather - 0.015 * drop,
+        0.522 + 0.025 * gather - 0.009 * release
+      )
+      direction.set(-0.13 - 0.08 * tension, -1, 0.16 - 0.21 * release)
     } else {
       position.set(-0.249 - 0.009 * drop, 0.531 + 0.018 * gather - 0.009 * drop, 0.617 - 0.035 * tension)
       direction.set(0.13 + 0.12 * tension, -1, 0.34 + 0.09 * drop)
@@ -228,7 +285,10 @@ export function courier(w, o, ahead) {
     direction.normalize()
     rotation.setFromUnitVectors(handDirection[Number(near)], direction)
     rotation.premultiply(
-      roll.setFromAxisAngle(direction, near ? -0.3 - 0.19 * tension : 0.24 + 0.16 * gather)
+      roll.setFromAxisAngle(
+        direction,
+        near ? -0.3 - 0.19 * tension + 0.073 * release : 0.24 + 0.16 * gather
+      )
     )
     position.sub(shaft.fromArray(wrist).applyQuaternion(rotation))
     target.makeRotationFromQuaternion(rotation).setPosition(position).premultiply(b[2])
@@ -240,11 +300,14 @@ export function courier(w, o, ahead) {
     gather = pulse(u, at - 0.96, at - 0.39, at - 0.24, at + 0.19)
     strain = pulse(u, at - 0.22, at + 0.18, at + 0.49, at + 0.91)
     drop = pulse(u, at + 0.29, at + 0.65, at + 0.98, at + 1.68)
+    release = pulse(u, at + 0.44, at + 0.84, at + 1.02, at + 1.68)
+    const fingers = pulse(u, at + 0.59, at + 0.95, at + 1.13, at + 1.68)
+    const turn = pulse(u, at - 0.42, at + 0.14, at + 0.52, at + 1.34)
     const exhale = pulse(u, at + 0.02, at + 0.46, at + 0.77, at + 1.4)
     return {
       fix: 0.34 * look,
-      yaw: -0.065 * look + 0.027 * drop,
-      pitch: -0.062 * look + 0.082 * drop,
+      yaw: -0.065 * turn + 0.027 * drop,
+      pitch: -0.062 * turn + 0.082 * drop,
       tilt: -0.039 * gather - 0.044 * strain + 0.022 * drop,
       incline: -0.043 * gather + 0.039 * drop,
       brow: 0.16 * look - 0.25 * strain,
@@ -254,7 +317,7 @@ export function courier(w, o, ahead) {
       breath: 0.38 * gather - 0.37 * exhale,
       part: 0.052 * gather,
       leftCurl: 0.19 * gather - 0.075 * drop,
-      rightCurl: 0.23 * strain - 0.11 * drop,
+      rightCurl: 0.23 * strain - 0.11 * fingers,
     }
   }
 }

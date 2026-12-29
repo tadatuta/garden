@@ -25,6 +25,7 @@ export default {
 }
 
 const { euclideanModulo, smoothstep: smooth } = T.MathUtils
+const bell = (x, w) => Math.exp(-((x / w) ** 2))
 const dab = (x, y, w, h) => Math.exp(-((x / w) ** 2) - (y / h) ** 2)
 const soot = color(0x24211c)
 const umber = color(0x49352a)
@@ -51,6 +52,8 @@ function helmet(w, a) {
   const rows = w.cpu ? 17 : 32
   const sides = w.cpu ? 36 : 68
   const roll = [
+    [0.591, 0.404],
+    [0.716, 0.285],
     [0.773, 0.258],
     [0.826, 0.241],
     [0.853, 0.272],
@@ -79,15 +82,17 @@ function helmet(w, a) {
     },
     (x, y, z, i) => {
       const row = Math.floor(i / sides)
-      const patina = fb(13 * x + 3 * z, 16 * y - 3 * z)
+      const patina = fb(8 * x + 3 * z, 11 * y - 3 * z)
+      const crown = smooth(y, 0.42, 1.18)
+      const plane = dab(x + 0.45 - 0.28 * y, y - 0.82, 0.31, 0.47)
       const scuff = dab(x + 0.12 + 0.39 * (y - 0.83), y - 0.83, 0.085, 0.25)
       const stroke = 0.38 + 0.62 * fb(58 * x - 18 * y, 15 * y + 12 * z)
-      const rubbed = (row === 3 ? 0.23 : 0.06) * smooth(z, 0.26, 0.81)
+      const rubbed = (row === 5 ? 0.23 : 0.035) * smooth(z, 0.26, 0.81)
       return dye
         .copy(iron)
-        .lerp(scale, 0.27 + 0.26 * patina + 0.11 * smooth(y, 0.34, 1.05))
-        .lerp(lamp, (0.25 * scuff * stroke + rubbed) * (0.51 + 0.49 * smooth(z, -0.28, 0.58)))
-        .multiplyScalar((row < 2 ? 0.59 : 1) + 0.2 * patina)
+        .lerp(scale, 0.23 + 0.13 * patina + 0.19 * crown + 0.17 * plane)
+        .lerp(lamp, (0.33 * scuff * stroke + rubbed) * (0.51 + 0.49 * smooth(z, -0.28, 0.58)))
+        .multiplyScalar((row < 4 ? 0.48 : 1) + 0.11 * patina)
     }
   )
   painted(g, -0.25, (x, y, z) => [(x + 0.35 * z) * 0.14, y * 0.15])
@@ -100,9 +105,16 @@ function sculpt(w, a, grip) {
   const { o, b, body } = a
   for (const [key, pose] of w.poses) if (pose === o) w.poses.set(key, o.clone(false))
   const skin = o.geometry.clone()
-  const { position, color: pigment, joints, art } = skin.attributes
+  const { position, normal, color: pigment, joints, art } = skin.attributes
   const p = new T.Vector3()
   const dye = soot.clone()
+  const n = new T.Vector3()
+  const pinPoint = new T.Vector3(...a.character.pin)
+  const sleeves = body.arms.map(({ elbow, wrist }) => {
+    const end = new T.Vector3(...wrist)
+    const axis = end.clone().sub(new T.Vector3(...elbow))
+    return { end, length: axis.length(), axis: axis.normalize() }
+  })
   const c = Math.cos(body.theta)
   const s = Math.sin(body.theta)
   const twist = Math.sin(body.yaw)
@@ -138,14 +150,20 @@ function sculpt(w, a, grip) {
         const socket = front * dab(Math.abs(x) - 0.254, y + 0.012, 0.17, 0.135)
         const nose = front * dab(x - 0.013, y + 0.183, 0.1, 0.216)
         const jaw = smooth(-y, 0.41, 0.86)
+        const brow =
+          front * dab(Math.abs(x) - 0.273, y - 0.164 + 0.26 * Math.abs(x - 0.025), 0.253, 0.082)
+        const chin = front * dab(x - 0.035, y + 0.707, 0.19, 0.115)
         p.x *= 1 - 0.057 * jaw
-        p.z += 0.043 * cheek - 0.03 * hollow + 0.026 * nose
+        p.z += 0.043 * cheek - 0.03 * hollow + 0.026 * nose + 0.021 * brow + 0.031 * chin
         const eyes = joint >= 4 && joint <= 8
         dye
           .lerp(soot, eyes ? 0.68 : 0.51)
           .lerp(umber, eyes ? 0 : 0.31 * front)
-          .lerp(lamp, eyes ? 0 : (0.48 * cheek + 0.29 * nose) * (0.66 + 0.48 * brush))
-          .multiplyScalar(0.87 + 0.27 * brush - 0.21 * socket - 0.13 * hollow)
+          .lerp(
+            lamp,
+            eyes ? 0 : (0.48 * cheek + 0.29 * nose + 0.13 * brow + 0.09 * chin) * (0.66 + 0.23 * brush)
+          )
+          .multiplyScalar(0.87 + 0.12 * brush - 0.25 * socket - 0.17 * hollow)
       }
       p.applyMatrix4(b[28])
     } else {
@@ -160,11 +178,34 @@ function sculpt(w, a, grip) {
         const strap = joint <= 2 ? dab(x - 0.044 + 0.29 * (h - 0.42), h - 0.416, 0.016, 0.16) : 0
         const ridge = dab(Math.abs(x) - 0.092 + 0.26 * (h - 0.391), h - 0.41, 0.074, 0.106)
         const crease = dab(x - 0.1 + 0.44 * (h - 0.24), h - 0.235, 0.021, 0.145)
-        const fold = Math.sin(72 * (h - 0.41 * Math.abs(x)) + 7 * depth + 2.5 * thread)
+        n.fromBufferAttribute(normal, i)
+        // The cloth pulls diagonally from the pin to the loaded shoulder.
+        // Let the adjacent ridges die away at the actual point of contact.
+        const chest = (1 - smooth(Math.abs(x), 0.135, 0.205)) * smooth(h, -0.02, 0.13)
+        const pull = h - 0.405 + 0.41 * x + 0.92 * x * x
+        const tuck = dab(pull, x - 0.04, 0.026, 0.156) - 0.67 * dab(pull + 0.036, x, 0.021, 0.14)
+        const blade = dab(h - 0.361 - 0.54 * Math.abs(x), x, 0.038, 0.189)
+        const waist = dab(h - 0.19 + 0.27 * x, depth, 0.081, 0.24)
+        let fold =
+          chest *
+          (front * tuck + back * blade + 0.63 * collar + waist * Math.sin(83 * h + 19 * x + 7 * depth))
+        let relief = fold * 0.007 * smooth(p.distanceTo(pinPoint), 0.026, 0.071)
+        // Compress the inside of each sleeve in its own forearm frame.
+        if (joint >= 13 && joint <= 18) {
+          const { end, axis, length } = sleeves[joint < 16 ? 0 : 1]
+          const along = end.dot(axis) - p.dot(axis)
+          const cuff = bell(along - 0.026, 0.015)
+          const elbow = bell(along - length + 0.045, 0.066)
+          const gathers = Math.sin(99 * along + 22 * x + 0.7 * n.z)
+          const sleeve = smooth(along, 0.003, 0.019) * (1 - smooth(along, length - 0.027, length + 0.087))
+          fold += sleeve * (0.82 * cuff + elbow * gathers)
+          relief += sleeve * (0.005 + 0.006 * cuff + 0.004 * elbow * gathers)
+        }
+        p.addScaledVector(n, relief)
         dye
           .copy(canvas)
           .lerp(soot, 0.38 + 0.29 * back)
-          .multiplyScalar(0.89 + 0.27 * thread + 0.11 * fold)
+          .multiplyScalar(0.91 + 0.15 * thread + 0.195 * fold)
         dye
           .lerp(hide, (0.7 * collar + 0.58 * strap * front) * (0.72 + 0.43 * thread))
           .lerp(scale, (0.08 * back * ridge + 0.125 * collar * front) * (0.65 + 0.39 * thread))
@@ -206,9 +247,8 @@ function sculpt(w, a, grip) {
   const { position: pPin, color: pinDye } = pin.geometry.attributes
   const brass = color(0x9e7944)
   const wear = color(0xcbb177)
-  const centre = new T.Vector3(...a.character.pin)
   for (let i = 0; i < pPin.count; i++) {
-    p.fromBufferAttribute(pPin, i).sub(centre)
+    p.fromBufferAttribute(pPin, i).sub(pinPoint)
     dye
       .copy(umber)
       .lerp(brass, 0.46 + 0.32 * fb(106 * p.x + 17 * p.z, 96 * p.y))
@@ -223,8 +263,9 @@ const shaftLength = 2.66
 // The palm continues the sleeve. Four bent phalanges wrap the shaft
 // at different heights while the thumb supports the opposite face.
 function grippingHand(w, a, { centre, axis }) {
-  const { wrist, id } = a.body.arms[1]
+  const { wrist, id, finger } = a.body.arms[1]
   const form = new Forms()
+  form.world = w
   const out = new T.Vector3(1, 0, 0).addScaledVector(axis, -axis.x).normalize()
   const front = new T.Vector3().crossVectors(out, axis).normalize()
   const skin = color(skins[a.k]).lerp(umber, 0.53)
@@ -233,41 +274,57 @@ function grippingHand(w, a, { centre, axis }) {
   const work = skin.clone()
   const at = (x, y, z) =>
     centre.clone().addScaledVector(out, x).addScaledVector(axis, y).addScaledVector(front, z).toArray()
-  sweep(
+  const palm = sweep(
     form,
     [
       [wrist[0], wrist[1] - 0.004, wrist[2] - 0.012, 0.021, 0.018],
       [...at(0.034, -0.019, -0.056), 0.027, 0.018],
       [...at(0.039, -0.009, -0.033), 0.033, 0.022],
-      [...at(0.042, -0.001, -0.005), 0.04, 0.018],
-      [...at(0.044, 0.001, 0.018), 0.039, 0.02],
-      [...at(0.04, 0.001, 0.034), 0.034, 0.013],
-      [...at(0.032, 0.002, 0.046), 0.025, 0.003],
+      [...at(0.041, -0.001, -0.005), 0.041, 0.021],
+      [...at(0.043, 0.001, 0.018), 0.043, 0.019],
+      [...at(0.039, 0.001, 0.031), 0.038, 0.015],
+      [...at(0.034, 0.002, 0.04), 0.028, 0.005],
+      [...at(0.033, 0.002, 0.041), 0, 0],
     ],
     (x, y, z) => work.copy(skin).lerp(edge, 0.23 + 0.56 * fb(49 * x + 10 * z, 58 * y)),
     w.cpu ? 12 : 18,
     out.toArray()
   )
+  bind(palm, id + 2)
+  // Bury each root inside the metacarpals. The first joint projects
+  // beyond the palm and the two smaller pads turn in against the wood.
+  // Allow for the guard's narrower horizontal scale and the two
+  // polygonal profiles of the shaft. The pads graze the facets.
+  const contactRadius = w.cpu ? 0.0204 : 0.0207
+  const sides = w.cpu ? 9 : 12
   for (let i = 0; i < 4; i++) {
-    const height = 0.032 - 0.021 * i
+    const height = 0.03 - 0.0195 * i
+    const size = 0.0116 - 0.00055 * i
+    const curl = [2.92, 3.12, 2.99, 2.63][i]
     const path = (t) => {
-      const arc = 0.86 + (2.59 - 0.14 * i) * t
-      const radius = 0.031 - 0.0005 * i + 0.019 * (1 - t) ** 3
-      return at(radius * Math.cos(arc), height - 0.011 * t, radius * Math.sin(arc))
+      const arc = 0.32 + curl * t
+      const knuckle = bell(t - 0.23, 0.21)
+      const radius = contactRadius + size * (0.72 - 0.13 * t) + 0.011 * (1 - t) ** 4 + 0.011 * knuckle
+      return at(radius * Math.cos(arc), height - 0.007 * t, radius * Math.sin(arc))
     }
-    digit(form, path, 0.0118 - 0.00063 * i, digitShade, front.toArray())
+    const phalanx = digit(form, path, size, digitShade, out.toArray(), 0.89, 0.52)
+    bind(phalanx, id + 2, finger, (x, y, z, j) => smooth(Math.floor(j / sides), 1, 8))
   }
-  digit(
+  const thumb = digit(
     form,
-    (t) => at(0.036 - 0.058 * t, 0.004 + 0.072 * t - 0.029 * t ** 4, -0.051 + 0.034 * t - 0.015 * t ** 2),
-    0.015,
+    (t) => {
+      const arc = -0.89 - 1.94 * t
+      const radius = 0.0297 + 0.024 * (1 - t) ** 2
+      return at(radius * Math.cos(arc), -0.006 + 0.066 * t - 0.019 * t ** 3, radius * Math.sin(arc))
+    },
+    0.0154,
     digitShade,
-    out.toArray()
+    [0, 1, 0],
+    0.87,
+    0.8
   )
-  for (const g of form.shapes) {
-    bind(g, id + 2)
-    painted(g, 0)
-  }
+  bind(thumb, id + 2)
+  for (const g of form.shapes) painted(g, 0)
   return form.mesh().geometry
 }
 
@@ -335,8 +392,15 @@ function pike(w, a, grip) {
   const hold = new T.Vector3()
   const axis = new T.Vector3()
   const up = new T.Vector3(0, 1, 0)
-  const { id } = a.body.arms[1]
+  const { id, finger } = a.body.arms[1]
+  const close = new T.Matrix4()
+  const shift = new T.Vector3()
   const follow = () => {
+    // Bend the fingertips round the shaft, inheriting any final
+    // crowd correction from the wrist. The thumb remains opposed.
+    close.makeRotationAxis(grip.axis, -0.15 * grip.squeeze)
+    shift.copy(grip.centre).applyMatrix4(close).negate().add(grip.centre)
+    a.b[finger].multiplyMatrices(a.b[id + 2], close.setPosition(shift))
     foot.copy(footing).applyMatrix4(a.o.matrixWorld)
     hold
       .copy(grip.centre)
@@ -357,7 +421,7 @@ export function sentinel(w, o, ahead) {
   const [period, at] = character.cue
   const call = ahead?.character?.cue[1] ?? 19.39
   const centre = new T.Vector3(...body.arms[1].wrist).add(new T.Vector3(-0.029, 0.04, 0.087))
-  const grip = { centre, axis: centre.clone().sub(footing).normalize() }
+  const grip = { centre, squeeze: 0, axis: centre.clone().sub(footing).normalize() }
   a.focusTarget = ahead
   a.restBend = 0.027
   a.restPitch = 0.051
@@ -379,6 +443,7 @@ export function sentinel(w, o, ahead) {
     const sight = pulse(time, -0.92, -0.35, 0.32, 1.22)
     prepare = pulse(time, -1.24, -0.5, -0.19, 0.18)
     check = pulse(time, -0.37, 0, 0.13, 0.94)
+    grip.squeeze = pulse(time, -0.49, -0.04, 0.23, 1.06)
     ease = pulse(time, 0.33, 0.83, 1.03, 1.91)
     hear = pulse(heard, 0.11, 0.53, 0.91, 1.89)
     return {

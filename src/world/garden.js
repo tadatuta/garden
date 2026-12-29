@@ -46,6 +46,10 @@ import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
+import { jarWindow } from './jarWindow.js'
+import { jarCentre } from './jarCentre.js'
+import { jarLeft } from './jarLeft.js'
+import { jarRight } from './jarRight.js'
 import { jarScreen } from './jarScreen.js'
 import { jarBehind } from './jarBehind.js'
 import { jarDreamer } from './jarDreamer.js'
@@ -131,6 +135,7 @@ export function citrine(w) {
     } else amberLawn(w, house, j)
   }
   jarScreen(w)
+  jarWindow(w)
 }
 
 export function owl(w) {
@@ -185,7 +190,7 @@ function orchard(w) {
     if (x === 1318) orchardFork(m)
     m.place(1, 0, 0.27)
   }
-  // Two of the old orchard slots belong to the faces behind the rose vessel.
+  // The additional faces in the orchard belong at the rose vessel.
   // Keep drawing their original anchors so later groups retain their phases.
   const portraits = [
     orchardBerry,
@@ -196,10 +201,12 @@ function orchard(w) {
     orchardWatcher,
     jarDreamer,
     jarBehind,
+    jarCentre,
+    jarLeft,
+    jarRight,
   ]
   // Leave room at both ends of the extended legs and around the offering.
   const neighbours = {
-    9: [1307, 591],
     11: [1211, 599],
     14: [1275, 585],
     16: [1325, 645],

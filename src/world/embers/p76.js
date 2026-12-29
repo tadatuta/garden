@@ -1,5 +1,8 @@
-import { cueSpeed } from '../events.js'
-import { MathUtils, Quaternion, Vector3 } from 'three'
+// Bank study after the ochre back at (1547,252). The ford is farther
+// downhill in the walk. Aim the open hand towards the waterline without
+// pulling the feet off the bank or making the fingertips touch water.
+import { cueCycle, cueOffset, cueSpeed } from '../events.js'
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
 import { waterY } from '../cycle.js'
@@ -49,6 +52,8 @@ function head(p, tone, grey, bone) {
   const hollow = forward * falloff(side - 0.405, y + 0.368 + x * 0.061, 0.113, 0.173)
   const nose = forward * falloff(x + 0.039 * (y + 0.24), y + 0.169, 0.09, 0.253)
   const cheekFold = forward * falloff(side - 0.202 + 0.37 * (y + 0.38), y + 0.385, 0.049, 0.138)
+  const rim = forward * falloff(side - 0.316, y + 0.134 + 0.14 * x, 0.15, 0.031)
+  const jaw = forward * falloff(side - 0.432 + 0.29 * (y + 0.58), y + 0.58, 0.095, 0.116)
   const chin = forward * falloff(x, y + 0.66, 0.24, 0.104)
   const skin = bone === 3 || bone === 7 || bone === 8 || bone === 9 || bone === 10 || bone === 11
   if (skin) {
@@ -59,11 +64,13 @@ function head(p, tone, grey, bone) {
       0.64 * forward * falloff(x + 0.067, ridgeY - 0.405, 0.341, 0.026)
     const crowFoot = forward * falloff(side - 0.485, y + 0.077 + 0.61 * (side - 0.485), 0.061, 0.036)
     p.z -= 0.009 * crease + 0.008 * crowFoot
+    p.z += 0.011 * rim + 0.014 * jaw
     tone
       .lerp(warm, 0.21 + 0.17 * grain)
       .lerp(pale, 0.26 * cheek + 0.12 * brow + 0.19 * nose + 0.19 * chin)
       .lerp(flush, 0.24 * cheek * grain + 0.15 * nose)
       .lerp(ash, 0.25 * orbit + 0.23 * hollow)
+      .lerp(silver, 0.16 * rim + 0.1 * jaw)
       .multiplyScalar(1 - 0.21 * orbit - 0.18 * cheekFold - 0.2 * crease - 0.22 * crowFoot)
   }
   if (bone !== 3) return
@@ -99,8 +106,13 @@ function head(p, tone, grey, bone) {
 
 function trunk(body, p, tone, c, s) {
   const { x, y, z } = p
-  const h = c * (y - body.pelvis) + s * z - x * body.dip
-  const depth = c * z - s * (y - body.pelvis) + x * Math.sin(body.yaw)
+  // Recover the changing rib angle through the bend. The pelvis has
+  // none of the shoulder twist and carries the last lit plane at the hip.
+  const rise = c * (y - body.pelvis) + s * z
+  const turn = clamp(rise / (0.528 + x * body.dip), 0, 1)
+  const h = rise - x * body.dip * turn
+  const depth =
+    c * z - s * (y - body.pelvis) + x * Math.sin(body.yaw * turn) + 0.022 * Math.sin(5.31 * turn)
   const back = 1 - smoothstep(depth, -0.108, -0.04)
   const front = smoothstep(depth, 0.041, 0.112)
   const side = Math.abs(x)
@@ -113,8 +125,14 @@ function trunk(body, p, tone, c, s) {
   const hip = back * falloff(side - 0.116, h - 0.054 + 0.11 * x, 0.064, 0.121)
   const ribs = back * falloff(side - 0.138, h - 0.303 - 0.33 * side, 0.048, 0.089)
   const fold = front * falloff(side - 0.076, h - 0.137 + 0.17 * side, 0.079, 0.041)
+  const scapula = back * falloff(side - 0.083 - 0.47 * (h - 0.422), h - 0.398 + 0.12 * x, 0.019, 0.082)
+  const loin = back * falloff(side - 0.04 - 0.082 * h, h - 0.193, 0.018, 0.135)
+  const crest = back * falloff(side - 0.117, h - 0.105 + 0.33 * (side - 0.117), 0.055, 0.027)
   const relief =
-    -0.008 * ridge -
+    -0.004 * scapula -
+    0.003 * loin -
+    0.004 * crest -
+    0.008 * ridge -
     0.004 * vertebrae -
     0.016 * blade +
     0.009 * hollow +
@@ -128,7 +146,36 @@ function trunk(body, p, tone, c, s) {
     .lerp(warm, 0.23 + 0.1 * grain)
     .lerp(pale, (0.34 * blade + 0.26 * vertebrae + 0.17 * ribs + 0.19 * hip) * (0.73 + 0.42 * grain))
     .lerp(shadow, 0.24 * hollow + 0.25 * waist + 0.24 * fold)
-    .multiplyScalar(1 - 0.14 * hollow - 0.16 * fold)
+    .lerp(warm, (0.33 * crest + 0.27 * scapula + 0.19 * loin) * (0.83 + 0.31 * grain))
+    .multiplyScalar(1 - 0.14 * hollow - 0.16 * fold + 0.08 * crest + 0.07 * scapula)
+}
+
+// Lay the narrow strokes along the ulna and extensor tendons. Follow
+// the resting wrist on both sides, including the turn over the knuckles.
+function forearm({ elbow, wrist, d }) {
+  const origin = new Vector3(...wrist)
+  const axis = origin
+    .clone()
+    .sub(new Vector3(...elbow))
+    .normalize()
+  const across = new Vector3().crossVectors(axis, new Vector3(d, 0, -0.18)).normalize()
+  const back = new Vector3().crossVectors(across, axis).normalize()
+  const delta = new Vector3()
+  return (p, tone, grain) => {
+    delta.subVectors(p, origin)
+    const u = delta.dot(across),
+      v = delta.dot(axis)
+    const facing = smoothstep(delta.dot(back), 0.002, 0.018)
+    const taper = facing * falloff(u, v - 0.032, 0.034, 0.076)
+    const tendons =
+      taper * (0.5 + 0.5 * Math.cos((321 * u) / (1 + 2.8 * clamp(v, -0.07, 0.09)) + 0.44 * d))
+    const ulna = facing * falloff(u + 0.014 + 0.09 * v, v + 0.09, 0.011, 0.104)
+    const crease = (1 - facing) * falloff(u, v + 0.006 - 0.15 * u, 0.034, 0.008)
+    p.addScaledVector(back, 0.0014 * tendons + 0.0018 * ulna)
+    tone
+      .lerp(pale, (0.24 * tendons + 0.16 * ulna) * (0.78 + 0.43 * grain))
+      .multiplyScalar(1 - 0.17 * crease + 0.085 * tendons)
+  }
 }
 
 function sculpt(a) {
@@ -138,6 +185,7 @@ function sculpt(a) {
   const tone = warm.clone()
   const grey = iron.clone()
   const { body, b } = a
+  const hands = body.arms.map(forearm)
   const c = Math.cos(body.theta)
   const s = Math.sin(body.theta)
   let afterEyes = false
@@ -168,6 +216,12 @@ function sculpt(a) {
         .lerp(flush, (0.24 + 0.12 * grain) * hinge)
         .lerp(ash, grime * (0.28 + 0.26 * grain))
         .multiplyScalar(1 - (0.1 + 0.14 * grain) * grime)
+      if (arm) hands[side](p, tone, grain)
+      else {
+        const cap = falloff(y - joint[1], z - joint[2] - 0.052, 0.053, 0.027)
+        const heel = falloff(y - 0.074, z - body.legs[side].ankle[2] + 0.038, 0.053, 0.026)
+        tone.lerp(pale, 0.18 * cap).lerp(shadow, 0.26 * heel)
+      }
     }
     position.setXYZ(i, p.x, p.y, p.z)
     pigments.setXYZ(i, tone.r, tone.g, tone.b)
@@ -206,43 +260,70 @@ export function eddy(w, o) {
   const direction = new Vector3()
   const seat = new Vector3()
   const offset = new Vector3()
-  const grip = body.arms.map(({ wrist, knuckle }) =>
-    new Vector3(...knuckle).sub(offset.fromArray(wrist)).normalize()
-  )
+  const toChest = new Matrix4()
+  const sightline = new Vector3()
+  const grip = body.arms.map(({ shoulder, elbow, wrist, knuckle }) => {
+    const root = new Vector3(...shoulder)
+    const hinge = new Vector3(...elbow)
+    const end = new Vector3(...wrist)
+    return {
+      root,
+      span: root.distanceTo(hinge) + hinge.distanceTo(end),
+      forward: new Vector3(...knuckle).sub(end).normalize(),
+    }
+  })
   let reach = 0
+  let palm = 0
+  let withdraw = 0
   let fold = 0
   let breath = 0
   a.carry = (side, wrist, out) => {
+    const arm = grip[Number(side > 0)]
     if (side < 0) {
-      seat.set(-0.223 - 0.027 * breath, 0.547 + 0.044 * breath, 0.449 - 0.037 * fold)
-      direction.set(-0.13 - 0.1 * fold, -0.94, 0.28 - 0.33 * fold)
+      seat.set(-0.236 - 0.019 * breath, 0.531 + 0.041 * breath + 0.043 * fold, 0.483 - 0.04 * fold)
+      direction.set(0.064 + 0.08 * fold, -0.94, 0.25 - 0.28 * fold).normalize()
     } else {
-      seat.set(0.228 + 0.044 * reach, 0.491 + 0.055 * reach - 0.016 * fold, 0.564 + 0.131 * reach)
-      direction.set(0.06 + 0.14 * reach, -0.94 + 0.36 * reach, 0.3 + 0.47 * reach)
+      // Swing about the shoulder. The elbow keeps a little slack even
+      // at full reach, so the wrist never separates from the forearm.
+      seat
+        .set(0.08 - 0.049 * reach, -0.94 + 0.18 * reach, 0.31 + 0.34 * reach - 0.053 * withdraw)
+        .setLength(arm.span * (0.963 + 0.022 * reach - 0.055 * withdraw))
+        .add(arm.root)
+      direction.set(-0.093, -0.94, 0.33).normalize()
+      if (palm > 0) {
+        toChest.multiplyMatrices(o.matrixWorld, b[2]).invert()
+        sightline.copy(a.focusTarget).applyMatrix4(toChest).sub(seat).normalize()
+        direction.lerp(sightline, 0.79 * palm).normalize()
+      }
     }
-    direction.normalize()
-    turn.setFromUnitVectors(grip[Number(side > 0)], direction)
-    turn.premultiply(roll.setFromAxisAngle(direction, side < 0 ? -0.29 : 0.18 - 0.59 * reach))
+    turn.setFromUnitVectors(arm.forward, direction)
+    turn.premultiply(
+      roll.setFromAxisAngle(direction, side < 0 ? -0.29 + 0.18 * fold : 0.18 - 0.59 * palm)
+    )
     seat.sub(offset.fromArray(wrist).applyQuaternion(turn))
     out.makeRotationFromQuaternion(turn).setPosition(seat).premultiply(b[2])
   }
   a.study = (t) => {
-    const cycle = Math.floor((t - at) / period)
-    const phase = t - at - cycle * period
-    const before = phase > period - 3 ? phase - period : phase
+    const cycle = cueCycle(t, period, at)
+    const phase = cueOffset(t, character.cue)
+    const before = cueOffset(t, character.cue, 3)
     const speed = character.rate * cueSpeed(a.id, cycle)
     const audible = phase * speed
     const i = Math.floor(audible * 20)
     const level = lerp(voice[i] ?? 0, voice[i + 1] ?? 0, audible * 20 - i)
     breath = pulse(before, -1.67, -0.45, -0.16, 0.47)
     reach = pulse(before, -2.63, -0.81, 0.36, 1.73)
+    // The palm opens after the elbow starts down. The hand folds back
+    // only after the first swell of the sigh has passed.
+    palm = pulse(before, -2.16, -0.46, 0.51, 1.62)
+    withdraw = pulse(audible, 0.55, 1.14, 1.31, 2.64)
     fold = pulse(audible, 0.18, 0.64, 1.08, 1.71)
     return {
       fix: 0.95 * pulse(before, -2.86, -1.18, 1.56, 3.07),
       incline: -0.043 * breath + 0.038 * fold,
       pitch: -0.043 * breath + 0.061 * fold,
       yaw: -0.044 * reach + 0.031 * fold,
-      tilt: 0.044 * reach - 0.026 * fold,
+      tilt: 0.044 * reach - 0.026 * fold - 0.013 * withdraw,
       brow: 0.28 * breath - 0.18 * fold,
       smile: -0.12 * breath - 0.17 * fold,
       squint: 0.15 * reach + 0.22 * fold,
@@ -250,7 +331,7 @@ export function eddy(w, o) {
       part: 0.09 * breath,
       blink: 0.45 * pulse(audible, 0.47, 0.77, 0.82, 1.13),
       leftCurl: 0.09 * breath + 0.21 * fold,
-      rightCurl: -0.23 * reach + 0.08 * fold,
+      rightCurl: -0.23 * palm + 0.08 * fold + 0.12 * withdraw,
     }
   }
 }

@@ -281,8 +281,13 @@ export function edgeBlackbird(w, seat) {
     let pitch = 0
     if (glance && visitor) {
       target.copy(visitor).applyMatrix4(inverse.copy(world).invert()).sub(point.fromArray(throat))
-      yaw = glance * MathUtils.clamp(Math.atan2(-target.z, target.x), -0.76, 0.76)
-      pitch = glance * MathUtils.clamp(Math.atan2(target.y, Math.hypot(target.x, target.z)), -0.21, 0.25)
+      // Relax the turn behind the nape and when the visitor is directly overhead.
+      const bearing = Math.atan2(-target.z, target.x)
+      const radius = Math.hypot(target.x, target.z)
+      const visibility =
+        MathUtils.smoothstep(radius, 0, 0.42) * (1 - MathUtils.smoothstep(Math.abs(bearing), 1.91, 2.48))
+      yaw = glance * visibility * MathUtils.clamp(bearing, -0.76, 0.76)
+      pitch = glance * MathUtils.clamp(Math.atan2(target.y, radius), -0.21, 0.25)
     }
     pivot(
       b[1],

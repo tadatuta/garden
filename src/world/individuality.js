@@ -174,7 +174,14 @@ export const individualVertex = `
       float fit=1.-smoothstep(.137,.217,abs(p.x));
       float dz=fit*(ribs*(.123*shape.x+.086*build.y)*z+
         gut*(.019*shape.y+.02*build.y+.011*build.x)*smoothstep(.02,.103,z));
-      float width=.119*waist*shape.z+.077*ribs*shape.w+.112*waist*build.y;
+      // The flank between the last rib and the iliac crest has a minimum
+      // thickness. Two independent slenderness weights used to accumulate
+      // into a pinched waist, especially when viewed from behind.
+      float girth=.107*shape.z+.088*build.y+.032*build.x;
+      girth+=.093*(1.-smoothstep(-.17,.017,girth));
+      float width=waist*girth+.077*ribs*shape.w;
+      float flank=stroke(h-.192,.132)*smoothstep(.064,.136,abs(p.x-spine.y));
+      width+=flank*(.024+.023*build.y);
       // Move in the local rib plane even in a deep bend. The lateral
       // expansion dies out at the axilla and the back hardly moves.
       float air=bones[31][1].w;

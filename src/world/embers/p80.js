@@ -1,4 +1,4 @@
-import { cueSpeed } from '../events.js'
+import { cueCycle, cueSpeed } from '../events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
@@ -30,6 +30,13 @@ const soot = color(0x544b44)
 const hair = color(0x32251d)
 const locks = color(0x785439)
 const [, sighLength, sigh] = cuts.sigh
+// Leave the lips on the recorded levels. The cheeks and brows react
+// more slowly than the mouth to individual peaks in the exhalation.
+const expression = sigh.map(
+  (v, i) =>
+    ((sigh[i - 2] ?? 0) + 2 * (sigh[i - 1] ?? 0) + 3 * v + 2 * (sigh[i + 1] ?? 0) + (sigh[i + 2] ?? 0)) /
+    9
+)
 
 function face(p, ink, tint, bone) {
   const { x, y, z } = p
@@ -43,15 +50,22 @@ function face(p, ink, tint, bone) {
   const crease = front * dab(side - 0.203 + 0.33 * (y + 0.325), y + 0.38, 0.054, 0.149)
   const chin = front * dab(x - 0.047, y + 0.651, 0.218, 0.086)
   const mouth = front * dab(side - 0.163, y + 0.48, 0.088, 0.098)
+  const lid = front * dab(side - 0.274, y + 0.132 - 0.121 * side, 0.151, 0.031)
+  const brow = front * dab(side - 0.27, y - 0.106 - 0.132 * x, 0.143, 0.058)
+  const jaw = front * dab(side - 0.367, y + 0.509 + 0.091 * x, 0.142, 0.107)
+  const lip = front * dab(x + 0.01, y + 0.547, 0.098, 0.024)
   p.y -= (0.025 - 0.042 * x) * mouth
   if (bone === 12) return
   p.z += 0.039 * cheek - 0.017 * socket + 0.026 * ridge - 0.01 * crease - 0.017 * temple + 0.014 * chin
+  p.z += 0.016 * brow - 0.009 * lid + 0.015 * jaw - 0.013 * lip
+  p.x += Math.sign(x) * 0.011 * jaw
   ink
     .lerp(amber, 0.19 + 0.15 * paint)
+    .lerp(umber, 0.29 * lip + 0.08 * brow + 0.19 * jaw)
     .lerp(rim, (0.54 * cheek + 0.28 * ridge + 0.15 * chin) * (0.67 + 0.61 * paint))
     .lerp(flush, (0.23 * cheek + 0.13 * crease) * paint)
-    .lerp(soot, 0.34 * socket + 0.21 * temple)
-    .multiplyScalar(1 - 0.13 * crease - 0.17 * socket)
+    .lerp(soot, 0.34 * socket + 0.21 * temple + 0.17 * lid)
+    .multiplyScalar(0.98 - 0.13 * crease - 0.17 * socket - 0.09 * lid - 0.12 * lip)
   if (bone !== 3) return
 
   const angle = Math.atan2(x, z + 0.095)
@@ -61,16 +75,19 @@ function face(p, ink, tint, bone) {
   const sweep = angle + 0.46 * (y - 0.47) * Math.sin(angle - 0.57)
   const strand = 0.66 * Math.sin(32 * sweep + 7 * y + 2.5 * paint) + 0.34 * Math.sin(51 * sweep - 8 * y)
   const lock = dab(side - 0.47, y - 0.208, 0.087, 0.23) * smoothstep(forward, 0.08, 0.62)
-  const edge = 0.23 + 0.296 * forward + 0.046 * lateral - 0.072 * lock + 0.015 * strand
+  const nape = (1 - smoothstep(forward, -0.82, -0.41)) * dab(x + 0.097, y + 0.077, 0.388, 0.253)
+  const edge = 0.166 + 0.327 * forward + 0.065 * lateral - 0.107 * lock + 0.021 * strand - 0.121 * nape
   const ear = (1 - smoothstep(y, 0.105, 0.282)) * smoothstep(side, 0.548, 0.715)
   const cover = (1 - ear) * smoothstep(y - edge, -0.059, 0.057)
   const seam = dab(angle - part, y - 0.737, 0.053, 0.272)
   const light = Math.max(0, Math.sin(angle + 1.107)) * smoothstep(y, 0.28, 0.77)
   const relief = cover * (0.025 + 0.01 * strand + 0.022 * lock + 0.019 * light - 0.015 * seam)
-  p.x += lateral * relief
-  p.z += forward * relief
-  p.y += 0.023 * cover * smoothstep(y, 0.31, 0.91)
-  tint.copy(hair).lerp(locks, 0.14 + 0.38 * light + 0.15 * paint + 0.05 * strand + 0.17 * seam)
+  // The low sweep of the hair follows the turn of the head.
+  const weight = cover * nape
+  p.x += lateral * relief - 0.032 * weight
+  p.z += forward * relief - 0.141 * weight
+  p.y += 0.024 * cover * smoothstep(y, 0.31, 0.91) - 0.036 * weight
+  tint.copy(hair).lerp(locks, 0.16 + 0.32 * light + 0.18 * paint + 0.097 * strand + 0.31 * seam)
   ink.lerp(tint, cover)
 }
 
@@ -93,23 +110,38 @@ function torso(p, ink, body, c, s) {
   const line = h - 0.159 + 0.21 * side + 0.14 * x
   const fold = front * dab(side - 0.08, line, 0.109, 0.034) * (0.65 + 0.35 * Math.cos(115 * line))
   const foldDepth = fold * smoothstep(h, 0.155, 0.213)
+  // A long, convex back broken only by the hollow above the pelvis.
+  // The two blades sit at different heights as the palm turns up.
+  const arch = back * dab(x, h - 0.338, 0.196, 0.147)
+  const edge = back * dab(side - 0.053 - 0.23 * (h - 0.414), h - 0.432 - 0.21 * x, 0.02, 0.092)
+  const nape = back * dab(side - 0.032, h - 0.558, 0.029, 0.088)
+  const dimple = back * dab(side - 0.051, h - 0.078 + 0.134 * x, 0.019, 0.023)
+  const lowerRib =
+    (front + 0.6 * flank) * dab(side - 0.123, h - 0.267 + 0.37 * side - 0.078 * x, 0.052, 0.023)
   const relief =
-    -0.013 * blade +
+    -0.018 * arch -
+    0.004 * edge -
+    0.004 * nape +
+    0.004 * dimple +
+    0.003 * lowerRib -
+    0.011 * blade +
     0.005 * spine +
-    0.011 * lumbar -
+    0.006 * lumbar -
     0.009 * crest -
     0.004 * sacrum +
     0.006 * clavicle +
     0.005 * rib -
-    0.006 * foldDepth
+    0.007 * foldDepth
   p.y -= s * relief
   p.z += c * relief
   p.x -= Math.sign(x) * flank * (0.003 * foldDepth + 0.004 * lumbar)
   ink
     .lerp(amber, 0.2 + 0.25 * dry)
+    .lerp(umber, 0.11 + 0.16 * (1 - dry) + 0.19 * dimple)
+    .lerp(rim, (0.34 * edge + 0.24 * nape + 0.19 * lowerRib) * (0.61 + 0.72 * dry))
     .lerp(rim, (0.53 * blade + 0.32 * crest + 0.15 * rib + 0.26 * clavicle) * (0.62 + 0.64 * dry))
     .lerp(umber, 0.18 * spine + 0.31 * lumbar + 0.32 * fold)
-    .multiplyScalar(1 - 0.14 * spine - 0.12 * fold)
+    .multiplyScalar(0.953 + 0.086 * dry - 0.14 * spine - 0.12 * fold - 0.12 * dimple)
 }
 
 function limb(p, ink, body, bone) {
@@ -121,12 +153,23 @@ function limb(p, ink, body, bone) {
     const kneecap = dab(y - ky + 0.016, z - kz - 0.071, 0.076, 0.042)
     const fold = dab(y - ky - 0.024 - 0.13 * (x - leg.knee[0]), z - kz + 0.062, 0.033, 0.046)
     const thigh = dab(y - ky - 0.144, z - kz + 0.064, 0.138, 0.118)
+    const outside = leg.d * (x - leg.knee[0])
+    const muscle = dab(outside - 0.061 + 0.092 * (y - ky), y - ky - 0.18, 0.041, 0.109)
+    const t = (ky - y) / (ky - leg.ankle[1])
+    const calf = dab(t - 0.39, z - lerp(kz, leg.ankle[2], t) + 0.042, 0.193, 0.047)
+    const shin = dab(t - 0.49, z - lerp(kz, leg.ankle[2], t) - 0.034, 0.25, 0.026)
+    const shape = smoothstep(y, 0.119, 0.205)
+    p.x += leg.d * shape * (0.007 * muscle - 0.003 * fold)
+    p.z += shape * (0.005 * kneecap + 0.003 * fold - 0.006 * calf + 0.002 * shin)
     const chalk = (1 - smoothstep(y, 0.035, 0.165)) * (0.42 + 0.43 * grain)
     ink
       .lerp(amber, 0.17 + 0.19 * grain)
       .lerp(rim, (0.31 * thigh + 0.32 * kneecap) * (0.63 + 0.43 * grain))
+      .lerp(umber, 0.107 + 0.12 * (1 - grain) + 0.11 * calf)
+      .lerp(rim, (0.32 * shin + 0.19 * muscle) * (0.69 + 0.63 * grain))
       .lerp(flush, 0.21 * kneecap)
       .lerp(soot, 0.38 * chalk + 0.19 * fold)
+      .multiplyScalar(0.94 + 0.1 * grain - 0.12 * fold - 0.17 * chalk)
     return
   }
   const arm = body.arms[Number((bone >= 16 && bone <= 18) || bone === 26)]
@@ -138,8 +181,16 @@ function limb(p, ink, body, bone) {
   const distal = wy - y + 0.29 * (z - wz)
   const knuckles = Number(hand) * dab(x - wx - 0.008 * arm.d, distal - 0.082, 0.059, 0.037)
   const tendon = dab(x - wx - 0.012 * arm.d, distal + 0.053, 0.021, 0.051)
+  const t = (y - wy) / (ey - wy)
+  const outside = arm.d * (x - lerp(wx, ex, t))
+  const ulna = dab(outside - 0.028, t - 0.53, 0.022, 0.31)
+  const shoulder = dab(x - arm.shoulder[0] - arm.d * 0.04, y - arm.shoulder[1] + 0.063, 0.037, 0.073)
+  p.x += arm.d * (0.004 * ulna + 0.006 * shoulder + 0.003 * cap)
+  p.z -= 0.003 * crease
   ink
     .lerp(amber, 0.17 + 0.19 * grain)
+    .lerp(umber, 0.14 + 0.09 * grain + 0.119 * Number(hand))
+    .lerp(rim, (0.32 * ulna + 0.26 * shoulder) * (0.65 + 0.62 * grain))
     .lerp(rim, (0.26 * cap + 0.17 * tendon + 0.28 * knuckles) * (0.6 + 0.52 * grain))
     .lerp(flush, 0.19 * knuckles + 0.15 * cap)
     .lerp(soot, 0.13 * crease + 0.25 * Number(hand) * grain * smoothstep(distal, 0.106, 0.156))
@@ -185,13 +236,13 @@ export function candle(w, o) {
   const x = X(1488)
   const z = Z(227)
   a.focusTarget = new Vector3(x, terrainY(w.ground, x, z) + 3.22, z)
-  a.restBend = 0.04
-  a.restPitch = -0.059
-  a.restYaw = -0.038
+  a.restBend = 0.337
+  a.restPitch = -0.153
+  a.restYaw = -0.103
   a.restTilt = -0.061
-  a.yaw = -0.27
-  a.pitch = 0.21
-  a.elbowDirection = { '-1': [-0.78, -0.47, -0.28], 1: [0.81, -0.51, -0.07] }
+  a.yaw = 0.271
+  a.pitch = 0.423
+  a.elbowDirection = { '-1': [-0.49, -0.44, -0.73], 1: [0.56, -0.48, -0.51] }
   character.clutch = 0.043
 
   const rest = body.arms.map(({ wrist, knuckle }) =>
@@ -202,51 +253,67 @@ export function candle(w, o) {
   const offset = new Vector3()
   const turn = new Quaternion()
   const roll = new Quaternion()
+  let turnBack = 0
   let lift = 0
   let reach = 0
   let release = 0
 
   a.carry = (side, wrist, out) => {
+    // The low wrist makes a small countermovement. The raised palm
+    // opens towards the span, then turns back before the elbow drops.
     if (side < 0) {
-      knuckle.set(-0.244 - 0.018 * release, 0.477 + 0.016 * lift, 0.535)
-      aim.set(-0.07, -0.91, 0.42)
+      knuckle.set(
+        -0.233 - 0.028 * release,
+        0.511 + 0.025 * lift - 0.009 * turnBack,
+        0.557 - 0.029 * lift + 0.017 * turnBack
+      )
+      aim.set(0.165 + 0.068 * release, -0.935 + 0.021 * lift, 0.37 + 0.052 * lift)
     } else {
-      knuckle.set(0.235 + 0.022 * reach, 0.613 + 0.138 * lift - 0.021 * release, 0.571 + 0.055 * reach)
-      aim.set(-0.056 - 0.19 * lift, -0.87 + 0.96 * lift, 0.49 + 0.53 * lift)
+      knuckle.set(
+        0.221 + 0.007 * reach - 0.017 * turnBack,
+        0.603 + 0.15 * lift - 0.011 * release,
+        0.574 + 0.094 * reach + 0.039 * lift
+      )
+      aim.set(-0.15 - 0.19 * lift, -0.79 + 0.91 * lift - 0.06 * turnBack, 0.53 + 0.38 * lift)
     }
     aim.normalize()
     turn.setFromUnitVectors(rest[Number(side > 0)], aim)
-    turn.premultiply(roll.setFromAxisAngle(aim, side < 0 ? -0.2 : 0.16 - 0.39 * lift))
+    turn.premultiply(
+      roll.setFromAxisAngle(
+        aim,
+        side < 0 ? -0.2 + 0.17 * release : 0.16 - 0.39 * lift - 0.29 * reach + 0.156 * turnBack
+      )
+    )
     knuckle.sub(offset.fromArray(wrist).applyQuaternion(turn))
     out.makeRotationFromQuaternion(turn).setPosition(knuckle).premultiply(b[2])
   }
 
   a.study = (t) => {
-    const cycle = Math.floor((t - at) / period)
-    const phase = t - at - cycle * period
-    const local = phase > period - 3 ? phase - period : phase
-    const audible = phase * character.rate * cueSpeed(a.id, cycle)
+    const cycle = cueCycle(t + 3, period, at)
+    const local = t - (at + cycle * period)
+    const audible = local * character.rate * cueSpeed(a.id, cycle)
     const sample = audible * 20
     const i = Math.floor(sample)
-    const level = lerp(sigh[i] ?? 0, sigh[i + 1] ?? 0, sample - i)
+    const level = lerp(expression[i] ?? 0, expression[i + 1] ?? 0, sample - i)
     const scan = pulse(local, -2.1, -0.73, 1.17, 2.38)
     const intake = pulse(local, -1.17, -0.39, -0.09, 0.21)
     lift = pulse(local, -1.04, -0.15, 0.52, 1.46)
     reach = pulse(audible, 0.04, 0.43, 0.78, sighLength + 0.31)
     release = pulse(audible, 0.62, 1.11, 1.39, 2.3)
+    turnBack = pulse(local, 1.11, 1.78, 2.06, 2.87)
     return {
-      fix: 0.88 * scan,
+      fix: 0.958 * scan,
       incline: -0.043 * intake + 0.043 * release,
-      yaw: -0.086 * intake + 0.041 * release,
-      pitch: -0.075 * intake + 0.062 * release,
-      tilt: -0.044 * lift + 0.021 * release,
+      yaw: -0.086 * intake + 0.041 * release + 0.059 * turnBack,
+      pitch: -0.087 * lift + 0.062 * release + 0.036 * turnBack,
+      tilt: -0.044 * lift + 0.021 * release + 0.023 * turnBack,
       brow: 0.19 * intake + 0.12 * scan - 0.16 * level,
       smile: -0.13 * scan - 0.12 * release,
       squint: 0.16 * scan + 0.14 * level,
       breath: 0.28 * intake - 0.32 * reach,
       part: 0.047 * intake,
       blink: 0.46 * pulse(local, 0.88, 1.19, 1.24, 1.62),
-      leftCurl: 0.067 * release,
+      leftCurl: 0.094 * release - 0.062 * turnBack,
       rightCurl: -0.2 * reach + 0.12 * release,
     }
   }

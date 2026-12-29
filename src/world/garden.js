@@ -101,18 +101,18 @@ export function citrine(w) {
   for (const [j, fit] of [fitAmberLeft, fitAmberMiddle, fitAmberRight].entries()) {
     const o = person(w, 1065 + j * 11, 764, 1.21, 0, 'sit', j, house.position.y + 6.32)
     fit(w, o, house)
-    chamberLight(w, o, j === 1 ? 0.46 : 0.94)
+    chamberLight(o, j === 1 ? 0.46 : 0.94)
   }
   for (let j = 0; j < 7; j++) {
     if (j === 0) {
       const o = person(w, 1057, 772, 1.67, 0.14, 'point', 0, house.position.y + 0.64)
       fitAmberPointer(w, o, house)
-      chamberLight(w, o, 0.61)
+      chamberLight(o, 0.61)
     } else if (j === 4) {
       const o = person(w, 1068, 772, 1.67, -0.43, 'reach', 1, house.position.y + 0.64)
       o.position.copy(house.position).add(new T.Vector3(-0.59, 0.64, 2.21))
       fitAmberProfile(w, o, house)
-      chamberLight(w, o, 1)
+      chamberLight(o, 1)
     } else amberLawn(w, house, j)
   }
   const jar = new Model(w, 1194, 750, 'Хрустальный сосуд')

@@ -706,7 +706,7 @@ export default function (w) {
     cue: [period, callAt],
   }
 
-  const ear = new Vector3(),
+  const ear = new Vector3(...skullRoot).multiplyScalar(scale).add(bird.position),
     watcher = new Vector3(),
     watch = (t, start, full, release, end) => pulse(t % period, start, full, release, end)
   function pose(t, visitor) {
@@ -721,12 +721,19 @@ export default function (w) {
       env = cuts.mallard[2],
       call = (env[index] || 0) + (sample - index) * ((env[index + 1] || 0) - (env[index] || 0))
 
-    ear.copy(bird.position).addScaledVector(skull.position, scale)
     let attention = 0.13
     if (visitor) {
       watcher.copy(visitor).sub(ear)
-      if (watcher.lengthSq() < 128)
-        attention = 0.32 * Math.max(-1, Math.min(1, Math.atan2(watcher.z, -watcher.x) * 0.62))
+      // Track from the resting neck, so a sideways glance cannot steer itself.
+      // Let the gaze settle as the visitor passes behind, overhead or out of reach.
+      const distance = watcher.lengthSq(),
+        radius = Math.hypot(watcher.x, watcher.z)
+      if (distance < 128 && radius > 0) {
+        const visible = 1 - smooth(watcher.x / radius, 0.15, 1),
+          weight = visible * smooth(radius, 0, 1.6) * (1 - smooth(distance, 64, 128)),
+          target = 0.32 * Math.max(-1, Math.min(1, Math.atan2(watcher.z, -watcher.x) * 0.62))
+        attention += (target - attention) * weight
+      }
     }
     const look = attention * glance,
       bob = 0.025 * breath

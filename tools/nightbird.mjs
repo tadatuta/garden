@@ -9,6 +9,7 @@ import { randomSeed } from '../src/paint.js'
 import { arrange } from '../src/world/arrangement.js'
 import { terrainY } from '../src/world/grove.js'
 import { height } from '../src/world/map.js'
+import { resumeCast } from '../src/world/identity.js'
 import { perform } from '../src/world/rig.js'
 import { conversations } from '../src/world/acting.js'
 import { nightOwl } from '../src/world/nightOwl.js'
@@ -115,7 +116,7 @@ for (const cpu of [true, false]) {
     scene: new T.Scene(),
     animate: [],
     after: [],
-    cast: Array(459).fill(null),
+    cast: [],
     paints: [],
     r: randomSeed(7934),
     blocks: [],
@@ -124,14 +125,15 @@ for (const cpu of [true, false]) {
     },
   }
   w.ground = makeTerrain()
+  resumeCast(w, 459, 0)
   owl(w)
-  w.cast.length = 612
+  resumeCast(w, 612, 0)
   const bird = footbird(w, w.owlGrip)
-  w.cast = w.cast.filter(Boolean)
   assert.deepEqual(
-    w.cast.map((a) => a.id),
+    w.cast.filter((a) => !a.keyed).map((a) => a.id),
     [460, 461, 462, 463, 613]
   )
+  assert.equal(w.cast[4].key, 'local/plum-companion')
   branch(w)
   arrange(w)
   w.scene.updateMatrixWorld()
@@ -151,7 +153,7 @@ for (const cpu of [true, false]) {
     )
       items.push(o)
   })
-  assert.equal(items.length, 14)
+  assert.equal(items.length, 15)
   const meshes = items.map((o) => surface(o, o.actor?.b))
   const tests = meshes.map(partition)
   const pt = new T.Vector3(),
@@ -172,12 +174,12 @@ for (const cpu of [true, false]) {
     assert(locate(sounds[0], q).distanceTo(sample([0.359, 0.343, 0], 3)) < 1e-6)
     for (const [i, m] of meshes.entries()) {
       m.skin()
-      if (i < 4) {
+      if (i < 5) {
         let gap = Infinity
         for (const v of m.points) gap = Math.min(gap, v.y - terrainY(w.ground, v.x, v.z))
         assert(gap >= -1e-5 && gap < 0.006, items[i].name + ' ground ' + gap)
       }
-      for (let j = 0; j < Math.min(i, 5); j++) {
+      for (let j = 0; j < Math.min(i, 6); j++) {
         const h = tests[i](meshes[j])
         if (h) assert.fail(h.a + ' crossed ' + h.b + ' at ' + t + ' ' + h.point.toArray())
       }
@@ -206,6 +208,6 @@ for (const cpu of [true, false]) {
   }
   console.log(
     cpu ? 'lite' : 'full',
-    'four bodies, two grips, two feet on the instep and all branches over 26.24s'
+    'five bodies, two grips, two feet on the instep and all branches over 26.24s'
   )
 }

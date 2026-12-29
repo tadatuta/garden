@@ -1,4 +1,4 @@
-import { PlaneGeometry, Vector3 } from 'three'
+import { Matrix4, PlaneGeometry, Vector3 } from 'three'
 import { Model, ink, cream } from './art.js'
 import { color } from '../paint.js'
 
@@ -6,12 +6,20 @@ import { color } from '../paint.js'
 // the cheek and keep the short dark stalk upright as the head turns.
 export function plum(w, o) {
   const m = new Model(w, 1259, 742, 'Слива у виска')
-  const cool = color(0x275878),
-    deep = color(0x0e2335)
+  const cool = color(0x247eaa),
+    deep = color(0x092035),
+    bloom = color(0x5796ae)
   m.oval(
     [0, 0, 0],
     [0.292, 0.357, 0.259],
-    (x, y, z) => deep.clone().lerp(cool, 0.54 + 0.83 * y + 0.34 * z - 0.51 * x),
+    (x, y, z) => {
+      const fleck = 0.043 * Math.sin(62 * x + 12 * y) * Math.cos(51 * y - 19 * z)
+      const glaze = Math.exp(-(((x - 0.057) / 0.088) ** 2 + ((y - 0.05) / 0.147) ** 2))
+      return deep
+        .clone()
+        .lerp(cool, 0.47 - 0.82 * y + 0.77 * z - 0.2 * x + fleck)
+        .lerp(bloom, 0.71 * glaze)
+    },
     [0, 0, -0.44],
     24
   )
@@ -27,12 +35,26 @@ export function plum(w, o) {
     6
   )
   for (const side of [-1, 1])
-    m.oval([0.144 + side * 0.108, 0.34, 0.034], [0.146, 0.027, 0.069], 0x284332, [0, 0, side * 0.19], 10)
+    m.oval(
+      [0.144 + side * 0.057, 0.301, 0.099],
+      [0.102, 0.018, 0.049],
+      0x193630,
+      [0.59, 0, -side * 0.52],
+      12
+    )
   const fruit = m.place()
-  // The coarser hairline sits slightly lower at the temple.
-  const offset = new Vector3(-0.205, w.cpu ? 0.2977 : 0.307, 0.24)
+  // Keep the cheek behind the fruit as the nearer head turns. The
+  // other face in tile 170 belongs to the companion just behind it.
+  const rest = new Matrix4().multiplyMatrices(o.matrixWorld, o.actor.b[3]).invert()
+  const offset = new Vector3(-0.08, w.cpu ? 0.164 : 0.173, 0.36)
+  const center = o.actor.owlBerryPoint().add(offset).applyMatrix4(rest)
+  const head = new Matrix4()
+  const turn = new Matrix4()
   const follow = () => {
-    o.actor.owlBerryPoint(fruit.position).add(offset)
+    head.multiplyMatrices(o.matrixWorld, o.actor.b[3])
+    fruit.position.copy(center).applyMatrix4(head)
+    turn.multiplyMatrices(head, rest)
+    fruit.quaternion.setFromRotationMatrix(turn).normalize()
     fruit.updateMatrixWorld()
   }
   ;(w.afterHands ??= []).push(follow)

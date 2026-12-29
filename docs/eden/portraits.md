@@ -47,3 +47,13 @@
 | Творец | 4650 | 13984 | 720 × 838 |
 | Адам | 2596 | 15410 | 610 × 650 |
 | Ева | 6550 | 14630 | 696 × 742 |
+
+## Из игры
+
+Эти виды сняты с игровых камер в Chromium при остановленном движении. Нажмите на название под кадром, чтобы открыть тот же ракурс в игре.
+
+| ![Творец](../../public/details/creation-creator.webp) | ![Адам](../../public/details/creation-adam.webp) | ![Ева](../../public/details/creation-eve.webp) |
+| --- | --- | --- |
+| [Творец](https://tadatuta.github.io/garden/?start=creation&view=creator&motion=still) | [Адам](https://tadatuta.github.io/garden/?start=creation&view=adam&motion=still) | [Ева](https://tadatuta.github.io/garden/?start=creation&view=eve&motion=still) |
+| ![Кисти](../../public/details/creation-hands.webp) | ![Перспектива с тропы](../../public/details/creation-portrait.webp) | ![Сотворение на склоне](../../public/details/creation-panel.webp) |
+| [Руки](https://tadatuta.github.io/garden/?start=creation&view=hands&motion=still) | [У подножия](https://tadatuta.github.io/garden/?start=creation&view=portrait&motion=still) | [Оба склона](https://tadatuta.github.io/garden/?start=creation&view=panel&motion=still) |

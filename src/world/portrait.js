@@ -269,16 +269,16 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
         if (front > 0) {
           const cheek = bump((u - 0.326) / 0.189, (y + 0.344 - 0.38 * (u - 0.33)) / 0.189)
           const muzzle = bump(x / 0.252, (y + 0.569) / 0.145)
-          const nasal = bump(x / (0.117 * breadth), (y + 0.129) / 0.17)
-          const tip = bump(x / 0.093, (y + 0.247) / 0.09)
+          const nasal = bump(x / (0.117 * breadth), (y + 0.093) / 0.141)
+          const tip = bump(x / 0.093, (y + 0.279) / 0.072)
           const wings = bump((u - 0.102) / 0.065, (y + 0.274) / 0.052)
           const base = bump(x / 0.039, (y + 0.325) / 0.041)
           z +=
             front *
             (pad * cheek +
-              0.024 * muzzle +
-              0.031 * nasal -
-              (0.057 + 0.084 * (breadth - 1)) * tip +
+              0.024 * muzzle -
+              0.009 * nasal -
+              (0.033 + 0.033 * (breadth - 1)) * tip +
               0.072 * (breadth - 1) * wings +
               0.016 * base)
         }

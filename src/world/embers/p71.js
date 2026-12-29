@@ -45,7 +45,9 @@ const wool = color(profile.cloth)
 const templateMetal = [color(teal), color(gold)]
 const lidGlint = color(ivory)
 const samePigment = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 1e-6
-const grip = { height: 1.215, length: 0.084, depth: 0.039, radius: 0.0185 }
+const grip = { height: 1.215, length: 0.084, depth: 0.035 }
+
+const shaftRadius = (y) => 0.0185 - 0.0045 * ((y - 0.046) / 2.044)
 
 function cap(w, a) {
   const sides = w.cpu ? 32 : 58
@@ -73,13 +75,16 @@ function cap(w, a) {
     (x, y, z, i) => {
       const row = Math.floor(i / sides)
       const grain = fb(21 * x + 7 * z, 19 * y - 4 * z)
-      const falloff = bell((x + 0.38 + 0.34 * z) / 0.29) * bell((y - 0.65 - 0.23 * z) / 0.25)
-      const hammer = 0.46 + 0.54 * grain
+      // A broken sliver of fire catches the round crown, then the rolled lip.
+      const gleamLine = x + 0.38 + 0.25 * z - 0.28 * (y - 0.74)
+      const flare = bell(gleamLine / 0.24) * bell((y - 0.64 - 0.23 * z) / 0.26)
+      const streak = bell(gleamLine / 0.081) * bell((y - 0.67 - 0.23 * z) / 0.19)
+      const edge = row === 2 ? bell((x + 0.37 + 0.3 * z) / 0.28) : 0
       return dye
         .copy(coal)
-        .lerp(iron, 0.43 + 0.42 * grain)
-        .lerp(gleam, falloff * hammer * (row === 2 ? 0.57 : 0.4))
-        .multiplyScalar(row < 2 ? 0.62 : 0.86 + 0.23 * grain)
+        .lerp(iron, 0.25 + 0.38 * grain)
+        .lerp(gleam, (0.21 * flare + 0.59 * streak + 0.43 * edge) * (0.48 + 0.52 * grain))
+        .multiplyScalar(row < 2 ? 0.56 : 0.81 + 0.25 * grain)
     }
   )
   paintKind(shell, -0.42)
@@ -110,7 +115,7 @@ function graspFrame({ wrist, elbow, id }) {
   }
 }
 
-function fist(w, a, { point, inner, joint }) {
+function fist(w, a, { point, inner, axis, joint }) {
   const m = new Model(w, a.u, a.v, '')
   const skin = skins[a.k]
   const dye = color(skin)
@@ -122,8 +127,9 @@ function fist(w, a, { point, inner, joint }) {
     [0.024, 0, 0.001, 0.031, 0.021],
     [0.045, 0.001, 0.002, 0.035, 0.02],
     [0.064, 0.002, 0.002, 0.038, 0.017],
-    [0.081, 0.003, 0.003, 0.034, 0.013],
-    [0.092, 0.003, 0.006, 0.018, 0.004],
+    [0.079, 0.001, 0.003, 0.038, 0.017],
+    [0.089, 0.001, 0.006, 0.032, 0.011],
+    [0.095, 0.001, 0.007, 0.019, 0.004],
   ]
   sweep(
     m,
@@ -138,11 +144,11 @@ function fist(w, a, { point, inner, joint }) {
     digit(
       m,
       (t) => {
-        const bend = 3.36 * t - 1.86 - 0.065 * i
-        const radius = 0.0256 + 0.0068 * (1 - t) ** 2 + 0.00065 * i
+        const bend = [3.54, 3.83, 3.67, 3.28][i] * t - 1.93 - 0.046 * i
+        const radius = shaftRadius(grip.height + level) + 0.0062 - 0.00043 * i + 0.007 * (1 - t) ** 2
         return point(
           grip.length + radius * Math.cos(bend),
-          level + t * (0.0037 - 0.0013 * i),
+          level + t * (0.0013 + 0.0007 * i),
           grip.depth + radius * Math.sin(bend)
         ).toArray()
       },
@@ -155,15 +161,36 @@ function fist(w, a, { point, inner, joint }) {
     m,
     (t) =>
       point(
-        0.025 + 0.056 * t - 0.01 * t ** 3,
-        0.023 + 0.043 * t - 0.018 * t * t,
-        0.005 + t * (0.047 + 0.016 * t)
+        0.023 + 0.057 * t,
+        0.017 + 0.031 * Math.sin(2.49 * t),
+        0.005 + 0.056 * t + 0.006 * Math.sin(Math.PI * t)
       ).toArray(),
-    0.0158,
+    0.015,
     skin,
-    back
+    axis.toArray()
   )
+  // Flatten only the pads that press on the tapered wood. Keep the
+  // nails and the knuckles round on the outside of the closed hand.
+  const center = point(grip.length, 0, grip.depth)
+  const radial = new Vector3()
+  const v = new Vector3()
   for (const piece of m.shapes) {
+    const { position, color } = piece.attributes
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i)
+      radial.subVectors(v, center)
+      const level = radial.dot(axis)
+      radial.addScaledVector(axis, -level)
+      const r = radial.length()
+      const gap = r - shaftRadius(grip.height + level)
+      if (gap < 0) {
+        v.addScaledVector(radial, -gap / r)
+        position.setXYZ(i, v.x, v.y, v.z)
+      }
+      dye.fromBufferAttribute(color, i).lerp(umber, 0.42 * (1 - smoothstep(gap, 0, 0.012)))
+      color.setXYZ(i, dye.r, dye.g, dye.b)
+    }
+    piece.computeVertexNormals()
     paintKind(piece, 0)
     bind(piece, joint)
   }
@@ -193,7 +220,10 @@ function fitGuard(w, a, grasp) {
     const trim = joint === 3 && templateMetal.some((m) => samePigment(m, dye))
     const wetRim = joint === 3 && link === 8 && samePigment(lidGlint, dye)
     // The stock pike, crest and locks are shared with the unfitted guard.
-    if (!joint || trim || wetRim || (eyes && joint === 3 && link === 2) || joint === grasp.joint) {
+    // The forearm cage still needs its final wrist rings. Only the
+    // stock palm and digits carry the finger joint as their second weight.
+    const oldHand = joint === grasp.joint && link === body.arms[1].finger
+    if (!joint || trim || wetRim || (eyes && joint === 3 && link === 2) || oldHand) {
       map[i] = -1
       continue
     }
@@ -210,27 +240,32 @@ function fitGuard(w, a, grasp) {
       const socket = bell((side - 0.27) / 0.15) * bell((y + 0.026 + 0.32 * (side - 0.27)) / 0.11) * face
       const cheek = bell((side - 0.39) / 0.17) * bell((y + 0.184 + 0.2 * x) / 0.133) * face
       const fold = bell((side - 0.39 - 0.66 * y) / 0.046) * bell((y + 0.344) / 0.16) * face
-      point.z += 0.019 * cheek - 0.011 * socket - 0.007 * fold
+      const brow = face * bell((y - 0.173 + 0.21 * (side - 0.22)) / 0.075) * bell((side - 0.24) / 0.2)
+      const hollow = face * bell((y + 0.372 - 0.18 * x) / 0.132) * bell((side - 0.451) / 0.124)
+      const lip = face * bell((y + 0.596) / 0.051) * bell((x + 0.016) / 0.169)
+      point.z +=
+        0.019 * cheek - 0.011 * socket - 0.007 * fold + 0.017 * brow - 0.016 * hollow - 0.01 * lip
       if (joint === 3) {
         const chin = smoothstep(-y, 0.54, 0.76) * smoothstep(z, 0.26, 0.66)
         const bridge = bell(x / 0.14) * bell((y + 0.166) / 0.209) * face
         const stubble = 0.5 + 0.5 * Math.sin(85 * x + 19 * y + 16 * z)
         const warmth = 0.51 * cheek + 0.33 * bridge
-        dye.lerp(ochre, warmth).lerp(umber, 0.12 * socket + 0.13 * fold + 0.24 * chin * stubble)
-        dye.multiplyScalar(0.97 + 0.16 * grain + 0.12 * (bridge + cheek))
+        const shade = 0.24 * socket + 0.17 * fold + 0.21 * hollow + 0.22 * lip + 0.24 * chin * stubble
+        dye.lerp(ochre, warmth).lerp(umber, shade)
+        dye.multiplyScalar(0.92 + 0.19 * grain + 0.14 * (bridge + cheek + brow))
         // Follow the skull from a broken temple edge to close-cut hair at the nape.
         const line =
-          0.14 +
-          0.42 * front -
-          0.067 * bell((front - 0.34) / 0.15) +
+          0.107 +
+          0.47 * front -
+          0.17 * bell((front - 0.33) / 0.14) +
           0.043 * Math.sin(azimuth) +
           0.043 * flow
         const ear = bell(front / 0.31) * smoothstep(side, 0.632, 0.737) * (1 - smoothstep(y, 0.07, 0.23))
         const crop = (1 - ear) * smoothstep(y - line, -0.041, 0.042)
-        hair.copy(umber).lerp(copper, 0.2 + 0.34 * flow + 0.32 * grain)
+        hair.copy(umber).lerp(copper, 0.11 + 0.45 * flow + 0.31 * grain)
         hair.lerp(ochre, 0.23 * flow * grain)
         dye.lerp(hair, crop)
-        const raised = crop * (0.013 + 0.023 * flow)
+        const raised = crop * (0.017 + 0.027 * flow) * (1 - smoothstep(y, 0.04, 0.21))
         point.x += raised * Math.sin(azimuth)
         point.z += raised * front
       }
@@ -269,17 +304,24 @@ function fitGuard(w, a, grasp) {
         const exposed = smoothstep(collarEdge, -0.016, 0.025)
         const edging = bell((collarEdge + 0.018) / 0.019)
         const seam = back * bell((x + 0.012) / 0.014) * bell((h - 0.383) / 0.136)
+        // The shoulder under load draws a diagonal fold across the back.
+        const drag = h - 0.336 - 0.61 * x
+        const tension =
+          back * bell((x - 0.051) / 0.11) * (bell(drag / 0.024) - 0.64 * bell((drag + 0.039) / 0.02))
         const tendon = front * bell((side - 0.026 - 0.51 * (h - 0.654)) / 0.019)
+        const throat = front * bell(x / 0.023) * bell((h - 0.586) / 0.028)
         neck
           .copy(flesh)
           .lerp(sienna, 0.31 + 0.22 * back)
-          .multiplyScalar(0.73 + 0.21 * grain + 0.11 * tendon)
-        dye.lerp(leather, belt * 0.62).lerp(collar, (0.35 + 0.32 * grain) * edging)
-        dye.lerp(earth, 0.19 * seam).lerp(neck, exposed)
+          .multiplyScalar(0.68 + 0.21 * grain + 0.15 * tendon - 0.18 * throat)
+        dye.lerp(leather, belt * 0.78).lerp(collar, (0.39 + 0.38 * grain) * edging)
+        dye.multiplyScalar(1 + 0.19 * tension - 0.24 * seam).lerp(neck, exposed)
         const relief =
           0.0072 * scapula - 0.0041 * spine - 0.0024 * waist + chest * 0.0052 * fold + 0.0036 * edging
-        point.y -= sin * relief
-        point.z += cos * Math.sign(depth) * relief
+        const offset =
+          Math.sign(depth) * relief - 0.0046 * tension + exposed * (0.0027 * tendon - 0.002 * throat)
+        point.y -= sin * offset
+        point.z += cos * offset
         position.setXYZ(i, point.x, point.y, point.z)
         art.setZ(i, -0.38 + 0.375 * exposed)
       } else {
@@ -289,6 +331,7 @@ function fitGuard(w, a, grasp) {
     } else if (
       joint === 14 ||
       joint === 17 ||
+      joint === grasp.joint ||
       joint === 20 ||
       joint === 23 ||
       joint === 21 ||
@@ -296,12 +339,14 @@ function fitGuard(w, a, grasp) {
     ) {
       const { x, y, z } = point
       const grain = fb(39 * x + 11 * z, 53 * y + 9 * z)
-      const lowerArm = joint === 14 || joint === 17
-      const side = lowerArm ? Number(joint === 17) : Number(joint >= 23)
+      const lowerArm = joint <= grasp.joint
+      const side = lowerArm ? Number(joint >= 17) : Number(joint >= 23)
       const [sx, sy, sz] = lowerArm ? body.arms[side].wrist : body.legs[side].ankle
-      const rim = bell(Math.hypot(x - sx, z - sz) / (lowerArm ? 0.032 : 0.051)) * bell((y - sy) / 0.05)
-      dye.lerp(leather, 0.66).lerp(collar, rim * (0.15 + 0.26 * grain))
-      dye.multiplyScalar(0.82 + 0.3 * grain)
+      const distance = Math.hypot(x - sx, y - sy, z - sz)
+      const rim = lowerArm ? bell((distance - 0.042) / 0.016) : bell((y - sy - 0.062) / 0.025)
+      const crease = lowerArm ? bell((distance - 0.065) / 0.015) : bell((y - sy - 0.025) / 0.023)
+      dye.lerp(leather, 0.72).lerp(collar, rim * (0.32 + 0.43 * grain))
+      dye.multiplyScalar(0.78 + 0.34 * grain - 0.23 * crease)
       art.setZ(i, -0.29)
     } else {
       const grain = fb(57 * point.x - 13 * point.y, 29 * point.z + 31 * point.y)
@@ -327,6 +372,7 @@ function fitGuard(w, a, grasp) {
     skin.setAttribute(name, copy)
   }
   skin.setIndex(visible)
+  skin.computeVertexNormals()
   const parts = [skin, cap(w, a), ...fist(w, a, grasp)]
   o.geometry = mergeGeometries(parts)
   o.geometry.sitter = body
@@ -337,17 +383,22 @@ function fitGuard(w, a, grasp) {
 function pike(w, a) {
   const m = new Model(w, a.u, a.v, 'Пика · Рыжий копейщик')
   const dye = earth.clone()
-  m.rod(
-    [0, 0.046, 0],
-    [0, 2.09, 0],
-    grip.radius,
-    0.014,
+  // Sample the grain along the shaft, including the polished grip.
+  const heights = [0.046, 0.19, 0.58, 0.92, 1.1, grip.height, 1.32, 1.58, 1.91, 2.09]
+  rings(
+    m,
+    heights.length,
+    w.cpu ? 12 : 18,
+    (row, angle) => {
+      const y = heights[row]
+      const r = shaftRadius(y)
+      return [r * Math.sin(angle), y, r * Math.cos(angle)]
+    },
     (x, y, z) => {
       const grain = fb(78 * x + 71 * z, 5.3 * y + 16 * x)
-      const wear = bell((y - grip.height) / 0.17)
-      return dye.copy(earth).lerp(flax, 0.14 + 0.36 * grain + 0.22 * wear)
-    },
-    w.cpu ? 12 : 18
+      const wear = bell((y - grip.height) / 0.14)
+      return dye.copy(earth).lerp(flax, 0.11 + 0.34 * grain + 0.22 * wear)
+    }
   )
   m.rod([0, 0, 0], [0, 0.078, 0], 0.0105, 0.019, coal, 10)
   m.rod([0, 1.988, 0], [0, 2.157, 0], 0.019, 0.016, iron, 10)
@@ -376,7 +427,6 @@ export function redGuard(w, o, sentry) {
   const { b, body, character } = a
   const [period, at] = character.cue
   const [sentryPeriod, sentryAt] = sentry.character.cue
-  const { wrist } = body.arms[1]
   const grasp = graspFrame(body.arms[1])
   fitGuard(w, a, grasp)
   a.bank = w.ground
@@ -387,6 +437,8 @@ export function redGuard(w, o, sentry) {
   a.focusTarget = sentry
 
   let listen = 0
+  let follow = 0
+  let recoil = 0
   let brace = 0
   let settle = 0
   let tremor = 0
@@ -398,10 +450,15 @@ export function redGuard(w, o, sentry) {
     const sample = beat * rate
     const distance = o.position.distanceTo(sentry.o.position)
     const response = euclideanModulo(t - sentryAt, sentryPeriod)
-    listen = pulse(response, 0.17, 0.84, 1.65, 2.88) * (1 - smoothstep(distance, 5.2, 6.35))
+    const nearby = 1 - smoothstep(distance, 5.2, 6.35)
+    listen = pulse(response, 0.17, 0.84, 1.65, 2.88) * nearby
+    // First locate the other sentry. The free wrist and fingers lag
+    // behind the gaze and relax before the eyes leave him.
+    follow = pulse(response, 0.52, 1.16, 1.53, 2.45) * nearby
     const scan = pulse(beat, -1.78, -0.84, 0.12, 1.22)
     const ready = pulse(beat, -0.64, -0.13, 0.22, 0.94)
-    brace = pulse(sample, 2.88, 3.49, 3.83, 3.988)
+    brace = pulse(sample, 2.88, 3.49, 3.83, 4.22)
+    recoil = pulse(sample, 3.76, 4.08, 4.17, 4.88)
     settle = pulse(sample, 3.83, 4.22, 4.62, 5.31)
     // These taps follow the attacks in the recorded chain, in sample time.
     tremor =
@@ -421,6 +478,7 @@ export function redGuard(w, o, sentry) {
       blink: 0.35 * pulse(sample, 3.54, 3.835, 3.901, 4.214),
       breath: 0.27 * ready - 0.25 * settle,
       part: 0.089 * ready,
+      leftCurl: -0.103 * follow + 0.156 * brace - 0.071 * settle,
     }
   }
 
@@ -428,12 +486,16 @@ export function redGuard(w, o, sentry) {
   const point = grasp.point(grip.length, 0, grip.depth)
   const up = new Vector3(0, 1, 0)
   const tiltAxis = new Vector3(1, 0, 0)
-  const atRest = new Quaternion().setFromUnitVectors(grasp.axis, new Vector3(0.022, 1, 0.032).normalize())
+  const restAxis = new Vector3(0.022, 1, 0.032).normalize()
+  const atRest = new Quaternion()
+    .setFromUnitVectors(grasp.axis, restAxis)
+    .multiply(new Quaternion().setFromAxisAngle(grasp.axis, -0.19))
+  const ferrule = point.clone().addScaledVector(grasp.axis, -grip.height)
+  const seat = new Vector3(0.294, 0, 0.309)
   const pose = new Quaternion()
   const axis = new Vector3()
   const bottom = new Vector3()
   const contact = new Vector3()
-  const wristBind = new Vector3(...wrist)
   const target = new Vector3()
   const pin = new Vector3(...character.pin)
   const clasp = o.children.find((child) => child.name === 'Застёжка · ' + o.name)
@@ -455,22 +517,22 @@ export function redGuard(w, o, sentry) {
         out,
         b[2],
         origin,
-        -0.055 + 0.12 * listen - 0.44 * (a.stride?.swing ?? 0),
-        0.077 - 0.08 * brace,
-        -0.14,
+        -0.055 + 0.16 * follow - 0.44 * (a.stride?.swing ?? 0),
+        0.077 - 0.08 * brace + 0.13 * follow,
+        -0.14 + 0.073 * recoil,
         -0.06,
-        -0.018 + 0.034 * settle,
-        0.057 + 0.024 * listen
+        -0.018 + 0.034 * settle + 0.024 * follow,
+        0.057 + 0.028 * follow - 0.016 * brace
       )
       return
     }
-    pose.setFromAxisAngle(tiltAxis, 0.125 * weight - 0.061 * brace + 0.019 * tremor).multiply(atRest)
-    out.makeRotationFromQuaternion(pose).setPosition(
-      target
-        .copy(wristBind)
-        .add(new Vector3(0.039 + 0.008 * brace, 0, 0.014 + 0.027 * listen + 0.012 * settle))
-        .sub(contact.copy(wristBind).applyQuaternion(pose))
-    )
+    // At rest turn the wrist about the planted ferrule. During a
+    // step the hand takes the weight and the lower end swings free.
+    const lean = 0.021 * follow - 0.025 * brace + 0.009 * recoil
+    pose.setFromAxisAngle(tiltAxis, 0.125 * weight + lean).multiply(atRest)
+    target.copy(seat).sub(contact.copy(ferrule).applyQuaternion(pose))
+    target.z -= 0.15 * weight
+    out.makeRotationFromQuaternion(pose).setPosition(target)
     readGrip(out)
     out.elements[13] += (terrainY(a.bank, bottom.x, bottom.z) + lift() - bottom.y) / o.scale.y
   }
@@ -494,7 +556,7 @@ export function redGuard(w, o, sentry) {
     }
   }
   o.updateMatrixWorld(true)
-  a.carry(1, wrist, b[grasp.joint])
+  a.carry(1, body.arms[1].wrist, b[grasp.joint])
   placePike()
   shaft.visible = false
   ;(w.afterHands ??= []).push(() => {

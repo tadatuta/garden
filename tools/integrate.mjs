@@ -23,6 +23,8 @@ for (const script of ['events', 'check-test', 'bake-test', 'travel'])
 const common = values.profile ? ['--profile'] : []
 const options = values.levels ? ['--fresh', '--update'] : []
 run('npm', 'test', '--', ...common, ...options)
+// Use the validated lite index for the same moving-crowd checks as Pages.
+run(process.execPath, 'tools/motion.mjs')
 run(process.execPath, 'tools/world.mjs', '--full', ...common, ...options)
 if (values.phone) run(process.execPath, 'tools/world.mjs', '--phone', ...common)
 if (values.contacts)

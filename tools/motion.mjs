@@ -3,6 +3,7 @@ import { readLevels } from '../src/world/reductions.js'
 import { worldClock } from '../src/world/clock.js'
 import { travel } from '../src/world/walk.js'
 import { blink } from '../src/world/rig.js'
+import { failPose } from './lib/contacts.mjs'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
@@ -173,10 +174,16 @@ for (let i = 1; i <= 160; i++) {
       const row = a.formation && a.formation === b.formation
       assert.ok(gap > (row ? a.scale.x * 1.4699 : 1.95), 'rider overlap ' + j + '/' + k)
     }
-    assert.ok(
-      blocks.every(([x, z, r]) => (x - a.position.x) ** 2 + (z - a.position.z) ** 2 > (r + 0.65) ** 2),
-      'riding lane ' + j
+    const obstacle = blocks.find(
+      ([x, z, r]) => !((x - a.position.x) ** 2 + (z - a.position.z) ** 2 > (r + 0.65) ** 2)
     )
+    if (obstacle)
+      failPose(
+        'riding lane ' + j,
+        i * 0.2,
+        [a.children[0].name, 'obstacle x,z,r ' + obstacle],
+        a.position
+      )
   }
 }
 assert.ok(groupTime.gaitWeight < 0.01)

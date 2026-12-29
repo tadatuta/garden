@@ -15,10 +15,10 @@ export default function ({ vantage, portraitView, roadside }) {
         architecturalPitch: -0.076,
       },
       basin: { ...aboveWater('Люди у фонтана', 895, 387, 895, 313, 9.32, -0.768), panoramaAngle: 94 },
-      ledge: { ...aboveWater('Акробаты над водой', 907, 375, 907, 313, 4.43, -0.442), panoramaAngle: 86 },
-      vault: { ...aboveWater('Ступни акробатов', 901, 370, 901, 313, 4.21, -0.319), portraitAngle: 51 },
+      ledge: { ...aboveWater('Акробаты над водой', 907, 378, 907, 313, 4.43, -0.411), panoramaAngle: 82 },
+      vault: { ...aboveWater('Ступни акробатов', 901, 365, 901, 313, 4.21, -0.377), portraitAngle: 61 },
       reach: { ...aboveWater('Три ладони', 954, 365, 932, 341, 3.63, -0.516), portraitAngle: 49 },
-      wake: { ...aboveWater('В отражении сферы', 907, 375, 903, 346, 5.68, -0.89), panoramaAngle: 58 },
+      wake: { ...aboveWater('В отражении сферы', 907, 378, 903, 346, 5.68, -0.855), panoramaAngle: 56 },
       shell: {
         ...aboveWater('У разлома белой скорлупы', 796, 381, 796, 301, 4.41, -0.36),
         panoramaAngle: 43,

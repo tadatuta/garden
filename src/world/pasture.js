@@ -84,7 +84,13 @@ export function courses(w) {
     function bend(path, east, north) {
       for (const p of path) {
         p.x -= east * Math.exp(-0.51 * (edge - p.x))
-        if (p.z < Z(420)) p.z += north * (1 - T.MathUtils.smoothstep(Math.abs(p.x - X(907)), 1.37, 7.24))
+        if (p.z < Z(420)) {
+          const dx = Math.abs(p.x - X(907))
+          p.z += north * (1 - T.MathUtils.smoothstep(dx, 1.37, 7.24))
+          // Pass the two groups of swimmers below the gilded ledge.
+          // Bend both lanes together so the flanking horses keep their room.
+          p.z += 0.98 * (1 - T.MathUtils.smoothstep(dx, 2.7, 10))
+        }
         p.y = terrainY(w.ground, p.x, p.z)
       }
     }

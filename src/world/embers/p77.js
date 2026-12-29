@@ -1,4 +1,7 @@
-import { cueSpeed } from '../events.js'
+// Kneeling figure on the slope below the pikes. The ochre flashes on
+// the joints come from the bank study. The clasp of one hand against
+// the ribs and the stagger of the fingers are inferred in shadow.
+import { cueCycle, cueOffset, cueSpeed } from '../events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { cuts } from '../../foley.js'
 import { color, fb } from '../../paint.js'
@@ -10,7 +13,9 @@ import { pulse } from '../rig.js'
 
 const profile = {
   name: 'Звонарь под пиками',
-  build: [0.51, -0.26, 0.79, -0.57],
+  // Balance the pelvis term in individualShape. Keep the sculpted pads
+  // and the thigh under the palm at the same depth as the contact mesh.
+  build: [0.51, -0.26, 0.79, 0.326],
   face: [-0.27, 0.63, 0.46, 0.72, 0.24, -0.37, 0.81, 0.59],
   tones: [-0.49, 0.73, 0.88, 0.17, -0.28],
   look: 0.86,
@@ -51,17 +56,20 @@ function face(p, pigment, locks, bone) {
   const fold = front * dab(side - 0.184 + 0.41 * (y + 0.34), y + 0.395, 0.045, 0.12)
   const chin = front * dab(x + 0.025, y + 0.641, 0.228, 0.091)
   const jaw = dab(side - 0.441, y + 0.412, 0.116, 0.146) * smoothstep(z, 0.03, 0.57)
+  const eyeBag = front * dab(side - 0.29, y + 0.136 + 0.14 * x, 0.16, 0.036)
+  const tension = front * dab(side - 0.123 - 0.11 * (y - 0.19), y - 0.21, 0.04, 0.105)
   const corner = front * dab(side - 0.171, y + 0.494, 0.077, 0.084)
   p.y -= 0.018 * chin + (0.044 + 0.043 * x) * corner
   if (bone === 12) return
   p.z += 0.028 * brow - 0.015 * orbit + 0.039 * cheek - 0.035 * hollow + 0.02 * bridge - 0.009 * fold
   p.x += Math.sign(x) * 0.027 * jaw
+  p.z += 0.012 * eyeBag - 0.014 * tension
   pigment
     .lerp(ochre, 0.15 + grain * 0.15)
     .lerp(light, (0.33 * cheek + 0.21 * bridge + 0.13 * chin) * (0.64 + 0.54 * grain))
     .lerp(flush, (0.18 * cheek + 0.19 * bridge) * grain)
     .lerp(soot, 0.3 * orbit + 0.24 * hollow + 0.32 * jaw * grain)
-    .multiplyScalar(1 - 0.18 * orbit - 0.18 * fold)
+    .multiplyScalar(1 - 0.18 * orbit - 0.18 * fold + 0.12 * eyeBag - 0.15 * tension)
   if (bone !== 3) return
 
   // A close crop follows the crown and breaks into a ragged line at each temple.
@@ -84,8 +92,11 @@ function face(p, pigment, locks, bone) {
 
 function torso(body, p, pigment, c, s) {
   const { x, y, z } = p
-  const h = c * (y - body.pelvis) + s * z - x * body.dip
-  const depth = c * z - s * (y - body.pelvis) + x * Math.sin(body.yaw)
+  const rise = c * (y - body.pelvis) + s * z
+  const turn = clamp(rise / (0.528 + x * body.dip), 0, 1)
+  const h = rise - x * body.dip * turn
+  const depth =
+    c * z - s * (y - body.pelvis) + x * Math.sin(body.yaw * turn) + 0.022 * Math.sin(5.31 * turn)
   const back = 1 - smoothstep(depth, -0.114, -0.046)
   const front = smoothstep(depth, 0.061, 0.136)
   const side = Math.abs(x)
@@ -98,8 +109,17 @@ function torso(body, p, pigment, c, s) {
   const rib = front * dab(side - 0.104, h - 0.275 + 0.36 * side + 0.15 * x, 0.067, 0.086)
   const folds = Math.cos(115 * (h + 0.31 * side - 0.08 * x))
   const lower = front * dab(x + 0.038, h - 0.126 + 0.16 * x, 0.127, 0.045)
+  // The shoulders sit at different heights. Follow the long tendon
+  // on the turned side of the neck down to the inner clavicle.
+  const neck =
+    smoothstep(depth, 0.002, 0.047) * dab(side - 0.028 - 0.31 * (h - 0.53), h - 0.56, 0.015, 0.085)
+  const collar = front * dab(side - 0.088, h - 0.49 - 0.18 * side + 0.05 * x, 0.075, 0.016)
+  const rim = back * dab(side - 0.078 - 0.36 * (h - 0.39), h - 0.385 - 0.22 * x, 0.019, 0.098)
   const relief =
-    -0.017 * blade -
+    0.004 * neck +
+    0.004 * collar -
+    0.004 * rim -
+    0.017 * blade -
     0.007 * spine * (1 + 0.26 * folds) +
     0.011 * hollow -
     0.008 * crest +
@@ -112,6 +132,7 @@ function torso(body, p, pigment, c, s) {
     .lerp(ochre, 0.2 + 0.16 * grain)
     .lerp(light, (0.33 * blade + 0.22 * spine + 0.23 * crest + 0.17 * rib) * (0.66 + 0.63 * grain))
     .lerp(umber, 0.22 * hollow + 0.24 * waist + 0.17 * lower)
+    .lerp(light, (0.18 * neck + 0.21 * collar + 0.16 * rim) * (0.87 + 0.35 * grain))
     .multiplyScalar(1 - 0.16 * hollow - 0.13 * lower - 0.076 * rib * folds)
 }
 
@@ -120,7 +141,7 @@ function extremity(body, p, pigment, bone) {
   const side = Number(bone === 26 || (bone >= 16 && bone <= 18) || (bone >= 22 && bone <= 24))
   const { x, y, z } = p
   const grain = fb(39 * x + 21 * z, 33 * y + 9 * x)
-  const [, by, bz] = arm ? body.arms[side].elbow : body.legs[side].knee
+  const [bx, by, bz] = arm ? body.arms[side].elbow : body.legs[side].knee
   const joint = dab(y - by, z - bz - (arm ? 0 : 0.044), 0.067, 0.066)
   const grime = arm
     ? Number(bone === 15 || bone === 18 || bone > 24) * (0.28 + 0.54 * grain)
@@ -131,6 +152,29 @@ function extremity(body, p, pigment, bone) {
     .lerp(flush, 0.22 * joint)
     .lerp(soot, 0.46 * grime)
     .multiplyScalar(1 - 0.13 * grime)
+  if (arm) {
+    const d = body.arms[side].d
+    const outer = smoothstep((x - bx) * d, 0.005, 0.035)
+    const tip = outer * dab(y - by + 0.026, z - bz, 0.044, 0.033)
+    const cord = outer * dab(y - by - 0.07, z - bz + 0.028, 0.083, 0.019)
+    p.x += d * (0.003 * tip + 0.0018 * cord)
+    pigment.lerp(light, 0.28 * tip + 0.14 * cord).multiplyScalar(1 + 0.09 * cord)
+  } else {
+    // Keep the lower surfaces intact for kneePads and seatFoot. A thin
+    // broken edge of ochre crosses the patella, above the muddy hollow.
+    const cap = smoothstep(y, 0.084, 0.118) * dab(x - bx, z - bz - 0.057, 0.043, 0.034)
+    const pad = dab(y - by + 0.031, z - bz - 0.032, 0.029, 0.048)
+    const shin = dab(x - bx, y - by + 0.036, 0.016, 0.024) * Math.exp(-(((z - bz + 0.16) / 0.137) ** 2))
+    // Draw in both shins along their upper edges. The hollow behind
+    // the kneecap tapers out before the heel or the underside of the shin.
+    const calf = dab(z - bz + 0.15, y - by - 0.037, 0.102, 0.048) * smoothstep(y, 0.084, 0.119)
+    p.x -= 0.003 * calf * Math.tanh((x - bx) / 0.016)
+    p.z += 0.0026 * cap
+    pigment
+      .lerp(ochre, 0.25 * shin + 0.16 * pad)
+      .lerp(light, 0.32 * cap)
+      .multiplyScalar(1 - 0.16 * pad + 0.09 * shin)
+  }
 }
 
 function sculpt(actor) {
@@ -201,6 +245,7 @@ export function ringer(w, o) {
   let breath = 0
   let strain = 0
   let release = 0
+  let catchBreath = 0
   // Follow the left thigh with the supporting palm. On the other side,
   // the hand hovers in front of the lower ribs and eases away on release.
   actor.carry = (side, wrist, out) => {
@@ -208,17 +253,23 @@ export function ringer(w, o) {
     let parent
     if (support) {
       parent = b[body.legs[0].thigh]
-      knuckle.set(-0.119, 0.364, 0.172)
-      direction.set(-0.04, -0.94, 0.33)
-      normal.set(0.04, -0.28, -1)
+      // Over the outer quadriceps the palm can bear weight without
+      // the forearm cutting across the hip as the ribs twist inward.
+      knuckle.set(-0.17, 0.42, 0.143)
+      direction.set(0.092, -0.95, 0.35)
+      normal.set(0.54, -0.32, -1)
     } else {
       parent = b[2]
       knuckle.set(
-        0.099 - 0.032 * strain,
-        0.765 + 0.056 * breath - 0.024 * release,
-        0.17 + 0.039 * release
+        0.099 - 0.032 * strain + 0.022 * catchBreath,
+        0.765 + 0.056 * breath - 0.024 * release + 0.012 * catchBreath,
+        0.181 + 0.036 * release + 0.009 * breath
       )
-      direction.set(-0.78 - 0.13 * strain, -0.55 + 0.2 * breath, -0.035)
+      direction.set(
+        -0.84 - 0.11 * strain,
+        -0.42 + 0.2 * breath - 0.1 * release,
+        -0.03 + 0.15 * catchBreath
+      )
       normal.set(-0.08, 0.04, -1)
     }
     direction.normalize()
@@ -234,9 +285,9 @@ export function ringer(w, o) {
 
   const [period, at] = character.cue
   actor.study = (t) => {
-    const cycle = Math.floor((t - at) / period)
-    const phase = t - at - cycle * period
-    const local = phase > period - 2.2 ? phase - period : phase
+    const cycle = cueCycle(t, period, at)
+    const phase = cueOffset(t, character.cue)
+    const local = cueOffset(t, character.cue, 2.2)
     const elapsed = phase * character.rate * cueSpeed(actor.id, cycle)
     const sample = 20 * elapsed
     const i = Math.floor(sample)
@@ -244,6 +295,9 @@ export function ringer(w, o) {
     breath = pulse(local, -1.44, -0.51, -0.15, 0.23)
     strain = pulse(elapsed, 0.11, 0.47, 0.67, 0.98)
     release = pulse(local, 0.59, 1.04, 1.21, 2.22)
+    // The wrist rolls out on the last of the breath. Let the fingers
+    // unfold after the head has started to turn back.
+    catchBreath = pulse(elapsed, 0.51, 0.91, 1.17, 1.92)
     return {
       fix: 0.93 * pulse(local, -2.17, -0.64, 0.38, 1.59),
       incline: -0.044 * breath + 0.033 * strain + 0.012 * release,
@@ -256,7 +310,8 @@ export function ringer(w, o) {
       breath: 0.38 * breath - 0.36 * strain,
       part: 0.063 * breath,
       blink: 0.67 * pulse(elapsed, 0.185, 0.61, 0.65, 1.065),
-      rightCurl: 0.238 * strain - 0.11 * release,
+      leftCurl: -0.09 * strain,
+      rightCurl: 0.238 * strain - 0.18 * catchBreath,
     }
   }
 }

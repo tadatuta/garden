@@ -1,3 +1,4 @@
+import { forkHeight } from '../nightOwl.js'
 import { Vector3 } from 'three'
 import { Model, ink, cream } from '../art.js'
 import { actorAt, study, breathCue } from '../acting.js'
@@ -85,6 +86,16 @@ export default function (w) {
   )
   // Olive strokes follow the fork along its length and around its far side.
   const { position, normal, color: pigment } = fork.attributes
+  // Sweep the left end behind the fingers. Leave the rings under
+  // all eight claws untouched, including on the coarser mesh.
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i)
+    const bend = clamp((-x - 14) / 12)
+    const ease = bend * bend * (3 - 2 * bend)
+    position.setZ(i, position.getZ(i) - 8 * ease)
+    position.setY(i, position.getY(i) - 2 * ease)
+  }
+  fork.computeVertexNormals()
   const underside = color(0x383a20),
     flank = color(0x777634),
     crest = color(0xaca25d),
@@ -103,10 +114,10 @@ export default function (w) {
   // Paired recurved spines at the lower edge of the husk.
   for (const side of [-1, 1]) {
     const path = [
-      [10, -12, -2],
-      [11, -23, 1],
-      [21, -44, 3],
-      [45, -72, -2],
+      [10, -5, 0.9],
+      [11, -13, 4.2],
+      [21, -31, 4.8],
+      [39, -59, -2],
     ].map(([x, y, z]) => [side * x, y, z])
     perch.curl(path, [0.09, 1.21, 0.7, 0.032], (x, y, z) => color(z > 2.8 ? 0x824032 : 0x301f1a), 22, 7)
   }
@@ -126,10 +137,10 @@ export default function (w) {
   )
   spray.curl(
     [
-      [0, 0, 0],
-      [-9, -5, 4],
-      [-12, -14, 5],
-      [-19, -28, 1],
+      [0, 0, 1.7],
+      [-9, -5, 5.8],
+      [-12, -14, 6],
+      [-19, -28, 3],
     ],
     [1.22, 0.87, 0.56, 0.09],
     bark,
@@ -159,8 +170,8 @@ export default function (w) {
     [-20, 11, 1, -5, 2],
     [2, 9, 4, 4, 3],
     [12, 4, 2, 5, -4],
-    [-9, -5, 4, 5, -1],
-    [-12, -14, 5, -14, -7],
+    [-9, -5, 5.8, 5, -1],
+    [-12, -14, 6, -14, -7],
   ])
     sprig([x, y, z], dx, dy, true)
   for (const [x, y, z, dx, dy] of [
@@ -170,13 +181,13 @@ export default function (w) {
     [-3, 10, 4, 2, 2],
     [11, 5, 2, 3, 5],
     [12, 4, 2, 5, 2],
-    [-4, -2, 2, -5, 2],
-    [-9, -5, 4, -6, -1],
-    [-12, -14, 5, 3, -3],
+    [-4, -2, 4, -5, 2],
+    [-9, -5, 5.8, -6, -1],
+    [-12, -14, 6, 3, -3],
   ])
     sprig([x, y, z], dx, dy, false)
   const fixed = perch.place(0.05)
-  fixed.position.y += 4.3
+  fixed.position.y += forkHeight
   fixed.position.z += 0.82
   const twig = spray.place()
   fixed.add(twig)

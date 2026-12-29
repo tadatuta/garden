@@ -91,26 +91,31 @@ export function roseCup(w) {
     [2.12, 0.58, 0.82, 0.81],
     [2.37, 0.88, 0.81, 0.84],
     [2.74, 1.14, 0.91, 0.65],
-    [3.28, 1.28, 0.94, 0.62],
-    [3.66, 1.35, 0.95, 0.64],
-    [3.98, 1.42, 0.97, 0.74],
-    [4.23, 1.32, 0.94, 0.8],
-    [4.52, 1.19, 0.9, 0.6],
+    [3.06, 1.28, 0.94, 0.62],
+    [3.26, 1.35, 0.95, 0.64],
+    [3.47, 1.42, 0.97, 0.74],
+    [3.64, 1.32, 0.94, 0.8],
+    [3.79, 1.19, 0.9, 0.6],
   ]
   const width = w.cpu ? 22 : 44
   for (const side of [-1, 1]) {
     const lip = [[], []]
+    const rim = new PlaneGeometry(1, 1, width, 1)
     for (const inner of [false, true]) {
       const g = new PlaneGeometry(1, 1, width, profile.length - 1)
       const p = g.attributes.position
       for (const [row, [y, rx, rz, spread]] of profile.entries()) {
         for (let i = 0; i <= width; i++) {
           const a = spread * ((2 * i) / width - 1)
+          // The fork rests above the cut. Let the front edge rise at
+          // the sides with the branch, below the outermost talons.
+          const notch = side > 0 ? Math.max(0, (y - 2.74) / 1.05) : 0
           const v = [
             (rx - (inner ? 0.05 : 0)) * Math.sin(a),
-            y,
+            y - notch * (0.33 - 0.18 * Math.sin(a) ** 2),
             side * (rz - (inner ? 0.048 : 0)) * Math.cos(a),
           ]
+          if (row === profile.length - 1) rim.attributes.position.setXYZ(+inner * (width + 1) + i, ...v)
           p.setXYZ(row * (width + 1) + i, ...v)
           if (!inner && (i === 0 || i === width)) lip[+(i === width)].push(v)
         }
@@ -129,6 +134,9 @@ export function roseCup(w) {
       )
       if (!inner && side === 1) m.wash(g, [1250, 681, 52, 56], 0.48)
     }
+    if (side > 0) rim.index.array.reverse()
+    rim.computeVertexNormals()
+    m.ink(rim, 0xab5841)
     for (const edge of lip)
       m.curl(edge, [0.009, 0.022, 0.014, 0.033, 0.04, 0.037, 0.05, 0.027, 0.009], 0x914335, 28, 7)
   }
@@ -154,8 +162,8 @@ export function shoots(w) {
   }
   for (const side of [-1, 1]) {
     const path = [
-      [0.85, 4.44, 0.69],
-      [1.55, 4.36, 0.18],
+      [0.8, 3.67, side < 0 ? 0.6 : 0.69],
+      [1.68, 3.94, side < 0 ? -0.48 : 0.18],
       [2.06, 3.61, -0.64],
       [2.24, 2.74, -0.82],
       [1.92, 1.83, -0.93],

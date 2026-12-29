@@ -28,6 +28,7 @@ import { riverFountain } from '../../src/towers.js'
 import { cove } from '../../src/cove/index.js'
 import { orb, knot } from '../../src/cove/shallows.js'
 import { cherryPool, crackedEgg, bubble, mussel } from '../../src/world/fruits.js'
+import { footbird } from '../../src/world/footbird.js'
 import { pods, garden, cave, citrine, owl } from '../../src/world/garden.js'
 import { westernShow } from './west-audience.mjs'
 import { carousel, litter } from '../../src/world/carousel.js'
@@ -59,7 +60,14 @@ const workshops = {
   egg: [crackedEgg],
   mussel: [mussel],
   cave: [cave],
-  nightbird: [owl],
+  nightbird: [
+    owl,
+    (w) => {
+      // In the full garden the bird on the instep enters after the orchard.
+      resumeCast(w, w.cpu ? 612 : 614, 28)
+      footbird(w, w.owlGrip)
+    },
+  ],
   amber: [citrine],
   // Orchard and tent consume the draws that set the yaw and size of
   // every foreground group. Keep these neighbours for the contact pass.

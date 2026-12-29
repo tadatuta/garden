@@ -1,7 +1,9 @@
-import { Matrix4, Sphere, Vector3 } from 'three'
+import { MathUtils, Matrix4, Sphere, Vector3 } from 'three'
+import { expression } from './acting.js'
 import { terrainY } from './grove.js'
 import { height, X, Z } from './map.js'
-import { pivot, pulse } from './rig.js'
+import { sitterPigment } from './people.js'
+import { blink, pivot, pulse } from './rig.js'
 import { supportedPose } from './supportedPose.js'
 
 const up = new Vector3(0, 1, 0)
@@ -31,9 +33,82 @@ function bend(start, end, pole, upper, lower) {
   return start.clone().addScaledVector(axis, along).addScaledVector(pole, perpendicular)
 }
 
+// Tile 203. Short ochre locks turn behind the pale ear. The raised arm
+// hides the lower face, so continue the cool half-tone below the eye.
+function portrait(w, o, face, ankle) {
+  const tint = sitterPigment(w, o)
+  const { position, joints } = o.geometry.attributes
+  const p = new Vector3()
+  const { smoothstep } = MathUtils
+  const bell = (d) => Math.exp(-d * d)
+  const shadow = (j, y) => {
+    if (j >= 16 && j <= 18) return 0.14
+    if (j >= 22 && j <= 24) return 0.19 * smoothstep(y, ankle[1], ankle[1] + 0.46)
+    return 0
+  }
+  let browSeen = false
+  for (let i = 0; i < position.count; i++) {
+    const j = joints.getX(i)
+    const k = joints.getY(i)
+    if (k === 9) browSeen = true
+    const r = tint.getX(i),
+      g = tint.getY(i),
+      b = tint.getZ(i)
+    p.fromBufferAttribute(position, i)
+    // The neck uses the same head/chest blend as the hair, before the portrait.
+    if (j < 3 || j > 12 || (j === 3 && k === 2 && !browSeen)) {
+      // The far arm and the upright thigh are in the shadow of the near pair.
+      const far = MathUtils.lerp(shadow(j, p.y), shadow(k, p.y), joints.getZ(i) / 255)
+      const shade = 1 - far - 0.14 * (1 - smoothstep(p.z, -0.125, 0.024))
+      tint.setXYZ(i, r * shade * 0.94, g * shade * 1.036, b * (shade + 0.31 * far) * 1.08)
+      if (j === 24) {
+        // Lift the toes beyond the perch, leaving the instep under both claws.
+        const reach = Math.max(0, p.z - ankle[2] - 0.083)
+        position.setY(i, p.y + 0.32 * reach * smoothstep(reach, 0, 0.085))
+      }
+      continue
+    }
+    p.applyMatrix4(face.inverse).divideScalar(face.h)
+    const { x, y, z } = p
+    const temple = smoothstep(Math.abs(x), 0.38, 0.66)
+    const front = smoothstep(z, 0.15, 0.59)
+    if (j === 3 && k === 2) {
+      const turn = temple * smoothstep(-y, -0.42, 0.27) * smoothstep(z, -0.65, 0.12)
+      const tip = smoothstep(-y, 0.22, 2.8)
+      const curl = Math.sin(5 * y + 5 * z + 1.7 * Math.sin(5 * x))
+      const crest = front * bell((y - 0.6) / 0.22)
+      p.x *= 1 - 0.39 * tip - 0.13 * turn + 0.036 * curl
+      p.y += 0.8 * Math.max(0, -y - 0.11) + 0.18 * turn + 0.084 * crest + 0.032 * tip * curl
+      p.z += 0.42 * tip - 0.53 * turn - 0.082 * crest + 0.036 * curl
+      joints.setZ(i, 0)
+      const light = 0.48 + 0.37 * smoothstep(y, -0.9, 1) + 0.084 * curl
+      tint.setXYZ(i, r * light, g * light * 1.08, b * light * 1.16)
+    } else {
+      const socket = front * bell((Math.abs(x) - 0.26) / 0.22) * bell((y - 0.042) / 0.133)
+      const cheek = front * bell((Math.abs(x) - 0.38) / 0.23) * bell((y + 0.19) / 0.13)
+      // In portrait.js the ear follows the brow. Release its helix from
+      // the offset which tucks it under the long hair of the shared head.
+      const ear = browSeen && j === 3 && k === 3 ? temple : 0
+      p.x += Math.sign(x) * 0.079 * ear + 0.032 * x * cheek
+      p.y += 0.13 * (y + 0.09) * ear
+      p.z += 0.022 * cheek - 0.016 * socket
+      const light = 0.96 - 0.22 * socket - 0.09 * cheek + 0.11 * ear
+      tint.setXYZ(i, r * (light - 0.07 * cheek), g * light * 1.07, b * (1.14 * light + 0.17 * socket))
+    }
+    p.multiplyScalar(face.h).applyMatrix4(face.frame)
+    position.setXYZ(i, p.x, p.y, p.z)
+  }
+}
+
 export function offerCherry(w, o) {
   const a = o.actor
   const { b, body } = a
+  portrait(w, o, body.face, body.legs[1].ankle)
+  b[27].elements.splice(0, 4, 0.27, -0.12, -0.33, -0.08)
+  b[30].fromArray([
+    0.11, -0.28, 0.21, 0.27, 0.21, 0.19, -0.17, 0.07, 0.15, 0, 0.04, 0.13, -0.23, -0.31, 0.09, -0.17,
+  ])
+  b[31].elements.splice(0, 4, -0.12, 0.23, 0.14, -0.19)
   const { position, joints } = o.geometry.attributes
   const fixed = b.slice(0, 27).map((matrix) => matrix.clone())
   const root = new Vector3(body.hips, body.pelvis, 0)
@@ -71,8 +146,6 @@ export function offerCherry(w, o) {
   const sole = sample((j, k) => j === 21 && k === 21)
   const [fx, fy, fz] = body.face.origin
   const neck = body.neck ?? [fx, fy - 0.108, fz - 0.018]
-  const head = new Matrix4(),
-    correction = new Matrix4()
   const hand = body.arms[0]
   const handAlong = vector(hand.wrist).sub(vector(hand.elbow)).normalize()
   const handIn = new Vector3(-hand.d, 0, 0.18)
@@ -85,13 +158,18 @@ export function offerCherry(w, o) {
   const lifted = body.legs[1]
   const ankle = vector(lifted.ankle)
   // On the painting the dark bird meets the top of the raised foot.
-  const dorsal = sample((j, k, p) => j === 24 && k === 24 && p.y > ankle.y + 0.035)
+  // The seam with the shin leaves unused ankle vertices in the buffer.
+  // Only pick points on the visible, rigid part of the instep.
+  const used = new Uint8Array(position.count)
+  for (const i of o.geometry.index.array) used[i] = 1
+  const dorsal = sample((j, k, p) => j === 24 && k === 24 && p.y > ankle.y - 0.026)
   const perches = [-1, 1].map((d) => {
-    const targetX = ankle.x + 0.056 * d
-    const targetZ = ankle.z + (d < 0 ? 0.079 : 0.047)
+    const targetX = ankle.x + 0.018 * d
+    const targetZ = ankle.z + 0.095
     const contact = new Vector3()
     let minimum = Infinity
     for (const i of dorsal) {
+      if (!used[i]) continue
       point.fromBufferAttribute(position, i)
       const score = (point.x - targetX) ** 2 + (point.z - targetZ) ** 2 - 0.00065 * point.y
       if (score < minimum) {
@@ -108,7 +186,7 @@ export function offerCherry(w, o) {
     const axis = new Vector3(-0.966, 0.16, -0.26)
     o.quaternion.setFromRotationMatrix(frame(centre, axis, new Vector3().crossVectors(axis, up)))
     o.position.copy(centre).sub(root.clone().multiply(o.scale).applyQuaternion(o.quaternion))
-    pivot(fixed[2], fixed[1], root.toArray(), 0.12, 0.013, 0.015)
+    pivot(fixed[2], fixed[1], root.toArray(), 0.29, 0.013, 0.015)
     o.updateMatrixWorld(true)
     o.position.y += 0.005 - gap(back)
     o.updateMatrixWorld(true)
@@ -116,9 +194,9 @@ export function offerCherry(w, o) {
     const nearLeg = body.legs[0]
     const base = vector(nearLeg.ankle)
     const foot = fixed[21]
-    const end = local(3.37, 0.12, 6.4)
+    const end = local(3.12, 0.12, 6.51)
     foot
-      .copy(frame(end, direction(0.985, -0.021, 0.17), direction(0.17, 0, -0.985)))
+      .copy(frame(end, direction(0.985, -0.296, 0.17), direction(0.17, 0, -0.985)))
       .multiply(frame(base, toe, side).invert())
     const raise = up
       .clone()
@@ -129,8 +207,10 @@ export function offerCherry(w, o) {
   }
 
   function pose(t) {
-    const intake = pulse((t + 0.12) % 9, 2.74, 3.36, 3.76, 4.55)
-    const lift = 0.012 * Math.sin(t * 0.83) + 0.019 * intake
+    const beat = t % 9
+    const intake = pulse(beat, 2.62, 3.24, 3.64, 4.43)
+    const lift = 0.012 * Math.sin((beat * 2 * Math.PI) / 9) + 0.019 * intake
+    const reach = pulse(beat, 1.16, 2.98, 3.47, 4.82)
     for (const { d, thigh, hip, knee, ankle } of body.legs) {
       const grounded = d < 0
       const top = vector(hip)
@@ -160,11 +240,15 @@ export function offerCherry(w, o) {
       const start = socket.clone().applyMatrix4(fixed[2])
       const elbowBind = vector(elbow)
       const wristBind = vector(wrist)
-      const end = local(near ? 2.56 + lift : 2.47 + lift, (near ? 1.34 : 1.42) + lift, near ? 6.5 : 5.78)
+      const end = local(
+        2.56 + lift + 0.04 * reach,
+        (near ? 1.49 : 1.455) + lift + 0.063 * reach,
+        near ? 6.5 : 6.179
+      )
       const joint = bend(
         start,
         end,
-        direction(near ? -0.46 : 0.5, near ? -0.1 : -0.62, near ? 0.65 : -0.81),
+        direction(near ? -0.46 : -0.81, near ? -0.1 : -0.24, near ? 0.65 : -0.12),
         socket.distanceTo(elbowBind),
         elbowBind.distanceTo(wristBind)
       )
@@ -174,9 +258,9 @@ export function offerCherry(w, o) {
         .addScaledVector(forward, -palm.dot(forward))
         .normalize()
         .applyAxisAngle(forward, 0.56 * d)
-      const normal = near ? direction(0.09, 0.52, -0.85) : direction(0.34, 0.27, 0.9)
+      const normal = direction(0.09, 0.52, 0.85 * d)
       fixed[id + 2]
-        .copy(frame(end, direction(0.53, 0.84, near ? -0.08 : 0.18), normal))
+        .copy(frame(end, direction(0.53, 0.84, 0.08 * d), normal))
         .multiply(frame(wristBind, forward, palm).invert())
       fixed[finger].copy(fixed[id + 2])
       const plane = joint.clone().sub(start).cross(end.clone().sub(joint)).normalize()
@@ -205,6 +289,7 @@ export function offerCherry(w, o) {
   }
   const world = (p, bone, out) => out.copy(p).applyMatrix4(b[bone]).applyMatrix4(o.matrixWorld)
   const contacts = {
+    foot: o,
     cherry(out) {
       return world(cherry, hand.id + 2, out)
     },
@@ -220,19 +305,40 @@ export function offerCherry(w, o) {
   a.fitGround = fitGround
   fitGround()
   pose(0)
-  supportedPose(w, a, (_, t) => {
-    correction.copy(b[3]).invert()
-    pivot(
-      head,
-      fixed[2],
-      neck,
-      0.48 + 0.029 * Math.sin(t * 0.73) + 0.047 * (a.fixation ?? 0) + 0.1 * (a.pitch ?? 0),
-      0.1 + 0.27 * (a.yaw ?? 0),
-      -0.028
-    )
-    correction.premultiply(head)
-    for (let i = 3; i <= 12; i++) b[i].premultiply(correction)
+  const gaze = new Vector3()
+  const view = new Matrix4()
+  supportedPose(w, a, (_, t, eye) => {
     pose(t)
+    const beat = t % 9
+    const watch = pulse(beat, 0.43, 1.16, 3.62, 4.78)
+    const follow = pulse(beat, 0.73, 1.91, 3.86, 5.54)
+    const flutter = pulse(beat, 3.28, 3.55, 3.71, 4.18)
+    const elapsed = t - (a.noticedAt ?? -10)
+    const glance = pulse(elapsed, 0.04, 0.28, 1.13, 2.06)
+    const turn = pulse(elapsed, 0.18, 0.76, 1.24, 2.21)
+    const pitch = 0.656 - 0.089 * follow + 0.045 * flutter
+    const yaw = 0.165 + 0.175 * follow
+    const roll = -0.036 + 0.057 * flutter
+    pivot(b[3], b[2], neck, pitch, yaw, roll)
+    view.multiplyMatrices(o.matrixWorld, b[3]).multiply(body.face.frame).invert()
+    contacts.cherry(gaze).lerp(a.focusTarget(), watch)
+    if (glance) gaze.lerp(eye, glance)
+    gaze.applyMatrix4(view)
+    const across = MathUtils.clamp(Math.atan2(gaze.x, gaze.z), -0.76, 0.76)
+    const high = MathUtils.clamp(Math.atan2(gaze.y, Math.hypot(gaze.x, gaze.z)), -0.71, 0.71)
+    pivot(b[3], b[2], neck, pitch - 0.26 * turn * high, yaw + 0.31 * turn * across, roll)
+    const cue = a.study(t)
+    expression(
+      b,
+      body.face,
+      blink(t, a.id),
+      across,
+      high,
+      cue.brow + 0.21 * glance,
+      0.063 * watch - 0.09 * flutter,
+      0.043 + cue.part,
+      0.23 - 0.16 * watch + 0.26 * flutter
+    )
   })
   return contacts
 }

@@ -819,6 +819,7 @@ export function orchestra(w, context, output, buffer) {
       }
     }
     playing.add(voice)
+    return voice.end
   }
   return (camera, enabled) => {
     const now = context.currentTime
@@ -865,8 +866,8 @@ export function orchestra(w, context, output, buffer) {
         const key = source.second && variation ? source.second : source.name
         const rate = source.pitch * cueSpeed(seed, cycle)
         if (source.slot != null) source.actor.b.vocal ??= {}
-        play(source, camera, now, key, rate)
-        source.next = now + cuts[key][1] / rate
+        // The end of a synthesised splash comes from its buffer, not the sample atlas.
+        source.next = play(source, camera, now, key, rate)
       }
     for (const { name, object, emitter } of cues) {
       if (name === 'detail') {

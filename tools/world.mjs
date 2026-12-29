@@ -206,6 +206,10 @@ assert.deepEqual(keyedDetails.map((s) => s.detailKey).sort(), [
   'rivers/berry-whisper',
   'rivers/calyx',
   'rivers/moon-tree',
+  'rivers/prone',
+  'rivers/ridge-answer',
+  'rivers/ridge-call',
+  'rivers/sniff',
   'rivers/thorn-hoop',
 ])
 assert.equal(new Set(keyedDetails.map((s) => s.id)).size, keyedDetails.length)
@@ -333,7 +337,7 @@ for (const a of crowd) {
 console.log(condemned.length, 'penitents and', sentries.length, 'pikemen')
 console.log(w.cast.length, 'actors,', sources.length, 'spatial sources')
 for (const s of sources) {
-  assert(cuts[s.name] && (!s.second || cuts[s.second]), s.name)
+  assert((cuts[s.name] || (s.cue && s.name === 'sluice')) && (!s.second || cuts[s.second]), s.name)
   assert(Number.isFinite(s.pitch) && s.pitch > 0)
   assert(!s.object?.userData.wing)
 }

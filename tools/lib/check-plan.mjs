@@ -14,7 +14,7 @@ export const groups = {
   crystal: ['towers skyRiders rosePalace roseFigures', 'garden rosePalace'],
   rivers: [
     '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass',
-    'eden-flow framing riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers shoreCircle springs azureBud thornPalace moonPalace',
+    'eden-flow framing riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers shoreCircle shoreDeer hillFriends springs azureBud thornPalace moonPalace',
   ],
   circle: [
     'carousel train/index swimming westAudience',

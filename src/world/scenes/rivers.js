@@ -1,3 +1,5 @@
+import { hillFriends } from '../hillFriends.js'
+import { shoreDeer } from '../shoreDeer.js'
 import { shoreCircle } from '../shoreCircle.js'
 import { riverBathers } from '../riverBathers.js'
 import { riverCrescent } from '../riverCrescent.js'
@@ -249,4 +251,6 @@ export default function (w) {
   }
   m.place(1.06, 0, 0, 0).add(perches)
   shoreCircle(w)
+  shoreDeer(w)
+  hillFriends(w)
 }

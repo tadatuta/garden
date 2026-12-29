@@ -462,6 +462,45 @@ try {
             build.name + ' stereo ' + JSON.stringify({ fired, left, right, voice: energy(voice) })
           )
       }
+      // The swimmer's stroke is generated at audio rate. It can have a
+      // timed cue without a corresponding segment in the recorded atlas.
+      const pool = new Playback(2, rate * 3, rate)
+      const water = { scene: new T.Scene(), cast: [], uniforms: { t: { value: 0 } } }
+      const hand = new T.Group()
+      water.scene.add(hand)
+      hand.userData.foley = {
+        key: 'test/stroke',
+        profile: ['sluice', 5, 0.092, 0.8, 1.51],
+        cue: [0.8, 0.21],
+      }
+      const stroke = orchestra(water, pool, pool.destination, buffer)
+      const bankEye = new T.PerspectiveCamera()
+      const frames = Array.from({ length: 57 }, (_, i) => pool.suspend((i + 1) * 0.05))
+      const poolTrack = pool.startRendering()
+      for (const [i, frame] of frames.entries()) {
+        await frame
+        hand.position.set(i < 15 ? -1.5 : 1.5, 0, i < 30 ? -0.3 : -8)
+        hand.updateMatrixWorld()
+        water.uniforms.t.value = i * 0.05
+        stroke(bankEye, true)
+        stroke(bankEye, true)
+        await pool.resume()
+      }
+      const splashes = await poolTrack
+      const level = (channel, start) => {
+        const signal = splashes
+          .getChannelData(channel)
+          .subarray(Math.round(rate * start), Math.round(rate * (start + 0.36)))
+        return Math.sqrt(signal.reduce((sum, v) => sum + v * v, 0) / signal.length)
+      }
+      for (const [side, at] of [
+        [0, 0.27],
+        [1, 1.07],
+      ]) {
+        const direct = level(side, at)
+        if (direct < 0.00015 || direct < 4 * level(1 - side, at) || level(side, at + 1.6) > 0.000001)
+          throw Error('Stroke did not follow the hand at ' + at)
+      }
       const channels = [result.getChannelData(0), result.getChannelData(1)]
       const rms = (a, b) =>
         channels.map((c) =>

@@ -145,6 +145,9 @@ export function hazel(w, a) {
   }
   // Follow the kingfisher with his eyes, then tip a loose fist up as
   // he laughs. Both wrists stay behind the front rider's hips.
+  // As the shoulder dips, the resting upper arm almost lines up with
+  // the low wrist. Keep this elbow outside the ribs through the dip.
+  a.elbowDirection = { 1: [0.53, -1, -0.16] }
   a.carry = (d, wrist, target) => {
     const [x, y, z] = wrist
     const { glance, braced, lip } = a.character

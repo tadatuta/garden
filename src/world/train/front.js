@@ -96,6 +96,8 @@ export function front(w, a) {
   b[31].elements.splice(0, 8, 0.37, -0.42, -0.66, 0.63, -0.81, -0.64, 0.51, 0)
   b[31].elements[13] = 1
   // He turns to his left before the pillion rider answers.
+  // Hold the elbow back as the shoulder rolls over the planted wrist.
+  a.elbowDirection = { [-1]: [-0.59, -1, -0.12] }
   a.character = {
     name: a.o.name,
     cue: [17.9, 4.1],

@@ -204,6 +204,9 @@ export function cherry(w, a) {
     clutch: 0.96,
     breath: 3.94,
   }
+  // The left shoulder passes over the wrist on the answering turn.
+  // Keep the elbow behind the hand, even at the bottom of the stride.
+  a.elbowDirection = { [-1]: [-0.59, -1, -0.12] }
   const m = new Model(w, a.u, a.v, 'Вишня на шёлковом валике')
   const { slot } = a.body.face
   headroll(m, slot)

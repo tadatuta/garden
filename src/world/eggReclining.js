@@ -1,5 +1,6 @@
-import { Matrix4, Sphere, Vector3 } from 'three'
+import { MathUtils, Matrix4, Sphere, Vector3 } from 'three'
 import { terrainY } from './grove.js'
+import { sitterPigment } from './people.js'
 import { supportedPose } from './supportedPose.js'
 import { height } from './map.js'
 import { pivot } from './rig.js'
@@ -48,9 +49,67 @@ const egg = {
   name: 'Лежащий у яйца',
 }
 
+// Tiles 183–184. A pale, upturned profile under the shell, with an
+// ochre temple that runs into a much darker patch behind the neck.
+function recliningPortrait(w, o, face) {
+  const tint = sitterPigment(w, o)
+  const { position, joints } = o.geometry.attributes
+  const p = new Vector3()
+  const contacts = new Map()
+  const smooth = MathUtils.smoothstep
+  const bell = (u) => Math.exp(-u * u)
+  for (let i = 0; i < position.count; i++) {
+    const bone = joints.getX(i)
+    // The hidden palm turns far away from the elbow plane. Keep the round
+    // end of the fixed forearm inside the heel of the hand: blending
+    // opposing rotations here would pinch the wrist almost shut.
+    if (bone === 14 && joints.getY(i) === bone + 1) joints.setZ(i, 0)
+    p.fromBufferAttribute(position, i)
+    let light = 0.81 + 0.19 * smooth(p.z, -0.14, 0.08)
+    if (bone >= 3 && bone <= 12) {
+      p.applyMatrix4(face.inverse).divideScalar(face.h)
+      const { x, y, z } = p
+      const front = smooth(z, 0.19, 0.59)
+      const hair = bone === 3 && joints.getY(i) === 2 && tint.getX(i) < 0.7
+      if (hair) {
+        const fringe = front * (1 - smooth(y, 0.46, 0.91))
+        const wave = Math.sin(13 * x + 6 * y - 3 * z)
+        p.y += fringe * (0.18 + 0.035 * wave)
+        p.z -= 0.124 * fringe
+        // Compress the curls against the grass, letting the tips fan out.
+        const nape = smooth(-z, 0.67, 1)
+        p.z += 0.046 * nape
+        p.x *= 1 + 0.095 * nape
+        // Keep the outermost curl per small patch. Only these tips
+        // need a terrain sample on each frame of the roll.
+        if (p.z < -0.84) {
+          const cell = Math.round(16 * p.x) + 64 * Math.round(16 * p.y)
+          if (!contacts.has(cell) || contacts.get(cell).z > p.z) contacts.set(cell, { i, z: p.z })
+        }
+        const ochre = 0.46 + (1.03 + 0.16 * wave) * smooth(y + 0.48 * z, -0.42, 0.7)
+        tint.setXYZ(i, tint.getX(i) * ochre, tint.getY(i) * ochre * 1.18, tint.getZ(i) * ochre * 1.015)
+      } else {
+        const jaw = smooth(-y, 0.28, 0.81)
+        const nose = front * bell(x / 0.129) * bell((y + 0.181) / 0.213)
+        const chin = front * bell(x / 0.26) * bell((y + 0.75) / 0.14)
+        p.x *= 1 - 0.114 * jaw
+        p.z += 0.057 * nose + 0.034 * chin
+        light += 0.056 * nose - 0.086 * jaw
+      }
+      p.multiplyScalar(face.h).applyMatrix4(face.frame)
+      position.setXYZ(i, p.x, p.y, p.z)
+      if (hair) continue
+    }
+    tint.setXYZ(i, tint.getX(i) * light, tint.getY(i) * light * 1.084, tint.getZ(i) * light * 1.16)
+  }
+  return Array.from(contacts.values(), ({ i }) => i)
+}
+
 export function fitRecliningFigure(w, o, prop, pose = egg) {
   const a = o.actor
   const { b, body } = a
+  const atEgg = pose === egg
+  const nape = atEgg && recliningPortrait(w, o, body.face)
   const { position, joints } = o.geometry.attributes
   const pelvis = new Vector3(body.hips, body.pelvis, 0)
   const [fx, fy, fz] = body.face.origin
@@ -151,11 +210,12 @@ export function fitRecliningFigure(w, o, prop, pose = egg) {
       const elbowBind = vector(elbow)
       const wristBind = vector(wrist)
       const end = marker(...pose.wrists[+near]).applyMatrix4(inverse)
+      const pole = near && atEgg ? [0.31, -0.02, 0.83] : near ? [0.41, 0.61, 0.77] : [-1, 0.39, -0.31]
       const elbowPoint = () =>
         bend(
           start,
           end,
-          direction(near ? 0.41 : -1, near ? 0.61 : 0.39, near ? 0.77 : -0.31),
+          direction(...pole),
           vector(shoulder).distanceTo(elbowBind),
           elbowBind.distanceTo(wristBind)
         )
@@ -166,8 +226,10 @@ export function fitRecliningFigure(w, o, prop, pose = egg) {
         .addScaledVector(forearm, -palmIn.dot(forearm))
         .normalize()
         .applyAxisAngle(forearm, 0.56 * d)
-      const fingers = near ? direction(0.77, -0.087, 0.63) : reach
-      const palmNormal = near ? direction(0.07, -1, 0.17) : direction(0.22, -0.17, 0.96)
+      // On tile 184 the thumb points back towards the shell. Lay the
+      // back of this hand on the grass with the fingers down the slope.
+      const fingers = near ? direction(0.77, atEgg ? -0.218 : -0.087, 0.63) : reach
+      const palmNormal = near ? direction(0.07, atEgg ? 1 : -1, 0.17) : direction(0.22, -0.17, 0.96)
       fixed[id + 2]
         .copy(frame(end, fingers, palmNormal))
         .multiply(frame(wristBind, forearm, palmIn).invert())
@@ -205,19 +267,43 @@ export function fitRecliningFigure(w, o, prop, pose = egg) {
   supportedPose(w, a, (_, t) => {
     correction.copy(b[3]).invert()
     const cue = a.study?.(t)
-    pivot(
-      head,
-      fixed[2],
-      neck,
-      0.29 + 0.032 * Math.sin(0.64 * t + 0.7),
-      -0.4 + 0.15 * a.yaw + (cue?.yaw ?? 0) + 0.05 * Math.sin(0.38 * t),
-      0.064,
-      0,
-      0,
-      0.047
-    )
+    if (atEgg) {
+      // The glance precedes the sigh. Let the head roll on the occiput
+      // and the free fingers relax, keeping the nearer hand planted.
+      const release = -(cue?.breath ?? 0) / 0.21
+      const glance = cue?.yaw ?? 0
+      const air = b[31].elements[7]
+      pivot(
+        head,
+        fixed[2],
+        neck,
+        0.32 + 0.018 * air - 0.071 * release,
+        -0.294 + 0.12 * a.yaw + glance,
+        0.064 - 0.049 * release
+      )
+      fixed[3].copy(head)
+      const raise = 0.004 - lowest(nape)
+      head.setPosition(temp.setFromMatrixPosition(head).addScaledVector(localUp, raise))
+    } else
+      pivot(
+        head,
+        fixed[2],
+        neck,
+        0.29 + 0.032 * Math.sin(0.64 * t + 0.7),
+        -0.4 + 0.15 * a.yaw + (cue?.yaw ?? 0) + 0.05 * Math.sin(0.38 * t),
+        0.064,
+        0,
+        0,
+        0.047
+      )
     correction.premultiply(head)
     for (let i = 3; i <= 12; i++) b[i].premultiply(correction)
     applyPose()
+    if (atEgg)
+      for (const { d, id, knuckle, finger } of body.arms) {
+        const curl = 0.19 + 1.7 * (cue?.yaw ?? 0) + 0.63 * (cue?.breath ?? 0)
+        if (d > 0) pivot(b[finger], fixed[id + 2], knuckle, 0.14 * curl, -0.32 * curl, 0.13 * curl)
+        else pivot(b[finger], fixed[id + 2], knuckle, 0, 0, curl)
+      }
   })
 }

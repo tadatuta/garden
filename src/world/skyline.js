@@ -1,4 +1,4 @@
-// Right leaf, above the red sail. The two thin black crossings can be
+// Right leaf, above the red sail. The three thin black crossings can be
 // traced into the masonry. Their depth, rear faces and joints are inferred.
 import { Mesh, ShaderMaterial, SphereGeometry } from 'three'
 import { Model } from './art.js'
@@ -14,12 +14,18 @@ const stone = (x, y, z) =>
     .lerp(color(0x805035), 0.13 * Math.max(0, Math.sin(17 * y + z)) * Math.max(0, z))
 const timber = (x, y, z) => color(char).multiplyScalar(0.62 + 0.58 * fb(x + z, 37 * y))
 
-// Keep both bridgeheads on the same level even where the hillside slopes.
+// Keep a world-space tread line and derive the sockets from its slope.
 // Heights are absolute world y. Do not derive them from a camera.
 export const crossings = [
-  { left: 1421, right: 1487, v: 130, y: 15.25, name: 'Верхняя балка над круглым светом' },
-  { left: 1683, right: 1750, v: 130, y: 12.46, name: 'Обугленная балка над правым пожаром' },
+  { left: 1421, right: 1487, v: 130, y: 15.25, slope: -0.038, name: 'Верхняя балка над круглым светом' },
+  { left: 1683, right: 1750, v: 130, y: 12.46, slope: 0.38, name: 'Обугленная балка над правым пожаром' },
+  { left: 1489, right: 1547, v: 177, y: 7.47, slope: -0.055, name: 'Нижняя балка над парусом' },
 ]
+
+export function abutment(span, side) {
+  const end = (X(span.right) - X(span.left)) / 2 - 1.12
+  return span.y + side * end * span.slope
+}
 
 function breach(m, b, d, y, side, burn) {
   // A broken wall on three sides of a rectangular opening. The light can
@@ -96,58 +102,84 @@ function pier(w, u, v, top, side, burn, name) {
   m.place(1, 0, 1.68, 0)
 }
 
-function crossing(w, span, east) {
-  const { left, right, v, y, name } = span
+function crossing(w, span) {
+  const { left, right, v, y, name, slope } = span
   const length = X(right) - X(left)
-  const m = new Model(w, left, v, name)
-  const finish = length - 1.09
-  const start = east ? 1.09 : 0.99
-  // Two overlapping ends sit on the projecting corbels. Leave the top
-  // face uninterrupted for the feet of the tiny silhouettes on the beam.
+  const m = new Model(w, (left + right) / 2, v, name)
+  const end = length / 2 - 1.12
+  const angle = Math.atan(slope)
+  // The box is rotated around its own centre. Translate its upper face
+  // onto the tread line, also for the very steep eastern crossing.
+  const thickness = 0.119
+  const depth = 0.34
+  const cosine = Math.cos(angle)
+  const width = (2 * end) / cosine
+  m.box([0, -thickness / (2 * cosine), 0], [width, thickness, depth], timber, [0, 0, angle])
   for (const side of [-1, 1]) {
-    const x = side < 0 ? start : finish
-    const inward = -side
-    m.box([x + inward * 0.18, -0.294, 0], [0.57, 0.23, 0.59], stone)
-    for (const f of [-1, 1]) {
-      const z = f * 0.158
-      m.rod([x - inward * 0.015, -0.92, z], [x + inward * 0.93, -0.14, z], 0.066, 0.048, timber, 6)
-      m.box([x + inward * 0.48, -0.103, z], [0.061, 0.219, 0.133], edge)
+    const x = side * end
+    const a = x * slope
+    m.box([x - side * 0.092, a - 0.209, 0], [0.523, 0.218, 0.45], stone, [0, 0, angle])
+    for (const sign of [-1, 1]) {
+      const z = sign * 0.123
+      const tip = x - side * 0.57
+      m.rod([x + 0.09 * side, a - 0.71, z], [tip, tip * slope - 0.088, z], 0.055, 0.044, timber, 6)
+      const band = x - side * 0.35
+      m.box([band, band * slope - 0.066 / cosine, z], [0.039, 0.139, 0.118], edge, [0, 0, angle])
     }
   }
-  m.box([(start + finish) / 2, -0.09, 0], [finish - start, 0.18, 0.39], timber)
   for (let i = 0; i < 7; i++) {
-    const x = start + ((finish - start) * (i + 0.5)) / 7
-    m.box([x, -0.071, 0.196], [(finish - start) / 7 - 0.011, 0.015, 0.012], i % 3 === 0 ? edge : soot)
+    const x = end * ((2 * i + 1) / 7 - 1)
+    m.box([x, x * slope - 0.037, 0.17], [width / 7 - 0.009, 0.012, 0.009], i % 3 === 0 ? edge : soot, [
+      0,
+      0,
+      angle,
+    ])
   }
-  const x = finish - 0.46
-  m.box([x, 0.082, 0.086], [0.24, 0.19, 0.21], timber)
-  for (const h of [0.08, 0.14]) m.box([x, h, 0.086], [0.25, 0.021, 0.22], edge)
-  m.rod([x, -0.04, 0.12], [x - 0.81, 2.25, 0.06], 0.059, 0.023, char, 7)
+  m.place(1, 0, 0, y)
+}
+
+// The long pole in the western silhouette emerges from the roof on the
+// right of the crossing and leans away from the person on the timber.
+function pole(w, span, top) {
+  const m = new Model(w, span.right, span.v, 'Жердь за верхней балкой')
+  m.rod([-0.19, 1.54, 0.55], [0.85, 4.95, 0.31], 0.071, 0.027, char, 8)
+  m.rod([0.85, 4.92, 0.31], [1, 5.025, 0.28], 0.032, 0.021, char, 7)
   m.curl(
     [
-      [x - 0.81, 2.25, 0.06],
-      [x - 0.87, 1.86, 0.06],
-      [x - 0.85, 1.37, 0.06],
+      [0.79, 4.75, 0.32],
+      [0.87, 4.59, 0.34],
+      [0.84, 4.23, 0.35],
+      [0.87, 3.88, 0.32],
     ],
-    [0.014, 0.012, 0.009],
+    [0.014, 0.031, 0.048, 0.009],
     char,
-    9,
-    5
+    14,
+    6
   )
-  m.place(1, 0, 0, y)
+  m.place(1, 0, 0, top)
 }
 
 export function burntQuays(w, roofFire) {
   for (const [i, span] of crossings.entries()) {
-    const { left, right, y, v } = span
+    const { left, right, v } = span
     const east = i === 1
-    pier(w, left, v, y, -1, east, east ? 'Крыша с языками огня' : 'Западный пролом')
-    pier(w, right, v, y, 1, false, east ? 'Правая стена в дыму' : 'Ступенчатая стена над водой')
-    crossing(w, span, east)
-    if (east) roofFire(left, v + 4, 0.45, y + 1.66)
+    const a = abutment(span, -1),
+      b = abutment(span, 1)
+    pier(w, left, v, a, -1, east, ['Западный пролом', 'Крыша с языками огня', 'Стена у нижней балки'][i])
+    pier(
+      w,
+      right,
+      v,
+      b,
+      1,
+      false,
+      ['Ступенчатая стена над водой', 'Правая стена в дыму', 'Стена со светлым окном'][i]
+    )
+    crossing(w, span)
+    if (i === 0) pole(w, span, b)
+    if (east) roofFire(left, v + 4, 0.45, a + 1.66)
   }
 }
-
 // Smoke is lit *behind* the exposed spans. Integrate a soft oval of light
 // along the sightline in local space so the contour is independent of the
 // viewing angle. Project pigment in world space to avoid a screen halo.
@@ -189,7 +221,7 @@ export function smokeLight(w) {
   for (const [u, v, y, a, b, d, angle] of [
     [1451, 109, 15.2, 3.66, 5.33, 1.53, -0.25],
     [1488, 105, 18.97, 7.9, 0.77, 1.43, 0.39],
-    [1522, 110, 11.77, 3.6, 6.19, 1.58, 0.24],
+    [1524, 154, 7.92, 3.15, 4.9, 1.33, 0.24],
     [1626, 81, 10.87, 2.7, 6.15, 1.4, 0.48],
     [1713, 111, 13.47, 3.6, 5.45, 1.57, -0.28],
   ]) {

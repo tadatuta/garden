@@ -208,7 +208,7 @@ function house(w, u, v, tall, castle, quay, bridgehead, ceiling) {
     m.oval([0, h + 6.01, 0], [0.132, 0.187, 0.132], gold)
   } else if (!bridgehead) {
     m.box([0, h * 0.5 - 0.59, 0], [2 * b, h + 1.18, 2 * d], stone)
-    if (quay) quayGable(m, b, d, h, quay === 2)
+    if (quay) quayGable(m, b, d, h)
     else {
       for (const i of [-1, 1])
         m.box([i * b * 0.534, h + b * 0.521, 0], [1.7 * b, 0.24, 2 * d + 0.51], pitch, [0, 0, -0.83 * i])
@@ -321,13 +321,12 @@ export function city(w) {
         v = 79 + j * 51 + r(-10, 10)
       if (j > 0 && Math.abs(1585 - u) < 42) continue
       const castle = i % 4 === 1 && j < 2
-      const quay = j === 2 && (i === 2 || i === 4) ? i : 0
+      const quay = j === 2 && (i === 2 || i === 4)
       const height = castle ? r(7, 16) : r(3, 9) - j
-      const bridgehead = j === 1 && [1, 3, 9, 11].includes(i)
+      const bridgehead = (j === 1 && [1, 3, 9, 11].includes(i)) || (j === 2 && (i === 3 || i === 4))
       const ceiling = j === 1 && (i === 2 || i === 10) ? 4.3 : j === 0 ? (i === 1 ? 5 : 6) : Infinity
       house(w, u, v, height, castle, quay, bridgehead, ceiling)
-      // Light the stepped gables from behind. The full-detail fire at
-      // the crane would otherwise reach across the quay into the sail.
+      // Keep the hearths behind the gable and the low crossing, away from the sail.
       if (i % 2 === 0) blaze(w, hearths, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
     }
   bridge(w)

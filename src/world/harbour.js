@@ -63,7 +63,7 @@ export function harbourBoat(w) {
 
 // Stepped, fire-blackened quay fronts. The round light on the left bank
 // is set into both ends of the loft, below a broken hoisting beam.
-export function quayGable(m, b, d, h, mill) {
+export function quayGable(m, b, d, h) {
   const brick = 0x231b1c,
     char = 0x16141a
   for (const sign of [-1, 1]) {
@@ -76,7 +76,7 @@ export function quayGable(m, b, d, h, mill) {
     m.box([0, h, z], [b * 2.08, 0.13, 0.2], 0x453228)
   }
   const step = 0.43 * b
-  const n = mill ? 5 : 4
+  const n = 5
   for (let i = 0; i < n; i++) {
     const width = b * (2 - i * 0.32)
     const y = h + i * step
@@ -93,44 +93,19 @@ export function quayGable(m, b, d, h, mill) {
   for (const sign of [-1, 1]) {
     const z = sign * (d + 0.175)
     const y = h + 0.726 * b
-    if (mill) {
-      m.luminous(m.oval([0, y, z], [0.401 * b, 0.401 * b, 0.035], 0xf9ce70, [], 20))
-      m.ring([0, y, z], 0.44 * b, 0.064 * b, 0x54402c, [0, 0, 0], 24)
-      m.rod(
-        [-0.18 * b, y - 0.4 * b, z + sign * 0.054],
-        [0, y + 0.4 * b, z + sign * 0.054],
-        0.033,
-        0.027,
-        char
-      )
-    } else {
-      for (const x of [-0.25 * b, 0.25 * b]) {
-        m.box([x, y, z], [0.206 * b, 0.55 * b, 0.046], 0x0e1012)
-        m.box([x, y - 0.27 * b, z], [0.315 * b, 0.087, 0.14], 0x4a3027)
-      }
-    }
+    m.luminous(m.oval([0, y, z], [0.401 * b, 0.401 * b, 0.035], 0xf9ce70, [], 20))
+    m.ring([0, y, z], 0.44 * b, 0.064 * b, 0x54402c, [0, 0, 0], 24)
+    m.rod(
+      [-0.18 * b, y - 0.4 * b, z + sign * 0.054],
+      [0, y + 0.4 * b, z + sign * 0.054],
+      0.033,
+      0.027,
+      char
+    )
   }
   const y = h + n * step
   const z = d * 0.61
   m.box([0, y, 0], [0.88 * b, 0.13, 2 * d + 0.41], char)
-  if (mill) {
-    m.rod([-0.28, y, z], [0.64, y + 1.71, z], 0.074, 0.045, char)
-    m.rod([0.64, y + 1.71, z], [0.72, y + 1.26, z], 0.014, 0.01, char)
-    return
-  }
-  m.rod([0, y, z], [0, y + 1.95, z], 0.092, 0.067, char)
-  m.rod([0.27, y + 1.02, z], [-2.16, y + 1.13, z], 0.074, 0.059, char)
-  m.rod([0, y + 0.15, z], [-1.32, y + 1.085, z], 0.043, 0.047, char)
-  m.curl(
-    [
-      [-2.07, y + 1.14, z],
-      [-1.31, y + 1.27, z],
-      [-0.61, y + 1.52, z],
-      [0, y + 1.91, z],
-    ],
-    [0.016, 0.014, 0.014, 0.016],
-    char,
-    18,
-    5
-  )
+  m.rod([-0.28, y, z], [0.64, y + 1.71, z], 0.074, 0.045, char)
+  m.rod([0.64, y + 1.71, z], [0.72, y + 1.26, z], 0.014, 0.01, char)
 }

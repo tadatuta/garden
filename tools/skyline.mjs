@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { Scene, Raycaster, Vector3, MeshBasicMaterial, DoubleSide } from 'three'
 import { detail } from '../src/forms.js'
-import { burntQuays, crossings } from '../src/world/skyline.js'
+import { abutment, burntQuays, crossings } from '../src/world/skyline.js'
 import { X, Z } from '../src/world/map.js'
 
 for (const cpu of [true, false]) {
@@ -23,20 +23,23 @@ for (const cpu of [true, false]) {
     ray.set(new Vector3(x, y, z), direction)
     return ray.intersectObjects(w.scene.children, false)[0]
   }
-  for (const { left, right, v, y, name } of crossings) {
+  for (const span of crossings) {
+    const { left, right, v, y, slope, name } = span
     const z = Z(v)
     for (const u of [left, right]) {
+      const top = abutment(span, u === left ? -1 : 1)
       for (const sign of [-1, 1]) {
         const look = new Vector3(0, 0, -sign)
-        assert(!hit(X(u), y + 0.7, z + sign * 2, look, 4), name + ' blocked aperture')
-        assert(hit(X(u), y + 1.52, z + sign * 2, look, 4), name + ' missing lintel')
+        assert(!hit(X(u), top + 0.7, z + sign * 2, look, 4), name + ' blocked aperture')
+        assert(hit(X(u), top + 1.52, z + sign * 2, look, 4), name + ' missing lintel')
       }
     }
     for (let i = 0; i <= 40; i++) {
       const x = X(left) + 1.45 + ((X(right) - X(left) - 2.9) * i) / 40
-      const beam = hit(x, y + 0.05, z)
+      const level = y + (x - X((left + right) / 2)) * slope
+      const beam = hit(x, level + 0.05, z)
       assert.equal(beam?.object.name, name)
-      assert(Math.abs(beam.point.y - y) < 0.001)
+      assert(Math.abs(beam.point.y - level) < 0.001)
     }
   }
   assert.equal(roofs.length, 1)
@@ -47,5 +50,5 @@ for (const cpu of [true, false]) {
       assert(seat && Math.abs(seat.point.y - y) < 0.04, 'fire above the roof')
     }
   }
-  console.log(cpu ? 'lite' : 'full', 'two supported crossings, four openings and an east roof fire')
+  console.log(cpu ? 'lite' : 'full', 'three supported crossings, six openings and an east roof fire')
 }

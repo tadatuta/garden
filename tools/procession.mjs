@@ -28,9 +28,9 @@ for (const cpu of [true, false]) {
   bridge(w)
   w.cast = w.cast.slice(53)
   for (const actor of w.cast) if (actor.study) checkStudy(actor)
-  // Build this span first so all four shared templates originate here.
+  // Build this span first so all six shared templates originate here.
   // A fitted hand or a guard's new helmet must not reach the next group.
-  for (const key of ['bend3m', 'bend5m', 'guard3m', 'guard5m']) {
+  for (const key of ['bend3m', 'bend5m', 'bend3f', 'bend5f', 'guard3m', 'guard5m']) {
     const template = w.poses.get(key)
     assert(template && !w.cast.some((a) => a.o === template), key + ' still points to a sitter')
     assert.equal(template.children.length, 0, key + ' retained a personal accessory')
@@ -45,6 +45,10 @@ for (const cpu of [true, false]) {
   w.scene.updateMatrixWorld()
   const sounds = voices(w).filter((s) => s.actor)
   assert.equal(w.cast.length, 15)
+  assert.deepEqual(
+    w.cast.filter((a) => a.body.feminine).map((a) => a.id),
+    [59, 62, 66, 67]
+  )
   assert.equal(new Set(w.cast.map((a) => a.o.name)).size, 15)
   assert.equal(new Set(sounds.map((s) => s.cue?.[1])).size, 15)
   const rests = w.cast.map((a) => {

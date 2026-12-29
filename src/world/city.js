@@ -274,6 +274,9 @@ export function bridge(w) {
   for (let j = -7; j <= 7; j++) {
     w.r(-3, 3)
     const place = filePosition[j + 7]
+    // Pick the base anatomy from the portrait, not the colour of the
+    // hair or the position along the deck. The pennant interrupts the file.
+    const portrait = procession[j + 7]
     const fugitive = person(
       w,
       1518 + (place - 7) * 8.46,
@@ -282,10 +285,13 @@ export function bridge(w) {
       -1.42,
       j % 4 === 0 ? 'guard' : 'bend',
       j % 3 === 0 ? 5 : 3,
-      1.565
+      1.565,
+      0,
+      0,
+      portrait.feminine
     )
     const dress = fugitive.actor.pose === 'guard' ? costume : penitent
-    dress(w, fugitive, procession[j + 7], bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
+    dress(w, fugitive, portrait, bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
     rank[place] = fugitive
     if (j === 4) {
       const { cloth, grip } = pennon(w, fugitive)

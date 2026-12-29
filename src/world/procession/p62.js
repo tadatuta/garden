@@ -6,6 +6,7 @@ import { rings } from '../sculpt.js'
 import { setHair } from './portrait.js'
 
 export default {
+  feminine: true,
   name: 'Оглянувшаяся вдова',
   build: [0.44, 0.27, 0.09, 0.37],
   face: [0.41, -0.42, 0.36, -0.43, 0.33, -0.29, -0.24, -0.36],

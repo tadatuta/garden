@@ -6,6 +6,7 @@ import { bind, pulse } from '../rig.js'
 import { rings } from '../sculpt.js'
 
 export default {
+  feminine: true,
   name: 'Рыжая красильщица',
   build: [0.28, -0.24, -0.44, 0.29],
   face: [0.23, -0.71, 0.78, -0.31, 0.43, -0.39, 0.38, 0.27],

@@ -374,6 +374,8 @@ function sample(path, u, out) {
 const here = new T.Vector3(),
   ahead = new T.Vector3(),
   sole = new T.Vector3(),
+  midStep = new T.Vector3(),
+  landing = new T.Vector3(),
   reverse = new T.Matrix4()
 function bearing(a, u) {
   const path = a.route,
@@ -381,6 +383,15 @@ function bearing(a, u) {
   sample(path, u - 0.042 * sign, here)
   sample(path, u + 0.042 * sign, ahead)
   return Math.atan2(ahead.x - here.x, ahead.z - here.z) - forward(a)
+}
+function footprint(a, marker, side, out) {
+  const path = a.route
+  const k = clamp(marker / path.count)
+  const progress = path.n % 2 === 0 ? k : 1 - k
+  const yaw = bearing(a, progress)
+  sample(path, progress, out)
+  out.x += side * Math.cos(yaw)
+  out.z -= side * Math.sin(yaw)
 }
 function poseFeet(w, a, amount, t) {
   const path = a.route,
@@ -402,13 +413,20 @@ function poseFeet(w, a, amount, t) {
     const s = clamp(f - 1)
     // Ease both lift and pitch out of the planted half of each step.
     const flight = Math.sin(s * Math.PI) ** 2
-    const marker = Math.floor((t + p) / 2) * 2 - p + 0.5 + 2 * ease(s, 0, 1)
-    const k = clamp(marker / path.count)
-    const progress = path.n % 2 === 0 ? k : 1 - k
-    const yaw = bearing(a, progress)
-    sample(path, progress, sole)
-    sole.x += leg.ankle[0] * scale * Math.cos(yaw)
-    sole.z -= leg.ankle[0] * scale * Math.sin(yaw)
+    const marker = Math.floor((t + p) / 2) * 2 - p + 0.5
+    const offset = leg.ankle[0] * scale
+    footprint(a, marker, offset, sole)
+    if (s > 0) {
+      // The tangent can turn through a right angle in a single swing.
+      // Guide the foot around the bend with a quadratic arc between the
+      // two fixed footprints instead of spinning it with the path normal.
+      footprint(a, marker + 1, offset, midStep)
+      footprint(a, marker + 2, offset, landing)
+      const u = T.MathUtils.smoothstep(s, 0, 1)
+      sole.lerp(midStep, u)
+      midStep.lerp(landing, u)
+      sole.lerp(midStep, u)
+    }
     sole.y = w.height(sole.x, sole.z) + leg.ankle[1] * scale
     sole.applyMatrix4(reverse)
     feet.push({

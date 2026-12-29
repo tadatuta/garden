@@ -270,6 +270,8 @@ function mantle(f, gown, cloth, d) {
       const contact = Math.max(...sample.map((at) => at(x, y, 0)))
       const lift =
         0.54 +
+        // Keep the pale shoulder fold above the inner sleeve as it rises.
+        (d < 0 ? 0.58 * bell((q.x - 221.8) / 3.2) * bell((q.y - 691) / 3.1) : 0) +
         0.95 * bell((u - 0.18) / 0.14) * sin(PI * t) +
         ripple * (1.18 + 3.1 * bell(ridge / 0.12) - 1.22 * bell((ridge - 0.19) / 0.075))
       const pt = [
@@ -720,9 +722,9 @@ function blessing(f) {
         1.02,
         0.87,
         [
-          [225.55, 695.2, 30.53],
-          [226.26, 692.97, 30.86],
-          [226.42, 691.29, 31.23],
+          [225.61, 695.2, 30.29],
+          [226.06, 692.97, 30.32],
+          [226.04, 691.29, 30.43],
         ],
       ],
     ],
@@ -846,10 +848,14 @@ function likeness(f, portrait, face) {
         const beard = smooth(-y, 0.49 - 0.68 * u * u, 0.73 - 0.91 * u * u) * front
         const cheek = bell((u - 0.43) / 0.21) * bell((y + 0.32) / 0.21) * front
         const side = bell((x - 0.47) / 0.27) * front
+        // The moustache in the original is a soft shadow on either
+        // side of the philtrum. Keep the lighter centre and broken edge.
+        const whisker = front * bell((y + 0.413 + 1.26 * u * u) / 0.041) * bell((u - 0.121) / 0.109)
         const grain = sin((131 * x) / (1 + 0.62 * (y + 0.6)) + 1.6 * sin(15 * y + 5 * x))
         ink
           .lerp(rose, 0.24 * cheek + 0.16 * side)
-          .lerp(graphite, beard * (0.76 + 0.039 * grain))
+          .lerp(graphite, beard * (0.74 + 0.048 * grain))
+          .lerp(graphite, whisker * (0.57 + 0.09 * grain))
           .multiplyScalar(1 - 0.092 * side - 0.063 * cheek)
         point.z -= 0.027 * cheek
         point.z +=
@@ -883,22 +889,13 @@ function likeness(f, portrait, face) {
         [x * 0.63, -0.881 + 0.126 * u, 0.502 - 0.132 * u * u],
         [x * 0.52 + 0.019 * sin(j), -0.969 + 0.19 * u * u + 0.024 * cos(2 * j), 0.404 - 0.077 * u * u],
       ]
-      curl(lock, [0.001, 0.005, 0.008, 0.009, 0.001], j % 3 === 0 ? 0x827462 : 0x706858)
+      curl(lock, [0.001, 0.004, 0.006, 0.007, 0.001], j % 3 === 0 ? 0x87755c : 0x75695a)
       if (!f.world.cpu && j % 2 === 0)
         curl(
           lock.map(([x, y, z]) => [x + 0.008, y, z + 0.02]),
           [0.0004, 0.003, 0.005, 0.003, 0.0003],
           0xa59882
         )
-    }
-    for (let j = 0; j < 7; j++) {
-      const path = Array.from({ length: 11 }, (_, i) => {
-        const t = i / 10,
-          x = d * (0.013 + 0.201 * t + 0.004 * j),
-          y = -0.385 - 0.009 * j - 0.083 * t * t
-        return [x, y, cheek(x, y, 0.7) + 0.003]
-      })
-      curl(path, [0.0004, 0.003, 0.004, 0.0004], j % 3 ? 0x9f7a5b : 0xb08868)
     }
     // A narrow lock over each shoulder, curling away from the collar.
     for (let j = 0; j < 7; j++) {

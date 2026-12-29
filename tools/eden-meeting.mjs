@@ -1,3 +1,4 @@
+import { surface, crossing, assertClear } from './lib/contacts.mjs'
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -48,6 +49,44 @@ for (const cpu of [true, false]) {
     'missing cheek or forehead ' + painted
   )
   console.log('Pigment vertices', painted)
+  // Only two fingers share the flexor of the blessing hand. Split the
+  // connected strips by their vertex runs and test all distal triangles
+  // against each other, including the bent phase of the gesture.
+  const fingers = []
+  for (let i = 0; i < j.count; i++) {
+    if (j.getY(i) !== 34 || j.getX(i) !== 31) continue
+    if (fingers.at(-1)?.at(-1) !== i - 1) fingers.push([])
+    fingers.at(-1).push(i)
+  }
+  assert.equal(fingers.length, 2)
+  const tips = fingers.map((indices, k) => {
+    const first = indices[0],
+      last = indices.at(-1)
+    const g = new T.BufferGeometry()
+    for (const [name, attr] of [
+      ['position', p],
+      ['joints', j],
+    ])
+      g.setAttribute(name, new T.BufferAttribute(attr.array.slice(3 * first, 3 * (last + 1)), 3))
+    const ids = o.geometry.index.array,
+      triangles = []
+    for (let i = 0; i < ids.length; i += 3) {
+      const a = ids[i],
+        c = ids[i + 1],
+        d = ids[i + 2]
+      if (a >= first && c >= first && d >= first && a <= last && c <= last && d <= last)
+        triangles.push(a - first, c - first, d - first)
+    }
+    assert(triangles.length > 240)
+    g.setIndex(triangles)
+    return surface({ geometry: g, name: k ? 'Index' : 'Middle', matrixWorld: o.matrixWorld }, b)
+  })
+  for (let i = 0; i <= 130; i++) {
+    const t = i / 10
+    group.update(group, t)
+    for (const tip of tips) tip.skin()
+    assertClear(crossing(...tips), t)
+  }
   const wrist = new T.Vector3(40, 99, 22),
     point = new T.Vector3()
   // Compare the standing head and the seated heads in world units.

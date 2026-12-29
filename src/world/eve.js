@@ -327,8 +327,8 @@ function handsAndFeet(f, skin, parts) {
           smoothstep(across, 2.6, 4.55) * smoothstep(along, 2.9, 5.9) * (1 - smoothstep(along, 6.4, 8.3))
         const flex = knuckle ? smoothstep(along - fingerStart, 1.8, 6) : 0
         const tip = knuckle ? smoothstep(along - fingerStart, 3.7, 7) : 0
-        const lift = (clasped ? 0.49 - 0.061 * fingerSide : 0.33 - 0.12 * fingerSide) * tip
-        const spread = (clasped ? 0.03 : -0.11) * fingerSide * flex
+        const lift = (clasped ? 0.49 - 0.061 * fingerSide : -0.44 - 0.105 * fingerSide) * tip
+        const spread = (clasped ? 0.03 : -0.024) * fingerSide * flex
         const curl = (clasped ? 1.09 - 0.31 * fingerSide : 0.69 + 0.24 * fingerSide) * flex
         const wristBend = smoothstep(along, 2.4, 9.4)
         p.setXYZ(
@@ -336,7 +336,7 @@ function handsAndFeet(f, skin, parts) {
           p.getX(i) -
             lift * axisX -
             spread * axisY +
-            (clasped ? -3.05 * thumb : 1.12 * wristBend + 1.29 * bend - 0.67 * thumb),
+            (clasped ? -3.05 * thumb : 1.12 * wristBend + 1.19 * bend - 0.79 * thumb),
           p.getY(i) + lift * axisY - spread * axisX - 0.42 * thumb,
           z - curl - (clasped ? 0.15 : 0.48) * wristBend
         )

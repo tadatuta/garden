@@ -112,12 +112,20 @@ export function plant(b, i, p, mid, q, parent, target, elbowDirection, pinned = 
   const d = Math.max(0.001, axis.length())
   axis.normalize()
   const projection = pinned && d > a + c ? (d * a) / (a + c) : (a * a - c * c + d * d) / (2 * d)
-  const depth = Math.sqrt(Math.max(0.00004, a * a - projection * projection))
+  // A straightening leg reaches the end of its arc with an infinite
+  // slope in sqrt(r² - x²). Round only the last few mm of reach.
+  const floor = 0.00004,
+    band = 0.0036
+  const excess = a * a - projection * projection - floor
+  const knee = i === 19 || i === 22
+  const depth = Math.sqrt(
+    floor + (knee && Math.abs(excess) < band ? (excess + band) ** 2 / (4 * band) : Math.max(0, excess))
+  )
   pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
   if (elbowDirection) {
     pole.fromArray(elbowDirection)
     pole.addScaledVector(axis, -pole.dot(axis)).normalize()
-  } else if (i === 19 || i === 22) {
+  } else if (knee) {
     pole.set(0, 0, 1)
     pole.addScaledVector(axis, -axis.z).normalize()
   }

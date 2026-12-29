@@ -400,7 +400,8 @@ function poseFeet(w, a, amount, t) {
     // The left and right sole stay in world space during their support
     // phase. The other foot passes over it along a lifted arc.
     const s = clamp(f - 1)
-    const flight = Math.sin(s * Math.PI)
+    // Ease both lift and pitch out of the planted half of each step.
+    const flight = Math.sin(s * Math.PI) ** 2
     const marker = Math.floor((t + p) / 2) * 2 - p + 0.5 + 2 * ease(s, 0, 1)
     const k = clamp(marker / path.count)
     const progress = path.n % 2 === 0 ? k : 1 - k

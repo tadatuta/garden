@@ -53,6 +53,19 @@ function waterway(...line) {
     }
   }
 }
+// Keep a strip of water in front of the gold balcony all the way
+// across the entrance, even on the coarse walking mesh.
+waterway([888, 348], [907, 351], [926, 348])
+// A row that starts too early grows through the waders in the oval
+// window. Check leaves as well as trunks, including the near shore.
+const orchard = w.scene.getObjectByName('Цветущие деревья по берегам рек').geometry.attributes.position
+for (let i = 0; i < orchard.count; i++) {
+  const x = orchard.getX(i),
+    z = orchard.getZ(i)
+  assert(Math.hypot(x - X(1059), z - Z(185)) > 6.1, 'Tree in front of the moon palace')
+  assert(Math.hypot(x - X(1206), z - Z(313)) > 5.1, 'Tree in the spined sphere')
+  assert(Math.hypot(x - X(757), z - Z(187)) > 5.15, 'Tree inside the blue rock')
+}
 waterway(
   [786, 125],
   [787, 136],

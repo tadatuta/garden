@@ -135,11 +135,11 @@ function riverOrchards(w, cached) {
     leaves = new Leaves()
   const r = sceneRandom('land/river-orchards', w.cpu)
   for (const [u, v, du, dv, count, size] of [
-    [661, 272, 58, -65, 12, 1.04],
-    [1089, 211, 57, 53, 10, 1],
+    [661, 272, 29, -60, 12, 1.04],
+    [1125, 228, 38, 47, 10, 1],
     [674, 354, 95, 4, 11, 0.79],
     [1017, 349, 115, -7, 13, 0.89],
-    [1167, 345, 98, -9, 10, 0.68],
+    [1167, 364, 98, -3, 10, 0.68],
   ]) {
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1),

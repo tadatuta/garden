@@ -18,7 +18,7 @@ export function hair(m, h, k, length, hero, eden) {
     [-0.42, 0.75, 0.15, 0.04, 0.14],
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
-  const hairline = eden ? [0.69, 0.55, 0.738][k] : high
+  const hairline = eden ? [0.921, 0.743, 0.916][k] : high
   const rows = hero ? 45 : m.world?.cpu ? 25 : 34,
     n = hero ? 196 : m.world?.cpu ? 112 : 164
   const scalp = (f, a, thread = 0) => {
@@ -32,9 +32,9 @@ export function hair(m, h, k, length, hero, eden) {
       0.66 * back ** 0.95 -
       0.202 * templeLine +
       recede -
-      0.042 * bell((a - part) / 0.16) -
-      fringe * sin(4 * a + 0.66) * front +
-      0.018 * sin(11 * a + 0.3)
+      (eden ? 0.016 : 0.042) * bell((a - part) / 0.16) -
+      (eden ? fringe * 0.29 : fringe) * sin(4 * a + 0.66) * front +
+      (eden ? 0.005 : 0.018) * sin(11 * a + 0.3)
     const arc = Math.acos(clamp((line - 0.14) / 0.94, -1, 1)) * f
     const b =
       a + wave * (sin(f * 4.4 + 2 * a) + 0.32 * sin(7 * f - a)) * (1 - f) * 1.58 + (1 - f) * part * 0.47
@@ -47,9 +47,9 @@ export function hair(m, h, k, length, hero, eden) {
     const plume = 0.031 * crest * front * (1 + sin(3 * a + 0.82))
     // Taper the roots into the scalp. Facing the light the fair hair
     // of the central figure almost disappears over his brow.
-    const feather = eden ? front * clamp((f - 0.67) / 0.33) ** 2 : 0
+    const feather = eden ? front * clamp((f - 0.54) / 0.46) ** 2 : 0
     const thickness =
-      0.07 + plume + ridge + thread - 0.016 * split * sin(arc) - feather * (0.071 + 0.012 * sin(31 * a))
+      0.07 + plume + ridge + thread - 0.016 * split * sin(arc) - feather * (0.104 + 0.005 * sin(31 * a))
     const r = sin(arc)
     const x = (0.684 + thickness) * r * sin(b)
     const z = -0.057 + (0.789 + thickness) * r * cos(b)
@@ -74,7 +74,7 @@ export function hair(m, h, k, length, hero, eden) {
       const a = ((i % n) * TAU) / n,
         f = 1 - Math.max(0, Math.floor(i / n) - 1) / (rows - 2)
       const warm = eden ? [0xdeb77d, 0x966839, 0xe0b454][k] : h
-      const root = eden ? (k === 0 ? 0.71 : 0.43) * clamp(cos(a)) * f ** 3 : 0
+      const root = eden ? (k === 0 ? 0.91 : 0.61) * clamp(cos(a)) * f ** 2 : 0
       return pigment
         .clone()
         .lerp(color(warm), root)
@@ -97,6 +97,22 @@ export function hair(m, h, k, length, hero, eden) {
     m.curl(path, [0.001, 0.004, 0.006, 0.005, 0.002, 0.0002], tone(h, 1.13 + 0.32 * sin(j * 2.17)), 26, 4)
   }
   if (eden) {
+    // A loose loop breaks the contour over Adam's temple. Its tip
+    // returns into the swept lock above the visible eyebrow.
+    if (k === 1)
+      for (let i = 0; i < 11; i++) {
+        const path = Array.from({ length: 32 }, (_, j) => {
+          const t = j / 31,
+            a = t * 7.58 + i * 0.28
+          const lift = sin(PI * t)
+          return [
+            -0.245 - 0.19 * t + 0.059 * cos(a),
+            0.882 + 0.141 * lift + 0.118 * sin(a) + 0.006 * i,
+            0.223 + 0.169 * t + 0.112 * cos(a) + 0.008 * i,
+          ]
+        })
+        m.curl(path, [0.002, 0.008, 0.005, 0.003, 0.0004], tone(h, 0.89 + 0.32 * cos(i * 2)), 32, 5)
+      }
     // Uneven fine tips on the parting, then short arcs at both temples.
     for (let j = 0; j < 86; j++) {
       const a = (j - 42.5) * 0.031

@@ -15,14 +15,14 @@ export function ribbon(m, n, rows, at, dye) {
   return m.ink(g, dye)
 }
 const arch = (t) => Math.max(0, 1 - t * t)
-export function eye(m, k, c, wig, slot, d, sample, complexion, sitter) {
+export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
   const n = m.world?.cpu ? 18 : 26
   const x = d * 0.259,
     y = k % 2 ? 0.039 : 0.054
-  const width = [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
+  const width = eden ? [0.118, 0.128, 0.109][k] : [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
   const tip = [0.009, -0.001, 0.013, 0.014, -0.005, -0.009][k]
   const height = [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k] + (sitter ? 0.005 : 0)
-  const line = (t) => y - 0.008 + tip * t
+  const line = (t) => y - 0.008 + tip * t + (eden && k === 2 ? 0.032 * t * t - 0.014 : 0)
   // The bulge continues beneath both rims. This keeps the moving iris
   // behind the upper lid even when the eye turns sideways.
   const surface = (t, v) => 0.648 - 0.064 * t - 0.04 * t * t - 0.018 * v * v
@@ -48,7 +48,7 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter) {
   const pupil = x - 0.003 + 0.007 * Math.sin(k * 4.3)
   const iris = color([0x708254, 0x946233, 0x577575, 0x68402e, 0x7c5832, 0x776047][k])
   if (sitter) iris.multiplyScalar(0.75)
-  const radius = sitter ? 0.05 : 0.046
+  const radius = eden ? [0.059, 0.052, 0.048][k] : sitter ? 0.05 : 0.046
   const z = 0.655 - 0.45 * d * (pupil - x)
   rings(
     m,
@@ -77,7 +77,7 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter) {
   for (const up of [false, true]) {
     const joint = up ? slot + 4 : slot + 5
     const weight = (a) => Math.max(0, arch((a * d - 0.259) / width)) ** 0.72
-    const rimColor = color(up ? 0x8c4a32 : 0xb66348)
+    const rimColor = color(eden ? 0x94704a : up ? 0x8c4a32 : 0xb66348)
     const margin = ribbon(
       m,
       n,
@@ -120,8 +120,12 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter) {
     const path = Array.from({ length: n + 1 }, (_, i) => rim((i * 2) / n - 1, up))
     const outline = m.curl(
       path,
-      up ? [0.001, 0.007, 0.01, 0.008, 0.002] : [0.001, 0.004, 0.003, 0.004, 0.001],
-      up ? 0x49301f : tone(c, 0.67),
+      up
+        ? eden && k === 2
+          ? [0.001, 0.011, 0.016, 0.013, 0.001]
+          : [0.001, 0.007, 0.01, 0.008, 0.002]
+        : [0.001, 0.004, 0.003, 0.004, 0.001],
+      up ? (eden ? 0x614527 : 0x49301f) : tone(c, 0.67),
       n + 4,
       6
     )

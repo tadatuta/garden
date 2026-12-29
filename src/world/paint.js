@@ -22,6 +22,7 @@ export function loadPanels(handheld = false) {
       'world/skin',
       'world/cauldron',
       'world/ewer',
+      'world/incarnation',
     ].map(async (file, i) => {
       // Never decode desktop originals on a phone. These are created by
       // tools/phone-textures.mjs, with the same UVs and colour space.
@@ -241,6 +242,9 @@ export function light(w, panels) {
       fragmentShader:
         atmosphere +
         `
+    #ifdef CREATION
+     uniform sampler2D incarnation;
+    #endif
     #ifdef FEAST
      uniform sampler2D cauldron;
     #endif
@@ -361,11 +365,19 @@ export function light(w, panels) {
          float hairMask=1.-smoothstep(.01,.03,abs(uvInk.z+.22));
          float roseMask=smoothstep(.11,.32,tint.r-tint.g)*
                         (1.-smoothstep(.09,.19,tint.g-tint.b))*(1.-hairMask);
-         vec3 small=skinUV*1.72+vec3(.398,.193,.663);
+         // The old grain was scaled with the pedestal: one sheet of cracks
+         // was repeated several times across a single cheek. Keep the size
+         // of a brush stroke proportional to a head, including on the arms.
+         vec3 small=skinUV*.38+vec3(.398,.193,.663);
          vec3 broken=texture2D(incarnate,small.zy).rgb*weights.x
                     +texture2D(incarnate,small.xz).rgb*weights.y
                     +texture2D(incarnate,small.xy).rgb*weights.z-.5;
-         distemper=vec3(.46*broken.r,.39*distemper.g+.25*broken.g,.62*distemper.b+.38*broken.b);
+         distemper=vec3(.74*broken.r,.26*distemper.g+.36*broken.g,.38*distemper.b+.62*broken.b);
+         // Portrait coverage uses -.01 ... -.16. The hair marker is
+         // -.22, embroidered cloth -.38 and terrain starts below -.5.
+         float study=smoothstep(.01,.16,-uvInk.z)*step(-.17,uvInk.z);
+         vec3 glaze=texture2D(incarnation,uvInk.xy).rgb-.502;
+         distemper=mix(distemper,glaze,study*.84);
          raised=.000142;
        #endif
        if (flexion.y>0.) {
@@ -629,7 +641,14 @@ export function light(w, panels) {
          float stroke=strokeTone.g-.53*strokeTone.r;
          float brokenEdge=clamp(soft*.73+.28*edge+.26*stroke,0.,1.);
          vec3 undercoat=mix(vec3(.014,.026,.04),vec3(.031,-.012,-.021),brokenEdge);
-         light+=fineMask*(undercoat+.083*stroke+.033*oil2.g);
+         light+=fineMask*(undercoat+.06*stroke+.028*oil2.g);
+         // Lead white softens sharp planes without flattening the mouth
+         // or painting a second eye over the articulated lids.
+         float veil=study*detail;
+         light=mix(light,vec3(.96,.96,.91),veil*.205);
+         tooth+=veil*(.61*glaze.r+.18*glaze.g);
+         light+=veil*glaze.b*vec3(.195,-.067,-.109);
+         light+=fineMask*vec3(.004,.023,.038);
          light-=fineMask*shade*vec3(.046,.081,.103);
          // Hair has a fine light combed through a broader lock. Fade
          // each frequency independently as its strokes become subpixel.
@@ -948,6 +967,7 @@ export function light(w, panels) {
   w.flesh.defines = { FIGURE: 1 }
   skin(w.flesh)
   w.creationPaint = skin(pigment(0), creationSlots)
+  w.creationPaint.uniforms.incarnation = { value: panels?.[11] }
   Object.assign(w.creationPaint.defines, { FIGURE: 1, CREATION: 1 })
   if (cpu) {
     for (const mat of [w.coat, w.flesh, w.creationPaint]) mat.defines.LIGHTWEIGHT = 1

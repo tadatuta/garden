@@ -27,6 +27,27 @@ for (const cpu of [true, false]) {
   const [group] = w.cast
   const { o, b, faces } = group
   const { position: p, joints: j } = o.geometry.attributes
+  // Three separate pigment studies follow the skin in the head frame.
+  // The generic shader reserves values below -0.5 for ground and water.
+  const art = o.geometry.attributes.art
+  const painted = [0, 0, 0]
+  for (let i = 0; i < p.count; i++) {
+    const weight = art.getZ(i)
+    if (weight >= 0 || Math.abs(weight + 0.22) < 0.001) continue
+    assert(weight >= -0.161 && weight <= -0.009, 'portrait overlaps another material')
+    const slot = j.getX(i)
+    const face = faces.findIndex((f) => f.slot === slot)
+    assert(face >= 0 && j.getY(i) === slot, 'pigment moves separately from the skull')
+    const x = art.getX(i) * 3 - face
+    const y = art.getY(i)
+    assert(x > 0 && x < 1 && y > 0 && y < 1, 'sample leaves its own tile')
+    if (weight < -0.135) painted[face]++
+  }
+  assert(
+    painted.every((count) => count > 500),
+    'missing cheek or forehead ' + painted
+  )
+  console.log('Pigment vertices', painted)
   const wrist = new T.Vector3(40, 99, 22),
     point = new T.Vector3()
   // Compare the standing head and the seated heads in world units.

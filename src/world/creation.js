@@ -21,10 +21,10 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
   // Keep the tableau's seeded stream independent of the portrait detail.
   for (let j = 0; j < 31; j++) f.world.r()
   const pose =
-    side > 0 ? [-0.307, 1.169, 0.095] : side < 0 ? [0.227, -0.71, -0.084] : [0.046, 0.139, 0.011]
+    side > 0 ? [-0.228, 1.393, 0.083] : side < 0 ? [0.202, -0.493, 0.047] : [0.014, 0.355, 0.023]
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,
-    skin: side < 0 ? 0xf0d7b5 : skin,
+    skin: side < 0 ? 0xeee1c6 : side > 0 ? 0xe6d5ac : 0xd6a87e,
     wig: hair,
     length: len / h - 0.16,
     hero: true,
@@ -232,16 +232,16 @@ export function creation(w) {
   const f = new Study(w, meetingU, 830, 'Сотворение Евы', 232, 835)
   const s = meetingScale
   vestment(f, s)
-  head(f, 229, 660, 4, 11.4, 14.7, 0x876338, 32)
+  head(f, 229, 660, 4, 11.4, 14.7, 0x775226, 32)
   const blessCreator = creator(f, 0, f.faces[0])
   const adamStart = f.shapes.length
   sitter(f, false, skin)
-  head(f, 133, 723, 2, 10.34, 12.1, 0x745426, 18, 1)
+  head(f, 133, 723, 2, 10.34, 12.1, 0x674215, 18, 1)
   const raiseAdam = adam(f, adamStart, f.faces[1])
   seat(f, adamStart, s, false)
   const eveStart = f.shapes.length
   sitter(f, true, 0xf0d7b5)
-  head(f, 315, 689, 3, 10.81, 13.38, 0x987232, 74, -1)
+  head(f, 315, 689, 3, 10.81, 13.38, 0x866623, 74, -1)
   const bowEve = eve(f, eveStart, f.faces[2])
   seat(f, eveStart, s, true)
   stance(f, s)

@@ -814,7 +814,7 @@ function likeness(f, portrait, face) {
   const { h, frame, inverse, slot } = face
   const point = new T.Vector3(),
     ink = new T.Color(),
-    graphite = color(0x726b5d)
+    graphite = color(0x716956)
   const skull = portrait[0],
     gold = color(0xb38858),
     pupilInk = color(0x30271e),
@@ -831,21 +831,25 @@ function likeness(f, portrait, face) {
       if (hair) {
         const crown = smooth(y, -0.5, 0.93),
           line = smooth(z, 0.18, 0.64)
-        point.y += 0.171 * line * bell((y - 0.55) / 0.29)
-        point.z -= 0.063 * line * bell((y - 0.53) / 0.28)
+        point.y += 0.077 * line * bell((y - 0.55) / 0.29)
+        point.z -= 0.092 * line * bell((y - 0.53) / 0.28)
         point.x *= 1 - 0.056 * crown
-        ink.lerp(gold, 0.65 * crown + 0.14 * line).lerp(graphite, 0.18)
+        const wisp = line * smooth(y, 0.51, 0.82)
+        ink
+          .lerp(gold, 0.46 * crown + 0.14 * line)
+          .lerp(graphite, 0.18)
+          .lerp(color(0xc18f65), 0.76 * wisp)
       } else if (pupil) {
         if (ink.g < 0.63) ink.lerp(pupilInk, 0.65)
       } else if (g === skull) {
         const front = smooth(z, -0.08, 0.37)
-        const beard = smooth(-y, 0.52 - 0.68 * u * u, 0.71 - 0.74 * u * u) * front
+        const beard = smooth(-y, 0.49 - 0.68 * u * u, 0.73 - 0.91 * u * u) * front
         const cheek = bell((u - 0.43) / 0.21) * bell((y + 0.32) / 0.21) * front
         const side = bell((x - 0.47) / 0.27) * front
         const grain = sin((131 * x) / (1 + 0.62 * (y + 0.6)) + 1.6 * sin(15 * y + 5 * x))
         ink
           .lerp(rose, 0.24 * cheek + 0.16 * side)
-          .lerp(graphite, beard * (0.83 + 0.066 * grain))
+          .lerp(graphite, beard * (0.76 + 0.039 * grain))
           .multiplyScalar(1 - 0.092 * side - 0.063 * cheek)
         point.z -= 0.027 * cheek
         point.z +=
@@ -865,7 +869,7 @@ function likeness(f, portrait, face) {
     g.applyMatrix4(world)
     return bind(g, slot)
   }
-  const locks = f.world.cpu ? 9 : 18
+  const locks = f.world.cpu ? 20 : 34
   for (const d of [-1, 1]) {
     for (let j = 0; j < locks; j++) {
       const u = (j + 0.33) / locks,
@@ -879,7 +883,7 @@ function likeness(f, portrait, face) {
         [x * 0.63, -0.881 + 0.126 * u, 0.502 - 0.132 * u * u],
         [x * 0.52 + 0.019 * sin(j), -0.969 + 0.19 * u * u + 0.024 * cos(2 * j), 0.404 - 0.077 * u * u],
       ]
-      curl(lock, [0.001, 0.012, 0.022, 0.021, 0.001], j % 3 === 0 ? 0x998a73 : 0x817869)
+      curl(lock, [0.001, 0.005, 0.008, 0.009, 0.001], j % 3 === 0 ? 0x827462 : 0x706858)
       if (!f.world.cpu && j % 2 === 0)
         curl(
           lock.map(([x, y, z]) => [x + 0.008, y, z + 0.02]),
@@ -890,11 +894,11 @@ function likeness(f, portrait, face) {
     for (let j = 0; j < 7; j++) {
       const path = Array.from({ length: 11 }, (_, i) => {
         const t = i / 10,
-          x = d * (0.018 + 0.25 * t + 0.004 * j),
-          y = -0.375 - 0.005 * j - 0.123 * t * t
+          x = d * (0.013 + 0.201 * t + 0.004 * j),
+          y = -0.385 - 0.009 * j - 0.083 * t * t
         return [x, y, cheek(x, y, 0.7) + 0.003]
       })
-      curl(path, [0.001, 0.005, 0.007, 0.001], j % 3 ? 0x8d7760 : 0xa49073)
+      curl(path, [0.0004, 0.003, 0.004, 0.0004], j % 3 ? 0x9f7a5b : 0xb08868)
     }
     // A narrow lock over each shoulder, curling away from the collar.
     for (let j = 0; j < 7; j++) {

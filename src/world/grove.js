@@ -366,8 +366,11 @@ export function fruitTree(m, r) {
     )
   }
   for (let j = 0; j < 8; j++) {
+    // Open two sight lines through the canopy. From the path a second
+    // fruit otherwise hides the small apple just above the fingertips.
+    const clear = (m.u === 1340 && j >= 1 && j <= 3) || (m.u === 1318 && (j === 0 || j >= 6))
     const a = (j * TAU) / 8,
-      y = r(3.91, 7.29),
+      y = r(clear ? 5.76 : 3.91, 7.29),
       x = Math.sin(a) * r(1.12, 2.64),
       z = Math.cos(a) * 2.17
     const fork = [x * 0.64, y * 0.786, z * 0.58]

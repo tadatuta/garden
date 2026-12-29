@@ -550,6 +550,10 @@ export function steelWatch(w, o, owl) {
       )
       return
     }
+    // Draw the pike alongside the hip as the two patrols converge.
+    // Waiting for shaft contact gives the wrist only one frame to react.
+    const range = o.position.distanceTo(owl.o.position) / o.scale.y
+    const tuck = 1 - smoothstep(range, 1.08, 1.56)
     pivot(
       hand,
       b[0],
@@ -559,7 +563,7 @@ export function steelWatch(w, o, owl) {
       -0.061 + 0.036 * tick,
       0.026 - 0.03 * step,
       -0.07,
-      -0.03 - 0.067 * step - 0.021 * gather * room
+      -0.03 - 0.067 * step - 0.021 * gather * room - 0.18 * tuck
     )
     take(hand)
     hand.elements[13] += (terrainY(a.bank, heel.x, heel.z) + lift() - heel.y) / o.scale.y

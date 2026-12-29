@@ -167,8 +167,8 @@ function torso(m, skin, legs, arms, floor) {
   // The bowed trunk rolls towards the left. Stagger the two sockets
   // along the spine so the upper arms meet the load at the wrists.
   const sockets = [
-    [4, 12, 6, 5],
-    [14, 14, 6, 5],
+    [5, 12, 5, 4],
+    [14, 15, 5, 4],
   ]
   m.body = { arms }
   return skinCage(m, back, 24, 0, stations.length - 1, sockets, [...legs, ...arms], (p, c, bones) => {
@@ -290,8 +290,8 @@ function support(m, limb, d, floor, skin) {
     [
       [1.438, 1.149, shoulder[2] - d * 0.031, 0.039],
       [...shoulder, 0.116, 0.112],
-      [1.519, 0.965, shoulder[2] + d * 0.045, 0.101, 0.094],
-      [1.623, 0.805, elbow[2] - d * 0.028, 0.079, 0.07],
+      [1.519, 0.965, shoulder[2] + (d < 0 ? -0.14 : 0.065), 0.101, 0.094],
+      [1.623, 0.805, elbow[2] + (d < 0 ? -0.049 : -0.026), 0.079, 0.07],
       [...elbow, 0.065, 0.067],
       [1.691, 0.614, elbow[2] + d * 0.022, 0.072, 0.075],
       [1.68, 0.516, elbow[2] + d * 0.059, 0.065, 0.061],
@@ -370,7 +370,7 @@ function support(m, limb, d, floor, skin) {
     const load = effort - 0.58 * draw
     pivot(b[slot], b[0], elbow, 0, 0, 0, 0.057 * load, -0.039 * load, d * 0.031 * load)
   }
-  return { g: arm, n: 21, cut: 9, port: d < 0 ? 0 : 1, shoulder, brace }
+  return { g: arm, n: 21, cut: 6, port: d < 0 ? 0 : 1, shoulder, brace }
 }
 
 export function gluttony(w, u, v, { limb, skin }) {

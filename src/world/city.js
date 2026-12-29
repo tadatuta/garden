@@ -1,3 +1,5 @@
+import { burntQuays, smokeLight } from './skyline.js'
+import { sceneRandom } from './identity.js'
 import { fireField, firelight } from './firelight.js'
 import { sentinel } from './procession/p57.js'
 import { hauler } from './procession/p54.js'
@@ -34,14 +36,15 @@ import { terrainY } from './grove.js'
 import { radial } from '../forms.js'
 const coal = 0x141316,
   pitch = 0x0e1012
-function blaze(w, hearths, u, v, s) {
+function blaze(w, hearths, u, v, s, deck) {
+  const draw = deck == null ? w.r : sceneRandom('city/roof/' + u)
   const m = new Model(w, u, v, 'Пожар')
-  const floor = base(u, v)
-  hearths.push({ x: X(u), y: terrainY(w.ground, X(u), Z(v)), z: Z(v), size: s })
+  const floor = deck ?? base(u, v)
+  hearths.push({ x: X(u), y: deck ?? terrainY(w.ground, X(u), Z(v)), z: Z(v), size: s })
   for (let i = 0; i < 32; i++) {
-    const x = w.r(-1.8, 1.8),
-      z = w.r(-1, 1),
-      h = w.r(1.1, 5.94) * (1.18 - 0.24 * Math.abs(x))
+    const x = draw(-1.8, 1.8),
+      z = draw(-1, 1),
+      h = draw(1.1, 5.94) * (1.18 - 0.24 * Math.abs(x))
     const flame = m.curl(
       [
         [x, -0.32, z],
@@ -64,7 +67,7 @@ function blaze(w, hearths, u, v, s) {
       const wx = X(u) + s * position.getX(j),
         wz = Z(v) + s * position.getZ(j)
       const y = position.getY(j)
-      const offset = (terrainY(w.ground, wx, wz) - floor) / s
+      const offset = deck == null ? (terrainY(w.ground, wx, wz) - floor) / s : 0
       art.setXY(j, Math.max(0, y), i * 2.39996)
       position.setY(j, y + offset)
     }
@@ -174,15 +177,18 @@ function sparks(w, hearths) {
   fire.name = 'Искры над пожарами'
   w.scene.add(fire)
 }
-function house(w, u, v, tall, castle, quay) {
+function house(w, u, v, tall, castle, quay, bridgehead, ceiling) {
   const m = new Model(w, u, v, 'Силуэт города')
   const { r } = w,
-    h = tall,
+    h = Math.min(tall, ceiling),
     d = r(0.96, 1.86),
     b = castle ? r(1.23, 1.7) : r(0.81, 1.84)
   const stone = r() > 0.36 ? coal : 0x2f201e
-  if (!quay) masonry(m, b, d, h, castle)
-  if (castle) {
+  // Sample every old bay even when the ruin has lost the entire storey.
+  // The next draw fixes the position of the neighbouring house.
+  const spire = castle ? r(2, 6.3) : 0
+  if (!bridgehead && !quay) masonry(m, b, d, h, castle)
+  if (!bridgehead && castle) {
     m.lathe(
       [0, 0, 0],
       [
@@ -196,11 +202,11 @@ function house(w, u, v, tall, castle, quay) {
       stone,
       18
     )
-    m.rod([0, h, 0], [0, h + r(2, 6.3), 0], b * 1.09, 0.02, pitch, 12)
+    m.rod([0, h, 0], [0, h + spire, 0], b * 1.09, 0.02, pitch, 12)
     radial(9, (x, z, a) => m.box([b * x, h + 0.21, b * z], [0.37, 0.51, 0.33], ink, [0, a, 0]))
     m.rod([0, h, 0], [0, h + 6.33, 0], 0.042, 0.018, ink)
     m.oval([0, h + 6.01, 0], [0.132, 0.187, 0.132], gold)
-  } else {
+  } else if (!bridgehead) {
     m.box([0, h * 0.5 - 0.59, 0], [2 * b, h + 1.18, 2 * d], stone)
     if (quay) quayGable(m, b, d, h, quay === 2)
     else {
@@ -210,10 +216,11 @@ function house(w, u, v, tall, castle, quay) {
       m.box([-0.7 * b, h + 0.72, 0.51], [0.39, 1.97, 0.37], coal)
     }
   }
-  for (let k = 1; k < h - 0.37; k += 1.69)
+  for (let k = 1; k < tall - 0.37; k += 1.69)
     radial(castle ? 8 : 6, (x, z, a, j) => {
       if (r() < 0.38) return
       const c = r() < 0.65 ? 0xf3af54 : 0xf96e23
+      if (bridgehead || k >= h - 0.37) return
       const loc = castle
         ? [b * x, k, b * z]
         : [((j % 3) - 1) * b * 0.601, k, (j > 2 ? 1 : -1) * (d + 0.012)]
@@ -237,7 +244,8 @@ function house(w, u, v, tall, castle, quay) {
       m.luminous(m.box(loc, [0.21, 0.671, 0.078], c, [0, castle ? a : 0, 0]))
       m.luminous(m.oval([loc[0], k + 0.302, loc[2]], [0.104, 0.236, 0.081], c, [0, castle ? a : 0], 8))
     })
-  m.place(1, r(-0.16, 0.16), b)
+  const yaw = r(-0.16, 0.16)
+  if (!bridgehead) m.place(1, yaw, b)
 }
 // Breaths, hardware and glances run on the same clock throughout the column.
 const bridgePeriod = 21.8
@@ -315,7 +323,9 @@ export function city(w) {
       const castle = i % 4 === 1 && j < 2
       const quay = j === 2 && (i === 2 || i === 4) ? i : 0
       const height = castle ? r(7, 16) : r(3, 9) - j
-      house(w, u, v, height, castle, quay)
+      const bridgehead = j === 1 && [1, 3, 9, 11].includes(i)
+      const ceiling = j === 1 && (i === 2 || i === 10) ? 4.3 : j === 0 ? (i === 1 ? 5 : 6) : Infinity
+      house(w, u, v, height, castle, quay, bridgehead, ceiling)
       // Light the stepped gables from behind. The full-detail fire at
       // the crane would otherwise reach across the quay into the sail.
       if (i % 2 === 0) blaze(w, hearths, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
@@ -329,10 +339,12 @@ export function city(w) {
   glimmer(w)
   fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, hearths, u, 302, 0.59)
+  burntQuays(w, (...args) => blaze(w, hearths, ...args))
   w.uniforms.hearthMap.value = fireField(hearths)
   w.after.push(() => {
     sparks(w, hearths)
     soot(w)
+    smokeLight(w)
   })
 }
 // Nested soot columns, graduated from an ochre underpainting to cool

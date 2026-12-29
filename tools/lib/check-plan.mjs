@@ -34,7 +34,7 @@ export const groups = {
   ],
   strawberry: ['garden', 'garden'],
   cave: ['garden greenGrotto', 'garden greenGrotto'],
-  fire: ['city embers/index distantFord', 'arch procession ashbank pinna distantFord'],
+  fire: ['city embers/index distantFord', 'arch procession ashbank pinna distantFord skyline'],
   treeman: [
     'hell tavern/index skaters/index ../wings',
     'inn skaters boats lanternCourt shieldCourt ewerCourt blueMass',

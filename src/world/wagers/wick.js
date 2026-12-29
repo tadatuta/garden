@@ -307,7 +307,13 @@ function portrait(m) {
     const temple = bell(u - 0.57, 0.107) * bell(y - 0.275, 0.397)
     return color(skin)
       .lerp(color(0xc47f54), 0.26 * cheek * front + 0.27 * warmth * front)
-      .lerp(color(0x6e4632), 0.4 * socket * front + 0.3 * temple + 0.18 * chin)
+      .lerp(
+        color(0x6e4632),
+        0.4 * socket * front +
+          0.3 * temple +
+          0.18 * chin +
+          0.113 * front * bell(u - 0.432, 0.114) * bell(y + 0.388 + 0.21 * x, 0.131)
+      )
       .lerp(color(0xf3dec0), 0.25 * front * bell(x + 0.17, 0.312) * bell(y - 0.44, 0.31))
       .multiplyScalar(0.91 + 0.023 * sin(14 * x + 11 * y) + texture(x / 4, y / 4, z / 4))
   }
@@ -330,12 +336,15 @@ function portrait(m) {
       const brow = 0.034 * bell(u - 0.256, 0.22) * bell(y - 0.163 + 0.16 * x, 0.06)
       const cheek = 0.064 * bell(u - 0.367, 0.2) * bell(y + 0.198, 0.155)
       const muzzle = 0.068 * bell(x + 0.032, 0.229) * bell(y + 0.47, 0.18)
+      const cheekTurn = bell(u - 0.432, 0.114) * bell(y + 0.388 + 0.21 * x, 0.131)
       const mouth = 0.021 * bell(x + 0.035, 0.133) * bell(y + 0.554, 0.071)
       const chin = 0.079 * bell(x + 0.024, 0.233) * bell(y + 0.772, 0.108)
       return [
         x + shift,
         y + 0.014 * x,
-        d * f - 0.042 + Math.max(0, f) * (nose - orbit + brow + cheek + muzzle - mouth + chin),
+        d * f -
+          0.042 +
+          Math.max(0, f) * (nose - orbit + brow + cheek + muzzle - mouth + chin - 0.032 * cheekTurn),
       ]
     },
     pigment

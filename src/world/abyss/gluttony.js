@@ -6,7 +6,7 @@ import { Model } from '../art.js'
 import { heaveAt, heaves, period } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z, base } from '../map.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { assign, attach, bind, chain, pivot, pulse } from '../rig.js'
 import { join, rings } from '../sculpt.js'
 

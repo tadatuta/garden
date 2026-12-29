@@ -3,7 +3,7 @@ import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { foot } from '../extremities.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { assign, bind, chain, pivot, pulse } from '../rig.js'
 import { join, rings, sweep } from '../sculpt.js'
 

@@ -5,7 +5,7 @@ import { wheelScale } from './stature.js'
 import { MathUtils } from 'three'
 import { color, TAU } from '../paint.js'
 import { Model, brown } from './art.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { assign, attach, bind, blink, drift, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
@@ -244,12 +244,19 @@ export function triangle(w) {
   const part = (name) => new Model(w, 1540, 758, name)
   const m = part('Треугольник в колёсной лире')
   const origin = [-0.877, 7.514, 1.508]
-  portrait(m, origin, 4, [0.062, 0.179, 0.223], {
-    size: 0.286,
-    skin: 0xc4936a,
-    wig: 0x392319,
-    length: 0.19,
-  })
+  studyHead(
+    m,
+    origin,
+    4,
+    [0.062, 0.179, 0.223],
+    {
+      size: 0.286,
+      skin: 0xc4936a,
+      wig: 0x392319,
+      length: 0.19,
+    },
+    { tension: 0.31, lean: 0.26, flush: 0.14 }
+  )
   const face = m.faces[0]
   face.voice = ['sigh', 6.7, 0.084, 13, 0.769, 'silk']
   face.breathAt = 4.16

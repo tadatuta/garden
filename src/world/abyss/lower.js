@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { expression } from '../acting.js'
 import { assign, bind, pivot, pulse } from '../rig.js'
 import { rings, join, sweep, blend } from '../sculpt.js'

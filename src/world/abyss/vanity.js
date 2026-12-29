@@ -9,7 +9,7 @@ import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { digit, foot } from '../extremities.js'
 import { fitPads } from '../footing.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { assign, attach, bind, blink, chain, drift, pivot, pulse } from '../rig.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 

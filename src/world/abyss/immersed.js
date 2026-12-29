@@ -3,7 +3,7 @@ import { color, fb, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
 import { period, plunges, waterline } from '../cycle.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { assign, palette, pulse } from '../rig.js'
 import { rings } from '../sculpt.js'
 

@@ -6,7 +6,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { digit, foot, hand } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, sweep } from '../sculpt.js'
 
@@ -278,7 +278,14 @@ export function player(w, root) {
   upper.position.set(...back.map((v) => -v))
   shoulders.add(upper)
   const hi = part('Лицо игрока')
-  portrait(hi, head, 1, tilt, { size: headSize, skin: 0xd0a17a, wig: 0x573d24, length: 0.38 })
+  studyHead(
+    hi,
+    head,
+    1,
+    tilt,
+    { size: headSize, skin: 0xd0a17a, wig: 0x573d24, length: 0.38 },
+    { tension: 0.68, lean: -0.38, flush: 0.49 }
+  )
   // The short cut ends at the cap. Remove the lower locks, each of
   // which the portrait draws as a swept core and two fine highlights.
   const locks = w.cpu ? 32 : 42

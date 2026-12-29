@@ -7,7 +7,7 @@ import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { ribbon } from '../eyes.js'
 import { digit, foot } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, chain, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, surfaceSampler, sweep } from '../sculpt.js'
 
@@ -289,12 +289,19 @@ function likeness(m, floor) {
   const angles = new Euler().setFromRotationMatrix(new Matrix4().makeBasis(right, up, forward), 'YXZ')
   const start = m.shapes.length
   const h = 0.309
-  portrait(m, origin, 1, [angles.x, angles.y, angles.z], {
-    size: h,
-    skin: faceSkin,
-    wig: crown,
-    length: 0.73,
-  })
+  studyHead(
+    m,
+    origin,
+    1,
+    [angles.x, angles.y, angles.z],
+    {
+      size: h,
+      skin: faceSkin,
+      wig: crown,
+      length: 0.73,
+    },
+    { tension: 0.42, lean: 0.24, flush: 0.16 }
+  )
   const face = m.faces[0]
   const { slot, frame, inverse } = face
   const head = m.shapes[start]

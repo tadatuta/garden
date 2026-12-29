@@ -7,7 +7,7 @@ import { throneScale } from '../stature.js'
 
 // The later sleeper was sculpted against the reduced curtain.
 export const reposeScale = throneScale / 0.46
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { expression } from '../acting.js'
 import { digit } from '../extremities.js'
 import { sweep, rings } from '../sculpt.js'

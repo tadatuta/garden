@@ -4,7 +4,7 @@ import { Model } from '../art.js'
 import { fitPads } from '../footing.js'
 import { X, Z } from '../map.js'
 import { assign, palette, pulse, vertexRig } from '../rig.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { rings } from '../sculpt.js'
 import { period } from '../cycle.js'
 

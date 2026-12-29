@@ -4,7 +4,7 @@ import { color, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
 import { hand, foot } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, palette, pivot, pulse } from '../rig.js'
 import { placeParts, rings, sweep } from '../sculpt.js'
 
@@ -58,7 +58,14 @@ function animate(m, parent, anchor, pose, marks) {
 }
 
 function profile(m, origin, angles, k, skin, wig) {
-  portrait(m, origin, k, angles, { skin, wig, length: 0.38, size: 0.129 })
+  studyHead(
+    m,
+    origin,
+    k,
+    angles,
+    { skin, wig, length: 0.38, size: 0.129 },
+    { tension: 0.18 + 0.11 * k, lean: angles[1] * 0.24, flush: k === 4 ? 0.56 : 0.23 }
+  )
   // Keep only the close cap on uncovered heads. Locks below the hood are hidden.
   const hair = m.shapes.findIndex((g) => g.attributes.joints?.getY(0) === 2)
   if (hair > 0) for (const g of m.shapes.splice(hair + (skin === 0x5a2916 ? 0 : 1))) g.dispose()

@@ -5,7 +5,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { digit, foot } from '../extremities.js'
 import { fitPads } from '../footing.js'
-import { sitter } from '../abyss/sitter.js'
+import { sitter } from '../sitter.js'
 import { assign, attach, bind, blink, chain, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, sweep } from '../sculpt.js'
 

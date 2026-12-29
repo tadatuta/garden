@@ -1,7 +1,7 @@
 import { MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { digit } from '../extremities.js'
-import { sitter } from './sitter.js'
+import { sitter } from '../sitter.js'
 import { bind } from '../rig.js'
 import { join, sweep } from '../sculpt.js'
 

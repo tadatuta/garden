@@ -4,7 +4,7 @@ import { Model } from './art.js'
 import { assign, bind, attach, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
 import { hand, foot } from './extremities.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { placeParts, sweep, surfaceSampler } from './sculpt.js'
 import { color, clamp } from '../paint.js'
 
@@ -121,7 +121,18 @@ function rest(m, floor) {
 
 function animated(m, base, floor, head, skin, k, angles, voice, at, rate, kind) {
   const w = m.world
-  portrait(m, head, k, angles, { skin, size: 0.117, length: kind === 0 ? 0.74 : 0.27 })
+  studyHead(
+    m,
+    head,
+    k,
+    angles,
+    { skin, size: 0.117, length: kind === 0 ? 0.74 : 0.27 },
+    {
+      tension: [0.89, 0.62, 0.69, 0.34][kind],
+      lean: [0.33, -0.36, 0.19, -0.23][kind],
+      flush: [0.48, 0.31, 0.22, 0.16][kind],
+    }
+  )
   const face = m.faces[0]
   Object.assign(face, {
     voice: [voice, 7.8, 0.106, period, rate],

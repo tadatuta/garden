@@ -2,7 +2,7 @@ import { modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { Model } from './art.js'
 import { assign, attach, bind, pivot, pulse } from './rig.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { expression } from './acting.js'
 import { foot } from './extremities.js'
 import { placeParts, rings, sweep } from './sculpt.js'
@@ -242,7 +242,14 @@ function helmet(m) {
   }
   placeParts(m, begin, centre, angles)
   assign(m, begin, 3)
-  portrait(m, centre, 4, angles, { skin, size: 0.118, length: 0.17, wig: 0x37281e })
+  studyHead(
+    m,
+    centre,
+    4,
+    angles,
+    { skin, size: 0.118, length: 0.17, wig: 0x37281e },
+    { tension: 0.82, lean: -0.17, flush: 0.35 }
+  )
 }
 
 function sacrament(m) {

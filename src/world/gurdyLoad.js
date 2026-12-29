@@ -4,7 +4,7 @@ import { expression } from './acting.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
 import { digit } from './extremities.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { assign, attach, bind, blink, drift, pivot, pulse } from './rig.js'
 import { rings, sweep } from './sculpt.js'
 
@@ -315,12 +315,19 @@ export function gurdyLoad(w, rider) {
   hand(m, n, true)
   hand(m, n, false)
   feet(m, n)
-  portrait(m, [-0.18, 0.275, -0.358], 5, [1.35, 1.19, -0.18], {
-    skin: 0xb8ad8e,
-    wig: 0x5e5235,
-    size: 0.061,
-    length: 0.81,
-  })
+  studyHead(
+    m,
+    [-0.18, 0.275, -0.358],
+    5,
+    [1.35, 1.19, -0.18],
+    {
+      skin: 0xb8ad8e,
+      wig: 0x5e5235,
+      size: 0.061,
+      length: 0.81,
+    },
+    { tension: 0.91, lean: 0.18, flush: 0.29 }
+  )
   assign(m, 0, 0)
   const figure = mount(m, deck, [0, 0, 0])
   figure.material = w.flesh

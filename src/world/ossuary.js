@@ -1,7 +1,8 @@
+import { modelTrunk } from './figurePlanes.js'
 import { CatmullRomCurve3, Vector3, MathUtils } from 'three'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { hand } from './extremities.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { color, fb, TAU } from '../paint.js'
@@ -195,7 +196,7 @@ function skull(m, n) {
 // chest goes out on the near side, knees and feet hang behind the metal.
 function burden(m) {
   const skin = 0x9a8d70
-  sweep(
+  const back = sweep(
     m,
     [
       [0.293, -0.014, -0.268, 0.075, 0.087],
@@ -212,7 +213,15 @@ function burden(m) {
     22,
     [0.89, -0.4, 0]
   )
-  portrait(m, [-0.224, -0.293, 0.312], 5, [2.209, -0.49, 0.35], { skin, wig: 0x52483a, length: 0.45 })
+  modelTrunk(back, 22, { hip: 2, chest: 5.63, reach: -0.157, strength: 0.97 })
+  studyHead(
+    m,
+    [-0.224, -0.293, 0.312],
+    5,
+    [2.209, -0.49, 0.35],
+    { skin, wig: 0x52483a, length: 0.45 },
+    { tension: 0.62, lean: -0.25, flush: 0.15 }
+  )
   for (const d of [-1, 1]) {
     const knee = [0.305 + 0.114 * d, -0.244, -0.267 + 0.08 * d],
       ankle = [0.558 + 0.113 * d, -0.559, -0.155 + d * 0.056]

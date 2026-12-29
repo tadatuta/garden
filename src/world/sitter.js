@@ -1,10 +1,10 @@
 import { MathUtils, Vector3 } from 'three'
-import { fb } from '../../paint.js'
-import { portrait } from '../portrait.js'
+import { fb } from '../paint.js'
+import { portrait } from './portrait.js'
 
 const bell = (a, b) => Math.exp(-a * a - b * b)
 
-// The court is lit from the left, with a thin brown half-tone from the
+// The right panel is lit from the left, with a thin brown half-tone from the
 // lower lid to the jaw. Work in head space so the stroke follows each
 // face even when the body turns upside down. Keep the eye and mouth
 // margins free for the moving lids and the lip attachments.

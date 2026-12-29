@@ -14,11 +14,11 @@ export const groups = {
   crystal: ['towers skyRiders rosePalace roseFigures', 'garden rosePalace'],
   rivers: [
     '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass',
-    'eden-flow riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers springs azureBud thornPalace moonPalace',
+    'eden-flow framing riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers springs azureBud thornPalace moonPalace',
   ],
   circle: [
     'carousel train/index swimming westAudience',
-    'parade bathing withers levade azure westAudience westDome westCrawler westHanger westLongbill westHare westRed westRunner',
+    'skyRiders parade bathing withers levade azure westAudience westDome westCrawler westHanger westLongbill westHare westRed westRunner',
   ],
   spiral: ['carousel spiral litter', 'litter porters'],
   rookery: ['../cove/index fruits', 'birds coveSupports berry-gap'],

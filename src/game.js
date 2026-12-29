@@ -102,6 +102,7 @@ export async function game(canvas, input, start, angle) {
       lastLook = new T.Quaternion()
     let lastTime = -1
     world.water.onBeforeRender = function (...args) {
+      const camera = args[2]
       if (
         lastFov !== camera.fov ||
         lastAspect !== camera.aspect ||
@@ -208,7 +209,7 @@ export async function game(canvas, input, start, angle) {
     }
     world.detailAt?.(camera.position, elapsed)
     clock.tick(dt, p, () => input.sound.mix(camera, world))
-    world.draw(renderer, camera)
+    world.draw(renderer, lens.capture(camera))
   }
   frame(performance.now())
   checkContext()

@@ -10,8 +10,9 @@ export default function ({ vantage, portraitView }) {
     main: vantage('Четыре реки', 951, 417, 907, 313, 0.462),
     close: {
       plate: {
-        ...aboveWater('Как на картине', 905, 772, 905, 313, 21, -0.187),
-        panoramaAngle: 62,
+        ...aboveWater('Как на картине', 899, 740, 899, 313, 35.5, -0.456),
+        panoramaAngle: 71.2,
+        architecturalPitch: -0.076,
       },
       basin: { ...aboveWater('Люди у фонтана', 895, 512, 895, 313, 8.56, -0.301), panoramaAngle: 57 },
       ledge: { ...aboveWater('Акробаты над водой', 907, 444, 907, 313, 5.14, -0.207), panoramaAngle: 44 },
@@ -35,8 +36,8 @@ export default function ({ vantage, portraitView }) {
       climbers: aboveWater('На стеклянных дугах', 757, 258, 757, 187, 14.74, -0.066),
       moon: aboveWater('Дворец с месяцем', 1059, 365, 1059, 185, 9.05, 0.003),
       channel: vantage('Под розовым сводом', 1046, 252, 1046, 185, 0.044),
-      thorns: aboveWater('Сфера с шипами', 1206, 541, 1206, 313, 11.88, 0.004),
-      hoop: aboveWater('Кольцо над розовой ладьёй', 1165.5, 372.4, 1174.5, 339.1, 18.9, -0.133),
+      thorns: aboveWater('Сфера с шипами', 1206, 541, 1206, 313, 10.6, 0.004),
+      hoop: aboveWater('Кольцо над розовой ладьёй', 1165.5, 372.4, 1174.5, 339.1, 17.62, -0.133),
       bud: aboveWater('Лазурный бутон', 757, 364, 757, 187, 10.91, -0.025),
       budpass: vantage('Под лазурной скалой', 801.25, 239.5, 801.25, 187, 0.004),
       well: vantage('У истока под скалой', 787, 151, 786, 125, -0.15),

@@ -55,6 +55,27 @@ export function land(w) {
         const rim = clamp(1 - Math.abs(y - 0.22) / 0.47) * clamp((z - 35) / 3)
         pigment.lerp(color(0xbd7336), rim * weight)
       }
+      // In the left panel the shade under the orchard sweeps away
+      // from Adam towards a light, pear-shaped glade above Eve.
+      if (x < -38 && z > 5 && z < 27) {
+        const grain = fb(0.57 * x, 0.41 * z)
+        const along = z - 18.4 + 0.27 * (x + 57) + 0.31 * grain
+        const under = 1 - T.MathUtils.smoothstep(along, 0.17, 2.24)
+        const opening = 1 - T.MathUtils.smoothstep(Math.abs(x + 48.5 + 0.18 * (z - 14)), 1.89, 5.12)
+        const light = Math.max(1 - under, opening)
+        const grass = color(0x343515).lerp(color(0xb3ac44), clamp(light + 0.12 * grain))
+        const weight = clamp((z - 5) / 6) * clamp((27 - z) / 4) * clamp((-38 - x) / 2)
+        pigment.lerp(grass, weight * (0.59 + 0.2 * under))
+      }
+      // Carry the trampled earth down the rabbit passage. At a low
+      // viewing angle the lawn is visible behind the lip of the apron.
+      if (Math.abs(x - X(385)) < 1.6 && Math.abs(z - Z(799)) < 1.8) {
+        const depth = z - Z(799)
+        const width = Math.abs(x - X(385)) + 0.38 * Math.max(0, depth)
+        const bare = 1 - T.MathUtils.smoothstep(width, 0.59, 1.41)
+        const earth = color(0x140f09).lerp(color(0x917036), T.MathUtils.smoothstep(depth, 0, 0.7))
+        pigment.lerp(earth, bare * (1 - T.MathUtils.smoothstep(Math.abs(depth), 0.35, 1.46)))
+      }
       // A sunlit oval with a trampled outer edge. Measure across the
       // tracks using the two atlas scales, fading the broken ends into
       // the ochre pasture rather than tracing two precise stripes.

@@ -1,3 +1,4 @@
+import { brushTime } from './pond/thicket.js'
 import { cueSpeed } from './events.js'
 import { BufferGeometry, Float32BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three'
 import { color, clamp } from '../paint.js'
@@ -340,15 +341,20 @@ export function rabbitGrazer(m, x, y) {
       b[6].premultiply(shift)
       pivot(b[8], b[1], [x + 0.08, y - 0.086, 0], 0, 0, -0.132 * chew, 0, 0, 0.007 * chew)
       pivot(b[9], b[1], [x + 0.209, y - 0.076, 0], 0, 0, 0.15 * sniff, 0.002 * sniff, 0.004 * sniff)
+      // On alternate listens the shoot above the burrow brushes twice.
+      // Turn one ear first, then the other, leaving the head free to graze.
+      const rustle = brushTime(t)
       for (const d of sides) {
+        const sound = rustle - (d > 0 ? 0.14 : 0)
+        const turn = pulse(sound, 0.49, 0.62, 0.76, 1.06) + 0.65 * pulse(sound, 1.19, 1.34, 1.5, 1.91)
         const flick = pulse((t + d * 0.24) % (d < 0 ? 4.62 : 5.35), 0.8, 0.89, 0.95, 1.23)
         pivot(
           b[d < 0 ? 2 : 3],
           b[1],
           [x - 0.024, y + 0.095, 0.059 * d],
           d * (0.08 + 0.14 * flick),
-          d * 0.16 * drift(t, id, 9 + d, 2.03) + 0.31 * glance,
-          0.17 * flick - (0.796 + 0.09 * d) * still
+          d * 0.16 * drift(t, id, 9 + d, 2.03) + 0.31 * glance - 0.19 * turn,
+          0.17 * flick + 0.11 * turn - (0.796 + 0.09 * d) * still
         )
         pivot(
           b[d < 0 ? 10 : 11],

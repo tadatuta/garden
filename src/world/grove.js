@@ -287,7 +287,11 @@ export function meadow(w) {
         if (field < -0.11 && !wet && r() < 0.86) continue
         const s = (0.049 + 0.119 * clamp(0.319 + field) + wet * 0.182) * r(0.65, 1.56)
         const type = r() < 0.047 && field > 0.071 && wet < 0.21 ? (r() > 0.31 ? 1 : 2) : 0
-        clumps[type].push([x, y, z, s * (type > 0 ? 1.46 : 1), r(0, TAU)])
+        // The soil inside and just outside the rabbit hole is bare.
+        // Draw the azimuth first to preserve all subsequent clumps.
+        const angle = r(0, TAU)
+        if (Math.abs(x - X(386)) < 0.77 && Math.abs(z - Z(799)) < 0.79) continue
+        clumps[type].push([x, y, z, s * (type > 0 ? 1.46 : 1), angle])
       }
       const group = new T.Group()
       group.name = 'Луговые травы'

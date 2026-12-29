@@ -223,6 +223,17 @@ export function hills(u, v) {
           2.2 * knoll((u + 13) / 88, (v - 288 - 0.33 * u) / 70)) +
       1.06 * knoll((u - 64) / 138, (v - 701 - 0.21 * u) / 89)
   }
+  // The orchard sweeps down behind Adam. Beyond the pale glade a
+  // second shoulder turns towards the right hinge. End both before
+  // the two rabbits and the triangle strip under the Creation group.
+  if (u < 470 && v > 628 && v < 780) {
+    rise +=
+      step((v - 628) / 25) *
+      step((780 - v) / 29) *
+      (1.54 * knoll((u - 128) / 188, (v - 738 + 0.16 * (u - 128)) / 56) +
+        1.26 * knoll((u - 226) / 134, (v - 706 + 0.31 * (u - 226)) / 52) +
+        2.15 * knoll((u - 355) / 98, (v - 690 - 0.29 * (u - 355)) / 72))
+  }
   if (u > 380 && u < 1450) {
     // Overlapping folds behind the four rivers, with two lower noses
     // framing the riders. No relief is added inside the ring.

@@ -1,3 +1,4 @@
+import { burrow } from './burrow.js'
 import * as T from 'three'
 import { Forms } from '../../forms.js'
 import { X, Z } from '../map.js'
@@ -208,38 +209,7 @@ export function ground(w, u, v) {
 // The black dots under the blue fork resolve into three separate animals.
 // The two further down the bank show only a head and a pair of bent limbs.
 export function bank(w) {
-  // A dark recess cut into the ochre bank to the left of the grazer.
-  const [x, y, z] = ground(w, 386, 799)
-  part(
-    w,
-    w.scene,
-    'Нора под дёрном',
-    (f) => {
-      f.oval([0, -0.035, 0], [0.76, 0.49, 0.45], 0x80562c, [0, 0, -0.13], 22)
-      f.oval([-0.09, 0.086, 0.382], [0.217, 0.196, 0.084], 0x201916, [0.26], 18)
-      f.oval([-0.098, 0.079, 0.435], [0.162, 0.156, 0.041], 0x0f0e0c, [0.22], 14)
-      f.oval([0.05, 0.337, -0.045], [0.726, 0.168, 0.42], 0x76742b, [0, 0, -0.12], 18)
-      for (let i = 0; i < 27; i++) {
-        const u = Math.cos(i * 2.4) * 0.59
-        const h = 0.41 - 0.14 * u
-        f.curl(
-          [
-            [u, h, 0.146],
-            [u + 0.022, h + 0.093, 0.153],
-            [u + 0.083, h + 0.115 + 0.064 * Math.sin(i * 3.1), 0.183],
-          ],
-          [0.012, 0.019, 0.001],
-          i % 2 ? 0x50541c : 0xa39a39,
-          6,
-          4
-        )
-      }
-    },
-    x,
-    y,
-    z
-  )
-  w.block?.(x, z, 0.58)
+  burrow(w)
   for (const [i, name, u, v, s, coat, tail] of [
     [3, 'Ворон под норой', 405, 838, 1.46, 0x141314, ink],
     [4, 'Золотая грудка', 304, 899, 1.37, 0x2a2823, 0x983a26],

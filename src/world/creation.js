@@ -1,5 +1,6 @@
+import { woodland } from './woodland.js'
 import { foot } from './extremities.js'
-import { Leaves, treeCrown, terrainY } from './grove.js'
+import { terrainY } from './grove.js'
 import { meetingScale, meetingU, X, Z, base } from './map.js'
 import { vineBirds } from './pond/bank.js'
 import { seat, drape } from './seat.js'
@@ -15,7 +16,7 @@ import { portrait } from './portrait.js'
 import { Study, Model, cream, gold } from './art.js'
 import { TAU, color, randomSeed } from '../paint.js'
 import { lamina } from './botany.js'
-import { Forms, radial } from '../forms.js'
+import { radial } from '../forms.js'
 const skin = 0xe3c996
 function head(f, x, y, z, r, h, hair, len, side = 0) {
   // Keep the tableau's seeded stream independent of the portrait detail.
@@ -290,44 +291,6 @@ export function creation(w) {
   if (w.ground) woodland(w)
 }
 
-// The tree line in tiles 145–147 descends towards the grassy field on
-// Eve's side. Set the trunks behind the dais, clear of the path between
-// the group and the pool. No draws from the placement stream.
-function woodland(w) {
-  const hedge = new Forms(),
-    leaves = new Leaves()
-  const random = randomSeed(1480)
-  for (const [dx, dz, size] of [
-    [-6.3, -6.1, 1.39],
-    [-4.7, -4.91, 1.27],
-    [-3.57, -6.56, 1.55],
-    [-2.66, -4.95, 1.38],
-    [-1.33, -6.26, 1.48],
-    [-0.51, -4.38, 1.46],
-    [0.62, -5.83, 1.32],
-    [1.43, -4.43, 1.11],
-    [2.75, -5.8, 0.96],
-  ]) {
-    const x = X(meetingU) + dx,
-      z = Z(830) + dz
-    treeCrown(
-      hedge,
-      leaves,
-      x,
-      terrainY(w.ground, x, z),
-      z,
-      size,
-      Array.from({ length: 8 }, () => random(1.94, 2.82)),
-      w.ground
-    )
-    w.block(x, z, 0.174 * size)
-    ;(w.trees ??= []).push({ x, z, r: 0.19 * size })
-  }
-  leaves.mesh(hedge)
-  const trees = hedge.mesh(w.paint)
-  trees.name = 'Роща за первой парой'
-  w.scene.add(trees)
-}
 function tree(w) {
   const m = new Model(w, 78, 814, 'Драконово дерево'),
     r = randomSeed(529),

@@ -33,7 +33,8 @@ function plant(foot, step, frequency, x, z, scale) {
   const f = step - 2 * Math.floor(step * 0.5)
   const air = Math.max(0, f - 1)
   const delta = ((0.5 - f + 2 * air * air * (3 - 2 * air)) * rate) / frequency
-  const lift = sin(PI * air)
+  // Match the stationary sole's vertical and angular velocity at both ends.
+  const lift = sin(PI * air) ** 2
   foot.yaw = delta
   foot.x = (radius / scale - x) * (1 - cos(delta)) + z * sin(delta)
   foot.z = (radius / scale - x) * sin(delta) - z * (1 - cos(delta))
@@ -142,7 +143,9 @@ export function circleOfPipes(w) {
         if (!j) return
         const phase = PI * a.beat
         stride.swing = cos(phase) * 0.21
-        stride.rise = -0.042 - 0.015 * cos(2 * phase)
+        // Keep a little bend in the trailing knee through double support,
+        // even on the outside of the turn where the stride is longest.
+        stride.rise = -0.06 - 0.024 * cos(2 * phase)
         stride.shift = -(role.gait?.[1] ?? 0.032) * sin(phase)
         stride.twist = 0.095 * cos(phase)
         stride.chest = -0.123 * cos(phase)

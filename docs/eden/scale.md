@@ -1,6 +1,6 @@
 # Пропорции Рая
 
-[С подножия](https://tadatuta.github.io/garden/?start=creation&view=portrait) · [Встреча рук](https://tadatuta.github.io/garden/?start=creation&view=hands) · [Реестр](register.md) · [Трактовки и источники](../readings.md#рай)
+[Три портрета в сравнении с оригиналом](portraits.md) · [С подножия](https://tadatuta.github.io/garden/?start=creation&view=portrait) · [Встреча рук](https://tadatuta.github.io/garden/?start=creation&view=hands) · [Реестр](register.md) · [Трактовки и источники](../readings.md#рай)
 
 ## Что изменилось для зрителя
 

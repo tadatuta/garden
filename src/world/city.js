@@ -1,3 +1,4 @@
+import { fireField, firelight } from './firelight.js'
 import { sentinel } from './procession/p57.js'
 import { hauler } from './procession/p54.js'
 import { roper } from './procession/p55.js'
@@ -33,9 +34,10 @@ import { terrainY } from './grove.js'
 import { radial } from '../forms.js'
 const coal = 0x141316,
   pitch = 0x0e1012
-function blaze(w, u, v, s) {
+function blaze(w, hearths, u, v, s) {
   const m = new Model(w, u, v, 'Пожар')
   const floor = base(u, v)
+  hearths.push({ x: X(u), y: terrainY(w.ground, X(u), Z(v)), z: Z(v), size: s })
   for (let i = 0; i < 32; i++) {
     const x = w.r(-1.8, 1.8),
       z = w.r(-1, 1),
@@ -63,7 +65,7 @@ function blaze(w, u, v, s) {
         wz = Z(v) + s * position.getZ(j)
       const y = position.getY(j)
       const offset = (terrainY(w.ground, wx, wz) - floor) / s
-      art.setX(j, Math.max(0, y))
+      art.setXY(j, Math.max(0, y), i * 2.39996)
       position.setY(j, y + offset)
     }
   }
@@ -74,38 +76,67 @@ function blaze(w, u, v, s) {
     depthWrite: false,
     vertexColors: true,
     uniforms: w.uniforms,
-    vertexShader: `varying vec3 col,n,wp; varying float rise;
+    vertexShader: `varying vec3 col,wp,radial; varying float rise,above;
     attribute float wind; attribute vec3 art; uniform float time;
     void main(){
+      // An ascending disturbance first narrows, then bends the tip.
+      // Every tongue has its own phase and the root stays on the bank.
+      float t=time*(3.7+.71*sin(art.y))-1.84*art.x+art.y;
+      float gust=sin(t)+.42*sin(2.21*t+.48*art.x);
       vec3 local=position;
-      local.y+=art.x*(.078*sin(time*5.21+modelMatrix[3].x)+.048*cos(time*9.8+position.x));
+      local.y+=art.x*(.104*gust+.071*sin(3.42*time+modelMatrix[3].x*.93));
+      local.xz+=wind*vec2(.41*gust+.64*wind,.24*cos(.83*t));
       vec4 p=modelMatrix*vec4(local,1.);
-      p.x+=wind*(.34*sin(time*1.83+p.y)+.253*cos(4.1*time+p.z)+.6*wind);
-      col=color;wp=p.xyz;n=normal;rise=wind;gl_Position=projectionMatrix*viewMatrix*p;
+      col=color;wp=p.xyz;rise=wind;
+      radial=mat3(modelMatrix)*normal;
+      above=art.x;
+      gl_Position=projectionMatrix*viewMatrix*p;
     }`,
-    fragmentShader: `varying vec3 col,n,wp; varying float rise;
+    fragmentShader:
+      firelight +
+      `
+    varying vec3 col,wp,radial; varying float rise,above;
     uniform float time; uniform sampler2D grain,oil;
     void main(){
-      vec2 q=vec2(wp.x+.45*wp.z,wp.y-time*1.95);
-      vec2 eddy=texture2D(grain,q*vec2(.21,.089)).gb-.5;
-      float brush=texture2D(oil,q*vec2(.213,.084)+eddy*.136).g-.5;
-      float smoke=texture2D(grain,q*vec2(.49,.136)+eddy*.36).b + .38*eddy.y+.44*brush;
-      float rim=abs(dot(normalize(n),normalize(cameraPosition-wp)));
-      float heat=smoothstep(.35,.73,smoke+.12-.33*rise);
-      vec3 c=mix(vec3(.16,.094,.054),col*vec3(.81,.64,.46),heat);
-      c=mix(c,vec3(.987,.803,.436),smoothstep(.81,.989,heat)*(.6+.4*brush));
-      float fade=(1.-smoothstep(.13,.89,rise))*smoothstep(.0,.085,rise);
-      gl_FragColor=vec4(c,(.047+.42*heat)*rim*fade);
+      // Interpolate the signed radius before taking the absolute value.
+      // Otherwise opposite edges of a four-sided mobile tongue can both
+      // be bright and leave a solid triangular cutout against the bank.
+      float edge=abs(dot(normalize(radial),normalize(cameraPosition-wp)));
+      vec2 q=vec2(wp.x+.39*wp.z,wp.y-time*2.06);
+      vec2 eddy=texture2D(grain,q*vec2(.15,.071)+wp.z*.043).gb-.5;
+      vec2 curl=vec2(wp.z-.42*wp.x,wp.y-time*2.75)*vec2(.27,.081);
+      float roll=texture2D(grain,curl+.23*eddy).b-.5;
+      float stroke=texture2D(oil,q*vec2(.213,.084)+eddy*.19).g-.5;
+      float braid=texture2D(grain,q*vec2(.28,.095)+eddy*.31+.14*roll).b;
+      float fibre=texture2D(grain,q*vec2(.091,.183)+.15*eddy).g-.5;
+      float fuel=braid+.64*roll+.38*eddy.y+.41*stroke+.16*edge+.46*fibre;
+      float heat=smoothstep(.21,.85,fuel+.24-.68*rise);
+      float root=smoothstep(.0,.31,above+.083*roll);
+      float core=smoothstep(.56,.95,fuel+.22-.91*rise)*root;
+      vec3 copper=mix(vec3(.52,.093,.022),col*vec3(.99,.72,.49),.66);
+      vec3 c=mix(copper,vec3(1.,.51,.119),heat);
+      c=mix(c,vec3(1.,.919,.597),core*core)*flicker(wp.xz,time);
+      float veil=smoothstep(.0,.115,rise)*(.35+.65*root)*(1.-smoothstep(.36,.99,rise));
+      veil*=smoothstep(.082,.58,fuel-.38*rise)*smoothstep(.16,.92,edge);
+      gl_FragColor=vec4(c,veil*(.096+.44*heat));
     }`,
   })
   o.geometry.computeBoundingSphere()
   o.geometry.boundingSphere.radius += 1.7
 }
-function sparks(w) {
+function sparks(w, hearths) {
   const g = new T.BufferGeometry(),
-    points = []
-  for (let i = 0; i < 1800; i++) points.push(w.r(38, 74), w.r(0, 1), w.r(-60, -46))
+    points = [],
+    seeds = []
+  // Keep the original draw count in the scene's random stream. Lift
+  // each cinder from the same bed of coals that lights the buildings.
+  for (let i = 0; i < 1800; i++) {
+    const p = hearths[i % hearths.length]
+    points.push(p.x, p.y, p.z)
+    seeds.push(w.r(-1, 1), w.r(0, 1), w.r(-1, 1), p.size)
+  }
   g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  g.setAttribute('seed', new T.Float32BufferAttribute(seeds, 4))
   const fire = new T.Points(
     g,
     new T.ShaderMaterial({
@@ -113,17 +144,34 @@ function sparks(w) {
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `uniform float time; varying float life; void main(){
- vec3 p=position;
- life=fract(p.y+time*(.052+.02*sin(23.*p.z)));
- p.y=life*19.+2.;p.x+=life*life*6.+sin(2.*time+position.x+life*15.)*.39;
- gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
- gl_PointSize=clamp(53./gl_Position.w,1.,4.);
- }`,
-      fragmentShader: `varying float life; void main(){gl_FragColor=vec4(1.,.41,.08,(1.-life)*(1.-smoothstep(.14,.46,length(gl_PointCoord-.5))));}`,
+      vertexShader: `uniform float time; attribute vec4 seed;
+    varying vec3 mark;
+    void main(){
+      float life=fract(seed.y+time*(.087+.046*seed.z));
+      float turn=seed.y*44.+life*(4.+3.*seed.z)+.56*time;
+      vec3 p=position;
+      float h=life*(1.47-.47*life);
+      p.y+=seed.w*(.41+h*(9.+6.*seed.x));
+      p.xz+=seed.w*(seed.xz*(1.36+1.7*life)+vec2(cos(turn),sin(turn))*(.18+.76*life));
+      p.x+=.019*(p.y-position.y)*(p.y-position.y);
+      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      float shine=.61+.39*cos(3.*turn+time*4.);
+      gl_PointSize=clamp((45.+34.*seed.z+28.*shine)/max(.1,gl_Position.w),1.28,8.);
+      mark=vec3(life,shine,.54*cos(turn));
+    }`,
+      fragmentShader: `varying vec3 mark;
+    void main(){
+      vec2 p=gl_PointCoord-.5;
+      p.x=(p.x-p.y*mark.z)*1.6;
+      float speck=1.-smoothstep(.05,.48,length(p));
+      float fade=smoothstep(.0,.09,mark.x)*(1.-smoothstep(.14,1.,mark.x));
+      vec3 c=mix(vec3(1.,.29,.045),vec3(1.,.868,.409),mark.y*(1.-mark.x));
+      gl_FragColor=vec4(c,speck*fade*(.23+.76*mark.y));
+    }`,
     })
   )
   fire.frustumCulled = false
+  fire.name = 'Искры над пожарами'
   w.scene.add(fire)
 }
 function house(w, u, v, tall, castle, quay) {
@@ -257,6 +305,7 @@ export function bridge(w) {
   harbourBoat(w)
 }
 export function city(w) {
+  const hearths = []
   const { r } = w
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 13; i++) {
@@ -269,7 +318,7 @@ export function city(w) {
       house(w, u, v, height, castle, quay)
       // Light the stepped gables from behind. The full-detail fire at
       // the crane would otherwise reach across the quay into the sail.
-      if (i % 2 === 0) blaze(w, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
+      if (i % 2 === 0) blaze(w, hearths, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
     }
   bridge(w)
   westBank(w)
@@ -279,9 +328,10 @@ export function city(w) {
   cinder(w)
   glimmer(w)
   fugitives(w)
-  for (const u of [1400, 1696, 1768]) blaze(w, u, 302, 0.59)
+  for (const u of [1400, 1696, 1768]) blaze(w, hearths, u, 302, 0.59)
+  w.uniforms.hearthMap.value = fireField(hearths)
   w.after.push(() => {
-    sparks(w)
+    sparks(w, hearths)
     soot(w)
   })
 }
@@ -292,30 +342,44 @@ function soot(w) {
     transparent: true,
     depthWrite: false,
     uniforms: w.uniforms,
-    vertexShader: `uniform float time; varying float level; varying vec3 wp,N;
-   void main(){
-    level=position.y;
-    vec4 p=modelMatrix*vec4(position,1.);
-    p.x+=level*(.94*sin(3.42*level+time*.352+p.z*.218)+level*7.3);
-    p.z+=level*1.6*cos(level*5.46+time*.34+p.x*.13);
-    wp=p.xyz; N=normalMatrix*normal;
-    gl_Position=projectionMatrix*viewMatrix*p;
-   }`,
-    fragmentShader: `uniform float time; uniform sampler2D grain,oil;
-   varying float level; varying vec3 wp,N;
-   void main(){
-    vec2 p=vec2(wp.x+.37*wp.z,wp.y-time*1.146);
-    vec2 erosion=texture2D(grain,p*.036).gb-.5;
-    float band=texture2D(grain,p*.127+erosion*.46-time*.0017).b;
-    float brush=texture2D(oil,p*.039).g-.5;
-    float coal=band+erosion.y*.761+brush*.365;
-    float broken=smoothstep(.156,.682,coal);
-    float rim=clamp(abs(normalize(N).z),.0,1.);
-    float fade=smoothstep(.0,.173,level)*(1.-smoothstep(.328,1.,level));
-    vec3 haze=mix(vec3(.027,.029,.028),vec3(.195,.233,.201),.43*band+.38*level+brush*.21);
-    haze+=vec3(.436,.253,.064)*(1.-smoothstep(.046,.45,level))*(1.-broken*.68);
-    gl_FragColor=vec4(haze,fade*rim*(.135+.78*broken));
-   }`,
+    vertexShader: `uniform float time; varying float level,rim; varying vec3 wp;
+    void main(){
+      level=position.y;
+      vec4 p=modelMatrix*vec4(position,1.);
+      float t=p.y*.69-time*.83+modelMatrix[3].x;
+      p.xz+=position.xz*level*(.96*sin(t)+.53*cos(p.z*.86+1.3*t));
+      p.x+=level*(.94*sin(3.42*level+time*.352+p.z*.218)+level*7.3);
+      p.z+=level*1.6*cos(level*5.46+time*.34+p.x*.13);
+      wp=p.xyz;
+      vec4 eye=viewMatrix*p;
+      rim=abs(dot(normalize(normalMatrix*normal),normalize(eye.xyz)));
+      gl_Position=projectionMatrix*eye;
+    }`,
+    fragmentShader:
+      firelight +
+      `
+    uniform float time; uniform sampler2D grain,oil;
+    varying float level,rim; varying vec3 wp;
+    void main(){
+      // Roll cool edges up and out into the sky. Two oblique sections
+      // through the same column retain relief seen from either shore.
+      vec3 p=wp-vec3(.31,1.16,.052)*time;
+      vec2 flow=vec2(p.x+.37*p.z,p.y);
+      vec2 fold=texture2D(grain,flow*.034).gb-.5;
+      vec2 turned=vec2(p.z-.46*p.x,p.y+.14*p.x);
+      float roll=texture2D(grain,turned*.049+fold*.23).b-.5;
+      float band=texture2D(grain,flow*.106+fold*.39+roll*.14).b;
+      float brush=texture2D(oil,flow*vec2(.085,.063)+fold*.12).g-.5;
+      float coal=band+fold.y*.65+roll+.33*brush;
+      float broken=smoothstep(.16,.72,coal);
+      float fade=smoothstep(.0,.13,level)*(1.-smoothstep(.42,1.,level+.21*(coal-.5)));
+      float curl=smoothstep(.19,.53,coal)*(1.-smoothstep(.53,.74,coal));
+      vec3 haze=mix(vec3(.031,.036,.034),vec3(.26,.312,.291),
+                    clamp(.34*band+.33*level+.22*brush+.49*curl*(1.-rim),0.,1.));
+      float under=(1.-smoothstep(.026,.48,level))*(1.-broken*.68);
+      haze+=vec3(.48,.27,.083)*under*flicker(wp.xz,time);
+      gl_FragColor=vec4(haze,fade*smoothstep(.0,.76,rim)*(.11+.79*broken));
+    }`,
   })
   const g = new T.SphereGeometry(1, 26, 22).scale(1, 0.5, 1).translate(0, 0.5, 0)
   for (const [i, [u, v, s]] of [

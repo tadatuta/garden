@@ -2,6 +2,7 @@ import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
 import { smoke } from './luteCinder.js'
+import { smallFlame } from './firelight.js'
 import { pulse } from './rig.js'
 
 // At the upper right of the white turban Bosch paints a black vessel
@@ -80,6 +81,7 @@ export function coalPan(w, parent) {
       )
     )
   const flame = mount(fire, bowl, [0, -0.844, 0])
+  flame.material = smallFlame(w, 0.254)
   const soot = smoke(w, bowl, [0, -0.769, 0])
   resonator(w, 'coals', bowl, [0, -0.81, 0])
   w.animate.push((t) => {

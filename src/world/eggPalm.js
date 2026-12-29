@@ -23,32 +23,8 @@ export function fitEggPalm(w, o, shell) {
 
   o.name = 'Фигура с раскрытой ладонью в яйце'
   actor.carrier = true
-  const { position, joints } = o.geometry.attributes
-  // The shell throws an umber half-tone over the figure. Keep the
-  // fingers and the upper forearm bright where they rise into the opening.
   const tint = sitterPigment(w, o)
-  const [raised] = arms
-  const elbow = vector(raised.elbow)
-  const forearm = vector(raised.wrist).sub(elbow)
-  const forearmLength = forearm.length()
-  forearm.divideScalar(forearmLength)
-  for (let i = 0; i < tint.count; i++) {
-    const joint = joints.getX(i)
-    const lit = (joint >= raised.id && joint <= raised.id + 2) || joint === raised.finger
-    const level = lit
-      ? MathUtils.smoothstep(
-          sample.fromBufferAttribute(position, i).sub(elbow).dot(forearm) / forearmLength,
-          -0.23,
-          0.7
-        )
-      : 0
-    tint.setXYZ(
-      i,
-      tint.getX(i) * MathUtils.lerp(0.36, 0.97, level),
-      tint.getY(i) * MathUtils.lerp(0.28, 0.95, level),
-      tint.getZ(i) * MathUtils.lerp(0.22, 0.92, level)
-    )
-  }
+  const { position, joints } = o.geometry.attributes
   const feet = legs.map((leg) => {
     const { thigh, ankle, d } = leg
     const sole = []
@@ -120,29 +96,93 @@ export function fitEggPalm(w, o, shell) {
         .invert(),
     }
   })
+  const [raised] = hands
+  const fromPalm = raised.bind.clone().invert()
+  const { smoothstep, lerp } = MathUtils
+  // In extremities.hand the thumb is the last sweep. Turn the whole digit
+  // at its base, including its nail and the underside next to the index.
+  let end = joints.count
+  while (end && joints.getY(end - 1) !== raised.finger) end--
+  const thumbStart = end - 12 * (w.cpu ? 9 : 12)
+  const turn = pivot(new Matrix4(), identity, [0.049, 0.009, 0.032], 0, -0.45, -0.20)
+  // Tile 167. The short thumb opens to the right. The four fingers are
+  // almost straight, with a warm crease across the palm below their roots.
+  for (let i = 0; i < tint.count; i++) {
+    const joint = joints.getX(i)
+    let light = 0
+    let rose = 0
+    let shade = 1
+    if (joint === face.slot && joints.getY(i) === 2) {
+      // The long ends would cut through the lowered shoulder on a turn.
+      // Let the side locks end above the clavicle, longer at the nape.
+      sample.fromBufferAttribute(position, i).applyMatrix4(face.inverse)
+      const side = smoothstep(sample.z / face.h, -1.15, -0.54)
+      sample.y += Math.max(0, -sample.y - 0.55 * face.h) * (0.36 + 0.32 * side)
+      sample.applyMatrix4(face.frame)
+      position.setXYZ(i, sample.x, sample.y, sample.z)
+    } else if (joint >= raised.id && joint <= raised.id + 2) {
+      sample.fromBufferAttribute(position, i).applyMatrix4(raised.bind)
+      // In the wrist frame x runs up the fingers, y faces out of the shell.
+      const { x, y, z } = sample
+      light = smoothstep(x, -0.34, -0.065)
+      if (joints.getY(i) === raised.finger) {
+        const tip = smoothstep(x, 0.099, 0.161)
+        const front = smoothstep(y, 0.002, 0.015)
+        const fold = front * (1 - smoothstep(Math.abs(x - 0.076), 0.001, 0.01))
+        if (i >= thumbStart) sample.applyMatrix4(turn)
+        else {
+          sample.z -= 0.105 * z * tip
+          sample.y -= 0.011 * tip + 0.002 * fold
+        }
+        sample.applyMatrix4(fromPalm)
+        position.setXYZ(i, sample.x, sample.y, sample.z)
+        rose = smoothstep(x, 0, 0.046) * (0.43 + 0.57 * front)
+        shade -= 0.32 * fold + 0.14 * (1 - smoothstep(Math.abs(z), 0.007, 0.032)) * front
+      }
+    }
+    // Keep the hand pink against the pale forearm and the umber lining.
+    tint.setXYZ(
+      i,
+      tint.getX(i) * shade * lerp(0.28, 0.97 - 0.065 * rose, light),
+      tint.getY(i) * shade * lerp(0.195, 0.96 - 0.22 * rose, light),
+      tint.getZ(i) * shade * lerp(0.145, 0.94 - 0.28 * rose, light)
+    )
+  }
+  o.geometry.computeVertexNormals()
+
   const anchor = new Vector3()
   const along = new Vector3()
   const inward = new Vector3()
   const focus = new Vector3()
   const frame = new Matrix4()
 
-  function placeHands(breath, reply) {
+  const flex = new Matrix4()
+  const knuckles = [0.085, 0, 0]
+  function placeHands(breath, reply, release) {
     for (const { d, id, finger, shoulder, elbow, wrist, bind } of hands) {
       // The palm and fingers are visible beside the profile in the
       // painting. Their owner, the hidden shoulder and stance are inferred.
       const raised = d < 0
       anchor
-        .set(raised ? -1.1 : 0.46, raised ? 2.88 + 0.012 * breath : 1.46, raised ? 0.83 : 0.1)
+        .set(
+          raised ? -1.1 + 0.026 * reply : 0.46,
+          raised ? 2.88 + 0.012 * breath + 0.052 * reply : 1.46,
+          raised ? 0.9 + 0.045 * reply : 0.1
+        )
         .applyMatrix4(shellToBody)
       along
-        .set(raised ? -0.15 + 0.045 * reply : 0.12, raised ? 1 : -1, raised ? 0.04 : 0.24)
+        .set(raised ? -0.19 + 0.084 * reply : 0.12, raised ? 1 : -1, raised ? 0.04 - 0.11 * reply : 0.24)
         .transformDirection(shellToBody)
       inward
-        .set(raised ? -0.22 : -1, raised ? -0.04 : 0.1, raised ? 1 : 0.08)
+        .set(raised ? -0.19 + 0.13 * reply : -1, raised ? -0.04 : 0.1, raised ? 1 : 0.08)
         .transformDirection(shellToBody)
-      palmBasis(frame, along, inward).setPosition(anchor).multiply(bind)
-      b[id + 2].copy(frame)
-      b[finger].copy(frame)
+      palmBasis(frame, along, inward).setPosition(anchor)
+      b[id + 2].multiplyMatrices(frame, bind)
+      if (raised) {
+        // The tips soften after the intake. Leave the heel of the hand in place.
+        pivot(flex, frame, knuckles, 0, 0, 0.18 * release - 0.064 * reply)
+        b[finger].multiplyMatrices(flex, bind)
+      } else b[finger].copy(b[id + 2])
       plant(
         b,
         id,
@@ -159,19 +199,20 @@ export function fitEggPalm(w, o, shell) {
   supportedPose(w, actor, (a, t, eye) => {
     const breath = b[31].elements[7]
     const cue = a.study?.(t)
-    const reply = cue?.fix ?? 0
+    const reply = (cue?.fix ?? 0) / 0.36
+    const release = (cue?.smile ?? 0) / 0.12
     const attention = pulse(t - (a.noticedAt ?? -10), 0.12, 0.49, 0.81, 1.64)
     focus.copy(eye).applyMatrix4(inverse).sub(sample.fromArray(face.origin))
     const glance = (focus.x * attention) / Math.max(0.02, Math.hypot(focus.x, focus.z))
     b[1].identity()
-    pivot(b[2], b[1], pelvis, 0.1 + 0.012 * breath, 0.04, -0.102, 0, 0.004 * breath)
+    pivot(b[2], b[1], pelvis, 0.1 + 0.012 * breath, 0.04, 0.085 - 0.018 * reply, 0, 0.004 * breath)
     pivot(
       b[3],
       b[2],
       neck,
       -0.065 - face.angles[0] - 0.04 * reply,
       0.28 - face.angles[1] + 0.08 * glance + 0.032 * drift(t, id, 48, 5.1),
-      0.025
+      -0.065
     )
     expression(
       b,
@@ -187,6 +228,6 @@ export function fitEggPalm(w, o, shell) {
       b[thigh + 2].copy(shoe)
       plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2], [d * 0.22, 0, 1])
     }
-    placeHands(breath, reply)
+    placeHands(breath, reply, release)
   })
 }

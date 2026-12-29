@@ -1,5 +1,6 @@
-import { BufferAttribute, BufferGeometry, MathUtils, Quaternion, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { surfaceSampler } from '../sculpt.js'
+import { pivot } from '../rig.js'
 
 // The riders are bareback. Measure the animal under both thighs and
 // the pelvis, which occupy very different heights at the withers and rump.
@@ -53,7 +54,10 @@ export function fitRiders(mount, people, contact) {
       o.updateMatrix()
       contact(o, mount, coat)
     }
-    if (o === people[0] && !o.actor.carry) brace(o.actor)
+    if (!o.actor.carry) {
+      if (o === people[0]) brace(o.actor)
+      else flank(o.actor)
+    }
     o.actor.seat = o.position.clone()
     // Let the neck compensate for a forward riding posture, especially
     // when the rider balances a live bird on a reed mat.
@@ -74,6 +78,26 @@ export function fitRiders(mount, people, contact) {
     }
   }
   return move
+}
+
+// The passenger's lower hand would otherwise point straight into the
+// leader's back. Open the forearm at the elbow so the fingers stay on
+// the same side as the two torsos counter-rotate during a stride.
+function flank(a) {
+  const act = a.update
+  const { id, elbow, finger } = a.body.arms.find(({ d }) => d < 0)
+  const turn = new Matrix4()
+  const joint = new Vector3()
+  const centre = []
+  a.update = (actor, t, eye, distance) => {
+    act(actor, t, eye, distance)
+    const { b } = actor
+    joint.fromArray(elbow).applyMatrix4(b[id + 1]).toArray(centre)
+    pivot(turn, b[0], centre, -0.15, -0.78)
+    b[id + 1].premultiply(turn)
+    b[id + 2].premultiply(turn)
+    b[finger].premultiply(turn)
+  }
 }
 
 // Keep the hands either side of the moving neck. Elbows absorb the

@@ -268,7 +268,9 @@ export function race(w, lane, total) {
       for (const rider of riders) {
         rider.time = time
         for (const member of rider.members) {
-          member.actor.rideTime = undefined
+          // A seek also sets the phase for the rider's hands. Unlike
+          // animalMotion, grip callbacks have no separate time argument.
+          member.actor.rideTime = time
           member.actor.gaitWeight = 1
           member.place(time)
         }

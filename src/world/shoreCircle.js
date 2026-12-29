@@ -119,22 +119,27 @@ function face(w, parent, neck, skin, i, turn) {
     const offset = cueOffset(t, cue, 1.36)
     const attend = pulse(offset, -1.36, -0.31, 0.32, 1.73)
     const inhale = pulse(offset, -0.91, -0.18, 0.02, 1.28)
-    let voice = 0
+    let exhale = 0
     if (mouth) {
       const speed = cueSpeed(480 + i, cueCycle(t, ...cue)) * call[3]
       const k = offset * 20 * speed,
         j = Math.floor(k),
         env = cuts[call[1]][2]
-      voice = (env[j] || 0) * (1 + j - k) + (env[j + 1] || 0) * (k - j)
+      // Lips follow every syllable. The chest and neck respond to a
+      // broader breath, centred one sample later even after a time seek.
+      const sample = (n) => (env[n] || 0) * (1 + j - k) + (env[n + 1] || 0) * (k - j)
+      const voice = sample(j)
       mouth.scale.y = 0.11 + voice
+      if (j >= -2 && j < env.length + 3)
+        exhale = (sample(j - 3) + 4 * sample(j - 2) + 6 * sample(j - 1) + 4 * voice + sample(j + 1)) / 16
     }
-    const air = 0.006 * Math.sin(t * rate + phase) + 0.01 * inhale - 0.003 * voice
+    const air = 0.006 * Math.sin(t * rate + phase) + 0.01 * inhale - 0.003 * exhale
     parent.scale.y = 1 + air
     const shift = cueOffset(t, [period, 3.18 + i * 0.034], 0.25)
     const listen = i === 17 || i === 2 ? 0 : pulse(shift, -0.2, 0.54, 1, 2.51)
     const glance = Math.sin(((TAU * t) / period) * 2 + phase)
     head.rotation.set(
-      lift - 0.121 * inhale - 0.064 * glance + 0.062 * voice,
+      lift - 0.121 * inhale - 0.064 * glance + 0.062 * exhale,
       turn +
         0.096 * glance +
         Math.sign(turn) * 0.22 * attend -

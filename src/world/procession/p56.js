@@ -286,9 +286,9 @@ export function fuller(w, o, ahead) {
       smile: -0.21 * hold - 0.054 * sight,
       part: 0.085 * hold,
       breath: 0.38 * intake - 0.38 * exhale,
-      blink: 0.77 * pulse(time, -0.45, -0.37, -0.34, -0.19) + 0.59 * pulse(time, 0.38, 0.64, 0.69, 1.01),
+      blink: 0.33 * pulse(time, -0.57, -0.35, -0.31, -0.08) + 0.44 * pulse(time, 0.35, 0.64, 0.69, 1.01),
       leftCurl: 0.21 * grip - 0.09 * fall,
-      rightCurl: 0.17 * shield + 0.14 * recoil - 0.12 * fall,
+      rightCurl: 0.136 * shield + 0.098 * recoil - 0.12 * fall,
     }
   }
 }

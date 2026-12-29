@@ -1,3 +1,4 @@
+import { checkStudy } from './lib/study.mjs'
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -33,6 +34,7 @@ for (const cpu of [true, false]) {
     assert(!w.cast.some((a) => a.o === template), 'Bank portrait reused as a template')
   }
   arrange(w)
+  for (const actor of w.cast) if (actor.study) checkStudy(actor)
   w.scene.updateMatrixWorld()
   // During a patrol the guard turns away from the fire to watch
   // the path. Check the intended focus before setting off.

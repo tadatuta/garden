@@ -221,8 +221,13 @@ function trees(w, cached) {
       // The bank below the spined sphere carries a low hedge, with
       // an open window between the two groups of taller trees.
       if (Math.abs(tx - X(1206)) < 5.9 && tz > Z(313) && tz < Z(383)) continue
-      if (!cached) treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, s, rises, w.ground)
-      w.block(tx, tz, 0.13 * s)
+      // The willow at the right fold hangs over the three outstretched
+      // hands. Keep its roots in the hedge and leave the bank open.
+      const room = Math.hypot(tx - X(1335), tz - Z(264)) - 1.12
+      if (room <= 0) continue
+      const size = Math.min(s, room / 2.28)
+      if (!cached) treeCrown(hedge, leaves, tx, terrainY(w.ground, tx, tz), tz, size, rises, w.ground)
+      w.block(tx, tz, 0.13 * size)
     }
     leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))

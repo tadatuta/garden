@@ -6,7 +6,7 @@ import { banks } from '../src/cove/banks.js'
 import { transplant } from '../src/world/art.js'
 import { terrainY } from '../src/world/grove.js'
 import { land } from '../src/world/land.js'
-import { X, Z } from '../src/world/map.js'
+import { X, Z, closeUps } from '../src/world/map.js'
 import { currentAt } from '../src/world/relief.js'
 import { slopes } from '../src/world/slopes.js'
 
@@ -17,11 +17,27 @@ const w = {
   r: randomSeed(7934),
   cpu,
   paint: new T.MeshBasicMaterial({ side: T.DoubleSide }),
-  block() {},
+  captureLandscape: new Map(),
+  block(x, z, radius) {
+    this.blocks.push([x, z, radius])
+  },
   blocks: [],
   after: [],
 }
 land(w)
+// The two hedges use different planting streams on the two detail levels.
+// Check the arrival against trunks and the conversation against the canopy.
+const silver = closeUps.crystal.silver
+for (const [x, z, r] of w.blocks)
+  assert(Math.hypot(x - silver.x, z - silver.z) > r + 0.34, 'Tree at the silver procession entrance')
+for (const tree of w.captureLandscape.get('trees')) {
+  const p = tree.geometry.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const dx = p.getX(i) - X(1335)
+    if (Math.abs(dx) > 1.12) continue
+    assert(Math.hypot(dx, p.getZ(i) - Z(264)) > 1.12, 'Branches among the three on the east bank')
+  }
+}
 slopes(w)
 const cove = transplant(
   w,

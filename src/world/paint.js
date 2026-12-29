@@ -1,3 +1,4 @@
+import { firelight } from './firelight.js'
 import { arrivalFragment, arrivalVertex } from './abyss/arrival.js'
 import { coveInk, coveVertex } from '../cove/ink.js'
 import { individualVertex } from './individuality.js'
@@ -52,6 +53,7 @@ export function light(w, panels) {
   const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
+    hearthMap: { value: null },
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
@@ -240,6 +242,7 @@ export function light(w, panels) {
       }`,
       fragmentShader:
         atmosphere +
+        firelight +
         `
     #ifdef FEAST
      uniform sampler2D cauldron;
@@ -887,6 +890,14 @@ export function light(w, panels) {
        c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);
        c=mix(c,vec3(.006,.009,.014),well*.97);
      #endif
+     // Warm the planes facing a particular fire, leaving the unlit
+     // side in silhouette. Emissive windows keep their own colour.
+     if(wp.x>24. && wp.z< -28. && uvInk.z> -1.5){
+       vec4 heatField=radiantHeat(wp,time);
+       float front=max(0.,dot(n,heatField.xyz));
+       float burn=heatField.a*(.14+front*(.83+.25*edge))*(1.-.43*shade);
+       c+=burn*vec3(.94,.39,.079)*(.29+1.35*tint0);
+     }
      float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
      float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
      far+=mist*smoothstep(6.,65.,d)*(1.-far);
@@ -1192,6 +1203,7 @@ export function light(w, panels) {
     map.dispose()
     water.dispose()
     u.grain.value.dispose()
+    u.hearthMap.value?.dispose()
     scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose()
       o.geometry?.dispose()

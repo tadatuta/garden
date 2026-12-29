@@ -1024,10 +1024,37 @@ export function light(w, panels) {
  uniform vec4 bankCoord;
  uniform vec3 sun;
  varying vec4 tex;varying vec3 wp;
+
+ // Three crossing wave trains. Filter each by its projected wavelength
+ // so the small crests dissolve first at grazing angles.
+ vec2 slopes(vec2 p,float t){
+   vec3 a=vec3(dot(p,vec2(1.6,4.7)),dot(p,vec2(-6.9,7.6)),dot(p,vec2(4.3,20.4)));
+   vec3 resolved=1.-smoothstep(vec3(.8),vec3(3.1),fwidth(a));
+   vec3 s=sin(a-t*vec3(6.97,10.04,14.3))*resolved;
+   return mat3x2(.026,.076,-.041,.045,.009,.044)*s;
+ }
+ vec2 iceSeed(vec2 cell){
+   vec3 h=fract(cell.xyx*vec3(.1031,.103,.0973));
+   h+=dot(h,h.yzx+33.33);
+   return .11+.78*fract((h.xx+h.yz)*h.zy);
+ }
+ // Gap between nearest neighbours stays zero on the fault between floes.
+ float fracture(vec2 p){
+   vec2 nearest=vec2(9.);
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+     vec2 cell=vec2(float(x),float(y));
+     vec2 v=cell+iceSeed(floor(p)+cell)-fract(p);
+     float d=dot(v,v);
+     nearest=vec2(min(nearest.x,d),min(nearest.y,max(nearest.x,d)));
+   }
+   return sqrt(nearest.y)-sqrt(nearest.x);
+ }
  void main(){
 
  float night=hell(wp.x);
  vec3 view=normalize(cameraPosition-wp);
+ float pixel=max(length(dFdx(wp.xz)),length(dFdy(wp.xz)));
+ float detail=1.-smoothstep(.044,.32,pixel);
  vec2 q=wp.xz*vec2(.097,.341);
  vec3 pigment=texture2D(oil,wp.xz*vec2(.127,.382)+time*vec2(.008,-.013)).rgb-.5;
  vec2 undulation=texture2D(grain,q+time*vec2(.004,.016)).gb-.5;
@@ -1065,28 +1092,40 @@ export function light(w, panels) {
     float fall=6.2831853*((time-.536)/1.09-d*1.77);
     ring+=(.17*sin(fall+.5)+.067*sin(2.*fall))*exp(-2.35*d)*(1.-smoothstep(.84,1.23,d));
  }
- vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48;
+ vec2 wind=slopes(wp.xz+.22*undulation+.12*flow,time);
+ vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48+wind;
  float floorY=bank.r;
  float shallows=smoothstep(.108,.535,floorY);
- vec2 uv=tex.xy/tex.w+vec2(.008,.046)*wave;
+ // Project the tilt onto the camera axes. A sideways look down a
+ // channel must turn the broken reflections with the water.
+ vec2 uv=tex.xy/tex.w;
+ vec2 right=vec2(viewMatrix[0].x,viewMatrix[2].x);
+ vec2 tilt=vec2(dot(wave,right),dot(wave,vec2(-right.y,right.x)));
+ vec2 margin=min(uv,1.-uv);
+ uv+=vec2(.016,.064)*tilt*smoothstep(.0,.039,min(margin.x,margin.y))*(.44+.56*detail);
  vec3 ref=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;
  vec3 pond=mix(mix(vec3(.171,.4,.483),vec3(.415,.592,.491),shallows),vec3(.059,.081,.102),night);
  float facing=clamp(view.y,0.,1.);
- vec3 c=mix(pond,ref,.257+.529*pow(1.-facing,2.41));
+ vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
+ float fresnel=pow(1.-clamp(dot(view,ripple),0.,1.),2.41);
+ vec3 c=mix(pond,ref,.257+.529*fresnel);
  c+=mix(vec3(.057,.084,.094),vec3(.055,.009,.005),night);
  c*=1.-wake.z*.376;
  float foam=smoothstep(.031,.189,ring+.041*wave.y)*(.28+.67*smoothstep(-.23,.21,wave.y));
  c+=vec3(.197,.213,.181)*foam;
  c+=vec3(.062,.071,.082)*min(0.,ring*3.76);
  c+=wave.y*.083+pigment.z*.082;
- vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
  float flash=max(0.,dot(reflect(-view,ripple),sun));
  c+=vec3(.92,.75,.46)*(pow(flash,289.)+.186*pow(flash,28.))*(1.-night)*(.23+.77*smoothstep(-.157,.164,wave.y))*(1.-.7*smoothstep(20.,68.,distance(cameraPosition,wp)));
- float film=(.46+.04*wave.y-floorY);
- float line=exp(-abs(film)*135.)+.42*exp(-abs(film-.068)*137.);
+ float film=.46+.066*wave.y-floorY;
+ float lip=.008+.34*fwidth(film);
+ float line=(exp(-abs(film)/lip)+.42*exp(-abs(film-.068)/lip))*(.008/lip);
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
- float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
- c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ vec2 brush=wp.xz*vec2(.13,1.76)+.09*undulation+time*vec2(.011,-.094);
+ float dry=texture2D(grain,brush).b-.5;
+ float lightStroke=smoothstep(.203,.383,wave.y+.34*pigment.x+.59*dry)*detail;
+ float copper=smoothstep(.04,.38,ref.r-ref.b);
+ c+=mix(vec3(.78,.88,.84),vec3(.16,.20,.24)+vec3(1.,.38,.062)*copper,night)*lightStroke*.47;
  // Pale sky on the open reach, deeper blue between the abutments.
  float reach=(1.-smoothstep(31.,38.,abs(wp.x)))*smoothstep(26.,32.,-wp.z);
  if(reach>0.){
@@ -1106,12 +1145,20 @@ export function light(w, panels) {
    float low=clamp(.41+.26*wave.y+.33*pigment.x+.31*shallows,0.,1.);
    vec3 deep=mix(vec3(.026,.089,.137),vec3(.159,.295,.336),low);
    deep+=vec3(.068,.055,.031)*inlet+vec3(.018,.045,.085)*spring;
-   float glancing=pow(1.-facing,2.);
-   vec3 blue=mix(deep,ref,.083+.43*glancing);
+   vec3 blue=mix(deep,ref,.123+.44*fresnel);
    blue*=1.-wake.z*.35;
    blue+=vec3(.61,.73,.74)*(.26*foam+.13*line+.28*lightStroke+.087*wave.y);
    blue+=vec3(.77,.67,.51)*pow(flash,289.)*.51;
    c=mix(c,blue,basin*(.72+.18*oval));
+ }
+ // A broken wash of refracted light only reaches the bed near the bank.
+ // Let the sun fade out before the dark pool at the south end of Eden.
+ float bedLight=shallows*(1.-night)*(1.-fresnel)*detail*(1.-smoothstep(32.,37.,wp.z));
+ if(bedLight>.001){
+   vec2 focus=wp.xz*vec2(5.8,9.4)+.65*wave+undulation*1.45;
+   float arc=sin(focus.x+.95*time+1.6*sin(focus.y*.53))+.66*sin(focus.y-1.23*time);
+   float caustic=exp(-abs(arc)*6.)*smoothstep(.32,.67,.5+dry);
+   c+=vec3(.145,.154,.083)*bedLight*(caustic-.09);
  }
  // Two sandbars catch the light under the white waders. Across
  // the channel the dark reeds cast an olive reflection into the blue.
@@ -1174,15 +1221,19 @@ export function light(w, panels) {
  float ice=night*smoothstep(-24.,-19.,wp.z)*(1.-smoothstep(5.,11.,wp.z));
  if(ice>.0){
    vec3 frost=texture2D(oil,wp.xz*vec2(.148,.337)).rgb-.5;
-   vec2 scar=wp.xz+frost.xy*.041;
-   float seam=abs(sin(scar.x*.995+scar.y*.614+.07*sin(scar.x*4.01)));
-   float seam2=abs(sin(scar.y*1.1-scar.x*.416+.119*sin(scar.x*4.15)));
-   float edgeIce=1.-smoothstep(.002,.023,min(seam,seam2));
-   float chalk=texture2D(grain,scar*vec2(.056,.073)).b;
+   vec2 scar=wp.xz+frost.xy*.067;
+   vec3 rime=texture2D(grain,scar*vec2(.056,.073)).rgb;
+   float chalk=rime.b;
+   float fault=fracture(scar*vec2(.39,.55)+.136*(rime.gb-.5));
+   float width=.009+.39*pixel;
+   float edgeIce=(1.-smoothstep(.0,1.4*width,abs(fault-.014)))*(.007/width);
    vec3 reflected=texture2D(tDiffuse,clamp(tex.xy/tex.w+.008*frost.xy,.002,.998)).rgb;
    vec3 slate=mix(vec3(.053,.084,.103),vec3(.206,.249,.261),chalk)+frost.z*.164;
    slate=mix(slate,reflected,.169+.38*pow(1.-facing,3.04));
-   slate+=vec3(.45,.548,.59)*edgeIce*smoothstep(.46,.664,chalk);
+   float fissure=smoothstep(.31,.648,chalk+.26*frost.g);
+   slate*=1.-.56*exp(-fault/.017)*fissure*detail;
+   slate+=vec3(.42,.545,.587)*edgeIce*fissure;
+   slate+=vec3(.13,.17,.18)*exp(-fault*11.)*fissure*smoothstep(.46,.7,rime.g);
    slate+=vec3(.196,.219,.206)*smoothstep(.364,.521,frost.y+chalk*.195);
    // A single fracture around the foundering skate. Debris in the
    // foreground follows this outline, while the dark centre still reflects.

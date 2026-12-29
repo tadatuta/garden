@@ -15,6 +15,10 @@ assert.deepEqual(
   affected(['src/world/train/seat.js', 'src/world/scenes/egg.js', 'src/world/views/egg.js']),
   ['circle', 'egg']
 )
+// The giant ears are built between workshops. Their ground and shell
+// contacts belong to the northern fire views, including the fallen figures.
+assert.deepEqual(affected(['src/world/lobe.js', 'src/world/pinna.js']), ['fire'])
+assert(plan(['fire'], { full: true }).some(({ args }) => args[0] === 'tools/pinna.mjs'))
 assert.deepEqual(affected(['README.md', 'docs/night-watch.md']), [])
 assert.deepEqual(affected(['src/new-file.js']), keys)
 assert(affected(['src/world/embers/ground.js']).length > 1)

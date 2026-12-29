@@ -34,7 +34,7 @@ export const groups = {
   ],
   strawberry: ['garden', 'garden'],
   cave: ['garden greenGrotto', 'garden greenGrotto'],
-  fire: ['city embers/index', 'arch procession ashbank'],
+  fire: ['city embers/index', 'arch procession ashbank pinna'],
   treeman: [
     'hell tavern/index skaters/index ../wings',
     'inn skaters boats lanternCourt shieldCourt ewerCourt blueMass',
@@ -106,7 +106,7 @@ const owners = {
   treeman: /^(tavern|skaters|pipers)\//,
   dice: /^(wagers|bettors)\//,
   music: /^choir\//,
-  fire: /^(procession|embers)\/(?!ground\.)/,
+  fire: /^(?:(?:procession|embers)\/(?!ground\.)|(?:pinna|lobe)\.js$)/,
   egg: /^egg[A-Z]/,
   amber: /^amber[A-Z]/,
 }

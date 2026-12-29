@@ -4,18 +4,29 @@ import { TAU, color } from '../paint.js'
 // A closed series of rings. Joining the last vertex to the first keeps
 // the normals continuous around profiles, including the unseen side.
 export function rings(m, rows, sides, section, dye) {
-  const verts = new Float32Array(rows * sides * 3),
-    indices = []
+  // Each pair of rows contributes two triangles per side.
+  // Reserve 0xffff for primitive restart, as in BufferGeometry.setIndex().
+  const count = rows * sides
+  const verts = new Float32Array(count * 3)
+  const Index = count > 65535 ? Uint32Array : Uint16Array
+  const indices = new Index(6 * Math.max(0, rows - 1) * sides)
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < sides; i++) {
       const a = j * sides + i,
         b = j * sides + ((i + 1) % sides)
       verts.set(section(j, (TAU * i) / sides), 3 * a)
-      if (j + 1 < rows) indices.push(a, b, a + sides, b, b + sides, a + sides)
+      if (j + 1 === rows) continue
+      const k = 6 * a
+      indices[k] = a
+      indices[k + 1] = b
+      indices[k + 2] = a + sides
+      indices[k + 3] = b
+      indices[k + 4] = b + sides
+      indices[k + 5] = a + sides
     }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(verts, 3))
-  g.setIndex(indices)
+  g.setIndex(new T.BufferAttribute(indices, 1))
   g.computeVertexNormals()
   return m.ink(g, dye)
 }

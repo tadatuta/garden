@@ -368,6 +368,7 @@ function sculpt(m, pose, k, feminine) {
     { balance: -0.21, bend: 0.613, lift: -0.432, reach: -0.29, kneel: -0.137, ride: 0.118, sit: 0.221 }[
       pose
     ] ?? turn * 0.09
+  const cropped = ride && !feminine && (k === 0 || k === 2)
   portrait(
     m,
     head,
@@ -382,14 +383,10 @@ function sculpt(m, pose, k, feminine) {
     {
       guard,
       sitter: true,
-      length:
-        ride && !feminine && (k === 0 || k === 2)
-          ? k === 0
-            ? 0.82
-            : 0.66
-          : feminine && (k === 1 || k === 3)
-            ? 1.74
-            : undefined,
+      // The helmet and cropped cuts are unique to a single pose.
+      // The pose cache already covers all repeats of those figures.
+      templates: guard || cropped ? undefined : m.world.portraitTemplates,
+      length: cropped ? (k === 0 ? 0.82 : 0.66) : feminine && (k === 1 || k === 3) ? 1.74 : undefined,
     }
   )
   for (const d of [-1, 1]) {

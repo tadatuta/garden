@@ -63,6 +63,7 @@ export function* assemble(
     recovery,
     baked: handheld ? undefined : baked,
     blocks,
+    portraitTemplates: new Map(),
     mounts: [],
     animate: [],
     after: [],
@@ -135,6 +136,8 @@ export function* assemble(
   strands(w)
   beginScene(w, 'arrange')
   arrange(w)
+  // Release bind-space copies before the distance levels and GPU uploads.
+  w.portraitTemplates.clear()
   w.scene.updateMatrixWorld()
   yield 12
   solidField(w)

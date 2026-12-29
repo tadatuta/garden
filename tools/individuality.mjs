@@ -7,7 +7,8 @@ import { person } from '../src/world/people.js'
 import { perform } from '../src/world/rig.js'
 const cpu = !process.argv.includes('--full')
 detail(cpu)
-const w = { cpu, scene: new T.Scene(), paints: [], block() {} }
+const world = () => ({ cpu, scene: new T.Scene(), paints: [], block() {} })
+const w = { ...world(), portraitTemplates: new Map() }
 for (let i = 0; i < 14; i++) person(w, 913, 450, 1.31, 1.571, 'ride', 1, 0)
 for (let i = 0; i < 17; i++) person(w, 820 + 3.6 * i, 589, 0.96, 0, 'stand', 1, 0)
 const weight = (a) =>
@@ -18,6 +19,16 @@ assert.equal(new Set(w.cast.map((a) => a.b[27].elements[1])).size, w.cast.length
 assert.equal(new Set(w.cast.map(weight)).size, w.cast.length)
 assert.equal(w.poses.size, 2)
 assert.equal(new Set(w.cast.map((a) => a.o.geometry)).size, 2)
+// The standing figure reuses the rider's head before each pose rotates it.
+// Compare against a fresh build, including texture coordinates and weights.
+assert.equal(w.portraitTemplates.size, 1)
+const cached = w.cast[14].o.geometry
+const fresh = person(world(), 820, 589, 0.96, 0, 'stand', 1, 0).geometry
+assert.deepEqual(cached.sitter.face, fresh.sitter.face)
+assert.deepEqual(cached.index.array, fresh.index.array)
+assert.deepEqual(Object.keys(cached.attributes), Object.keys(fresh.attributes))
+for (const [name, attr] of Object.entries(fresh.attributes))
+  assert.deepEqual(cached.attributes[name].array, attr.array, name)
 const before = w.cast.map(weight)
 for (const a of w.cast) {
   const m = new T.Matrix4().multiplyMatrices(a.b[28], a.b[29])
@@ -38,4 +49,10 @@ for (const cycle of air) {
 }
 assert.equal(new Set(air.map((c) => c.join())).size, w.cast.length)
 assert.deepEqual(w.cast.map(weight), before)
+// Share long hair separately. Pose-specific features bypass the head cache.
+person(w, 820, 589, 1, 0, 'stand', 1, 0, 0, 0, true)
+assert.equal(w.portraitTemplates.size, 2)
+person(w, 820, 589, 1, 0, 'guard', 1, 0)
+person(w, 820, 589, 1, 0, 'ride', 0, 0, 0, 0, false)
+assert.equal(w.portraitTemplates.size, 2)
 console.log('31 distinct profiles on 2 shared geometries, stable through blinks, movement and glances')

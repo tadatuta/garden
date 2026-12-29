@@ -24,6 +24,32 @@ for (const cpu of [true, false]) {
   // of the sill, its lip and the curved glass over and under the water.
   const shell = surface(o, undefined, (a, b, c) => [a, b, c].some((p) => p.y < 1.985 || p.y > 2.02))
   shell.skin()
+  // The feet almost touch in two separate planes. By contrast the
+  // hands below the rim must leave a sliver of blue between the tips.
+  // Keep this independent of vertex order, including in lite.
+  function checkGesture(i, j, pickLeft, pickRight, low, high) {
+    const select = (index, predicate) =>
+      group[index][0].points.filter((p) => predicate(o.worldToLocal(p.clone())))
+    const left = select(i, pickLeft)
+    const right = select(j, pickRight)
+    let distance = Infinity,
+      point
+    for (const p of left)
+      for (const q of right) {
+        const gap = p.distanceTo(q) / 1.06
+        if (gap < distance) {
+          distance = gap
+          point = p
+        }
+      }
+    if (distance < low || distance > high)
+      failPose(
+        'Gallery gesture gap ' + distance,
+        0,
+        [w.scene.children[i].name, w.scene.children[j].name],
+        point
+      )
+  }
   for (let k = 0; k < 12; k++) {
     const t = k * 0.89
     for (const update of w.animate) update(t)
@@ -31,6 +57,20 @@ for (const cpu of [true, false]) {
     for (const [body, head] of group) {
       if (!k) body.skin()
       head.skin()
+    }
+    if (!k) {
+      for (const side of [-1, 1]) {
+        const toes = (p) => p.y > 4.14 && (p.z - 3.93) * side > 0
+        checkGesture(2, 3, toes, toes, 0, 0.006)
+      }
+      checkGesture(
+        4,
+        5,
+        (p) => p.y < 1.6,
+        (p) => p.y > 1.19,
+        0.015,
+        0.076
+      )
     }
     for (const [i, pair] of group.entries()) {
       for (const [j, part] of pair.entries()) {

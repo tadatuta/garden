@@ -193,6 +193,7 @@ function miniature(w, name, arc, skin, hair, phase) {
       .clone()
       .cross(planted ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1))
       .normalize()
+    const spread = !planted && (phase === 2 || phase === 4 || phase === 6)
     const finger = (t, offset) => shift(p(t), ...across.clone().multiplyScalar(offset).toArray())
     tube([
       [p(-0.08), 0.017],
@@ -205,14 +206,14 @@ function miniature(w, name, arc, skin, hair, phase) {
       tube([
         [finger(0.39, k * 0.013), 0.009],
         [finger(0.68, k * 0.015), 0.008],
-        [finger(0.985 - 0.07 * Math.abs(k), k * 0.017), 0.007],
-        [finger(1.035 - 0.07 * Math.abs(k), k * 0.018), 0.001],
+        [finger(0.985 - 0.07 * Math.abs(k), k * (spread ? 0.023 : 0.017)), 0.007],
+        [finger(1.035 - 0.07 * Math.abs(k), k * (spread ? 0.025 : 0.018)), 0.001],
       ])
     }
     tube([
       [finger(0.15, -0.012), 0.014],
       [finger(0.36, -0.037), 0.013],
-      [finger(0.61, -0.055), 0.003],
+      [finger(spread ? 0.46 : 0.61, spread ? -0.083 : -0.055), 0.003],
     ])
   }
 
@@ -348,7 +349,7 @@ function reach(w) {
 function onlooker(w) {
   // The right-hand head and one outstretched arm clear the contour.
   // The feet on the far part of the ring are hidden in the painting.
-  const a = miniature(w, 'Выглянувший из-за сферы', 5.468, 0xe8cda5, 0x78523a, 6)
+  const a = miniature(w, 'Выглянувший из-за сферы', 4.84, 0xe8cda5, 0x78523a, 6)
   const head = [-0.524, 1.395, 0.113]
   a.torso([0, 0.82, -0.025], [-0.344, 1.236, 0.061], head, -1.22)
   a.leg([-0.022, 0.82, -0.101], [-0.327, 0.49, -0.108], [-0.229, 0.056, -0.119], [-0.43, 0.037, -0.12])

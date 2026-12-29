@@ -2,6 +2,7 @@ import { color, clamp, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { blend, rings, sweep } from './sculpt.js'
 import { riverFace } from './riverFaces.js'
+import { riverFork } from './riverFork.js'
 import { figure } from './towerFigures.js'
 
 // From the full 39137 × 22279 reproduction, crop 15700,3900 +8100×4500.
@@ -264,6 +265,7 @@ export function riverBathers(w) {
   // Keep the free swimmers and walker clear of the fixed groups.
   // Leave a lane down the centre for the view into the recess.
   for (const [x, z, r] of [
+    [-6.1, -5.68, 0.87],
     [-7.76, -2, 1.17],
     [-6.43, -1.52, 0.96],
     [-5.84, 0.96, 1.02],
@@ -315,5 +317,7 @@ export function riverBathers(w) {
     [1269, 0.047, -2.52],
   ].entries())
     east.push(swimmer(w, 'К восточному берегу · ' + (i + 1), [toX(px), h, z], i, 1))
-  return { egg, people, west, east }
+  const fork = riverFork(w)
+  const floating = swimmer(w, 'Лицом к струе', [4.45, 0.176, 1.84], 8, -1)
+  return { egg, people, west, east, fork, floating }
 }

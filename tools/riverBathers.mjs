@@ -9,9 +9,9 @@ const ground = terrain()
 for (const cpu of [true, false]) {
   detail(cpu)
   const w = { cpu, scene: new Group(), paints: [], animate: [] }
-  const { egg, people, west, east } = riverBathers(w)
+  const { egg, people, west, east, fork, floating } = riverBathers(w)
   assert.deepEqual([people.length, west.length, east.length], [10, 4, 16])
-  const cast = [egg, ...people, ...west, ...east].map((body) =>
+  const cast = [egg, ...people, ...west, ...east, ...fork, floating].map((body) =>
     [body, ...body.children].map((o) => surface(o))
   )
   for (let i = 0; i <= 32; i++) {
@@ -35,5 +35,5 @@ for (const cpu of [true, false]) {
             assertClear(crossing(p, q), t)
           }
   }
-  console.log(cpu ? 'lite' : 'full', '30 bathers, shell and river bed, 33 poses')
+  console.log(cpu ? 'lite' : 'full', '33 bathers, shell and river bed, 33 poses')
 }

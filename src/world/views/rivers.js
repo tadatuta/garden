@@ -26,6 +26,10 @@ export default function ({ vantage, portraitView }) {
         ...aboveWater('В лодке-полумесяце', 1000, 369, 997, 319, 3.83, -0.424),
         panoramaAngle: 43,
       },
+      tail: {
+        ...aboveWater('У раздвоенного хвоста', 845, 304, 821, 264, 2.99, -0.423),
+        portraitAngle: 28,
+      },
       shoal: { ...aboveWater('Головы над водой', 1029, 326, 1009, 286, 2.94, -0.493), panoramaAngle: 66 },
       niche: { ...vantage('В проёме синей сферы', 907, 351, 907, 313, -0.246), panoramaAngle: 78 },
       climbers: aboveWater('На стеклянных дугах', 757, 258, 757, 187, 14.74, -0.066),

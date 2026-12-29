@@ -1,9 +1,9 @@
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
-import { clamp, color } from '../../paint.js'
+import { clamp, color, fb } from '../../paint.js'
 import { bind, pulse } from '../rig.js'
 import { placeParts, rings } from '../sculpt.js'
+import { setHair } from './portrait.js'
 
 export default {
   feminine: true,
@@ -73,14 +73,17 @@ function felt(w, { body: { face }, k }) {
     },
     (x, y, z, i) => {
       const row = Math.floor(i / sides)
-      const fuzz = 0.11 * Math.sin(89 * x + 61 * y) + 0.08 * Math.cos(57 * z - 22 * x)
+      const grain = fb(16 * x - 9 * z, 23 * y + 6 * z)
+      const fuzz = 0.18 * grain + 0.075 * Math.sin(59 * z - 24 * x + grain)
+      const fold = wash(y - 0.536 + 0.04 * z + 0.07 * x, x, 0.061, 1.46)
       const turn = smooth(x, 0.17, 0.69)
       const frontFleck = wash(z - 0.31 + 0.28 * (y - 0.68), y - 0.68, 0.113, 0.073)
       const rearFleck = wash(z + 0.44 - 0.18 * (y - 0.74), y - 0.74, 0.091, 0.058)
-      const edge = row === 5 || row === 6 ? 0.12 : 0
+      const edge = row === 5 || row === 6 ? 0.17 + 0.09 * grain : 0
       return dye
         .copy(dark)
-        .lerp(nap, clamp(0.2 + 0.17 * y + edge + fuzz))
+        .lerp(nap, clamp(0.2 + 0.17 * y + edge + fuzz - 0.23 * fold))
+        .multiplyScalar(row < 4 ? 0.68 : 0.99 + 0.08 * grain)
         .lerp(ash, turn * frontFleck * (0.98 + 0.35 * fuzz))
         .lerp(olive, turn * rearFleck * (0.76 + 0.31 * fuzz))
     }
@@ -109,36 +112,15 @@ function underpaint(w, o, { b, body }) {
   const c = Math.cos(theta)
   const s = Math.sin(theta)
 
-  // The wig and upper neck use the same pair of joints. Remove only the
-  // disconnected meshes entirely held by that pair, leaving the neck closed.
-  const indices = skin.index.array
-  const component = Int32Array.from({ length: position.count }, (_, i) => i)
-  function root(i) {
-    while (component[i] !== i) {
-      component[i] = component[component[i]]
-      i = component[i]
-    }
-    return i
-  }
-  for (let i = 0; i < indices.length; i += 3) {
-    const first = root(indices[i])
-    component[root(indices[i + 1])] = first
-    component[root(indices[i + 2])] = first
-  }
-  const headToChest = (i) => joints.getX(i) === 3 && joints.getY(i) === 2
-  const skinIsland = new Uint8Array(position.count)
-  for (let i = 0; i < position.count; i++) if (!headToChest(i)) skinIsland[root(i)] = 1
-  const hair = (i) => !skinIsland[root(i)]
-  const triangles = []
-  for (let i = 0; i < indices.length; i += 3) {
-    if (!hair(indices[i])) triangles.push(indices[i], indices[i + 1], indices[i + 2])
-  }
-  skin.setIndex(triangles)
-
+  // Preserve the neck rings before replacing the hair. Joints (3, 2)
+  // are reserved for the hair shader even when the head weight is 100%.
+  let portrait = false
   for (let i = 0; i < position.count; i++) {
-    if (hair(i)) continue
     const joint = joints.getX(i)
-    const upperNeck = headToChest(i)
+    const other = joints.getY(i)
+    portrait ||= joint === 4
+    const upperNeck = joint === 3 && other === 2
+    if (portrait && upperNeck) continue
     point.fromBufferAttribute(position, i)
     ink.fromBufferAttribute(pigment, i)
     if (joint >= 3 && joint <= 12 && !upperNeck) {
@@ -149,47 +131,79 @@ function underpaint(w, o, { b, body }) {
       const jaw = wash(z - 0.17 + 0.3 * y, y + 0.45, 0.37, 0.28)
       const browShade = 0.42 * front * above
       const fleck = wash(x - 0.29, y + 0.29, 0.17, 0.09) * front
-      const scumble = 0.81 + 0.12 * Math.sin(22 * y + 6 * z + 2 * x) + 0.07 * Math.sin(49 * z - 11 * y)
+      const grain = fb(13 * x - 4 * z, 19 * y + 8 * x)
+      const side = Math.abs(x)
+      const high = front * wash(side - 0.38, y + 0.159 - 0.38 * (side - 0.38), 0.17, 0.102)
+      const hollow = front * wash(side - 0.44, y + 0.37, 0.14, 0.15)
+      const chin = front * wash(x + 0.024, y + 0.73, 0.19, 0.119)
       const eye = joint >= 4 && joint <= 6
+      // A low, slightly off-centre chin. Keep the cheeks and lips together
+      // as the jaw opens. Short locks disappear beneath the brim behind the ear.
+      const hairline = y - 0.24 - 0.86 * z + 0.041 * grain
+      const hair = smooth(hairline, -0.057, 0.062) * (1 - smooth(z, -0.24, -0.028))
+      const lock = hair * (0.57 + 0.33 * Math.sin(27 * x + 8 * y - 21 * z + grain))
+      point.x *= 1 - 0.081 * smooth(-y, 0.32, 0.81) + 0.025 * lock
+      point.z += 0.024 * high - 0.018 * hollow + 0.034 * chin - 0.037 * lock
+      point.y -= 0.024 * chin
+      point.applyMatrix4(b[28])
       ink
-        .lerp(brown, eye ? 0.95 : 0.74)
-        .lerp(soot, 0.47 + browShade)
-        .lerp(cheek, (eye ? 0.04 : 0.29) * reflected * jaw + 0.18 * fleck)
-        .multiplyScalar((1 - browShade) * scumble)
+        .lerp(brown, eye ? (joint === 4 ? 0.82 : 0.42) : 0.68)
+        .lerp(soot, 0.45 + browShade)
+        .lerp(cheek, 0.29 * reflected * jaw + 0.19 * fleck + 0.095 * high)
+        .lerp(soot, 0.84 * hair)
+        .multiplyScalar((1 - browShade) * (0.83 + 0.16 * grain + 0.12 * lock - 0.14 * hollow))
     } else {
       const { x, y, z } = point
       const along = (y - pelvis) * c + z * s - x * body.dip
       const back = (y - pelvis) * s - z * c - x * Math.sin(body.yaw)
-      const neck = upperNeck || (joint === 2 && joints.getY(i) === 3)
-      const contour = smooth(back, 0.004, 0.064) * smooth(x, -0.023, 0.071)
-      const nuchal = wash(x - 0.051 + (along - 0.627) * 0.28, along - 0.63, 0.045, 0.087)
-      const scapula = wash(x - 0.113 + 0.25 * (along - 0.448), along - 0.455, 0.057, 0.066)
-      const lit = (joint <= 2 ? 0.88 * nuchal + 0.24 * scapula : 0) * contour
-      const fingers = (joint === 18 || joint === 26 ? 0.22 : 0) * smooth(x, 0.116, 0.243)
-      const scumble = 0.82 + 0.14 * Math.sin(73 * along + 21 * x) + 0.08 * Math.cos(118 * z - 12 * x)
+      const neck = upperNeck || (joint === 2 && other === 3)
+      const grain = fb(46 * x - 8 * back, 29 * along + 11 * back)
+      const fingers = joint === 18 || joint === 26
       ink
-        .lerp(soot, 0.85)
-        .lerp(brown, 0.15 + fingers)
-        .lerp(nape, lit * scumble)
-        .multiplyScalar(scumble)
+        .lerp(soot, 0.82)
+        .lerp(brown, fingers ? 0.34 : 0.15)
+        .multiplyScalar(0.81 + 0.19 * grain)
+      if (joint <= 2 || neck) {
+        const rear = smooth(back, 0.004, 0.072)
+        const front = smooth(-back, 0.025, 0.078)
+        const side = Math.abs(x)
+        const tendon = rear * wash(side - 0.048 + (along - 0.627) * 0.28, along - 0.607, 0.041, 0.087)
+        // The shoulder above the lifted wrist rolls forward. Continue the
+        // ridge of the blade down into the hollow above the hip.
+        const blade =
+          rear * wash(side - 0.101 - 0.24 * (along - 0.4), along - 0.427 - 0.14 * x, 0.052, 0.107)
+        const groove = rear * wash(x, along - 0.309, 0.023, 0.227)
+        const waist = rear * wash(side - 0.088, along - 0.219, 0.054, 0.098)
+        const crest = rear * wash(side - 0.102, along - 0.063 + 0.23 * side, 0.063, 0.061)
+        const clavicle = front * wash(side - 0.071, along - 0.503 - 0.26 * side, 0.078, 0.023)
+        const relief =
+          (1 - smooth(side, 0.144, 0.185)) *
+          (0.005 * tendon +
+            0.009 * blade -
+            0.005 * groove -
+            0.007 * waist +
+            0.006 * crest -
+            0.005 * clavicle)
+        point.x *= 1 - 0.063 * wash(side - 0.127, along - 0.25, 0.085, 0.124)
+        point.y += s * relief
+        point.z -= c * relief
+        const rim = smooth(x, -0.023, 0.071) * (0.68 * tendon + 0.18 * blade)
+        ink
+          .lerp(brown, 0.21 * crest + 0.23 * blade)
+          .lerp(nape, (rim + 0.1 * clavicle) * (0.77 + 0.28 * grain))
+          .multiplyScalar(1 - 0.19 * groove - 0.09 * waist)
+      }
       if (neck) {
-        // Turn the last ring into the skull to close the nape when the
-        // head lifts. The trapezius and lower neck keep their own weights.
-        const upper = smooth(along, 0.637, 0.719)
+        const upper = smooth(along, 0.616, 0.719)
         point.lerp(centre, 0.38 * upper)
-        joints.setZ(i, Math.round(MathUtils.lerp(joints.getZ(i), upperNeck ? 0 : 255, upper)))
-        position.setXYZ(i, point.x, point.y, point.z)
+        const head = upperNeck ? 255 - joints.getZ(i) : joints.getZ(i)
+        joints.setXYZ(i, 2, 3, Math.round(MathUtils.lerp(head, 255, upper)))
       }
     }
+    position.setXYZ(i, point.x, point.y, point.z)
     pigment.setXYZ(i, ink.r, ink.g, ink.b)
   }
-
-  const hat = felt(w, o.actor)
-  o.geometry = mergeGeometries([skin, hat])
-  o.geometry.sitter = body
-  o.geometry.computeBoundingSphere()
-  skin.dispose()
-  hat.dispose()
+  setHair(o.actor, skin, felt(w, o.actor))
 }
 
 export function brim(w, o, ahead) {
@@ -208,34 +222,44 @@ export function brim(w, o, ahead) {
 
   let draw = 0
   let ease = 0
+  let turnPalm = 0
   const cue = {}
   a.study = (t) => {
-    const phase = MathUtils.euclideanModulo(t, period)
-    const air = pulse(phase, exhale - 1.35, exhale - 0.55, exhale - 0.28, exhale + 0.22)
-    const hold = pulse(phase, exhale - 0.76, exhale - 0.22, exhale + 0.32, exhale + 1.1)
-    const breathOut = pulse(phase, exhale, exhale + 0.35, exhale + 0.93, exhale + 1.79)
-    const listen = pulse(phase, call + 0.12, call + 0.64, call + 1.13, call + 2.14)
-    ease = pulse(phase, exhale + 1.12, exhale + 1.64, exhale + 2.25, exhale + 3.3)
-    draw = 0.78 * hold + 0.21 * breathOut + 0.34 * listen
-    cue.fix = ahead ? 0.38 * listen + 0.18 * air : 0
-    cue.yaw = 0.09 * listen - 0.057 * hold
-    cue.pitch = -0.079 * air + 0.082 * breathOut
-    cue.tilt = -0.043 * hold + 0.047 * listen
-    cue.incline = -0.021 * air + 0.039 * breathOut
+    const sigh = MathUtils.euclideanModulo(t, period) - exhale
+    const sound = MathUtils.euclideanModulo(t - call, period)
+    const air = pulse(sigh, -1.35, -0.55, -0.28, 0.22)
+    const hold = pulse(sigh, -0.76, -0.22, 0.12, 0.87)
+    const breathOut = pulse(sigh, 0, 0.35, 0.93, 1.79)
+    // She lets go with the fingers first. The palm turns over and drops
+    // a little below its resting height before she gathers it back in.
+    const loose = pulse(sigh, 0, 0.58, 1.18, 2.04)
+    ease = pulse(sigh, 0.49, 1.27, 1.85, 3.09)
+    // A second, interrupted lift follows the voice ahead. Eyes lead
+    // the turn of the head, then the shoulder moves under the cheek.
+    const listen = pulse(sound, 0.12, 0.57, 1.13, 2.14)
+    const turn = pulse(sound, 0.33, 0.91, 1.28, 2.4)
+    const check = pulse(sound, 0.58, 1.07, 1.45, 2.53)
+    draw = 0.78 * hold + 0.21 * breathOut + 0.34 * check
+    turnPalm = 0.76 * hold - 0.64 * loose + 0.23 * turn
+    cue.fix = ahead ? 0.48 * listen + 0.18 * air : 0
+    cue.yaw = -0.07 * turn - 0.057 * hold
+    cue.pitch = -0.079 * air + 0.082 * breathOut - 0.041 * turn
+    cue.tilt = -0.043 * hold + 0.047 * turn
+    cue.incline = -0.021 * air + 0.039 * breathOut - 0.019 * check
     cue.brow = 0.2 * air - 0.26 * hold + 0.16 * listen
-    cue.squint = 0.23 * hold + 0.09 * breathOut
-    cue.blink = 0.57 * pulse(phase, exhale + 0.12, exhale + 0.56, exhale + 0.62, exhale + 1.11)
-    cue.smile = -0.19 * hold - 0.1 * breathOut
-    cue.breath = 0.36 * air - 0.37 * breathOut
+    cue.squint = 0.23 * hold + 0.09 * breathOut + 0.12 * check
+    cue.blink = 0.57 * pulse(sigh, 0.12, 0.56, 0.62, 1.11) + 0.36 * pulse(sound, 1.36, 1.61, 1.67, 2.02)
+    cue.smile = -0.19 * hold - 0.1 * breathOut - 0.08 * turn
+    cue.breath = 0.36 * air - 0.37 * breathOut + 0.14 * check
     cue.part = 0.11 * air
-    cue.leftCurl = 0.092 * hold - 0.091 * ease
-    cue.rightCurl = 0.203 * hold - 0.125 * ease
+    cue.leftCurl = 0.092 * hold - 0.091 * ease + 0.09 * check
+    cue.rightCurl = 0.203 * hold - 0.144 * loose + 0.11 * listen
     return cue
   }
 
   // In the dark gap under the brim one forearm draws in towards the ribs.
   // Keep the other wrist down by the far hip when the shoulders contract.
-  a.elbowDirection = { '-1': [-0.47, -0.86, -0.14], 1: [0.39, -0.91, -0.47] }
+  a.elbowDirection = { '-1': [-0.36, -0.51, -0.59], 1: [0.39, -0.91, -0.47] }
   const straight = body.arms.map(({ knuckle, wrist }) =>
     new Vector3(...knuckle).sub(new Vector3(...wrist)).normalize()
   )
@@ -246,15 +270,15 @@ export function brim(w, o, ahead) {
   a.carry = (side, wrist, target) => {
     const near = side > 0
     if (near) {
-      seat.set(0.237 - 0.024 * draw, 0.823 + 0.123 * draw, 0.399 + 0.038 * draw)
-      axis.set(-0.4 - 0.18 * draw, -0.88 + 0.39 * draw, 0.23 + 0.23 * draw)
+      seat.set(0.237 - 0.022 * draw, 0.821 + 0.071 * draw - 0.024 * ease, 0.411 + 0.051 * draw)
+      axis.set(-0.32 - 0.15 * draw, -0.51 + 0.46 * draw - 0.071 * ease, 0.81 + 0.13 * draw)
     } else {
-      seat.set(-0.247 - 0.018 * ease, 0.588 + 0.033 * draw, 0.204 - 0.026 * ease)
-      axis.set(0.07, -0.96, -0.22 + 0.27 * ease)
+      seat.set(-0.264 - 0.018 * ease, 0.588 + 0.033 * draw, 0.204 - 0.026 * ease)
+      axis.set(0.14, -0.96, -0.04 + 0.12 * ease)
     }
     axis.normalize()
     turn.setFromUnitVectors(straight[Number(near)], axis)
-    turn.premultiply(roll.setFromAxisAngle(axis, near ? 0.47 + 0.43 * draw : -0.26))
+    turn.premultiply(roll.setFromAxisAngle(axis, near ? 0.33 + 0.47 * turnPalm : -0.26))
     seat.sub(axis.fromArray(wrist).applyQuaternion(turn))
     target.makeRotationFromQuaternion(turn).setPosition(seat).premultiply(b[2])
   }

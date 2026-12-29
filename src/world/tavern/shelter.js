@@ -1,12 +1,12 @@
 import { modelTrunk, modelJoint } from '../figurePlanes.js'
 import { Vector3 } from 'three'
-import { color, TAU } from '../../paint.js'
+import { clamp, color, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
 import { hand, foot } from '../extremities.js'
 import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, palette, pivot, pulse } from '../rig.js'
-import { placeParts, rings, sweep } from '../sculpt.js'
+import { blend, join, placeParts, rings, sweep } from '../sculpt.js'
 
 const period = 23
 const { sin, cos } = Math
@@ -147,6 +147,7 @@ function watch(w, parent, hull) {
       [0, -0.024, -0.312 + bend, 0.216, 0.113],
       [0, left ? 0.052 : -0.018, -0.265 + bend, 0.131, 0.088],
       [0, left ? 0.152 : 0.054, -0.182 + bend, 0.091, 0.077],
+      [0, left ? 0.171 : 0.073, left ? -0.037 : -0.204, 0.079, 0.069],
     ],
     cloth,
     m.world.cpu ? 16 : 26,
@@ -156,22 +157,33 @@ function watch(w, parent, hull) {
   const arm = m.shapes.length
   m.curl(
     [
+      [0.093, -0.074, -0.327 + bend],
       [0.157, -0.057, -0.312 + bend],
       [0.204, -0.137, -0.463],
       [0.214, -0.293, -0.432],
       [0.194, -0.426, -0.378],
     ],
-    [0.102, 0.084, 0.072, 0.042],
+    [0.036, 0.102, 0.084, 0.072, 0.042],
     cloth,
     16,
     9
   )
+  // The hidden hands point down into the boat, behind the gunwale.
+  // Build at a positive height so these wrists do not take the palm-down pose.
+  function tuckedHand(d, wrist) {
+    const start = m.shapes.length
+    hand(m, [0.032 * d, 0.76, -0.052], [0, 0.5, 0], d, 0x67462e, true, 0.57)
+    placeParts(m, start, [wrist[0], wrist[1] - 0.42, wrist[2]], [0, 0, 0], [0.84, 0.84, 0.84])
+    assign(m, start, 0)
+  }
+  tuckedHand(1, [0.194, -0.422, -0.378])
   if (left) {
     // Elbow on the rail, dark fingers reaching down over the water.
     sweep(
       m,
       [
-        [-0.159, -0.059, -0.212, 0.099],
+        [-0.068, -0.061, -0.283, 0.046],
+        [-0.141, -0.023, -0.225, 0.098],
         [-0.226, 0.102, -0.146, 0.095],
         [-0.26, 0.153, 0.005, 0.094],
         [-0.253, 0.105, 0.104, 0.087],
@@ -191,18 +203,24 @@ function watch(w, parent, hull) {
   } else {
     m.curl(
       [
+        [-0.066, -0.071, -0.314],
         [-0.139, -0.022, -0.261],
         [-0.228, -0.092, -0.341],
         [-0.242, -0.226, -0.419],
         [-0.193, -0.412, -0.383],
       ],
-      [0.106, 0.097, 0.078, 0.051],
+      [0.043, 0.106, 0.097, 0.078, 0.051],
       cloth,
       22,
       11
     )
+    tuckedHand(-1, [-0.193, -0.408, -0.383])
   }
-  assign(m, arm, 0)
+  // Follow the coat at the shoulder and keep the cuffs planted at the rail.
+  for (const g of m.shapes.slice(arm)) {
+    if (g.hasAttribute('joints')) continue
+    bind(g, 0, 1, (_, h, z) => clamp(1 + 2.1 * h) * clamp(-5 * z) * clamp(1 + 4 * (h + 0.08)))
+  }
   const at = left ? 4.3 : 10.1
   animate(
     m,
@@ -248,7 +266,8 @@ function shelter(w, parent, i) {
   const shoulder = sweep(
     m,
     [
-      [0.019, -y - 0.089, -0.113, 0.136, 0.121],
+      [0.019, -y - 0.089, -0.113, 0.002, 0.002],
+      [0.019, -y - 0.078, -0.113, 0.136, 0.121],
       [0.042, -y + 0.023, -0.126, 0.167, 0.154],
       [0.049, -0.336, -0.132, 0.132, 0.111],
       [0.017, -0.219, -0.081, 0.186, 0.134],
@@ -261,8 +280,8 @@ function shelter(w, parent, i) {
     [0.57, 0, -0.82]
   )
   modelTrunk(shoulder, 18, {
-    hip: 1,
-    chest: 3.5,
+    hip: 2,
+    chest: 4.5,
     front: Math.PI,
     reach: i ? 0.158 : -0.12,
     strength: 1,
@@ -270,33 +289,58 @@ function shelter(w, parent, i) {
   })
   bind(shoulder, 0, 3, (_, y) => Math.max(0, 1 + 6 * y))
   for (const d of [-1, 1]) {
-    const knee = [-0.197, -0.291, 0.087 + d * 0.086]
+    const knee = [-0.193, -0.307, 0.081 + d * 0.086]
     const ankle = [-0.128, -y - 0.011, -0.178 + d * 0.091]
-    sweep(
+    // Round the tight fold over the kneecap. The inner thigh and calf
+    // converge here, so take the transverse axis across the bent leg.
+    const leg = sweep(
       m,
       [
-        [0.04, -y + 0.049, -0.08 + d * 0.087, 0.094],
+        [0.04, -y + 0.049, -0.08 + d * 0.087, 0.037],
+        [0.007, -y + 0.064, -0.063 + d * 0.086, 0.084],
         [-0.067, -y * 0.694 - 0.07, 0.006 + d * 0.091, 0.095],
-        [...knee, 0.071],
+        [-0.129, -0.359, 0.058 + d * 0.09, 0.077],
+        [-0.164, -0.317, 0.078 + d * 0.087, 0.066],
+        [...knee, 0.063],
+        [-0.213, -0.324, 0.066 + d * 0.087, 0.058],
+        [-0.222, -0.357, 0.04 + d * 0.089, 0.056],
         [-0.211, -y * 0.693, 0.018 + d * 0.09, 0.056],
         [-0.173, -y * 0.856, -0.075 + d * 0.09, 0.059],
         [...ankle, 0.036],
       ],
       skin,
-      12
+      12,
+      [-0.45, 0, 1]
     )
+    modelJoint(leg, 12, 5)
     const j = m.shapes.length
     foot(m, [0, 0, 0], false, d, skin, false)
     placeParts(m, j, ankle, [0, -1.583, 0])
-    const elbow = [0.093 + d * 0.157, -0.423, -0.003 + d * 0.165]
-    const wrist = [-0.131 + d * 0.108, -0.481, 0.131 + d * 0.126]
-    m.curl(
-      [[-0.035 + d * 0.137, -0.195, -0.048 + d * 0.143], elbow, wrist],
-      [0.052, 0.045, 0.027],
+    const socket = [-0.021 + d * 0.118, -0.2, -0.061 + d * 0.126]
+    const elbow = d < 0 ? [-0.173, -0.404, -0.215] : [0.201, -0.423, 0.162]
+    const wrist = d < 0 ? [-0.301, -0.455, -0.08] : [-0.023, -0.481, 0.257]
+    const arm = sweep(
+      m,
+      [
+        [-0.013 + d * 0.065, -0.207, -0.066 + d * 0.071, 0.029],
+        [-0.015 + d * 0.098, -0.187, -0.062 + d * 0.103, 0.053],
+        [...socket, 0.057],
+        [...blend(socket, elbow, 0.09), 0.063],
+        [...blend(socket, elbow, 0.25), 0.056],
+        [...blend(socket, elbow, 0.72), 0.043],
+        [...blend(socket, elbow, 0.885), 0.041],
+        [...elbow, 0.037],
+        [...blend(elbow, wrist, 0.125), 0.041],
+        [...blend(elbow, wrist, 0.27), 0.043],
+        [...blend(elbow, wrist, 0.77), 0.029],
+        [...wrist, 0.025],
+        [...blend(elbow, wrist, 1.054), 0.017],
+      ],
       skin,
-      18,
-      9
+      12
     )
+    modelJoint(arm, 12, 7)
+    for (const g of [shoulder, arm]) join(g, socket, [0.087, 0.096, 0.084])
     const start = m.shapes.length
     hand(m, [elbow[0], 1 + elbow[1], elbow[2]], [wrist[0], 1 + wrist[1], wrist[2]], d, skin, true)
     placeParts(m, start, [0, -1, 0], [0, 0, 0])

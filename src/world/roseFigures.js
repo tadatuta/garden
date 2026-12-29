@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 import { terrainY } from './grove.js'
 import { X, Z } from './map.js'
 import { Model } from './art.js'
-import { sweep, blend } from './sculpt.js'
+import { sweep, blend, join } from './sculpt.js'
 import { color, clamp } from '../paint.js'
 
 const pale = 0xf1d5b4,
@@ -70,7 +70,8 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
       const limb = sweep(
         m,
         [
-          [...blend(start, bend, -0.14), 0.018],
+          [...blend(start, bend, -0.14), 0.001],
+          [...blend(start, bend, -0.095), r[0] * 0.71],
           [...start, r[0]],
           [...blend(start, bend, 0.25), r[0]],
           [...blend(start, bend, 0.59), r[1]],
@@ -80,12 +81,17 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
           [...blend(bend, end, 0.38), r[3]],
           [...blend(bend, end, 0.75), r[4]],
           [...end, r[5]],
+          [...blend(bend, end, 1.04), r[5] * 0.88],
+          [...blend(bend, end, 1.07), 0.001],
         ],
         skin,
         sides,
         axis.lengthSq() ? axis.toArray() : forward.toArray()
       )
-      modelJoint(limb, sides, 5)
+      modelJoint(limb, sides, 6)
+      // Use the cap's normal field on both sides of the elbow or knee.
+      // The outer bend stays rounded even in the deepest squat.
+      join(limb, bend, Array(3).fill(r[2] * 1.68))
       m.oval(bend, [r[2], r[2], r[2]], skin, [], 9)
       const width = isArm ? 0.039 : 0.049,
         depth = isArm ? 0.022 : 0.039

@@ -5,7 +5,7 @@ import { plume } from './plumage.js'
 import { Studio, point, rind } from './studio.js'
 import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
-import { groupedTorso, limb, skinWash } from './anatomy.js'
+import { groupedTorso, limb, palm, skinWash } from './anatomy.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
 
 const brass = 0xc4ae64,
@@ -664,6 +664,36 @@ function knot(w) {
       24
     )
     groupedTorso(s, x, [y + 1.91 * r, y + 3.17 * r, y + 4 * r, yaw * 0.87, yaw, 0, true])
+    // Only the shoulders break the surface. Continue the arms beside
+    // the rib cage and fold the hands in below the lip of the fruit.
+    const sin = Math.sin(yaw),
+      cos = Math.cos(yaw)
+    for (const side of [-1, 1]) {
+      const joint = (level, width, front, radius, label) => [
+        x + r * (lean * 0.32 + side * width * cos + front * sin),
+        y + level * r,
+        radius * r,
+        ((side * width * sin - front * cos) * r * z) / focal,
+        label,
+      ]
+      limb(
+        s,
+        [
+          joint(1.28, 0.68, -0.46, 0.16),
+          joint(1.57, 0.98, -0.59, 0.38),
+          joint(2.15, 1.12, -0.66, 0.34),
+          joint(2.97, 1.18, -0.53, 0.26, 'elbow'),
+          joint(3.43, 1.08, -0.21, 0.27),
+          joint(3.91, 0.74, 0.22, 0.16, 'wrist'),
+          joint(4.15, 0.61, 0.33, 0.18),
+          joint(4.46, 0.42, 0.32, 0.034),
+        ],
+        z,
+        [skin, 0.46],
+        10
+      )
+      skinWash(s.shapes.at(-1))
+    }
   }
   float(s, 1598, 1388, d, 0.009)
   const p = new Studio(w, 'Розовый плод и белая цапля')
@@ -821,45 +851,64 @@ function smallBirds(w) {
   const d = 4.44
   const r = randomSeed(313)
   for (const j of [-1, 1]) {
-    line(
+    const left = j < 0
+    const skin = [0xd3c5a4, 0.67]
+    const ankle = left ? [923, 1201] : [1339, 1169]
+    const ball = left ? [850, 1201] : [1399, 1161]
+    limb(
       s,
-      d,
       [
         [1140 + j * 42, 1644, 53],
         [1145 + j * 41, 1521, 47],
         [1147 + j * 59, 1434, 49],
-        [1148 + j * 90, 1384, 40],
-        ...(j < 0
-          ? [
-              [962, 1268, 26],
-              [923, 1201, 20],
-              [904, 1198, 19],
-              [855, 1199, 14],
-              [820, 1209, 6],
-            ]
-          : [
-              [1292, 1267, 26],
-              [1339, 1169, 20],
-              [1355, 1164, 16],
-              [1401, 1160, 13],
-              [1431, 1168, 5],
-            ]),
+        [1148 + j * 90, 1384, 35, 0, 'knee'],
+        left ? [962, 1268, 29] : [1292, 1267, 29],
+        [...ankle, 18, 0, 'ankle'],
+        left ? [904, 1198, 19] : [1355, 1164, 17],
+        [...ball, 12],
+        [ball[0] + j * 9, ball[1] + 2, 0.5],
       ],
-      [0xd3c5a4, 0.67],
+      d,
+      skin,
       13
     )
+    skinWash(s.shapes.at(-1))
+    // The toes point outwards. Keep the hallux on the inner edge of
+    // each foot, with the short toes receding around the ball.
+    for (let toe = 0; toe < 5; toe++) {
+      const [x, y] = ball
+      const z = d + (toe - 2) * 0.018
+      const reach = [31, 30, 27, 23, 18][toe]
+      const r = toe === 0 ? 5.9 : 4.5 - toe * 0.26
+      s.hose(
+        [
+          [x - j * 12, y, d + 0.56 * (z - d)],
+          [x + j * 5, y + 2, z],
+          [x + j * (reach - 4), y + 7, z],
+          [x + j * reach, y + 7, z],
+        ],
+        [r, r, r * 0.84, 0.5],
+        skin,
+        7
+      )
+    }
+    const wrist = 1146 + j * 31
     line(
       s,
       d - 0.16,
       [
         [1148 + j * 63, 1630, 24],
         [1146 + j * 47, 1556, 16],
-        [1147 + j * 11, 1466, 8],
-        [1142 + j * 4, 1440, 6],
+        [wrist, 1492, 10],
+        [wrist - j * 4, 1483, 7],
       ],
       [0xdac4aa, 0.88],
       9
     )
+    // Both hands belong to the floating group, even as the birds
+    // turn and the berry rolls about the waterline.
+    const hand = palm(s, wrist, 1492, 1146 + j * 12, 1446, d - 0.16, 1.38, 1.25, 0xdac4aa)
+    ;(s.portraits ??= []).push(hand)
   }
   oval(s, 1140, 1324, d, 95, 89, 87, [0x993415, 0.86])
   for (let i = 0; i < 38; i++) {

@@ -62,11 +62,12 @@ function body(m, hip, shoulder, neck, r, dye, front, reach, wide = [0, 1, 0]) {
   }
   modelTrunk(chest, n, { hip: 2, chest: 8, front, reach, strength: 1.13, support: front === 0 ? -1 : 1 })
   bind(chest, 0, 13, (_, __, ___, i) => clamp((Math.floor(i / n) - 2) / 7))
+  return { shoulder, pelvis: mix(hip, shoulder, 0.14) }
 }
 
 // Shoulder, elbow, wrist or hip, knee, ankle. Each joint is one continuous
 // sweep, with a folded contour over the back of the joint.
-function limb(m, a, b, c, dye, leg = false, h = 1) {
+function limb(m, a, b, c, dye, leg = false, h = 1, socket) {
   const profile = leg
     ? [0.081, 0.098, 0.094, 0.079, 0.062, 0.057, 0.061, 0.062, 0.053, 0.041, 0.035, 0.036, 0.016]
     : [0.038, 0.061, 0.056, 0.05, 0.039, 0.038, 0.044, 0.043, 0.036, 0.028, 0.024, 0.023, 0.009]
@@ -76,15 +77,24 @@ function limb(m, a, b, c, dye, leg = false, h = 1) {
     profile[i] * h,
     profile[i] * h * (leg ? 1.04 : 0.94),
   ])
-  const mesh = sweep(m, path, tint(dye), m.world.cpu ? 11 : 17)
-  return modelJoint(mesh, m.world.cpu ? 11 : 17, 5)
+  // The reaching arm turns away from the torso. Continue the rounded
+  // cap into the shoulder girdle so its rim never shows from behind.
+  if (socket) {
+    const r = leg ? 0.084 : 0.059
+    path[0] = [...a, r, r * 0.96]
+    path.unshift([...mix(socket, a, 0.33), 0.012], [...mix(socket, a, 0.72), r * 0.83])
+  }
+  const n = m.world.cpu ? 11 : 17
+  const mesh = sweep(m, path, tint(dye), n)
+  return modelJoint(mesh, n, socket ? 7 : 5)
 }
 
-function reach(m, a, b, c, d, dye, roll = 0, raise = false) {
-  const limbMesh = limb(m, a, b, c, dye)
-  bind(limbMesh, 13, raise ? 14 : 0, (_x, _y, _z, i) =>
-    clamp((i * 2.3) / limbMesh.attributes.position.count)
-  )
+function reach(m, sockets, a, b, c, d, dye, roll = 0, raise = false) {
+  const limbMesh = limb(m, a, b, c, dye, false, 1, sockets.shoulder)
+  // Keep both inset rings with the chest and share the pull uniformly
+  // around each ring, from the deltoid down to the elbow.
+  const sides = m.world.cpu ? 11 : 17
+  bind(limbMesh, 13, raise ? 14 : 0, (_x, _y, _z, i) => clamp((Math.floor(i / sides) - 2) / 5))
   const first = m.shapes.length
   // The hand helper chooses a planted-palm frame by absolute height.
   // Construct this gesture above that threshold, then restore the wrist.
@@ -93,8 +103,8 @@ function reach(m, a, b, c, d, dye, roll = 0, raise = false) {
   assign(m, first, raise ? 14 : 0)
 }
 
-function leg(m, a, b, c, side, tone, angles) {
-  limb(m, a, b, c, tone, true)
+function leg(m, sockets, a, b, c, side, tone, angles) {
+  limb(m, a, b, c, tone, true, 1, sockets.pelvis)
   const index = m.shapes.length
   foot(m, [0, 0, 0], false, side, tone)
   placeParts(m, index, c, angles, [0.91, 0.91, 0.91])
@@ -189,7 +199,7 @@ function animated(m, base, floor, head, skin, k, angles, voice, at, rate, kind) 
 // Left captive with one arm pulled up out of the group.
 function dragged(m) {
   const skin = 0xa16d48
-  body(
+  const sockets = body(
     m,
     [-1.18, -0.064, 1.21],
     [-0.901, 0.303, 1.29],
@@ -200,10 +210,30 @@ function dragged(m) {
     0.154,
     [0.1, 0.08, 1]
   )
-  reach(m, [-0.839, 0.309, 1.205], [-0.782, 0.567, 1.325], [-0.552, 0.747, 1.348], 1, skin, 1.22, true)
-  reach(m, [-0.955, 0.278, 1.417], [-1.161, 0.104, 1.527], [-1.422, 0.043, 1.631], -1, skin, 1.78)
+  reach(
+    m,
+    sockets,
+    [-0.839, 0.309, 1.205],
+    [-0.782, 0.567, 1.325],
+    [-0.552, 0.747, 1.348],
+    1,
+    skin,
+    1.22,
+    true
+  )
+  reach(
+    m,
+    sockets,
+    [-0.955, 0.278, 1.417],
+    [-1.161, 0.104, 1.527],
+    [-1.422, 0.043, 1.631],
+    -1,
+    skin,
+    1.78
+  )
   leg(
     m,
+    sockets,
     [-1.116, 0.036, 1.165],
     [-1.477, 0.118, 1.132],
     [-1.889, 0.047, 1.195],
@@ -213,6 +243,7 @@ function dragged(m) {
   )
   leg(
     m,
+    sockets,
     [-1.145, 0.023, 1.316],
     [-1.494, 0.064, 1.407],
     [-1.857, 0.001, 1.561],
@@ -227,12 +258,31 @@ function dragged(m) {
 // the front edge. Both extended legs reappear to the right of the ear.
 function pinned(m) {
   const skin = 0xbd885f
-  body(m, [0.32, -0.106, 0.746], [-0.197, -0.047, 0.994], [-0.336, -0.044, 1.104], 0.938, skin, 0, -0.125)
-  reach(m, [-0.174, -0.031, 1.119], [-0.096, 0.137, 1.32], [0.026, 0.377, 1.328], 1, skin, -1.22)
-  reach(m, [-0.225, -0.06, 0.846], [-0.456, -0.01, 0.717], [-0.604, -0.032, 0.516], -1, skin, 0.69)
+  const sockets = body(
+    m,
+    [0.32, -0.106, 0.746],
+    [-0.197, -0.047, 0.994],
+    [-0.336, -0.044, 1.104],
+    0.938,
+    skin,
+    0,
+    -0.125
+  )
+  reach(m, sockets, [-0.174, -0.031, 1.119], [-0.096, 0.137, 1.32], [0.026, 0.377, 1.328], 1, skin, -1.22)
+  reach(
+    m,
+    sockets,
+    [-0.225, -0.06, 0.846],
+    [-0.456, -0.01, 0.717],
+    [-0.604, -0.032, 0.516],
+    -1,
+    skin,
+    0.69
+  )
   for (const d of [-1, 1]) {
     leg(
       m,
+      sockets,
       [0.225, -0.098, 0.767 + 0.086 * d],
       [0.63, -0.074, 0.694 + 0.096 * d],
       [1.047, -0.135, 0.765 + 0.118 * d],
@@ -248,7 +298,7 @@ function pinned(m) {
 // two shoulders independently of the hips, as the upper body rolls.
 function fallen(m) {
   const skin = 0xc38c69
-  body(
+  const sockets = body(
     m,
     [-0.217, 0.058, 1.765],
     [0.273, -0.026, 1.677],
@@ -260,6 +310,7 @@ function fallen(m) {
   )
   leg(
     m,
+    sockets,
     [-0.161, 0.046, 1.67],
     [-0.514, -0.093, 1.542],
     [-0.896, -0.098, 1.684],
@@ -269,6 +320,7 @@ function fallen(m) {
   )
   leg(
     m,
+    sockets,
     [-0.15, 0.048, 1.842],
     [-0.329, 0.033, 2.196],
     [0.039, -0.047, 2.359],
@@ -276,8 +328,17 @@ function fallen(m) {
     skin,
     [0.732, 1.33, 0.94]
   )
-  reach(m, [0.252, -0.042, 1.8], [0.516, -0.152, 1.914], [0.789, -0.169, 1.967], 1, skin, 1.22)
-  reach(m, [0.245, -0.064, 1.545], [0.005, -0.101, 1.465], [-0.262, -0.126, 1.473], -1, skin, -0.87)
+  reach(m, sockets, [0.252, -0.042, 1.8], [0.516, -0.152, 1.914], [0.789, -0.169, 1.967], 1, skin, 1.22)
+  reach(
+    m,
+    sockets,
+    [0.245, -0.064, 1.545],
+    [0.005, -0.101, 1.465],
+    [-0.262, -0.126, 1.473],
+    -1,
+    skin,
+    -0.87
+  )
   return [[0.428, -0.098, 1.673], skin, 1, [0.53, 1.281, -1.41], 'sigh', 9.41, 0.893]
 }
 

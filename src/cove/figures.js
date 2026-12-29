@@ -127,16 +127,18 @@ export function pose(w, name, d, skin = ochre) {
     s.shapes.push(body)
     skinParts.add(body)
   }
-  function face(x, y, w, h, hair, angle = 0, off = 0) {
+  function face(x, y, w, h, hair, angle = 0, off = 0, neckBase) {
     const anchor = [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off]
     const { mesh, yaw, actor } = portrait(s, x, y, d + off, w, h, hair, angle, skin, anchor)
     parts.push({ head: true, x, yaw, actor, object: mesh })
     const drop = h * 0.9
+    const neckX = (step) =>
+      neckBase ? T.MathUtils.lerp(x, neckBase[0], step / 0.67) : x + drop * Math.sin(angle) * step
     s.hose(
       [
         [x, y + h * 0.53, d + off],
-        [x + drop * Math.sin(angle) * 0.48, y + drop * 0.97, d + off * 0.75],
-        [x + drop * Math.sin(angle) * 0.67, y + drop * 1.28, d + off * 0.52],
+        [neckX(0.48), y + drop * 0.97, d + off * 0.75],
+        [neckX(0.67), neckBase?.[1] ?? y + drop * 1.28, d + off * 0.52],
       ],
       [w * 0.42, w * 0.49, w * 0.54],
       tint,
@@ -833,7 +835,9 @@ function blueShell(w) {
 }
 function watchers(w) {
   const listener = pose(w, 'Тень за крылом удода', 10.17, 0x3a3021)
-  listener.face(418, 509, 22, 27, 0x24211b, 0.71)
+  // The ear turns towards the bird while the shoulder slopes away.
+  // Return the nape into the clavicle instead of extending the face tilt.
+  listener.face(418, 509, 22, 27, 0x24211b, 0.71, 0, [391, 543])
   listener.torso([
     [517, 386, 412, 11],
     [543, 335, 416, 35],
@@ -842,10 +846,11 @@ function watchers(w) {
     [663, 328, 359, 19],
   ])
   listener.path([
-    [381, 543, 13],
-    [361, 592, 10],
-    [369, 642, 6],
-    [388, 670, 4],
+    [381, 543, 13, -0.085],
+    [361, 592, 10, -0.191, 'elbow'],
+    [369, 642, 6, -0.158, 'wrist'],
+    [383, 658, 6, -0.151],
+    [388, 670, 1, -0.149],
   ])
   listener.path([
     [334, 630, 19],
@@ -853,6 +858,23 @@ function watchers(w) {
     [370, 727, 11, 0, 'knee'],
     [377, 818, 9, 0, 'ankle'],
     [391, 850, 3],
+  ])
+  // The far arm and leg disappear behind the wing on the panel.
+  // Fold them back in depth, leaving the painted near knee in place.
+  listener.path([
+    [358, 546, 13, 0.108],
+    [316, 580, 11, 0.225, 'elbow'],
+    [328, 632, 6, 0.278, 'wrist'],
+    [339, 645, 6, 0.283],
+    [345, 656, 1, 0.29],
+  ])
+  listener.path([
+    [350, 627, 17, 0.081],
+    [357, 692, 16, 0.187],
+    [388, 718, 11, 0.237, 'knee'],
+    [358, 799, 8, 0.291, 'ankle'],
+    [381, 817, 6, 0.309],
+    [392, 819, 2, 0.31],
   ])
   // The narrow sliver on the panel is bordered by yellow wing and green
   // leaves. Behind the wing it is the earth pigment of the figure that shows.

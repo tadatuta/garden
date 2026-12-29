@@ -313,7 +313,11 @@ function arm(w, body, seat, d, style, shoulder, knee, skin, floor, i) {
   sweep(
     m,
     [
-      node(shoulder, elbow, -0.146, 0.016),
+      // Return the shoulder cap into the socket. Its pivot stays
+      // on the original landmark for both the greeting and the brace.
+      node(shoulder, elbow, -0.18, 0.002),
+      node(shoulder, elbow, -0.13, 0.041),
+      node(shoulder, elbow, -0.05, 0.059),
       node(shoulder, elbow, 0.04, 0.065),
       node(shoulder, elbow, 0.21, 0.063),
       node(shoulder, elbow, 0.46, 0.056),
@@ -424,8 +428,8 @@ export function shoreCircle(w) {
     const female = i % 3 === 2 || i === 4 || i === 13
     sittingBack(model, hip, neck, skin, female)
     model.curl(
-      [neck, at(neck, 0, 0.072, 0.012), at(neck, 0, 0.143, 0.029)],
-      [0.067, 0.055, 0.06],
+      [blend(hip, neck, 0.936), neck, at(neck, 0, 0.072, 0.012), at(neck, 0, 0.143, 0.029)],
+      [0.05, 0.064, 0.055, 0.06],
       skin,
       10,
       10

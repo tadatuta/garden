@@ -5,7 +5,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { digit, foot } from '../extremities.js'
 import { modelJoint } from '../figurePlanes.js'
-import { fitPads } from '../footing.js'
+import { terrainY } from '../grove.js'
 import { sitter } from '../sitter.js'
 import { assign, attach, bind, blink, chain, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, sweep } from '../sculpt.js'
@@ -516,7 +516,23 @@ export function debtor(w) {
   assign(m, 0, 0)
   const mesh = m.place()
   mesh.material = w.flesh
-  if (w.ground) fitPads(w.ground, mesh, 0.245, 0.866, 0)
+  if (w.ground) {
+    // Ease along the extended leg, not vertically through its calf. Both
+    // sides of each section should rise together on the steep bank.
+    const { x, y, z } = mesh.position
+    const { position: p, joints } = mesh.geometry.attributes
+    for (let i = 0; i < p.count; i++) {
+      const h = p.getY(i)
+      const bone = joints.getX(i)
+      if (bone < 19 || bone > 24) continue
+      const u = p.getX(i),
+        v = p.getZ(i)
+      const lift = terrainY(w.ground, x + u, z + v) - y
+      const weight = bone < 22 ? smoothstep(-u, 1.66, 2.87) : 1 - smoothstep(h, 0.245, 0.866)
+      p.setY(i, h + lift * weight)
+    }
+    mesh.geometry.computeVertexNormals()
+  }
   mesh.actor = attach(w, mesh, resist, {
     face,
     u: 1703,

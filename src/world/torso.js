@@ -372,7 +372,12 @@ export function torsoStudy(body, k, lite, pelvic = false) {
       // Even the unloaded side can sit 4 cm higher before compression.
       // Bring both contact patches down before blending into the fold.
       const seatMask = wash((0.083 - p.y) / 0.042) * wash((0.1 - p.z) / 0.061)
-      const support = 0.0014 + 0.38 * (x - 0.061) ** 2 + 0.31 * (p.z + 0.026) ** 2
+      // Roll off the outer edge of each contact patch. A single flat
+      // pad leaves a straight shelf from the sacrum to the raised thigh.
+      const outer = wash((x - 0.079) / 0.095)
+      const rear = wash((-p.z - 0.06) / 0.084)
+      const support =
+        0.0014 + 0.38 * (x - 0.061) ** 2 + 0.31 * (p.z + 0.026) ** 2 + 0.018 * outer + 0.011 * rear
       p.y += seatMask * (support - p.y)
     }
     // Red lake in the warm half-tones, cooler umber at the turn. These

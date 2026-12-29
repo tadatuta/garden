@@ -107,7 +107,9 @@ function procession(w) {
     const hip = at(p, i === 0 ? 0.214 : i === 7 ? 0.088 : 0.268, i === 9 ? -0.38 : -0.717 * h, -0.047)
     const arms = [],
       legs = []
-    for (const d of [1, -1]) {
+    // For a figure facing -X the left hip is at -Z. The knee on
+    // each side must start at that hip, even for the outstretched leg.
+    for (const d of [-1, 1]) {
       const shoulder = at(neck, 0.024, -0.094, 0.143 * d)
       const elbow = at(shoulder, i === 6 ? 0.105 : -0.063, -0.244, 0.064 * d)
       const hand = at(elbow, i === 6 ? -0.138 : -0.14, -0.21, 0.024 * d)
@@ -178,12 +180,13 @@ function swimmer(w, name, p, i, side, reach = false) {
   const back = (dx, h, d = 0) => [x - dx * side * scale, h, z + d * scale]
   const span = (a, b, t, r, d = r) => [...blend(a, b, t), scale * r, scale * d]
   const stroke = (path, axis = [0, 1, 0]) => sweep(m, path, damp, w.cpu ? 7 : 11, axis)
-  const neck = back(0.046, y - 0.117)
-  const top = back(0.147, reach ? y - 0.244 : -0.159)
+  const neck = back(0.046, y - 0.117 * scale)
+  const top = back(0.147, reach ? y - 0.244 : clamp(y - 0.17, -0.185, -0.106))
   const hip = back(reach ? 0.494 : 0.669, -0.206)
   stroke([
     [...p, 0.042],
     [...neck, 0.055],
+    span(neck, top, 0.48, 0.098, 0.072),
     [...top, 0.14 * scale, 0.092 * scale],
     span(top, hip, 0.22, 0.155, 0.117),
     span(top, hip, 0.52, 0.108, 0.094),
@@ -195,15 +198,20 @@ function swimmer(w, name, p, i, side, reach = false) {
     const root = at(hip, 0, 0, d * 0.067 * scale)
     const knee = at(root, -0.357 * side * scale, -0.094, 0.053 * d * scale)
     const heel = at(knee, -0.351 * side * scale, 0.092, -0.007 * d * scale)
+    const toe = at(heel, -0.118 * side, 0.049, 0.011 * d)
     stroke([
-      span(root, knee, -0.13, 0.018),
-      span(root, knee, 0.12, 0.078),
-      span(root, knee, 0.41, 0.071),
-      span(root, knee, 1, 0.046),
-      span(knee, heel, 0.29, 0.054),
-      span(knee, heel, 0.92, 0.027),
-      [...heel, 0.033],
-      [...at(heel, -0.118 * side, 0.049, 0.011 * d), 0.009],
+      span(root, knee, -0.16, 0.018),
+      span(root, knee, 0.06, 0.081, 0.093),
+      span(root, knee, 0.33, 0.08, 0.086),
+      span(root, knee, 0.79, 0.055),
+      span(root, knee, 1, 0.051),
+      span(knee, heel, 0.17, 0.05),
+      span(knee, heel, 0.38, 0.057),
+      span(knee, heel, 0.87, 0.03),
+      span(knee, heel, 1, 0.034, 0.037),
+      span(heel, toe, 0.38, 0.041, 0.032),
+      span(heel, toe, 0.79, 0.044, 0.02),
+      [...toe, 0.003],
     ])
     const shoulder = at(top, 0, 0, 0.122 * d * scale)
     let elbow = at(shoulder, -0.125 * side, -0.124, d * 0.054)
@@ -219,8 +227,9 @@ function swimmer(w, name, p, i, side, reach = false) {
     const hand = blend(elbow, wrist, 1.34)
     stroke(
       [
-        span(shoulder, elbow, -0.1, 0.023),
-        span(shoulder, elbow, 0.09, 0.057),
+        span(shoulder, elbow, -0.14, 0.005),
+        span(shoulder, elbow, -0.08, 0.046),
+        span(shoulder, elbow, 0.09, 0.061),
         span(shoulder, elbow, 0.49, 0.05),
         span(shoulder, elbow, 1, 0.036),
         span(elbow, wrist, 0.26, 0.041),
@@ -254,8 +263,16 @@ function swimmer(w, name, p, i, side, reach = false) {
   w.animate.push((t) => {
     const phase = i * 0.89,
       a = (TAU * t) / cycle
-    o.position.y = 0.014 * (Math.sin(3 * a + phase) - Math.sin(phase))
-    o.position.x = startX + side * 0.038 * (Math.sin(a + phase) - Math.sin(phase))
+    // The feet trail the lift of the face. Rock about the waterline
+    // at the head, keeping its painted position and breathing rhythm.
+    const pitch = side * 0.026 * (Math.cos(3 * a + phase) - Math.cos(phase))
+    const sin = Math.sin(pitch),
+      vers = 1 - Math.cos(pitch)
+    const lift = 0.014 * (Math.sin(3 * a + phase) - Math.sin(phase))
+    const drift = side * 0.038 * (Math.sin(a + phase) - Math.sin(phase))
+    o.rotation.z = pitch
+    o.position.y = lift + unit * (y * vers - x * sin)
+    o.position.x = startX + drift + unit * (x * vers + y * sin)
   })
   return o
 }

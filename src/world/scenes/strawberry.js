@@ -1,7 +1,9 @@
 import { CatmullRomCurve3, MathUtils, Quaternion, Vector3 } from 'three'
 import { actorAt, plant, study } from '../acting.js'
 import { Model, ivory } from '../art.js'
-import { pulse } from '../rig.js'
+import { pivot, pulse } from '../rig.js'
+import { fairShoulders } from '../fairShoulders.js'
+import { sitterPigment } from '../people.js'
 import { sweep } from '../sculpt.js'
 import { color, clamp, TAU } from '../../paint.js'
 
@@ -96,9 +98,9 @@ function kneelByFruit(w, a) {
     const palm = new Vector3(0.184 * d, 0, 0.536 + d * 0.055)
     const target = new Vector3()
     const pole = [d * 0.42, 0, -1]
-    return () => {
+    return (reference = false) => {
       target.copy(palm).applyMatrix4(o.matrixWorld)
-      const h = (w.height(target.x, target.z) - o.position.y) / o.scale.y
+      const h = reference ? 0 : (w.height(target.x, target.z) - o.position.y) / o.scale.y
       target.copy(palm).sub(offset)
       target.y += h + 0.174
       b[id + 2].makeRotationFromQuaternion(turn).setPosition(target)
@@ -106,6 +108,13 @@ function kneelByFruit(w, a) {
       plant(b, id, shoulder, elbow, wrist, b[2], b[id + 2], pole)
     }
   })
+  // Roll the axilla into the rib cage in the actual loaded pose.
+  // The upright kneel mesh is shared with the rest of the garden.
+  sitterPigment(w, o)
+  pivot(b[2], b[1], [a.body.hips, a.body.pelvis, 0], a.restBend, 0, 0)
+  for (const grip of grips) grip(true)
+  fairShoulders(o, 12)
+  o.geometry.computeBoundingSphere()
   a.update = (...args) => {
     update(...args)
     for (const grip of grips) grip()

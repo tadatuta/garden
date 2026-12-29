@@ -65,7 +65,7 @@ export function figure(
     miniatureTorso(
       m,
       [
-        section(hip, neck, -0.18, 0.022),
+        section(hip, neck, -0.18, 0.001),
         section(hip, neck, -0.11, 0.126, 0.105),
         section(hip, neck, 0.06, female ? 0.169 : 0.15, 0.127),
         section(hip, neck, 0.32, female ? 0.106 : 0.124, 0.092),
@@ -90,7 +90,9 @@ export function figure(
     const armMesh = sweep(
       m,
       [
-        section(shoulder, elbow, -0.135, 0.019),
+        section(shoulder, elbow, -0.154, 0.002),
+        section(shoulder, elbow, -0.105, 0.041),
+        section(shoulder, elbow, -0.025, 0.062),
         section(shoulder, elbow, 0.05, 0.068),
         section(shoulder, elbow, 0.38, 0.057),
         section(shoulder, elbow, 0.9, 0.043),
@@ -103,7 +105,7 @@ export function figure(
       limb(elbow),
       n
     )
-    modelJoint(armMesh, n, 4)
+    modelJoint(armMesh, n, 6)
     patch(hand, [0.032, 0.043, 0.028])
   }
   for (const [i, leg] of legs.entries()) {
@@ -124,7 +126,10 @@ export function figure(
         section(knee, ankle, 0.38, 0.064),
         section(knee, ankle, 0.86, 0.036),
         section(knee, ankle, 1, 0.036),
-        section(knee, ankle, 1.05, 0.022),
+        // Round the heel behind the foot, including the raised feet.
+        section(knee, ankle, 1.05, 0.031),
+        section(knee, ankle, 1.08, 0.016),
+        section(knee, ankle, 1.085, 0.001),
       ],
       limb(knee),
       n

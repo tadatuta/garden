@@ -289,7 +289,10 @@ function lanes(w, group, mode) {
       // of the pelvis and turn the toes out with the knees.
       const p = new T.Vector3(0.154 * d, 0, 0.287 + d * 0.016).applyMatrix4(frame)
       p.y = floor(p.x, p.z) + a.o.scale.y * ankle[1]
-      const foot = frame.clone().multiply(new T.Matrix4().makeRotationY(0.21 * d)).setPosition(p)
+      const foot = frame
+        .clone()
+        .multiply(new T.Matrix4().makeRotationY(0.21 * d))
+        .setPosition(p)
       foot.multiply(new T.Matrix4().makeTranslation(-ankle[0], -ankle[1], -ankle[2]))
       return { foot, pole: [0.35 * d, 0, 1] }
     })

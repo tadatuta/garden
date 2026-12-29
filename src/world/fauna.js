@@ -218,12 +218,13 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
   birds.instanceMatrix.setUsage(T.DynamicDrawUsage)
   birds.name = 'Кружащая стая'
   birds.position.set(X(u), start, Z(v))
+  const cruise = 0.254
   const path = Array.from({ length: n }, (_, i) => ({
     a: (i / n) * TAU * 1.33,
     r: radius * w.r(0.74, 1.12),
     y: w.r(-0.52, 0.51) + 0.068 * i,
     phase: i * 2.399 + u,
-    speed: 0.254 + 0.037 * Math.sin(i * 12.7 + v),
+    speed: cruise + 0.037 * Math.sin(i * 12.7 + v),
     rate: TAU * (3.13 + 0.64 * Math.cos(i * 1.7 + u)),
   }))
   birds.boundingSphere = new T.Sphere(
@@ -248,9 +249,14 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
   const pose = new T.Object3D()
   function fly(t) {
     const following = eden ? smoothstep(t, 0.23, 0.83) : 0
+    // The two garden flocks gain and yield ground around a common orbit.
+    // Bound the lead so faster birds never lap their neighbours.
+    const drift = eden ? 0 : Math.sin(t * 0.39) / 0.39
     for (let i = 0; i < n; i++) {
       const { a, r, y, phase, speed, rate } = path[i],
-        turn = a + t * speed + (eden ? 0.007 * Math.sin(t * 0.47 + phase) : 0)
+        turn = eden
+          ? a + t * speed + 0.007 * Math.sin(t * 0.47 + phase)
+          : a + t * cruise + (speed - cruise) * drift
       const bank = phase + 1.23 * t,
         beat = phase + t * rate + 0.34 * Math.sin(bank)
       const power = 0.07 + 0.93 * T.MathUtils.smoothstep(Math.sin(0.69 * bank + 0.47 * i), -0.81, -0.17)

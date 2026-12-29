@@ -590,14 +590,17 @@ export function moon(w, o, ringer) {
       hand.makeRotationFromQuaternion(rotation).setPosition(position)
       return
     }
+    // Bring the pike in before the kneeling bell-ringer reaches across its
+    // path. Angle the heel out so the advancing knee still clears the shaft.
+    const range = o.position.distanceTo(ringer.o.position) / o.scale.y
+    const tuck = stride * (1 - smoothstep(range, 1.13, 1.54))
     rotation
       .setFromAxisAngle(across, 0.101 * stride - 0.038 * gather * room + 0.059 * check * room)
       .multiply(rest)
-      .premultiply(turn.setFromAxisAngle(front, -0.046 - 0.012 * chatter))
+      .premultiply(turn.setFromAxisAngle(front, -0.046 - 0.012 * chatter + 0.2 * tuck))
     position.copy(right.root)
-    position.x += 0.036 + 0.011 * gather * room - 0.018 * stride
-    // Draw the hand back beside the hip before passing the kneeling bell-ringer.
-    position.z += 0.012 - 0.035 * gather * room + 0.016 * check - 0.11 * stride
+    position.x += 0.036 + 0.011 * gather * room - 0.018 * stride - 0.125 * tuck
+    position.z += 0.012 - 0.035 * gather * room + 0.016 * check - 0.11 * stride + 0.17 * tuck
     position.sub(contact.copy(right.root).applyQuaternion(rotation))
     hand.makeRotationFromQuaternion(rotation).setPosition(position)
     readGrip(hand)

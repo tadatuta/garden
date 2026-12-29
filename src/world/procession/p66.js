@@ -10,6 +10,7 @@ const period = 21.8
 const exhale = 13.04
 
 export default {
+  feminine: true,
   name: 'Понурая мельничиха',
   build: [0.29, -0.38, 0.31, -0.41],
   face: [0.17, -0.49, 0.46, 0.32, -0.54, 0.68, -0.39, -0.35],

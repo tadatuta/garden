@@ -6,6 +6,7 @@ import { bind, pulse } from '../rig.js'
 import { placeParts, rings } from '../sculpt.js'
 
 export default {
+  feminine: true,
   name: 'Притихшая белошвейка',
   build: [0.46, -0.32, -0.73, -0.18],
   face: [-0.61, -0.47, 0.22, 0.59, -0.36, -0.58, -0.81, 0.43],

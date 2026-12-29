@@ -1,3 +1,4 @@
+import { distantFord } from '../distantFord.js'
 import { PlaneGeometry } from 'three'
 import { Model } from '../art.js'
 import { color, clamp } from '../../paint.js'
@@ -129,4 +130,5 @@ export default function (w) {
   w.animate.push((t) => {
     sails.rotation.z = Math.PI / 4 - 0.254 * t + 0.14 * Math.sin(0.93 * t) + 0.027 * Math.sin(2.12 * t)
   })
+  distantFord(w)
 }

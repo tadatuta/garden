@@ -1,3 +1,4 @@
+import { westShoal } from '../westShoal.js'
 import { roseFigures } from '../roseFigures.js'
 import * as T from 'three'
 import { person } from '../people.js'
@@ -216,4 +217,5 @@ export default function (w) {
     bob.rotation.x = -0.024 * stretch + 0.036 * rebound - 0.014 * after
   })
   if (arch) roseFigures(w)
+  westShoal(w)
 }

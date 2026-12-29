@@ -47,6 +47,7 @@ import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
 import { footbird } from './footbird.js'
+import { owlCompanion } from './owlCompanion.js'
 import { restByOwl } from './owlRest.js'
 import { offerCherry } from './owlCherry.js'
 import { owlLeft } from './owlLeft.js'
@@ -169,6 +170,7 @@ export function owl(w) {
       block[1] = o.position.z
     }
   }
+  owlCompanion(w, cup)
 }
 function orchard(w) {
   const { r } = w

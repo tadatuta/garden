@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { armRoll, fairShoulders } from './fairShoulders.js'
+import { armRoll } from './fairShoulders.js'
+import { fitEggShoulders } from './eggShoulders.js'
 import { sitterPigment } from './people.js'
 import { expression } from './acting.js'
 import { supportedPose } from './supportedPose.js'
@@ -53,36 +54,6 @@ function rimPortrait(w, o, face) {
       tint.getY(i) * tone * (hair ? 1.09 : 1.041),
       tint.getZ(i) * tone * (hair ? 0.99 : 1.09)
     )
-  }
-}
-
-// The arm turns almost a right angle away from the ribs. A normal
-// evaluated on the unbent seam would leave a dark cut under the clavicle.
-// Recover the lighting of the fitted surface in the two-bone skin.
-function shoulderNormals({ geometry, actor: { b, body } }) {
-  const { position, normal, joints } = geometry.attributes
-  const posed = position.clone()
-  const at = new T.Vector3()
-  const centres = body.arms.map(({ shoulder }) => point(shoulder))
-  const matrix = new T.Matrix4()
-  const patch = new Map()
-  for (let i = 0; i < position.count; i++) {
-    const bone = joints.getX(i)
-    if (bone > 2 && (bone < 13 || bone > 18)) continue
-    at.fromBufferAttribute(position, i)
-    const a = b[bone].elements
-    const c = b[joints.getY(i)].elements
-    const weight = joints.getZ(i) / 255
-    for (let j = 0; j < 16; j++) matrix.elements[j] = T.MathUtils.lerp(a[j], c[j], weight)
-    if (centres.some((p) => at.distanceToSquared(p) < 0.27 ** 2)) patch.set(i, matrix.clone().invert())
-    at.applyMatrix4(matrix)
-    posed.setXYZ(i, at.x, at.y, at.z)
-  }
-  const surface = new T.BufferGeometry().setIndex(geometry.index).setAttribute('position', posed)
-  surface.computeVertexNormals()
-  for (const [i, inverse] of patch) {
-    at.fromBufferAttribute(surface.attributes.normal, i).transformDirection(inverse)
-    normal.setXYZ(i, at.x, at.y, at.z)
   }
 }
 
@@ -349,7 +320,6 @@ export function fitEggRim(w, o, shell, lining) {
       for (let j = 0; j < planted.length; j++) b[thigh + j].copy(planted[j])
   }
   pose(a, 0)
-  fairShoulders(o, w.cpu ? 24 : 32)
-  shoulderNormals(o)
+  fitEggShoulders(o, w.cpu ? 24 : 32)
   supportedPose(w, a, pose)
 }

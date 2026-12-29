@@ -38,12 +38,17 @@ for (const cpu of [true, false]) {
   }
   const { position, joints } = titMesh.geometry.attributes
   let head = 0,
+    jaw = 0,
     toes = 0
   for (let i = 0; i < position.count; i++) {
     if (position.getX(i) > 1.52) {
       head++
+      if (joints.getX(i) === 9) {
+        assert.ok(position.getY(i) >= -0.697 && Math.abs(position.getZ(i)) < 0.114, 'jaw outside bill')
+        jaw++
+      }
       assert.ok(
-        [3, 6].includes(joints.getX(i)) && joints.getY(i) === joints.getX(i),
+        [3, 6, 9].includes(joints.getX(i)) && joints.getY(i) === joints.getX(i),
         'face split across bones'
       )
     }
@@ -52,7 +57,15 @@ for (const cpu of [true, false]) {
       assert.equal(joints.getX(i), 0, 'claw moving off the shell')
     }
   }
-  assert.ok(head > 150 && toes > 80)
+  assert.ok(head > 150 && toes > 80 && jaw > 0)
+  const tip = new T.Vector3(1.706, -0.215, 0)
+  const gape = () =>
+    tip.clone().applyMatrix4(titActor.b[3]).distanceTo(tip.clone().applyMatrix4(titActor.b[9]))
+  assert.ok(gape() < 1e-6)
+  titActor.update(titActor, titActor.beast.voiceCue[1], eyeNear)
+  assert.ok(gape() > 0.06 && gape() < 0.1, 'bill opening at call')
+  titActor.update(titActor, 3.5, eyeNear)
+  assert.ok(gape() < 1e-6)
   for (const kind of ['heron', 'jay', 'crane']) {
     const m = new Model(w, 530, 500, kind)
     bird(m, cream, blue, undefined, kind)

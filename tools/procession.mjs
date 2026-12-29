@@ -1,3 +1,4 @@
+import { checkStudy } from './lib/study.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bridge } from '../src/world/city.js'
@@ -26,6 +27,7 @@ for (const cpu of [true, false]) {
   }
   bridge(w)
   w.cast = w.cast.slice(53)
+  for (const actor of w.cast) if (actor.study) checkStudy(actor)
   // Build this span first so all four shared templates originate here.
   // A fitted hand or a guard's new helmet must not reach the next group.
   for (const key of ['bend3m', 'bend5m', 'guard3m', 'guard5m']) {

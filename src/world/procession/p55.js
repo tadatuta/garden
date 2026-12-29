@@ -284,16 +284,16 @@ export function roper(w, o, ahead) {
       fix,
       yaw: -0.032 * fix - 0.034 * release,
       pitch: -0.097 * fix + 0.082 * release,
-      tilt: 0.255 * lift + 0.038 * draw - 0.031 * release,
-      incline: -0.305 * lift - 0.035 * draw + 0.043 * release,
+      tilt: 0.036 * lift + 0.028 * draw - 0.031 * release,
+      incline: -0.022 * lift - 0.021 * draw + 0.043 * release,
       brow: 0.16 * fix - 0.24 * release,
       squint: 0.24 * release,
-      blink: 0.92 * pulse(u, 0.29, 0.47, 0.57, 0.95),
+      blink: 0.42 * pulse(u, 0.24, 0.52, 0.57, 0.95),
       smile: -0.096 * draw - 0.164 * release,
       breath: 0.36 * draw - 0.38 * release,
       part: 0.062 * draw,
       leftCurl: 0.095 * lift - 0.115 * release,
-      rightCurl: 0.26 * draw - 0.14 * slack,
+      rightCurl: 0.224 * draw - 0.14 * slack,
     }
   }
 }

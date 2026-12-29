@@ -1,3 +1,4 @@
+import { checkStudy } from './lib/study.mjs'
 import { physicalChecks, seatedBank, checkSpectators } from './lib/motion-check.mjs'
 import { limbContacts } from './lib/limbs.js'
 // Exercise actual camera, animation, skin and geometry at sparse times. This
@@ -10,6 +11,7 @@ const key = process.argv[2]
 const cpu = !process.argv.includes('--full')
 const w = createScene(key, { cpu })
 physicalChecks(w, key)
+for (const actor of w.cast) if (actor.study) checkStudy(actor)
 if (key === 'circle' || key === 'blue') checkSpectators(w)
 const bank = key === 'blue' ? seatedBank(w) : null
 const seen = new Map()

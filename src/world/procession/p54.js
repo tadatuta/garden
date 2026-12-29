@@ -329,7 +329,7 @@ export function hauler(w, o, ahead) {
       fix: ahead ? 0.92 * watch + 0.39 * listen : 0,
       yaw: 0.144 * watch - 0.07 * returnToRest,
       pitch: -0.083 * inhale + 0.085 * expel + 0.057 * loosen,
-      tilt: 0.039 * wait - 0.053 * returnToRest - 0.073 * listen,
+      tilt: 0.039 * wait - 0.053 * returnToRest - 0.065 * listen,
       incline: -0.029 * inhale + 0.036 * expel,
       brow: 0.14 * watch - 0.26 * expel + 0.18 * listen,
       smile: -0.23 * wait + 0.085 * returnToRest,

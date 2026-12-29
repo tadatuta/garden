@@ -1,5 +1,6 @@
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { armRoll, fairShoulders } from './fairShoulders.js'
+import { armRoll } from './fairShoulders.js'
+import { fitEggShoulders } from './eggShoulders.js'
 import { sitterPigment } from './people.js'
 import { expression, plant } from './acting.js'
 import { supportedPose } from './supportedPose.js'
@@ -103,7 +104,10 @@ export function fitEggProfile(w, o, shell) {
     }
   })
   // Rotate the upper arm out of the axilla without changing the wrist target.
-  const roll = armRoll(arms.find((arm) => arm.d > 0), 0.35)
+  const roll = armRoll(
+    arms.find((arm) => arm.d > 0),
+    0.35
+  )
   const hands = arms.map(({ d, id, wrist, elbow, finger, shoulder }) => {
     const along = vector(wrist).sub(vector(elbow)).normalize()
     const inside = new Vector3(-d, 0, 0.18)
@@ -174,9 +178,7 @@ export function fitEggProfile(w, o, shell) {
       target.applyMatrix4(shellToBody)
       if (near) fingers.set(-0.97, -0.11 + 0.142 * reach, 0.075).transformDirection(shellToBody)
       else fingers.set(0.18, -0.98, 0.16).normalize()
-      palms
-        .set(near ? 0.07 : 0.15, near ? -1 : 0.24, near ? 0.25 : 0.96)
-        .transformDirection(shellToBody)
+      palms.set(near ? 0.07 : 0.15, near ? -1 : 0.24, near ? 0.25 : 0.96).transformDirection(shellToBody)
       palmBasis(frame, fingers, palms).setPosition(target).multiply(bind)
       b[id + 2].copy(frame)
       b[finger].copy(frame)
@@ -238,6 +240,6 @@ export function fitEggProfile(w, o, shell) {
     plantHands(breath, lift)
   }
   pose(actor, 0)
-  fairShoulders(o, 32)
+  fitEggShoulders(o, 32)
   supportedPose(w, actor, pose)
 }

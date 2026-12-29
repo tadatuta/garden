@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial } from '
 import { Forms } from '../forms.js'
 import { color } from '../paint.js'
 import { resonator } from './chorus.js'
+import { pulse } from './rig.js'
 import { smallFlame } from './firelight.js'
 
 const period = 10.7
@@ -244,9 +245,14 @@ export function luteCinder(w, lute) {
     flame.scale.set(1 + 0.46 * flare - flicker, 1 + flicker + 0.56 * flare, 1 + 0.26 * flare)
     flame.rotation.z = 0.14 * Math.sin(8.1 * t + 0.63)
     sootTime.value = t
+    // The flame snaps on, but the paws take a few frames to recoil.
+    // The front pair reacts first and uncurls more slowly than the flame.
+    const fore = pulse(dt, 0, 0.102, 0.114, 0.296)
+    const hind = pulse(dt, 0.026, 0.139, 0.155, 0.341)
     for (const [i, paw] of fingers.entries()) {
-      paw.rotation.x = 0.08 + 0.12 * Math.sin(2.64 * t + i * 1.74) + 0.22 * flare
-      paw.rotation.z = paws[i].angle + 0.09 * Math.sin(1.43 * t + i * 1.55) - 0.12 * flare
+      const recoil = i % 2 ? fore : hind
+      paw.rotation.x = 0.08 + 0.12 * Math.sin(2.64 * t + i * 1.74) + 0.22 * recoil
+      paw.rotation.z = paws[i].angle + 0.09 * Math.sin(1.43 * t + i * 1.55) - 0.12 * recoil
     }
   }
   move(0)

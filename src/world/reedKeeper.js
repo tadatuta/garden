@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { color } from '../paint.js'
+import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
 import { terrainY } from './grove.js'
@@ -412,7 +412,8 @@ export function reedKeeper(w, parent, victim) {
     const intake = pulse(cycle, growlAt - 0.87, growlAt - 0.34, growlAt - 0.17, growlAt + 0.08)
     const growl = pulse(cycle, growlAt - 0.14, growlAt, growlAt + 0.29, growlAt + 0.86)
     const tremor = growl * Math.sin((cycle - growlAt) * 31)
-    torso.rotation.x = -0.018 * intake + 0.009 * growl + 0.004 * Math.sin(cycle * 1.96)
+    const breath = Math.sin((3 * TAU * cycle) / period)
+    torso.rotation.x = -0.018 * intake + 0.009 * growl + 0.004 * breath
     head.rotation.set(
       -0.12 - 0.041 * intake + 0.037 * growl,
       -0.23 - 0.026 * intake,

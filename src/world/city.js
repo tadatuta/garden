@@ -1,3 +1,4 @@
+import { loft } from './embers/loft.js'
 import { rafters } from './embers/rafters.js'
 import { burntQuays, smokeLight } from './skyline.js'
 import { sceneRandom } from './identity.js'
@@ -179,11 +180,15 @@ function sparks(w, hearths) {
   w.scene.add(fire)
 }
 function house(w, u, v, tall, castle, quay, bridgehead, ceiling) {
-  const m = new Model(w, u, v, 'Силуэт города')
+  const m = new Model(w, quay ? loft.u : u, quay ? loft.v : v, quay ? 'Круглое окно' : 'Силуэт города')
   const { r } = w,
-    h = Math.min(tall, ceiling),
-    d = r(0.96, 1.86),
-    b = castle ? r(1.23, 1.7) : r(0.81, 1.84)
+    // Preserve the draws for the rest of the street. The landing must
+    // stay in the same world position in both levels of detail.
+    depth = r(0.96, 1.86),
+    width = castle ? r(1.23, 1.7) : r(0.81, 1.84),
+    h = quay ? loft.h : Math.min(tall, ceiling),
+    d = quay ? loft.d : depth,
+    b = quay ? loft.b : width
   const stone = r() > 0.36 ? coal : 0x2f201e
   // Sample every old bay even when the ruin has lost the entire storey.
   // The next draw fixes the position of the neighbouring house.
@@ -246,7 +251,7 @@ function house(w, u, v, tall, castle, quay, bridgehead, ceiling) {
       m.luminous(m.oval([loc[0], k + 0.302, loc[2]], [0.104, 0.236, 0.081], c, [0, castle ? a : 0], 8))
     })
   const yaw = r(-0.16, 0.16)
-  if (!bridgehead) m.place(1, yaw, b)
+  if (!bridgehead) return m.place(1, quay ? loft.yaw : yaw, b)
 }
 // Breaths, hardware and glances run on the same clock throughout the column.
 const bridgePeriod = 21.8
@@ -314,6 +319,7 @@ export function bridge(w) {
   harbourBoat(w)
 }
 export function city(w) {
+  let gable
   const hearths = []
   const { r } = w
   for (let j = 0; j < 3; j++)
@@ -326,7 +332,8 @@ export function city(w) {
       const height = castle ? r(7, 16) : r(3, 9) - j
       const bridgehead = (j === 1 && [1, 3, 9, 11].includes(i)) || (j === 2 && (i === 3 || i === 4))
       const ceiling = j === 1 && (i === 2 || i === 10) ? 4.3 : j === 0 ? (i === 1 ? 5 : 6) : Infinity
-      house(w, u, v, height, castle, quay, bridgehead, ceiling)
+      const houseMesh = house(w, u, v, height, castle, quay, bridgehead, ceiling)
+      if (quay && houseMesh) gable = houseMesh
       // Keep the hearths behind the gable and the low crossing, away from the sail.
       if (i % 2 === 0) {
         // The flames below the tightrope show through the gap. Leave
@@ -346,6 +353,7 @@ export function city(w) {
   for (const u of [1400, 1696, 1768]) blaze(w, hearths, u, 302, 0.59)
   burntQuays(w, (...args) => blaze(w, hearths, ...args))
   rafters(w)
+  w.roundWindow = gable
   w.uniforms.hearthMap.value = fireField(hearths)
   w.after.push(() => {
     sparks(w, hearths)

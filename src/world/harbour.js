@@ -1,3 +1,4 @@
+import { roundRoom } from './embers/loft.js'
 import * as T from 'three'
 import { Model, ink, brown } from './art.js'
 import { color } from '../paint.js'
@@ -64,8 +65,7 @@ export function harbourBoat(w) {
 // Stepped, fire-blackened quay fronts. The round light on the left bank
 // is set into both ends of the loft, below a broken hoisting beam.
 export function quayGable(m, b, d, h) {
-  const brick = 0x231b1c,
-    char = 0x16141a
+  const char = 0x16141a
   for (const sign of [-1, 1]) {
     const z = sign * (d + 0.04)
     for (const side of [-1, 1]) {
@@ -75,35 +75,8 @@ export function quayGable(m, b, d, h) {
     }
     m.box([0, h, z], [b * 2.08, 0.13, 0.2], 0x453228)
   }
-  const step = 0.43 * b
-  const n = 5
-  for (let i = 0; i < n; i++) {
-    const width = b * (2 - i * 0.32)
-    const y = h + i * step
-    m.box([0, y + step / 2, 0], [width, step, d * 2], brick)
-    for (const sign of [-1, 1]) {
-      const z = sign * (d + 0.08)
-      m.box([0, y + step / 2, z], [width + 0.09, step, 0.17], char)
-      for (const side of [-1, 1]) {
-        const x = (side * (width - 0.23 * b)) / 2
-        m.box([x, y + step, z], [0.37 * b, 0.085, 0.32], 0x423432)
-      }
-    }
-  }
-  for (const sign of [-1, 1]) {
-    const z = sign * (d + 0.175)
-    const y = h + 0.726 * b
-    m.luminous(m.oval([0, y, z], [0.401 * b, 0.401 * b, 0.035], 0xf9ce70, [], 20))
-    m.ring([0, y, z], 0.44 * b, 0.064 * b, 0x54402c, [0, 0, 0], 24)
-    m.rod(
-      [-0.18 * b, y - 0.4 * b, z + sign * 0.054],
-      [0, y + 0.4 * b, z + sign * 0.054],
-      0.033,
-      0.027,
-      char
-    )
-  }
-  const y = h + n * step
+  roundRoom(m)
+  const y = h + 2.15 * b
   const z = d * 0.61
   m.box([0, y, 0], [0.88 * b, 0.13, 2 * d + 0.41], char)
   m.rod([-0.28, y, z], [0.64, y + 1.71, z], 0.074, 0.045, char)

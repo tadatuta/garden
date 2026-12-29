@@ -1,6 +1,9 @@
 // Probe both faces of each masonry opening and the depth of the deck.
 import assert from 'node:assert/strict'
 import { Scene, Raycaster, Vector3, MeshBasicMaterial, DoubleSide } from 'three'
+import { Model } from '../src/world/art.js'
+import { quayGable } from '../src/world/harbour.js'
+import { loft, landing } from '../src/world/embers/loft.js'
 import { detail } from '../src/forms.js'
 import { abutment, burntQuays, crossings } from '../src/world/skyline.js'
 import { X, Z } from '../src/world/map.js'
@@ -61,4 +64,31 @@ for (const cpu of [true, false]) {
     }
   }
   console.log(cpu ? 'lite' : 'full', 'three supported crossings, six openings and an east roof fire')
+
+  const { b, d, h, yaw } = loft
+  const m = new Model(w, loft.u, loft.v, 'Круглое окно')
+  quayGable(m, b, d, h)
+  const house = m.place(1, yaw, 0)
+  house.updateMatrixWorld()
+  function strike(p, dir) {
+    ray.far = 2 * b
+    ray.set(house.localToWorld(p), dir.clone().applyQuaternion(house.quaternion))
+    const first = ray.intersectObject(house, false)[0]
+    assert(first, 'missing landing or gable')
+    return first
+  }
+  for (const side of [-1, 1]) {
+    const from = (x) => new Vector3(x, h + 0.704 * b, side * (d + 1))
+    const toward = new Vector3(0, 0, -side)
+    const lit = strike(from(0.05), toward)
+    const wall = strike(from(0.59 * b), toward)
+    assert(lit.distance - wall.distance > 0.31 * b, 'blocked window')
+    assert.equal(house.geometry.attributes.art.getZ(lit.face.a), -2)
+    assert.equal(house.geometry.attributes.art.getZ(wall.face.a), 0)
+  }
+  for (const high of [true, false])
+    for (const x of high ? [-0.21, -0.14, 0.16] : [-0.93, -0.56, -0.23, 0]) {
+      const p = landing(high).add(new Vector3(x * b, 0.15, 0))
+      assert(Math.abs(strike(p, down).distance - 0.15) < 1e-5, 'missing floor under a foot')
+    }
 }

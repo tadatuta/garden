@@ -1,3 +1,4 @@
+import { eastRiver } from '../eastRiver.js'
 import { riverBathers } from '../riverBathers.js'
 import { riverCrescent } from '../riverCrescent.js'
 import { riverSwimmers } from '../riverSwimmers.js'
@@ -247,4 +248,5 @@ export default function (w) {
     })
   }
   m.place(1.06, 0, 0, 0).add(perches)
+  eastRiver(w)
 }

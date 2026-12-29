@@ -152,8 +152,10 @@ export function birdMotion(a, t, eye) {
   } = a
   const u = (t + phase) % (5.71 + 1.87 * random(id))
   const peck = pulse(u, 1, 1.406, 1.51, 1.872) + 0.74 * pulse(u, 1.872, 2.174, 2.221, 2.569)
-  const tilt = drift(t, id, 4, 1.282, 0.169)
-  const seek = drift(t, id, 3, 1.456, 0.149) + alert(a, t, eye)
+  // Spread the turn over several frames, especially for a long bill sweeping
+  // across the body. Keep the same targets and peck timing.
+  const tilt = drift(t, id, 4, 1.282, 0.238)
+  const seek = drift(t, id, 3, 1.456, 0.251) + alert(a, t, eye)
   const flutter = pulse(u, 3.367, 3.661, 4.13, 4.741)
   pivot(b[1], b[0], [0, 0.583, 0], 0, 0.117 * seek, -peck * 0.286, 0, 0.011 * Math.sin(t * 3 + phase), 0)
   pivot(b[2], b[1], [0.287, 0.676, 0], 0.057 * tilt, 0.234 * seek, -0.783 * peck + 0.167 * tilt)

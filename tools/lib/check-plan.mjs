@@ -13,8 +13,8 @@ export const groups = {
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
   crystal: ['towers skyRiders rosePalace roseFigures', 'garden rosePalace'],
   rivers: [
-    '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony towerFigures moonFigures thornFigures budFigures riverGlass',
-    'eden-flow riverFountain riverBalcony springs azureBud thornPalace moonPalace',
+    '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass',
+    'eden-flow riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers springs azureBud thornPalace moonPalace',
   ],
   circle: [
     'carousel train/index swimming westAudience',

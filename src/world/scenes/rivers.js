@@ -1,3 +1,6 @@
+import { riverBathers } from '../riverBathers.js'
+import { riverCrescent } from '../riverCrescent.js'
+import { riverSwimmers } from '../riverSwimmers.js'
 import { Model } from '../art.js'
 import { riverBalcony } from '../riverBalcony.js'
 import { riverNiche } from '../riverNiche.js'
@@ -64,6 +67,9 @@ export function riverCups(w) {
 export default function (w) {
   riverBalcony(w)
   riverNiche(w)
+  riverSwimmers(w)
+  riverCrescent(w)
+  riverBathers(w)
   const m = riverCups(w)
   const model = (name) => new Model(w, 907, 313, name)
   const dark = 0x151b20,

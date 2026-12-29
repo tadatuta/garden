@@ -177,7 +177,16 @@ export function riverBeach(u, v, y) {
   if (v <= 310 || v >= 365 || Math.abs(u - 907) >= 77) return y
   const width = step((77 - Math.abs(u - 907)) / 51)
   const bank = Math.max(-0.48, (v - 353) * 0.044 + Math.max(0, v - 355) * 0.074)
-  return y - width * step((v - 310) / 20) * step((365 - v) / 4) * Math.max(0, y - bank)
+  const lip = y - width * step((v - 310) / 20) * step((365 - v) / 4) * Math.max(0, y - bank)
+  // The horizontal swimmer crosses the reflection of the opening. Keep
+  // the sill inside the sphere dry of this cut, and taper it out before
+  // the horses' trail. The return below the hanging hand is deeper.
+  const x = ((u - 907) * 0.08) / 1.06
+  const z = ((v - 313) * 0.12) / 1.06
+  const pool = step((3.5 - Math.abs(x)) / 1.02) * step((z - 2.66) / 0.95) * step((4.68 - z) / 0.64)
+  const reach = step((1.12 - Math.abs(x - 2.13)) / 0.59) * step((1.24 - Math.abs(z - 3.24)) / 0.8)
+  const floor = Math.min(lip, -0.94)
+  return lip + pool * (floor - lip) - reach * 0.75
 }
 
 // A spur under the berry ends in a point in front of the glass sphere.

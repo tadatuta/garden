@@ -2,7 +2,7 @@ import { penitent } from './costume.js'
 import p189 from './skaters/p189.js'
 import { fracture } from './skaters/fracture.js'
 import { balance, hold, accents } from './skaters/balance.js'
-import { Group } from 'three'
+import { Group, Vector3 } from 'three'
 import { color } from '../paint.js'
 import { mount } from './chorus.js'
 import { Model, brown, ivory, gold, ink, cream } from './art.js'
@@ -531,11 +531,14 @@ export function spoonbill(w) {
           length = Math.hypot(dx, dy, dz)
         mesh.position.set(x, y, z)
         mesh.scale.x = length
-        mesh.rotation.set(0, -Math.atan2(dz, dx), Math.asin(dy / length), 'YXZ')
+        // Solve the swing in the skating plane first. Heading from (dx,dz)
+        // would spin the shin about its long axis as it passes vertical.
+        mesh.rotation.set(0, -Math.asin(dz / length), Math.atan2(dy, dx), 'ZYX')
       }
     }
     const thigh = segment('Бедро лучника', 0.138, 0.101),
       shin = segment('Голень лучника', 0.098, 0.071)
+    const ankle = new Vector3()
     return (phase, h, lean) => {
       const kick = d * Math.sin(phase),
         swing = Math.max(0, d * Math.cos(phase)),
@@ -546,23 +549,25 @@ export function spoonbill(w) {
       skate.position.set(x, 0.119 * lift, z)
       skate.rotation.set(0, d * 0.14 * lift, -0.123 * lift)
 
-      const ankleX = x - 0.073 + 0.024 * lift,
-        ankleY = 0.211 + 0.121 * lift,
-        hipX = -0.133,
+      // Follow the cuff even when the free skate pitches and turns out.
+      ankle.set(-0.073, 0.211, 0).applyQuaternion(skate.quaternion).add(skate.position)
+      const hipX = -0.133,
         hipY = h - 0.059,
         hipZ = d * 0.104 + lean * 0.047,
-        dx = ankleX - hipX,
-        dy = ankleY - hipY,
-        span = Math.hypot(dx, dy),
+        dx = ankle.x - hipX,
+        dy = ankle.y - hipY,
+        dz = ankle.z - hipZ,
+        planar = Math.hypot(dx, dy),
+        span = Math.hypot(planar, dz),
         upper = 0.359,
         lower = 0.368,
         along = (upper * upper - lower * lower + span * span) / (2 * span),
         reach = Math.sqrt(Math.max(0, upper * upper - along * along)),
-        kneeX = hipX + (dx * along - dy * reach) / span,
-        kneeY = hipY + (dy * along + dx * reach) / span,
-        kneeZ = (z + hipZ) * 0.5
+        kneeX = hipX + (dx * along) / span - (dy * reach) / planar,
+        kneeY = hipY + (dy * along) / span + (dx * reach) / planar,
+        kneeZ = hipZ + (dz * along) / span
       thigh(hipX, hipY, hipZ, kneeX, kneeY, kneeZ)
-      shin(kneeX, kneeY, kneeZ, ankleX, ankleY, z)
+      shin(kneeX, kneeY, kneeZ, ankle.x, ankle.y, ankle.z)
     }
   })
 

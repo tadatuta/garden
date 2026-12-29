@@ -46,6 +46,10 @@ import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
+import { orchardBack } from './orchardBack.js'
+import { orchardBrow } from './orchardBrow.js'
+import { orchardDome } from './orchardDome.js'
+import { orchardVeil } from './orchardVeil.js'
 import { footbird } from './footbird.js'
 import { owlCompanion } from './owlCompanion.js'
 import { restByOwl } from './owlRest.js'
@@ -64,14 +68,14 @@ import { amberHouse, chamberLight } from './amberHouse.js'
 import { fruitTree } from './grove.js'
 import * as T from 'three'
 import { Model, ink, blue, teal, coral, pink, ivory, gold, cream } from './art.js'
-import { base, X, Z } from './map.js'
+import { X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
 
 import { person } from './people.js'
 import { bird } from './fauna.js'
 import { tent } from './redTent.js'
-import { bramble, berry, thorn, glass } from './fruits.js'
+import { bramble, berry, thorn } from './fruits.js'
 const red = 0xa33121,
   leaf = 0x576527
 function cherries(m, x, y, z, s) {
@@ -174,10 +178,10 @@ export function owl(w) {
 }
 function orchard(w) {
   const { r } = w
-  const u = 1139,
-    v = 612
-  for (let j of [-1, 1]) person(w, u + j * 8, v, 1.84, -j * 1.42, 'open', j > 0 ? 1 : 0)
-  glass(w, u, v, base(u, v) + 1.43, 2.41, true)
+  orchardBack(w, person(w, 1131, 612, 1.84, 1.42, 'open', 0))
+  orchardVeil(w, person(w, 1147, 612, 1.84, -1.42, 'open', 1))
+  orchardBrow(w)
+  orchardDome(w)
   for (const [x, z] of [
     [1170, 586],
     [1231, 600],

@@ -165,8 +165,7 @@ function avoid(a, i, from, until, radius, last, finger, d, balls) {
   if (length < 1e-6) return
   ray.divideScalar(length)
   source.copy(ray)
-  // Swimmers need the full underwater stroke to keep pace with travel.
-  const prior = !a.bather && a.clearance[i]
+  const prior = a.clearance[i]
   const limit = a.clearance.dt * (i === last - 2 ? 2.6 : i === last - 1 ? 3.8 : 5)
   // Approach the next gesture from the last reachable side of a prop.
   // In particular, keep the same tangent when two rims are equally near.

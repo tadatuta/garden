@@ -509,7 +509,6 @@ export function owl(w, o) {
   function stance() {
     const stride = a.stride?.weight ?? 0
     const room = (1 - 0.78 * stride) * (1 - 0.63 * (a.tuck ?? 0))
-    axis.set(-0.198 - 0.039 * draw * room, 1, 0.025 - 0.074 * draw * room + 0.059 * stride).normalize()
     // Draw the shaft closer when another patrol passes. Ease the
     // displacement over the approach, before the elbow needs clearance.
     inverse.copy(o.matrixWorld).invert()
@@ -521,6 +520,10 @@ export function owl(w, o) {
       space.addScaledVector(offset, (-0.194 * close) / Math.max(0.1, distance))
     }
     space.clampLength(0, 0.18)
+    // When the heel draws in from the right, bring the shaft upright.
+    // Otherwise its lower end catches the passing guard's arm.
+    const tilt = -0.198 - 0.039 * draw * room - 1.5 * Math.min(0, space.x)
+    axis.set(tilt, 1, 0.025 - 0.074 * draw * room + 0.059 * stride).normalize()
     ground
       .set(
         0.292 - 0.021 * draw * room + space.x,

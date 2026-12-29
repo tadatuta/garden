@@ -10,7 +10,7 @@ export const groups = {
   horizon: ['ranges distant eden land descent', 'eden-sky terrain descent'],
   animals: ['eden bestiary marsh/index', 'bestiary pool shore-birds'],
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
-  creation: ['creation', 'eden-adam eden-eve eden-meeting seats eden-glade eden-bank'],
+  creation: ['creation', 'eden-adam eden-eve eden-meeting seats eden-glade eden-bank eden-tree'],
   crystal: ['towers skyRiders rosePalace roseFigures westShoal westFish', 'garden rosePalace westShoal'],
   rivers: [
     '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass shoreCircle shoreDeer hillFriends eastRiver eastKnight eastBank',

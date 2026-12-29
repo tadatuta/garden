@@ -34,50 +34,60 @@ function fitToes(w, mesh) {
   mesh.geometry.computeVertexNormals()
 }
 
-// The lowest two birds hang head upwards in the vine. Give them
-// separate twigs which continue from the trunk through the clasping toes.
+const vineYaw = [-0.18, 3.03, 3.34]
+
+// Two blue birds and a smaller russet one, all three with the bill up.
+// Across both feet the runner follows the bird's local Z axis.
 export function vineBirds(w, tree, axis) {
-  for (const [i, h, x, z, coat, tail] of [
-    [0, 6.1, -1.42, 1.04, 0x173540, 0xe3dba8],
-    [1, 7.25, -1.98, 0.51, 0x693822, 0x9e7134],
-    [2, 8.8, -1.64, 1.32, 0x184458, 0xd5ad59],
+  for (const [i, h, x, z, tilt, size, coat, tail] of [
+    [0, 4.14, -1.48, 1.05, 0.72, 1.22, 0x173540, 0xe3dba8],
+    [1, 5.27, -2.24, 0.75, 1.03, 0.91, 0x693822, 0x9e7134],
+    [2, 7.13, -1.91, 1.42, 1.17, 1.22, 0x184458, 0xd5ad59],
   ]) {
     const end = [x, h, z]
+    const across = (d) => [x + d * Math.sin(vineYaw[i]), h, z + d * Math.cos(vineYaw[i])]
+    const dir = Math.sign(Math.cos(vineYaw[i]))
+    const near = across(-dir * 0.14),
+      far = across(dir * 0.14)
     part(w, tree, 'Усик лозы', (f) => {
       f.curl(
-        [
-          axis(h - 0.77),
-          [x * 0.6, h - 0.68, z * 0.71],
-          end,
-          [x - 0.14, h + 0.28, z + 0.18],
-          [x - 0.04, h + 0.39, z + 0.24],
-        ],
-        [0.058, 0.038, 0.024, 0.017, 0.002],
+        [axis(h - 0.77), [x * 0.62, h - 0.38, z * 0.48], [x + 0.12, h - 0.07, z - 0.31], near],
+        [0.036, 0.024, 0.018],
         0x79732b,
-        23,
+        24,
         6
       )
+      f.rod(near, far, 0.017, 0.017, 0x968035, 8)
+      f.curl(
+        [far, [x - 0.09, h + 0.04, z + 0.25], [x - 0.18, h + 0.16, z + 0.27]],
+        [0.017, 0.011, 0.002],
+        0x95812a,
+        12,
+        5
+      )
     })
-    smallBird(
-      w,
-      tree,
-      'Птица на лозе ' + (i + 1),
-      i,
-      end,
-      i === 1 ? -0.67 : 0.91,
-      i === 1 ? 0.74 : 1,
-      coat,
-      tail
-    )
+    smallBird(w, tree, 'Птица на лозе ' + (i + 1), i, end, tilt, size, coat, tail, 0, vineYaw[i])
   }
 }
-export function smallBird(w, root, name, i, at, tilt, size, coat, tail, shift = 0) {
+export function smallBird(
+  w,
+  root,
+  name,
+  i,
+  at,
+  tilt,
+  size,
+  coat,
+  tail,
+  shift = 0,
+  yaw = [-0.18, 3.03, -0.36, 0.22, 2.96, -1.46, 1.89][i]
+) {
   const perched = i < 3
   const bird = new T.Group()
   root.add(bird)
   bird.position.set(...at)
   bird.scale.setScalar(size)
-  bird.rotation.y = [-0.18, 3.03, -0.36, 0.22, 2.96, -1.46, 1.89][i]
+  bird.rotation.y = yaw
   const body = part(
     w,
     bird,

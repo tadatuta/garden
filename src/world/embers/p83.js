@@ -595,21 +595,27 @@ export function owl(w, o) {
     }
     return moved
   }
-  function alignGrip(grip, arm, height) {
-    point
-      .copy(worldTip)
-      .addScaledVector(worldAxis, height * pole.scale.y)
-      .applyMatrix4(inverse)
+  function alignGrip(grip, arm) {
+    point.copy(worldTip).applyMatrix4(inverse)
     const { shoulder: root, elbow, wrist, id } = arm
     elbowPole
       .fromArray(elbow)
       .applyMatrix4(b[id + 1])
       .sub(shoulder.fromArray(root).applyMatrix4(b[2]))
-    // As the lower hand tips the spear, slide the high grip up its
-    // axis before the arm straightens across the chest.
-    if (grip === upper && direction.y > 0.6)
-      point.addScaledVector(direction, Math.max(0, 1.27 - point.y) / direction.y)
-    closeHand(grip, direction, point, target)
+    if (grip === lower) {
+      // The planted tip slides along the shaft on a slope. Only the
+      // sideways correction belongs to the wrist, which already sets its roll.
+      const hand = b[grip.joint]
+      offset.subVectors(point, finger.copy(grip.centre).applyMatrix4(hand))
+      offset.addScaledVector(direction, -offset.dot(direction))
+      target.copy(hand).setPosition(origin.setFromMatrixPosition(hand).add(offset))
+    } else {
+      // Slide the high grip up before the arm straightens across the chest.
+      point.addScaledVector(direction, upperHeight)
+      if (direction.y > 0.6)
+        point.addScaledVector(direction, Math.max(0, 1.27 - point.y) / direction.y)
+      closeHand(grip, direction, point, target)
+    }
     b[grip.joint].copy(target)
     plant(b, id, root, elbow, wrist, b[2], target, elbowPole.toArray())
   }
@@ -639,8 +645,8 @@ export function owl(w, o) {
       // shifts the lower wrist. Preserve the cleared direction of the elbow.
       inverse.copy(o.matrixWorld).invert()
       direction.copy(worldAxis).transformDirection(inverse)
-      if (moved) alignGrip(lower, body.arms[1], bottomGrip)
-      alignGrip(upper, body.arms[0], upperHeight)
+      if (moved) alignGrip(lower, body.arms[1])
+      alignGrip(upper, body.arms[0])
       if (a.nearBodies.length) limbs(a)
     }
     mouth.position.copy(lip).applyMatrix4(b[3])

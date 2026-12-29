@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { reedScale } from './stature.js'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 import { color, clamp, TAU } from '../paint.js'
@@ -128,6 +129,7 @@ function sitter(m) {
     sides,
     [1, 0, 0]
   )
+  modelJoint(arm, sides, 7)
   // Bind entire sections together so the elbow holds its cross section as it bends.
   const joints = bind(arm, 0).attributes.joints
   for (let i = 0; i < joints.count; i++) {
@@ -228,7 +230,7 @@ export function drummer(w) {
   hatch(m)
   assign(m, 0, 0)
   const shell = m.place(1.14 * reedScale, 0.31)
-  shell.material = w.tableau
+  shell.material = w.flesh
   const actor = attach(
     w,
     shell,

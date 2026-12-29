@@ -1,3 +1,4 @@
+import { modelTrunk, modelJoint } from '../figurePlanes.js'
 import { Vector3 } from 'three'
 import { color, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -26,10 +27,11 @@ function animate(m, parent, anchor, pose, marks) {
   const o = m.place(1, 0, 0, 0)
   parent.add(o)
   o.position.set(...anchor)
-  if (w.tableau) {
-    o.material = w.tableau
+  const paint = w.flesh ?? w.tableau
+  if (paint) {
+    o.material = paint
     o.onBeforeRender = (_r, _s, _c, _g, material) => {
-      if (material !== w.tableau) return
+      if (material !== paint) return
       material.uniforms.bones.value = b
       material.uniformsNeedUpdate = true
     }
@@ -251,6 +253,14 @@ function shelter(w, parent, i) {
     18,
     [0.57, 0, -0.82]
   )
+  modelTrunk(shoulder, 18, {
+    hip: 1,
+    chest: 3.5,
+    front: Math.PI,
+    reach: i ? 0.158 : -0.12,
+    strength: 1,
+    support: -1,
+  })
   bind(shoulder, 0, 3, (_, y) => Math.max(0, 1 + 6 * y))
   for (const d of [-1, 1]) {
     const knee = [-0.197, -0.291, 0.087 + d * 0.086]
@@ -362,6 +372,7 @@ function flounder(w, parent, arm) {
     skin,
     16
   )
+  modelTrunk(neck, 16, { hip: -2, chest: 1.73, reach: arm ? 0.22 : -0.07, strength: 0.89 })
   bind(neck, 0, 3, (_, y) => (y + 0.226) * 4.4)
   if (arm) {
     const upper = sweep(
@@ -383,6 +394,7 @@ function flounder(w, parent, arm) {
       skin,
       16
     )
+    modelJoint(upper, 16, 6)
     bind(upper, 0, 2, (_, y) => Math.max(0, y * 6))
     const start = m.shapes.length
     hand(m, [0, 0.329, -0.316], [0, 0.249, 0], -1, skin, false, 4.84, 0.03)

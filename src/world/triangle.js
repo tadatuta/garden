@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { wheelScale } from './stature.js'
 // The coif, two hands and the little iron triangle emerge from opposite
 // sides of the key chest. The upper hand suspends the instrument by a loop.
@@ -147,6 +148,7 @@ function suspension(m) {
     flesh,
     18
   )
+  modelJoint(arm, 18, 4)
   bind(arm, 0, 1, (x) => MathUtils.smoothstep(x, 0.68, 1.54))
   const grip = m.shapes.length
   // Four fingers hooked over the bail. The thumb closes from below.
@@ -278,11 +280,12 @@ export function triangle(w) {
     shade,
     16
   )
+  modelJoint(forearm, 16, 2)
   bind(forearm, 0, 14, (x) => MathUtils.smoothstep(x, 0.49, 0.98))
   bind(m.oval(beaterWrist, [0.059, 0.078, 0.079], shade, [], 16), 14)
   assign(m, 0, 0)
   const chest = m.place(wheelScale, -0.147)
-  chest.material = w.tableau
+  chest.material = w.flesh
   const { b } = attach(w, chest, watch, { face, u: m.u, v: m.v })
 
   const frame = part('Звенящие кольца')

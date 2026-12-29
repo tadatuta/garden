@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -75,7 +76,8 @@ function trunk(m, n) {
       Math.min(z + 0.008 * ribs, -0.674 + 3.7 * Math.max(0, y - 1.338))
     )
   }
-  form.computeVertexNormals()
+  // The player lies across the board. Keep the belly flush with its edge.
+  modelTrunk(form, n, { hip: 3, chest: 10, front: Math.PI / 2, reach: 0.08, strength: 0.44, support: 1 })
   return form
 }
 

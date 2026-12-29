@@ -1,3 +1,4 @@
+import { modelTrunk, modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { Model } from './art.js'
 import { assign, bind, attach, pivot, pulse } from './rig.js'
@@ -13,7 +14,7 @@ const tint = (tone) => (x, y, z) =>
     0.94 + 0.064 * Math.sin(37 * x + 22 * y + 18 * z) + 0.051 * Math.sin(12 * x - 14 * z)
   )
 const mix = (a, b, t) => a.map((v, j) => v + t * (b[j] - v))
-function body(m, hip, shoulder, neck, r, dye, wide = [0, 1, 0]) {
+function body(m, hip, shoulder, neck, r, dye, front, reach, wide = [0, 1, 0]) {
   const rows = [
     [0, 0.012, 0.01],
     [0.05, 0.116, 0.074],
@@ -59,7 +60,7 @@ function body(m, hip, shoulder, neck, r, dye, wide = [0, 1, 0]) {
     p.setXYZ(i, ...c.map((v, j) => v + flesh * (p.array[3 * i + j] - v)))
     col.setXYZ(i, col.getX(i) * gain, col.getY(i) * gain, col.getZ(i) * gain)
   }
-  chest.computeVertexNormals()
+  modelTrunk(chest, n, { hip: 2, chest: 8, front, reach, strength: 1.13, support: front === 0 ? -1 : 1 })
   bind(chest, 0, 13, (_, __, ___, i) => clamp((Math.floor(i / n) - 2) / 7))
 }
 
@@ -76,7 +77,7 @@ function limb(m, a, b, c, dye, leg = false, h = 1) {
     profile[i] * h * (leg ? 1.04 : 0.94),
   ])
   const mesh = sweep(m, path, tint(dye), m.world.cpu ? 11 : 17)
-  return mesh
+  return modelJoint(mesh, m.world.cpu ? 11 : 17, 5)
 }
 
 function reach(m, a, b, c, d, dye, roll = 0, raise = false) {
@@ -177,7 +178,17 @@ function animated(m, base, floor, head, skin, k, angles, voice, at, rate, kind) 
 // Left captive with one arm pulled up out of the group.
 function dragged(m) {
   const skin = 0xa16d48
-  body(m, [-1.18, -0.064, 1.21], [-0.901, 0.303, 1.29], [-0.939, 0.466, 1.32], 1, skin, [0.1, 0.08, 1])
+  body(
+    m,
+    [-1.18, -0.064, 1.21],
+    [-0.901, 0.303, 1.29],
+    [-0.939, 0.466, 1.32],
+    1,
+    skin,
+    -Math.PI / 2,
+    0.154,
+    [0.1, 0.08, 1]
+  )
   reach(m, [-0.839, 0.309, 1.205], [-0.782, 0.567, 1.325], [-0.552, 0.747, 1.348], 1, skin, 1.22, true)
   reach(m, [-0.955, 0.278, 1.417], [-1.161, 0.104, 1.527], [-1.422, 0.043, 1.631], -1, skin, 1.78)
   leg(
@@ -205,7 +216,7 @@ function dragged(m) {
 // the front edge. Both extended legs reappear to the right of the ear.
 function pinned(m) {
   const skin = 0xbd885f
-  body(m, [0.32, -0.106, 0.746], [-0.197, -0.047, 0.994], [-0.336, -0.044, 1.104], 0.938, skin)
+  body(m, [0.32, -0.106, 0.746], [-0.197, -0.047, 0.994], [-0.336, -0.044, 1.104], 0.938, skin, 0, -0.125)
   reach(m, [-0.174, -0.031, 1.119], [-0.096, 0.137, 1.32], [0.026, 0.377, 1.328], 1, skin, -1.22)
   reach(m, [-0.225, -0.06, 0.846], [-0.456, -0.01, 0.717], [-0.604, -0.032, 0.516], -1, skin, 0.69)
   for (const d of [-1, 1]) {
@@ -226,9 +237,16 @@ function pinned(m) {
 // two shoulders independently of the hips, as the upper body rolls.
 function fallen(m) {
   const skin = 0xc38c69
-  body(m, [-0.217, 0.058, 1.765], [0.273, -0.026, 1.677], [0.43, -0.061, 1.695], 1.016, skin)
-  for (const d of [-1, 1])
-    m.oval([-0.136, 0.079, 1.759 + 0.065 * d], [0.126, 0.098, 0.086], skin, [0, 0.11, -0.27], 20)
+  body(
+    m,
+    [-0.217, 0.058, 1.765],
+    [0.273, -0.026, 1.677],
+    [0.43, -0.061, 1.695],
+    1.016,
+    skin,
+    Math.PI,
+    0.102
+  )
   leg(
     m,
     [-0.161, 0.046, 1.67],

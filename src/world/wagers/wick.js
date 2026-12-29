@@ -1,3 +1,4 @@
+import { modelTrunk, modelJoint } from '../figurePlanes.js'
 import { CatmullRomCurve3, Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { TAU, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -110,6 +111,13 @@ function standingFigure(m) {
         .lerp(color(0xe5cb9f), 0.12 * front * bell(u + 0.19, 0.153) * bell(y - 2.071, 0.19))
     }
   )
+  const rowAt = (y) => outline.findIndex((point) => point.y >= y)
+  modelTrunk(torso, m.world.cpu ? 34 : 58, {
+    hip: rowAt(1.307),
+    chest: rowAt(1.91),
+    reach: -0.058,
+    strength: 0.44,
+  })
   for (const side of [-1, 1]) {
     const left = side < 0
     const ankle = left ? [0.309, 0.1427, -1.409] : [0.738, 0.1427, -1.521]
@@ -129,6 +137,7 @@ function standingFigure(m) {
       [ankle[0], 0.103, ankle[2], 0.037, 0.048],
     ]
     const leg = sweep(m, sections, flesh, m.world.cpu ? 14 : 24)
+    modelJoint(leg, m.world.cpu ? 14 : 24, 6)
     const socket = [0.503 + side * 0.14, 1.278, -1.252]
     const pelvis = [0.19, 0.244, 0.223]
     join(leg, socket, pelvis, 0.89)

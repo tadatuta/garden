@@ -1,3 +1,4 @@
+import { modelTrunk, modelJoint } from './figurePlanes.js'
 import { Color, MathUtils, Vector3 } from 'three'
 import { expression } from './acting.js'
 import { Model } from './art.js'
@@ -106,7 +107,7 @@ function spine(m, n) {
       0.13 * ventral * bell((row - 5) / 2.6)
     pigment.setXYZ(i, pigment.getX(i) * glaze, pigment.getY(i) * glaze, pigment.getZ(i) * glaze)
   }
-  g.computeVertexNormals()
+  modelTrunk(g, n, { hip: 3, chest: 9, front: Math.PI / 2, reach: 0.043, strength: 0.56, support: -1 })
   bind(g, 1, 2, (_x, _y, _z, i) => MathUtils.smoothstep(Math.floor(i / n), 2, 11))
 }
 
@@ -183,6 +184,7 @@ function extremities(m, n) {
       (x, y, z) => skin(x, y, z).multiplyScalar(i % 2 === 0 ? 1.07 : 0.81 + 0.18 * y),
       n
     )
+    modelJoint(g, n, 5)
     bind(g, joint, 0, (_x, _y, _z, j) => MathUtils.smoothstep(Math.floor(j / n), 5, 9))
     const j = g.attributes.joints
     for (let k = 0; k < 5 * n; k++)

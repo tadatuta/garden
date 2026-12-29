@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { Model } from './art.js'
 import { assign, attach, bind, pivot, pulse } from './rig.js'
@@ -47,6 +48,7 @@ function legs(m) {
       (x, y, z) => color(skin).lerp(color(0x77331d), 0.31 * Math.exp(-(((y + 0.56) / 0.059) ** 2))),
       m.world.cpu ? 16 : 29
     )
+    modelJoint(g, m.world.cpu ? 16 : 29, 5)
     const k = m.shapes.length
     foot(m, [0, 0, 0], false, sign, skin)
     placeParts(m, k, ankle, [1.052, -0.83, 0.31], [0.92, 0.92, 0.92])

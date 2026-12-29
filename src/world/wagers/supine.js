@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Ray, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression, plant } from '../acting.js'
@@ -75,6 +76,7 @@ function trunk(m, sides) {
     },
     skin
   )
+  modelTrunk(body, sides, { hip: 0, chest: 9, reach: 0.079, strength: 0.42, support: -1 })
   bind(body, 0, 2, (x, y) => smoothstep(x, -0.5, 0.58) * smoothstep(y, 0.045, 0.364))
   return body
 }

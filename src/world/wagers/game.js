@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -66,6 +67,7 @@ function trunk(m) {
     },
     skin
   )
+  modelTrunk(g, 24, { hip: 0, chest: 7, reach: 0.062, strength: 0.47 })
   chain(g, 24, [1, 2, 3], [0.11, 0.77, 1.03])
   return g
 }

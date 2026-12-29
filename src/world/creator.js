@@ -10,8 +10,8 @@ const bell = (x) => exp(-x * x)
 const skin = 0xd5ac80
 const rose = color(0xaf6751)
 const flax = color(0xffdec0)
-const madder = color(0x8f3e40)
-const wool = color(0xf3c6b7)
+const madder = color(0x913e3c)
+const wool = color(0xf1cbbb)
 
 // Restrict barycentric projection to a narrow band for each row of
 // folds or hairs, especially on the densely tessellated gown.
@@ -79,8 +79,9 @@ function shapeGown(f, gown) {
     const diagonal = x - (259 - 0.54 * (y - 774))
     const rolledEdge = bell((diagonal + 1.9) / 2.6)
     const underfold = bell((diagonal - 1.1) / 1.6)
-    const fallLine = bell((x - (219 + 0.16 * (y - 753))) / 3.4)
-    const relief = skirt * (2.85 * rolledEdge - 1.37 * underfold + 1.45 * fallLine)
+    const fallLine = bell((x - (219 + 0.16 * (y - 753))) / 4.9)
+    const sideCrease = bell((x - (214 + 0.1 * (y - 756))) / 1.48)
+    const relief = skirt * (2.85 * rolledEdge - 1.37 * underfold + 1.64 * fallLine - 0.69 * sideCrease)
     const py = y + line * neck + skirt * (0.46 * underfold - 0.72 * rolledEdge)
     const pt = f.p(
       x + neck * (1.41 * front - 0.41 * v),
@@ -95,10 +96,10 @@ function shapeGown(f, gown) {
       0.24 * v +
       0.23 * bell((py - 721 + 0.39 * (x - 231)) / 4) * front +
       0.25 * bell((py - 687) / 6) * front +
-      skirt * (0.28 * underfold - 0.14 * rolledEdge - 0.14 * fallLine)
+      skirt * (0.29 * underfold - 0.18 * rolledEdge - 0.18 * fallLine + 0.23 * sideCrease)
     const tint = wool.clone().lerp(madder, clamp(shadow + 0.13 * hem))
-    const gain =
-      0.986 + 0.097 * gather + 0.073 * sin(a * 12 + 2.1 * cos(y * 0.02)) + 0.047 * sin(a * 19 - y * 0.039)
+    const grain = sin(2.3 * x - 0.35 * py + 0.51 * sin(y * 0.91)) * sin(1.38 * py + 0.7 * z)
+    const gain = 0.986 + 0.097 * gather + 0.053 * sin(a * 12 + 2.1 * cos(y * 0.02)) + 0.041 * grain
     tint.multiplyScalar(gain)
     c.setXYZ(i, tint.r, tint.g, tint.b)
   }
@@ -107,7 +108,7 @@ function shapeGown(f, gown) {
   for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
   gown.computeVertexNormals()
   f.surface(gown, 0.35)
-  f.curl([...rim, rim[0]], [0.27, 0.25], 0xeeb998, 140, 6)
+  f.curl([...rim, rim[0]], [0.18, 0.17], 0xd1967e, 140, 6)
 }
 
 // A bell sleeve. Lift the outside of its opening against the wrist. The
@@ -161,14 +162,15 @@ function sleeve(f, raised) {
     const turn = smooth(t, 0.74, 1)
     const outer = (1 - drape) * (0.45 + 0.55 * smooth(dz, -5, 5))
     const drag = a + (raised ? 0.34 : -0.63) * t + 0.13 * sin(9 * t)
-    const tuck = bell((t - 0.72 - 0.1 * cos(a + 0.47)) / 0.063)
-    const bottom = bell((t - 0.84 - 0.065 * cos(a - 0.82)) / 0.038)
-    const overlap = bell((t - 0.8 - 0.066 * cos(a - 0.86)) / 0.043)
+    const cuffSlant = 0.067 * cos(a - 0.82)
+    const tuck = bell((t - 0.72 - 0.104 * cos(a + 0.47)) / 0.049)
+    const bottom = bell((t - 0.86 - cuffSlant) / 0.045)
+    const overlap = bell((t - 0.805 - cuffSlant) / 0.032)
     const length = cos(5 * drag + 0.7 * sin(4 * a)) + 0.34 * cos(9 * drag - t * 4)
     const ripple = 0.013 * sin(19 * a + 8 * t) * sin(55 * t + 3 * sin(a))
     const fold =
       (0.066 + 0.046 * drape * turn) * length +
-      outer * (0.131 * tuck + 0.139 * bottom - 0.109 * overlap) +
+      outer * (0.154 * tuck + 0.169 * bottom - 0.142 * overlap) +
       ripple
     const sweepBack = (raised ? 0.55 : 1.15) * turn * smooth(dz, -4, 4)
     const pt = [
@@ -183,7 +185,7 @@ function sleeve(f, raised) {
       0.12 * sin(a) -
       0.18 * turn -
       0.11 * length +
-      outer * (0.23 * overlap - 0.14 * tuck - 0.07 * bottom)
+      outer * (0.37 * overlap - 0.16 * tuck - 0.15 * bottom)
     const grain = sin(27 * a + 16 * t + 0.4 * sin(9 * t)) * sin(77 * t + 2 * cos(a))
     const tint = wool
       .clone()
@@ -221,11 +223,11 @@ function sleeve(f, raised) {
     },
     (_, y, z, i) => madder.clone().lerp(flax, [0.46, 0.22, 0.05, 0][Math.floor(i / n)])
   )
-  const thread = color(0xd69e6a),
-    litThread = color(0xf3d5ad)
+  const thread = color(0xbd876b),
+    litThread = color(0xe7c8a5)
   const hem = (x, y, z) =>
     thread.clone().lerp(litThread, clamp(0.55 + 0.17 * sin(3 * x + y * 0.73) + 0.06 * (z - 16)))
-  f.curl([...rim, rim[0]], [0.157, 0.19, 0.16], hem, 96, 7)
+  f.curl([...rim, rim[0]], [0.11, 0.15, 0.12], hem, 96, 7)
   return cloth
 }
 
@@ -262,14 +264,14 @@ function mantle(f, gown, cloth, d) {
       const t = j / m,
         q = from.getPoint(t).lerp(to.getPoint(t), u)
       const ripple = sin(PI * u) * sin(PI * t)
-      const ridge = t - 0.49 + 0.11 * u
+      const ridge = t - 0.43 + 0.19 * u
       q.y -= sin(u * PI) * (7 * (1 - t) + (d < 0 ? -5 : 1.2) * t + 1.13 * sin(4.66 * u + 2 * t))
       const [x, y] = f.p(q.x, q.y)
       const contact = Math.max(...sample.map((at) => at(x, y, 0)))
       const lift =
         0.54 +
         0.95 * bell((u - 0.18) / 0.14) * sin(PI * t) +
-        ripple * (1.24 + 2.83 * bell(ridge / 0.105) - 0.7 * bell((ridge - 0.17) / 0.085))
+        ripple * (1.18 + 3.1 * bell(ridge / 0.12) - 1.22 * bell((ridge - 0.19) / 0.075))
       const pt = [
         x,
         y,
@@ -295,58 +297,89 @@ function mantle(f, gown, cloth, d) {
     const t = Math.floor(i / (n + 1)) / m,
       u = (i % (n + 1)) / n
     const value =
-      (d < 0 ? 0.09 : 0.46) +
-      0.18 * u +
-      0.24 * bell((t - 0.69 + 0.11 * u) / 0.094) +
+      (d < 0 ? 0.055 : 0.48) +
+      0.14 * u +
+      0.31 * bell((t - 0.62 + 0.19 * u) / 0.084) +
       0.32 * bell(u / 0.22) -
-      0.19 * bell((t - 0.49 + 0.11 * u) / 0.13)
-    return wool.clone().lerp(madder, clamp(value))
+      0.23 * bell((t - 0.43 + 0.19 * u) / 0.13)
+    const stroke = sin(1.29 * x + 0.5 * y + 2 * sin(8 * u + 4 * t))
+    return wool
+      .clone()
+      .lerp(madder, clamp(value))
+      .multiplyScalar(1 + 0.028 * stroke)
   })
   f.surface(g, 0.23)
-  f.curl(edge, [0.11, 0.17, 0.1, 0.03], 0xeac49a, 62, 6)
+  f.curl(edge, [0.08, 0.125, 0.08, 0.03], 0xd5aa91, 62, 6)
+}
+
+function gatheredSash(sash, hems) {
+  const { position, color: tint } = sash.attributes
+  const { widthSegments, heightSegments } = sash.parameters
+  const stride = widthSegments + 1
+  for (let i = 0; i < position.count; i++) {
+    const u = (i % stride) / widthSegments
+    const t = Math.floor(i / stride) / heightSegments
+    const arc = t - 0.42 - 0.21 * u
+    const face = bell(arc / 0.18) * sin(PI * u)
+    const crease = bell((arc + 0.22) / 0.072) * sin(PI * u)
+    const nap = sin(1.53 * position.getX(i) + 1.21 * position.getY(i))
+    const ink = wool
+      .clone()
+      .lerp(madder, clamp(0.38 - 0.31 * face + 0.25 * crease + 0.13 * bell((u - 0.94) / 0.13)))
+      .multiplyScalar(0.98 + 0.038 * nap)
+    tint.setXYZ(i, ink.r, ink.g, ink.b)
+  }
+  // The painted fold has warm selvages; its gold is concentrated at the clasp.
+  const colours = [0xe5ba9d, 0xddad93, 0xba816d]
+  for (let j = 0; j < hems.length; j++) {
+    const { color: tint } = hems[j].attributes
+    const ink = color(colours[j])
+    for (let i = 0; i < tint.count; i++) tint.setXYZ(i, ink.r, ink.g, ink.b)
+  }
 }
 
 function clasp(f) {
-  const bronze = color(0x4b2e16),
-    gilding = color(0xa9752b),
-    paleGold = color(0xffe2a0)
+  const bronze = color(0x423312),
+    gilding = color(0x93752e),
+    paleGold = color(0xffe8a0)
   const x = 234.3,
     y = 686,
     z = 22.36
   const n = f.world.cpu ? 40 : 72
   const courses = [
-    [2.72, -0.62, 0.19],
-    [2.85, -0.08, 0.31],
-    [2.66, 0.42, 0.47],
-    [2.42, 0.76, 0.69],
-    [2.25, 0.78, 0.83],
-    [2.09, 0.56, 0.45],
-    [1.96, 0.4, 0.26],
-    [1.77, 0.43, 0.49],
-    [1.61, 0.62, 0.82],
-    [1.45, 0.61, 0.67],
-    [1.31, 0.4, 0.42],
-    [1.12, 0.19, 0.34],
-    [0.74, 0.08, 0.29],
-    [0.05, 0.07, 0.23],
+    [2.74, -0.64, 0.12],
+    [2.87, -0.09, 0.24],
+    [2.66, 0.43, 0.32],
+    [2.42, 0.7, 0.71],
+    [2.27, 0.74, 0.83],
+    [2.09, 0.52, 0.48],
+    [1.91, 0.37, 0.29],
+    [1.73, 0.39, 0.42],
+    [1.62, 0.55, 0.74],
+    [1.47, 0.54, 0.67],
+    [1.31, 0.41, 0.42],
+    [1.12, 0.38, 0.36],
+    [0.73, 0.41, 0.31],
+    [0.02, 0.46, 0.25],
   ]
   rings(
     f,
     courses.length,
     n,
     (j, a) => {
-      const [r, relief] = courses[j]
+      const [radius, relief] = courses[j]
+      const r = radius * (1 + 0.013 * sin(5 * a + 0.61) + 0.009 * cos(9 * a - j * 0.25))
       const u = r * sin(a - 0.035),
         v = r * cos(a)
-      return f.p(x + 0.95 * u + 0.085 * v, y + 1.12 * v, z + relief - 0.16 * u)
+      return f.p(x + 0.92 * u + 0.11 * v, y + 1.11 * v, z + relief - 0.19 * u)
     },
     (x, y, _, i) => {
       const j = Math.floor(i / n)
       const u = ((i % n) * TAU) / n
-      const gold = courses[j][2] * (0.74 + 0.26 * sin(u - 0.65))
+      const gold = courses[j][2] * (0.76 - 0.24 * sin(u - 0.32))
       const shine =
-        (0.78 * bell((u - 4.36) / 0.23) + 0.51 * bell((u - 2.79) / 0.32)) * bell((j - 4.4) / 1.3) +
-        0.81 * bell((u - 5.21) / 0.43) * bell((j - 8.3) / 1.1)
+        (0.92 * bell((u - 4.81) / 0.4) + 0.35 * bell((u - 1.44) / 0.29)) * bell((j - 4.1) / 1.12) +
+        (0.77 * bell((u - 4.74) / 0.21) + 0.45 * bell((u - 1.66) / 0.39)) * bell((j - 8.5) / 0.9)
       const speck = 0.045 * sin(23 * u + 2.1 * j) * sin(31 * u - j)
       return bronze
         .clone()
@@ -372,10 +405,10 @@ function hand(f, rows, fingers, thumb, raised) {
     pigment = [],
     index = [],
     flex = []
-  const earth = color(0x9d5f48),
+  const earth = color(0x935e43),
     plaster = color(0xf5cc9e),
-    nail = color(0xeeceb0),
-    cool = color(0xa99a7b)
+    nail = color(0xdfb68d),
+    cool = color(0x8d7c53)
   function vertex(point, dye, bend = 0) {
     if (!raised) {
       // Bring the soft underside down to the carpus while leaving the
@@ -405,11 +438,12 @@ function hand(f, rows, fingers, thumb, raised) {
       z = point.z
     const grain = sin(5.8 * x + 2.6 * z + 1.7 * sin(6.1 * y)) * cos(4.1 * y - 3.4 * z)
     const wash = sin(0.56 * y + 1.6 * sin(0.58 * x + z * 0.51))
+    const edge = raised ? smooth(x + 0.25 * (y - 130), -9.4, -4.9) : 0
     return complexion(x, y, z)
-      .lerp(earth, clamp(0.18 * warm + 0.31 * crease))
-      .lerp(plaster, clamp(0.32 * light))
-      .lerp(cool, clamp(0.13 * (1 - light) * (1 - warm)))
-      .multiplyScalar(0.997 + 0.019 * grain + 0.021 * wash)
+      .lerp(earth, clamp(0.22 * warm + 0.34 * crease + 0.12 * edge))
+      .lerp(plaster, clamp(0.36 * light))
+      .lerp(cool, clamp(0.19 * (1 - light) * (1 - warm) + 0.16 * edge))
+      .multiplyScalar(0.974 + 0.027 * grain + 0.028 * wash)
   }
   const boundaries = fingers
     .map(([from]) => from)
@@ -480,14 +514,14 @@ function hand(f, rows, fingers, thumb, raised) {
           (0.65 * bell((t - 0.83 + 0.048 * (u + 0.4) ** 2) / 0.072) * bell(u / 0.74) +
             0.72 * bell((u - 0.12 - 3.6 * (t - 0.64) ** 2) / 0.15) * bell((t - 0.65) / 0.18))
         : face * 0.19 * bell((t - 0.86 + 0.07 * u) / 0.12)
-      const jaw = (raised ? 1 - face : face) * 0.24 * tendon * bell((t - 0.79) / 0.22)
+      const jaw = (raised ? 1 - face : face) * 0.28 * tendon * bell((t - 0.76) / 0.26)
       const profile = height * Math.sign(v) * abs(v) ** (raised ? 0.79 : 0.68)
       const p = point
         .clone()
         .addScaledVector(a, width * u)
         .addScaledVector(b, profile + face * pad + Math.sign(v) * jaw - 0.18 * crease)
       const stain = 0.42 * bell((t - 0.25 - u * 0.08) / 0.13) + 0.27 * face
-      return vertex(p, handTint(p, stain, 0.23 + 0.35 * face + 0.87 * jaw, crease))
+      return vertex(p, handTint(p, stain, 0.23 + 0.35 * face + 1.14 * jaw, crease))
     })
     if (j > 0) {
       if (j >= 4 && j <= 6) bridge(palm[j - 1], section, portStart, portEnd)
@@ -533,8 +567,9 @@ function hand(f, rows, fingers, thumb, raised) {
       const fold =
         bell((t - stations[1] - 0.027) / 0.022) + 0.82 * bell((t - stations[2] - 0.024) / 0.019)
       const pad = bell((t - 0.88) / 0.11)
-      const tip = Math.sqrt(Math.max(0.012, 1 - smooth(t, 0.87, 1) ** 2))
-      const radius = size * tip * (1.01 - 0.32 * t + 0.068 * joint + 0.084 * pad)
+      const tip = Math.sqrt(Math.max(0.012, 1 - smooth(t, 0.83, 1) ** 2))
+      const taper = raised ? 0.34 : 0.23
+      const radius = size * tip * (1.01 - taper * t + 0.068 * joint + 0.084 * pad)
       const ring = Array.from({ length: n }, (_, i) => {
         const a = (TAU * i) / n - PI / 4
         const v = cos(a)
@@ -565,7 +600,7 @@ function hand(f, rows, fingers, thumb, raised) {
           0.44 * dorsal + 0.23 * pad,
           crease
         )
-        dye.lerp(nail, 0.57 * nailField).lerp(plaster, 0.15 * nailField * bell((t - 0.958) / 0.056))
+        dye.lerp(nail, 0.42 * nailField).lerp(plaster, 0.19 * nailField * bell((t - 0.958) / 0.056))
         return vertex(pt, dye, move * smooth(t, 0.16, 0.78))
       })
       if (offset === undefined) {
@@ -639,10 +674,10 @@ function blessing(f) {
       [219, 710, 28, 3.52, 3.08],
       [221, 706, 29, 2.8, 2.29],
       [222, 704, 30, 2.49, 1.91],
-      [222.2, 702.4, 30.5, 2.95, 1.74],
-      [222.4, 701.05, 30.6, 3.31, 1.64],
-      [222.55, 699.95, 30.59, 3.46, 1.46],
-      [222.65, 699.11, 30.5, 3.49, 1.25],
+      [222.37, 702.4, 30.5, 2.91, 1.74],
+      [222.63, 701.05, 30.6, 3.22, 1.64],
+      [222.76, 699.95, 30.59, 3.31, 1.46],
+      [222.82, 699.11, 30.5, 3.37, 1.25],
       [222.73, 698.2, 30.48],
     ],
     [
@@ -652,9 +687,9 @@ function blessing(f) {
         0.92,
         0.79,
         [
-          [220.06, 696.56, 31.28],
-          [219.96, 697.27, 32.9],
-          [220.12, 698.93, 32.96],
+          [220.24, 696.82, 31.36],
+          [219.99, 697.73, 32.81],
+          [220.33, 699.03, 32.7],
         ],
       ],
       [
@@ -663,9 +698,9 @@ function blessing(f) {
         1.12,
         0.95,
         [
-          [221.58, 695.38, 31.46],
-          [221.39, 696.26, 33.2],
-          [221.61, 698.36, 33.31],
+          [221.62, 695.58, 31.58],
+          [221.43, 696.54, 33.22],
+          [221.57, 698.5, 33.36],
         ],
       ],
       [
@@ -674,9 +709,9 @@ function blessing(f) {
         1.13,
         0.91,
         [
-          [223.82, 694.57, 30.78],
-          [224.51, 692.0, 31.27],
-          [225.05, 690.26, 31.71],
+          [223.93, 694.3, 30.77],
+          [224.93, 691.66, 31.26],
+          [225.07, 689.77, 31.77],
         ],
       ],
       [
@@ -685,17 +720,17 @@ function blessing(f) {
         1.02,
         0.87,
         [
-          [225.42, 695.18, 30.59],
-          [225.91, 692.82, 31.02],
-          [226.01, 691.07, 31.44],
+          [225.55, 695.2, 30.53],
+          [226.26, 692.97, 30.86],
+          [226.42, 691.29, 31.23],
         ],
       ],
     ],
     [
       [223.62, 702.25, 30.87],
-      [225.56, 701.14, 31.54],
-      [226.55, 699.48, 31.98],
-      [227.4, 696.78, 32.57],
+      [225.35, 701.1, 31.53],
+      [226.47, 699.55, 31.8],
+      [227.57, 696.72, 32.33],
     ],
     true
   )
@@ -892,6 +927,7 @@ export function creator(f, start, face) {
   const portrait = f.shapes.splice(start + 7)
   const gown = f.shapes[start]
   shapeGown(f, gown)
+  gatheredSash(f.shapes[start + 3], f.shapes.slice(start + 4, start + 7))
   const right = sleeve(f, false)
   mantle(f, gown, right, 1)
   const armStart = f.shapes.length
@@ -952,7 +988,7 @@ export function creator(f, start, face) {
       b,
       face,
       close,
-      -0.31 + 0.99 * eveEyes - 0.6 * adamEyes,
+      -0.62 + 1.16 * eveEyes - 0.38 * adamEyes,
       0.035 - 0.365 * eveEyes - 0.675 * adamEyes,
       0.28 * inhale - 0.15 * bow,
       0.07 * adamEyes,

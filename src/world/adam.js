@@ -10,9 +10,10 @@ const { sin, cos, abs } = Math
 const bell = (x, y = 0) => Math.exp(-x * x - y * y)
 const chest = 32
 const chalk = color(0xfff5d9),
-  madder = color(0xcb7253),
-  umber = color(0x75432a),
-  terreVerte = color(0x85805f)
+  madder = color(0xc68165),
+  umber = color(0x786041),
+  terreVerte = color(0x858664),
+  ochre = color(0xc8a871)
 
 function endsOfLimbs(f, p, count) {
   // The previous subdivision pulled alternate points of each cut back
@@ -70,8 +71,8 @@ function model(f, g, face) {
     // The clavicle and the upper chest feed into the loaded shoulder.
     // Let their volumes overlap through the axillary fold.
     const collarLine = h - 740.2 + 3.5 * sin(0.111 * side) + 0.8 * brace,
-      collar = bell(collarLine / 1.65, (side - 7.9) / 8.2),
-      collarShadow = bell((collarLine + 2.21) / 2.64, (side - 7.2) / 7.9),
+      collar = bell(collarLine / 1.87, (side - 7.9) / 8.2),
+      collarShadow = bell((collarLine + 2.21) / 2.85, (side - 7.2) / 7.9),
       hollow = bell((h - 738.45) / 1.82, side / 2.26),
       tendon = bell((h - 732.23) / 5.24, (side - 1.6 - 0.32 * (736 - h)) / 1.36),
       chestPlane = bell((side - 5.8) / 7.3, (h - 747.9 + 0.9 * brace) / 7.12),
@@ -107,9 +108,9 @@ function model(f, g, face) {
       1.07 * ribCage +
       0.29 * costalMargin -
       0.39 * solarPlexus +
-      0.55 * abdominalWall -
+      0.29 * abdominalWall -
       0.25 * midline +
-      0.93 * belly -
+      0.35 * belly -
       0.86 * navel +
       0.23 * navelLip
     const backRelief = 1.07 * blade + 0.29 * bladeEdge - 0.33 * spine + 0.72 * erectors - 0.83 * waist
@@ -131,8 +132,9 @@ function model(f, g, face) {
             0.041 * navelLip) +
         back * thorax * (0.034 * blade - 0.043 * spine + 0.025 * erectors) -
         0.085 * axilla,
-      rose = front * (0.26 * lowerChest + 0.45 * navel + 0.94 * nipple),
-      shade = front * (0.09 * solarPlexus + 0.085 * navel + 0.12 * nipple) + 0.12 * axilla
+      rose = front * (0.18 * lowerChest + 0.36 * navel + 0.76 * nipple),
+      shade = front * (0.07 * solarPlexus + 0.075 * navel + 0.084 * nipple) + 0.12 * axilla,
+      gold = front * thorax * (0.2 * collarShadow + 0.24 * costalMargin)
 
     const near = z > 0,
       armX = near ? 121 + 0.052 * (y - 754) : 152 + 0.19 * (y - 754) + 0.86 * Math.max(0, y - 768),
@@ -151,19 +153,28 @@ function model(f, g, face) {
       olecranon = bell((y - 767.8) / 2.6, (anterior + 3.2) / 2.6),
       elbowFold = bell((y - 768.8 - 0.35 * medial) / 2.4, (anterior - 3.6) / 2.7),
       extensor = bell((y - 779.1) / 7.8, (medial + 0.15 * (y - 776) + 2.36) / 3.05),
-      lowerForearm = bell((y - 792.5) / 8.9, (medial - 0.2 * (y - 788) - 1.64) / 2.75)
+      lowerForearm = bell((y - 792.5) / 8.9, (medial - 0.2 * (y - 788) - 1.64) / 2.75),
+      wristTendon = bell((y - 799) / 7.7, (ax - 0.22 + 0.05 * (y - 798)) / 0.92) * ramp(nz, 0.27, 0.8)
     relief +=
       arm *
-      ((near ? 0.43 : 0.54) * deltoid +
+      (0.54 * deltoid +
         0.26 * pointOfShoulder +
         0.27 * biceps +
         0.4 * triceps +
-        0.66 * olecranon -
-        0.33 * elbowFold +
+        (near ? 0.24 : 0.53) * olecranon -
+        0.29 * elbowFold +
         0.61 * extensor +
-        0.24 * lowerForearm)
-    light += arm * (0.046 * pointOfShoulder + 0.034 * deltoid + 0.029 * extensor - 0.052 * elbowFold)
-    rose += arm * (0.46 * pointOfShoulder + 0.61 * olecranon + 0.27 * elbowFold)
+        0.24 * lowerForearm +
+        0.24 * wristTendon)
+    light +=
+      arm *
+      (0.046 * pointOfShoulder +
+        0.034 * deltoid +
+        0.029 * extensor -
+        0.052 * elbowFold +
+        0.04 * wristTendon)
+    rose += arm * (0.32 * pointOfShoulder + 0.41 * olecranon + 0.27 * elbowFold)
+    gold += arm * (0.31 * triceps + 0.22 * lowerForearm)
 
     // The compressed abdomen turns into the lap at the top of the
     // femur. Behind it, the sacrum fans out into the seated hip.
@@ -174,20 +185,21 @@ function model(f, g, face) {
       cleft = rear * bell(side / 2.2, (h - 790.1) / 5.7),
       crest = seat * bell((side - 12.7) / 3.61, (h - 777.3 - 1.2 * brace) / 5.13),
       lap = seat * ramp(depth, 3, 10) * (1 - ramp(depth, 19, 26)),
-      crease = y - 790.8 - 0.43 * (x - 151) + 0.105 * z,
-      tuck = lap * bell((x - 150.7) / 8.18, crease / 2.36),
+      crease = y - 789.4 - 0.37 * (x - 151) - 0.018 * (x - 151) ** 2 + 0.112 * z,
+      tuck = lap * bell((x - 151.9) / 8.18, crease / 1.84),
       roll = lap * bell((x - 147.3) / 8.73, (crease + 3.33) / 4.23)
     relief +=
       1.85 * glute -
       0.46 * sacrum -
       0.71 * cleft +
       0.7 * crest +
-      0.71 * roll -
-      0.75 * tuck +
+      0.43 * roll -
+      0.94 * tuck +
       0.51 * thorax * oblique
     light += 0.037 * glute + 0.037 * crest + 0.027 * roll - 0.064 * tuck
     rose += 0.42 * glute + 0.33 * crest + 0.4 * tuck
-    shade += 0.16 * tuck + 0.16 * cleft
+    shade += 0.17 * tuck + 0.16 * cleft
+    gold += 0.35 * tuck + 0.16 * crest
 
     // Separate the axes of the two legs where the knees overlap in the
     // panel. Displace the sides and top while the underside bears weight.
@@ -206,33 +218,37 @@ function model(f, g, face) {
         patella =
           bell((along + 0.14 + 0.28 * outside) / 3.81, (outside + 0.81) / 3.8) * ramp(above, 1.7, 5.1),
         kneeBack = bell((along - 1.1) / 3.71, (above + 4.77) / 2.58),
+        kneeSide = bell((along - 2.7) / 2.75, (outside - 4.6) / 3.5) * ramp(above, -1.8, 4),
         widestCalf = 11.7 - 0.67 * outside,
         calf = bell((along - widestCalf) / 8.8, (above + 3.1) / 4.66),
         tibia = bell((along - 15.2) / 11.25, (above - 3.93) / 2.15) * bell((outside - 0.27) / 3.64),
         calfHollow = bell((along - 23.2) / 6.8, (above + 2.6) / 3.89),
         splay = leg * lateral * ramp(outside, 3.4, 7.6) * (1 - ramp(ny, 0.3, 0.85))
-      spread = 1.09 * splay * (near ? 1 : -1)
+      spread = (1.09 * splay + 0.69 * leg * exposed * (patella + kneeSide)) * (near ? 1 : -1)
       relief +=
         leg *
           exposed *
           (0.78 * vastus +
             0.42 * medialThigh +
-            0.65 * patella -
-            0.2 * kneeBack +
-            0.88 * calf +
+            0.83 * patella -
+            0.29 * kneeSide -
+            0.31 * kneeBack +
+            1.02 * calf +
             0.4 * tibia -
             0.44 * calfHollow) -
         0.3 * leg * vastus * ramp(ny, 0.3, 0.9)
       light += leg * (0.04 * vastus + 0.057 * patella - 0.047 * kneeBack + 0.039 * tibia)
-      rose += leg * (0.86 * patella + 0.51 * kneeBack + 0.28 * bell(along / 5.4))
+      rose += leg * (0.66 * patella + 0.36 * kneeBack + 0.25 * bell(along / 5.4))
       shade += leg * (0.12 * bell((outside + 5.6) / 3, (along + 16) / 18) + 0.089 * kneeBack)
+      gold += leg * (0.31 * calfHollow + 0.28 * kneeSide + 0.3 * lateral)
     }
     const neck = 1 - ramp(y, 728, 738),
       fall = 1.26 * bell((u - 7.1) / 6.5, (y - 735.1) / 3.9),
-      loadedShoulder = near ? 0.48 * arm * pointOfShoulder : 0
+      loadedShoulder = near ? 0.48 * arm * pointOfShoulder : 0,
+      armLine = near ? 0.68 * arm * bell((y - 763.6) / 7.5) : 0
     p.setXYZ(
       i,
-      p.getX(i) + nx * relief - 0.26 * neck * dx,
+      p.getX(i) + nx * relief + armLine - 0.26 * neck * dx,
       p.getY(i) + ny * relief + loadedShoulder - fall,
       z + nz * relief + spread + neck * (1.62 - 0.27 * z)
     )
@@ -244,14 +260,15 @@ function model(f, g, face) {
       scumble = 0.75 * fb(washX, washY) + 0.25 * fb(washX * 1.82 + 8.74, washY * 1.05),
       cool = 0.49 * (1 - ny) + 0.32 * back + axilla + 0.54 * front * collarShadow,
       lit = ramp(0.68 * nz + 0.65 * ny - 0.29 * nx, 0.18, 0.94),
-      thickness = 1 + 0.22 * scumble
+      thickness = 1 + 0.21 * scumble
     glaze
-      .setRGB(c.getX(i), c.getY(i), c.getZ(i) * (1.104 + 0.06 * cool))
-      .lerp(terreVerte, 0.092 * cool)
-      .lerp(chalk, 0.25 * lit * thickness)
+      .setRGB(c.getX(i), c.getY(i) * (1.014 + 0.013 * lit), c.getZ(i) * (1.138 + 0.06 * cool))
+      .lerp(terreVerte, 0.11 * cool)
+      .lerp(chalk, (0.1 + 0.28 * lit) * thickness)
+      .lerp(ochre, 0.14 * gold * thickness)
       .lerp(madder, 0.121 * rose * thickness)
       .lerp(umber, shade * thickness)
-      .multiplyScalar(1 + light + 0.034 * scumble)
+      .multiplyScalar(1 + light + 0.026 * scumble)
     c.setXYZ(i, glaze.r, glaze.g, glaze.b)
   }
   g.computeVertexNormals()
@@ -279,55 +296,74 @@ function extremity(f, g) {
     wrist = support ? f.p(122, 809, 13) : f.p(172, 784, -4),
     angle = support ? 2.54 : 0.86,
     ax = cos(angle),
-    ay = sin(angle)
+    ay = sin(angle),
+    side = p.getZ(0) > 4 ? 1 : -1
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i)
-    let flush
+    let flush, light, earth
     if (foot) {
       const at = f.ox + x,
-        side = z > 4 ? 1 : -1,
         centre = 4 + 6.9 * side,
         heel = ramp(217 - at, 0, 5),
-        pad = bell((at - 216.3) / 2.62, (z - centre) / 3.13),
+        across = (z - centre) * side,
+        pad = bell((at - 216.8) / 2.88, across / 3.41),
         sole = ramp(f.oy - y, 829 + 2 * side, 833 + 2 * side),
-        instep = bell((at - 221.1) / 2.23, (z - centre) / 2.36) * (1 - sole)
+        instep = bell((at - 221.1) / 2.23, across / 2.36) * (1 - sole),
+        arch = bell((at - 220.2) / 2.31, (across + 2.75) / 1.8) * sole,
+        tendons = bell((at - 225) / 3.88) * (1 - sole) * (0.5 + 0.5 * cos(3.2 * across))
       p.setXYZ(
         i,
         x + 0.6 * heel,
-        y + (f.oy - 830.4 - 2 * side - y) * 0.34 * heel - 0.64 * pad * sole + 0.43 * instep,
+        y +
+          (f.oy - 830.4 - 2 * side - y) * 0.34 * heel -
+          0.69 * pad * sole +
+          0.43 * instep +
+          0.62 * arch +
+          0.15 * tendons,
         z + (centre - z) * 0.31 * heel + (z - centre) * 0.11 * pad
       )
       flush = 0.23 * heel + 0.48 * ramp(f.ox + x, 224, 230)
+      light = 0.045 * instep + 0.035 * tendons
+      earth = 0.66 * sole + 0.34 * arch
     } else {
       const u = (x - wrist[0]) * ax - (y - wrist[1]) * ay,
-        v = -(x - wrist[0]) * ay - (y - wrist[1]) * ax,
+        v = (support ? 1 : -1) * ((x - wrist[0]) * ay + (y - wrist[1]) * ax),
         h = z - wrist[2],
         knuckle = bell((u - 5.72) / 1.38),
         fold = ramp(u, 3, 12),
         seat = g.interior ? 0 : ramp(-u, 0.39, 2.02),
         pad = support ? bell((u - 2.45) / 2.36, v / 3.16) : 0,
-        carpus = g.interior ? 0.21 * bell(u / 1.32) : 0,
-        across = (support ? -v : v) * (1 - 0.27 * fold - 0.49 * seat + 0.21 * pad - carpus),
-        run = u * (1 - 0.5 * seat),
-        weight = support ? 0 : ramp(u, 0, 6)
+        carpus = g.interior ? 0.1 + 0.26 * bell(u / 1.32) : 0,
+        thumb = ramp(-v, 3.25, 5.1) * (1 - ramp(u, 6.1, 8.3)),
+        across =
+          v * (1 - (support ? 0.36 : 0.32) * fold - 0.49 * seat + 0.21 * pad - carpus) -
+          (support ? 0.8 * thumb : 0),
+        run =
+          u * (1 - 0.5 * seat - carpus * ramp(-u, 0.1, 1.8)) - (support ? 0.23 * fold + 0.48 * thumb : 0),
+        weight = support ? 0 : ramp(u, 0, 6),
+        tendon =
+          bell((u - 3.1) / 3.6) * ramp(h, 0.34, 1.47) * (0.5 + 0.5 * cos(3.22 * (v - 0.04 * u * v)))
       p.setXYZ(
         i,
-        wrist[0] + ax * run - ay * across - weight * (0.62 * fold + 0.18 * h),
-        wrist[1] - ay * run - ax * across - weight * 0.62 * fold,
+        wrist[0] + ax * run - ay * across - weight * (0.48 * fold + 0.18 * h),
+        wrist[1] - ay * run - ax * across - weight * (1.56 * fold + 0.51 * thumb),
         wrist[2] +
           h * (1 - 0.48 * seat - 0.22 * pad - carpus) +
           0.15 * knuckle -
-          weight * (0.54 * across + 0.26 * fold)
+          weight * (0.54 * across + 0.78 * fold) +
+          0.14 * tendon
       )
       flush = 0.33 * knuckle + 0.41 * fold
+      light = 0.056 * tendon
+      earth = 0.35 * ramp(-h, 0, 1.4) + 0.22 * thumb
     }
     c.setXYZ(
       i,
-      c.getX(i) * 0.991,
-      c.getY(i) * (1.017 - 0.056 * flush),
-      c.getZ(i) * (1.107 - 0.068 * flush)
+      c.getX(i) * (0.994 + light - 0.035 * earth),
+      c.getY(i) * (1.036 + light - 0.049 * flush - 0.076 * earth),
+      c.getZ(i) * (1.151 + light - 0.064 * flush - 0.115 * earth)
     )
   }
   if (support) {

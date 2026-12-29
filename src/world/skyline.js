@@ -63,7 +63,36 @@ function breach(m, b, d, y, side, burn) {
   }
 }
 
-function pier(w, u, v, top, side, burn, name) {
+// The lower opening is a small square beside the pole bearer. On each
+// side the forward course projects far enough for the figure above it.
+function sill(m, y, side, b, d) {
+  const step = side === 1 ? 0.78 : 0.4
+  const h = side === 1 ? 0.37 : 0.28
+  for (const s of [-1, 1]) {
+    m.box([(s * (b + 0.16)) / 2, y + h / 2, 0], [b - 0.16, h, 2 * d], stone)
+    m.box([s * 0.17, y + h / 2, d], [0.036, h, 0.06], edge)
+  }
+  m.box([0, y + (step + h) / 2, 0], [2 * b, step - h, 2 * d], stone)
+  m.box([-0.88 * side, y + step - 0.044, 0.98], [0.72, 0.088, 0.6], char)
+  for (let i = 0; i < 6; i++) {
+    const x = side * (i * 0.284 - 0.4)
+    const high = (side < 0 ? [0.54, 1.32, 1.79, 2.65, 2.56, 2.61] : [0.21, 0.24, 0.7, 1.39, 1.56, 1.22])[
+      i
+    ]
+    m.box([x, y + step + high / 2, -0.095], [0.285, high, 1.99], stone)
+    m.box([x, y + step + high, -0.095], [0.301, 0.068, 2.03], char)
+  }
+  if (side < 0) {
+    for (const [x, height] of [
+      [-0.88, 2.54],
+      [-0.65, 2.28],
+      [-0.33, 1.72],
+    ]) {
+      m.rod([x, y + step, 0.76], [x + 0.32, y + height, 0.28], 0.091, 0.052, timber, 6)
+    }
+  }
+}
+function pier(w, u, v, top, side, burn, name, low) {
   const m = new Model(w, u, v, name)
   const b = burn ? 1.36 : 1.24,
     d = 1.19
@@ -98,7 +127,8 @@ function pier(w, u, v, top, side, burn, name) {
   ]) {
     mass(0, 2 * b + 0.19, y - h / 2, y + h / 2, d + 0.09, char)
   }
-  breach(m, b, d, top, side, burn)
+  if (low) sill(m, top, side, b, d)
+  else breach(m, b, d, top, side, burn)
   m.place(1, 0, 1.68, 0)
 }
 
@@ -165,7 +195,16 @@ export function burntQuays(w, roofFire) {
     const east = i === 1
     const a = abutment(span, -1),
       b = abutment(span, 1)
-    pier(w, left, v, a, -1, east, ['Западный пролом', 'Крыша с языками огня', 'Стена у нижней балки'][i])
+    pier(
+      w,
+      left,
+      v,
+      a,
+      -1,
+      east,
+      ['Западный пролом', 'Крыша с языками огня', 'Стена у нижней балки'][i],
+      i === 2
+    )
     pier(
       w,
       right,
@@ -173,7 +212,8 @@ export function burntQuays(w, roofFire) {
       b,
       1,
       false,
-      ['Ступенчатая стена над водой', 'Правая стена в дыму', 'Стена со светлым окном'][i]
+      ['Ступенчатая стена над водой', 'Правая стена в дыму', 'Стена со светлым окном'][i],
+      i === 2
     )
     crossing(w, span)
     if (i === 0) pole(w, span, b)

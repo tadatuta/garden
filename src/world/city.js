@@ -328,7 +328,12 @@ export function city(w) {
       const ceiling = j === 1 && (i === 2 || i === 10) ? 4.3 : j === 0 ? (i === 1 ? 5 : 6) : Infinity
       house(w, u, v, height, castle, quay, bridgehead, ceiling)
       // Keep the hearths behind the gable and the low crossing, away from the sail.
-      if (i % 2 === 0) blaze(w, hearths, u + 8, v + (quay ? -10 : 11), r(0.65, 1.84))
+      if (i % 2 === 0) {
+        // The flames below the tightrope show through the gap. Leave
+        // enough depth for the longest tongue to pass behind the walker.
+        const fireV = bridgehead ? 150 : v + (quay ? -10 : 11)
+        blaze(w, hearths, u + 8, fireV, r(0.65, 1.84))
+      }
     }
   bridge(w)
   westBank(w)

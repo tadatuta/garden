@@ -28,10 +28,20 @@ for (const cpu of [true, false]) {
     const z = Z(v)
     for (const u of [left, right]) {
       const top = abutment(span, u === left ? -1 : 1)
+      const low = span === crossings[2]
+      const threshold = low ? (u === left ? 0.4 : 0.78) : 1.66
+      if (low) {
+        const x = X(u) + (u === left ? 0.9 : -0.885)
+        for (const dx of [-0.26, 0.26])
+          for (const dz of [0.7, 1.2]) {
+            const seat = hit(x + dx, top + threshold + 0.05, z + dz)
+            assert(seat && Math.abs(seat.point.y - top - threshold) < 0.001, 'loose sill')
+          }
+      }
       for (const sign of [-1, 1]) {
         const look = new Vector3(0, 0, -sign)
-        assert(!hit(X(u), top + 0.7, z + sign * 2, look, 4), name + ' blocked aperture')
-        assert(hit(X(u), top + 1.52, z + sign * 2, look, 4), name + ' missing lintel')
+        assert(!hit(X(u), top + (low ? 0.14 : 0.7), z + sign * 2, look, 4), name + ' blocked aperture')
+        assert(hit(X(u), top + threshold - 0.06, z + sign * 2, look, 4), name + ' missing lintel')
       }
     }
     for (let i = 0; i <= 40; i++) {

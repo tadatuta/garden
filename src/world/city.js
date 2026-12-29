@@ -76,7 +76,7 @@ function blaze(w, hearths, u, v, s) {
     depthWrite: false,
     vertexColors: true,
     uniforms: w.uniforms,
-    vertexShader: `varying vec3 col,wp; varying float rise,edge;
+    vertexShader: `varying vec3 col,wp,radial; varying float rise,above;
     attribute float wind; attribute vec3 art; uniform float time;
     void main(){
       // An ascending disturbance first narrows, then bends the tip.
@@ -88,15 +88,20 @@ function blaze(w, hearths, u, v, s) {
       local.xz+=wind*vec2(.41*gust+.64*wind,.24*cos(.83*t));
       vec4 p=modelMatrix*vec4(local,1.);
       col=color;wp=p.xyz;rise=wind;
-      edge=abs(dot(normalize(normalMatrix*normal),normalize((viewMatrix*p).xyz)));
+      radial=mat3(modelMatrix)*normal;
+      above=art.x;
       gl_Position=projectionMatrix*viewMatrix*p;
     }`,
     fragmentShader:
       firelight +
       `
-    varying vec3 col,wp; varying float rise,edge;
+    varying vec3 col,wp,radial; varying float rise,above;
     uniform float time; uniform sampler2D grain,oil;
     void main(){
+      // Interpolate the signed radius before taking the absolute value.
+      // Otherwise opposite edges of a four-sided mobile tongue can both
+      // be bright and leave a solid triangular cutout against the bank.
+      float edge=abs(dot(normalize(radial),normalize(cameraPosition-wp)));
       vec2 q=vec2(wp.x+.39*wp.z,wp.y-time*2.06);
       vec2 eddy=texture2D(grain,q*vec2(.15,.071)+wp.z*.043).gb-.5;
       vec2 curl=vec2(wp.z-.42*wp.x,wp.y-time*2.75)*vec2(.27,.081);
@@ -106,12 +111,13 @@ function blaze(w, hearths, u, v, s) {
       float fibre=texture2D(grain,q*vec2(.091,.183)+.15*eddy).g-.5;
       float fuel=braid+.64*roll+.38*eddy.y+.41*stroke+.16*edge+.46*fibre;
       float heat=smoothstep(.21,.85,fuel+.24-.68*rise);
-      float core=smoothstep(.56,.95,fuel+.22-.91*rise);
+      float root=smoothstep(.0,.31,above+.083*roll);
+      float core=smoothstep(.56,.95,fuel+.22-.91*rise)*root;
       vec3 copper=mix(vec3(.52,.093,.022),col*vec3(.99,.72,.49),.66);
       vec3 c=mix(copper,vec3(1.,.51,.119),heat);
       c=mix(c,vec3(1.,.919,.597),core*core)*flicker(wp.xz,time);
-      float veil=smoothstep(.0,.069,rise)*(1.-smoothstep(.36,.99,rise));
-      veil*=smoothstep(.045,.54,fuel-.38*rise)*smoothstep(.04,.87,edge);
+      float veil=smoothstep(.0,.115,rise)*(.35+.65*root)*(1.-smoothstep(.36,.99,rise));
+      veil*=smoothstep(.082,.58,fuel-.38*rise)*smoothstep(.16,.92,edge);
       gl_FragColor=vec4(c,veil*(.096+.44*heat));
     }`,
   })

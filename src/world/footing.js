@@ -53,13 +53,23 @@ function soles(g, beast) {
   for (const foot of beast.feet) {
     foot.sole = []
     const bounds = new T.Box3()
+    let edge = -Infinity
     for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) > 0.035 || (j.getZ(i) === 255 ? j.getY(i) : j.getX(i)) !== foot.i + 2) continue
+      if (p.getY(i) > 0.15 || (j.getZ(i) > 127 ? j.getY(i) : j.getX(i)) !== foot.i + 2) continue
+      edge = Math.max(edge, foot.hind ? p.getX(i) : -p.getX(i))
+      if (p.getY(i) > 0.035) continue
       const v = new T.Vector3().fromBufferAttribute(p, i)
       bounds.expandByPoint(v)
       foot.sole.push(v)
     }
     foot.centre = bounds.getCenter(new T.Vector3())
+    foot.edge = edge
+  }
+  // Painted feet are staggered in the rest pose. Measure the usable
+  // space from the rear toes to the front heel on each side separately.
+  for (const foot of beast.feet) {
+    const other = beast.feet.find((f) => f.d === foot.d && f.hind !== foot.hind)
+    foot.room = -foot.edge - other.edge
   }
   beast.muzzle = support(g, 4)
   beast.jaw = support(g, 5)

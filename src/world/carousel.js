@@ -189,10 +189,15 @@ export function race(w, lane, total) {
       seat = kind === 'boar' ? 1.45 : 1.77
     mount.actor.settle = formation?.settle
     mount.actor.phase = phase
-    mount.actor.pace = formation
+    const cadence = formation
       ? (formation.frequency ?? 4.18) + 0.22 * portrait.side + 0.094 * Math.cos(phase)
       : 3.78 + 0.466 * Math.cos(phase * 3.718)
-    mount.actor.length = (metres * 0.0107 * TAU * 0.53) / (s * mount.actor.pace)
+    // On the outer track a small mount covers more body lengths per
+    // second. Take quicker steps before the legs have to overextend.
+    const travel = (metres * 0.0107 * TAU * 0.53) / s
+    const length = travel / cadence
+    mount.actor.length = length - 0.83 * Math.max(0, length - 1.02)
+    mount.actor.pace = travel / mount.actor.length
     mount.position.set(0, 0, 0)
     group.add(mount)
     if (portrait?.name) mount.name = portrait.name

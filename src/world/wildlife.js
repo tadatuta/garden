@@ -33,8 +33,8 @@ export function animalMotion(a, t, eye) {
   const cycle = 12.4 + random(id, 13) * 5.42
   const u = (t + random(id, 3) * cycle) % cycle
   const glance = pace ? 0 : alert(a, t, eye)
-  const eat =
-    pace || a.stride || a.fixed ? 0 : pulse(u, 1.384, 3.082, 5.273, 6.632) * (1 - Math.abs(glance))
+  const rest = pace ? 0 : 1 - (a.stride?.weight ?? 0)
+  const eat = a.fixed ? 0 : rest * pulse(u, 1.384, 3.082, 5.273, 6.632) * (1 - Math.abs(glance))
   // One animal pricks its ears, then its companion turns in response.
   const response = a.companion ? pulse((t + a.delay) % 15, 7, 7.726, 9.29, 10.3) : 0
   const look = glance + 0.332 * drift(t, id, 12, 3.13, 0.295) + response * (a.response ?? 0)
@@ -109,6 +109,8 @@ export function animalMotion(a, t, eye) {
   pivot(b[10], b[1], [-0.961, h + 0.239, 0], 0, 0.42 * wag, 0.111 * sniff)
   pivot(b[11], b[10], [-1.261, h - 0.12, 0], 0.481 * wag, 0.66 * wag, 0.112 * Math.sin(t * 1.7))
   clearHead(a)
+  const stride = a.stride?.length ?? a.length ?? 0.846
+  const stamp = rest * pulse(u, 7.49, 7.92, 8.181, 8.63)
   for (const foot of feet) {
     const { i, hind, d, x, z } = foot
     // Diagonal trot. Backward travel of the planted hoof is matched
@@ -116,10 +118,15 @@ export function animalMotion(a, t, eye) {
     const f = (step / TAU + (hind === d > 0 ? 0.5 : 0) + 8) % 1
     const swing = clamp((f - 0.53) / 0.47),
       lift = Math.sin(Math.PI * swing) ** 2
-    const stride = a.stride?.length ?? a.length ?? 0.846
-    const dx = stride * (f < 0.53 ? 0.5 - f / 0.53 : T.MathUtils.smootherstep(swing, 0, 1) - 0.5) * gait
-    const stamp = pace || a.stride ? 0 : pulse(u, 7.49, 7.92, 8.181, 8.63) * (d === 1 && !hind ? 1 : 0)
-    const up = ((lift * gait + 0.592 * stamp) * 0.264 * h) / 1.29
+    // Continue the backward stroke through toe-off and touchdown.
+    // The return adds exactly one cycle of travel with zero end speeds.
+    const stroke = (0.265 - f + T.MathUtils.smoothstep(swing, 0, 1)) / 0.53
+    // Both hooves close by half a cycle. Shift the whole stroke equally
+    // away from the other foot, leaving the ground speed unchanged.
+    const spread = Math.max(0, stride * (0.5 / 0.53) + 0.056 - (foot.room ?? Infinity)) * 0.5
+    const dx = (stride * stroke + (hind ? -spread : spread)) * gait
+    const tap = d === 1 && !hind ? stamp : 0
+    const up = ((lift * gait + 0.592 * tap) * 0.264 * h) / 1.29
     const flex = up * (hind ? -1 : 1)
     pivot(b[i], b[1], [x, h * 0.96, z], 0, 0, dx * 0.61 + 0.728 * flex)
     pivot(

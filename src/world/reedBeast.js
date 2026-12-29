@@ -325,7 +325,7 @@ export function reedBeast(w, parent) {
     let flinch = 0
     for (const at of blows) {
       const since = ((beat - at + drumCycle + 0.09) % drumCycle) - 0.09
-      flinch += pulse(since, -0.025, 0.035, 0.07, 0.33)
+      flinch += pulse(since, -0.025, 0.063, 0.078, 0.33)
     }
     const dt = (t % period) - raspAt
     const rasp = pulse(dt, -0.19, 0.03, 0.27, 0.77)
@@ -344,7 +344,14 @@ export function reedBeast(w, parent) {
       0.105 - 0.107 * peek,
       -0.043 - 0.026 * rasp + 0.057 * flinch
     )
-    jaw.scale.y = 0.83 + 0.17 * rasp - 0.22 * flinch + 0.019 * rumble + 0.037 * breath
+    // Swing the lip and lower teeth together about a fixed hinge behind
+    // the cheek. The upper rim tucks into the muzzle as the jaw closes.
+    const shut = 0.17 * (1 - rasp) + 0.22 * flinch - 0.019 * rumble - 0.037 * breath
+    jaw.rotation.x = -0.81 * shut
+    const c = Math.cos(jaw.rotation.x) - 1,
+      s = Math.sin(jaw.rotation.x)
+    jaw.position.y = 0.008 + 0.18 * c - 0.19 * s
+    jaw.position.z = 0.128 + 0.18 * s + 0.19 * c
     const close = Math.max(blink(t, 1593), 0.71 * flinch)
     for (let i = 0; i < lids.length; i++) {
       lids[i].scale.y = 1 - 0.91 * close

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict'
+import { closeUps } from '../src/world/map.js'
 import { checkStudy } from './lib/study.mjs'
 import { physicalChecks, seatedBank, checkSpectators } from './lib/motion-check.mjs'
 import { limbContacts } from './lib/limbs.js'
@@ -11,6 +13,17 @@ const key = process.argv[2]
 const cpu = !process.argv.includes('--full')
 const w = createScene(key, { cpu })
 physicalChecks(w, key)
+// An aerial portrait also has to work immediately after toggling flight.
+// A different roof footprint in lite can block the landing cylinder.
+if (key === 'fire') {
+  for (const view of ['skyline', 'beam', 'incline', 'spar']) {
+    const { x, z } = closeUps.fire[view]
+    for (const [bx, bz, r] of w.blocks) {
+      const gap = Math.hypot(x - bx, z - bz) - r
+      assert(gap > 0.34, 'fire-' + view + ' landing clearance ' + gap)
+    }
+  }
+}
 for (const actor of w.cast) if (actor.study) checkStudy(actor)
 if (key === 'circle' || key === 'blue') checkSpectators(w)
 const bank = key === 'blue' ? seatedBank(w) : null

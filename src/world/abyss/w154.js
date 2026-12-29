@@ -61,6 +61,7 @@ function finish(m, skull) {
 }
 
 export default {
+  modelling: { tension: 0.82, lean: -0.42, flush: 0.36 },
   name: 'Плакальщица',
   shade,
   wig: 0x493424,

@@ -3,7 +3,7 @@ import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
 import { X, Z, base } from '../map.js'
 import { terrainY } from '../grove.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { skinCage } from '../anatomy.js'
 import { rings, sweep } from '../sculpt.js'
 import { assign, attach, bind, pivot, pulse } from '../rig.js'
@@ -86,6 +86,17 @@ function model(p, c, bones) {
   const blade = bell(q - 0.148 + 0.29 * (y - 0.89), 0.076) * bell(x + 2.077, 0.169)
   const bladeEdge = bell(q - 0.103 + 0.44 * (y - 0.89), 0.035) * bell(x + 1.972, 0.15)
   const ridge = bell(q - 0.082, 0.058) * bell(x + 1.79, 0.342)
+  // A foreshortened back, with the full rib arch turning under the
+  // axilla on both sides. The anterior fold is narrow over the thigh.
+  const ribs =
+    bell(x + 1.889 - 0.33 * (y - 0.804), 0.081) * bell(y - 0.838, 0.145) * bell(q - 0.225, 0.071)
+  const tuck =
+    bell(x + 1.711 + 0.387 * (y - 0.829), 0.043) * bell(y - 0.838, 0.113) * bell(q - 0.177, 0.062)
+  const dimples =
+    bell(x + 1.464 + 0.19 * (z + 0.218), 0.062) * bell(q - 0.083, 0.035) * smoothstep(y, 1.19, 1.285)
+  const arch = bell(q - 0.123, 0.073) * bell(x + 1.616 - 0.33 * q, 0.079) * bell(y - 0.876, 0.063)
+  p.z += (z + 0.222) * (0.056 * ribs - 0.038 * tuck - 0.047 * arch)
+  p.y -= 0.008 * dimples
   const relief = dorsal * (0.03 * blade - 0.009 * bladeEdge - 0.018 * spine + 0.017 * ridge)
   p.x -= 0.61 * relief
   p.y += 0.79 * relief
@@ -105,13 +116,17 @@ function model(p, c, bones) {
   p.z += (z + 0.218) * (0.052 * flank - 0.044 * fold + 0.046 * hipTurn)
   const light = bell(x + 1.391 - 0.24 * q, 0.19) * bell(y - 1.119, 0.136) * smoothstep(q, 0.069, 0.231)
   const umber =
+    0.157 * tuck +
+    0.119 * dimples +
+    0.144 * arch +
     0.124 * dorsal * spine +
     0.036 * dorsal * bladeEdge +
     0.092 * sacrum +
     0.28 * cleft +
     0.157 * fold +
     0.114 * bell(x + 1.67, 0.117) * bell(y - 0.863, 0.111)
-  const value = 1 + dorsal * (0.077 * blade + 0.048 * ridge) + 0.054 * crest + 0.045 * hip - umber
+  const value =
+    1 + dorsal * (0.077 * blade + 0.048 * ridge) + 0.054 * crest + 0.045 * hip + 0.083 * ribs - umber
   c.multiplyScalar(value + 0.067 * shoulder + 0.045 * flexor - 0.089 * elbow)
   c.lerp(chalkLight, 0.34 * light + 0.22 * hipTurn)
   c.z += 0.026 * sacrum
@@ -359,7 +374,14 @@ export function avarice(w, u, v, { skin }) {
     (p) => p.y > 0.9 && p.x > -1.78
   )
   const head = m.shapes.length
-  portrait(m, [-2.35, 0.254, -0.24], 4, [0.461, -2.02, -0.26], { size: 0.193, length: 0.57, skin })
+  sitter(
+    m,
+    [-2.35, 0.254, -0.24],
+    4,
+    [0.461, -2.02, -0.26],
+    { size: 0.193, length: 0.57, skin },
+    { tension: 0.88, lean: -0.52, flush: 0.54 }
+  )
   const face = m.faces[0]
   const local = new Vector3()
   bind(m.shapes[head], face.slot, 14, (x, y, z) => {

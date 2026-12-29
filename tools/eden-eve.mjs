@@ -1,3 +1,4 @@
+import { foldCheck } from './lib/folds.mjs'
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import { Box3, Vector3 } from 'three'
@@ -91,6 +92,19 @@ for (const cpu of [true, false]) {
   assert(restAperture < 0.4 && replyAperture - restAperture > 0.2, 'the lids lift briefly towards Adam')
 
   seat(f, 0, scale, true)
+
+  // A small triangle under the shoulder can pierce the rib cage
+  // without moving the wrist or any of the ground supports.
+  const body = f.shapes[0]
+  const sample = foldCheck(body, (i) => {
+    const height = body.attributes.position.getY(i)
+    return height > 50 && height < 130
+  })
+  for (const time of [0, 2.21, 4.12, 5.84, 7.29, 10.26, 12.99]) {
+    const bones = palette(35)
+    bow({ b: bones }, time)
+    sample(bones, 'Eve at ' + time + ' s')
+  }
   // Both bent shins and both feet touch the bank in the shared tableau.
   const support = Array(4).fill(Infinity)
   const shins = [Array(2).fill(-Infinity), Array(2).fill(-Infinity)]

@@ -161,6 +161,8 @@ export function riverFork(w) {
     n
   )
   const b = partner.place(1.06, 0, 0, 0)
+  // Leave space behind the raised forearm for the contour of the ribs.
+  b.position.z -= 8 * scale * 1.06
   face(b, other, 0xead0ad, 0x45342a, -0.96, 0.33, -1)
   return [a, b]
 }

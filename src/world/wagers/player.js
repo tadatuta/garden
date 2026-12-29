@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -5,7 +6,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { digit, foot, hand } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, sweep } from '../sculpt.js'
 
@@ -75,7 +76,8 @@ function trunk(m, n) {
       Math.min(z + 0.008 * ribs, -0.674 + 3.7 * Math.max(0, y - 1.338))
     )
   }
-  form.computeVertexNormals()
+  // The player lies across the board. Keep the belly flush with its edge.
+  modelTrunk(form, n, { hip: 3, chest: 10, front: Math.PI / 2, reach: 0.08, strength: 0.44, support: 1 })
   return form
 }
 
@@ -276,7 +278,14 @@ export function player(w, root) {
   upper.position.set(...back.map((v) => -v))
   shoulders.add(upper)
   const hi = part('Лицо игрока')
-  portrait(hi, head, 1, tilt, { size: headSize, skin: 0xd0a17a, wig: 0x573d24, length: 0.38 })
+  studyHead(
+    hi,
+    head,
+    1,
+    tilt,
+    { size: headSize, skin: 0xd0a17a, wig: 0x573d24, length: 0.38 },
+    { tension: 0.68, lean: -0.38, flush: 0.49 }
+  )
   // The short cut ends at the cap. Remove the lower locks, each of
   // which the portrait draws as a swept core and two fine highlights.
   const locks = w.cpu ? 32 : 42

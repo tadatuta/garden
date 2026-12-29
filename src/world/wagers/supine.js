@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Ray, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression, plant } from '../acting.js'
@@ -6,7 +7,7 @@ import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { ribbon } from '../eyes.js'
 import { digit, foot } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, chain, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, surfaceSampler, sweep } from '../sculpt.js'
 
@@ -75,6 +76,7 @@ function trunk(m, sides) {
     },
     skin
   )
+  modelTrunk(body, sides, { hip: 0, chest: 9, reach: 0.079, strength: 0.42, support: -1 })
   bind(body, 0, 2, (x, y) => smoothstep(x, -0.5, 0.58) * smoothstep(y, 0.045, 0.364))
   return body
 }
@@ -287,12 +289,19 @@ function likeness(m, floor) {
   const angles = new Euler().setFromRotationMatrix(new Matrix4().makeBasis(right, up, forward), 'YXZ')
   const start = m.shapes.length
   const h = 0.309
-  portrait(m, origin, 1, [angles.x, angles.y, angles.z], {
-    size: h,
-    skin: faceSkin,
-    wig: crown,
-    length: 0.73,
-  })
+  studyHead(
+    m,
+    origin,
+    1,
+    [angles.x, angles.y, angles.z],
+    {
+      size: h,
+      skin: faceSkin,
+      wig: crown,
+      length: 0.73,
+    },
+    { tension: 0.42, lean: 0.24, flush: 0.16 }
+  )
   const face = m.faces[0]
   const { slot, frame, inverse } = face
   const head = m.shapes[start]

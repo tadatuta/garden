@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { terrainY } from './grove.js'
 import { color } from '../paint.js'
@@ -5,7 +6,7 @@ import { expression } from './acting.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
 import { digit, foot } from './extremities.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { blink, palette, pulse } from './rig.js'
 import { blend, join, rings, sweep } from './sculpt.js'
 
@@ -83,8 +84,20 @@ function surface(x, angle, lift = 0) {
   const spine = bell((x + 0.77) / 0.88) * bell(s / 0.1)
   const hip = bell((x - 1.22) / 0.29) * bell((side - 0.44) / 0.34)
   const cleft = smooth(x, 0.97, 1.43) * bell(s / (0.16 + 0.33 * smooth(x, 1.48, 1.71)))
+  // The inscription and the back share this exact surface.
+  const sacrum = bell((x - 0.795 - 0.17 * side) / 0.19) * bell((side - 0.31) / 0.159)
+  const iliac = bell((x - 0.91 + 0.18 * side) / 0.263) * bell((side - 0.73) / 0.146)
+  const taper = bell((x - 1.418 - 0.114 * s) / 0.093) * bell((side - 0.62) / 0.258)
   const relief =
-    Math.max(0, up) * (0.05 * blade + 0.033 * lumbar - 0.018 * spine + 0.056 * hip - 0.154 * cleft)
+    Math.max(0, up) *
+    (0.05 * blade +
+      0.033 * lumbar -
+      0.018 * spine +
+      0.062 * hip -
+      0.143 * cleft -
+      0.016 * sacrum +
+      0.019 * iliac -
+      0.019 * taper)
   const depth = z + s * (rz + lift) + 0.017 * up * Math.sin(x * 2.7)
   const height = y + up * (ry + lift) + relief - 0.036 * s
   return [x, onPage(x, height, depth), depth]
@@ -107,7 +120,10 @@ function trunk(w, parent) {
       const lumbar = up * bell((x + 0.06) / 0.52) * bell((Math.abs(s) - 0.23) / 0.19)
       const blade = up * bell((x + 1.33 + Math.abs(s) * 0.3) / 0.46)
       return pigment(x, y, z)
-        .lerp(rose, 0.28 * crease)
+        .lerp(
+          rose,
+          0.28 * crease + 0.17 * up * bell((x - 0.82) / 0.24) * bell((Math.abs(s) - 0.38) / 0.18)
+        )
         .lerp(light, 0.16 * blade + 0.15 * lumbar)
         .multiplyScalar(1 - 0.19 * crease)
     }
@@ -253,6 +269,7 @@ function legs(w, parent) {
         ),
       w.cpu ? 18 : 28
     )
+    modelJoint(leg, w.cpu ? 18 : 28, 10)
     const p = leg.attributes.position
     for (let i = 0; i < p.count; i++) p.setY(i, onPage(p.getX(i), p.getY(i), p.getZ(i)))
     leg.computeVertexNormals()
@@ -396,7 +413,14 @@ function head(w, parent) {
   )
   mount(neck, parent, [0, 0, 0])
   const m = new Model(w, 1420, 778, 'Лицо у края книги')
-  portrait(m, [0, 0, 0], 1, [0, 0, 0], { size: 0.302, skin, wig: 0x49342a, length: 0.65 })
+  studyHead(
+    m,
+    [0, 0, 0],
+    1,
+    [0, 0, 0],
+    { size: 0.302, skin, wig: 0x49342a, length: 0.65 },
+    { tension: 0.67, lean: -0.22, flush: 0.34 }
+  )
   const face = m.faces[0]
   const o = mount(m, parent, [-2.045, 0.78, 0.439])
   o.rotation.order = 'YXZ'

@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
 import { clamp, color, TAU } from '../../paint.js'
 import { Model } from '../art.js'
@@ -112,6 +113,13 @@ function trunk(form, sides) {
       )
     }
   )
+  modelTrunk(back, sides, {
+    hip: rows.findIndex((p) => p[0] <= 0.215),
+    chest: rows.findIndex((p) => p[0] <= -0.071),
+    reach: 0.135,
+    strength: 0.63,
+    front: Math.PI,
+  })
   join(back, relative(nearShoulder, hip), [0.087, 0.086, 0.079], 0.78)
   join(back, relative(farShoulder, hip), [0.081, 0.083, 0.073], 0.69)
   join(back, [0.038, -0.015, 0.006], [0.127, 0.105, 0.133], 0.89)

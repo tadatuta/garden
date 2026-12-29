@@ -845,6 +845,15 @@ function likeness(f, portrait, face) {
         if (ink.g < 0.63) ink.lerp(pupilInk, 0.65)
       } else if (g === skull) {
         const front = smooth(z, -0.08, 0.37)
+        // With the face turned past Adam the near zygoma stands out
+        // above the half-tone beside the lip. Keep the narrow reflected
+        // stroke under the orbit clear of the moving lids.
+        const arch = front * bell((u - 0.42) / 0.158) * bell((y + 0.173 - 0.24 * (u - 0.33)) / 0.104)
+        const rim = front * bell((u - 0.26) / 0.133) * bell((y + 0.079 - 0.106 * (u - 0.26)) / 0.045)
+        const plane = front * bell((u - 0.25 + 0.3 * (y + 0.357)) / 0.11) * bell((y + 0.364) / 0.134)
+        const hinge = bell((z - 0.12) / 0.276) * bell((y + 0.513) / 0.169)
+        const browRidge = front * bell((u - 0.231) / 0.259) * bell((y - 0.174 + 0.049 * x) / 0.108)
+        const wing = front * bell((u - 0.107) / 0.048) * bell((y + 0.284) / 0.064)
         const beard = smooth(-y, 0.49 - 0.68 * u * u, 0.73 - 0.91 * u * u) * front
         const cheek = bell((u - 0.43) / 0.21) * bell((y + 0.32) / 0.21) * front
         const side = bell((x - 0.47) / 0.27) * front
@@ -856,12 +865,22 @@ function likeness(f, portrait, face) {
           .lerp(rose, 0.24 * cheek + 0.16 * side)
           .lerp(graphite, beard * (0.74 + 0.048 * grain))
           .lerp(graphite, whisker * (0.57 + 0.09 * grain))
-          .multiplyScalar(1 - 0.092 * side - 0.063 * cheek)
-        point.z -= 0.027 * cheek
+          .multiplyScalar(
+            1 +
+              0.064 * arch +
+              0.087 * rim +
+              0.045 * browRidge -
+              0.074 * plane -
+              0.054 * hinge -
+              0.118 * wing -
+              0.092 * side -
+              0.063 * cheek
+          )
+        point.z += 0.034 * arch - 0.016 * plane + 0.013 * browRidge + 0.013 * wing - 0.027 * cheek
         point.z +=
           0.034 * front * bell(x / 0.064) * bell((y + 0.128) / 0.25) +
           0.045 * beard * bell((y + 0.73) / 0.23) * bell(x / 0.43)
-        point.x *= 1 - 0.028 * bell((y + 0.49) / 0.24)
+        point.x *= 1 + 0.048 * hinge - 0.028 * bell((y + 0.49) / 0.24)
       } else if (j.getY(0) === slot + 6) ink.lerp(brow, 0.52)
       c.setXYZ(i, ink.r, ink.g, ink.b)
       p.setXYZ(i, ...point)

@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -7,7 +8,7 @@ import { mount } from '../chorus.js'
 import { digit, foot, hand } from '../extremities.js'
 import { terrainY } from '../grove.js'
 import { base, height, X, Z } from '../map.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, chain, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, sweep } from '../sculpt.js'
 
@@ -89,6 +90,7 @@ function trunk(m) {
     },
     skin
   )
+  modelTrunk(g, 28, { hip: 0, chest: 10, reach: -0.119, strength: 0.34, support: -1 })
   chain(g, 28, [1, 2, 3], [0.157, 0.633, 1])
   return g
 }
@@ -304,12 +306,19 @@ function knife(m) {
 
 function likeness(m) {
   const start = m.shapes.length
-  portrait(m, [-0.74, 1.91, 0.813], 1, [0.526, -0.368, 1.047], {
-    size: 0.529,
-    skin,
-    wig: 0x442c20,
-    length: 0.538,
-  })
+  studyHead(
+    m,
+    [-0.74, 1.91, 0.813],
+    1,
+    [0.526, -0.368, 1.047],
+    {
+      size: 0.529,
+      skin,
+      wig: 0x442c20,
+      length: 0.538,
+    },
+    { tension: 0.63, lean: 0.29, flush: 0.22 }
+  )
   const f = m.faces[0],
     p = new Vector3(),
     mouth = new Vector3()

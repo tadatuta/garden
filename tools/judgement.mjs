@@ -1,3 +1,4 @@
+import { foldCheck } from './lib/folds.mjs'
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import { detach, tailDrop, crown, hem } from '../src/world/abyss/jelly.js'
 import assert from 'node:assert/strict'
@@ -204,11 +205,23 @@ let previousVisible = true,
   emerged = false,
   submerged = false
 const reference = lower.position.y
+// The wrists stay planted while both shoulders carry the rolling trunk.
+// Check the actual triangles at rest, intake, onset and peak of each heave.
+const shoulderSkin = right.geometry.attributes.position
+const checkShoulders = foldCheck(right.geometry, (i) => {
+  const x = shoulderSkin.getX(i)
+  return x > 1.285 && x < 1.96 && shoulderSkin.getY(i) > 0.5
+})
+const shoulderFrames = new Set([0])
+for (const [start, duration] of heaves)
+  for (const offset of [-0.32, 0, duration * 0.5]) shoulderFrames.add(Math.round((start + offset) * 30))
+
 const passes = []
 let lastCrest
 for (let k = 0; k <= period * 60; k++) {
   const t = k / 30
   const current = frame(t)
+  if (shoulderFrames.has(k)) checkShoulders(joints(right), `pit shoulders at ${t} s`)
   const phase = t % period
   const { pressure, crest } = shell.material.uniforms
   assert.equal(w.uniforms.secondCaptive.value, Number(phase >= 10.4 && phase < 17.5))

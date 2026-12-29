@@ -4,7 +4,7 @@ import { cuts } from '../../foley.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
 import { hand } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, attach, bind, blink, pivot, pulse } from '../rig.js'
 import { placeParts, rings, sweep } from '../sculpt.js'
 
@@ -226,7 +226,14 @@ function arms(m, sides) {
 export function peeper(w) {
   const m = new Model(w, 1551, 524, 'Наблюдатель под столом')
   const sides = w.cpu ? 17 : 36
-  portrait(m, origin, 5, angle, { hero: true, size: 0.187, skin, wig: 0x382719, length: 0.35 })
+  studyHead(
+    m,
+    origin,
+    5,
+    angle,
+    { hero: true, size: 0.187, skin, wig: 0x382719, length: 0.35 },
+    { tension: 0.56, lean: 0.2, flush: 0.26 }
+  )
   // The cap replaces the stock hair, which uses a root weight on joint 0.
   m.shapes = m.shapes.filter((g) => g.attributes.joints.getY(0) !== 0)
   const [face] = m.faces

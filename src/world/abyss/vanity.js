@@ -9,7 +9,7 @@ import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { digit, foot } from '../extremities.js'
 import { fitPads } from '../footing.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { assign, attach, bind, blink, chain, drift, pivot, pulse } from '../rig.js'
 import { rings, surfaceSampler, sweep } from '../sculpt.js'
 
@@ -254,6 +254,20 @@ function finishFlesh(p, c, bone) {
     // The panel has small umber touches on the breast and at the navel.
     const tip = bell(Math.abs(p.x + 0.009) - 0.092, 0.008) * bell(p.y - 0.519, 0.007)
     const navel = bell(p.x + 0.001, 0.009) * bell(p.y - 0.317, 0.011)
+    // The breast beneath the lifted shoulder sits higher. Keep the
+    // insect and its feet on the original central chest plane.
+    const centre = p.x + 0.009
+    const level = p.y - 0.518 - 0.11 * centre
+    const outer = Math.abs(centre)
+    const under =
+      front * bell(level + 0.044 - 3 * (outer - 0.09) ** 2, 0.011) * bell(outer - 0.095, 0.038)
+    const round = front * bell(level - 0.008, 0.031) * bell(outer - 0.098, 0.031)
+    const lower =
+      front * bell(p.y - 0.245 + 0.306 * outer - 0.098 * p.x, 0.018) * bell(outer - 0.088, 0.057)
+    p.z += 0.004 * round - 0.002 * under - 0.002 * lower
+    umber += 0.143 * under + 0.085 * lower
+    rose += 0.067 * round + 0.074 * under
+    light += 0.071 * round
     umber += 0.115 * side + 0.097 * spine + front * (0.28 * tip + 0.22 * navel)
     rose += 0.071 * side
     light +=
@@ -344,12 +358,19 @@ function palm(m, { wrist: [x, y, z], id, d }, thigh) {
 
 function visage(m) {
   const first = m.shapes.length
-  portrait(m, [-0.018, 0.854, -0.093], 2, [0.145, -0.098, 0.142], {
-    size: 0.129,
-    skin,
-    wig: 0x573322,
-    length: 2.71,
-  })
+  sitter(
+    m,
+    [-0.018, 0.854, -0.093],
+    2,
+    [0.145, -0.098, 0.142],
+    {
+      size: 0.129,
+      skin,
+      wig: 0x573322,
+      length: 2.71,
+    },
+    { tension: 0.25, lean: 0.16, flush: 0.62 }
+  )
   const face = m.faces[0],
     q = new Vector3(),
     pigment = color(0)

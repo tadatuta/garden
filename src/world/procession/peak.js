@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -83,6 +84,7 @@ function torso(form, sides) {
       return glaze(x, y, z, grain * (0.14 * scapula + 0.19 * chest))
     }
   )
+  modelTrunk(trunk, sides, { hip: 2.5, chest: 9, reach: 0.105, strength: 0.63, front: Math.PI })
   join(trunk, local(deltoid, pelvis), [0.085, 0.104, 0.105])
 }
 

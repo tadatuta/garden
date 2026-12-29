@@ -7,7 +7,7 @@ import { throneScale } from '../stature.js'
 
 // The later sleeper was sculpted against the reduced curtain.
 export const reposeScale = throneScale / 0.46
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { expression } from '../acting.js'
 import { digit } from '../extremities.js'
 import { sweep, rings } from '../sculpt.js'
@@ -221,20 +221,47 @@ function chest(m) {
     [1.902, 0.768, 0.784, 0.128, 0.147],
     [1.944, 0.762, 0.788, 0.114, 0.127],
   ]
+  // The shoulder above the supporting elbow is pushed towards the neck.
+  // Subdivide along the rib arc, leaving both ends exactly on their supports.
+  const stations = rows.flatMap((row, i) => {
+    if (i === rows.length - 1) return [row]
+    const a = rows[i - 1] ?? row,
+      b = rows[i + 1],
+      c = rows[i + 2] ?? b
+    return [row, row.map((v, k) => (9 * (v + b[k]) - a[k] - c[k]) / 16)]
+  })
+  const tones = []
   const ribs = rings(
     m,
-    rows.length,
+    stations.length,
     m.world.cpu ? 28 : 48,
     (i, a) => {
-      const [x, y, z, r, d] = rows[i]
+      const [x, y, z, r, d] = stations[i]
       const h = cos(a),
         f = sin(a)
       const side = bell((x - 1.62) / 0.069)
       const pectoral = 0.013 * side * bell((Math.abs(h) - 0.46) / 0.33) - 0.006 * side * bell(h / 0.105)
-      const ridge = 0.004 * bell((x - 1.73) / 0.067) * cos(89 * x + 3 * h)
-      return [x, y + h * r, z + f * (d + (f > 0 ? pectoral + ridge : 0))]
+      const q = Math.abs(h)
+      const collar = bell((x - 1.562 + 0.04 * q - 0.012 * h) / 0.022) * bell((q - 0.41) / 0.34)
+      const neck = bell((x - 1.481) / 0.057) * bell((q - 0.48) / 0.18)
+      const fold = bell((x - 1.681 - 0.013 * h) / 0.023) * bell((q - 0.42) / 0.29)
+      const ribs = bell((x - 1.723 - 0.057 * q) / 0.044) * bell((q - 0.53) / 0.33)
+      const blade = bell((x - 1.598 - 0.026 * h) / 0.062) * bell((q - 0.55) / 0.31)
+      const spine = bell((x - 1.669) / 0.127) * bell((h + 0.042) / 0.126)
+      const ridge =
+        f > 0
+          ? pectoral + 0.007 * collar + 0.004 * neck - 0.004 * fold + 0.006 * ribs
+          : 0.008 * blade - 0.006 * spine
+      const py = y + h * r,
+        pz = z + f * (d + ridge)
+      const lit =
+        Math.max(0, f) * (0.109 * collar + 0.099 * side + 0.074 * ribs) + Math.max(0, -f) * 0.069 * blade
+      const dark =
+        Math.max(0, f) * 0.161 * fold + Math.max(0, -f) * 0.119 * spine + 0.19 * bell((x - 1.441) / 0.063)
+      tones.push(skin(x, py, pz).multiplyScalar(0.979 + lit - dark + 0.049 * brush(x, py, pz)))
+      return [x, py, pz]
     },
-    skin
+    (_x, _y, _z, i) => tones[i]
   )
   const breath = (x, y, z) => smoothstep(z, 0.71, 0.89) * bell((x - 1.638) / 0.139)
   bind(ribs, 0, 14, breath)
@@ -360,7 +387,14 @@ function prop(m, face) {
 export function repose(w) {
   bedding(w)
   const m = new Model(w, 1718, 835, 'Под пологом · голова на ладони')
-  portrait(m, head, 1, [0.14, -0.155, roll], { skin: flesh, wig: 0x362820, size: 0.127, length: 0.52 })
+  sitter(
+    m,
+    head,
+    1,
+    [0.14, -0.155, roll],
+    { skin: flesh, wig: 0x362820, size: 0.127, length: 0.52 },
+    { tension: 0.21, lean: -0.45, flush: 0.35 }
+  )
   const face = m.faces[0]
   face.voice = ['sigh', 5.8, 0.069, period, 0.71]
   face.breathPeriod = period

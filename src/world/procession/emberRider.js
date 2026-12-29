@@ -46,7 +46,13 @@ function flesh(x, y, z) {
   const ridge = bell((x + 0.081) / 0.025) * bell((z - 0.012) / 0.025)
   return shadow
     .clone()
-    .lerp(skin, 0.29 + 0.43 * cheek + 0.17 * ridge)
+    .lerp(
+      skin,
+      0.29 +
+        0.43 * cheek +
+        0.17 * ridge +
+        0.13 * bell((Math.abs(z) - 0.045) / 0.017) * bell((y + 0.019) / 0.009)
+    )
     .multiplyScalar(weave(x, y, z))
 }
 
@@ -195,7 +201,9 @@ function features(m, sides) {
         s = Math.sin(a)
       const nose = bell((y + 0.027) / 0.011) * 0.028 + bell((y + 0.009) / 0.027) * 0.013
       const sockets = 0.011 * bell((y - 0.004) / 0.013) * bell((c + 0.8) / 0.16)
-      const cheek = 0.008 * bell((y + 0.021) / 0.017) * bell((c + 0.54) / 0.25)
+      const cheek =
+        0.009 * bell((y + 0.021) / 0.017) * bell((c + 0.54) / 0.25) -
+        0.004 * bell((y + 0.044) / 0.012) * bell((c + 0.45) / 0.27)
       const lips = 0.006 * bell((y + 0.052) / 0.009) * Math.max(0, -c) ** 15
       return [x + r * c - nose * Math.max(0, -c) ** 20 + sockets - lips, y, -(d + cheek - sockets) * s]
     },

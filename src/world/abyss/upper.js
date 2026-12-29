@@ -3,7 +3,7 @@ import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
 import { period } from '../cycle.js'
 import { foot } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { assign, bind, chain, pivot, pulse } from '../rig.js'
 import { join, rings, sweep } from '../sculpt.js'
 
@@ -80,16 +80,21 @@ function torso(m, skin) {
         const sacrum = bell(u / 0.165) * bell((s + 0.98) / 1.36)
         const seat = bell((q - 0.42) / 0.24) * bell((s + 2.02 + 0.27 * u) / 1.19)
         const cleft = bell(u / 0.108) * pulse(s, -4.54, -3.37, -1.98, -0.54)
+        const fold = bell((s + 3.017 - 0.42 * q + 0.31 * u) / 0.37) * bell((q - 0.47) / 0.297)
+        const dimples = bell((s + 1.02 + 0.23 * u) / 0.409) * bell((q - 0.27) / 0.131)
         relief =
+          0.029 * seat -
+          0.011 * fold -
+          0.009 * dimples +
           0.028 * blade +
           0.009 * ridge +
           0.011 * lumbar +
-          0.012 * tendon +
-          0.019 * seat -
+          0.012 * tendon -
           0.015 * spine -
           0.026 * cleft
         light = 0.33 * blade + 0.29 * ridge + 0.18 * lumbar + 0.19 * tendon + 0.17 * sacrum
-        shadow = 0.23 * spine + 0.28 * cleft
+        shadow = 0.23 * spine + 0.28 * cleft + 0.174 * fold + 0.106 * dimples
+        light += 0.151 * seat
       } else {
         // The underside is hidden by the bend. Keep the ribs shallow
         // where the chest folds towards the suspended waist.
@@ -98,11 +103,20 @@ function torso(m, skin) {
         const sternum = bell(u / 0.133) * bell((s - 6.23) / 1.76)
         const collar = bell((s - 7.84 + 0.94 * q) / 0.46) * bell((q - 0.41) / 0.36)
         const inguinal = bell((s + 1.58 - 0.88 * q) / 0.49) * bell((q - 0.54) / 0.28)
+        const arch = bell((s - 4.943 - 0.77 * q - 0.3 * u) / 0.31) * bell((q - 0.443) / 0.289)
+        const socket = bell((s - 6.52 - 0.3 * u) / 0.637) * bell((q - 0.782) / 0.12)
         const belly = bell(u / 0.52) * bell((s - 0.34) / 1.37)
         relief =
-          0.01 * rib + 0.03 * chest - 0.011 * sternum + 0.013 * collar + 0.022 * belly - 0.017 * inguinal
+          0.01 * rib +
+          0.03 * chest -
+          0.011 * sternum +
+          0.013 * collar +
+          0.022 * belly -
+          0.017 * inguinal -
+          0.008 * arch -
+          0.011 * socket
         light = 0.16 * rib + 0.25 * chest + 0.36 * collar
-        shadow = 0.31 * sternum + 0.12 * bell((s - 4.83) / 0.48) + 0.2 * inguinal
+        shadow = 0.31 * sternum + 0.122 * arch + 0.136 * socket + 0.2 * inguinal
       }
       const depth = v * (d + relief)
       const px = x - w * u,
@@ -296,12 +310,19 @@ function reachingArm(m, arm, back, a, b, c, d, size, slot) {
 
 function likeness(m, skin) {
   const start = m.shapes.length
-  portrait(m, [0.29, 5.885, 0.583], 3, [0.524, -0.523, -0.33], {
-    size: 0.243,
-    skin,
-    wig: 0x423123,
-    length: 0.58,
-  })
+  sitter(
+    m,
+    [0.29, 5.885, 0.583],
+    3,
+    [0.524, -0.523, -0.33],
+    {
+      size: 0.243,
+      skin,
+      wig: 0x423123,
+      length: 0.58,
+    },
+    { tension: 0.67, lean: -0.32, flush: 0.36 }
+  )
   const face = m.faces[0]
   const head = m.shapes[start]
   const { position: p, color: tint } = head.attributes

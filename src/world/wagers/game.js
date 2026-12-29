@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -5,7 +6,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
 import { foot, hand } from '../extremities.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, chain, palette, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, sweep } from '../sculpt.js'
 
@@ -66,6 +67,7 @@ function trunk(m) {
     },
     skin
   )
+  modelTrunk(g, 24, { hip: 0, chest: 7, reach: 0.062, strength: 0.47 })
   chain(g, 24, [1, 2, 3], [0.11, 0.77, 1.03])
   return g
 }
@@ -196,12 +198,19 @@ function figure(m) {
       c.multiplyScalar(1 - 0.21 * navel - 0.14 * throat - 0.12 * ridge)
     }
   )
-  portrait(m, [0.049, 1.684, 0.078], 1, [0.149, 0.376, -0.146], {
-    skin,
-    wig: 0x4b2f21,
-    size: 0.129,
-    length: 0.34,
-  })
+  studyHead(
+    m,
+    [0.049, 1.684, 0.078],
+    1,
+    [0.149, 0.376, -0.146],
+    {
+      skin,
+      wig: 0x4b2f21,
+      size: 0.129,
+      length: 0.34,
+    },
+    { tension: 0.78, lean: 0.14, flush: 0.5 }
+  )
 }
 
 export function game(w, body) {

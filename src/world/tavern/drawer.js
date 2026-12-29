@@ -1,7 +1,7 @@
 import { color } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, attach, bind, pivot, pulse } from '../rig.js'
 import { placeParts, rings, sweep } from '../sculpt.js'
 
@@ -361,7 +361,14 @@ export function drawer(w) {
   // The portrait's ordinary facial joints are 3–12. Map them to 1–10
   // here so the face and the separate linen sculpture turn together.
   const portraitStart = m.shapes.length
-  portrait(m, head, 4, angles, { size: 0.135, length: 0.28, skin: 0xba8d68, wig: 0x413126 })
+  studyHead(
+    m,
+    head,
+    4,
+    angles,
+    { size: 0.135, length: 0.28, skin: 0xba8d68, wig: 0x413126 },
+    { tension: 0.36, lean: -0.25, flush: 0.48 }
+  )
   const face = m.faces[0]
   face.slot = 1
   const portraitParts = m.shapes.splice(portraitStart)

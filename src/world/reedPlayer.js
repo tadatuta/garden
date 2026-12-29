@@ -77,11 +77,18 @@ function skull(m) {
       const socket = 0.042 * exp(-(((Math.abs(x) - 0.151) / 0.075) ** 2) - ((y - 0.077) / 0.052) ** 2)
       const brow = 0.043 * exp(-(((Math.abs(x) - 0.143) / 0.112) ** 2) - ((y - 0.148) / 0.037) ** 2)
       const chin = 0.038 * exp(-((x / 0.152) ** 2) - ((y + 0.381) / 0.063) ** 2)
+      const hollow = exp(-(((Math.abs(x) - 0.239) / 0.07) ** 2) - ((y + 0.185) / 0.098) ** 2)
+      const arch = exp(
+        -(((Math.abs(x) - 0.198 + 0.37 * (y + 0.064)) / 0.082) ** 2) - ((y + 0.064) / 0.044) ** 2
+      )
       const muzzle = 0.041 * exp(-(((x - mouth[0]) / 0.108) ** 2) - ((y + 0.23) / 0.072) ** 2)
       return [
         x + 0.01 * sin(4 * y) * front,
         y,
-        centre + rz * cos(a) + front * (nose - socket + brow + chin + muzzle + 0.052 * cheek(x, y)),
+        centre +
+          rz * cos(a) +
+          front *
+            (nose - socket + brow + chin + muzzle + 0.052 * cheek(x, y) + 0.014 * arch - 0.017 * hollow),
       ]
     },
     (x, y, z) => {
@@ -92,6 +99,10 @@ function skull(m) {
         .lerp(color(0x3a2018), front * (0.44 * lids + 0.18 * shaved))
         .lerp(color(0xc88255), front * 0.21 * exp(-((x / 0.065) ** 2) - ((y + 0.065) / 0.13) ** 2))
         .lerp(color(0xa75a37), front * 0.25 * cheek(x, y))
+        .lerp(
+          color(0xe4b479),
+          front * 0.27 * exp(-(((Math.abs(x) - 0.207) / 0.089) ** 2) - ((y + 0.041) / 0.028) ** 2)
+        )
     }
   )
 }

@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -84,6 +85,7 @@ function torso(form, sides) {
       return shadow(x, y, z, 0.43 * upper * clamp(z * 14) + 0.27 * back * clamp(-z * 12))
     }
   )
+  modelTrunk(skin, sides, { hip: 2.5, chest: 8.44, reach: -0.131, strength: 0.63, front: -Math.PI / 2 })
   for (const p of shoulders) join(skin, p, shoulderRadius, 0.86)
   for (const p of haunches) join(skin, from(p, hip), haunchRadius, 0.8)
 }

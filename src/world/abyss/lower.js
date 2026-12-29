@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { expression } from '../acting.js'
 import { assign, bind, pivot, pulse } from '../rig.js'
 import { rings, join, sweep, blend } from '../sculpt.js'
@@ -104,6 +104,10 @@ function trunk(m, skin) {
       const seatY = y - 3.245 - 0.164 * u
       const seat = bell(q - 0.14, 0.116) * bell(seatY, 0.145)
       const cleft = bell(q, 0.037) * bell(seatY, 0.119)
+      const crease = bell(seatY + 0.106 - 0.92 * (q - 0.106) ** 2, 0.031) * bell(q - 0.14, 0.092)
+      const groin = bell(y - 3.297 - 0.63 * q + 0.097 * u, 0.034) * bell(q - 0.145, 0.082)
+      const crest = bell(y - 3.512 + 0.12 * q + 0.146 * u, 0.043) * bell(q - 0.193, 0.078)
+      const abdomen = bell(y - 3.475, 0.142) * bell(u, 0.118)
       const rear = Math.max(0, -f)
       const front = Math.max(0, f)
       const relief =
@@ -116,17 +120,34 @@ function trunk(m, skin) {
             0.012 * rib +
             0.011 * tendon +
             0.012 * flank -
-            0.016 * hollow
-          : 0.029 * blade + 0.012 * ridge + 0.017 * lumbar - 0.013 * spine + 0.043 * seat - 0.021 * cleft
+            0.016 * hollow +
+            0.011 * abdomen +
+            0.008 * crest -
+            0.011 * groin
+          : 0.029 * blade +
+            0.012 * ridge +
+            0.017 * lumbar -
+            0.013 * spine +
+            0.046 * seat -
+            0.021 * cleft -
+            0.008 * crease
       const lit = 1 - 0.62 * smoothstep(u, -0.146, 0.221)
       const shadow =
-        front * (0.16 * fold + 0.19 * notch + 0.31 * hollow + 0.14 * flank * (1 - lit)) +
-        rear * (0.12 + 0.15 * spine + 0.22 * cleft) +
+        front * (0.159 * groin + 0.16 * fold + 0.19 * notch + 0.31 * hollow + 0.14 * flank * (1 - lit)) +
+        rear * (0.14 * crease + 0.12 + 0.15 * spine + 0.22 * cleft) +
         0.18 * underarm +
         0.19 * bell(y - 4.242, 0.069) +
         0.11 * (1 - lit)
       const light =
-        front * lit * (0.35 * chest + 0.38 * collar + 0.22 * rib + 0.18 * tendon + 0.11 * flank) +
+        front *
+          lit *
+          (0.143 * crest +
+            0.114 * abdomen +
+            0.35 * chest +
+            0.38 * collar +
+            0.22 * rib +
+            0.18 * tendon +
+            0.11 * flank) +
         rear * (0.2 * blade + 0.24 * ridge + 0.16 * seat + 0.14 * lumbar)
       const v = (h + relief) * f
       const px = x + u * Math.cos(turn) + v * Math.sin(turn)
@@ -475,12 +496,19 @@ export function lower(m, { limb, skin }) {
   for (const hand of hands) reach(m, limb, skin, hand)
   fallingLegs(m, limb)
   const head = m.shapes.length
-  portrait(m, [0.423, 4.478, 0.749], 1, [0.231, -0.354, -0.36], {
-    size: 0.279,
-    skin: 0xe6bf90,
-    wig: 0x2a1f18,
-    length: 0.81,
-  })
+  sitter(
+    m,
+    [0.423, 4.478, 0.749],
+    1,
+    [0.231, -0.354, -0.36],
+    {
+      size: 0.279,
+      skin: 0xe6bf90,
+      wig: 0x2a1f18,
+      length: 0.81,
+    },
+    { tension: 0.94, lean: 0.51, flush: 0.55 }
+  )
   const face = m.faces[0]
   face.voice = ['groan', 9.2, 0.151, period, 0.81, 'sigh']
   face.breathAt = 13.29

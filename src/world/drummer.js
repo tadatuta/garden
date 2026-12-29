@@ -1,9 +1,10 @@
+import { modelJoint } from './figurePlanes.js'
 import { reedScale } from './stature.js'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 import { color, clamp, TAU } from '../paint.js'
 import { Model, cream, gold, ink } from './art.js'
 import { accents, mount } from './chorus.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { expression } from './acting.js'
 import { assign, attach, bind, blink, drift, pivot, pulse } from './rig.js'
 import { sweep } from './sculpt.js'
@@ -71,12 +72,19 @@ function paintFace(m, face) {
 }
 
 function sitter(m) {
-  portrait(m, [-0.309, 2.008, 0.346], 5, [-0.269, -0.54, -0.227], {
-    size: 0.221,
-    skin,
-    wig: 0x321d16,
-    length: 0.24,
-  })
+  studyHead(
+    m,
+    [-0.309, 2.008, 0.346],
+    5,
+    [-0.269, -0.54, -0.227],
+    {
+      size: 0.221,
+      skin,
+      wig: 0x321d16,
+      length: 0.24,
+    },
+    { tension: 0.53, lean: -0.39, flush: 0.27 }
+  )
   const face = m.faces[0]
   face.voice = ['groan', 6.2, 0.079, 13, 0.733, 'sigh']
   face.breathAt = 8.18
@@ -128,6 +136,7 @@ function sitter(m) {
     sides,
     [1, 0, 0]
   )
+  modelJoint(arm, sides, 7)
   // Bind entire sections together so the elbow holds its cross section as it bends.
   const joints = bind(arm, 0).attributes.joints
   for (let i = 0; i < joints.count; i++) {
@@ -228,7 +237,7 @@ export function drummer(w) {
   hatch(m)
   assign(m, 0, 0)
   const shell = m.place(1.14 * reedScale, 0.31)
-  shell.material = w.tableau
+  shell.material = w.flesh
   const actor = attach(
     w,
     shell,

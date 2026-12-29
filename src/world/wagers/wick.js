@@ -1,3 +1,4 @@
+import { modelTrunk, modelJoint } from '../figurePlanes.js'
 import { CatmullRomCurve3, Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { TAU, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -110,6 +111,13 @@ function standingFigure(m) {
         .lerp(color(0xe5cb9f), 0.12 * front * bell(u + 0.19, 0.153) * bell(y - 2.071, 0.19))
     }
   )
+  const rowAt = (y) => outline.findIndex((point) => point.y >= y)
+  modelTrunk(torso, m.world.cpu ? 34 : 58, {
+    hip: rowAt(1.307),
+    chest: rowAt(1.91),
+    reach: -0.058,
+    strength: 0.44,
+  })
   for (const side of [-1, 1]) {
     const left = side < 0
     const ankle = left ? [0.309, 0.1427, -1.409] : [0.738, 0.1427, -1.521]
@@ -129,6 +137,7 @@ function standingFigure(m) {
       [ankle[0], 0.103, ankle[2], 0.037, 0.048],
     ]
     const leg = sweep(m, sections, flesh, m.world.cpu ? 14 : 24)
+    modelJoint(leg, m.world.cpu ? 14 : 24, 6)
     const socket = [0.503 + side * 0.14, 1.278, -1.252]
     const pelvis = [0.19, 0.244, 0.223]
     join(leg, socket, pelvis, 0.89)
@@ -298,7 +307,13 @@ function portrait(m) {
     const temple = bell(u - 0.57, 0.107) * bell(y - 0.275, 0.397)
     return color(skin)
       .lerp(color(0xc47f54), 0.26 * cheek * front + 0.27 * warmth * front)
-      .lerp(color(0x6e4632), 0.4 * socket * front + 0.3 * temple + 0.18 * chin)
+      .lerp(
+        color(0x6e4632),
+        0.4 * socket * front +
+          0.3 * temple +
+          0.18 * chin +
+          0.113 * front * bell(u - 0.432, 0.114) * bell(y + 0.388 + 0.21 * x, 0.131)
+      )
       .lerp(color(0xf3dec0), 0.25 * front * bell(x + 0.17, 0.312) * bell(y - 0.44, 0.31))
       .multiplyScalar(0.91 + 0.023 * sin(14 * x + 11 * y) + texture(x / 4, y / 4, z / 4))
   }
@@ -321,12 +336,15 @@ function portrait(m) {
       const brow = 0.034 * bell(u - 0.256, 0.22) * bell(y - 0.163 + 0.16 * x, 0.06)
       const cheek = 0.064 * bell(u - 0.367, 0.2) * bell(y + 0.198, 0.155)
       const muzzle = 0.068 * bell(x + 0.032, 0.229) * bell(y + 0.47, 0.18)
+      const cheekTurn = bell(u - 0.432, 0.114) * bell(y + 0.388 + 0.21 * x, 0.131)
       const mouth = 0.021 * bell(x + 0.035, 0.133) * bell(y + 0.554, 0.071)
       const chin = 0.079 * bell(x + 0.024, 0.233) * bell(y + 0.772, 0.108)
       return [
         x + shift,
         y + 0.014 * x,
-        d * f - 0.042 + Math.max(0, f) * (nose - orbit + brow + cheek + muzzle - mouth + chin),
+        d * f -
+          0.042 +
+          Math.max(0, f) * (nose - orbit + brow + cheek + muzzle - mouth + chin - 0.032 * cheekTurn),
       ]
     },
     pigment

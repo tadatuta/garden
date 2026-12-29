@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -78,6 +79,7 @@ function back(form, sides) {
       return earth(x, y, z, (0.65 * blade + 0.95 * nape) * strokes + 0.24 * sacrum)
     }
   )
+  modelTrunk(surface, sides, { hip: 3, chest: 11, reach: 0.077, strength: 0.63, front: Math.PI })
   join(surface, relative(shoulder, hip), shoulderBlend, 1)
   join(surface, [0, -0.017, 0.015], [0.166, 0.141, 0.17], 1)
 }

@@ -6,9 +6,9 @@ import { Model } from '../art.js'
 import { heaveAt, heaves, period } from '../cycle.js'
 import { terrainY } from '../grove.js'
 import { X, Z, base } from '../map.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../sitter.js'
 import { assign, attach, bind, chain, pivot, pulse } from '../rig.js'
-import { join, rings } from '../sculpt.js'
+import { rings } from '../sculpt.js'
 
 const { smoothstep } = MathUtils
 const bell = (x, width) => Math.exp(-((x / width) ** 2))
@@ -93,6 +93,17 @@ function modelBackAndThighs(p, c) {
   const haunch = bell(side - 0.159, 0.118) * bell(y - 1.204, 0.198) * rear
   const turn = bell(y - 1.026 - 0.21 * side, 0.046) * rear
   const outerHip = bell(side - 0.22, 0.12) * bell(y - 1.17, 0.17) * smoothstep(x, 2.39, 2.57)
+  // Follow the torsion of the back to the sacrum. Break the
+  // underside of the seat into two rolls above the flexed knees.
+  const lumbar = bell(side - 0.071, 0.057) * bell(x - 2.12, 0.195) * smoothstep(y, 1.309, 1.446)
+  const dimple =
+    bell(side - 0.106, 0.041) * bell(x - 2.314 - 0.092 * mid, 0.067) * smoothstep(y, 1.293, 1.407)
+  const returnFold =
+    bell(y - 0.982 - 0.14 * mid + 0.76 * (side - 0.139) ** 2, 0.036) *
+    bell(side - 0.143, 0.087) *
+    smoothstep(x, 2.271, 2.482)
+  p.y += (1 - palm) * (0.012 * lumbar - 0.01 * dimple)
+  p.x -= 0.012 * returnFold
   p.x += 0.035 * haunch - 0.066 * split - 0.009 * turn
   p.y += 0.023 * haunch + 0.013 * outerHip
   const thigh = bell(y - 0.79, 0.226) * smoothstep(y, 0.566, 0.758) * smoothstep(x, 1.913, 2.085)
@@ -108,6 +119,8 @@ function modelBackAndThighs(p, c) {
   p.z += mid * (0.047 * thigh + 0.031 * ridge + 0.04 * outerThigh - 0.025 * undercut)
   p.x -= 0.012 * ridge
   const shade =
+    0.166 * returnFold +
+    0.135 * dimple +
     0.149 * spine +
     0.14 * hollow +
     0.113 * waist +
@@ -118,6 +131,7 @@ function modelBackAndThighs(p, c) {
     0.138 * undercut +
     0.083 * edge
   const light =
+    0.083 * lumbar +
     0.118 * blade +
     0.067 * rib +
     0.141 * high +
@@ -136,7 +150,7 @@ function modelBackAndThighs(p, c) {
   )
 }
 
-function torso(m, skin, legs, floor) {
+function torso(m, skin, legs, arms, floor) {
   const back = rings(
     m,
     stations.length,
@@ -150,7 +164,14 @@ function torso(m, skin, legs, floor) {
     skin
   )
   bind(back, 13, 3, (x) => 1 - smoothstep(x, 1.176, 1.434))
-  return skinCage(m, back, 24, 0, stations.length - 1, [], legs, (p, c, bones) => {
+  // The bowed trunk rolls towards the left. Stagger the two sockets
+  // along the spine so the upper arms meet the load at the wrists.
+  const sockets = [
+    [5, 12, 5, 4],
+    [14, 15, 5, 4],
+  ]
+  m.body = { arms }
+  return skinCage(m, back, 24, 0, stations.length - 1, sockets, [...legs, ...arms], (p, c, bones) => {
     modelBackAndThighs(p, c)
     // This figure's pelvic pivot is the heave joint.
     for (const bone of bones) if (bone[0] === 1) bone[0] = 13
@@ -258,7 +279,7 @@ function kneel(m, limb, d, floor, skin) {
   return { g: leg, n: 21, cut: 0, side: -d, curve: saddle }
 }
 
-function support(m, limb, back, d, floor, skin) {
+function support(m, limb, d, floor, skin) {
   const x = 1.682 - 0.042 * d
   const z = -0.051 + d * 0.447
   const wrist = [x, floor(x, z) + 0.075, z]
@@ -269,8 +290,8 @@ function support(m, limb, back, d, floor, skin) {
     [
       [1.438, 1.149, shoulder[2] - d * 0.031, 0.039],
       [...shoulder, 0.116, 0.112],
-      [1.519, 0.965, shoulder[2] + d * 0.045, 0.101, 0.094],
-      [1.623, 0.805, elbow[2] - d * 0.028, 0.079, 0.07],
+      [1.519, 0.965, shoulder[2] + (d < 0 ? -0.14 : 0.065), 0.101, 0.094],
+      [1.623, 0.805, elbow[2] + (d < 0 ? -0.049 : -0.026), 0.079, 0.07],
       [...elbow, 0.065, 0.067],
       [1.691, 0.614, elbow[2] + d * 0.022, 0.072, 0.075],
       [1.68, 0.516, elbow[2] + d * 0.059, 0.065, 0.061],
@@ -286,8 +307,6 @@ function support(m, limb, back, d, floor, skin) {
       return paintFlesh(color(skin), a, y, b, 0.36 * shadow, 0.34 * ridge * outside, 0.22 * fold)
     }
   )
-  join(back, shoulder, [0.194, 0.222, 0.196])
-  join(arm, shoulder, [0.194, 0.222, 0.196])
   const slot = d < 0 ? 16 : 17
   chain(arm, 21, [13, slot, 0], [0.25, 4 / 9, 0.86])
 
@@ -347,10 +366,11 @@ function support(m, limb, back, d, floor, skin) {
   settle(m.shapes.slice(first), floor)
   // As his weight descends the elbow yields outwards. The wrist and
   // the entire fan of fingers stay fixed on the bank.
-  return (b, draw, effort) => {
+  function brace(b, draw, effort) {
     const load = effort - 0.58 * draw
     pivot(b[slot], b[0], elbow, 0, 0, 0, 0.057 * load, -0.039 * load, d * 0.031 * load)
   }
+  return { g: arm, n: 21, cut: 6, port: d < 0 ? 0 : 1, shoulder, brace }
 }
 
 export function gluttony(w, u, v, { limb, skin }) {
@@ -360,15 +380,22 @@ export function gluttony(w, u, v, { limb, skin }) {
     h = base(u, v)
   const floor = (x, z) => terrainY(w.ground, cx + x, cz + z) - h
   const legs = [-1, 1].map((d) => kneel(m, limb, d, floor, skin))
-  const back = torso(m, skin, legs, floor)
-  const arms = [-1, 1].map((d) => support(m, limb, back, d, floor, skin))
+  const arms = [-1, 1].map((d) => support(m, limb, d, floor, skin))
+  torso(m, skin, legs, arms, floor)
   const jaw = m.shapes.length
-  portrait(m, [1.067, 0.819, 0.124], 3, [0.574, -0.975, 0.207], {
-    size: 0.216,
-    wig: 0x241911,
-    length: 0.61,
-    skin,
-  })
+  sitter(
+    m,
+    [1.067, 0.819, 0.124],
+    3,
+    [0.574, -0.975, 0.207],
+    {
+      size: 0.216,
+      wig: 0x241911,
+      length: 0.61,
+      skin,
+    },
+    { tension: 1, lean: 0.27, flush: 0.76 }
+  )
   const face = m.faces[0]
   const local = new Vector3()
   const paint = color(0)
@@ -423,7 +450,7 @@ export function gluttony(w, u, v, { limb, skin }) {
         face.breathAt + 0.52
       )
       const strain = open * effort
-      for (const brace of arms) brace(b, draw, effort)
+      for (const { brace } of arms) brace(b, draw, effort)
       b[2].copy(b[13])
       b[18]
         .makeTranslation(

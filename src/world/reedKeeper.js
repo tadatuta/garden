@@ -262,7 +262,9 @@ function web(m, a, b) {
 function grip(w, figure, victim, side) {
   const left = side < 0
   const inward = -side
-  const contact = left ? [-1.105, 3.727, -0.812] : [-0.39, 3.84, -0.729]
+  // Seat the two palms on the posed rib cage. The raised side needs more
+  // clearance for the claw that curves back towards the armpit on the inhale.
+  const contact = left ? [-1.11, 3.724, -0.806] : [-0.385, 3.837, -0.717]
   const wrist = [side * 0.126, -0.095, -0.155]
   const m = part(w, left ? 'Синяя лапа под опущенной рукой' : 'Синяя лапа под поднятой рукой')
   flesh(

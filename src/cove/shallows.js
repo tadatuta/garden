@@ -5,7 +5,7 @@ import { plume } from './plumage.js'
 import { Studio, point, rind } from './studio.js'
 import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
-import { modelTorso, refineTorso } from './anatomy.js'
+import { groupedTorso, limb, skinWash } from './anatomy.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
 
 const brass = 0xc4ae64,
@@ -393,6 +393,7 @@ function orb(w) {
       index.setX(i + 2, corner)
     }
     for (let i = 0; i < attributes.normal.array.length; i++) attributes.normal.array[i] *= -1
+    skinWash(pale.s.shapes.at(-1))
     for (let i = 0; i < 5; i++) {
       const z = depth + (i - 2) * 0.008
       pale.s.hose(
@@ -405,6 +406,7 @@ function orb(w) {
         [0xe6d3ad, 0.27],
         7
       )
+      skinWash(pale.s.shapes.at(-1))
     }
   }
   pale.finish([839, 1583], 3, globe)
@@ -503,6 +505,7 @@ function orb(w) {
     }
     const normals = attributes.normal.array
     for (let i = 0; i < normals.length; i++) normals[i] = -normals[i]
+    skinWash(b.s.shapes.at(-1))
   }
   b.finish([753, 1561], 2, globe)
   const { o: head, face } = w.cast.at(-1)
@@ -594,16 +597,6 @@ function orb(w) {
   float(fan, 289, 1490, z, 0.008)
 }
 function knot(w) {
-  function trunk(studio, x, study) {
-    const skin = refineTorso(studio.shapes.pop())
-    modelTorso(skin, x, study)
-    const { position, brush } = skin.attributes
-    for (let i = 0; i < position.count; i++) {
-      const z = position.getZ(i)
-      brush.setXYZW(i, (position.getX(i) + 0.58 * z) * 2.9, (position.getY(i) - 0.67 * z) * 2.9, 5, 1)
-    }
-    studio.shapes.push(skin)
-  }
   const s = new Studio(w, 'Тёмное соплодие · купальщики')
   const d = 5.24
   const rand = randomSeed(852)
@@ -670,17 +663,17 @@ function knot(w) {
       [skin, 0.46],
       24
     )
-    trunk(s, x, [y + 1.91 * r, y + 3.17 * r, y + 4 * r, yaw * 0.87, yaw])
+    groupedTorso(s, x, [y + 1.91 * r, y + 3.17 * r, y + 4 * r, yaw * 0.87, yaw, 0, true])
   }
   float(s, 1598, 1388, d, 0.009)
   const p = new Studio(w, 'Розовый плод и белая цапля')
   const z = 5.65
   rind(p, [2067, 1082, z], [242, 248, 217], 0.56, [-0.51, 0.12, -0.86], 0xc2706b, 0x52272a, 0xe19985)
   for (const x of [1938, 2003]) {
-    portrait(p, x, 1097, 5.13, 38, 53, 0x804323, x === 1938 ? 0.271 : 0.11)
     const front = x === 2003
     const shift = front ? 0 : 0.13
     const skin = front ? 0xe1c69c : 0xad7d54
+    portrait(p, x, 1097, 5.13, 38, 53, front ? 0xac834e : 0x633825, front ? 0.11 : 0.271, skin)
     p.loft(
       'v',
       [
@@ -695,7 +688,7 @@ function knot(w) {
       [skin, 0.54],
       24
     )
-    trunk(p, x)
+    groupedTorso(p, x)
     for (let strand = 0; strand < 6; strand++) {
       const u = x + 22 + strand * 2.6
       p.hose(
@@ -726,28 +719,22 @@ function knot(w) {
       6
     )
   }
-  p.hose(
-    [
-      [1951, 1173, 5.32],
-      [1914, 1167, 5.24],
-      [1883, 1169, 5.13],
-    ],
-    [16, 16, 14],
-    [0xd4b08e, 0.78]
-  )
-  line(
+  limb(
     p,
-    5.13,
     [
+      [1951, 1173, 16, 0.19],
+      [1914, 1167, 16, 0.11],
       [1883, 1169, 14],
       [1822, 1173, 13],
       [1714, 1135, 8],
       [1712, 1112, 5],
       [1701, 1130, 2],
     ],
-    [0xd4b08e, 0.87],
-    9
+    5.13,
+    [0xd4b08e, 0.66],
+    12
   )
+  skinWash(p.shapes.at(-1))
   line(
     p,
     5.16,

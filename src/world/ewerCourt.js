@@ -1,9 +1,10 @@
+import { modelTrunk, modelJoint } from './figurePlanes.js'
 import { MathUtils, Vector3 } from 'three'
 import { Model } from './art.js'
 import { X, Z, base } from './map.js'
 import { terrainY } from './grove.js'
 import { color, fb, TAU } from '../paint.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { hand, foot } from './extremities.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { accents } from './chorus.js'
@@ -256,8 +257,15 @@ function climb(w, parent, body, skin) {
 function inside(w, parent) {
   const m = part(w, 'Лицо в горле кувшина')
   const skin = 0xb37b53
-  portrait(m, [0, 0, 0], 1, [-0.24, -0.558, -0.13], { skin, wig: 0x311f18, length: 0.97 })
-  sweep(
+  studyHead(
+    m,
+    [0, 0, 0],
+    1,
+    [-0.24, -0.558, -0.13],
+    { skin, wig: 0x311f18, length: 0.97 },
+    { tension: 0.46, lean: 0.16, flush: 0.32 }
+  )
+  const bather = sweep(
     m,
     [
       [0, -0.821, 0, 0.041, 0.034],
@@ -273,6 +281,7 @@ function inside(w, parent) {
     skin,
     18
   )
+  modelTrunk(bather, 18, { hip: 1.6, chest: 5.6, reach: -0.13, strength: 1.03 })
   const o = finish(m)
   parent.add(o)
   o.position.set(-0.074, 3.116, 0.15)
@@ -304,35 +313,64 @@ function penitent(w, root) {
   const rows = [
     [-0.515, 0.368, 0.062, 0.058],
     [-0.462, 0.397, 0.093, 0.081],
+    [-0.385, 0.416, 0.135, 0.106],
     [-0.354, 0.422, 0.159, 0.118],
     [-0.276, 0.409, 0.17, 0.135],
+    [-0.221, 0.398, 0.161, 0.134],
     [-0.147, 0.392, 0.134, 0.118],
     [-0.022, 0.421, 0.107, 0.093],
     [0.096, 0.457, 0.139, 0.106],
-    [0.178, 0.463, 0.166, 0.131],
+    [0.134, 0.461, 0.159, 0.123],
+    [0.178, 0.463, 0.17, 0.133],
     [0.242, 0.463, 0.151, 0.123],
-    [0.307, 0.46, 0.105, 0.089],
-    [0.321, 0.446, 0.011, 0.014],
+    [0.279, 0.462, 0.136, 0.11],
+    [0.317, 0.46, 0.105, 0.083],
+    [0.346, 0.446, 0.011, 0.014],
   ]
-  sweep(
+  const torso = sweep(
     m,
     rows.map(([x, h, r, d]) => [x, y + h, 0, r, d]),
     flush,
     24,
     [0, 1, 0]
   )
-  portrait(m, [-0.574, y + 0.342, 0.012], 2, [0.492, -1.099, -0.126], {
-    skin,
-    wig: 0x745033,
-    length: 1.03,
-  })
+  // The torso runs from the neck towards raised hips. The patient's
+  // sternum faces down. Continue the lower chest on the same section.
+  modelTrunk(torso, 24, { hip: 10, chest: 4, front: Math.PI, reach: 0.083, strength: 1.32 })
+  const { position: p, color: dye } = torso.attributes
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      z = p.getZ(i)
+    const down = Math.max(0, -Math.cos((TAU * i) / 24))
+    const offset = x + 0.289 - 0.12 * z
+    const volume = Math.exp(-((offset / 0.098) ** 2) - ((Math.abs(z) - 0.075) / 0.061) ** 2)
+    const turn = Math.exp(-(((offset - 0.058) / 0.047) ** 2) - ((Math.abs(z) - 0.08) / 0.065) ** 2)
+    p.setY(i, p.getY(i) - 0.093 * volume * down)
+    dye.setXYZ(
+      i,
+      dye.getX(i) * (1 - 0.084 * down * turn),
+      dye.getY(i) * (1 - 0.19 * down * turn),
+      dye.getZ(i) * (1 - 0.18 * down * turn)
+    )
+  }
+  torso.computeVertexNormals()
+  studyHead(
+    m,
+    [-0.574, y + 0.342, 0.012],
+    2,
+    [0.492, -1.099, -0.126],
+    {
+      skin,
+      wig: 0x745033,
+      length: 1.03,
+    },
+    { tension: 0.73, lean: -0.28, flush: 0.49 }
+  )
   for (const d of [-1, 1]) {
     const z = d * 0.112
-    m.oval([0.22, y + 0.458, z * 0.676], [0.137, 0.128, 0.105], flush, [0, 0, 0.079], 20)
-    m.oval([-0.306, y + 0.312, z * 0.719], [0.078, 0.082, 0.066], flush, [], 16)
     const knee = [0.145 + 0.114 * d, floor(0.145 + 0.114 * d, z) + 0.066, z]
     const ankle = [knee[0] + 0.389, floor(knee[0] + 0.389, z) + 0.068, z * 1.19]
-    sweep(
+    const leg = sweep(
       m,
       [
         [0.199, y + 0.459, z * 0.69, 0.093],
@@ -349,9 +387,10 @@ function penitent(w, root) {
       skin,
       17
     )
+    modelJoint(leg, 17, 3)
     const elbow = [-0.362 + d * 0.047, floor(-0.362 + d * 0.047, z * 1.68) + 0.054, z * 1.68]
     const wrist = [elbow[0] - 0.274, floor(elbow[0] - 0.274, z * 1.48) + 0.042, z * 1.48]
-    sweep(
+    const arm = sweep(
       m,
       [
         [-0.279, y + 0.426, 0.101 * d, 0.052],
@@ -365,6 +404,7 @@ function penitent(w, root) {
       flush,
       15
     )
+    modelJoint(arm, 15, 3)
     m.oval([wrist[0] - 0.033, wrist[1] - 0.003, wrist[2]], [0.06, 0.024, 0.043], skin)
     for (let i = 0; i < 5; i++) {
       const z = wrist[2] + (i - 2) * 0.017

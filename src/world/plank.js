@@ -1,9 +1,10 @@
+import { modelTrunk, modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
 import { hand, foot } from './extremities.js'
-import { portrait } from './portrait.js'
+import { sitter as studyHead } from './sitter.js'
 import { assign, bind, palette, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
 import { placeParts, rings, sweep, join } from './sculpt.js'
@@ -151,6 +152,7 @@ function leg(m, d, colour, covered = false) {
   // Inside the robe the knee is carried by the linen folds. Only the
   // shins below the hem need a second surface.
   const thigh = sweep(m, covered ? path.slice(6) : path, colour, m.world.cpu ? 15 : 24, [1, 0, 0])
+  if (!covered) modelJoint(thigh, m.world.cpu ? 15 : 24, 4)
   bind(thigh, 0, joint, (_, h, z) => clamp((0.126 - h) / 0.145) * clamp((-z - 0.17) / 0.176))
   const first = m.shapes.length
   foot(m, [0, 0, 0], false, -d, colour)
@@ -216,6 +218,7 @@ function back(m) {
         .multiplyScalar(0.939 - 0.151 * shade + 0.043 * sin(a * 7 - h * 19) + 0.028 * cos(h * 171))
     }
   )
+  modelTrunk(trunk, n, { hip: 6, chest: 13, front: Math.PI, reach: 0.12, strength: 0.61 })
   bind(trunk, 0, 13, (_, h) => clamp((h - 0.184) / 0.386))
   for (const d of [-1, 1]) {
     leg(m, d, skin)
@@ -409,12 +412,19 @@ function face(m, covered) {
   const angles = covered ? [0.213, 2.869, 0.238] : [0.105, 2.03, 0.134]
   if (covered) cowl(m, head, angles)
   const first = m.shapes.length
-  portrait(m, head, covered ? 5 : 4, angles, {
-    skin: covered ? 0xb78060 : 0xac7953,
-    wig: 0x403327,
-    size: 0.121,
-    length: 0.15,
-  })
+  studyHead(
+    m,
+    head,
+    covered ? 5 : 4,
+    angles,
+    {
+      skin: covered ? 0xb78060 : 0xac7953,
+      wig: 0x403327,
+      size: 0.121,
+      length: 0.15,
+    },
+    { tension: covered ? 0.39 : 0.63, lean: covered ? 0.17 : -0.28, flush: covered ? 0.23 : 0.52 }
+  )
   // In the original an uncovered crown interrupts a thin ring of dark
   // hair. End the hair around the crown rather than painting over it.
   const hair = m.shapes.findIndex((g, i) => i >= first && g.attributes.joints?.getY(0) === 2)
@@ -479,10 +489,11 @@ function sitter(w, board, covered) {
   board.add(o)
   o.position.set(covered ? 1.187 : 0.632, 0.084, 0)
   const b = palette()
-  if (w.tableau) {
-    o.material = w.tableau
+  const paint = w.flesh ?? w.tableau
+  if (paint) {
+    o.material = paint
     o.onBeforeRender = (_r, _s, _c, _g, material) => {
-      if (material !== w.tableau) return
+      if (material !== paint) return
       material.uniforms.bones.value = b
       material.uniformsNeedUpdate = true
     }

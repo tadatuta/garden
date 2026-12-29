@@ -7,7 +7,7 @@ import { mount } from '../chorus.js'
 import { digit } from '../extremities.js'
 import { ribbon } from '../eyes.js'
 import { fitPads } from '../footing.js'
-import { portrait } from '../portrait.js'
+import { sitter as studyHead } from '../sitter.js'
 import { assign, bind, blink, palette, pulse } from '../rig.js'
 import { placeParts, rings, surfaceSampler, sweep } from '../sculpt.js'
 
@@ -472,7 +472,14 @@ function likeness(m) {
     size = 0.269,
     angles = [0.212, -0.593, 0.063]
   const scale = [size * 1.014, size, size]
-  portrait(m, origin, 5, angles, { skin, wig: 0x30211a, size, length: 0.96 })
+  studyHead(
+    m,
+    origin,
+    5,
+    angles,
+    { skin, wig: 0x30211a, size, length: 0.96 },
+    { tension: 0.21, lean: -0.24, flush: 0.39 }
+  )
   const { slot, inverse, frame } = m.faces[0]
   // Keep the portrait's eyelids and brow rig. Replace the stock hair and mouth in the same bind frame.
   m.shapes = m.shapes.filter((g) => {

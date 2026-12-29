@@ -1,3 +1,4 @@
+import { miniatureTorso } from './miniatures.js'
 import { Vector3 } from 'three'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
@@ -69,26 +70,14 @@ function miniature(w, name, arc, skin, hair, phase) {
       [along(1.065), 0.128, 0.079],
       [along(1.11), 0.056, 0.052],
     ]
-    const trunk = tube(stations, axis)
-    // Model the lumbar groove, shoulder blades and paired haunches directly on
-    // the section rings. The near acrobat turns his back to the viewer.
-    const p = trunk.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const j = Math.floor(i / n),
-        t = (2 * Math.PI * (i % n)) / n
-      const back = Math.max(0, -Math.cos(t))
-      const lobe = Math.sin(2 * t) ** 2
-      const relief = [0, 0.04, 0.13, 0.14, 0.063, -0.011, -0.02, 0.036, 0.072, 0.031, 0, 0][j]
-      const gain = 1 + back * (relief * lobe - 0.057 * back ** 7)
-      const c = local(stations[j][0])
-      p.setXYZ(
-        i,
-        c[0] + (p.getX(i) - c[0]) * gain,
-        c[1] + (p.getY(i) - c[1]) * gain,
-        c[2] + (p.getZ(i) - c[2]) * gain
-      )
-    }
-    trunk.computeVertexNormals()
+    miniatureTorso(
+      m,
+      stations.map(([p, a, b]) => [...local(p), a, b]),
+      flesh,
+      w.cpu ? 14 : 22,
+      axis,
+      [-0.2, -0.155, -0.06, 0, 0.14, 0.32, 0.5, 0.68, 0.84, 1, 1.065, 1.11]
+    )
     tube([
       [chest, 0.09],
       [blend(chest, face, 0.46), 0.058],

@@ -33,6 +33,7 @@ function wash(x, y, z) {
   const brush = fb(19 * x + 5 * y + 2 * z, 8 * y + 3 * z)
   const glaze = fb(5 * x - 3 * z, 6 * y + z)
   const temple = bell((u - 0.5) / 0.16, (y - 0.123) / 0.31)
+  const lipFold = bell((u - 0.227) / 0.064, (y + 0.551 + 0.16 * x) / 0.088)
   const philtrum = bell((x - 0.022) / 0.032, (y + 0.414) / 0.067)
   return color(ivory)
     .lerp(ash, (0.35 - 0.21 * x) * hollow + 0.15 * clamp(-y) + 0.13 * front * noseWing)
@@ -50,6 +51,7 @@ function wash(x, y, z) {
           (0.21 - 0.19 * x) * fold +
           0.12 * noseWing +
           0.115 * philtrum +
+          0.149 * lipFold +
           0.34 * bell(x / 0.134, (y + 0.37) / 0.039) +
           0.17 * bell(x / 0.177, (y + 0.615) / 0.042))
     )
@@ -122,6 +124,8 @@ function skull(m) {
         (0.09 + 0.09 * x) * bell((u - 0.094) / 0.056, (y + 0.31) / 0.05) -
         0.023 * bell((u - 0.072) / 0.034, (y + 0.345) / 0.021) +
         0.021 * bell(x / 0.087, (y - 0.133) / 0.124)
+      const masseter = bell((u - 0.476) / 0.098, (y + 0.481 + 0.131 * x) / 0.191)
+      const rim = bell((u - 0.341) / 0.141, (y + 0.111 - 0.077 * x) / 0.062)
       const mouth =
         0.065 * bell(x / 0.268, (y + 0.472) / 0.176) +
         0.013 * bell((u - 0.042) / 0.023, (y + 0.432) / 0.062) -
@@ -130,9 +134,9 @@ function skull(m) {
         0.019 * bell(x / 0.142, (y + 0.616) / 0.046) +
         0.036 * bell((x - 0.023) / 0.211, (y + 0.766) / 0.125)
       return [
-        x + 0.018 * f * bell(x / 0.162, (y + 0.292) / 0.191),
+        x + 0.037 * x * masseter + 0.018 * f * bell(x / 0.162, (y + 0.292) / 0.191),
         y + 0.013 * x,
-        centre + rz * cos(a) + f * (ridge + bridge + mouth),
+        centre + rz * cos(a) + f * (ridge + bridge + mouth + 0.016 * rim - 0.009 * masseter),
       ]
     },
     wash

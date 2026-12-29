@@ -166,10 +166,11 @@ function avoid(a, i, from, until, radius, last, finger, d, balls) {
   ray.divideScalar(length)
   source.copy(ray)
   const prior = a.clearance[i]
-  const limit = a.clearance.dt * (i === last - 2 ? 2.6 : i === last - 1 ? 3.8 : 5)
+  const dt = a.clearance.dt
+  const limit = dt * (i === last - 2 ? 2.6 : i === last - 1 ? 3.8 : 5)
   // Approach the next gesture from the last reachable side of a prop.
   // In particular, keep the same tangent when two rims are equally near.
-  if (prior && limit < Math.PI) steer(ray, prior, limit)
+  if (prior && limit < Math.PI) steer(ray, prior.dir, limit)
   ideal.copy(ray)
   for (let pass = 0; pass < 2; pass++) {
     const count = balls.length
@@ -196,7 +197,18 @@ function avoid(a, i, from, until, radius, last, finger, d, balls) {
     if (!touched) break
     if (pass === 1) ray.copy(freeDirection(balls, radius, length, d))
   }
-  if (prior && limit < Math.PI) steer(ray, prior, limit)
+  if (prior && limit < Math.PI) {
+    steer(ray, prior.dir, limit)
+    // Two obstructed directions can alternate even within the speed
+    // limit. Brake abrupt reversals, leaving smooth strokes untouched.
+    if (dt > 0 && dt < 0.12) {
+      to.subVectors(ray, prior.dir).multiplyScalar(1 / dt)
+      if (to.dot(prior.velocity) < 0) {
+        const brake = MathUtils.smoothstep(to.distanceToSquared(prior.velocity), 0.36, 4)
+        ray.lerp(prior.dir, brake * Math.exp(-8 * dt)).normalize()
+      }
+    }
+  }
   // Apply just the net swing. Composing intermediate tangencies can
   // introduce a sudden roll about the bone even with a stable endpoint.
   axis.crossVectors(source, ray)
@@ -210,8 +222,10 @@ function remember(a) {
   const history = a.clearance
   function save(i, from, until) {
     root.fromArray(from).applyMatrix4(a.b[i])
-    const dir = (history[i] ??= v())
-    dir.fromArray(until).applyMatrix4(a.b[i]).sub(root).normalize()
+    const { dir, velocity } = (history[i] ??= { dir: v(), velocity: v() })
+    end.fromArray(until).applyMatrix4(a.b[i]).sub(root).normalize()
+    if (history.dt > 0) velocity.subVectors(end, dir).multiplyScalar(1 / history.dt)
+    dir.copy(end)
   }
   for (const { id, shoulder, elbow, wrist, knuckle } of a.body.arms) {
     save(id, shoulder, elbow)

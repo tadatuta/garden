@@ -320,6 +320,6 @@ export function fitEggRim(w, o, shell, lining) {
       for (let j = 0; j < planted.length; j++) b[thigh + j].copy(planted[j])
   }
   pose(a, 0)
-  fitEggShoulders(o, w.cpu ? 24 : 32)
+  fitEggShoulders(o, w.cpu ? 24 : 32, hidden)
   supportedPose(w, a, pose)
 }

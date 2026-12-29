@@ -4,8 +4,8 @@ import { fairShoulders } from './fairShoulders.js'
 // The arm turns almost a right angle away from the ribs. A normal
 // evaluated on the unbent seam would leave a dark cut under the clavicle.
 // Recover the lighting of the fitted surface in the two-bone skin.
-export function fitEggShoulders(o, passes) {
-  fairShoulders(o, passes)
+export function fitEggShoulders(o, passes, elbow) {
+  fairShoulders(o, passes, elbow)
   const {
     geometry,
     actor: { b, body },
@@ -14,6 +14,7 @@ export function fitEggShoulders(o, passes) {
   const posed = position.clone()
   const at = new T.Vector3()
   const centres = body.arms.map(({ shoulder }) => new T.Vector3(...shoulder))
+  if (elbow) centres.push(new T.Vector3(...elbow.elbow))
   const matrix = new T.Matrix4()
   const patch = new Map()
   for (let i = 0; i < position.count; i++) {

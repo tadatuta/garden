@@ -1,4 +1,4 @@
-import { cueSpeed } from '../events.js'
+import { cueCycle, cueOffset, cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -40,7 +40,7 @@ const warm = color(0x9a553e)
 const hair = color(0x342822)
 const stockMetal = [color(gold), color(teal)]
 const haftRadius = 0.017
-const heldHeight = 1.185
+const heldHeight = 1.192
 const heldLength = 0.088
 const heldDepth = 0.041
 
@@ -93,7 +93,11 @@ function hood(w, a) {
         .lerp(edge, 0.22 * fire * grain + hem + 0.15 * seam)
     }
   )
-  return finish(g, 3, -0.38).applyMatrix4(a.b[28])
+  finish(g, 3, -0.38).applyMatrix4(a.b[28])
+  const { position, art } = g.attributes
+  for (let i = 0; i < art.count; i++)
+    art.setXY(i, position.getX(i) + 0.63 * position.getZ(i), position.getY(i))
+  return g
 }
 
 function graspFrame(arm) {
@@ -125,8 +129,8 @@ function hand(w, a, { point, inner, joint }) {
     [0, 0, 0, 0.022, 0.021],
     [0.026, 0.002, 0.004, 0.031, 0.022],
     [0.048, 0.003, 0.005, 0.034, 0.018],
-    [0.071, 0.003, 0.007, 0.037, 0.017],
-    [0.091, 0.001, 0.014, 0.034, 0.012],
+    [0.071, 0.003, 0.008, 0.037, 0.0175],
+    [0.091, 0.001, 0.015, 0.034, 0.0122],
     [0.099, 0.001, 0.015, 0.019, 0.005],
   ]
   const pigment = (x, y, z) => dye.copy(flesh).lerp(warm, 0.2 + 0.25 * fb(58 * x + 8 * z, 54 * y))
@@ -144,7 +148,9 @@ function hand(w, a, { point, inner, joint }) {
       m,
       (t) => {
         const turn = -1.59 + (3.12 - 0.12 * i) * t
-        const r = 0.0194 + 0.0064 * (1 - t) ** 2 + 0.00062 * i
+        // The fingers get narrower towards the little finger. Bring the
+        // centres in by the same amount, so the pads all meet the shaft.
+        const r = 0.021 + 0.0064 * (1 - t) ** 2 - 0.00042 * i
         return point(
           heldLength + r * Math.cos(turn),
           row + 0.004 * t * (1 - i * 0.37),
@@ -162,12 +168,29 @@ function hand(w, a, { point, inner, joint }) {
       point(
         0.034 + 0.065 * t - 0.03 * Math.sin(Math.PI * t),
         0.018 + 0.031 * Math.sin(2.33 * t),
-        0.009 + 0.069 * t ** 1.27
+        0.009 + 0.066 * t ** 1.27
       ).toArray(),
     0.015,
     skin,
     back
   )
+  // Cool half-light on the palm. Leave a fine highlight along the
+  // tendons and knuckles where the warm light reaches over the wood.
+  const q = new Vector3()
+  const middle = point(0.06, 0, 0.005)
+  for (const piece of m.shapes) {
+    const { position, color: ink } = piece.attributes
+    for (let i = 0; i < position.count; i++) {
+      q.fromBufferAttribute(position, i).sub(middle)
+      const light = 1 - smoothstep(q.dot(inner), -0.018, 0.044)
+      const grain = fb(67 * q.x + 12 * q.z, 56 * q.y)
+      dye
+        .fromBufferAttribute(ink, i)
+        .lerp(ash, 0.21 * (1 - light))
+        .multiplyScalar(0.66 + 0.31 * light + 0.12 * grain)
+      ink.setXYZ(i, dye.r, dye.g, dye.b)
+    }
+  }
   return m.shapes.map((piece) => finish(piece, joint))
 }
 
@@ -179,7 +202,7 @@ function fit(w, a, grasp) {
   const dye = black.clone()
   const patch = hair.clone()
   const flesh = color(skins[a.k])
-  const { theta, pelvis, dip } = a.body
+  const { theta, pelvis, dip, yaw } = a.body
   const c = Math.cos(theta)
   const s = Math.sin(theta)
   let visible = 0
@@ -212,9 +235,14 @@ function fit(w, a, grasp) {
       const hollow = bell((side - 0.5) / 0.18) * bell((y + 0.382 - 0.16 * x) / 0.123) * mask
       const cleft = bell((x + 0.042) / 0.053) * bell((y + 0.745) / 0.075) * mask
       const socket = bell((side - 0.285) / 0.148) * bell((y - 0.007 + 0.17 * x) / 0.113) * mask
+      // The eyelid and the cheek meet over a narrow plane of reflected
+      // light. Stop this fold short of the moving corners of the mouth.
+      const bag = mask * bell((side - 0.29) / 0.18) * bell((y + 0.096 + 0.19 * x) / 0.042)
+      const furrow = mask * bell((side - 0.201 + 0.49 * (y + 0.284)) / 0.037) * bell((y + 0.348) / 0.115)
       const grain = fb(24 * x + 17 * z, 26 * y - 6 * z)
       p.z += 0.032 * cheek - 0.022 * hollow - 0.021 * socket - 0.017 * cleft
       if (joint === 3) {
+        p.z += 0.013 * bag - 0.014 * furrow
         const lines = 0.5 + 0.5 * Math.cos(28 * angle - 9 * y + 0.75 * Math.sin(9 * angle))
         const hairline =
           0.34 +
@@ -231,6 +259,8 @@ function fit(w, a, grasp) {
         dye
           .lerp(warm, 0.3 * cheek + 0.11 * grain)
           .lerp(ash, 0.22 * hollow + 0.16 * socket)
+          .lerp(edge, 0.17 * bag)
+          .multiplyScalar(1 - 0.17 * furrow)
           .lerp(hair, 0.42 * beard * stubble)
           .lerp(patch, locks)
           .multiplyScalar(0.87 + 0.21 * grain)
@@ -246,21 +276,48 @@ function fit(w, a, grasp) {
       const fold = Math.sin(51 * x + 26 * y + 1.8 * Math.sin(19 * z + 7 * x))
       const trunk = joint <= 2
       const height = c * (y - pelvis) + s * z - dip * x
-      const depth = c * z - s * (y - pelvis)
+      const depth = c * z - s * (y - pelvis) + x * Math.sin(yaw) * smoothstep(height, 0, 0.528)
       const front = smoothstep(depth, 0.025, 0.098)
       const back = 1 - smoothstep(depth, -0.089, -0.029)
       const seam = back * bell((x - 0.08 + 0.23 * (height - 0.34)) / 0.015)
       const cape = back * bell((height - 0.415 - 0.28 * Math.abs(x)) / 0.09)
       const collar = trunk ? smoothstep(height + 0.042 * front, 0.589, 0.632) : 0
       const girdle = trunk ? bell((height - 0.166 - 0.14 * x) / 0.021) : 0
+      // Both boots finish below the knee, regardless of which of the
+      // two thigh joints has the larger index in this skin section.
+      const boot = joint >= 19 && joint <= 24 ? 1 - smoothstep(y, 0.358, 0.393) : 0
       dye
         .copy(wool)
         .lerp(ash, 0.095 + 0.25 * grain * diagonal + 0.21 * cape)
         .multiplyScalar(0.74 + 0.25 * grain + 0.082 * fold - 0.16 * seam)
-        .lerp(leather, Math.max(girdle * 0.68, joint >= 20 ? 0.51 : 0))
+        .lerp(leather, Math.max(girdle * 0.68, 0.62 * boot))
+        .lerp(edge, 0.18 * boot * bell((y - 0.348) / 0.015))
         .lerp(flesh, collar * (0.78 + 0.19 * grain))
-      if (trunk) p.z += Math.sign(depth) * (0.005 * cape - 0.003 * seam + 0.003 * girdle)
-      art.setZ(i, -0.36 + 0.36 * collar)
+      if (trunk) {
+        // A diagonal pull from the loaded right shoulder breaks the
+        // wool along the shoulder blade, dying out at the belt.
+        const blade =
+          back *
+          bell((Math.abs(x) - 0.081 - 0.24 * (height - 0.41)) / 0.064) *
+          bell((height - 0.41 - 0.1 * x) / 0.097)
+        const spine = back * bell(x / 0.025) * bell((height - 0.35) / 0.18)
+        const tension = back * bell((height - 0.269 - 0.58 * x) / 0.076) * bell((x - 0.045) / 0.13)
+        const pleat = tension * Math.sin(115 * (height - 0.58 * x) + 1.4 * fold)
+        p.z +=
+          Math.sign(depth) * (0.005 * cape - 0.003 * seam + 0.003 * girdle) -
+          0.007 * blade +
+          0.005 * spine -
+          0.003 * pleat
+        dye.lerp(ash, 0.22 * blade).multiplyScalar(1 - 0.18 * spine + 0.13 * pleat)
+      } else if (joint === 14 || joint === 17) {
+        const [wx, wy, wz] = a.body.arms[Number(joint === 17)].wrist
+        const cuff = bell((Math.hypot(x - wx, y - wy, z - wz) - 0.047) / 0.018)
+        dye.lerp(edge, cuff * (0.18 + 0.16 * grain))
+      }
+      art.setXYZ(i, x + 0.47 * depth, height, -0.38 * (1 - collar) + 0.14 * boot)
+    } else if (joint === 15) {
+      const grain = fb(51 * p.x + 21 * p.z, 66 * p.y)
+      dye.lerp(ash, 0.13).multiplyScalar(0.79 + 0.13 * grain)
     }
     position.setXYZ(i, p.x, p.y, p.z)
     pigment.setXYZ(i, dye.r, dye.g, dye.b)
@@ -295,8 +352,8 @@ function pike(w, a) {
   const m = new Model(w, a.u, a.v, 'Пика · Чёрный страж брода')
   const dye = black.clone()
   m.rod(
-    [0, 0.035, 0],
-    [0, 2.035, 0],
+    [0, 0.042, 0],
+    [0, 2.042, 0],
     haftRadius,
     0.0132,
     (x, y, z) =>
@@ -308,7 +365,9 @@ function pike(w, a) {
         ),
     w.cpu ? 11 : 19
   )
-  m.rod([0, 0, 0], [0, 0.097, 0], 0.0095, 0.018, iron, 10)
+  // Seat the point on the actual slope, keeping the wide rim clear.
+  m.rod([0, 0, 0], [0, 0.019, 0], 0, 0.01, iron, 10)
+  m.rod([0, 0.019, 0], [0, 0.097, 0], 0.01, 0.018, iron, 10)
   m.rod([0, 1.978, 0], [0, 2.156, 0], 0.018, 0.019, iron, 10)
   const head = [
     [0.017, 2.102],
@@ -349,13 +408,13 @@ export function ford(w, o, neighbor) {
   a.restPitch = 0.081
   a.elbowDirection = { '-1': [-0.82, -0.4, -0.45], 1: [0.61, -0.64, -0.46] }
   let listen = 0
+  let signal = 0
   let loosen = 0
   let settle = 0
   let clink = 0
   a.study = (t) => {
-    const since = t - at
-    const beat = euclideanModulo(since + 1.4, period) - 1.4
-    const cycle = Math.floor(since / period)
+    const beat = cueOffset(t, character.cue, 1.4)
+    const cycle = cueCycle(t, period, at)
     const rate = character.rate * cueSpeed(a.id, cycle)
     // Playback begins with the first cue in the scene. Leave its
     // previous, unheard tail out of the opening pose.
@@ -363,6 +422,8 @@ export function ford(w, o, neighbor) {
     const response = euclideanModulo(t - neighborAt, neighborPeriod)
     const proximity = 1 - smoothstep(o.position.distanceTo(neighbor.o.position), 1.45, 2.65)
     listen = proximity * pulse(response, 0.28, 1.6, 2.68, 4.06)
+    // The free palm turns out only after the glance at the dyer.
+    signal = proximity * pulse(response, 1.24, 2.09, 2.48, 3.81)
     loosen = pulse(beat, -1.26, -0.3, 0.43, 2.02)
     settle = pulse(sample, 2.71, 3.45, 3.83, 4.1)
     clink =
@@ -376,13 +437,13 @@ export function ford(w, o, neighbor) {
       pitch: 0.027 * listen + 0.077 * loosen - 0.053 * settle,
       tilt: 0.058 * listen - 0.036 * settle,
       incline: 0.041 * loosen - 0.018 * settle,
-      brow: 0.15 * listen - 0.12 * settle,
+      brow: 0.19 * listen - 0.12 * settle - 0.06 * signal,
       squint: 0.065 * loosen + 0.13 * settle,
       smile: -0.12 * settle,
       blink: 0.23 * pulse(sample, 3.55, 3.77, 3.86, 4.13),
       breath: -0.2 * loosen + 0.22 * settle,
       part: 0.065 * listen,
-      leftCurl: 0.115 * settle - 0.07 * listen,
+      leftCurl: 0.14 * settle - 0.17 * signal,
     }
   }
 
@@ -398,7 +459,20 @@ export function ford(w, o, neighbor) {
   const pinPose = new Vector3()
   const pinOffset = new Vector3()
   const pinAxis = new Vector3(0.28, 0.92, 0).normalize()
-  const floorGap = () => 0.005 + 0.084 * (a.stride?.weight ?? 0) * o.scale.y
+  const floorGap = () => 0.084 * (a.stride?.weight ?? 0) * o.scale.y
+
+  // Project the resting grip down the pike once. Rotating the shaft
+  // around this point on the bank moves the wrist in an arc. The shaft
+  // uses one scale while the guard is broader across the shoulders.
+  const rest = new Vector3(0.082, 1, -0.066).normalize()
+  const reach = (v) => (heldHeight * shaft.scale.y) / contact.copy(v).multiply(o.scale).length()
+  const seat = grip
+    .clone()
+    .sub(grasp.wrist)
+    .applyQuaternion(rotation.setFromUnitVectors(grasp.across, rest))
+    .add(grasp.wrist)
+    .add(new Vector3(0.057, 0, 0.024))
+    .addScaledVector(rest, -reach(rest))
 
   function measure(handPose) {
     contact.copy(grip).applyMatrix4(handPose).applyMatrix4(o.matrixWorld)
@@ -413,23 +487,27 @@ export function ford(w, o, neighbor) {
         out,
         b[2],
         wrist,
-        -0.16 - 0.29 * (a.stride?.swing ?? 0) - 0.19 * settle,
-        -0.035 + 0.15 * settle,
+        -0.16 - 0.29 * (a.stride?.swing ?? 0) - 0.19 * settle - 0.24 * signal,
+        -0.035 + 0.15 * settle - 0.27 * signal,
         -0.071 - 0.057 * listen,
-        -0.024,
-        0.009 + 0.022 * listen,
-        0.053 + 0.035 * settle
+        -0.024 - 0.051 * signal,
+        0.009 + 0.022 * listen + 0.054 * signal,
+        0.053 + 0.035 * settle + 0.057 * signal
       )
       return
     }
-    axis.set(0.082 + 0.038 * loosen, 1, -0.066 + 0.11 * weight + 0.013 * clink).normalize()
+    axis
+      .set(
+        0.082 + 0.022 * listen + 0.032 * loosen,
+        1,
+        -0.066 + 0.11 * weight + 0.014 * settle + 0.013 * clink
+      )
+      .normalize()
     rotation.setFromUnitVectors(grasp.across, axis)
-    target
-      .copy(grasp.wrist)
-      .addScaledVector(up, 0.005 * loosen)
-      .sub(contact.copy(grasp.wrist).applyQuaternion(rotation))
-    target.x += 0.057 + 0.026 * listen
-    target.z += 0.024 + 0.017 * settle
+    target.copy(seat).addScaledVector(axis, reach(axis))
+    // Carry the raised heel of the pike behind the walking hand.
+    target.z -= 0.11 * weight
+    target.sub(contact.copy(grip).applyQuaternion(rotation))
     out.makeRotationFromQuaternion(rotation).setPosition(target)
     measure(out)
     out.elements[13] += (terrainY(a.bank, bottom.x, bottom.z) + floorGap() - bottom.y) / o.scale.y

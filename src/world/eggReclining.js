@@ -264,46 +264,39 @@ export function fitRecliningFigure(w, o, prop, pose = egg) {
   function applyPose() {
     for (const i of supported) b[i].copy(fixed[i])
   }
+  if (pose.move) {
+    supportedPose(w, a, (_, t, eye) => {
+      applyPose()
+      pose.move(t, eye)
+    })
+    return
+  }
   supportedPose(w, a, (_, t) => {
     correction.copy(b[3]).invert()
     const cue = a.study?.(t)
-    if (atEgg) {
-      // The glance precedes the sigh. Let the head roll on the occiput
-      // and the free fingers relax, keeping the nearer hand planted.
-      const release = -(cue?.breath ?? 0) / 0.21
-      const glance = cue?.yaw ?? 0
-      const air = b[31].elements[7]
-      pivot(
-        head,
-        fixed[2],
-        neck,
-        0.32 + 0.018 * air - 0.071 * release,
-        -0.294 + 0.12 * a.yaw + glance,
-        0.064 - 0.049 * release
-      )
-      fixed[3].copy(head)
-      const raise = 0.004 - lowest(nape)
-      head.setPosition(temp.setFromMatrixPosition(head).addScaledVector(localUp, raise))
-    } else
-      pivot(
-        head,
-        fixed[2],
-        neck,
-        0.29 + 0.032 * Math.sin(0.64 * t + 0.7),
-        -0.4 + 0.15 * a.yaw + (cue?.yaw ?? 0) + 0.05 * Math.sin(0.38 * t),
-        0.064,
-        0,
-        0,
-        0.047
-      )
+    // The glance precedes the sigh. Let the head roll on the occiput
+    // and the free fingers relax, keeping the nearer hand planted.
+    const release = -(cue?.breath ?? 0) / 0.21
+    const glance = cue?.yaw ?? 0
+    const air = b[31].elements[7]
+    pivot(
+      head,
+      fixed[2],
+      neck,
+      0.32 + 0.018 * air - 0.071 * release,
+      -0.294 + 0.12 * a.yaw + glance,
+      0.064 - 0.049 * release
+    )
+    fixed[3].copy(head)
+    const raise = 0.004 - lowest(nape)
+    head.setPosition(temp.setFromMatrixPosition(head).addScaledVector(localUp, raise))
     correction.premultiply(head)
     for (let i = 3; i <= 12; i++) b[i].premultiply(correction)
     applyPose()
-    if (atEgg)
-      for (const { d, id, knuckle, finger } of body.arms) {
-        const curl = 0.19 + 1.7 * (cue?.yaw ?? 0) + 0.63 * (cue?.breath ?? 0)
-        if (d > 0) pivot(b[finger], fixed[id + 2], knuckle, 0.14 * curl, -0.32 * curl, 0.13 * curl)
-        else pivot(b[finger], fixed[id + 2], knuckle, 0, 0, curl)
-      }
+    for (const { d, id, knuckle, finger } of body.arms) {
+      const curl = 0.19 + 1.7 * (cue?.yaw ?? 0) + 0.63 * (cue?.breath ?? 0)
+      if (d > 0) pivot(b[finger], fixed[id + 2], knuckle, 0.14 * curl, -0.32 * curl, 0.13 * curl)
+      else pivot(b[finger], fixed[id + 2], knuckle, 0, 0, curl)
+    }
   })
 }

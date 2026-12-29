@@ -141,7 +141,7 @@ function support(arm) {
   const inward = near ? new Vector3(-0.72, -1, 0.21) : new Vector3(0.22, -1, -0.8)
   const edge = new Vector3().crossVectors(inward, aim).normalize()
   inward.crossVectors(aim, edge)
-  const wrist = near ? [0.23, 0.146, 0.122] : [-0.092, 0.137, 0.444]
+  const wrist = near ? [0.23, 0.146, 0.122] : [-0.126, 0.137, 0.444]
   return new Matrix4()
     .makeBasis(inward, aim, edge)
     .setPosition(...wrist)
@@ -241,7 +241,9 @@ export function boughRider(w, a) {
     release = 0,
     turn = 0,
     lift = 0
-  a.elbowDirection = { '-1': [-0.42, -0.45, -0.83], 1: [0.34, 0, 0.89] }
+  // Keep the far elbow outside the chest and the shoulder above the
+  // withers. Counter the lean at the neck so the gaze stays level.
+  a.elbowDirection = { '-1': [-1, 0.2, 0.55], 1: [0.34, 0, 0.89] }
   a.carry = (d, wrist, target) => {
     if (d < 0) {
       shift.copy(b[3]).invert()
@@ -249,8 +251,8 @@ export function boughRider(w, a) {
         b[2],
         b[1],
         waist,
-        -0.022 + 0.79 * lift + 0.013 * breath + 0.044 * release,
-        -0.566 + 0.031 * turn,
+        0.123 + 0.79 * lift + 0.013 * breath + 0.044 * release,
+        -0.236 + 0.031 * turn,
         -0.017 - 0.014 * release,
         0,
         0.006 * breath - 0.004 * release
@@ -259,8 +261,8 @@ export function boughRider(w, a) {
         b[3],
         b[2],
         neck,
-        0.222 + 0.26 * (a.pitch - 0.1) + 0.068 * release,
-        0.587 + 0.149 * a.yaw + 0.091 * turn,
+        0.077 + 0.26 * (a.pitch - 0.1) + 0.068 * release,
+        0.257 + 0.149 * a.yaw + 0.091 * turn,
         0.031 - 0.029 * release
       )
       shift.premultiply(b[3])

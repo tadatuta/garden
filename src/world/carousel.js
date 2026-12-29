@@ -146,6 +146,21 @@ function passengers(w, portrait, group, mount, seat, i) {
   return move
 }
 
+// Sample turns at the track vertices. A flank horse changes stride as the
+// formation rounds a bend, including between the last and first samples.
+function turns(track, metres) {
+  const n = track.length - 1
+  return track.map((p, k) => {
+    const prev = track[(k + n - 2) % n],
+      next = track[(k + 2) % n]
+    const sx = p.x - prev.x,
+      sz = p.z - prev.z,
+      tx = next.x - p.x,
+      tz = next.z - p.z
+    return (Math.atan2(sz * tx - sx * tz, sx * tx + sz * tz) * n) / (2 * metres)
+  })
+}
+
 export function race(w, lane, total) {
   const { r } = w
   const { track: course, broad, length: metres } = courses(w)[lane]
@@ -153,6 +168,7 @@ export function race(w, lane, total) {
   tracks.push(course)
   const riders = []
   const abreast = new Map()
+  const bends = new Map()
   const n = course.length - 1
   const coats = [0x463c32, 0x845437, 0xeee0bd, 0xb9aa91, 0xc79261, 0x43382d, 0xeee6d3, 0x6d5240]
   for (let j = 0; j < total; j++) {
@@ -217,6 +233,8 @@ export function race(w, lane, total) {
     const row = abreast.get(formation)
     const start = row?.start ?? spot
     const offset = formation ? formation.outside + portrait.side * formation.span * s : 0
+    if (formation && !bends.has(track)) bends.set(track, turns(track, metres))
+    const turn = bends.get(track)
     const stride = mount.actor.length
     const place = (t) => {
       const a = ((start + t * 0.0107) % 1) * n,
@@ -235,11 +253,7 @@ export function race(w, lane, total) {
         // to the curvature while all mounts share the same angular motion.
         group.position.x += Math.sin(yaw) * offset
         group.position.z += Math.cos(yaw) * offset
-        const tx = next.x - q.x,
-          tz = next.z - q.z,
-          sx = p.x - prev.x,
-          sz = p.z - prev.z
-        const curvature = (Math.atan2(sz * tx - sx * tz, sx * tx + sz * tz) * n) / (2 * metres)
+        const curvature = T.MathUtils.lerp(turn[k], turn[k + 1], f)
         const along = (0.5 * n * Math.hypot(dx, dz)) / metres
         mount.actor.length = stride * (along + offset * curvature)
       }
@@ -284,6 +298,7 @@ export function race(w, lane, total) {
           // animalMotion, grip callbacks have no separate time argument.
           member.actor.rideTime = time
           member.actor.gaitWeight = 1
+          member.actor.gaitVelocity = 0
           member.place(time)
         }
       }
@@ -320,11 +335,19 @@ export function race(w, lane, total) {
         0.08
       me.next = Math.max(me.time, Math.min(me.next, lead.next + (gap - clearance / metres) / speed))
     }
+    // The queue can stop in one frame. Ease the reach of the limbs with
+    // a critically damped spring without delaying the actual collision stop.
+    const response = 17
+    const decay = Math.exp(-response * dt)
     for (const r of riders) {
       const amount = (r.next - r.time) / dt
       r.time = r.next
       for (const { actor, place } of r.members) {
-        actor.gaitWeight = T.MathUtils.lerp(actor.gaitWeight ?? 1, amount, 1 - Math.exp(-9 * dt))
+        const error = (actor.gaitWeight ?? 1) - amount
+        const velocity = actor.gaitVelocity ?? 0
+        const change = (velocity + response * error) * dt
+        actor.gaitWeight = amount + (error + change) * decay
+        actor.gaitVelocity = (velocity - response * change) * decay
         actor.rideTime = r.time
         place(r.time)
       }

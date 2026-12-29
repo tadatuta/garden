@@ -44,8 +44,18 @@ try {
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded' })
     await request
-    await page.waitForFunction(() => window.steps.includes(2), null, { polling: 100 })
-    assert.equal(await page.locator('canvas').getAttribute('data-loaded'), null)
+    // Sample both conditions on the same browser turn. Between separate
+    // Playwright calls synchronous terrain generation can block the page.
+    const partial = await page.waitForFunction(
+      () => {
+        if (!window.steps.includes(2)) return false
+        return { loaded: document.querySelector('canvas').getAttribute('data-loaded') }
+      },
+      null,
+      { polling: 100 }
+    )
+    assert.deepEqual(await partial.jsonValue(), { loaded: null })
+    await partial.dispose()
   } finally {
     panel.resolve()
   }

@@ -1,4 +1,4 @@
-export default function ({ vantage, portraitView }) {
+export default function ({ vantage, portraitView, roadside }) {
   // The arches and the sphere are measured from the waterline. Moving
   // a sandbank under a pier must not change the framing of its crown.
   const aboveWater = (name, u, v, to, at, y, pitch) => ({
@@ -14,11 +14,11 @@ export default function ({ vantage, portraitView }) {
         panoramaAngle: 71.2,
         architecturalPitch: -0.076,
       },
-      basin: { ...aboveWater('Люди у фонтана', 895, 512, 895, 313, 8.56, -0.301), panoramaAngle: 57 },
-      ledge: { ...aboveWater('Акробаты над водой', 907, 444, 907, 313, 5.14, -0.207), panoramaAngle: 44 },
-      vault: { ...aboveWater('Ступни акробатов', 901, 380, 901, 313, 3.92, -0.174), portraitAngle: 39 },
-      reach: { ...aboveWater('Три ладони', 954, 376, 932, 341, 3.69, -0.456), portraitAngle: 38 },
-      wake: { ...aboveWater('В отражении сферы', 904, 401, 904, 346, 4.53, -0.596), panoramaAngle: 50 },
+      basin: { ...aboveWater('Люди у фонтана', 895, 387, 895, 313, 9.32, -0.768), panoramaAngle: 94 },
+      ledge: { ...aboveWater('Акробаты над водой', 907, 375, 907, 313, 4.43, -0.442), panoramaAngle: 86 },
+      vault: { ...aboveWater('Ступни акробатов', 901, 370, 901, 313, 4.21, -0.319), portraitAngle: 51 },
+      reach: { ...aboveWater('Три ладони', 954, 365, 932, 341, 3.63, -0.516), portraitAngle: 49 },
+      wake: { ...aboveWater('В отражении сферы', 907, 375, 903, 346, 5.68, -0.89), panoramaAngle: 58 },
       shell: {
         ...aboveWater('У разлома белой скорлупы', 796, 381, 796, 301, 4.41, -0.36),
         panoramaAngle: 43,
@@ -32,7 +32,7 @@ export default function ({ vantage, portraitView }) {
         portraitAngle: 28,
       },
       shoal: { ...aboveWater('Головы над водой', 1029, 326, 1009, 286, 2.94, -0.493), panoramaAngle: 66 },
-      niche: { ...vantage('В проёме синей сферы', 907, 351, 907, 313, -0.246), panoramaAngle: 78 },
+      niche: roadside(48, 'В проёме синей сферы', 903, 354, 907, 336, -0.412),
       climbers: aboveWater('На стеклянных дугах', 757, 258, 757, 187, 14.74, -0.066),
       moon: aboveWater('Дворец с месяцем', 1059, 365, 1059, 185, 9.05, 0.003),
       channel: vantage('Под розовым сводом', 1046, 252, 1046, 185, 0.044),

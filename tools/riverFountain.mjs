@@ -6,6 +6,24 @@ import { fountainForms, riverFountain } from '../src/towers.js'
 import { voices, locate, bearing } from '../src/acoustics.js'
 import birds, { riverCups } from '../src/world/scenes/rivers.js'
 import { failPose, partition, surface, crossing, assertClear } from './lib/contacts.mjs'
+import { closeUps } from '../src/world/map.js'
+import { framing } from '../src/world/framing.js'
+
+// A narrow lens uses the eye height even at a walking entrance. A missing
+// height can give a valid first projection but a NaN on the first step.
+for (const [key, point] of Object.entries(closeUps.rivers)) {
+  for (const aspect of [390 / 844, 16 / 9]) {
+    const lens = framing('rivers', point)
+    if (!lens.active) continue
+    const eye = new Vector3(point.x, point.y, point.z)
+    const opening = lens.angle(aspect)
+    lens.move(eye, 1 / 60)
+    assert.equal(lens.angle(aspect), opening, key)
+    eye.z += 3
+    for (let i = 0; i < 60; i++) lens.move(eye, 1 / 60)
+    assert.equal(lens.angle(aspect), aspect < 1 ? 81 : 62, key)
+  }
+}
 
 // Include the pale balls from the finishing pass. Each one closes the
 // gap between a lower arm and the cup supporting a small red spire.

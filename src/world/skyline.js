@@ -258,7 +258,10 @@ export function smokeLight(w) {
         gl_FragColor=vec4(dye*(.51+.58*light),fade*light*.84);
       }`,
   })
-  for (const [u, v, y, a, b, d, angle] of [
+  for (const [u, v, y, a, b, d, angle, yaw = 0] of [
+    // A thin stroke of yellow haze widens to the left of the round loft.
+    // Its long axis starts at the sill and projects outward over the quay.
+    [1436, 201, 6.31, 1.9, 0.248, 0.305, -0.11, 0.4],
     [1451, 109, 15.2, 3.66, 5.33, 1.53, -0.25],
     [1488, 105, 18.97, 7.9, 0.77, 1.43, 0.39],
     [1524, 154, 7.92, 3.15, 4.9, 1.33, 0.24],
@@ -269,7 +272,7 @@ export function smokeLight(w) {
     light.position.set(X(u), y, Z(v))
     light.name = 'Просвет в дыму'
     light.scale.set(a, b, d)
-    light.rotation.z = angle
+    light.rotation.set(0, yaw, angle, 'YXZ')
     w.scene.add(light)
   }
 }

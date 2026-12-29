@@ -1,3 +1,6 @@
+import { ladderShadow } from './ladderShadow.js'
+import { footlight } from './footlight.js'
+import { sleeve } from './sleeve.js'
 import { climber } from './climber.js'
 import { loft, landing } from './loft.js'
 import { staffBeam } from './staffBeam.js'
@@ -39,4 +42,14 @@ export function rafters(w) {
 export function loftFigures(w, gable) {
   const high = climber(w, gable, landing(true), loft.b)
   sound(high, 'sigh', 17, 5.72, 0.91, 0.8)
+
+  function low(build, x, z) {
+    const foot = landing(false)
+    foot.x += x * loft.b
+    foot.z += z * loft.b
+    return build(w, gable, foot, loft.b)
+  }
+  sound(low(footlight, -0.28, 0.114), 'huff', 19, 3.32, 1.13, 0.86)
+  sound(low(sleeve, -0.548, 0.092), 'sigh', 19, 4.49, 0.95, 0.83)
+  sound(low(ladderShadow, -0.967, 0.061), 'sigh', 19, 6.36, 0.85, 0.87)
 }

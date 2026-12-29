@@ -103,6 +103,7 @@ for (const cpu of [true, false]) {
   const first = w.cast.length
   loftFigures(w, house)
   const neighbours = w.cast.slice(first)
+  assert.equal(neighbours.length, 4)
   const sources = voices(w).filter((s) => neighbours.includes(s.actor))
   assert.equal(sources.length, neighbours.length)
   const row = []
@@ -142,7 +143,11 @@ for (const cpu of [true, false]) {
     }
     assert(swing > 0.001, actor.key + ' stationary')
     if (top) assert(box.min.z > -0.17, actor.key + ' inside masonry')
-    else row.push(box)
+    else {
+      // The outside ladder rail reaches leftmost at x=-.115 with radius .019.
+      assert(box.max.x < -0.134, actor.key + ' on ladder rail')
+      row.push(box)
+    }
     console.log(
       actor.key,
       box.min.toArray().map((x) => x.toFixed(3)),

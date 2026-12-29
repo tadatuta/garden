@@ -1,4 +1,5 @@
-import { gold, seam } from './distant.js'
+import { gold } from './distant.js'
+import { blueSpires } from './blueSpires.js'
 import { marsh } from './marsh/index.js'
 import { swan } from './pond/swan.js'
 import { springIvory } from './pond/springIvory.js'
@@ -19,7 +20,7 @@ import { attach, bind, assign, pivot, pulse, drift } from './rig.js'
 import { elephant } from './elephant.js'
 import * as T from 'three'
 import { rings, sweep } from './sculpt.js'
-import { Model, transplant, ink, brown, ivory, teal, blue } from './art.js'
+import { Model, transplant, ink, brown, ivory } from './art.js'
 import { X, base } from './map.js'
 import { birdRig, placeAnimal, flock } from './fauna.js'
 import { color } from '../paint.js'
@@ -31,55 +32,7 @@ export function spires(w) {
   const m = new Model(w, 100, 202, 'Золотая скала со стаей птиц')
   gold(m)
   m.place(1, 0, 5.73)
-  for (const [i, u, v, h] of [
-    [0, 193, 182, 11],
-    [1, 223, 181, 14],
-    [2, 315, 187, 16],
-    [3, 366, 184, 10],
-    [4, 279, 176, 9],
-  ]) {
-    const t = new Model(w, u, v, 'Синие скалы')
-    const g = t.curl(
-      [
-        [0, -1, 0],
-        [-0.9, h * 0.36, 0],
-        [1, h * 0.71, 0],
-        [i % 2 ? 2 : -0.23, h * 0.946, 0],
-        [i % 2 ? 1.73 : -1.84, h, 0],
-      ],
-      [5.11, 4, 2.11, 0.64, 0.04],
-      i % 2 ? 0x3b6373 : 0x254f68,
-      29,
-      21
-    )
-    t.wash(g, [u - 31, 98, 61, 81], 0.81)
-    t.curl(
-      [
-        [0, h - 1, 0],
-        [2, h + 1, 0],
-        [3.16, h + 1.16, 0],
-        [3.51, h - 0.18, 0],
-      ],
-      [0.13, 0.077, 0.06, 0.034],
-      teal
-    )
-    t.oval([3.51, h - 0.33, 0], [0.37, 0.372, 0.37], blue)
-    t.rod([3.51, h - 0.33, 0], [3.7, h - 2.36, 0], 0.21, 0.002, blue)
-    for (let j = 0; j < 34; j++) {
-      const y = w.r(0.18, 0.77),
-        a = w.r(0.3, 2.8),
-        r = (1 - y) * 5.24
-      t.oval(
-        [Math.cos(a) * r, y * h, Math.sin(a) * r],
-        [0.098, 0.198, 0.103],
-        0x8bb9b4,
-        [0, 0, w.r(-0.44, 0.44)],
-        7
-      )
-    }
-    seam(t, i, h, g)
-    t.place(1, 0, 4.11)
-  }
+  blueSpires(w)
   flock(w, 102, 205, 4, 102, 5.4)
   flock(w, 104, 204, 11, 73, 6.5)
   flock(w, 374, 176, 14, 52, 8, ivory)

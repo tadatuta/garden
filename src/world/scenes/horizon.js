@@ -1,3 +1,6 @@
+import { pulse } from '../rig.js'
+import { cueCycle, cueOffset, cueSpeed } from '../events.js'
+import { seedOf } from '../identity.js'
 import { Model } from '../art.js'
 import { rings, sweep } from '../sculpt.js'
 import { clamp, color, randomSeed } from '../../paint.js'
@@ -76,31 +79,31 @@ export default function horizon(w) {
   const litLeaves = color(0x648881),
     leafTips = color(0xb5bb88)
   const crowns = [
-    [-1.85, 2.14, 0.27, 0.083],
-    [-0.61, 2.84, -0.62, 0.062],
-    [0.5, 2.65, 0.07, 0.091],
-    [1.21, 1.85, -0.38, 0.074],
+    [-1.64, 2.28, 0.27, 0.083],
+    [-0.61, 3.38, -0.62, 0.062],
+    [0.5, 3.03, 0.07, 0.091],
+    [1.07, 2.11, -0.38, 0.074],
     [-0.38, 1.83, 0.68, 0.054],
   ]
   for (const [x, y, z, bend] of crowns) {
     const first = grove.shapes.length
     const fork = [0.75 * x, 1.13, z * 0.68]
-    grove.curl([[x * 0.64, -0.45, z * 0.5], fork, [x, y, z]], [0.135, 0.067, 0.022], 0x233d39, 10)
+    grove.curl([[x * 0.49, -0.62, z * 0.5], fork, [x, y, z]], [0.135, 0.067, 0.022], 0x233d39, 10)
     for (const k of [-1, 1]) grove.rod(fork, [x + 0.57 * k, y, z], 0.054, 0.016, 0x254742, 6)
     const dye = (u, v, d) =>
       color(0x163947).lerp(litLeaves, clamp(0.3 + 0.37 * (v - y) + 0.16 * (d - z) - 0.19 * (u - x)))
     const canopy = grove.oval([x, y, z], [1.05, 1.04, 0.87], dye, [0, 0, 0.3 * x], 13)
     grove.wash(canopy, [362 + 4 * x, 103 - 4 * y, 14, 16], 0.54)
-    for (let i = 0; i < 39; i++) {
+    for (let i = 0; i < 81; i++) {
       const a = i * 2.4,
-        b = 1 - (2 * i + 1) / 39,
+        b = 1 - (2 * i + 1) / 81,
         r = Math.sqrt(1 - b * b)
       const u = r * Math.sin(a),
         d = r * Math.cos(a)
       const glint = clamp(0.22 + 0.44 * b + 0.2 * d - 0.23 * u) * (0.55 + 0.45 * Math.cos(2.3 * a))
       grove.oval(
         [x + u, y + b, z + 0.84 * d],
-        [rand(0.14, 0.31), rand(0.09, 0.21), 0.2],
+        [rand(0.08, 0.23), rand(0.067, 0.18), 0.143],
         (px, py, pz) => dye(px, py, pz).lerp(leafTips, glint * clamp((py - y - b) * 5 + 0.29)),
         [0, a, 0.3 * u],
         6
@@ -119,5 +122,19 @@ export default function horizon(w) {
   const tree = grove.place()
   ledge.add(tree)
   tree.position.set(-0.26, 7.23, 2.28)
-  tree.userData.foley = { profile: ['brush', 21, 0.094, 21, 0.81, 'silk'], point: [0, 2.15, 0] }
+  // The fixed base lies inside the stone. The two sweeps of the brush
+  // reach the canopy at the same time even on slower or faster takes.
+  const cue = [21, 5.75],
+    pitch = 0.81,
+    cueSeed = seedOf('horizon/grove')
+  tree.userData.foley = {
+    profile: ['brush', 21, 0.094, cue[0], pitch],
+    point: [0, 2.53, 0],
+    cue,
+    cueSeed,
+  }
+  w.animate.push((t) => {
+    const s = cueOffset(t, cue) * pitch * cueSpeed(cueSeed, cueCycle(t, ...cue))
+    tree.rotation.z = 0.036 * pulse(s, 0.03, 0.43, 0.49, 0.99) - 0.022 * pulse(s, 0.81, 1.12, 1.18, 1.83)
+  })
 }

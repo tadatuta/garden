@@ -1,3 +1,5 @@
+import { surface, partition, assertClear, failPose } from './lib/contacts.mjs'
+import { gap } from './mesh-contact.mjs'
 import { terrain as makeTerrain } from './lib/terrain.mjs'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -5,6 +7,8 @@ import { detail } from '../src/forms.js'
 import { terrainY } from '../src/world/grove.js'
 import { groundAnimals } from '../src/world/footing.js'
 import { ridge } from '../src/world/ridge.js'
+import { placeAnimal } from '../src/world/fauna.js'
+import { herd } from '../src/world/pasture.js'
 import { voices } from '../src/acoustics.js'
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -14,6 +18,7 @@ for (const cpu of [true, false]) {
     paints: [],
     animate: [],
     block() {},
+    blocks: [],
     cast: [],
     ground: makeTerrain(),
   }
@@ -24,39 +29,96 @@ for (const cpu of [true, false]) {
     p = eye.clone(),
     q = eye.clone()
   const sounds = voices(w)
+  const doe = w.scene.getObjectByName('Светлое брюхо за гребнем')
+  const head = doe.getObjectByName('Опущенная голова лани')
+  const prey = w.scene.getObjectByName('Добыча на склоне')
+  w.scene.updateMatrixWorld()
+  const hoof = [Infinity, Infinity, Infinity, Infinity]
+  const leg = doe.geometry.attributes.position
+  for (let i = 0; i < leg.count; i++) {
+    p.fromBufferAttribute(leg, i)
+    const k = (p.x < 0 ? 2 : 0) + (p.z < 0 ? 1 : 0)
+    p.applyMatrix4(doe.matrixWorld)
+    hoof[k] = Math.min(hoof[k], p.y - terrainY(w.ground, p.x, p.z))
+  }
+  assert(
+    hoof.every((d) => Math.abs(d) < 0.002),
+    'grazing doe hooves ' + hoof
+  )
+  let cues = 0
+  w.cue = (sound, source) => {
+    if (source === head && sound === 'bristle') cues++
+  }
+  for (const t of [0, 3.8, 3.86, 3.86, 3.86, 1.5, 4.01]) {
+    for (const animate of w.animate) animate(t)
+  }
+  assert.equal(cues, 1, 'pause or seek replayed a rustle')
+  const grazing = surface(head)
+  const flank = surface(prey)
+  const hit = partition(flank)
+  flank.skin()
+  let lowest = Infinity
+  for (const point of flank.points)
+    lowest = Math.min(lowest, point.y - terrainY(w.ground, point.x, point.z))
+  assert(Math.abs(lowest) < 0.006, 'quarry ' + lowest)
+  for (let i = 0; i <= 140; i++) {
+    const t = i / 10
+    for (const animate of w.animate) animate(t)
+    head.updateWorldMatrix(true, false)
+    grazing.skin()
+    for (const point of grazing.points)
+      if (point.y < terrainY(w.ground, point.x, point.z))
+        failPose('Muzzle below ground', t, [head.name], point)
+  }
   for (const a of w.cast) {
     assert.equal(sounds.find((s) => s.actor === a).bone, a.b[4])
     const { position: v, joints: j } = a.o.geometry.attributes
     const points = []
     for (let i = 0; i < v.count; i++)
       if (a.beast.kind === 'cat' || v.getY(i) < 0.45 || i % 37 === 0) points.push(i)
-    let lowest = Infinity,
-      clearance = Infinity
-    const prey = w.scene.getObjectByName('Добыча на склоне')
-    prey.updateWorldMatrix(true, false)
-    const inv = prey.matrixWorld.clone().invert()
+    let lowest = Infinity
+    const hunter = a.beast.kind === 'cat' && surface(a.o, a.b)
+    if (hunter) partition(hunter)
     for (let step = 0; step <= 280; step++) {
       a.update(a, step / 10, eye)
+      if (hunter) {
+        hunter.skin()
+        assertClear(hit(hunter), step / 10)
+        if (step === 0) {
+          const clearance = Math.min(gap(hunter, 4, flank), gap(hunter, 5, flank))
+          assert(clearance < 0.024, 'muzzle / flank ' + clearance)
+        }
+      }
       let contact = Infinity
       for (const i of points) {
-        p.fromBufferAttribute(v, i)
-        q.copy(p).applyMatrix4(a.b[j.getY(i)])
-        p.applyMatrix4(a.b[j.getX(i)])
-          .lerp(q, j.getZ(i) / 255)
-          .applyMatrix4(a.o.matrixWorld)
-        if (a.beast.kind === 'cat' && (j.getX(i) === 4 || j.getX(i) === 5)) {
-          q.copy(p).applyMatrix4(inv)
-          let gap = Math.hypot(q.x / 0.52, (q.y - 0.12) / 0.144, q.z / 0.159)
-          if (gap < clearance) clearance = gap
+        if (hunter) p.copy(hunter.points[i])
+        else {
+          p.fromBufferAttribute(v, i)
+          q.copy(p).applyMatrix4(a.b[j.getY(i)])
+          p.applyMatrix4(a.b[j.getX(i)])
+            .lerp(q, j.getZ(i) / 255)
+            .applyMatrix4(a.o.matrixWorld)
         }
         contact = Math.min(contact, p.y - terrainY(w.ground, p.x, p.z))
       }
       lowest = Math.min(lowest, contact)
       assert(contact < 0.024, a.o.name + ' floating ' + contact)
     }
-    if (a.beast.kind === 'cat')
-      assert(clearance > 0.98 && clearance < 1.35, 'muzzle / flank ' + clearance)
+
     console.log(cpu ? 'lite' : 'full', a.o.name, lowest)
     assert(lowest > -0.04)
+  }
+  // Both upright figures balance on the hind feet. Only the neighbouring
+  // antelope can measure a fore-to-hind clearance for its stride.
+  for (const u of [318, 339, 274]) {
+    const o = placeAnimal(w, ...herd.find(([x]) => x === u))
+    groundAnimals(w)
+    const feet = o.actor.beast.feet
+    assert.equal(feet.length, u === 318 ? 4 : 2)
+    for (const f of feet) {
+      assert(f.sole.length > 0)
+      if (u === 318) assert(Number.isFinite(f.room))
+      else assert(f.hind && f.room == null)
+    }
   }
 }

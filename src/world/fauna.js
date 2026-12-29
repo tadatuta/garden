@@ -1,3 +1,4 @@
+import { edenSwift, flightColour } from './edenFlight.js'
 import { spiral, course } from './spiral.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
@@ -211,7 +212,8 @@ function swift(c) {
   return f.mesh().geometry
 }
 export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
-  const g = swift(c),
+  const eden = u === 102 || u === 104 || u === 374
+  const g = eden ? edenSwift(w.cpu) : swift(c),
     birds = new T.InstancedMesh(g, w.flightPaint, n)
   const stroke = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(T.DynamicDrawUsage)
   g.setAttribute('stroke', stroke)
@@ -232,8 +234,8 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
     Math.hypot(1.13 * radius, n * 0.034) + 2
   )
   const { lerp, smoothstep } = T.MathUtils
-  const eden = u === 102 || u === 104 || u === 374
   if (eden) {
+    for (let i = 0; i < n; i++) birds.setColorAt(i, flightColour(u, i))
     spiral(u, path)
     birds.boundingSphere.radius = 16
   }
@@ -260,10 +262,14 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
       const bank = phase + 1.23 * t,
         beat = phase + t * rate + 0.34 * Math.sin(bank)
       const power = 0.07 + 0.93 * T.MathUtils.smoothstep(Math.sin(0.69 * bank + 0.47 * i), -0.81, -0.17)
+      // On recovery the hand trails the rising forearm. Open the wrist
+      // for the glide, keeping the initial strokes recorded in flight.csv.
+      const recovery = Math.cos(beat)
+      const flex = following * (0.14 * (1 - power) - 0.19 * power * Math.max(0, recovery) ** 2)
       stroke.setXY(
         i,
         0.158 + power * (0.788 * Math.sin(beat) + 0.059 * Math.sin(2 * beat)),
-        -0.215 - 0.526 * power * Math.cos(beat)
+        -0.215 - 0.526 * power * recovery + flex
       )
       pose.position.set(
         Math.cos(turn) * r,
@@ -288,17 +294,26 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
         }
       }
       if (eden) {
-        pose.scale.setScalar(u === 374 ? 0.8 : 0.69)
+        pose.scale.setScalar(u === 374 ? (i === 34 ? 0.95 : 0.8) : 0.69)
         course(path[i], u, turn, pose.position)
+        // Sample the incoming and outgoing chords over a fraction of a
+        // second. Bank into the actual bend and ease out as it straightens.
+        const arc = 0.059
+        course(path[i], u, turn + arc, forward).sub(pose.position)
+        course(path[i], u, turn - arc, back)
+          .sub(pose.position)
+          .negate()
+        const bend = Math.atan2(
+          back.x * forward.z - back.z * forward.x,
+          back.x * forward.x + back.z * forward.z
+        )
+        forward.add(back).normalize()
         pose.position.y +=
           0.139 * Math.sin(bank) + 0.103 * Math.sin(turn * 2) - 0.021 * power * Math.sin(beat)
-        course(path[i], u, turn + 0.007, forward)
-          .sub(course(path[i], u, turn - 0.007, back))
-          .normalize()
         pose.rotation.set(
           -Math.asin(forward.y) - 0.062 * pitch,
           Math.atan2(forward.x, forward.z),
-          0.152 + 0.119 * roll,
+          0.119 * roll + 0.47 * Math.tanh(5.7 * bend),
           'YXZ'
         )
       } else pose.rotation.set(-0.101 * pitch, -turn, 0.184 + 0.104 * roll, 'YXZ')

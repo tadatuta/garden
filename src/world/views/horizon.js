@@ -1,8 +1,11 @@
-export default function ({ vantage, portraitView }) {
+export default function ({ vantage, portraitView, study }) {
   return {
     main: vantage('Синие скалы', 236, 313, 293, 164, 0.17),
     close: {
       gold: portraitView('В золотом кольце', 94, 285, 100, 202, 8.76, 0.036, 100, 202),
+      panorama: study(36, 'Весь гребень Рая', 216, 506, 216, 182, 13.4, -0.104, 223, 181),
+      spires: study(38, 'Между золотой и синей иглами', 283, 390, 283, 183, 8.1, -0.012, 315, 187),
+      needle: portraitView('Птицы над подвеской', 328, 231, 311, 193, 13.67, 0.013, 315, 187),
       pass: portraitView('Между вершинами', 237, 310, 315, 187, 11.28, 0.157, 315, 187),
       flock: vantage('У птичьего вихря', 186, 264, 102, 205, 0.63),
       hills: vantage('На склоне', 98, 848, -11, 737, 0.118),

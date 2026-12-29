@@ -69,7 +69,8 @@ function soles(g, beast) {
   // space from the rear toes to the front heel on each side separately.
   for (const foot of beast.feet) {
     const other = beast.feet.find((f) => f.d === foot.d && f.hind !== foot.hind)
-    foot.room = -foot.edge - other.edge
+    // The crouching cat and dog articulate their forelegs separately.
+    if (other) foot.room = -foot.edge - other.edge
   }
   beast.muzzle = support(g, 4)
   beast.jaw = support(g, 5)

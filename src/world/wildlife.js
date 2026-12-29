@@ -110,7 +110,10 @@ export function animalMotion(a, t, eye) {
   pivot(b[11], b[10], [-1.261, h - 0.12, 0], 0.481 * wag, 0.66 * wag, 0.112 * Math.sin(t * 1.7))
   clearHead(a)
   const stride = a.stride?.length ?? a.length ?? 0.846
-  const stamp = rest * pulse(u, 7.49, 7.92, 8.181, 8.63)
+  // Finish pawing during the turn before the first diagonal lifts.
+  // Even a short stride needs both supporting hooves on the ground.
+  const standing = pace || a.stride ? 0 : (a.route?.stampWeight ?? 1)
+  const stamp = standing * pulse(u, 7.49, 7.92, 8.181, 8.63)
   for (const foot of feet) {
     const { i, hind, d, x, z } = foot
     // Diagonal trot. Backward travel of the planted hoof is matched

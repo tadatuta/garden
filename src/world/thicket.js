@@ -1,9 +1,10 @@
+import { sweep } from './sculpt.js'
 import { Model } from './art.js'
 import { fitPads } from './footing.js'
 import { terrainY } from './grove.js'
 import { X, Z } from './map.js'
 import { pulse } from './rig.js'
-import { color } from '../paint.js'
+import { clamp, color } from '../paint.js'
 
 // A low hare in the reeds at (304,441), and a smaller silhouette
 // above the sow. Their far limbs and the ear response are conjectural.
@@ -12,7 +13,7 @@ export function thicket(w) {
   quarry(w)
   for (const [u, v, s, yaw, coat] of [
     [304, 441, 1.34, 3.41, 0x6c5b36],
-    [368, 238, 0.79, 2.81, 0x3d352b],
+    [368, 238, 0.79, -2.98, 0x302a1c],
   ]) {
     const m = new Model(w, u, v, v === 441 ? 'Заяц в осоке' : 'Заяц на склоне')
     const fur = (x, y, z) =>
@@ -72,7 +73,7 @@ export function thicket(w) {
       ear.position.set(0.036, 0.108, d * 0.046)
       w.animate.push((t) => {
         const perk = pulse((t + u * 0.14 + d * 0.09) % 11.41, 1.2, 1.57, 2.04, 3.4)
-        ear.rotation.z = -0.129 * d - 0.44 * perk
+        ear.rotation.z = (v === 238 ? -0.47 : 0) - 0.129 * d - 0.44 * perk
         ear.rotation.y = 0.167 * d + 0.053 * Math.sin(2.4 * t + d)
       })
     }
@@ -220,41 +221,126 @@ function climber(w) {
   })
 }
 
-// The pale body lying under the tawny predator is foreshortened on
-// the panel. Roll the folded legs out towards the spectator.
+// The profile at (294,273) has a pale upturned muzzle, two dark tips
+// hanging below the cheek, one raised foreleg and two long hind legs.
+// The other foreleg lies on the far side of the rib cage.
 function quarry(w) {
   const m = new Model(w, 294, 280, 'Добыча на склоне')
-  const tawny = 0x997446
-  m.oval([0, 0.12, 0], [0.52, 0.144, 0.159], tawny, [], 20)
-  m.oval([0.018, 0.183, 0.084], [0.378, 0.091, 0.087], 0xc3ab76, [0, 0, 0.06], 17)
-  m.oval([-0.49, 0.088, 0.063], [0.171, 0.074, 0.093], 0x664930, [0, 0, -0.23], 13)
+  const coat = (x, y, z) =>
+    color(0x625035).lerp(
+      color(0xcebe95),
+      clamp(0.21 + 1.84 * y + 0.92 * z + 0.058 * Math.cos(52 * x + 17 * z))
+    )
+  const horn = 0x39291b
+  sweep(
+    m,
+    [
+      [-0.797, 0.149, 0.058, 0.002, 0.002],
+      [-0.769, 0.138, 0.055, 0.027, 0.03],
+      [-0.665, 0.089, 0.048, 0.051, 0.049],
+      [-0.595, 0.075, 0.046, 0.074, 0.064],
+      [-0.525, 0.085, 0.043, 0.064, 0.053],
+      [-0.409, 0.102, 0.023, 0.089, 0.084],
+      [-0.309, 0.134, 0, 0.133, 0.121],
+      [-0.205, 0.142, 0, 0.159, 0.151],
+      [-0.061, 0.131, 0, 0.148, 0.156],
+      [0.09, 0.11, 0, 0.127, 0.134],
+      [0.211, 0.106, 0, 0.106, 0.114],
+      [0.339, 0.1, 0, 0.12, 0.146],
+      [0.416, 0.097, 0, 0.106, 0.126],
+      [0.47, 0.1, 0, 0.076, 0.097],
+      [0.503, 0.103, 0, 0.003, 0.003],
+    ],
+    coat,
+    m.world.cpu ? 15 : 24
+  )
+  m.oval([-0.776, 0.152, 0.055], [0.021, 0.014, 0.023], horn, [], 10)
   for (const d of [-1, 1]) {
     m.curl(
       [
-        [0.36, 0.114, 0.069 * d],
-        [0.51, 0.219, 0.15 * d],
-        [0.625, 0.185, 0.239 * d],
-        [0.773, 0.046, 0.268 * d],
+        [-0.585, 0.069, 0.045 + d * 0.035],
+        [-0.532, 0.036, 0.043 + d * 0.095],
+        [-0.45, 0.016, 0.07 + d * 0.161],
       ],
-      [0.081, 0.044, 0.032, 0.017],
-      tawny,
-      14,
-      8
+      [0.025, 0.032, 0.002],
+      0x5a4027,
+      11,
+      7
     )
     m.curl(
       [
-        [-0.251, 0.137, 0.067 * d],
-        [-0.426, 0.119, 0.194 * d],
-        [-0.536, 0.079, 0.22 * d],
-        [-0.671, 0.036, 0.205 * d],
+        [-0.65, 0.099, 0.044 + 0.045 * d],
+        [-0.624, 0.096, 0.045 + 0.06 * d],
+        [-0.603, 0.105, 0.045 + 0.063 * d],
       ],
-      [0.057, 0.037, 0.028, 0.016],
-      tawny,
-      12,
-      8
+      [0.001, 0.006, 0.001],
+      horn,
+      7,
+      5
     )
-    m.oval([-0.49, 0.128, 0.12 * d], [0.048, 0.025, 0.069], tawny, [0, 0.71 * d], 10)
+    const leg = (x, y, z) => [x + 0.022 * d, y, d * z]
+    m.curl(
+      [
+        leg(0.352, 0.092, 0.044),
+        leg(0.288, 0.108, 0.103),
+        leg(0.391, 0.096, 0.126),
+        leg(0.619, 0.036, 0.148),
+        leg(0.814, 0.058, 0.162),
+        leg(0.91, 0.072, 0.176),
+      ],
+      [0.081, 0.084, 0.063, 0.031, 0.019, 0.015],
+      (x, y, z) => coat(x, y, z).lerp(color(horn), clamp((x - 0.45) * 2.7)),
+      19,
+      10
+    )
+    for (const k of [-1, 1])
+      m.curl(
+        [
+          leg(0.889, 0.069, 0.174),
+          leg(0.936, 0.081, 0.177 + k * 0.009),
+          leg(0.985, 0.095, 0.179 + k * 0.014),
+        ],
+        [0.013, 0.012, 0.001],
+        horn,
+        8,
+        6
+      )
   }
-  const prey = m.place(1, 0.24, 0, terrainY(w.ground, X(m.u), Z(m.v)))
-  fitPads(w.ground, prey, 0.08, 0.29, -0.02)
+  m.curl(
+    [
+      [-0.263, 0.131, -0.07],
+      [-0.379, 0.092, -0.08],
+      [-0.238, 0.049, -0.098],
+      [-0.124, 0.041, -0.084],
+    ],
+    [0.057, 0.038, 0.021, 0.014],
+    coat,
+    14,
+    8
+  )
+  m.curl(
+    [
+      [-0.289, 0.15, 0.098],
+      [-0.358, 0.231, 0.153],
+      [-0.434, 0.332, 0.185],
+      [-0.467, 0.542, 0.181],
+    ],
+    [0.056, 0.038, 0.023, 0.014],
+    coat,
+    16,
+    9
+  )
+  m.curl(
+    [
+      [-0.467, 0.539, 0.181],
+      [-0.455, 0.577, 0.175],
+      [-0.444, 0.598, 0.163],
+    ],
+    [0.014, 0.016, 0.002],
+    horn,
+    8,
+    7
+  )
+  const prey = m.place(1, -0.085, 0, terrainY(w.ground, X(m.u), Z(m.v)))
+  fitPads(w.ground, prey, 0.068, 0.33, -0.017)
 }

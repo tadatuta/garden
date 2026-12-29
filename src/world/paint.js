@@ -241,6 +241,9 @@ export function light(w, panels) {
        #endif
        vec3 form=position;
        tint=color;
+       #if defined(FLIGHT) && defined(USE_INSTANCING_COLOR)
+         tint*=instanceColor;
+       #endif
        #ifdef ARTICULATED
          transform*=deformation();
          form=individualShape(position);

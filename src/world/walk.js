@@ -137,6 +137,17 @@ function paths(w, shapes) {
           if (((i - 248) * step - x) ** 2 + ((j - 176) * step - z) ** 2 < extent ** 2)
             solid[i + j * n] = 1
     }
+    // The short-legged sow can follow a contour yet hit the uphill bank
+    // with its belly when it turns. Test the slope over its full stance.
+    if (a.u === 392 && a.beast?.kind === 'boar') {
+      const span = 3
+      for (let i = span * n; i < ground.length - span * n; i++) {
+        if (solid[i]) continue
+        const dx = ground[i + span] - ground[i - span]
+        const dz = ground[i + span * n] - ground[i - span * n]
+        if (dx * dx + dz * dz > (2 * span * step * 0.38) ** 2) solid[i] = 1
+      }
+    }
     active = a
     return true
   }
@@ -254,7 +265,7 @@ function paths(w, shapes) {
     if (
       points.some(
         (p, i) =>
-          terrain[cell(p)] ||
+          (a.u === 392 && a.beast?.kind === 'boar' ? blocked(cell(p)) : terrain[cell(p)]) ||
           p.distanceToSquared(start) > (length + 1) ** 2 ||
           (i && !fits(points[i - 1], p))
       )
@@ -512,6 +523,7 @@ function walk(w, a, dt, eye) {
   a.clock += turning + (dt - turning) * (a.clock < align + path.duration ? speed : 1)
   const elapsed = a.clock - align
   if (elapsed < 0) {
+    if (a.beast) path.stampWeight = 1 - ease(a.clock, 0, align)
     a.o.rotation.y = a.restAngle + (initial - a.restAngle) * ease(a.clock, 0, align)
     return
   }
@@ -533,6 +545,7 @@ function walk(w, a, dt, eye) {
   const target = back ? path.homeYaw : (path.turnTo ?? bearing(a, 1) + 0.471)
   const rest = unwrap(angle, target)
   const settle = 0.413 + 0.361 * Math.abs(rest - angle)
+  if (a.beast) path.stampWeight = ease(elapsed - path.duration, 0, settle)
   // At a tight bend the walker still trails the path tangent when the
   // last foot lands. Carry that angular lag into the turn towards the
   // host, fading it completely by the original end of the visit.

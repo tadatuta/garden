@@ -16,8 +16,10 @@ import { conversations } from '../../src/world/acting.js'
 import { perform } from '../../src/world/rig.js'
 import { bathers, swim, wakes } from '../../src/world/swimming.js'
 import { creation } from '../../src/world/creation.js'
-import { eden } from '../../src/world/eden.js'
+import { eden, spires } from '../../src/world/eden.js'
+import { strands } from '../../src/world/distant.js'
 import { ranges } from '../../src/world/ranges.js'
+import { ridge } from '../../src/world/ridge.js'
 import { inlet } from '../../src/world/pond/inlet.js'
 import { vault } from '../../src/world/towers.js'
 import { transplant } from '../../src/world/art.js'
@@ -48,7 +50,7 @@ const workshops = {
       transplant(w, (local) => spring(local, (...args) => w.pitSound?.(...args)), 216, 546, 1.07, 0, -10),
   ],
   animals: [eden],
-  horizon: [ranges],
+  horizon: [ranges, spires],
   rivers: [riverFountain, azureBud, thornPalace, moonPalace, wellsprings, outlets],
   crystal: [vault],
   fruit: [cherryPool, (w) => knot({ ...w, rookery: w.banks.fruit })],
@@ -71,7 +73,13 @@ const workshops = {
   fire: [city],
   treeman: [(w) => transplant(w, treeMan, 1551, 524, 0.95, 0, -9), tavern],
 }
-const finish = { source: [inlet], music: [captives, reedCourt, leafChoir], treeman: [tavernPortraits] }
+const finish = {
+  animals: [ridge],
+  horizon: [strands],
+  source: [inlet],
+  music: [captives, reedCourt, leafChoir],
+  treeman: [tavernPortraits],
+}
 export const keys = Object.keys(workshops)
 export function createScene(key, { cpu = true, panels, mode = 'near' } = {}) {
   if (!keys.includes(key)) throw Error('Unknown scene ' + key)
@@ -96,7 +104,7 @@ export function createScene(key, { cpu = true, panels, mode = 'near' } = {}) {
   const scope = {
     source: 'towers',
     animals: 'eden',
-    horizon: 'land',
+    horizon: 'eden',
     rivers: 'towers',
     crystal: 'towers',
     fruit: 'fruits',
@@ -144,7 +152,9 @@ export function createScene(key, { cpu = true, panels, mode = 'near' } = {}) {
   resumeCast(w, 651 + shift, 28)
   scenes[key](w)
   for (const build of finish[key] ?? []) {
-    const extra = { tavernPortraits: 29, captives: 32, reedCourt: 34, leafChoir: 37 }[build.name]
+    const extra = { tavernPortraits: 29, captives: 32, reedCourt: 34, leafChoir: 37, ridge: 41 }[
+      build.name
+    ]
     if (extra) resumeCast(w, 652 + shift, extra)
     beginScene(w, build.name)
     build(w)

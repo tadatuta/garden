@@ -63,6 +63,13 @@ function passengers(w, portrait, group, mount, seat, i) {
     false
   )
   rider.actor.mount = mount.actor
+  // Keep the face and the fruit on the crown behind the sweep of the
+  // horns. The named riders already have individual seated postures.
+  if (!portrait && mount.actor.beast.kind === 'goat') rider.rotation.x = 0
+  if (!portrait && mount.actor.beast.kind === 'stag') {
+    rider.rotation.x = -0.09
+    mount.actor.antlerClearance = true
+  }
   rider.position.set(-0.11, seat, 0)
   group.add(rider)
   let passenger

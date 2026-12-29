@@ -32,6 +32,10 @@ import { light } from './paint.js'
 import { height, bounds, X, Z } from './map.js'
 import { cove } from '../cove/index.js'
 import { transplant } from './art.js'
+// Desktop can supply the decoded indices here. Phones need them before
+// the first mobile.collect(), and synchronous tools pass them up front.
+export const BEFORE_LEVELS = 13
+
 // The browser yields between workshops, keeping the map and loading
 // painting responsive. Node tools exhaust exactly the same sequence.
 export function triptych(...args) {
@@ -137,7 +141,8 @@ export function* assemble(
   conversations(w)
   bathers(w, mode)
   routes(w, mode)
-  yield 13
+  const downloaded = yield BEFORE_LEVELS
+  cache ??= downloaded
   distanceDetail(w, cache, mobile)
   if (handheld) {
     // The phone buffers own their remapped indices. Release the decoded

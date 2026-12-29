@@ -34,7 +34,21 @@ try {
       for (const ch of changes) if (ch.target.tagName === 'PROGRESS') window.steps.push(ch.target.value)
     }).observe(document, { attributes: true, subtree: true, attributeFilter: ['value'] })
   })
-  await page.goto(url)
+  // Construction must progress even if one painting is still in flight.
+  const panel = Promise.withResolvers()
+  await page.route('**/world/panel1.webp', async (route) => {
+    await panel.promise
+    await route.continue()
+  })
+  const request = page.waitForRequest('**/world/panel1.webp')
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    await request
+    await page.waitForFunction(() => window.steps.includes(2), null, { polling: 100 })
+    assert.equal(await page.locator('canvas').getAttribute('data-loaded'), null)
+  } finally {
+    panel.resolve()
+  }
   await page.waitForFunction(() => document.querySelector('canvas').dataset.loaded, null, {
     timeout: 480000,
     polling: 200,

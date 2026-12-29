@@ -15,7 +15,7 @@ import { immersed } from './abyss/immersed.js'
 import * as T from 'three'
 import { Model, ink, gold, cream } from './art.js'
 import { color } from '../paint.js'
-import { portrait } from './portrait.js'
+import { sitter } from './abyss/sitter.js'
 import { rings, sweep, placeParts } from './sculpt.js'
 import { hand } from './people.js'
 import { assign, bind, attach, blink, drift, pivot, pulse } from './rig.js'
@@ -309,6 +309,43 @@ function cowl(m, p, k, angles, size, dye = 0xa48450, role) {
     },
     (x, y, z) => color(dye).multiplyScalar(0.68 + 0.21 * Math.cos(8 * x + 1.3 * y) + 0.21 * z)
   )
+  if (role) {
+    // The thin front roll stops at the ears. Turn the cloth around the
+    // occiput to the nape, carrying it with the head as the watcher turns.
+    const lean = role.modelling.lean
+    const cap = [
+      [0.012, -1.21],
+      [0.47, -1.153],
+      [0.82, -0.95],
+      [1.007, -0.615],
+      [1.089, -0.35],
+      [1.096, -0.095],
+      [1.074, 0.173],
+    ]
+    rings(
+      m,
+      cap.length,
+      46,
+      (i, a) => {
+        const [r, z] = cap[i],
+          s = Math.sin(a),
+          c = Math.cos(a)
+        const tuck = 0.035 * Math.sin(8 * a + lean * z) * r
+        return [
+          s * r * (1 + tuck),
+          0.132 + c * r * (c < 0 ? 1.37 : 1.226),
+          z - 0.32 * s * s * r - 0.38 * Math.max(0, -c) * r,
+        ]
+      },
+      (x, y, z) =>
+        color(dye).multiplyScalar(
+          0.606 +
+            0.146 * y +
+            0.104 * Math.cos(11 * x + 3 * z + lean) -
+            0.134 * Math.exp(-((x + 0.085 * y) ** 2) / 0.005)
+        )
+    )
+  }
   placeParts(m, start, p, angles, [size, size, size])
   if (role) {
     const ornament = m.shapes.length
@@ -316,13 +353,20 @@ function cowl(m, p, k, angles, size, dye = 0xa48450, role) {
     placeParts(m, ornament, p, angles, [size, size, size])
   }
   const firstFacePart = m.shapes.length
-  portrait(m, p, k, angles, {
-    size,
-    skin: role?.skin ?? 0xd2b37e,
-    wig: role?.wig ?? 0x392e21,
-    length: role?.length ?? 0.31,
-    beard: role?.beard,
-  })
+  sitter(
+    m,
+    p,
+    k,
+    angles,
+    {
+      size,
+      skin: role?.skin ?? 0xd2b37e,
+      wig: role?.wig ?? 0x392e21,
+      length: role?.length ?? 0.31,
+      beard: role?.beard,
+    },
+    role?.modelling ?? { tension: 0.79, lean: 0.24, flush: 0.43 }
+  )
   role?.finishFace?.(m, firstFacePart)
 }
 function staticHeads(m) {

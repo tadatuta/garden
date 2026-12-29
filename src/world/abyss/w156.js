@@ -22,6 +22,7 @@ function tarnish(x, y) {
 }
 
 export default {
+  modelling: { tension: 0.39, lean: -0.73, flush: 0.48 },
   name: 'Счётчица монет',
   shade: 0xe3cd9b,
   wig: 0x4b392b,

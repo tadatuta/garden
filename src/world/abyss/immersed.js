@@ -3,7 +3,7 @@ import { color, fb, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
 import { Model } from '../art.js'
 import { period, plunges, waterline } from '../cycle.js'
-import { portrait } from '../portrait.js'
+import { sitter } from './sitter.js'
 import { assign, palette, pulse } from '../rig.js'
 import { rings } from '../sculpt.js'
 
@@ -39,7 +39,21 @@ function submergedNeck(m) {
       const { x: y, y: width, z } = sections[j]
       const front = Math.cos(a)
       const tendon = Math.max(0, front) * oval((Math.abs(Math.sin(a)) - 0.5) / 0.14, (y + 1.14) / 0.36)
-      return [width * Math.sin(a), y, z + width * 0.82 * front + 0.062 * tendon]
+      const throat = oval(Math.sin(a) / 0.26, (y + 1.102) / 0.116)
+      const collar = oval(
+        (Math.abs(Math.sin(a)) - 0.428) / 0.372,
+        (y + 1.568 - 0.24 * Math.abs(Math.sin(a))) / 0.093
+      )
+      const spine = oval(Math.sin(a) / 0.152, (y + 1.158) / 0.369)
+      return [
+        width * Math.sin(a),
+        y,
+        z +
+          width * 0.82 * front +
+          0.062 * tendon +
+          Math.max(0, front) * (0.031 * throat + 0.049 * collar) +
+          Math.max(0, -front) * 0.037 * spine,
+      ]
     },
     0x563322
   )
@@ -137,7 +151,11 @@ function glaze(g, slot, hair) {
       streak.lerp(umber, lid ? 0.67 : 0.35 * orbit)
       if (joints.getY(i) === slot + 6) streak.lerp(browHair, 0.28 + Math.abs(x) * 0.74)
       streak.multiplyScalar(pool * (0.52 + 0.48 * light - 0.18 * orbit + 0.17 * grain))
-      const sheen = key ** 4 * (0.42 * brow + 0.24 * cheek) + bridge * (0.22 + 0.4 * light)
+      const jaw = front * oval((x - 0.408) / 0.198, (y + 0.512 - 0.535 * (x - 0.408)) / 0.064)
+      const tendon = oval((Math.abs(x) - 0.24 + 0.22 * (y + 1.203)) / 0.079, (y + 1.203) / 0.289)
+      const sheen =
+        key ** 4 * (0.42 * brow + 0.24 * cheek + 0.25 * jaw + 0.19 * tendon) +
+        bridge * (0.22 + 0.4 * light)
       streak.lerp(yellow, sheen * (0.93 + 0.38 * grain))
     }
     rgb.setXYZ(i, streak.r, streak.g, streak.b)
@@ -158,12 +176,19 @@ const breaths = [feetCrest + 0.43, bodyCrest + 0.93]
 
 export function immersed(w, u, v) {
   const m = new Model(w, u, v, 'Лицо в тёмной воде')
-  portrait(m, [0, 0, 0], 4, [0, 0, 0], {
-    size: 1,
-    skin: 0x88563a,
-    wig: 0x3d2519,
-    length: 0.36,
-  })
+  sitter(
+    m,
+    [0, 0, 0],
+    4,
+    [0, 0, 0],
+    {
+      size: 1,
+      skin: 0x88563a,
+      wig: 0x3d2519,
+      length: 0.36,
+    },
+    { tension: 0.62, lean: 0.18, flush: 0.17 }
+  )
   const face = m.faces[0]
   const hair = m.shapes.findIndex((g) => g.attributes.joints.getY(0) === 2)
   for (const g of m.shapes.splice(hair)) g.dispose()

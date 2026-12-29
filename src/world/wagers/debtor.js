@@ -5,7 +5,7 @@ import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { digit, foot } from '../extremities.js'
 import { fitPads } from '../footing.js'
-import { portrait } from '../portrait.js'
+import { sitter } from '../abyss/sitter.js'
 import { assign, attach, bind, blink, chain, pivot, pulse } from '../rig.js'
 import { blend, placeParts, rings, sweep } from '../sculpt.js'
 
@@ -210,9 +210,27 @@ function figure(m) {
       const chest = bell(p.x + 1.761, 0.25) * bell(p.y - 2.034, 0.13)
       const back = (1 - smoothstep(p.z, -0.226, -0.114)) * bell(p.y - 1.9, 0.42) * bell(p.x + 1.63, 0.36)
       const scapula = back * bell(p.x + 1.703 + 0.62 * (p.y - 1.99), 0.107) * bell(p.y - 2.086, 0.15)
+      // Both ischia take weight. The raised thigh folds against the
+      // flank much higher on the near side. Carry the colour under the
+      // seat but keep the bearing surface flat and clear of the deed.
+      const u = Math.abs(p.z)
+      const lift = smoothstep(p.z, -0.112, 0.145)
+      const hip = bell(p.x + 1.279, 0.236) * bell(p.y - 1.234, 0.174)
+      const seatBack = smoothstep(p.x, -1.376, -1.101) * smoothstep(p.y, 0.937, 1.09)
+      const cheek = seatBack * bell(p.y - 1.146 - 0.079 * lift, 0.165) * bell(u - 0.167, 0.139)
+      const cleft = seatBack * bell(p.z + 0.017, 0.047) * bell(p.y - 1.132, 0.164)
+      const crease =
+        bell(p.y - 1.129 - 0.246 * lift + 0.344 * (p.x + 1.567), 0.048) *
+        bell(p.x + 1.586, 0.147) *
+        bell(u - 0.153, 0.115)
+      const crest = hip * bell(p.y - 1.351 + 0.204 * (p.x + 1.246), 0.071) * bell(u - 0.288, 0.094)
+      if (!arm) {
+        p.x += 0.023 * cheek - 0.026 * cleft + 0.009 * crease
+        p.z += p.z * (0.062 * crest - 0.029 * crease)
+      }
       const grain = fb(p.x * 28 + p.z * 13 - p.y * 8, p.y * 9 + p.z * 11)
       const wash = 0.956 + 0.083 * grain - shadow - 0.124 * chest + 0.103 * scapula - 0.076 * back
-      c.multiplyScalar(wash)
+      c.multiplyScalar(wash + (arm ? 0 : 0.108 * crest + 0.092 * cheek - 0.143 * crease - 0.194 * cleft))
       c.y *= 1 - 0.109 * (joint + knee) + 0.025 * back
       c.z *= 1 - 0.165 * (joint + knee) + 0.1 * back
       // Flatten the weight-bearing arc over the seat. Leave the hanging
@@ -350,12 +368,19 @@ function likeness(m) {
     .applyEuler(new Euler(0.231, -0.332, 0.518, 'YXZ'))
     .add(new Vector3(-2.129, 2.58, 0))
     .sub(ear.applyEuler(new Euler(...angles, 'YXZ')))
-  portrait(m, origin.toArray(), 1, angles, {
-    size,
-    skin,
-    wig: 0x453323,
-    length: 0.851,
-  })
+  sitter(
+    m,
+    origin.toArray(),
+    1,
+    angles,
+    {
+      size,
+      skin,
+      wig: 0x453323,
+      length: 0.851,
+    },
+    { tension: 0.98, lean: -0.64, flush: 0.63 }
+  )
   const face = m.faces[0]
   const q = new Vector3()
   // Draw the cheek up beneath the near eye. The far cheek falls into

@@ -4,7 +4,7 @@ import { Model } from '../art.js'
 import { fitPads } from '../footing.js'
 import { X, Z } from '../map.js'
 import { assign, palette, pulse, vertexRig } from '../rig.js'
-import { portrait } from '../portrait.js'
+import { sitter } from './sitter.js'
 import { rings } from '../sculpt.js'
 import { period } from '../cycle.js'
 
@@ -172,12 +172,19 @@ function socket(m) {
 // image shifts with the eye while the glint sweeps across both surfaces.
 function glass(w, u, v, skin) {
   const m = new Model(w, u, v, 'Отражение в бронзе')
-  portrait(m, [0, -0.064, 0], 2, [0.145, 0.098, -0.142], {
-    size: 0.165,
-    skin: 0xefd0ac,
-    wig: 0x573322,
-    length: 2.71,
-  })
+  sitter(
+    m,
+    [0, -0.064, 0],
+    2,
+    [0.145, 0.098, -0.142],
+    {
+      size: 0.165,
+      skin: 0xefd0ac,
+      wig: 0x573322,
+      length: 2.71,
+    },
+    { tension: 0.25, lean: -0.16, flush: 0.62 }
+  )
   m.oval([0.017, -0.317, -0.064], [0.226, 0.095, 0.072], skin, [], 22)
   m.oval([0, -0.234, -0.047], [0.064, 0.119, 0.057], 0xbd8e64, [], 16)
   // Keep the mask separate from the wind attribute used by the shadow pass.

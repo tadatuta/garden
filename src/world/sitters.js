@@ -3,6 +3,7 @@ import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
 import { bind } from './rig.js'
 import { rings, sweep } from './sculpt.js'
+import { MathUtils, Vector3 } from 'three'
 
 // Coordinates follow the painted study. The depth of the palm and the
 // foreshortening of the thumb are independent of the direction in the panel.
@@ -85,8 +86,11 @@ function foot(f, eve, d, tint) {
     pad,
     18
   )
+  // The feet face opposite ways in the panel. Put the hallux on the
+  // medial edge of each foot and the nail beds on the instep.
+  const facing = eve ? -1 : 1
   for (let i = 0; i < 5; i++) {
-    const z = (i - 2) * d * 1.51,
+    const z = (2 - i) * d * facing * 1.51,
       t = 16.6 - 0.62 * i
     digit(
       f,
@@ -98,7 +102,7 @@ function foot(f, eve, d, tint) {
         ),
       1.154 - 0.098 * i,
       tint,
-      [-Math.sin(angle), -Math.cos(angle), 0],
+      [facing * Math.sin(angle), facing * Math.cos(angle), 0],
       1.17
     )
   }
@@ -269,35 +273,35 @@ export function sitter(f, eve, tint) {
             [172, 784, -4, 2.36],
           ]
     function part(rows, n) {
-      const g = bind(
-        sweep(
-          f,
-          rows.map(([x, y, z, r, h]) => [...f.p(x, y, z), r, h ?? r * 0.94]),
-          tint,
-          n
-        ),
-        0
-      )
-      // The knee and elbow are defined in the plate's own coordinates.
-      // The far limbs receive the same modelling and reflected colour.
+      const stations = rows.map(([x, y, z, r, h]) => [...f.p(x, y, z), r, h ?? r * 0.94])
+      const g = bind(sweep(f, stations, tint, n), 0)
+      // Turn the kneecap and elbow point away from the inside of the
+      // bend. A straight support has no bisector, so use the sitter's
+      // facing direction there. The held forearm turns out of the panel.
       const lower = rows === leg
+      const joint = lower ? 5 : 4
+      const centre = new Vector3().fromArray(stations[joint])
+      const away = (row) => centre.clone().sub(new Vector3().fromArray(row)).normalize()
+      const outer = away(stations[0]).add(away(stations.at(-1)))
+      const bend = MathUtils.smoothstep(outer.length(), 0.18, 0.72)
+      const axis = new Vector3((eve ? -1 : 1) * (lower ? 1 : -1), 0, 0)
+        .lerp(outer.normalize(), bend)
+        .normalize()
+      const radial = new Vector3()
       const { position: p, color: c } = g.attributes
       for (let i = 0; i < p.count; i++) {
-        const j = Math.floor(i / n),
-          a = (i * Math.PI * 2) / n
-        const [x, y, z] = f.p(...rows[j])
-        const side = (eve ? -1 : 1) * Math.sin(a)
-        const crease = bell((j - (lower ? 5 : 4)) / 0.72)
-        const front = bell((side - (lower ? 1 : -1)) / 0.32)
+        const j = Math.floor(i / n)
+        centre.fromArray(stations[j])
+        radial.fromBufferAttribute(p, i).sub(centre)
+        const radius = radial.length()
+        const side = radial.dot(axis) / radius
+        const crease = bell((j - joint) / 0.72)
+        const front = bell((side - 1) / 0.32)
         const round = bell((j - (lower ? 8 : 5.2)) / 1.1) * bell((side + 0.79) / 0.63)
-        const relief =
-          1 + 0.122 * crease * front + 0.091 * round - 0.064 * crease * bell((side + 1) / 0.36)
-        p.setXYZ(
-          i,
-          x + (p.getX(i) - x) * relief,
-          y + (p.getY(i) - y) * relief,
-          z + (p.getZ(i) - z) * relief
-        )
+        const free = lower ? MathUtils.smoothstep(radial.y / radius, -0.75, -0.17) : 1
+        const relief = 0.122 * crease * front + 0.091 * round - 0.064 * crease * bell((side + 1) / 0.36)
+        radial.multiplyScalar(1 + free * relief).add(centre)
+        p.setXYZ(i, radial.x, radial.y, radial.z)
         c.setXYZ(i, c.getX(i), c.getY(i) * (1 - 0.061 * crease), c.getZ(i) * (1 - 0.086 * crease))
       }
       return g

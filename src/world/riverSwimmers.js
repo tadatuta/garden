@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { Model } from './art.js'
@@ -64,9 +65,10 @@ function swimmer(w, key, name, skin, hair) {
     color(skin).lerp(color(0x93715c), clamp(0.12 - y * 0.47 + 0.05 * cos(x * 11 + z * 15)))
   const tube = (rows, axis) => sweep(m, rows, flesh, n, axis)
   const joints = []
-  let face, mouth
+  let face, mouth, pelvis
   function body(hip, shoulder, head, axis, yaw, pitch, long = false) {
     face = head
+    pelvis = hip
     const widths = [
       [-0.17, 0.012, 0.01],
       [-0.12, 0.117, 0.103],
@@ -138,6 +140,7 @@ function swimmer(w, key, name, skin, hair) {
       [...c, end],
       section(b, c, 1.06, end * 0.62),
     ])
+    modelJoint(g, n, 8)
     join(g, a, [r * 1.46, r * 1.46, r * 1.46])
     if (!motion) return 0
     const bone = 2 + joints.length
@@ -169,7 +172,8 @@ function swimmer(w, key, name, skin, hair) {
     )
     for (let i = 0; i < 4; i++) {
       const u = (i - 1.5) * 0.019
-      const l = [0.163, 0.174, 0.164, 0.143][i]
+      // Positive u is the thumb side in both mirrored hand frames.
+      const l = [0.143, 0.164, 0.174, 0.163][i]
       m.curl(
         [q(0.078, u), q(0.111, u * 1.12, 0.003), q(l - 0.022, u * 1.27, 0.01), q(l, u * 1.33, 0.02)],
         [0.011, 0.009, 0.008, 0.003],
@@ -206,12 +210,22 @@ function swimmer(w, key, name, skin, hair) {
       .sub(vec(c))
       .cross(new Vector3(0, 1, 0))
       .normalize()
+    // Orient each foot independently. Negative offsets are medial,
+    // including on the swimmers facing one another.
+    if (side.dot(vec(a).sub(vec(pelvis))) < 0) side.negate()
     for (let i = -2; i <= 2; i++) {
       const q = (t) =>
         vec(blend(c, toe, t))
           .addScaledVector(side, i * 0.019)
           .toArray()
-      m.curl([q(0.68), q(0.83), q(0.985 - 0.02 * i - 0.016 * i * i)], [0.012, 0.011, 0.004], flesh, 6, 6)
+      const width = 0.012 - (i + 2) * 0.0009
+      m.curl(
+        [q(0.68), q(0.83), q(0.985 - 0.02 * i - 0.016 * i * i)],
+        [width, width * 0.91, 0.004],
+        flesh,
+        6,
+        6
+      )
     }
     assign(m, start, bone)
   }

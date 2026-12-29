@@ -1,4 +1,4 @@
-import { modelTrunk } from '../figurePlanes.js'
+import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -137,6 +137,7 @@ function leg(m, d) {
     skin,
     20
   )
+  modelJoint(g, 20, 6)
   bind(g, 1)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, d, skin, false)
@@ -178,6 +179,7 @@ function arm(m, near) {
     20,
     [0, -s, c]
   )
+  modelJoint(g, 20, 6)
   if (near) chain(g, 20, [2, 13, 0], [0.04, 0.47, 0.861])
   else {
     // The hand lies over the crown, and the forearm yields when the head turns.

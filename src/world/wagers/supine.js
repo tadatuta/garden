@@ -1,4 +1,4 @@
-import { modelTrunk } from '../figurePlanes.js'
+import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Ray, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { expression, plant } from '../acting.js'
@@ -132,6 +132,7 @@ function arm(m, pose) {
     const gain = 1 + (triceps + biceps + tendon + olecranon) / radius
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, z + (p.getZ(i) - z) * gain)
   }
+  modelJoint(g, n, 5)
   chain(g, n, [bone, bone + 1, bone + 2], [0.256, 0.47, 0.929])
   m.body.arms.push({ shoulder })
   return { g, n, cut: 0, port: side > 0 ? 0 : 1 }
@@ -189,6 +190,7 @@ function leg(m, pose) {
     const gain = 1 + (patella + quadriceps + tibia + heelTendon) / radius
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, z + (p.getZ(i) - z) * gain)
   }
+  modelJoint(g, n, 6)
   bind(g, 0)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, side, skin, false)

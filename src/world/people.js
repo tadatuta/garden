@@ -37,12 +37,19 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
   const flex = clamp(0.66 * (1 + toward(joint - 3).dot(toward(joint + 3))))
   const g = sweep(m, rows, c, n, axis)
   const { position: p, color: tint } = g.attributes
+  // The seated thighs rise above the hips, reversing the transported
+  // front. Below the knee recover it from the two radii projected onto
+  // the transverse axis. Keep the kneecap under the resting palm intact.
+  const seatedLeg = !arm && m.body.pose === 'sit'
+  let phase = 0
   for (let i = 0; i < p.count; i++) {
-    const j = Math.floor(i / n),
-      a = (2 * Math.PI * i) / n
+    const j = Math.floor(i / n)
+    const [x, y, w, radius, depth] = rows[j]
+    if (seatedLeg && j >= 8 && i % n === 0)
+      phase = Math.atan2((x - p.getX(i)) / depth, (x - p.getX(i + n / 4)) / radius)
+    const a = (2 * Math.PI * i) / n + phase
     const s = -d * Math.sin(a),
       z = Math.cos(a)
-    const [x, y, w] = rows[j]
     const patch = (u, h, depth, width) => bell((j - u) / h) * bell((z - depth) / width)
     let relief, rose, shade, fade
     if (arm) {
@@ -70,16 +77,17 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
       const patella = patch(6.95, 0.65, 1, 0.25)
       const fold = patch(7.16, 0.57, -1, 0.55)
       const shin = patch(9.82, 1.97, 0.986, 0.106)
-      const calf = patch(9.63 + 0.39 * s, 1.06, -0.77, 0.59) * bell((Math.abs(s) - 0.51) / 0.46)
-      const ankle = bell((j - 12.57 - 0.37 * s) / 0.47) * bell((Math.abs(s) - 1) / 0.164)
+      // The larger medial head of the calf descends farther than the lateral head.
+      const calf = patch(9.63 - 0.39 * s, 1.06, -0.77, 0.59) * bell((Math.abs(s) - 0.51) / 0.46)
+      const ankle = bell((j - 11.93 - 0.22 * s) / 0.54) * bell((Math.abs(s) - 1) / 0.21)
       relief =
         0.062 * quad +
         0.115 * inner +
         0.157 * patella -
         0.114 * fold +
         0.073 * shin +
-        0.108 * calf +
-        0.16 * ankle
+        (0.108 - 0.025 * s) * calf +
+        0.09 * ankle
       shade =
         0.143 * fold - 0.07 * patella + 0.096 * patch(8, 0.68, 0.96, 0.45) - 0.034 * shin + 0.057 * ankle
       rose = 0.114 * bell((j - 7) / 0.82) + 0.096 * bell((j - 12.67) / 0.55)
@@ -196,7 +204,9 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
       f(0.58, 0.036, 0.038),
       f(0.89, 0.024, 0.026),
       f(1, 0.024, 0.021),
-      f(1.03, 0.017),
+      // The planted palm turns away from the forearm at the wrist.
+      // End the forearm inside the carpus, clear of the exposed heel.
+      wrist[1] < 0.095 ? f(1.013, 0.011) : f(1.03, 0.017),
     ],
     hide,
     20,
@@ -368,6 +378,7 @@ function sculpt(m, pose, k, feminine) {
     { balance: -0.21, bend: 0.613, lift: -0.432, reach: -0.29, kneel: -0.137, ride: 0.118, sit: 0.221 }[
       pose
     ] ?? turn * 0.09
+  const cropped = ride && !feminine && (k === 0 || k === 2)
   portrait(
     m,
     head,
@@ -382,14 +393,10 @@ function sculpt(m, pose, k, feminine) {
     {
       guard,
       sitter: true,
-      length:
-        ride && !feminine && (k === 0 || k === 2)
-          ? k === 0
-            ? 0.82
-            : 0.66
-          : feminine && (k === 1 || k === 3)
-            ? 1.74
-            : undefined,
+      // The helmet and cropped cuts are unique to a single pose.
+      // The pose cache already covers all repeats of those figures.
+      templates: guard || cropped ? undefined : m.world.portraitTemplates,
+      length: cropped ? (k === 0 ? 0.82 : 0.66) : feminine && (k === 1 || k === 3) ? 1.74 : undefined,
     }
   )
   for (const d of [-1, 1]) {
@@ -501,6 +508,10 @@ function sculpt(m, pose, k, feminine) {
     }
     limbs.push({ g: m.shapes[root], n: 20, cut: 5, port: d < 0 ? 0 : 1 })
   }
+  const deltoids = m.body.arms.map(({ shoulder, elbow, d }) => {
+    const axis = new T.Vector3(...elbow).sub(new T.Vector3(...shoulder)).normalize()
+    return { shoulder, axis, d }
+  })
   const torso = skinCage(
     m,
     trunk,
@@ -533,20 +544,24 @@ function sculpt(m, pose, k, feminine) {
       const forward = front + p.x * Math.sin(yaw)
       // Blend the shoulder cap into the upper arm and pick out the
       // tendon below it. Follow the actual arm axis in the raised poses.
-      for (const { shoulder, elbow, d } of m.body.arms) {
+      for (const { shoulder, axis, d } of deltoids) {
         if (p.x * d < 0.085) continue
         const dx = p.x - shoulder[0],
           dy = p.y - shoulder[1],
           dz = p.z - shoulder[2]
-        const along =
-          (dx * (elbow[0] - shoulder[0]) +
-            dy * (elbow[1] - shoulder[1]) +
-            dz * (elbow[2] - shoulder[2])) /
-          0.32
-        const cap = bell((along - 0.026) / 0.084) * bell(dz / 0.097) * clamp(0.26 + d * dx * 10)
-        const groove = bell((along - 0.135) / 0.041) * bell((dz - 0.016) / 0.032) * clamp(d * dx * 17)
+        // An outstretched arm can project the flank or even a raised
+        // knee onto the deltoid. Restrict the relief to the socket.
+        const distance = dx * dx + dy * dy + dz * dz
+        if (distance >= 0.22 ** 2) continue
+        const fade = 1 - T.MathUtils.smoothstep(distance, 0.15 ** 2, 0.22 ** 2)
+        const along = dx * axis.x + dy * axis.y + dz * axis.z
+        const across = dz - along * axis.z
+        const cap =
+          fade * bell((along - 0.026) / 0.084) * bell(across / 0.097) * clamp(0.26 + d * dx * 10)
+        const groove =
+          fade * bell((along - 0.135) / 0.041) * bell((across - 0.016) / 0.032) * clamp(d * dx * 17)
         p.x += d * (0.006 * cap - 0.004 * groove)
-        p.z += dz * cap * 0.105
+        p.z += across * cap * 0.105
         col.multiplyScalar(1 + 0.046 * cap - 0.066 * groove)
       }
       const neck = bell(side / 0.076) * bell((a - 0.635) / 0.071)

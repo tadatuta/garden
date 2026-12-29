@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { blend, sweep, placeParts } from './sculpt.js'
 import { color } from '../paint.js'
@@ -86,7 +87,7 @@ export function figure(
     const [elbow, hand, from] = arm
     const shoulder = from ?? offset(blend(hip, neck, 0.85), i ? width : -width, 0, 0)
     const tip = blend(elbow, hand, 1.19)
-    sweep(
+    const armMesh = sweep(
       m,
       [
         section(shoulder, elbow, -0.135, 0.019),
@@ -102,6 +103,7 @@ export function figure(
       limb(elbow),
       n
     )
+    modelJoint(armMesh, n, 4)
     patch(hand, [0.032, 0.043, 0.028])
   }
   for (const [i, leg] of legs.entries()) {
@@ -109,7 +111,7 @@ export function figure(
     const [knee, ankle, toe, from] = leg
     const root = from ?? offset(hip, i ? 0.087 : -0.087, 0, 0)
     patch(offset(root, 0, 0.007, -0.039), [0.096, 0.117, 0.091])
-    sweep(
+    const legMesh = sweep(
       m,
       [
         section(root, knee, -0.13, 0.046),
@@ -127,6 +129,7 @@ export function figure(
       limb(knee),
       n
     )
+    modelJoint(legMesh, n, 5)
     if (toe)
       line([ankle, blend(ankle, toe, 0.32), blend(ankle, toe, 0.83), toe], [0.045, 0.052, 0.04, 0.012])
   }

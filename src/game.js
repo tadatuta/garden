@@ -4,8 +4,8 @@ import { views, entrance } from './world/map.js'
 import * as T from 'three'
 import { framing } from './world/framing.js'
 import { walker, ready } from './walker.js'
-import { assemble } from './world/index.js'
-import { loadPanels } from './world/paint.js'
+import { assemble, BEFORE_LEVELS } from './world/index.js'
+import { startPanels } from './world/paint.js'
 import { loadLevels } from './world/reductions.js'
 
 export async function game(canvas, input, start, angle) {
@@ -37,14 +37,22 @@ export async function game(canvas, input, start, angle) {
     __GARDEN_BAKED__ &&
     !handheld &&
     new URLSearchParams(location.search).get('geometry') === 'baked'
-  const [panels, indices, baked] = await Promise.all([
-    loadPanels(handheld),
-    loadLevels(cpu),
-    useBaked
-      ? import('./world/landscape/load.js').then((m) => m.loadBaked(cpu)).catch(() => undefined)
-      : undefined,
-    ready,
-  ])
+  const { panels, ready: painted } = startPanels(handheld)
+  // Observe failures immediately, including while the generator is yielding.
+  let failure
+  const assets = Promise.all([loadLevels(cpu), painted, ready]).then(
+    ([indices]) => indices,
+    (error) => {
+      failure = error
+    }
+  )
+  const baked = useBaked
+    ? await import('./world/landscape/load.js').then((m) => m.loadBaked(cpu)).catch(() => undefined)
+    : undefined
+  // Keep the phone's memory budget: decode the index before constructing
+  // any meshes. Desktop builds the world while the network is busy.
+  const indices = handheld ? await assets : undefined
+  checkContext()
   let fullScale, fastScale
   let lens = framing(start, spawnPoint)
   let presented = false
@@ -67,16 +75,20 @@ export async function game(canvas, input, start, angle) {
     baked,
   })
   function checkContext() {
+    if (failure) throw failure
     if (gl.isContextLost())
       throw new Error('Браузер прервал работу WebGL. Закройте другие вкладки и обновите страницу.')
   }
   let state = stages.next()
   while (!state.done) {
     progress.value = state.value
-    if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+    // scheduler.yield prioritises this continuation over pending fetch,
+    // image and input tasks. Give them time to run between long builds.
+    if (handheld && globalThis.scheduler?.yield) await globalThis.scheduler.yield()
     else await new Promise((resolve) => setTimeout(resolve, 8))
+    const downloaded = !handheld && state.value === BEFORE_LEVELS ? await assets : undefined
     checkContext()
-    state = stages.next()
+    state = stages.next(downloaded)
   }
   const world = state.value
   const clock = worldClock(world, world.motion)

@@ -344,7 +344,6 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
     face.setAttribute('art', uv)
   }
   if (k < 3 && !hero) {
-    m.wing = 1
     m.wash(
       face,
       [
@@ -510,6 +509,14 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
     .map(([x, y, z]) => [x, y - (eden ? 0.023 : 0.022 * fullness), z + (eden ? 0.013 : 0.009 * fullness)])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
 }
+// Keep just the local mesh data, not the construction paths of each curl.
+// A sitter can be repainted or reshaped without affecting later figures.
+function copyPart(g) {
+  const part = new T.BufferGeometry().copy(g)
+  if (g.interior) part.interior = structuredClone(g.interior)
+  return part
+}
+
 export function portrait(m, origin, k, angles, options = {}) {
   const start = m.shapes.length,
     hero = !!options.hero,
@@ -531,6 +538,22 @@ export function portrait(m, origin, k, angles, options = {}) {
     eyeline: k % 2 ? 0.039 : 0.054,
   })
   const length = options.length ?? profiles[k][5]
+  if (k < 3 && !hero) m.wing = 1
+  // Only the standard crowd opts in. Custom portraits and the painted
+  // Eden faces depend on their own pigments, attachments or view angle.
+  const templates = options.templates
+  const key = templates && k + '/' + length
+  const parts = templates?.get(key)
+  if (parts) {
+    for (const g of parts) m.shapes.push(copyPart(g))
+  } else {
+    buildHead(m, start, k, c, wig, hero, slot, length, options)
+    if (templates) templates.set(key, m.shapes.slice(start).map(copyPart))
+  }
+  placeParts(m, start, origin, angles, [h * (k % 2 ? 1.014 : 0.975), h, h])
+}
+
+function buildHead(m, start, k, c, wig, hero, slot, length, options) {
   features(m, k, c, wig, hero, slot, length > 1.05, options.sitter, options.eden)
   const locks = m.shapes.length
   hair(m, wig, k, length, hero, options.eden)
@@ -580,5 +603,4 @@ export function portrait(m, origin, k, angles, options = {}) {
       )
   }
   assign(m, start, slot)
-  placeParts(m, start, origin, angles, [h * (k % 2 ? 1.014 : 0.975), h, h])
 }

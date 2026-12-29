@@ -191,12 +191,16 @@ function miniature(w, name, arc, skin, hair, phase) {
       [p(0.53), 0.023],
       [p(0.63), 0.006],
     ])
-    for (const k of [-1.5, -0.5, 0.5, 1.5]) {
+    // Index to little finger, starting next to the opposed thumb.
+    // Keep the two central tips fixed on the support and in the reach.
+    for (const [i, k] of [-1.5, -0.5, 0.5, 1.5].entries()) {
+      const end = [0.93, 1, 1, 0.84][i]
+      const width = [0.009, 0.009, 0.0085, 0.0075][i]
       tube([
-        [finger(0.39, k * 0.013), 0.009],
-        [finger(0.68, k * 0.015), 0.008],
-        [finger(0.985 - 0.07 * Math.abs(k), k * (spread ? 0.023 : 0.017)), 0.007],
-        [finger(1.035 - 0.07 * Math.abs(k), k * (spread ? 0.025 : 0.018)), 0.001],
+        [finger(0.39, k * 0.013), width],
+        [finger(0.68, k * 0.015), width * 0.89],
+        [finger(end - 0.05, k * (spread ? 0.023 : 0.017)), width * 0.78],
+        [finger(end, k * (spread ? 0.025 : 0.018)), 0.001],
       ])
     }
     tube([

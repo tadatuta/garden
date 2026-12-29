@@ -1,4 +1,4 @@
-import { modelTrunk } from '../figurePlanes.js'
+import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -126,6 +126,7 @@ function leg(m, d) {
     },
     n
   )
+  modelJoint(g, n, 6)
   const id = near ? 19 : 20
   chain(g, n, [1, id, 0], [0.04, 0.44, 0.925])
   const start = m.shapes.length
@@ -162,6 +163,7 @@ function arm(m, d) {
     skin,
     20
   )
+  modelJoint(g, 20, 5)
   chain(g, 20, [id, id + 1, id + 2], [0.318, 0.531, 0.975])
   const start = m.shapes.length
   hand(m, elbow, wrist, d, skin, false, left ? 1.43 : 1.08, left ? -0.86 : 0.94)

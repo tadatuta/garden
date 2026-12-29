@@ -64,23 +64,35 @@ function upperSurface(mesh, limits, top) {
   const index = mesh.geometry.index.array
   const at = (i) => new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)
   const vertices = Array.from({ length: position.count }, (_, i) => at(i))
-  const patch = []
   const [left, right, back, front] = limits
+  // Each fitting pass casts thousands of vertical rays against the same
+  // patch. Keep triangles in every cell their XZ bounds touch. Clamp both
+  // triangles and rays so hits beyond the patch edges are preserved.
+  const size = 32
+  const cells = Array.from({ length: size * size }, () => [])
+  const cell = (t) => Math.max(0, Math.min(size - 1, Math.floor(t * size)))
+  const column = (x) => cell((x - left) / (right - left))
+  const row = (z) => cell((z - back) / (front - back))
   for (let i = 0; i < index.length; i += 3) {
     const a = vertices[index[i]],
       b = vertices[index[i + 1]],
       c = vertices[index[i + 2]]
-    if (Math.max(a.x, b.x, c.x) < left || Math.min(a.x, b.x, c.x) > right) continue
-    if (Math.max(a.z, b.z, c.z) < back || Math.min(a.z, b.z, c.z) > front) continue
-    if (Math.min(a.y, b.y, c.y) > top) continue
-    patch.push(new Triangle(a, b, c))
+    const x0 = Math.min(a.x, b.x, c.x),
+      x1 = Math.max(a.x, b.x, c.x)
+    if (x1 < left || x0 > right) continue
+    const z0 = Math.min(a.z, b.z, c.z),
+      z1 = Math.max(a.z, b.z, c.z)
+    if (z1 < back || z0 > front || Math.min(a.y, b.y, c.y) > top) continue
+    const triangle = new Triangle(a, b, c)
+    for (let r = row(z0); r <= row(z1); r++)
+      for (let j = column(x0); j <= column(x1); j++) cells[r * size + j].push(triangle)
   }
   const ray = new Ray(new Vector3(), new Vector3(0, -1, 0))
   const hit = new Vector3()
   return (x, z) => {
     ray.origin.set(x, top, z)
     let highest = -Infinity
-    for (const { a, b, c } of patch)
+    for (const { a, b, c } of cells[row(z) * size + column(x)])
       if (ray.intersectTriangle(a, b, c, false, hit)) highest = Math.max(highest, hit.y)
     return highest
   }

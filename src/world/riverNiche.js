@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
 import { blend, sweep, join } from './sculpt.js'
@@ -70,8 +71,10 @@ function bather(w, index) {
       ][row]
       const chest = [0, 0, 0, 0, 0, 0, 0, 0, 0.003, 0.084, 0.098, 0.041, 0.003, 0, 0, 0][row]
       const chestArc = Math.sin(2.62 * Math.asin(Math.sin(a))) ** 2
-      const delta =
-        f < 0 ? f * (spine * lobe - 0.015 * (-f) ** 8) : (feminine ? chest : chest * 0.14) * f * chestArc
+      // The terminal ring has a radius of only 1 mm. Fade the groove
+      // before it would reverse the back through the pelvic centre.
+      const groove = row === 0 ? 0 : 0.015 * (-f) ** 8
+      const delta = f < 0 ? f * (spine * lobe - groove) : (feminine ? chest : chest * 0.14) * f * chestArc
       p.setXYZ(k, p.getX(k) + axis[0] * delta, p.getY(k) + axis[1] * delta, p.getZ(k) + axis[2] * delta)
       // As the spine turns away, the cleft and the two haunches
       // roll around the end of the pelvic volume and into the thighs.
@@ -114,6 +117,7 @@ function bather(w, index) {
       [...wrist, 0.026],
       [...lower(1.044), 0.018],
     ])
+    modelJoint(limb, n, 6)
     for (const g of [limb, torso]) join(g, start, [0.119, 0.121, 0.105], 0.67)
     join(limb, elbow, [0.07, 0.079, 0.073])
     const at = (t) => blend(wrist, end, t)

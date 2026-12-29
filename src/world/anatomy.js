@@ -29,24 +29,39 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
           ]
     )
   }
+  // Joint IDs are bytes. Reuse the accumulator across vertices and
+  // visit just the touched joints in insertion order. Strict comparisons
+  // preserve the stable tie-breaking of the original descending sort.
+  const gains = new Float64Array(256).fill(-1)
+  const touched = []
   const mix = (indices, weights) => {
     const p = new T.Vector3(),
-      c = new T.Vector3(),
-      bones = new Map()
+      c = new T.Vector3()
     for (let i = 0; i < indices.length; i++) {
       const v = vertices[indices[i]],
         w = weights[i]
       p.addScaledVector(v.p, w)
       c.addScaledVector(v.c, w)
-      for (const [j, gain] of v.b) bones.set(j, (bones.get(j) ?? 0) + gain * w)
+      for (const [j, gain] of v.b) {
+        if (gains[j] < 0) {
+          touched.push(j)
+          gains[j] = 0
+        }
+        gains[j] += gain * w
+      }
     }
-    return vertex(
-      p,
-      c,
-      Array.from(bones)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 2)
-    )
+    let first, second
+    for (const j of touched) {
+      if (first === undefined || gains[j] > gains[first]) {
+        second = first
+        first = j
+      } else if (second === undefined || gains[j] > gains[second]) second = j
+    }
+    const bones = [[first, gains[first]]]
+    if (second !== undefined) bones.push([second, gains[second]])
+    for (const j of touched) gains[j] = -1
+    touched.length = 0
+    return vertex(p, c, bones)
   }
   function section(g, n, start, end, cuts = []) {
     const at = (j, i) => (j - start) * n + ((i + n) % n)

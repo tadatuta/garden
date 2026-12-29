@@ -8,33 +8,46 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { paper } from '../paint.js'
 const textures = {}
-export function loadPanels(handheld = false) {
+// TextureLoader returns the texture synchronously. Materials can reference it
+// during construction, but rendering must wait for all the images.
+export function startPanels(handheld = false) {
+  if (textures[handheld]) return textures[handheld]
   const loader = new T.TextureLoader()
-  return (textures[handheld] ??= Promise.all(
-    [
-      'world/panel0',
-      'world/panel1',
-      'world/panel2',
-      'brushwork',
-      'world/pigment',
-      'plumage',
-      'world/varnish',
-      'world/glazes',
-      'world/skin',
-      'world/cauldron',
-      'world/ewer',
-      'world/incarnation',
-    ].map(async (file, i) => {
-      // Never decode desktop originals on a phone. These are created by
-      // tools/phone-textures.mjs, with the same UVs and colour space.
-      const path =
-        handheld && [0, 1, 2, 3, 5, 9, 10].includes(i) ? 'world/phone/' + file.split('/').pop() : file
-      const a = await loader.loadAsync('./' + path + '.webp')
-      if (i === 3 || i === 4 || (i >= 6 && i < 9)) a.wrapS = a.wrapT = T.RepeatWrapping
-      a.anisotropy = handheld ? 1 : i < 3 ? 4 : 2
-      return a
-    })
-  ))
+  const panels = []
+  const files = [
+    'world/panel0',
+    'world/panel1',
+    'world/panel2',
+    'brushwork',
+    'world/pigment',
+    'plumage',
+    'world/varnish',
+    'world/glazes',
+    'world/skin',
+    'world/cauldron',
+    'world/ewer',
+    'world/incarnation',
+  ]
+  const ready = Promise.all(
+    files.map(
+      (file, i) =>
+        new Promise((resolve, reject) => {
+          // Never decode desktop originals on a phone.
+          const path =
+            handheld && [0, 1, 2, 3, 5, 9, 10].includes(i) ? 'world/phone/' + file.split('/').pop() : file
+          const a = loader.load('./' + path + '.webp', resolve, undefined, () =>
+            reject(new Error('Failed to load ' + path))
+          )
+          if (i === 3 || i === 4 || (i >= 6 && i < 9)) a.wrapS = a.wrapT = T.RepeatWrapping
+          a.anisotropy = handheld ? 1 : i < 3 ? 4 : 2
+          panels[i] = a
+        })
+    )
+  )
+  return (textures[handheld] = { panels, ready })
+}
+export function loadPanels(handheld = false) {
+  return startPanels(handheld).ready
 }
 const atmosphere = `
  uniform sampler2D grain;

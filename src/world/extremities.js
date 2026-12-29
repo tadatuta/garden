@@ -7,11 +7,11 @@ const bell = (x) => Math.exp(-x * x)
 
 // Folds, pads and nails belong to the same cross-sections as the digit.
 // Their orientation follows the last phalanx, including a closed grip.
-export function digit(m, path, radius, skin, back, depth = 0.86) {
+export function digit(m, path, radius, skin, back, depth = 0.86, root = 1) {
   const nail = color(skin).lerp(color(0xffdfbe), 0.46)
   const skinTone = color(skin),
     warm = skinTone.clone().lerp(color(rose), 0.25)
-  const sizes = [1, 0.9, 0.86, 0.93, 0.79, 0.84, 0.72, 0.75, 0.73, 0.62, 0.4, 0.035]
+  const sizes = [root, 0.9, 0.86, 0.93, 0.79, 0.84, 0.72, 0.75, 0.73, 0.62, 0.4, 0.004]
   const at = [0, 0.17, 0.37, 0.44, 0.54, 0.68, 0.77, 0.84, 0.9, 0.955, 0.988, 1]
   const stations = at.map((t, i) => {
     const r = radius * sizes[i]
@@ -24,12 +24,13 @@ export function digit(m, path, radius, skin, back, depth = 0.86) {
     (x, y, z, i) => {
       const row = Math.floor(i / n),
         u = Math.cos((i * 2 * Math.PI) / n)
-      const tone = skinTone
-        .clone()
-        .lerp(warm, row === 3 || row === 5 ? 0.91 : clamp(row / 11 + 0.19 - u * 0.32))
+      // The crease crosses the pad. On the opposite side the same
+      // joint catches light above the extensor tendon.
+      const fold = row === 3 || row === 5
+      const tone = skinTone.clone().lerp(warm, fold ? 0.74 - u * 0.23 : clamp(row / 11 + 0.19 - u * 0.32))
       if (row >= 6 && row < 10 && u > 0.66)
         return tone.lerp(nail, row === 6 ? 0.31 : row === 9 ? 1 : 0.81)
-      return tone.multiplyScalar(1 + (u - 0.6) * 0.049)
+      return tone.multiplyScalar(1 + (u - 0.6) * 0.049 + (fold ? 0.061 * u : 0))
     },
     n,
     back
@@ -55,7 +56,9 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     p.clone().addScaledVector(dir, l).addScaledVector(across, d).addScaledVector(inward, t).toArray()
   const warm = color(skin).lerp(color(rose), 0.145)
   const rows = [
-    [-0.021, 0, 0, 0.021, 0.019],
+    // With the palm flat, the wrist bends almost at a right angle. Turn
+    // the open end up inside the forearm instead of out through the heel.
+    planted ? [-0.01, 0, -0.011, 0.014, 0.011] : [-0.021, 0, 0, 0.021, 0.019],
     [0, 0, 0, 0.026, 0.022],
     [0.018, -0.001, 0.002, 0.03, 0.021],
     [0.038, -0.003, 0.003, 0.036, 0.021],
@@ -68,7 +71,19 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
   sweep(
     m,
     rows.map(([l, d, t, r, w]) => [...v(l, d, t), r, w]),
-    (x, y, z, i) => color(skin).lerp(warm, 0.28 + 0.37 * (1 + Math.cos((i * Math.PI) / 7))),
+    (x, y, z, i) => {
+      const row = Math.floor(i / 14)
+      const angle = (i * Math.PI) / 7
+      const palm = Math.cos(angle)
+      // Sweep projects the first radius along dir × inward. Match its
+      // sign to the finger fan on both hands, even after forearm roll.
+      const side = sign * Math.sin(angle)
+      const hollow = clamp(palm) * bell((row - 3) / 1.2) * bell((side - 0.12) / 0.48)
+      const knuckles = clamp(-palm) * bell((row - 5.6 + 0.7 * side) / 0.81)
+      return color(skin)
+        .lerp(warm, 0.65 + 0.35 * palm)
+        .multiplyScalar(1 - 0.09 * hollow + 0.075 * knuckles)
+    },
     14,
     inward.toArray()
   )
@@ -163,6 +178,15 @@ export function foot(m, ankle, kneel, d, skin, guard) {
     const top = clamp((shape.getY(i) - y + 0.06) * 19)
     const arch = 0.025 * bell((l - 0.056) / 0.043) * clamp(0.54 - 13 * a)
     const tendon = 0.0031 * bell((l - 0.084) / 0.048) * Math.cos(235 * a)
+    // The shin is cut above the ankle. Carry the two malleoli onto
+    // the sides of the instep, the outer one lower and farther back.
+    if (!guard && !kneel && Math.abs(a) > 0.018) {
+      const lateral = a > 0
+      const crest = bell((l - (lateral ? -0.012 : 0.008)) / 0.021)
+      const height = bell((shape.getY(i) - y - (lateral ? 0.002 : 0.013)) / 0.021)
+      const side = clamp((Math.abs(a) - 0.018) / 0.017)
+      shape.setX(i, shape.getX(i) + d * (lateral ? 0.005 : -0.004) * crest * height * side)
+    }
     const h = shape.getY(i) + arch * (1 - top) + tendon * top
     shape.setY(i, Math.max(y - 0.079, h))
   }
@@ -172,14 +196,21 @@ export function foot(m, ankle, kneel, d, skin, guard) {
     const a = [-0.037, -0.012, 0.008, 0.027, 0.043][j]
     const size = [0.0162, 0.0125, 0.0118, 0.0104, 0.0096][j]
     const l = [0.205, 0.202, 0.193, 0.183, 0.17][j]
+    // Start inside the ball of the foot, including on the sloping
+    // medial edge. Leave the pads and the toe tips on their old arc.
     digit(
       m,
       (t) =>
-        at(0.122 + (l - 0.122) * t, a * (0.85 + 0.21 * t), -0.06 + 0.004 * Math.sin(5 * t) - j * 0.0013),
+        at(
+          0.122 + (l - 0.122) * t,
+          a * (0.85 + 0.21 * t),
+          -0.06 + 0.004 * Math.sin(5 * t) - j * 0.0013 + 0.006 * Math.max(0, 1 - t / 0.17)
+        ),
       size,
       skin,
       [0, 1, 0],
-      1.12
+      1.12,
+      0.63
     )
   }
 }

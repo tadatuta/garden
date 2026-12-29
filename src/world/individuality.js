@@ -46,6 +46,11 @@ export const individualVertex = `
   float stroke(float d, float halfWidth){
     return 1.-smoothstep(0.,halfWidth,abs(d));
   }
+  // Subdivision stores the strongest influence first. A bone can
+  // therefore swap columns halfway around a single joint.
+  float influence(float joint){
+    return mix(float(joints.x==joint),float(joints.y==joint),joints.z/255.);
+  }
   vec3 individualShape(vec3 p){
     #ifdef FEAST
       // Fold the cornea and its flecks into the tilted plane of the
@@ -163,7 +168,11 @@ export const individualVertex = `
     }
     // Model the rib cage and waist independently. Keep the shoulder
     // sockets, limb ends and the saddle on their original anchors.
-    if(bone<=2.){
+    float limb=bone<=2.?joints.y:bone;
+    bool longBone=limb>=13. && limb<=24.;
+    float trunk=longBone?mix(float(bone<=2.),float(joints.y<=2.),joints.z/255.):float(bone<=2.);
+    if(trunk>0.){
+      vec3 rest=p;
       vec4 spine=bones[31][2], shape=bones[31][0];
       float c=cos(spine.z), s=sin(spine.z), q=p.y-spine.x;
       float h=c*q+s*p.z-p.x*bones[31][3].z;
@@ -250,17 +259,21 @@ export const individualVertex = `
       }
       p.x+=(p.x-spine.y)*fit*width;
       p.y-=s*dz; p.z+=c*dz;
+      p=mix(rest,p,trunk);
     }
     // Use the rest normals to vary the volume around each long bone.
     // Fade to zero at the wrist, heel and deltoid seams.
-    if(bone>=13. && bone<=24. && bones[31][3].x>0.){
-      bool arm=bone<19.;
-      float segment=mod(bone-13.,3.);
-      float w=joints.z/255.;
-      if(segment<1.5){
+    if(longBone && bones[31][3].x>0.){
+      bool arm=limb<19.;
+      float root=limb-mod(limb-13.,3.);
+      float upperWeight=influence(root), lowerWeight=influence(root+1.);
+      if(upperWeight+lowerWeight>0.){
         float spread=arm?build.z:build.w;
         float radius=arm?.006:.008;
-        float mask=segment<.5?.72+.28*w:1.-smoothstep(.07,.85,w);
+        // Carry volume across elbow and knee, then taper only where
+        // the hand or foot actually takes over from the lower segment.
+        float endWeight=influence(root+2.);
+        float mask=endWeight>0.?1.-smoothstep(.07,.85,endWeight):.72*upperWeight+lowerWeight;
         // Avoid a discontinuity where a flexed thigh changes its
         // dominant joint from pelvis to femur.
         if (!arm) {
@@ -281,13 +294,13 @@ export const individualVertex = `
           float strain=.51+.28*build.z+.46*force;
           p+=normal*radius*strain*(swell-.38*dip);
           wash+=strain*(swell*vec3(.09,.068,.033)-dip*vec3(.091,.072,.045));
-          wash+=stroke(w-.48,.29)*vec3(.078,-.052,-.043);
+          wash+=stroke(min(upperWeight,lowerWeight)-.48,.29)*vec3(.078,-.052,-.043);
         }
         // Procession and lake. Keep the painted highlights on the
         // contracting muscle bellies and away from the planted joints.
         if(bones[27][3].w < -2.5){
           vec3 load=bones[27][3].xyz;
-          float drive=arm?max(0.,bone<16.?-load.z:load.z):(bone<22.?load.x:load.y);
+          float drive=arm?max(0.,limb<16.?-load.z:load.z):(limb<22.?load.x:load.y);
           if(arm && bones[27][3].w < -4.5)drive=load.z;
           float front=clamp(.5+.5*normal.z,0.,1.);
           float upper=arm?stroke(p.y-1.215,.116):stroke(p.y-.645,.174);

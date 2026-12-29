@@ -4,6 +4,7 @@ import { expression, plant } from '../acting.js'
 import { skinCage } from '../anatomy.js'
 import { Model } from '../art.js'
 import { digit, foot } from '../extremities.js'
+import { modelJoint } from '../figurePlanes.js'
 import { fitPads } from '../footing.js'
 import { sitter } from '../sitter.js'
 import { assign, attach, bind, blink, chain, pivot, pulse } from '../rig.js'
@@ -126,6 +127,7 @@ function leg(m, near) {
     20,
     [0, 1, 0]
   )
+  modelJoint(g, 20, 6)
   chain(g, 20, [thigh, thigh + 1, thigh + 2], [0.265, 0.415, 0.897])
   // The long foot rests on the heel. The nearer sole lies flat with the
   // toes turned out so the two shins cross only in the painted projection.
@@ -183,6 +185,7 @@ function arm(m, near) {
       p.setXYZ(k, x + (p.getX(k) - x) * gain, y + (p.getY(k) - y) * gain, z + (p.getZ(k) - z) * gain)
     }
   }
+  modelJoint(g, 20, 6)
   chain(g, 20, [id, id + 1, id + 2], [0.331, 0.558, 0.884])
   return { g, n: 20, cut: 0, port: near ? 0 : 1 }
 }

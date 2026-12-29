@@ -463,6 +463,9 @@ export function fairGuard(w, o) {
   fit(w, a, grasp)
   const shaft = pike(w, a)
   const clasp = o.children.find((child) => child.name === 'Застёжка · ' + o.name)
+  // The metal turns about the same rigid chest pivot as its sound.
+  // The cloth beneath it can still pick up the second skin weight.
+  if (clasp) bind(clasp.geometry, 2)
   const pin = new Vector3(...character.pin)
   const pinPose = new Vector3()
   const pinOffset = new Vector3()

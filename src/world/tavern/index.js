@@ -1,4 +1,5 @@
 import { Matrix4 } from 'three'
+import { smallFlame } from '../firelight.js'
 import { Model, brown, cream, gold, ink } from '../art.js'
 import { person } from '../people.js'
 import { penitent } from '../costume.js'
@@ -66,6 +67,7 @@ export function supper(w, m) {
     flame.luminous(flame.oval([0, 0.045, 0], [0.036, 0.069, 0.034], 0xffbe40, [], 10))
     flame.luminous(flame.rod([0, 0.061, 0], [0.016, 0.166, 0.009], 0.034, 0.001, 0xffde78))
     const o = flame.place(0.95, 0, 0, 0.95 * (y + h + 0.093))
+    o.material = smallFlame(w, 0.166)
     o.position.x += 0.95 * x
     o.position.z += 0.95 * z
     flames.push(o)

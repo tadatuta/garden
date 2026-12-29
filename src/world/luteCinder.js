@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial } from '
 import { Forms } from '../forms.js'
 import { color } from '../paint.js'
 import { resonator } from './chorus.js'
+import { smallFlame } from './firelight.js'
 
 const period = 10.7
 const flashAt = 3.24
@@ -68,22 +69,7 @@ function tongue(w, mesh) {
     w.cpu ? 12 : 22,
     8
   )
-  const flame = form.mesh(
-    new ShaderMaterial({
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `varying vec3 dye; varying float edge;
-      void main(){
-        vec4 p=modelViewMatrix*vec4(position,1.);
-        dye=color;
-        edge=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));
-        gl_Position=projectionMatrix*p;
-      }`,
-      fragmentShader: `varying vec3 dye; varying float edge;
-      void main(){gl_FragColor=vec4(dye,.48+.48*smoothstep(.04,.9,edge));}`,
-    })
-  )
+  const flame = form.mesh(smallFlame(w, 0.163))
   flame.position.set(...ember)
   mesh.add(flame)
   return flame
@@ -107,7 +93,7 @@ export function smoke(w, mesh, origin = ember) {
     new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { time, height },
+      uniforms: { time, height, grain: w.uniforms?.grain ?? { value: null } },
       vertexShader: `uniform float time,height; attribute float stroke; varying vec2 mark;
       void main(){
         float age=fract(time*.63+stroke), seed=stroke*55.73;
@@ -118,15 +104,15 @@ export function smoke(w, mesh, origin = ember) {
         gl_PointSize=clamp(spread*height*projectionMatrix[1][1]/max(-2.*p.z,.02),1.,54.);
         mark=vec2(age,seed);
       }`,
-      fragmentShader: `varying vec2 mark;
+      fragmentShader: `varying vec2 mark; uniform sampler2D grain;
       void main(){
         vec2 q=2.*gl_PointCoord-1.;
         q.x+=.21*sin(6.*q.y+mark.y);
         q.y*=.76;
-        float brush=sin(22.*q.x+12.*q.y+mark.y)*sin(25.*q.y-6.*q.x);
-        float wash=(1.-smoothstep(.06,.69,dot(q,q)+.09*brush));
+        float brush=texture2D(grain,q*.29+vec2(mark.y,mark.x)).b-.5;
+        float wash=(1.-smoothstep(.06,.69,dot(q,q)+.52*brush));
         float fade=smoothstep(.02,.23,mark.x)*(1.-smoothstep(.26,1.,mark.x));
-        gl_FragColor=vec4(.122,.091,.056,.23*wash*fade);
+        gl_FragColor=vec4(mix(vec3(.36,.22,.112),vec3(.173,.189,.182),smoothstep(.08,.53,mark.x)),.32*wash*fade);
       }`,
     })
   )

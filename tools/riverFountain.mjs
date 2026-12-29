@@ -5,7 +5,7 @@ import { randomSeed } from '../src/paint.js'
 import { fountainForms, riverFountain } from '../src/towers.js'
 import { voices, locate, bearing } from '../src/acoustics.js'
 import birds, { riverCups } from '../src/world/scenes/rivers.js'
-import { failPose, partition, surface } from './lib/contacts.mjs'
+import { failPose, partition, surface, crossing, assertClear } from './lib/contacts.mjs'
 
 // Include the pale balls from the finishing pass. Each one closes the
 // gap between a lower arm and the cup supporting a small red spire.
@@ -58,6 +58,13 @@ for (const cpu of [true, false]) {
   // Recess above the waterline, with a projecting narrow rim above it.
   assert(depth(0, 0.86) > depth(1.16, 0.86) + 0.75)
   assert(depth(0, 1.91) < depth(0, 2.14))
+  const bathers = surface(w.scene.getObjectByName('В проёме синей сферы'), null, (a, b, c) =>
+    [a, b, c].some((p) => p.y > 0.02)
+  )
+  const globe = surface(body, null, (a, b, c) => [a, b, c].some((p) => p.y < 1.7 && p.z > 1))
+  bathers.skin()
+  globe.skin()
+  assertClear(crossing(bathers, globe), 0)
   const jet = w.scene.getObjectByName('Падающая вода')
   const [drops, ...rings] = jet.children
   const pos = jet.geometry.attributes.position

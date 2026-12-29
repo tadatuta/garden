@@ -73,6 +73,31 @@ for (const cpu of [true, false]) {
   partition(figure)
   arch.skin()
   briar.skin()
+  // Only the heads move. Keep the pairs of hands on both shoulders
+  // and the feet on the glass while checking every other pair for overlap.
+  const placed = (mesh) => {
+    const skin = surface(mesh)
+    const hit = partition(skin)
+    skin.skin()
+    return { mesh, skin, hit }
+  }
+  const occupants = scene.children
+    .filter((mesh) => mesh.children[0]?.name === mesh.name + ' · взгляд')
+    .map((mesh) => ({ ...placed(mesh), head: placed(mesh.children[0]) }))
+  assert.equal(occupants.length, 17)
+  const tube = placed(glass)
+  const base = occupants.find((o) => o.mesh.name === 'На колпачке')
+  const inverted = occupants.find((o) => o.mesh.name === 'Стойка на плечах')
+  for (const [i, o] of occupants.entries()) {
+    if (o === inverted) assert(base.hit(o.skin), 'handstand on the seated figure')
+    else if (o.mesh.name === 'Под плитой на стекле') assert(tube.hit(o.skin), 'standing on the glass')
+    else if (o.mesh.name !== 'Подплывающий под арку')
+      assert(architecture(o.skin), o.mesh.name + ' lost its support')
+    for (const other of occupants.slice(0, i)) {
+      if (o === inverted && other === base) continue
+      assertClear(other.hit(o.skin), 0)
+    }
+  }
   const sampleTimes = [
     ...Array.from({ length: 73 }, (_, i) => (2 * period * i) / 72),
     at,
@@ -88,6 +113,16 @@ for (const cpu of [true, false]) {
     figure.skin()
     assertClear(architecture(figure), t)
     assertClear(spines(figure), t)
+    for (const { head } of occupants) head.skin.skin()
+    for (const o of occupants) {
+      assertClear(architecture(o.head.skin), t)
+      assertClear(spines(o.head.skin), t)
+      for (const other of occupants) {
+        if (other === o) continue
+        assertClear(other.hit(o.head.skin), t)
+        assertClear(other.head.hit(o.head.skin), t)
+      }
+    }
     for (const { ankle, thigh } of acrobat.actor.body.legs) {
       foot
         .fromArray(ankle)

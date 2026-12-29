@@ -1,3 +1,4 @@
+import { firelight } from './firelight.js'
 import { arrivalFragment, arrivalVertex } from './abyss/arrival.js'
 import { coveInk, coveVertex } from '../cove/ink.js'
 import { individualVertex } from './individuality.js'
@@ -44,6 +45,31 @@ const atmosphere = `
  vec3 horizon(float x){
    return mix(mix(vec3(.94,.854,.64),vec3(.81,.913,.81),day(x)),vec3(.28,.153,.113),hell(x));
  }
+ // Average the exponential height profile along the segment to the eye.
+ // A low bank seen from a hill only occupies the last part of that ray.
+ float lowAir(float a,float b){
+   float dy=abs(b-a)*.176;
+   float mean=dy<.01?1.-.5*dy:(1.-exp(-dy))/dy;
+   return exp(-.176*min(a,b))*mean;
+ }
+ vec4 valleyAir(vec3 p,float d,float night,float gold){
+   float a=max(0.,cameraPosition.y), b=max(0.,p.y);
+   vec2 wind=time*vec2(.0034,-.0012);
+   // Weight the two samples towards the lower end of the line of sight.
+   // Drift is in world coordinates, so turning does not move a fog bank.
+   vec2 low=mix(cameraPosition.xz,p.xz,.5+.28*clamp((a-b)*.14,-1.,1.));
+   float wisp=texture2D(grain,low*vec2(.021,.034)-wind).b;
+   float curl=texture2D(grain,p.xz*vec2(.051,.076)-wind*1.71+.13*wisp).b;
+   float bank=smoothstep(.31,.68,.71*wisp+.29*curl);
+   float vapour=lowAir(a,b)*mix(.0024,.0082,bank);
+   float path=max(0.,d-4.);
+   float depth=pow(path*.00643,1.63)+vapour*path*smoothstep(2.,22.,path);
+   float amount=(1.-exp(-depth))*mix(.95,.72,night);
+   vec3 tint=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(gold,3.4));
+   tint+=bank*vec3(.047,.033,.014);
+   vec3 ash=mix(vec3(.37,.191,.12),vec3(.103,.114,.104),1.-smoothstep(-11.,31.,p.z));
+   return vec4(mix(tint,ash,night),amount);
+ }
  vec3 grainy(vec3 c){return c+.017*(texture2D(grain,gl_FragCoord.xy/512.).r-.5);}
 `
 export function light(w, panels) {
@@ -53,6 +79,7 @@ export function light(w, panels) {
   const sun = new T.Vector3(-0.794, 0.871, 0.324).normalize()
   const u = (w.uniforms = {
     time: { value: 0 },
+    hearthMap: { value: null },
     soulHem: { value: 0 },
     soulSeat: { value: 0 },
     arrival: { value: 1 },
@@ -113,11 +140,19 @@ export function light(w, panels) {
     // Thin green-blue washes of the sky, with an unpainted, light ground
     // showing through near the horizon. No hard solar disc.
     float haze=cloud(vec2(d.x+d.z*.35,d.y*2.)*.064+vec2(.1,c*.035));
-    float clouds=smoothstep(.37,.663,c+.13*(haze-.5));
+    // Stretched nacre along the lower edge of the cloud, split into
+    // smaller brush marks in the direction of the prevailing wind.
+    vec2 wind=q*vec2(1.62,3.94)+vec2(.14*haze,.073*c);
+    float scud=texture2D(grain,wind+vec2(-.0038,.00073)*time).b-.5;
+    float wash=c+.18*(haze-.5)+.23*scud;
+    float clouds=smoothstep(.37,.663,wash);
+    float lining=smoothstep(.414,.554,wash)*(1.-smoothstep(.56,.72,wash));
     float fibre=texture2D(grain,vec2(d.y*1.27,d.x*.97+d.z*.43)).g-.5;
     vec3 base=mix(vec3(.928,.909,.776),vec3(.201,.467,.579),pow(h,.514));
     base+=vec3(.049,.047,.028)*day(x)+.075*(haze-.5)+.026*fibre;
     base=mix(base,vec3(.97,.955,.852),clouds*(.25+.285*h));
+    base+=vec3(.061,.053,.037)*lining*clamp(.5+scud+fibre,0.,1.);
+    base-=vec3(.038,.034,.016)*smoothstep(.5,.71,wash)*(.5-scud);
     float a=max(0.,dot(d,sun));
     base+=vec3(.98,.937,.854)*(.155*pow(a,6.)+.125*pow(a,32.));
     // Reflected light in the plume sits above the actual town, so the
@@ -125,7 +160,9 @@ export function light(w, panels) {
     float fireline=exp(-pow(abs(d.y-.078-.15*billows)*6.2,2.));
     float pall=smoothstep(.26,.88,.501+billows+.41*(c-.44));
     vec3 smoke=mix(vec3(.214,.118,.087),vec3(.021,.034,.044),pow(h,.393));
-    smoke+=vec3(.137,.169,.169)*(.86*pall+.34*clouds+.62*fibre);
+    smoke+=vec3(.137,.169,.169)*(.86*pall+.34*clouds+.38*fibre);
+    smoke+=vec3(.114,.143,.122)*lining*toward*(.48+scud);
+    smoke*=1.-.31*smoothstep(.57,.83,wash+.36*billows);
     smoke+=vec3(.374,.141,.041)*fireline*(.31+.69*toward)*(.87-.76*pall);
     smoke+=vec3(.201,.256,.215)*exp(-2.66*abs(plume))*(.63+.63*ashCover)*toward;
     smoke=mix(smoke,vec3(.027,.033,.035),smoothstep(.38,.67,cloud(q*2.31+vec2(.1*drift,time*.0017)))*.48);
@@ -241,6 +278,7 @@ export function light(w, panels) {
       }`,
       fragmentShader:
         atmosphere +
+        firelight +
         `
     #ifdef CREATION
      uniform sampler2D incarnation;
@@ -906,12 +944,17 @@ export function light(w, panels) {
        c=mix(c+vec3(.13,.08,.048),lapis*(1.+.23*tooth),inside);
        c=mix(c,vec3(.006,.009,.014),well*.97);
      #endif
-     float mist=exp(-max(wp.y,0.)*.125)*(.18+.17*cloud(wp.xz*.032+time*.004));
-     float far=1.-exp(-pow(max(0.,d-5.)*.00643,1.63));
-     far+=mist*smoothstep(6.,65.,d)*(1.-far);
-     vec3 haze=mix(vec3(.401,.661,.727),vec3(.794,.846,.762),.25+.46*pow(goldLight,3.4));
-     haze=mix(haze,mix(vec3(.37,.191,.12),vec3(.103,.114,.104),1.-smoothstep(-11.,31.,wp.z)),night);
-     far*=mix(.95,.72,night);
+     // Warm the planes facing a particular fire, leaving the unlit
+     // side in silhouette. Emissive windows keep their own colour.
+     if(wp.x>24. && wp.z< -28. && uvInk.z> -1.5){
+       vec4 heatField=radiantHeat(wp,time);
+       float front=max(0.,dot(n,heatField.xyz));
+       float burn=heatField.a*(.14+front*(.83+.25*edge))*(1.-.43*shade);
+       c+=burn*vec3(.94,.39,.079)*(.29+1.35*tint0);
+     }
+     vec4 air=valleyAir(wp,d,night,goldLight);
+     float far=air.a;
+     vec3 haze=air.rgb;
      float seam=exp(-pow(abs(abs(wp.x)-37.)*.44,2.));
      float boundary=1.-smoothstep(3.,8.,abs(abs(cameraPosition.x)-37.));
      far=max(far,boundary*seam*smoothstep(1.,14.,d)*.74*(1.-ridge)*(1.-smoothstep(1.,11.,wp.y)));
@@ -1001,10 +1044,37 @@ export function light(w, panels) {
  uniform vec4 bankCoord;
  uniform vec3 sun;
  varying vec4 tex;varying vec3 wp;
+
+ // Three crossing wave trains. Filter each by its projected wavelength
+ // so the small crests dissolve first at grazing angles.
+ vec2 slopes(vec2 p,float t){
+   vec3 a=vec3(dot(p,vec2(1.6,4.7)),dot(p,vec2(-6.9,7.6)),dot(p,vec2(4.3,20.4)));
+   vec3 resolved=1.-smoothstep(vec3(.8),vec3(3.1),fwidth(a));
+   vec3 s=sin(a-t*vec3(6.97,10.04,14.3))*resolved;
+   return mat3x2(.026,.076,-.041,.045,.009,.044)*s;
+ }
+ vec2 iceSeed(vec2 cell){
+   vec3 h=fract(cell.xyx*vec3(.1031,.103,.0973));
+   h+=dot(h,h.yzx+33.33);
+   return .11+.78*fract((h.xx+h.yz)*h.zy);
+ }
+ // Gap between nearest neighbours stays zero on the fault between floes.
+ float fracture(vec2 p){
+   vec2 nearest=vec2(9.);
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+     vec2 cell=vec2(float(x),float(y));
+     vec2 v=cell+iceSeed(floor(p)+cell)-fract(p);
+     float d=dot(v,v);
+     nearest=vec2(min(nearest.x,d),min(nearest.y,max(nearest.x,d)));
+   }
+   return sqrt(nearest.y)-sqrt(nearest.x);
+ }
  void main(){
 
  float night=hell(wp.x);
  vec3 view=normalize(cameraPosition-wp);
+ float pixel=max(length(dFdx(wp.xz)),length(dFdy(wp.xz)));
+ float detail=1.-smoothstep(.044,.32,pixel);
  vec2 q=wp.xz*vec2(.097,.341);
  vec3 pigment=texture2D(oil,wp.xz*vec2(.127,.382)+time*vec2(.008,-.013)).rgb-.5;
  vec2 undulation=texture2D(grain,q+time*vec2(.004,.016)).gb-.5;
@@ -1042,28 +1112,40 @@ export function light(w, panels) {
     float fall=6.2831853*((time-.536)/1.09-d*1.77);
     ring+=(.17*sin(fall+.5)+.067*sin(2.*fall))*exp(-2.35*d)*(1.-smoothstep(.84,1.23,d));
  }
- vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48;
+ vec2 wind=slopes(wp.xz+.22*undulation+.12*flow,time);
+ vec2 wave=undulation+riffle*.57+pigment.xy*.27+ring*.48+wind;
  float floorY=bank.r;
  float shallows=smoothstep(.108,.535,floorY);
- vec2 uv=tex.xy/tex.w+vec2(.008,.046)*wave;
+ // Project the tilt onto the camera axes. A sideways look down a
+ // channel must turn the broken reflections with the water.
+ vec2 uv=tex.xy/tex.w;
+ vec2 right=vec2(viewMatrix[0].x,viewMatrix[2].x);
+ vec2 tilt=vec2(dot(wave,right),dot(wave,vec2(-right.y,right.x)));
+ vec2 margin=min(uv,1.-uv);
+ uv+=vec2(.016,.064)*tilt*smoothstep(.0,.039,min(margin.x,margin.y))*(.44+.56*detail);
  vec3 ref=texture2D(tDiffuse,clamp(uv,.002,.998)).rgb;
  vec3 pond=mix(mix(vec3(.171,.4,.483),vec3(.415,.592,.491),shallows),vec3(.059,.081,.102),night);
  float facing=clamp(view.y,0.,1.);
- vec3 c=mix(pond,ref,.257+.529*pow(1.-facing,2.41));
+ vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
+ float fresnel=pow(1.-clamp(dot(view,ripple),0.,1.),2.41);
+ vec3 c=mix(pond,ref,.257+.529*fresnel);
  c+=mix(vec3(.057,.084,.094),vec3(.055,.009,.005),night);
  c*=1.-wake.z*.376;
  float foam=smoothstep(.031,.189,ring+.041*wave.y)*(.28+.67*smoothstep(-.23,.21,wave.y));
  c+=vec3(.197,.213,.181)*foam;
  c+=vec3(.062,.071,.082)*min(0.,ring*3.76);
  c+=wave.y*.083+pigment.z*.082;
- vec3 ripple=normalize(vec3(wave.x*.32,1.,wave.y*.48));
  float flash=max(0.,dot(reflect(-view,ripple),sun));
  c+=vec3(.92,.75,.46)*(pow(flash,289.)+.186*pow(flash,28.))*(1.-night)*(.23+.77*smoothstep(-.157,.164,wave.y))*(1.-.7*smoothstep(20.,68.,distance(cameraPosition,wp)));
- float film=(.46+.04*wave.y-floorY);
- float line=exp(-abs(film)*135.)+.42*exp(-abs(film-.068)*137.);
+ float film=.46+.066*wave.y-floorY;
+ float lip=.008+.34*fwidth(film);
+ float line=(exp(-abs(film)/lip)+.42*exp(-abs(film-.068)/lip))*(.008/lip);
  c+=vec3(.91,.858,.663)*line*.281*(1.-.73*night);
- float lightStroke=smoothstep(.253,.443,wave.y+.31*pigment.x);
- c+=mix(vec3(.871,.909,.827),vec3(.944,.46,.14),night)*lightStroke*.42;
+ vec2 brush=wp.xz*vec2(.13,1.76)+.09*undulation+time*vec2(.011,-.094);
+ float dry=texture2D(grain,brush).b-.5;
+ float lightStroke=smoothstep(.203,.383,wave.y+.34*pigment.x+.59*dry)*detail;
+ float copper=smoothstep(.04,.38,ref.r-ref.b);
+ c+=mix(vec3(.78,.88,.84),vec3(.16,.20,.24)+vec3(1.,.38,.062)*copper,night)*lightStroke*.47;
  // Pale sky on the open reach, deeper blue between the abutments.
  float reach=(1.-smoothstep(31.,38.,abs(wp.x)))*smoothstep(26.,32.,-wp.z);
  if(reach>0.){
@@ -1083,12 +1165,20 @@ export function light(w, panels) {
    float low=clamp(.41+.26*wave.y+.33*pigment.x+.31*shallows,0.,1.);
    vec3 deep=mix(vec3(.026,.089,.137),vec3(.159,.295,.336),low);
    deep+=vec3(.068,.055,.031)*inlet+vec3(.018,.045,.085)*spring;
-   float glancing=pow(1.-facing,2.);
-   vec3 blue=mix(deep,ref,.083+.43*glancing);
+   vec3 blue=mix(deep,ref,.123+.44*fresnel);
    blue*=1.-wake.z*.35;
    blue+=vec3(.61,.73,.74)*(.26*foam+.13*line+.28*lightStroke+.087*wave.y);
    blue+=vec3(.77,.67,.51)*pow(flash,289.)*.51;
    c=mix(c,blue,basin*(.72+.18*oval));
+ }
+ // A broken wash of refracted light only reaches the bed near the bank.
+ // Let the sun fade out before the dark pool at the south end of Eden.
+ float bedLight=shallows*(1.-night)*(1.-fresnel)*detail*(1.-smoothstep(32.,37.,wp.z));
+ if(bedLight>.001){
+   vec2 focus=wp.xz*vec2(5.8,9.4)+.65*wave+undulation*1.45;
+   float arc=sin(focus.x+.95*time+1.6*sin(focus.y*.53))+.66*sin(focus.y-1.23*time);
+   float caustic=exp(-abs(arc)*6.)*smoothstep(.32,.67,.5+dry);
+   c+=vec3(.145,.154,.083)*bedLight*(caustic-.09);
  }
  // Two sandbars catch the light under the white waders. Across
  // the channel the dark reeds cast an olive reflection into the blue.
@@ -1151,15 +1241,19 @@ export function light(w, panels) {
  float ice=night*smoothstep(-24.,-19.,wp.z)*(1.-smoothstep(5.,11.,wp.z));
  if(ice>.0){
    vec3 frost=texture2D(oil,wp.xz*vec2(.148,.337)).rgb-.5;
-   vec2 scar=wp.xz+frost.xy*.041;
-   float seam=abs(sin(scar.x*.995+scar.y*.614+.07*sin(scar.x*4.01)));
-   float seam2=abs(sin(scar.y*1.1-scar.x*.416+.119*sin(scar.x*4.15)));
-   float edgeIce=1.-smoothstep(.002,.023,min(seam,seam2));
-   float chalk=texture2D(grain,scar*vec2(.056,.073)).b;
+   vec2 scar=wp.xz+frost.xy*.067;
+   vec3 rime=texture2D(grain,scar*vec2(.056,.073)).rgb;
+   float chalk=rime.b;
+   float fault=fracture(scar*vec2(.39,.55)+.136*(rime.gb-.5));
+   float width=.009+.39*pixel;
+   float edgeIce=(1.-smoothstep(.0,1.4*width,abs(fault-.014)))*(.007/width);
    vec3 reflected=texture2D(tDiffuse,clamp(tex.xy/tex.w+.008*frost.xy,.002,.998)).rgb;
    vec3 slate=mix(vec3(.053,.084,.103),vec3(.206,.249,.261),chalk)+frost.z*.164;
    slate=mix(slate,reflected,.169+.38*pow(1.-facing,3.04));
-   slate+=vec3(.45,.548,.59)*edgeIce*smoothstep(.46,.664,chalk);
+   float fissure=smoothstep(.31,.648,chalk+.26*frost.g);
+   slate*=1.-.56*exp(-fault/.017)*fissure*detail;
+   slate+=vec3(.42,.545,.587)*edgeIce*fissure;
+   slate+=vec3(.13,.17,.18)*exp(-fault*11.)*fissure*smoothstep(.46,.7,rime.g);
    slate+=vec3(.196,.219,.206)*smoothstep(.364,.521,frost.y+chalk*.195);
    // A single fracture around the foundering skate. Debris in the
    // foreground follows this outline, while the dark centre still reflects.
@@ -1183,6 +1277,10 @@ export function light(w, panels) {
    }
    c=mix(c,slate,ice);
  }
+ // Reflections already contain haze on the far side of the water.
+ // Veil the remaining path to the eye without whitening the near shore.
+ vec4 air=valleyAir(wp,distance(cameraPosition,wp),night,max(0.,dot(-view,sun)));
+ c=mix(c,air.rgb,air.a*(.64-.22*night));
  gl_FragColor=vec4(c,1.);
  }`,
     },
@@ -1198,12 +1296,24 @@ export function light(w, panels) {
     camera.lookAt(0, 0, 0)
     camera.updateMatrixWorld()
     u.sm.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // Keep the far atlas consistent with localSun. The depth override
+    // would turn translucent smoke into solid ellipsoids and project
+    // untransformed spark seeds onto the ground for the entire session.
+    const wisps = []
+    scene.traverseVisible((o) => {
+      if (o.material?.transparent && !o.material.depthWrite && !o.children.length) wisps.push(o)
+    })
+    for (const o of wisps) o.visible = false
     scene.overrideMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide })
-    renderer.setRenderTarget(map)
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(null)
-    scene.overrideMaterial.dispose()
-    scene.overrideMaterial = null
+    try {
+      renderer.setRenderTarget(map)
+      renderer.render(scene, camera)
+    } finally {
+      for (const o of wisps) o.visible = true
+      renderer.setRenderTarget(null)
+      scene.overrideMaterial.dispose()
+      scene.overrideMaterial = null
+    }
     scene.add(sky, water)
   }
   w.water = water
@@ -1212,6 +1322,7 @@ export function light(w, panels) {
     map.dispose()
     water.dispose()
     u.grain.value.dispose()
+    u.hearthMap.value?.dispose()
     scene.traverse((o) => {
       if (o.isInstancedMesh) o.dispose()
       o.geometry?.dispose()

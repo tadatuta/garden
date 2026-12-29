@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { cueCycle, crossedCue } from './events.js'
+import { rippleFragment } from './ripples.js'
 import { TAU, randomSeed } from '../paint.js'
 
 // The jet is parameterised by time of flight, not arc length. Ripples in
@@ -65,6 +66,7 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
   g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   g.setAttribute('flow', new T.Float32BufferAttribute(flow, 4))
   g.setIndex(index)
+  g.computeVertexNormals()
   const material = new T.ShaderMaterial({
     uniforms: { time: w.uniforms.time },
     transparent: true,
@@ -73,7 +75,7 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
     vertexShader: `
     uniform float time;
     attribute vec4 flow;
-    varying vec3 thread;
+    varying vec3 thread,axis,eye;
     void main(){
       float phase=flow.x-time+flow.z;
       float a=flow.y;
@@ -81,18 +83,30 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
       vec3 p=position;
       p.xz+=flow.w*vec2(.027*sin(f+a),.022*cos(f*1.7-a));
       thread=vec3(phase,cos(a+flow.w*4.),flow.w);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      axis=normalMatrix*normal;
+      vec4 vert=modelViewMatrix*vec4(p,1.);
+      eye=-vert.xyz;
+      gl_Position=projectionMatrix*vert;
     }`,
     fragmentShader: `
-    varying vec3 thread;
+    varying vec3 thread,axis,eye;
     void main(){
      float t=thread.x;
      float stripe=thread.y;
-     float swell=.5+.5*sin(t*22.+2.3*sin(t*9.)+stripe*3.);
-     float fleck=pow(.5+.5*cos(t*42.+stripe*6.+sin(t*16.)),5.);
-     float pearl=smoothstep(.91,1.,thread.z);
-     float light=clamp(.18+.21*stripe+.39*swell+.61*fleck+.36*pearl,0.,1.);
-     gl_FragColor=vec4(mix(vec3(.26,.52,.57),vec3(.99,.99,.87),light),.3+.62*light);
+     vec3 n=normalize(axis);
+     vec3 v=normalize(eye);
+     float edge=1.-abs(dot(v,n));
+     float swell=.5+.5*sin(t*16.+1.73*sin(t*8.)+stripe*2.5);
+     float phase=t*38.+stripe*5.+sin(t*16.);
+     float fleck=pow(.5+.5*cos(phase),5.)*(1.-smoothstep(.52,3.1,fwidth(phase)));
+     float silk=pow(.5+.5*sin(stripe*10.+t*4.3+swell*1.73),7.);
+     vec3 sky=reflect(-v,n);
+     float silver=smoothstep(.36,.93,sky.y+.19*sky.x+.47*swell);
+     float pearl=smoothstep(.88,1.,thread.z);
+     float light=clamp(.067+.22*swell+.49*fleck+.31*silk+.38*silver+.56*edge+.35*pearl,0.,1.);
+     vec3 tint=mix(vec3(.14,.405,.48),vec3(.67,.855,.78),light);
+     tint=mix(tint,vec3(1.,.99,.853),smoothstep(.62,1.,light));
+     gl_FragColor=vec4(tint,.33+.54*light);
     }`,
   })
   const jet = new T.Mesh(g, material)
@@ -100,8 +114,21 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
   jet.userData.firstHit = firstHit
   jet.position.z = z
   const spray = new T.InstancedMesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshBasicMaterial({ color: 0xf2fded, transparent: true, depthWrite: false, opacity: 0.81 }),
+    new T.OctahedronGeometry(1, w.cpu ? 0 : 1),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec3 bead;
+      void main(){
+        bead=position;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+      fragmentShader: `varying vec3 bead;
+      void main(){
+        float glint=smoothstep(-.83,.68,normalize(bead).y);
+        gl_FragColor=vec4(mix(vec3(.29,.59,.61),vec3(.99,1.,.875),glint),.52+.41*glint);
+      }`,
+    }),
     drops.length
   )
   spray.name = 'Брызги'
@@ -112,9 +139,20 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
   for (const [id, [x, d, , end, , width]] of spouts.entries()) {
     for (let i = 0; i < 3; i++) {
       const ring = new T.Mesh(
-        new T.RingGeometry(0.964, 1, 46),
-        new T.MeshBasicMaterial({
-          color: 0xe8f8d5,
+        new T.RingGeometry(0.62, 1, 46),
+        new T.ShaderMaterial({
+          uniforms: { strength: { value: 0 } },
+          vertexShader: `uniform float strength;
+          varying vec2 p,place;
+          varying float amp;
+          void main(){
+            p=.5*position.xy;
+            amp=strength;
+            vec4 hit=modelMatrix*vec4(position,1.);
+            place=hit.xz;
+            gl_Position=projectionMatrix*viewMatrix*hit;
+          }`,
+          fragmentShader: rippleFragment,
           transparent: true,
           depthWrite: false,
           side: T.DoubleSide,
@@ -145,7 +183,7 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
         const u = Math.max(0, age / 1.37)
         ring.visible = age >= 0 && u < 1
         ring.scale.setScalar(width + u * 1.17)
-        ring.material.opacity = 0.68 * (1 - u) ** 2
+        ring.material.uniforms.strength.value = 0.81 * (1 - u) ** 2
         if (i === 0 && clock.strike) {
           ring.getWorldPosition(point)
           impact(point.x, point.z, width > 0.08 ? 'web' : 'fin', point.y)
@@ -154,7 +192,7 @@ export function cascade(w, z, spouts, impact, firstHit = 0.17) {
       }
       const u = (t * 0.64 + i / 3) % 1
       ring.scale.setScalar(width + 0.036 + u * 1.17)
-      ring.material.opacity = 0.68 * (1 - u) ** 2
+      ring.material.uniforms.strength.value = 0.81 * (1 - u) ** 2
     }
     for (let j = 0; j < drops.length; j++) {
       const { splash, x, d, lip, end, h, width, duration, phase, angle, size, reach, speed } = drops[j]

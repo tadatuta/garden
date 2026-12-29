@@ -98,7 +98,19 @@ export function riverGlass(f, cpu) {
     sides,
     (i, a) => {
       const [r, z] = lining[i]
-      return tilt(r * Math.cos(a), Math.sin(a) * r, z + edge)
+      // The mouth tilts towards the water, but the recess continues
+      // horizontally into the sphere. Keep its floor below the bathers.
+      const p = tilt(r * Math.cos(a), Math.sin(a) * r, z + edge)
+      if (i >= 2) {
+        p[1] += (z + 0.12) * Math.sin(pitch)
+        // Widen only the submerged return on the inside of the rim.
+        if (p[1] < 0.55) {
+          const recess = Math.min(1, (-z - 0.12) / 0.34)
+          p[0] *= 1 + recess * 0.24
+          p[1] -= (0.55 - p[1]) * 0.49 * recess
+        }
+      }
+      return p
     },
     (x, y, z, i) => color(navy).multiplyScalar(1.04 - 0.098 * Math.floor(i / sides))
   )
@@ -221,13 +233,13 @@ export function riverGlass(f, cpu) {
     [
       [3.67, 1.76],
       [3.79, 1.78],
-      [3.935, 1.842],
-      [3.968, 1.952],
-      [3.94, 2.006],
+      [4.175, 1.842],
+      [4.208, 1.952],
+      [4.18, 2.006],
       [3.7, 2.014],
     ],
     (x, y, z) => color(0x693d1a).lerp(color(0xd39c47), clamp((y - 1.82) * 4 + 0.14 * fb(6 * x, z))),
     128
   )
-  f.ring([0, 1.966, 0], 3.951, 0.024, 0xe0b56b, undefined, 144)
+  f.ring([0, 1.966, 0], 4.191, 0.024, 0xe0b56b, undefined, 144)
 }

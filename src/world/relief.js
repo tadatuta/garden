@@ -170,6 +170,16 @@ export function floodplain(u, v, bank) {
   return bank
 }
 
+// A narrow band of water separates the sphere from the cavalry.
+// Grade the beach in metres after the hill wash. Modifying just the
+// channel radius here leaves a steep lip on the actual walking mesh.
+export function riverBeach(u, v, y) {
+  if (v <= 310 || v >= 365 || Math.abs(u - 907) >= 77) return y
+  const width = step((77 - Math.abs(u - 907)) / 51)
+  const bank = Math.max(-0.48, (v - 353) * 0.044 + Math.max(0, v - 355) * 0.074)
+  return y - width * step((v - 310) / 20) * step((365 - v) / 4) * Math.max(0, y - bank)
+}
+
 // A spur under the berry ends in a point in front of the glass sphere.
 // The water goes round it on the west, past the large birds.
 export function coveBed(u, v, floor) {

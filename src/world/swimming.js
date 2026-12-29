@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { expression, plant } from './acting.js'
 import { terrainY } from './grove.js'
+import { rippleFragment } from './ripples.js'
 import { blink, pivot, pulse, random } from './rig.js'
 
 const tau = 2 * Math.PI
@@ -164,16 +165,12 @@ export function bathers(w, mode) {
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    vertexShader: `varying vec2 p;varying float amp;
+    vertexShader: `varying vec2 p,place;varying float amp;
    void main(){p=uv-.5;amp=instanceMatrix[1].y;
-   gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 p;varying float amp;
-   void main(){float r=length(p)+.014*sin(32.*p.x)*cos(p.y*51.);
-    float crest=1.-smoothstep(.006,.026,abs(r-.428));
-    crest+=.38*(1.-smoothstep(.003,.022,abs(r-.343)));
-    gl_FragColor=vec4(.82,.91,.78,crest*amp*(.43+.21*sin(p.y*20.)));
-    #include <colorspace_fragment>
-   }`,
+   vec4 hit=instanceMatrix*vec4(position,1.);
+   place=hit.xz;
+   gl_Position=projectionMatrix*viewMatrix*hit;}`,
+    fragmentShader: rippleFragment,
   })
   const rings = (w.wakes = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),

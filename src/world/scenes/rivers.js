@@ -1,4 +1,6 @@
 import { Model } from '../art.js'
+import { riverBalcony } from '../riverBalcony.js'
+import { riverNiche } from '../riverNiche.js'
 import { Group } from 'three'
 import { sweep, placeParts } from '../sculpt.js'
 import { pulse } from '../rig.js'
@@ -60,6 +62,8 @@ export function riverCups(w) {
   return m
 }
 export default function (w) {
+  riverBalcony(w)
+  riverNiche(w)
   const m = riverCups(w)
   const model = (name) => new Model(w, 907, 313, name)
   const dark = 0x151b20,

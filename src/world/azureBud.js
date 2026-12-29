@@ -1,3 +1,4 @@
+import { budFigures } from './budFigures.js'
 import * as T from 'three'
 import { color, clamp, fb } from '../paint.js'
 import { StrokePath } from '../strokePath.js'
@@ -832,4 +833,5 @@ export function azureBud(w) {
   )
   const root = m.place(1, 0, 0, 0)
   fronds(w, root)
+  budFigures(w)
 }

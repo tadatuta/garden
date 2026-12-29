@@ -1,3 +1,4 @@
+import { roseFigures } from '../roseFigures.js'
 import * as T from 'three'
 import { person } from '../people.js'
 import { pulse } from '../rig.js'
@@ -114,6 +115,7 @@ export default function (w) {
   crown.geometry.computeBoundingSphere()
   crown.geometry.boundingSphere.radius += 0.18
   crown.position.x += 0.33
+  crown.position.z -= 0.298
   crown.userData.foley = { profile: ['brush', 32, 0.14, 31, 0.87, 'silk'], point: [0, 3.6, 0] }
 
   // The built thorn stem supports the thread and the acrobat.
@@ -213,4 +215,5 @@ export default function (w) {
     bob.rotation.z = 0.092 * stretch - 0.056 * rebound + 0.025 * after
     bob.rotation.x = -0.024 * stretch + 0.036 * rebound - 0.014 * after
   })
+  if (arch) roseFigures(w)
 }

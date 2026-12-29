@@ -1,5 +1,6 @@
 import { clamp, color, mix, TAU } from '../../paint.js'
 import { Model } from '../art.js'
+import { smallFlame } from '../firelight.js'
 import { rings, sweep } from '../sculpt.js'
 
 const { cos, sin, abs } = Math
@@ -305,6 +306,7 @@ function embers(w) {
     )
   }
   const glow = fire.place(0.95, 0, 0, 0.95 * 0.94)
+  glow.material = smallFlame(w, 0.636)
   glow.position.x -= 3.94 * 0.95
   glow.position.z += 0.041 * 0.95
   const sparks = new Model(w, 1551, 524, 'Искры перед двумя лицами')

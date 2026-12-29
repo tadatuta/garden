@@ -11,10 +11,10 @@ export const groups = {
   animals: ['eden bestiary marsh/index', 'bestiary pool shore-birds'],
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
-  crystal: ['towers skyRiders rosePalace', 'garden rosePalace'],
+  crystal: ['towers skyRiders rosePalace roseFigures', 'garden rosePalace'],
   rivers: [
-    '../towers falls wellsprings azureBud thornPalace moonPalace',
-    'eden-flow riverFountain springs azureBud thornPalace moonPalace',
+    '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony towerFigures moonFigures thornFigures budFigures riverGlass',
+    'eden-flow riverFountain riverBalcony springs azureBud thornPalace moonPalace',
   ],
   circle: [
     'carousel train/index swimming westAudience',

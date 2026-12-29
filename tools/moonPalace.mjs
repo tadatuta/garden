@@ -8,7 +8,7 @@ import { bearing, locate, voices } from '../src/acoustics.js'
 import { crossedCue } from '../src/world/events.js'
 import { terrain } from './lib/terrain.mjs'
 import { failPose } from './lib/contacts.mjs'
-import { partition, surface } from './mesh-contact.mjs'
+import { gap, partition, surface } from './mesh-contact.mjs'
 
 const ground = terrain()
 for (const cpu of [true, false]) {
@@ -16,6 +16,7 @@ for (const cpu of [true, false]) {
   const blocks = []
   const w = {
     cpu,
+    ground,
     scene: new Scene(),
     cast: [],
     animate: [],
@@ -26,6 +27,56 @@ for (const cpu of [true, false]) {
   w.scene.updateMatrixWorld()
   const x = X(1046),
     z = Z(185)
+  const figures = w.scene.getObjectByName('На месяце и у входа во дворец')
+  const stone = surface(wall)
+  const intersect = partition(stone)
+  const people = surface(figures)
+  stone.skin()
+  people.skin()
+  // Locate the supporting triangles on the palace itself. A visible
+  // gap can open on the simpler mesh, especially on the sickle.
+  for (const [a, b, c, radius] of [
+    [-5.31, 17.64, -0.035, 0.11],
+    [-4.5, 16.17, 0.024, 0.12],
+    [-4.51, 11.24, -0.07, 0.12],
+    [-4.12, 11.16, 0.17, 0.12],
+    [-4.58, 9.44, -0.028, 0.11],
+    [-4.34, 9.51, 0.287, 0.13],
+    [0.215, 12.128, 0.078, 0.19],
+    [0.277, 12.17, 0.41, 0.2],
+    [-0.465, 12.468, 1.05, 0.25],
+    [2.754, 10.24, 0.785, 0.11],
+    [1.522, 6.028, 1.22, 0.22],
+    [1.095, 2.243, 3.95, 0.14],
+    [1.584, 0.686, 3.544, 0.13],
+  ]) {
+    const point = wall.localToWorld(new Vector3(a, b, c))
+    const tris = people.tris.filter(({ tri }) =>
+      [tri.a, tri.b, tri.c].some((v) => v.distanceTo(point) < radius)
+    )
+    const patch = { tris, skin() {} }
+    partition(patch)
+    if (!intersect(patch) && gap(patch, null, stone) > 0.009)
+      failPose('Lost palace support', 0, [wall.name, figures.name], point)
+  }
+  // Keep the full diameter of the walking capsule clear between the
+  // jambs, even at the two forward-reaching hands.
+  for (const p of people.points)
+    if (p.y < 2 && Math.abs(p.x - x) < 0.35) failPose('Wader in channel', 0, [figures.name], p)
+  for (const [a, b] of [
+    [-1.686, 2.758],
+    [-1.508, 2.316],
+    [-0.294, 3.411],
+    [-0.487, 3.805],
+    [2.13, 4.409],
+  ]) {
+    const centre = wall.localToWorld(new Vector3(a, 0, b))
+    let sole = Infinity
+    for (const p of people.points)
+      if (Math.hypot(p.x - centre.x, p.z - centre.z) < 0.138)
+        sole = Math.min(sole, p.y - terrainY(ground, p.x, p.z))
+    if (sole > 0.025 || sole < -0.028) failPose('Foot off river bed', 0, [figures.name], centre)
+  }
   // Test the actual triangles above the heightfield and the walking
   // cylinders independently. The bed slopes up at the rear portal.
   const up = new Vector3(0, 1, 0)

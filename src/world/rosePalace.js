@@ -215,6 +215,21 @@ function galleries(m) {
   )
     .rotateX(-Math.PI / 2)
     .translate(0, 8.77, 0)
+  // The shallow parapet has its own, gentler slope above the mineral
+  // face. Both sitters turn their feet in towards the gallery floor.
+  slab(
+    m,
+    outline([
+      [-2.36, 9.59],
+      [3.54, 8.01],
+      [3.54, 9.16],
+      [-2.36, 10.04],
+    ]),
+    0.51,
+    1.82,
+    stone(rose, pale)
+  )
+  m.rod([-2.36, 10.04, 2.34], [3.54, 9.16, 2.34], 0.045, 0.045, rim, 12)
   const front = [
     [-2.36, 9.59],
     [5.21, 7.57],
@@ -335,7 +350,7 @@ function galleries(m) {
     stone(0xa86161, pale),
     30
   )
-  collar.rotateX(1.31).rotateZ(-0.21).translate(0.62, 12.1, 0.92)
+  collar.rotateX(-1.16).rotateZ(-0.21).translate(0.39, 12.06, 1.61)
   slab(
     m,
     gateShape(-0.07, 0.8, 11.58, 12.91, 14.03, -1.67, 1.73, 15.54, 1.65),
@@ -620,6 +635,18 @@ function crown(m) {
       }
     }
   }
+  // A low front fold closes the gap below the small face in the cup.
+  flesh(
+    m,
+    [
+      [0, 15.64, 0.43, 0.08, 0.063],
+      [0, 16.1, 0.735, 0.49, 0.134],
+      [0.02, 16.68, 0.895, 0.575, 0.126],
+      [0.06, 16.976, 0.964, 0.404, 0.059],
+      [0.079, 17.054, 0.99, 0.011, 0.009],
+    ],
+    pigment
+  )
   // The arch retains the original section at the two foot contacts.
   // Its thick stalk follows the taper out of the rose husk.
   flesh(

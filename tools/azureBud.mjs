@@ -61,6 +61,23 @@ for (const cpu of [true, false]) {
     if (!crossing(glass, cup))
       failPose('Unsupported bow', 0, [bow.name, stone.name], new Vector3(x + s * 2, 8, z + 1.8))
   }
+  // Check a support at each end of each climber and under each
+  // foot of the walker. The left taper is only a few mm across.
+  const occupants = w.scene.getObjectByName('На дугах лазурного бутона')
+  const supported = (support, select) => {
+    const skin = surface(occupants, null, (a, b, c) => [a, b, c].some(select))
+    const seat = surface(support)
+    skin.skin()
+    seat.skin()
+    if (!crossing(skin, seat))
+      failPose('Unsupported figure', 0, [occupants.name, support.name], skin.tris[0].tri.a)
+  }
+  for (const side of [-1, 1]) {
+    supported(bow, (p) => side * p.x > 0 && p.y > 14.1)
+    supported(bow, (p) => side * p.x > 0 && p.y < 14.1 && p.y > 12)
+  }
+  for (const foot of [-5.17, -4.25])
+    supported(stone, (p) => Math.abs(p.x - foot) < 0.19 && p.y > 8.38 && p.y < 8.64)
   const source = voices(w).find((v) => v.object === fan)
   assert(source?.detail && source.event && source.name === 'brush' && source.gain < 0.12)
   const [period, at] = source.cue

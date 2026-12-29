@@ -1,0 +1,158 @@
+import { blend, sweep, placeParts } from './sculpt.js'
+import { color } from '../paint.js'
+
+// Distant groups on the towers. Landmarks are measured in the support's
+// frame, so a hand or foot on a moving support stays there. Size controls
+// girth, not the position of the joints. +Z faces the viewer.
+export function figure(
+  m,
+  {
+    hip,
+    neck,
+    head,
+    arms = [],
+    legs = [],
+    size = 1,
+    yaw = 0,
+    gaze = yaw,
+    tilt = 0,
+    roll = 0,
+    skin = 0xe5bb88,
+    hair = 0x51342a,
+    long = false,
+    female = false,
+  }
+) {
+  const s = size,
+    n = m.world.cpu ? 7 : 11
+  const shade = color(skin).multiplyScalar(0.77)
+  const offset = (p, x, y, z) => [
+    p[0] + s * (x * Math.cos(yaw) + z * Math.sin(yaw)),
+    p[1] + s * y,
+    p[2] + s * (z * Math.cos(yaw) - x * Math.sin(yaw)),
+  ]
+  const patch = (p, r, c = skin, rotation = [0, yaw, 0]) =>
+    m.oval(
+      p,
+      r.map((x) => s * x),
+      c,
+      rotation,
+      12
+    )
+  const line = (path, r, c = skin) =>
+    m.curl(
+      path,
+      r.map((x) => x * s),
+      c,
+      10,
+      8
+    )
+  const section = (a, b, t, r, d = r) => [...blend(a, b, t), s * r, s * d]
+  const width = female ? 0.166 : 0.18
+  const depth = [Math.sin(yaw), 0, Math.cos(yaw)]
+  if (hip && neck) {
+    sweep(
+      m,
+      [
+        section(hip, neck, -0.18, 0.022),
+        section(hip, neck, -0.11, 0.126, 0.105),
+        section(hip, neck, 0.06, female ? 0.169 : 0.15, 0.127),
+        section(hip, neck, 0.32, female ? 0.106 : 0.124, 0.092),
+        section(hip, neck, 0.58, 0.143, 0.108),
+        section(hip, neck, 0.78, width, 0.117),
+        section(hip, neck, 0.91, width, 0.08),
+        section(hip, neck, 1, 0.064, 0.058),
+        section(hip, neck, 1.04, 0.014),
+      ],
+      skin,
+      n + 3,
+      depth
+    )
+    if (female)
+      for (const d of [-1, 1])
+        patch(offset(blend(hip, neck, 0.708), d * 0.068, 0, 0.087), [0.069, 0.065, 0.059])
+  }
+  for (const [i, arm] of arms.entries()) {
+    if (!arm) continue
+    const [elbow, hand, from] = arm
+    const shoulder = from ?? offset(blend(hip, neck, 0.85), i ? width : -width, 0, 0)
+    const tip = blend(elbow, hand, 1.19)
+    sweep(
+      m,
+      [
+        section(shoulder, elbow, -0.135, 0.019),
+        section(shoulder, elbow, 0.05, 0.068),
+        section(shoulder, elbow, 0.38, 0.057),
+        section(shoulder, elbow, 0.9, 0.043),
+        section(shoulder, elbow, 1, 0.043),
+        section(elbow, hand, 0.23, 0.048),
+        section(elbow, hand, 0.74, 0.028),
+        section(elbow, hand, 0.96, 0.034, 0.023),
+        [...tip, 0.009 * s, 0.01 * s],
+      ],
+      skin,
+      n
+    )
+    patch(hand, [0.032, 0.043, 0.028])
+  }
+  for (const [i, leg] of legs.entries()) {
+    if (!leg) continue
+    const [knee, ankle, toe, from] = leg
+    const root = from ?? offset(hip, i ? 0.087 : -0.087, 0, 0)
+    patch(offset(root, 0, 0.007, -0.039), [0.096, 0.117, 0.091])
+    sweep(
+      m,
+      [
+        section(root, knee, -0.13, 0.046),
+        section(root, knee, 0.06, 0.103),
+        section(root, knee, 0.29, 0.093),
+        section(root, knee, 0.72, 0.066),
+        section(root, knee, 0.96, 0.059),
+        section(root, knee, 1, 0.061),
+        section(knee, ankle, 0.13, 0.054),
+        section(knee, ankle, 0.38, 0.064),
+        section(knee, ankle, 0.86, 0.036),
+        section(knee, ankle, 1, 0.036),
+        section(knee, ankle, 1.05, 0.022),
+      ],
+      skin,
+      n
+    )
+    if (toe)
+      line([ankle, blend(ankle, toe, 0.32), blend(ankle, toe, 0.83), toe], [0.045, 0.052, 0.04, 0.012])
+  }
+  if (!head) return
+  if (neck) line([neck, blend(neck, head, 0.5), head], [0.063, 0.055, 0.056])
+  const start = m.shapes.length
+  const oval = (p, r, c = skin) => m.oval(p, r, c, [], 13)
+  oval([0, 0.006, 0], [0.095, 0.121, 0.101])
+  oval([0, -0.05, 0.039], [0.071, 0.07, 0.067])
+  oval([0, 0.036, -0.026], [0.102, 0.106, 0.101], hair)
+  oval([-0.015, 0.091, 0.026], [0.088, 0.046, 0.073], hair)
+  if (long)
+    for (let j = -2; j <= 2; j++) {
+      const x = 0.037 * j
+      m.curl(
+        [
+          [x, 0.06, -0.056],
+          [x * 1.1, -0.07, -0.08],
+          [x * 1.45, -0.184, -0.102],
+          [x * 1.22, -0.314 + j * 0.015, -0.155],
+        ],
+        [0.028, 0.038, 0.033, 0.004],
+        hair,
+        10,
+        6
+      )
+    }
+  for (const d of [-1, 1]) {
+    oval([d * 0.09, -0.019, 0.005], [0.016, 0.031, 0.022], shade)
+    oval([d * 0.038, 0.001, 0.091], [0.016, 0.007, 0.008], 0x39251d)
+    oval([d * 0.038, 0.019, 0.089], [0.022, 0.005, 0.007], hair)
+  }
+  oval([0, -0.024, 0.098], [0.017, 0.032, 0.016], skin)
+  oval([0, -0.064, 0.103], [0.025, 0.006, 0.004], 0x914e3e)
+  placeParts(m, start, head, [tilt, gaze, roll], [s, s, s])
+  // Head patches were constructed at the origin before the final transform.
+  for (let i = start; i < m.shapes.length; i++) delete m.shapes[i].interior
+}

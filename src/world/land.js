@@ -127,6 +127,60 @@ function mountains(w, cached) {
   if (!cached) w.scene.add(far.mesh(w.paint))
 }
 
+// Small round-topped trees run down the two sloping banks. Unlike
+// the taller woods on the horizon the crowns touch, with daylight
+// between the bare trunks. Keep the gap opposite the glass sphere.
+function riverOrchards(w, cached) {
+  const m = new Forms(),
+    leaves = new Leaves()
+  const r = sceneRandom('land/river-orchards', w.cpu)
+  for (const [u, v, du, dv, count, size] of [
+    [661, 272, 58, -65, 12, 1.04],
+    [1089, 211, 57, 53, 10, 1],
+    [674, 354, 95, 4, 11, 0.79],
+    [1017, 349, 115, -7, 13, 0.89],
+    [1167, 345, 98, -9, 10, 0.68],
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1),
+        x = X(u + t * du) + r(-0.07, 0.07),
+        z = Z(v + t * dv) + r(-0.11, 0.11)
+      const s = size * r(0.93, 1.07)
+      if (height(x, z) < 0.16) continue
+      const site = plantSite(w, x, z, 0.31 * s, false)
+      if (!site) continue
+      w.block(x, z, 0.079 * s)
+      if (cached) continue
+      const y = terrainY(w.ground, x, z)
+      const centre = y + 1.175 * s
+      m.rod([x, y - 0.094, z], [x, centre, z], 0.083 * s, 0.048 * s, 0x564326, 8)
+      const shade = (px, py, pz) =>
+        color(0x34411c).lerp(
+          color(0x9d9a39),
+          clamp(0.45 + 0.62 * (py - centre) - 0.19 * (px - x) + 0.269 * fb(5 * px, 5 * pz + py))
+        )
+      m.oval([x, centre, z], [0.599 * s, 0.671 * s, 0.599 * s], shade, [], 16)
+      for (let j = 0; j < 53; j++) {
+        const a = j * 2.399,
+          b = 1 - (2 * (j + 0.5)) / 53
+        const radius = 0.591 * s * Math.sqrt(1 - b * b)
+        const px = x + radius * Math.cos(a),
+          pz = z + radius * Math.sin(a),
+          py = centre + b * 0.66 * s
+        const tint = shade(px, py, pz).multiplyScalar(1.32)
+        leaves.leaf(px, py, pz, a, 0.073 * s, 0.044 * s, 0.069 * s, tint)
+        if (b > -0.46 && j % 3 === 0) m.oval([px, py, pz], [0.034, 0.039, 0.034], 0xe7d685, [], 7)
+      }
+    }
+  }
+  if (!cached) {
+    leaves.mesh(m)
+    const o = m.mesh(w.paint)
+    o.name = 'Цветущие деревья по берегам рек'
+    w.scene.add(o)
+  }
+}
+
 function trees(w, cached) {
   // Scalloped hedges frame the three basins without closing their shores.
   for (const [u, v, du, dv, n, k] of [
@@ -173,6 +227,7 @@ function trees(w, cached) {
     leaves.mesh(hedge)
     if (hedge.shapes.length) w.scene.add(hedge.mesh(w.paint))
   }
+  riverOrchards(w, cached)
   // Repeat the scalloped copses in the foreground. Leave a window
   // between the trunks on the axis of the fountain, even on a phone.
   const grove = new Forms(),

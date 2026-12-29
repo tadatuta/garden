@@ -1,4 +1,5 @@
 import { Model } from './art.js'
+import { moonFigures } from './moonFigures.js'
 import { X, Z } from './map.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
 import { clamp, color, fb, TAU } from '../paint.js'
@@ -133,10 +134,10 @@ function niche(m, x, y, z, rx, ry, depth) {
     [1, -0.23, 0, 0.17],
     [0.94, -0.46, 0.02, 0.28],
     [0.76, -0.62, 0.11, 0.41],
-    [0.51, -0.65, 0.32, 0.33],
-    [0.37, -0.63, 0.48, 0.19],
-    [0.345, -0.65, 0.48, 0.05],
-    [0.33, -0.78, 0.48, 0.01],
+    [0.54, -0.65, 0.32, 0.26],
+    [0.43, -0.63, 0.438, 0.105],
+    [0.411, -0.65, 0.438, 0.032],
+    [0.397, -0.78, 0.438, 0.01],
     [0, -0.81, 0.48, 0],
   ]
   rings(
@@ -271,7 +272,7 @@ function banks(m) {
     0.018
   )
   m.ring([0.77, 5.34, 0], 2.34, 0.036, chalk)
-  rosette(m, 1.78, 5.89, 1.8, 0.35)
+  rosette(m, 1.78, 5.606, 1.957, 0.35)
 }
 
 function tendril(m, points, radii, dye = silver) {
@@ -349,8 +350,8 @@ function centre(m) {
       [4.32, 9.68, 0.84],
       [3.82, 9.55, 0.98],
       [3.19, 9.65, 1],
-      [2.75, 10.04, 1],
-      [2.8, 10.51, 1],
+      [2.75, 10.04, 0.842],
+      [2.8, 10.51, 0.704],
     ],
     [0.024, 0.04, 0.036, 0.06, 0.002],
     wine
@@ -785,6 +786,12 @@ function cup(m) {
         ? color(chalk)
         : shade(0x243f56, 0x86aec0, 0.14 + 0.65 * (y - 11.87) + 0.12 * fb(x * 4, z + y))
   )
+  // Raised inner lip behind the seated figure. A blue boss with a
+  // golden centre marks the low end of the rim.
+  m.oval([-0.47, 12.277, 1.017], [0.297, 0.084, 0.245], azure, [0, 0, -0.19], 20)
+  m.oval([0.361, 12.806, 0.946], [0.215, 0.242, 0.132], azure, [0, 0.53, 0], 18)
+  m.ring([0.395, 12.82, 1.015], 0.135, 0.029, night, [0, 0.53, 0], 15)
+  m.oval([0.434, 12.82, 1.05], [0.067, 0.068, 0.057], brass, [], 13)
   const pipe = (t, r = 0) => [-4.23 + 4.95 * t, 7.99 + 8.24 * t, -0.37 + 0.24 * t + r]
   m.rod(pipe(0), pipe(0.966), 0.26, 0.12, striae(0x3f4867, 0xb6bec5), 16)
   for (let j = 1; j < 20; j++) {
@@ -822,5 +829,6 @@ export function moonPalace(w) {
   cup(m)
   const palace = m.place(1, 0, 0, 0)
   tree(w)
+  moonFigures(w)
   return palace
 }

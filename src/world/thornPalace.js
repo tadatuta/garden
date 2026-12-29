@@ -1,3 +1,4 @@
+import { hoopRider, fruitBearer } from './thornFigures.js'
 // Rightmost of the five gardens, atlas tiles 26,42,58,74 and 90.
 // X(1206), Z(313) is the game anchorage. In the painting the tip of the
 // red needle is at (1186,55), the foot of the blue rock at (1203,343).
@@ -550,6 +551,7 @@ function hangingRing(m) {
   const ring = hoop.place(1, 0, 0, 0)
   ring.position.set(0, 0, 0)
   mount.add(ring)
+  hoopRider(w, ring)
   mount.position.copy(pivot)
   const cue = [14.4, 3.84]
   ring.userData.foley = {
@@ -572,6 +574,7 @@ export function thornPalace(w) {
   colonnade(m)
   hull(m)
   mast(m)
+  fruitBearer(m)
   parakeet(m, [0.97, 13.91, 3.38], -1)
   parakeet(m, [2.51, 19.12, 0.86], 1)
   const mount = hangingRing(m)

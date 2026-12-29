@@ -97,7 +97,7 @@ export function courses(w) {
 // Move the whole tree, including its roots and the visitor collider. Don't
 // perturb the random sequence for subsequent sculptures. Reserve both
 // tracks, including the outside of a turn and the spaces between samples.
-export function plantSite(w, x, z, s) {
+export function plantSite(w, x, z, s, search = true) {
   const trees = (w.trees ??= [])
   const ground = (w.pastures ??= clearings())
   const r = 2.68 * s + 0.08
@@ -117,6 +117,7 @@ export function plantSite(w, x, z, s) {
     return [x, z]
   }
   if (fits(x, z)) return add(x, z)
+  if (!search) return
   for (let d = 0.36; d < 8; d += 0.36) {
     for (let j = 0; j < 24; j++) {
       const u = x + Math.sin(j * 2.399) * d,

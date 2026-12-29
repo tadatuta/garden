@@ -7,7 +7,7 @@ import { bearing, locate, voices } from '../src/acoustics.js'
 import { crossedCue } from '../src/world/events.js'
 import { terrainY } from '../src/world/grove.js'
 import { terrain } from './lib/terrain.mjs'
-import { failPose } from './lib/contacts.mjs'
+import { failPose, surface, crossing } from './lib/contacts.mjs'
 
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -90,6 +90,10 @@ for (const cpu of [true, false]) {
   const [source] = voices(w).filter((s) => s.detail)
   assert(source.event && source.name === 'creak' && source.gain < 0.08)
   const ring = source.object
+  const rider = stone.getObjectByName('В подвесном кольце')
+  assert.equal(rider.parent, ring)
+  const hip = surface(rider, null, (p) => p.y < -1.89 && Math.abs(p.x) < 0.35)
+  const rim = surface(ring)
   const [period, at] = source.cue
   assert.equal(crossedCue(at - 0.03, at, ...source.cue), 0)
   const visitor = new T.PerspectiveCamera()
@@ -104,6 +108,9 @@ for (const cpu of [true, false]) {
   for (const t of [...Array.from({ length: 61 }, (_, i) => (i * period) / 60), at, at + period]) {
     for (const fn of w.animate) fn(t)
     w.scene.updateMatrixWorld()
+    hip.skin()
+    rim.skin()
+    if (!crossing(hip, rim)) failPose('Rider lost contact with ring', t, [rider.name], hip.tris[0].tri.a)
     const p = ring.getWorldPosition(new T.Vector3())
     const contact = locate(source, new T.Vector3())
     const dir = contact.clone().sub(p).normalize()

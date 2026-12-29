@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -55,7 +56,7 @@ function trunk(m, sides) {
     [1.252, 0.004, 0.102, 0.008],
     [1.253, 0.039, 0.0395, 0.001],
   ]
-  rings(
+  const torso = rings(
     m,
     section.length,
     sides,
@@ -80,6 +81,14 @@ function trunk(m, sides) {
       return glaze(hide(x, h, z), onNearSide * (0.93 * breast + 0.14 * ribs), x, y, z)
     }
   )
+  modelTrunk(torso, sides, {
+    hip: 2,
+    chest: 9.4,
+    reach: -0.17,
+    support: -1,
+    strength: 0.63,
+    front: Math.PI,
+  })
 }
 
 function legs(m, sides) {

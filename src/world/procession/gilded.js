@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -94,6 +95,7 @@ function bodyForm(form, sides) {
       return pigment(x, y, z, 0.13 * blade + 0.17 * nape + 0.58 * fold * clamp(z * 9))
     }
   )
+  modelTrunk(surface, sides, { hip: 3.25, chest: 10.45, reach: -0.11, strength: 0.63, front: Math.PI })
   join(surface, relative(shoulder, hips), [0.1, 0.088, 0.094], 0.82)
 }
 

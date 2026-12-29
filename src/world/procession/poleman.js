@@ -1,3 +1,4 @@
+import { modelTrunk } from '../figurePlanes.js'
 import { Group, Object3D, Quaternion, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -43,7 +44,7 @@ function trunk(m, sides) {
     [1.338, 0.047, 0.087, 0.018],
     [1.338, 0.067, 0.068, 0.001],
   ]
-  rings(
+  const torso = rings(
     m,
     outline.length,
     sides,
@@ -65,6 +66,14 @@ function trunk(m, sides) {
     },
     hide
   )
+  modelTrunk(torso, sides, {
+    hip: 2.4,
+    chest: 8.8,
+    reach: 0.134,
+    support: -1,
+    strength: 0.63,
+    front: Math.PI,
+  })
 }
 
 function legs(m, sides) {

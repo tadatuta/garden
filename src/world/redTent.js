@@ -1,10 +1,11 @@
 import * as T from 'three'
-import { Model, blue, brown } from './art.js'
+import { Model } from './art.js'
 import { base, height, X, Z } from './map.js'
 import { terrainY } from './grove.js'
 import { person } from './people.js'
-import { bird } from './fauna.js'
-import { bind, pulse } from './rig.js'
+import { jay, cue as forkCue } from './redTentJay.js'
+import { tentGuest } from './redTentGuests.js'
+import { pulse } from './rig.js'
 import { cueOffset } from './events.js'
 
 // Drawing within (930,545)–(1045,725) of the atlas, at 1040 px wide.
@@ -147,16 +148,19 @@ function bough(m, rows, tint = red) {
 function perch(m) {
   bough(m, [
     [508, 612, 1.24, 45],
-    [473, 600, 0.59, 34],
-    [411, 576, -0.28, 31],
-    [373, 577, -0.72, 30],
+    [499, 602, 0.59, 34],
+    [519, 588, -0.28, 31],
+    [524, 586, -0.72, 30],
   ])
   // The two tarsi are 55 cm apart. The support runs under both fans of toes.
   for (const sign of [-1, 1]) {
     const z = -0.72 + sign * 0.277
     bough(m, [
-      [409, 580, -0.48, 28],
-      [366, 574, z, 24],
+      [524, 586, -0.72, 28],
+      [510, 570, z, 22],
+      [478, 570, z, 22],
+      [422, 570, z, 22],
+      [390, 570, z, 22],
       [325, 570, z, 22],
       [247, 560, z, 18],
     ])
@@ -195,7 +199,7 @@ function fork(m, wall) {
   for (const g of twig.shapes) g.translate(...root.map((v) => -v))
   const o = twig.place()
   o.position.copy(wall.position).add(new T.Vector3(...root))
-  const cue = [14.2, 3.16]
+  const cue = forkCue
   o.userData.foley = {
     key: 'blue/fork',
     profile: ['creak', 6.4, 0.033, cue[0], 1.28],
@@ -275,10 +279,7 @@ export function tent(w) {
       w.block(wall.position.x + side * x, wall.position.z + z, r)
     }
   }
-  const b = new Model(w, 974, 655, 'Птица с красной ягодой')
-  bird(b, 0xc29455, blue, brown, 'jay')
-  bind(b.oval([0.958, 0.899, 0], [0.069, 0.087, 0.069], red), 3)
-  b.place(2.08, Math.PI, 0, base(997, 661) + 5.72)
+  const berry = jay(w)
   // Leave an aisle through both rows after arrange() spreads the shoulders.
   for (let i = 0; i < 11; i++) {
     const o = person(
@@ -287,14 +288,16 @@ export function tent(w) {
       659 - Math.floor(i / 5) * 9,
       1.94,
       w.r(-0.86, 0.86),
-      i % 3 ? 'lift' : 'open',
+      i === 2 || i === 3 || i === 5 || i === 7 ? 'lift' : 'stand',
       i % 3
     )
+    tentGuest(o, i, berry, forkCue)
     const { x, z } = o.position
     // The outer guest in the back row turns to leave in roam mode.
     // Leave a stride between his swinging foot and the raised-arm neighbour.
-    const shift = i % 5 < 3 ? -1.01 : i === 9 ? -0.17 : -0.33
-    o.position.set(x + shift, height(x + shift, z - 0.94), z - 0.94)
+    const dx = [-1.52, -1.07, -1.01, -0.08, 0.53, -1.34, -1.2, -1.01, 0.14, 0.57, -1.01][i]
+    const dz = i === 0 ? -0.37 : i === 10 ? -1.57 : i > 7 ? -1.24 : -0.94
+    o.position.set(x + dx, height(x + dx, z + dz), z + dz)
     o.actor.bank = w.ground
     // Isolated voice studies have no collision world.
     const block = w.blocks?.[o.actor.collider]

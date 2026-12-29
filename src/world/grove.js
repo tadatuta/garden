@@ -47,6 +47,13 @@ export class Leaves {
 // A row of trees shares one mesh, but every trunk has its own proportions,
 // twisting leader, bark furrows, pattern of forks and local palette.
 export function treeCrown(m, leaves, x, y, z, s, rises, ground) {
+  // The olive screen breaks into a lower, cooler copse in front of
+  // the split blue rock. Fade it out before the cypress on the gold ledge.
+  const cool =
+    T.MathUtils.smoothstep(x, X(137), X(160)) *
+    (1 - T.MathUtils.smoothstep(x, X(246), X(269))) *
+    (1 - T.MathUtils.smoothstep(Math.abs(z - Z(218)), 1.82, 3.64))
+  s *= 1 - 0.27 * cool
   const r = randomSeed(Math.floor(x * 428733 + z * 13713))
   const type = Math.floor(r(0, 5))
   const spear = type === 1,
@@ -60,6 +67,8 @@ export function treeCrown(m, leaves, x, y, z, s, rises, ground) {
     [0x46502b, 0xa49b34],
     [0x2a503f, 0x5d803b],
   ][type]
+  const shadeLeaf = color(deep).lerp(color(0x0f2837), 0.92 * cool)
+  const lightLeaf = color(lit).lerp(color(0x427070), 0.87 * cool)
   const bark = color(willow ? 0x745d47 : fruit ? 0x665029 : 0x57422f)
   const tilt = r(-0.16, 0.16),
     turn = r(0, TAU),
@@ -134,7 +143,7 @@ export function treeCrown(m, leaves, x, y, z, s, rises, ground) {
       r(0.79, 1.11) *
       (1 - (spear ? 0.48 : 0.17) * progress)
     const height = (spear ? 0.78 : willow ? 0.452 : pine ? 0.312 : 0.626) * s * r(0.81, 1.23)
-    const tint = color(deep).lerp(color(lit), r(0.3, 0.66) + 0.239 * progress)
+    const tint = shadeLeaf.clone().lerp(lightLeaf, r(0.3, 0.66) + 0.239 * progress)
     const shape = (h, t) => {
       const p =
         1 +
@@ -162,7 +171,7 @@ export function treeCrown(m, leaves, x, y, z, s, rises, ground) {
       const [px, py, pz] = shape(h, b)
       const shade = tint
         .clone()
-        .lerp(color(lit), r(0.19, 0.58))
+        .lerp(lightLeaf, r(0.19, 0.58))
         .multiplyScalar(0.97 + r(-0.122, 0.176) + h * 0.203)
       if (i < 2) m.rod(joint, [px, py, pz], 0.021 * s, 0.006 * s, () => bark, 5)
       if (fruit && i < 3 && h < 0.12) {

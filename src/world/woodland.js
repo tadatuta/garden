@@ -77,6 +77,9 @@ export function woodland(w) {
         cz = z + (crown ? 0 : dz * 0.94 * s)
       const cy = y + (crown ? 5.23 : 3.64 + 0.18 * i) * s
       const radius = (crown ? 1.63 : 1.21) * s
+      const spray = sceneRandom('creation/orchard/' + u + '/' + v + '/' + i, w.cpu)
+      const breadth = spray(0.91, 1.16)
+      const height = spray(0.87, 1.08)
       const knot = [cx, cy, cz]
       f.curl(
         [elbow, [cx - 0.19 * dx, cy - 0.44 * s, cz - 0.19 * dz], knot],
@@ -87,17 +90,17 @@ export function woodland(w) {
       )
       const envelope = (h, t) => {
         const lobes = 1 + 0.13 * Math.sin(t * 5 + h * 3 + a) + 0.093 * Math.cos(9 * t - 3 * h)
-        const d = radius * Math.sqrt(Math.max(0, 1 - h * h)) * lobes
+        const d = radius * breadth * Math.sqrt(Math.max(0, 1 - h * h)) * lobes
         return [
           cx + d * Math.sin(t),
-          cy + radius * (h * 1.12 + 0.085 * Math.cos(t * 6 + a) * Math.sqrt(1 - h * h)),
+          cy + radius * (h * 1.12 * height + 0.085 * Math.cos(t * 6 + a) * Math.sqrt(1 - h * h)),
           cz + d * Math.cos(t),
         ]
       }
       const tint = (px, py, pz) =>
-        color(0x192005)
+        color(0x1b1906)
           .lerp(
-            color(0x848023),
+            color(0x7a701c),
             clamp(0.25 + (0.33 * (py - cy)) / radius + 0.21 * fb(px * 4 + py, pz * 5) + 0.14 * (cx - px))
           )
           .multiplyScalar(hue)
@@ -129,6 +132,28 @@ export function woodland(w) {
             0.058,
             0.026
           )
+        }
+        // Ochre dabs cluster on the lit shoulder. Attach each little
+        // fan to a real vertex so it follows the coarser silhouette too.
+        const light = clamp(0.41 + 0.36 * h + (0.27 * (cx - px)) / radius)
+        if (spray() < light * 0.81) {
+          const axis = Math.PI / 2 - t + spray(-0.63, 0.63)
+          const gold = pigment.clone().lerp(color(0xf7d776), light * spray(0.38, 0.88))
+          for (const sign of [-1, 1]) {
+            const length = s * spray(0.075, 0.185)
+            leaves.leaf(
+              px,
+              py,
+              pz,
+              axis + sign * 0.47,
+              length,
+              0.35 * length,
+              length * (h * 0.81 + spray(-0.16, 0.58)),
+              gold,
+              0.026,
+              0.025
+            )
+          }
         }
         if ((u + i) % 4 === 0 && k % 7 === 1 && h < 0.57)
           f.oval(

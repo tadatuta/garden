@@ -3,8 +3,8 @@ import { fitEggShadow } from './eggShadow.js'
 import { fitEggRim } from './eggRim.js'
 import { fitEggProfile } from './eggProfile.js'
 import { fitRecliningFigure } from './eggReclining.js'
-import { plant } from './acting.js'
-import { pivot } from './rig.js'
+import { fitBearer } from './musselBearer.js'
+import { fitPassenger } from './musselPassenger.js'
 import { lowerValve } from './scenes/mussel.js'
 import { point } from '../cove/studio.js'
 import * as T from 'three'
@@ -331,6 +331,7 @@ export function mussel(w) {
   lowerValve(w)
   const bearer = person(w, 716, 746, 2.13, -1.571, 'bend', 1)
   bearer.actor.bearingShell = true
+  fitBearer(w, bearer)
   // The visible hip lies on the nacre. The near leg extends past the lip;
   // the far knee rises while the two feet turn up at different angles.
   const passenger = person(
@@ -349,93 +350,7 @@ export function mussel(w) {
   passenger.scale.y = 2.52
   passenger.position.x = X(729) + 3.72
   passenger.position.z = Z(746) + 0.81
-  const a = passenger.actor
-  a.carrier = true
-  const { b, body } = a
-  const [nearArm, farArm] = body.arms
-  const { shoulder, elbow, wrist, id, finger } = nearArm
-  const valve = w.scene.getObjectByName('Две створки мидии')
-  const inverse = new T.Matrix4()
-  const bindFrame = new T.Matrix4()
-  const gripFrame = new T.Matrix4()
-  const forward = new T.Vector3().fromArray(wrist).sub(new T.Vector3().fromArray(elbow)).normalize()
-  const palm = new T.Vector3(1, 0, 0.18)
-  const across = new T.Vector3()
-  palm.addScaledVector(forward, -palm.dot(forward)).normalize().applyAxisAngle(forward, 0.07)
-  bindFrame.makeBasis(forward, palm, across.crossVectors(forward, palm)).invert()
-  const lip = new T.Vector3()
-  const anchor = new T.Vector3()
-  const heel = new T.Vector3()
-  const end = new T.Vector3()
-  const dir = new T.Vector3()
-  const inward = new T.Vector3()
-  let lid
-  ;(w.afterHands ??= []).push((t) => {
-    if (a.last !== t) return
-    inverse.copy(passenger.matrixWorld).invert()
-    for (const { hip, knee, ankle, thigh, d } of body.legs) {
-      const near = d < 0
-      heel.set(near ? 3.53 : 3.13, near ? 2.32 : 2.57, near ? 1.04 : 0.32)
-      heel.applyMatrix4(valve.matrixWorld).applyMatrix4(inverse)
-      pivot(
-        b[thigh + 2],
-        b[0],
-        ankle,
-        near ? 0.67 : 0.55,
-        d * 0.17,
-        d * 0.07,
-        heel.x - ankle[0],
-        heel.y - ankle[1],
-        heel.z - ankle[2]
-      )
-      plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2], near ? [0.13, 0, 1] : [0.26, 0, 1])
-    }
-    // The second arm is hidden in the painting. Rest it inside the hollow.
-    heel.set(1.22, 2.07, 0.04).applyMatrix4(valve.matrixWorld).applyMatrix4(inverse)
-    pivot(
-      b[farArm.id + 2],
-      b[0],
-      farArm.wrist,
-      0.47,
-      -0.22,
-      0.17,
-      heel.x - farArm.wrist[0],
-      heel.y - farArm.wrist[1],
-      heel.z - farArm.wrist[2]
-    )
-    b[farArm.finger].copy(b[farArm.id + 2])
-    plant(
-      b,
-      farArm.id,
-      farArm.shoulder,
-      farArm.elbow,
-      farArm.wrist,
-      b[2],
-      b[farArm.id + 2],
-      [1, 0, -0.23]
-    )
-    if (!lid) {
-      lid = valve.getObjectByName('Верхняя створка мидии')
-      if (!lid) return
-      // The twenty-fourth row is the turn from the convex face to the lip.
-      lip.fromBufferAttribute(lid.geometry.attributes.position, 24 * 73 + 28)
-    }
-    // Four fingers follow the outside of the upper rim through its lift.
-    // The thumb sits below them and the elbow remains behind the palm.
-    anchor
-      .copy(lip)
-      .add(end.set(0.046, -0.165, 0.118))
-      .applyMatrix4(lid.matrixWorld)
-      .applyMatrix4(inverse)
-    dir.set(-0.24, 0.96, -0.18).transformDirection(lid.matrixWorld).transformDirection(inverse)
-    inward.set(0, 0, -1).transformDirection(lid.matrixWorld).transformDirection(inverse)
-    inward.addScaledVector(dir, -inward.dot(dir)).normalize()
-    gripFrame.makeBasis(dir, inward, across.crossVectors(dir, inward)).multiply(bindFrame)
-    end.fromArray(wrist).applyMatrix4(gripFrame)
-    b[id + 2].copy(gripFrame).setPosition(anchor.sub(end))
-    b[finger].copy(b[id + 2])
-    plant(b, id, shoulder, elbow, wrist, b[2], b[id + 2], [0.55, 0, 1])
-  })
+  fitPassenger(w, passenger)
   w.block(X(716), Z(746), 0.61)
 }
 function bubble(w) {

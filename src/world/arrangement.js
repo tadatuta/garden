@@ -64,7 +64,6 @@ export function arrange(w) {
     // Leave the extended feet and the open book edge to the captive.
     if (u === 1444 && v === 757) relocate(a, p.x + 2.03, p.z - 1.39)
     if (u === 1446 && v === 779) relocate(a, p.x + 0.61, p.z + 0.17)
-    if (u === 1009 && v === 659) a.o.rotation.y = 0.37
     if (Math.round(u) === 796 && Math.round(v) === 804) a.o.rotation.y += 0.31
     if (Math.round(u) === 1153 && Math.round(v) === 805) a.o.rotation.y += 0.21
     // The bent figure beside the seated listener needs room for both

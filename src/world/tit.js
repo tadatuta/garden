@@ -15,6 +15,9 @@ const coal = 0x171b1a,
   callAt = 3.1
 
 // x, height, centre depth, half-thickness, half-width, crosswise curvature
+// Leave the narrow strip of green between the beak and the next tooth.
+// Extend only the root of the blade so it still joins the egg.
+const clearance = 0.56
 const shard = [
   [-1.53, 0.72, -0.196, 0, 0, 0],
   [-1.28, 0.515, -0.155, 0.019, 0.136, -0.03],
@@ -26,9 +29,9 @@ const shard = [
   [0.79, 0.082, -0.073, 0.083, 0.331, -0.12],
   [1.2, 0.167, -0.208, 0.104, 0.385, -0.155],
   [1.5, 0.262, -0.366, 0.12, 0.427, -0.178],
-  [2.2, 0.713, -0.763, 0.137, 0.558, -0.196],
-  [2.919, 1.123, -1.261, 0.145, 0.559, -0.166],
-  [3.44, 1.232, -1.732, 0, 0, 0],
+  [2.2 + clearance * 0.62, 0.713, -0.763, 0.137, 0.558, -0.196],
+  [2.919 + clearance, 1.123, -1.261, 0.145, 0.559, -0.166],
+  [3.44 + clearance, 1.232, -1.732, 0, 0, 0],
 ]
 
 function shellPoint(x, angle, side = 1, pad = 0) {
@@ -102,8 +105,8 @@ function feet(m) {
     // Tile 167. The pale bars cross the front of the blue tarsus.
     // Follow its changing slope, leaving the toe roots fixed on the shard.
     const sides = m.world.cpu ? 11 : 17
-    const heel = [-0.405 + 0.062 * d, -0.49, z * 1.06, 0.04]
-    const bend = [-0.258 + 0.064 * d, -0.365, z * 1.12, 0.035]
+    const heel = [-0.411 - 0.093 * d, -0.49, z * 1.06, 0.04]
+    const bend = [-0.24 - 0.113 * d, -0.365, z * 1.12, 0.035]
     const end = [x - 0.074, -0.208, ankle[2], 0.031]
     const scales = m.world.cpu ? 4 : 6
     const bars = (from, to) =>
@@ -113,8 +116,8 @@ function feet(m) {
     const shank = sweep(
       m,
       [
-        [-0.23 + 0.056 * d, -0.848, z * 0.85, 0.067],
-        [-0.34 + 0.054 * d, -0.655, z, 0.048],
+        [-0.23 - 0.071 * d, -0.848, z * 0.85, 0.067],
+        [-0.34 - 0.078 * d, -0.655, z, 0.048],
         ...bars(heel, bend),
         ...bars(bend, end),
         end,
@@ -375,7 +378,7 @@ export function tit(w) {
   const m = new Model(w, 831, 707, 'Синица у скорлупы')
   const stem = new Model(w, 831, 707, 'Осколок над синицей')
   splinter(stem)
-  stem.place(1, 0, 0, height)
+  stem.place(1, 0, 0, height).position.x -= clearance
   feet(m)
   const start = m.shapes.length
   sweep(
@@ -398,8 +401,8 @@ export function tit(w) {
       const abdomen = T.MathUtils.smoothstep(y, -0.789, -0.631) * T.MathUtils.smoothstep(x, -1.39, -0.62)
       const throat = T.MathUtils.smoothstep(x, 0.65, 1.19) * T.MathUtils.smoothstep(y, -1.26, -0.91)
       const streak =
-        (1 - T.MathUtils.smoothstep(Math.abs(y + 0.753), 0.01, 0.043 + 0.048 * breast)) *
-        T.MathUtils.smoothstep(x, -0.26, 0.66)
+        (1 - T.MathUtils.smoothstep(Math.abs(y + 0.743 + 0.018 * x), 0.026, 0.072 + 0.068 * breast)) *
+        T.MathUtils.smoothstep(x, -0.57, 0.32)
       const back = 1 - T.MathUtils.smoothstep(y, -1.306, -1.096)
       const rump = 1 - T.MathUtils.smoothstep(x, -1.627, -0.87)
       return color(primrose)
@@ -450,7 +453,9 @@ export function tit(w) {
       voiceCue: [period, callAt],
     },
   })
-  const bird = m.place(1, 0, 1.04, height)
+  const bird = m.place(1, 0, 0, height)
+  bird.position.x -= clearance
+  w.block(bird.position.x, bird.position.z, 1.04)
   const rustle = new T.Object3D()
   rustle.name = 'Маховые перья синицы'
   bird.actor.wingSound = {

@@ -1,5 +1,7 @@
 import { Scene, Vector3, MeshBasicMaterial, Box3 } from 'three'
 import assert from 'node:assert/strict'
+import { voices } from '../src/acoustics.js'
+import { cuts } from '../src/foley.js'
 import { detail } from '../src/forms.js'
 import { X, Z } from '../src/world/map.js'
 import { crossings, abutment } from '../src/world/skyline.js'
@@ -69,9 +71,18 @@ for (const cpu of [true, false]) {
     cast: [],
   }
   rafters(w)
+  const sounds = voices(w).filter((source) => source.actor)
+  assert.equal(sounds.length, 6)
+  assert.equal(new Set(sounds.map((source) => source.id)).size, 6)
   const checkPose = (name, span, period, sill) => {
     const actor = w.cast.find((a) => a.key === 'city/' + name)
     assert(actor, 'Missing ' + name)
+    const [sound] = sounds.filter((source) => source.actor === actor)
+    assert(sound?.event && cuts[sound.name], name + ' missing cue')
+    assert.equal(sound.object, actor.o)
+    assert(actor.o.geometry.boundingBox.containsPoint(sound.point), name + ' sound off model')
+    assert.equal(sound.cue[0], period)
+    assert(sound.cue[1] > 0 && sound.cue[1] < period)
     return check(actor, crossings[span], period, sill)
   }
   checkPose('west-beam', 0, 16)

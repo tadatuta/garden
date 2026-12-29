@@ -20,27 +20,36 @@ const limits = {
   blink: 1,
   startle: 1,
 }
+// At the red tent the faces start looking up at the fruit. These are
+// absolute angles from neutral, including the resting pose, and the
+// mouth opens to receive the berry. Check the seam against a full turn.
+const tentLimits = { ...limits, yaw: 0.22, pitch: 0.43, tilt: 0.34, part: 0.92 }
 export function checkStudy(actor) {
+  const bounds = actor.tentCue ? tentLimits : limits
   let peak = 0
-  let prev = actor.wager
-    ? { ...actor.study(21) }
-    : actor.choir
-      ? { ...actor.study(choirRound) }
-      : actor.dance || actor.ice
-        ? actor.study(actor.character.cue[0])
-        : {}
+  let prev = actor.tentCue
+    ? actor.study(actor.tentCue[0])
+    : actor.wager
+      ? { ...actor.study(21) }
+      : actor.choir
+        ? { ...actor.study(choirRound) }
+        : actor.dance || actor.ice
+          ? actor.study(actor.character.cue[0])
+          : {}
   const label = [actor.u, actor.v].join(',')
   const fps =
     actor.wager || actor.choir || actor.character?.response || actor.dance || actor.ice ? 160 : 30
-  const duration = actor.choir
-    ? choirRound
-    : actor.wager || actor.character?.response || actor.supper || actor.dance || actor.ice
-      ? actor.character.cue[0]
-      : Math.max(30, actor.character?.cue?.[0] ?? 0)
+  const duration = actor.tentCue
+    ? actor.tentCue[0]
+    : actor.choir
+      ? choirRound
+      : actor.wager || actor.character?.response || actor.supper || actor.dance || actor.ice
+        ? actor.character.cue[0]
+        : Math.max(30, actor.character?.cue?.[0] ?? 0)
   for (let frame = 0; frame <= duration * fps; frame++) {
     const cue = actor.study(frame / fps)
     for (const [field, value] of Object.entries(cue)) {
-      assert(Math.abs(value) <= limits[field], label + ' ' + field + '=' + value + ' at ' + frame / fps)
+      assert(Math.abs(value) <= bounds[field], label + ' ' + field + '=' + value + ' at ' + frame / fps)
       if (field === 'fix') {
         assert(value >= -1e-12, label + ' negative fixation')
         const target = actor.focusTarget

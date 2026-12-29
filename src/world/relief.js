@@ -210,6 +210,13 @@ export function valley(u, v, h) {
   return h + (Math.min(0.72, h) - h) * Math.max(shelves, banks * step((254 - v) / 27))
 }
 
+// The diagonal separating the ochre pasture behind the deer from
+// the olive foreground with the hare. Both flanks die out before the
+// quarry and the rock at the far edge of the flock.
+export function deerBank(u, v) {
+  return v - 261 + 0.389 * (u - 307)
+}
+
 export function hills(u, v) {
   if (v > 840) return 0
   let rise = 0
@@ -222,6 +229,17 @@ export function hills(u, v) {
           1.5 * knoll((u - 189) / 95, (v - 246 + 0.18 * (u - 189)) / 51) +
           2.2 * knoll((u + 13) / 88, (v - 288 - 0.33 * u) / 70)) +
       1.06 * knoll((u - 64) / 138, (v - 701 - 0.21 * u) / 89)
+  }
+  if (u > 277 && u < 413 && v > 208 && v < 296) {
+    const side = deerBank(u, v)
+    const end = step((u - 277) / 27) * step((413 - u) / 57)
+    const quarry = 1 - step((v - 260) / 5) * step((327 - u) / 12)
+    rise +=
+      (1.02 - 0.42 * step((u - 305) / 27)) *
+      end *
+      step((side + 10) / 11) *
+      step((16 - side) / 14) *
+      quarry
   }
   // The orchard sweeps down behind Adam. Beyond the pale glade a
   // second shoulder turns towards the right hinge. End both before

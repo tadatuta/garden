@@ -8,6 +8,7 @@ import * as T from 'three'
 import { randomSeed } from '../src/paint.js'
 import { detail } from '../src/forms.js'
 import { spires } from '../src/world/eden.js'
+import { stands } from '../src/world/edenWoods.js'
 import horizon from '../src/world/scenes/horizon.js'
 
 function index(scene) {
@@ -122,12 +123,25 @@ for (const cpu of [true, false]) {
   strands(w)
   w.after.forEach((f) => f())
   w.scene.updateMatrixWorld()
+  // A tree planted below a blue crag can poke out as a detached
+  // patch of foliage halfway up the bare face.
+  const cliffs = w.scene.children.filter((o) => o.name === 'Синие скалы')
+  assert(cliffs.length)
+  const ray = new T.Raycaster()
+  ray.ray.direction.set(0, -1, 0)
+  for (const { x, z } of w.trees) {
+    if (x < -60 || x > -37 || z < -53 || z > -41) continue
+    ray.ray.origin.set(x, 30, z)
+    ray.far = 30 - terrainY(w.ground, x, z) - 0.15
+    assert(!ray.intersectObjects(cliffs, false).length, 'tree below rock ' + [x, z])
+  }
   // The front pair has its own blockers. The other four trunks are
   // inside the walking obstacles of the blue rocks.
   const saplings = w.scene.getObjectByName('Светлые деревца у синих скал')
-  const trunk = saplings.geometry.attributes.position
+  const wood = w.scene.getObjectByName('Синие рощи у подножия скал')
   const tip = new T.Vector3()
-  for (const [u, v] of [
+  for (const [u, v, mesh = saplings] of [
+    ...stands.map(([u, v]) => [u, v, wood]),
     [226, 239],
     [232, 238],
     [307, 220],
@@ -141,10 +155,11 @@ for (const cpu of [true, false]) {
       w.blocks.some(([a, b, r]) => Math.hypot(a - x, b - z) < r),
       'unprotected trunk ' + u
     )
+    const trunk = mesh.geometry.attributes.position
     let bottom = Infinity,
       top = -Infinity
     for (let j = 0; j < trunk.count; j++) {
-      tip.fromBufferAttribute(trunk, j).applyMatrix4(saplings.matrixWorld)
+      tip.fromBufferAttribute(trunk, j).applyMatrix4(mesh.matrixWorld)
       if (Math.hypot(tip.x - x, tip.z - z) > 0.12) continue
       const gap = tip.y - terrainY(w.ground, tip.x, tip.z)
       bottom = Math.min(bottom, gap)

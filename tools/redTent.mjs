@@ -3,6 +3,7 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { ready, walker } from '../src/walker.js'
 import { bearing, locate, voices } from '../src/acoustics.js'
+import { checkStudy } from './lib/study.mjs'
 import { tent } from '../src/world/redTent.js'
 import { terrainY } from '../src/world/grove.js'
 import { height, bounds } from '../src/world/map.js'
@@ -40,6 +41,9 @@ function stage(cpu) {
   for (const { o, collider } of w.cast.slice(1)) {
     assert.deepEqual(w.blocks[collider].slice(0, 2), [o.position.x, o.position.z])
   }
+  const guests = w.cast.filter((a) => a.tentCue)
+  assert.equal(guests.length, 11)
+  for (const guest of guests) checkStudy(guest)
   arrange(w)
   // At 3.43 s in the roam tour the outer guest turns to leave. Check
   // the separation of the two starting positions on both meshes.

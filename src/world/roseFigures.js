@@ -1,3 +1,4 @@
+import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { Vector3 } from 'three'
 import { terrainY } from './grove.js'
 import { X, Z } from './map.js'
@@ -32,7 +33,7 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
     width,
     depth,
   ]
-  sweep(
+  miniatureTorso(
     m,
     [
       section(-0.22, 0.03, 0.02, -0.02),
@@ -49,7 +50,8 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
     ],
     skin,
     sides * 2,
-    forward.toArray()
+    forward.toArray(),
+    [-0.22, -0.14, 0.01, 0.14, 0.35, 0.57, 0.78, 0.93, 1, 1.08, 1.12]
   )
   for (const sign of [-1, 1]) {
     const haunch = shift(hips, lateral, sign * 0.072)
@@ -115,14 +117,10 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
   const body = m.place(1, 0, 0, 0)
   const h = new Model(w, 610, 322, name + ' · взгляд')
   const hair = tint === pale ? 0x816043 : tint === ochre ? 0x533b2d : 0x3e2e22
-  h.oval([0, 0, 0], [0.088, 0.113, 0.099], skin, [], 18)
-  h.oval([0, -0.046, 0.029], [0.066, 0.065, 0.069], skin, [], 14)
+  miniatureSkull(h, tint, hips[0] + hips[1])
   h.oval([0, 0.036, -0.024], [0.097, 0.093, 0.104], hair, [], 16)
-  h.oval([0, -0.018, 0.097], [0.013, 0.033, 0.019], skin, [-0.22, 0, 0], 10)
-  h.oval([0, -0.059, 0.094], [0.023, 0.005, 0.005], 0x914f40, [], 8)
   for (const d of [-1, 1]) {
     h.oval([0.081 * d, -0.015, -0.002], [0.014, 0.024, 0.018], skin, [], 9)
-    h.oval([0.034 * d, -0.004, 0.09], [0.014, 0.006, 0.006], 0x41291e, [], 8)
     h.oval([0.034 * d, 0.013, 0.091], [0.02, 0.004, 0.005], hair, [0, 0, -d * 0.09], 8)
     h.oval([0.062 * d, 0.033, -0.048], [0.037, 0.068, 0.071], hair, [0.37, 0, 0], 10)
   }

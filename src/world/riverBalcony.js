@@ -1,3 +1,4 @@
+import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { Vector3 } from 'three'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
@@ -36,29 +37,12 @@ function miniature(w, name, arc, skin, hair, phase) {
 
   function head(body, at, yaw, pitch, roll = 0) {
     const f = new Model(w, 907, 313, name + ' · лицо')
-    const lip = 0x98573f
     const shade = color(skin).lerp(color(0x9c4830), 0.28)
-    sweep(
-      f,
-      [
-        [0, -0.125, 0.038, 0.003],
-        [0, -0.117, 0.038, 0.038, 0.043],
-        [0, -0.088, 0.018, 0.065, 0.071],
-        [0, -0.049, 0.005, 0.084, 0.089],
-        [0, 0.012, -0.004, 0.091, 0.099],
-        [0, 0.072, -0.006, 0.087, 0.09],
-        [0, 0.111, -0.011, 0.064, 0.061],
-        [0, 0.126, -0.009, 0.003],
-      ],
-      (x, y, z) => color(skin).lerp(shade, clamp(0.28 - y * 2 + 3 * Math.abs(x))),
-      w.cpu ? 12 : 20
-    )
+    miniatureSkull(f, skin, arc)
     f.oval([0, 0.042, -0.032], [0.099, 0.102, 0.102], hair, [0.2], 20)
     for (const d of [-1, 1]) {
       f.oval([d * 0.081, -0.002, -0.043], [0.022, 0.061, 0.063], hair, [0.34], 12)
       f.oval([d * 0.088, -0.023, -0.003], [0.013, 0.024, 0.018], shade, [], 10)
-      f.oval([d * 0.038, -0.009, 0.084], [0.017, 0.006, 0.006], 0xffedcd, [0, 0.38 * d, 0.06 * d], 10)
-      f.oval([d * 0.036, -0.009, 0.09], [0.006, 0.006, 0.004], 0x3b2a20, [], 9)
       f.curl(
         [
           [d * 0.014, 0.012, 0.093],
@@ -82,28 +66,6 @@ function miniature(w, name, arc, skin, hair, phase) {
         6
       )
     }
-    f.curl(
-      [
-        [0, 0.016, 0.089],
-        [0, -0.038, 0.108],
-        [0, -0.047, 0.09],
-      ],
-      [0.006, 0.014, 0.012],
-      shade,
-      9,
-      8
-    )
-    f.curl(
-      [
-        [-0.024, -0.065, 0.086],
-        [0, -0.067, 0.096],
-        [0.025, -0.065, 0.086],
-      ],
-      [0.001, 0.005, 0.001],
-      lip,
-      8,
-      5
-    )
     const o = f.place()
     body.add(o)
     o.position.set(...local(at))
@@ -134,26 +96,14 @@ function miniature(w, name, arc, skin, hair, phase) {
       [along(1.065), 0.128, 0.079],
       [along(1.11), 0.056, 0.052],
     ]
-    const trunk = tube(stations, axis)
-    // Model the lumbar groove, shoulder blades and paired haunches directly on
-    // the section rings. The near acrobat turns his back to the viewer.
-    const p = trunk.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const j = Math.floor(i / n),
-        t = (2 * Math.PI * (i % n)) / n
-      const back = Math.max(0, -Math.cos(t))
-      const lobe = Math.sin(2 * t) ** 2
-      const relief = [0, 0.04, 0.13, 0.14, 0.063, -0.011, -0.02, 0.036, 0.072, 0.031, 0, 0][j]
-      const gain = 1 + back * (relief * lobe - 0.057 * back ** 7)
-      const c = local(stations[j][0])
-      p.setXYZ(
-        i,
-        c[0] + (p.getX(i) - c[0]) * gain,
-        c[1] + (p.getY(i) - c[1]) * gain,
-        c[2] + (p.getZ(i) - c[2]) * gain
-      )
-    }
-    trunk.computeVertexNormals()
+    miniatureTorso(
+      m,
+      stations.map(([p, a, b]) => [...local(p), a, b]),
+      flesh,
+      w.cpu ? 14 : 22,
+      axis,
+      [-0.2, -0.155, -0.06, 0, 0.14, 0.32, 0.5, 0.68, 0.84, 1, 1.065, 1.11]
+    )
     tube([
       [chest, 0.09],
       [blend(chest, face, 0.46), 0.058],

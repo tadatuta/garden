@@ -271,7 +271,7 @@ function mantle(f, gown, cloth, d) {
       const lift =
         0.54 +
         // Keep the pale shoulder fold above the inner sleeve as it rises.
-        (d < 0 ? 0.58 * bell((q.x - 221.8) / 3.2) * bell((q.y - 691) / 3.1) : 0) +
+        (d < 0 ? 1.56 * bell((q.x - 221.9) / 3.6) * bell((q.y - 692) / 3.5) : 0) +
         0.95 * bell((u - 0.18) / 0.14) * sin(PI * t) +
         ripple * (1.18 + 3.1 * bell(ridge / 0.12) - 1.22 * bell((ridge - 0.19) / 0.075))
       const pt = [

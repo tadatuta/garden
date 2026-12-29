@@ -5,6 +5,7 @@ import { plume } from './plumage.js'
 import { Studio, point, rind } from './studio.js'
 import { focal } from './register.js'
 import { portrait, pose, glaze } from './figures.js'
+import { modelTorso, refineTorso } from './anatomy.js'
 import { clamp, TAU, randomSeed } from '../paint.js'
 
 const brass = 0xc4ae64,
@@ -593,6 +594,16 @@ function orb(w) {
   float(fan, 289, 1490, z, 0.008)
 }
 function knot(w) {
+  function trunk(studio, x, study) {
+    const skin = refineTorso(studio.shapes.pop())
+    modelTorso(skin, x, study)
+    const { position, brush } = skin.attributes
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i)
+      brush.setXYZW(i, (position.getX(i) + 0.58 * z) * 2.9, (position.getY(i) - 0.67 * z) * 2.9, 5, 1)
+    }
+    studio.shapes.push(skin)
+  }
   const s = new Studio(w, 'Тёмное соплодие · купальщики')
   const d = 5.24
   const rand = randomSeed(852)
@@ -622,28 +633,44 @@ function knot(w) {
       }
     }
   }
-  for (const [x, y, z, r, h] of [
-    [1512, 1166, 5.65, 41, 0x795d43],
-    [1583, 1151, 5.68, 40, 0x795d43],
-    [1654, 1167, 5.61, 43, 0x644627],
-    [1445, 1236, 5.47, 46, 0x9f7546],
-    [1738, 1239, 5.37, 44, 0xac8354],
-    [1431, 1327, 5.04, 52, 0x95764a],
-    [1560, 1336, 4.96, 52, 0x916a43],
-    [1734, 1310, 5.07, 53, 0x99723e],
+  // People around the fruit turn inwards. The nearest sitter shows
+  // the nape, with a profile on either side. Continue the shoulders
+  // outwards from the fruit so the rib cage can clear the lower berries.
+  for (const [x, y, z, r, h, yaw, skin] of [
+    [1512, 1166, 5.74, 41, 0x795d43, 0.38, 0xb99a77],
+    [1583, 1151, 5.88, 40, 0x795d43, -0.18, 0xb69878],
+    [1654, 1167, 5.72, 43, 0x644627, -0.78, 0xb69770],
+    [1445, 1236, 5.44, 46, 0x9f7546, 1.04, 0xc4a784],
+    [1738, 1239, 5.4, 44, 0xac8354, -1.24, 0xd7bd94],
+    [1431, 1327, 5.04, 52, 0x95764a, 1.46, 0xcdad85],
+    [1560, 1336, 4.69, 52, 0x916a43, 2.82, 0xc9a77d],
+    [1734, 1310, 4.73, 53, 0x99723e, -1.66, 0xdbbf98],
   ]) {
-    portrait(s, x, y, z, r, r * 1.15, h, x > 1600 ? 0.45 : -0.29)
-    line(
-      s,
-      z,
-      [
-        [x, y + 33, 26],
-        [x + (x - 1591) * 0.17, y + 89, 63],
-        [x + (x - 1591) * 0.19, 1514, 58],
-      ],
-      [0xb69974, 0.75],
-      10
+    const lean = x === 1560 ? 0.06 : x > 1600 ? 0.24 : -0.211
+    portrait(s, x, y, z, r, r * 1.15, h, lean, skin, undefined, yaw)
+    const breadth = Math.abs(Math.cos(yaw))
+    const rows = [
+      [0.48, 0.32, 0.36, 0],
+      [0.84, 0.36, 0.39, 0.15],
+      [1.03, 0.49, 0.48, 0.32],
+      [1.32, 0.89 + 0.44 * breadth, 0.76, 0.63],
+      [1.59, 1 + 0.32 * breadth, 0.83, 0.88],
+      [1.95, 0.94 + 0.15 * breadth, 0.87, 1],
+      [2.63, 0.81 + 0.12 * breadth, 0.74, 1.1],
+      [3.16, 0.73 + 0.12 * breadth, 0.68, 1.15],
+      [3.96, 0.91, 0.76, 1.13],
+      [5.5, 0.84, 0.69, 1.06],
+    ]
+    s.loft(
+      'v',
+      rows.map(([level, span, depth, bend]) => {
+        const u = x + r * (lean * 0.36 - 0.65 * Math.sin(yaw)) * bend
+        return [y + level * r, u - r * span, u + r * span, z + 0.116 * Math.cos(yaw) * bend, r * depth]
+      }),
+      [skin, 0.46],
+      24
     )
+    trunk(s, x, [y + 1.91 * r, y + 3.17 * r, y + 4 * r, yaw * 0.87, yaw])
   }
   float(s, 1598, 1388, d, 0.009)
   const p = new Studio(w, 'Розовый плод и белая цапля')
@@ -668,6 +695,7 @@ function knot(w) {
       [skin, 0.54],
       24
     )
+    trunk(p, x)
     for (let strand = 0; strand < 6; strand++) {
       const u = x + 22 + strand * 2.6
       p.hose(

@@ -10,12 +10,28 @@ export function torsoStudy(body, k, lite, pelvic = false) {
   const { pose, pelvis, theta, hips, dip, yaw, feminine } = body
   const c = Math.cos(theta),
     s = Math.sin(theta)
-  const armsUp = pose === 'lift' || pose === 'reach'
   const bent = pose === 'bend',
     seated = pose === 'sit' || pose === 'ride'
-  const lobe = k === 2 ? 0.079 : k === 3 ? 0.076 : 0.073
-  const width = k === 2 ? 0.063 : k === 1 ? 0.065 : 0.061
-  const level = (k === 0 ? 0.391 : k === 2 ? 0.381 : 0.387) - (bent ? 0.011 : 0)
+  // Measure the arms in the tilted rib frame once the cage has been
+  // assembled. An arm reaching forward pulls the fold towards the sternum,
+  // while an overhead reach lifts it towards the shoulder.
+  const loads = []
+  function shoulderLoad(d) {
+    const arm = body.arms.find((a) => a.d === d)
+    if (!arm?.elbow) return { lift: 0, forward: 0 }
+    const { shoulder, elbow } = arm
+    const dy = elbow[1] - shoulder[1],
+      dz = elbow[2] - shoulder[2]
+    const length = Math.hypot(elbow[0] - shoulder[0], dy, dz) || 1
+    return {
+      lift: wash((0.9 + (dy * c + dz * s) / length) / 1.65),
+      forward: wash((0.13 + (dz * c - dy * s) / length) / 1.1),
+    }
+  }
+  const level = [0.391, 0.386, 0.381, 0.387, 0.382, 0.397][k]
+  const width = [0.06, 0.065, 0.066, 0.063, 0.064, 0.057][k]
+  const centreline = [0.074, 0.079, 0.079, 0.076, 0.081, 0.073][k]
+  const fullness = [0.037, 0.032, 0.042, 0.035, 0.038, 0.033][k]
   // The shoulder girdle and pelvic girdle do not rotate as a block.
   // Unwind each section independently, including the dip of a raised arm.
   let dx, h, z
@@ -61,38 +77,86 @@ export function torsoStudy(body, k, lite, pelvic = false) {
       rose = 0,
       light = 0,
       cool = 0
-    if (z > 0.02 && h > 0.235 && j < 3) {
-      const lift = armsUp && (pose === 'lift' || dx > 0) ? 0.014 : 0
-      const y = h - level - lift + d * 0.0024
-      const u = (x - lobe) / width
-      const fade = wash((z - 0.02) / 0.06) * wash((0.18 - x) / 0.055) * wash((0.53 - h) / 0.064)
-      const mid = bell(dx / 0.016) * bell(y / 0.079)
-      const arch = y + 0.051 - 0.029 * u * u
-      // The broad root continues into the axillary fold. The lower
-      // contour turns more abruptly than the upper plane of the breast.
-      const fold = bell(arch / 0.011) * bell(u / 0.842)
-      const plane = bell((y - 0.024) / 0.086) * bell((x - 0.089) / 0.073)
-      const outer = bell((x - 0.128 + 0.31 * y) / 0.035) * bell((y - 0.047) / 0.054)
-      if (feminine) {
-        const round = bell(u) * bell(y / (y < 0 ? 0.052 : 0.075))
-        const centre = bell((u - 0.11) / 0.242) * bell((y + 0.009) / 0.013)
-        const tip = bell((u - 0.122) / 0.132) * bell((y + 0.009) / 0.007)
-        const apex = (k === 2 ? 0.042 : k === 3 ? 0.035 : 0.037) + (bent ? 0.005 : 0) - lift * 0.18
-        depth += fade * (apex * round + 0.009 * plane - 0.0055 * fold - 0.007 * mid + 0.0034 * tip)
-        lateral += fade * (0.0054 * round + 0.0045 * outer)
-        umber += fade * (0.145 * fold + 0.11 * mid + 0.072 * centre + 0.194 * tip)
-        rose += fade * (0.146 * centre + 0.151 * tip + 0.045 * round + 0.04 * fold)
-        light += fade * 0.082 * bell((y - 0.014) / 0.025) * bell((u + 0.23) / 0.62)
-      } else {
-        const edge = bell((y + 0.036 - 0.21 * (x - 0.05)) / 0.014) * bell((x - 0.083) / 0.067)
-        const mark = bell((x - 0.095) / 0.014) * bell((y + 0.003) / 0.011)
-        const muscle = bell((y - 0.009) / 0.052) * bell((x - 0.087) / 0.078)
-        depth += fade * (0.014 * muscle - 0.007 * mid - 0.004 * edge + 0.006 * outer + 0.003 * mark)
-        umber += fade * (0.114 * edge + 0.087 * mid + 0.21 * mark)
-        rose += fade * (0.121 * mark + 0.026 * plane)
-        light += fade * 0.053 * muscle
+    if (j < 3 && h > 0.235 && x < 0.185) {
+      const load = (loads[d + 1] ??= shoulderLoad(d))
+      const side = wash(x / 0.048)
+      const lift = side * load.lift,
+        forward = side * load.forward
+      const fade = wash((h - 0.235) / 0.057) * wash((0.557 - h) / 0.057) * wash((0.185 - x) / 0.047)
+      const spread = wash(x / 0.081)
+      if (z > 0.016) {
+        const mask = fade * wash((z - 0.016) / 0.056)
+        const rise = 0.017 * lift - 0.005 * forward
+        const y = h - level - (rise - d * 0.0028) * spread + (feminine ? 0.008 : 0.003) * s
+        const u = (x - centreline - 0.005 * lift + 0.005 * forward) / width
+        const mid = bell(dx / 0.018) * bell((y - 0.006) / 0.07)
+        // A gently sloping armpit, continuous with the shoulder and the
+        // leading edge of pectoralis. Leave the shoulder socket fixed.
+        const line = x - 0.131 - 0.49 * (h - 0.431) + 0.009 * forward + 0.006 * lift
+        const root = bell(line / 0.035) * bell((h - 0.441 - rise) / 0.061)
+        const hollow = bell((line - 0.026) / 0.018) * bell((h - 0.444 - rise) / 0.047)
+        const sternum = bell(dx / 0.032) * bell((h - 0.468) / 0.048)
+        depth += mask * ((0.006 + 0.004 * lift) * root - 0.004 * hollow - 0.004 * sternum)
+        light += mask * (0.065 + 0.034 * lift) * root
+        cool += mask * (0.063 * hollow + 0.047 * sternum)
+        if (feminine) {
+          // The upper plane spreads towards the axilla. A fuller lower
+          // arc turns into a short ochre fold, interrupted on either end.
+          // Move the free tissue down in gravity as the body inclines.
+          const widthAtHeight = 1 - 0.18 * wash((y + 0.01) / 0.091) + 0.06 * lift
+          const v = y / (y < 0 ? 0.057 - 0.006 * lift : 0.076 + 0.007 * lift)
+          const r = (u / widthAtHeight - 0.32 * y) ** 2 + v * v
+          const round = Math.exp(-0.71 * r - 0.235 * r * r)
+          const fold = bell((y + 0.054 - 0.018 * u * u + 0.004 * u) / 0.012) * bell(u / 0.86)
+          const band = bell((y + 0.032 - 0.012 * u * u) / 0.025) * bell(u / 0.96)
+          const plane = bell((y - 0.038) / 0.078) * bell((u - 0.24) / 1.14)
+          const mark = (u - 0.11) ** 2 + ((y + 0.009 + 0.0015 * d) / width) ** 2
+          const centre = Math.exp(-mark / 0.061),
+            tip = Math.exp(-mark / 0.013)
+          const free = mask * round * wash(x / 0.045)
+          p.y -= free * (0.006 + 0.005 * s - 0.004 * lift)
+          depth +=
+            mask *
+            ((fullness + 0.006 * s - 0.004 * lift) * round +
+              0.008 * plane -
+              0.005 * fold -
+              0.006 * mid +
+              0.003 * tip)
+          lateral += free * (0.005 - 0.002 * forward)
+          umber += mask * (0.15 * fold + 0.058 * band + 0.094 * mid + 0.105 * centre + 0.18 * tip)
+          rose += mask * (0.123 * centre + 0.121 * tip + 0.032 * round + 0.044 * fold)
+          light += mask * 0.083 * bell((y - 0.012 - 0.009 * u) / 0.026) * bell((u + 0.21) / 0.68)
+        } else {
+          // The lower edge of the pectoral fan turns up towards the arm.
+          const axis = y + 0.036 - (0.17 + 0.19 * lift) * (x - 0.048) - 0.59 * (x - 0.048) ** 2
+          const edge = bell(axis / 0.014) * bell((x - 0.083) / 0.067)
+          const mark = bell((x - 0.095) / 0.014) * bell((axis - 0.028) / 0.011)
+          const muscle = bell((axis - 0.048) / 0.046) * bell((x - 0.082) / 0.081)
+          const upper = bell((y - 0.053 - 0.18 * x) / 0.029) * bell((x - 0.068) / 0.071)
+          depth +=
+            mask *
+            ((0.017 - 0.004 * lift) * muscle - 0.006 * mid - 0.004 * edge + 0.004 * upper + 0.003 * mark)
+          umber += mask * (0.136 * edge + 0.078 * mid + 0.21 * mark)
+          rose += mask * (0.121 * mark + 0.031 * muscle)
+          light += mask * (0.055 * muscle + 0.048 * upper)
+        }
+        const ribs = bell((x - 0.119) / 0.039) * bell((h - 0.309 - 0.58 * (x - 0.099)) / 0.048)
+        depth += mask * 0.004 * ribs
+        light += mask * (0.04 + 0.042 * lift) * ribs
+      } else if (z < -0.016) {
+        // The lower angle rotates outwards as an arm rises. Trace only
+        // its inner edge, letting the broad plane meet the rib cage.
+        const mask = fade * wash((-z - 0.016) / 0.058) * (bent ? 0.57 : 1)
+        const v = h - 0.395 - 0.041 * lift
+        const u = x - 0.068 - 0.017 * forward - 0.023 * lift - (0.21 - 0.38 * lift) * v
+        const blade = bell((u - 0.023) / 0.043) * bell(v / 0.081)
+        const edge = bell((u + 0.019) / 0.018) * bell(v / 0.071)
+        const crest = bell((v - 0.038 - 0.39 * u) / 0.023) * bell((u - 0.036) / 0.058)
+        depth -= mask * (0.004 * blade - 0.003 * edge + 0.004 * crest)
+        light += mask * (0.054 * blade + 0.078 * crest)
+        umber += mask * 0.072 * edge
+        cool += mask * 0.044 * edge
       }
-      cool += 0.072 * outer
     }
     if (j < 3 && (bent || seated || pose === 'kneel') && h > 0.055 && h < 0.295) {
       // Where the bottom rib closes onto the iliac crest, the near
@@ -125,12 +189,19 @@ export function torsoStudy(body, k, lite, pelvic = false) {
       umber += fade * (0.102 * furrow + 0.055 * waist)
       cool += fade * (0.026 * furrow + 0.046 * waist)
     }
+    // Each thigh closes its own side of the hip. At a raised knee
+    // the front crease rises and the fold behind stretches out. Keep
+    // the centre of the shared saddle independent of the leading leg.
+    const leg = body.legs?.[d > 0 ? 1 : 0]
+    const swing = leg?.knee ? wash((leg.knee[2] - leg.hip[2] + 0.096) / 0.54) : 0
+    const load = (hips / 0.036) * d * wash(x / 0.067)
+    const breadth = feminine ? (k === 2 ? 1.055 : 1.018) : k === 3 ? 1.021 : 0.966
     if (bent && h < 0.324) {
       // On the bend the iliac crest tilts less than the thorax. Find
       // the hamstrings in the frame of the loaded thighs, not that
       // of the spine. They descend on either side of the sacrum.
       const y = p.y - pelvis
-      const u = (x - 0.086) / 0.078
+      const u = (x / breadth - 0.082 - 0.087 * y) / 0.078
       const front = p.z - 0.39 * y
       const mask =
         wash((0.034 - front) / 0.109) *
@@ -140,16 +211,19 @@ export function torsoStudy(body, k, lite, pelvic = false) {
       if (mask > 0) {
         const r = y - 0.029 + d * 0.003
         const cleft = bell(dx / (0.015 + Math.max(0, -r) * 0.047)) * bell((r + 0.005) / 0.084)
-        const mass = bell(u) * bell(r / 0.108)
+        // The broad outer fan narrows where it meets the inner thigh.
+        const mass = bell(u) * bell(r / (r > 0 ? 0.11 : 0.095))
+        const sweep = bell((u - 0.66 + 4.1 * r) / 0.63) * bell((r + 0.006) / 0.097)
         const foldHeight = r + 0.109 - 0.023 * u * u + 0.014 * u
-        const fold = bell(foldHeight / 0.016) * bell((u + 0.14) / 0.87)
+        const fold = bell(foldHeight / 0.019) * bell((u + 0.26) / 0.71)
         const hollow = bell((x - 0.052) / 0.018) * bell((y - 0.15) / 0.023)
         const wedge = bell(dx / 0.054) * bell((y - 0.13) / 0.057)
         const crest = bell((y - 0.157 + 0.38 * (x - 0.045)) / 0.035) * bell((x - 0.093) / 0.077)
         const side = bell((x - 0.158) / 0.051) * bell((r + 0.007) / 0.12)
         const tendon = bell((x - 0.098) / 0.053) * bell((y + 0.146) / 0.071)
         const curvature =
-          0.016 * mass -
+          0.02 * mass +
+          0.005 * sweep -
           0.022 * cleft -
           0.006 * wedge -
           0.0075 * fold -
@@ -162,7 +236,7 @@ export function torsoStudy(body, k, lite, pelvic = false) {
         // Long warm half tones, a narrow umber turn underneath, and a
         // broken lead-white stroke on the plane facing the sky.
         const stroke = bell((u - 0.19) / 0.71) * bell((r - 0.031 + 0.013 * u) / 0.062)
-        umber += mask * (0.29 * cleft + 0.165 * fold + 0.087 * wedge + 0.093 * hollow)
+        umber += mask * (0.266 * cleft + 0.2 * fold + 0.087 * wedge + 0.093 * hollow)
         // The 15 px samples from the group at (1311,445) run from
         // pale lead white (185,173,140) to ochre (145,118,79).
         const shade = wash((0.031 - r + 0.025 * u) / 0.117) * bell(u / 1.23) * bell((r + 0.064) / 0.104)
@@ -170,35 +244,58 @@ export function torsoStudy(body, k, lite, pelvic = false) {
         col.y *= 1 - 0.048 * mask * shade
         col.z *= 1 - 0.125 * mask * shade
         light += mask * (0.114 * stroke + 0.067 * crest + 0.037 * tendon)
-        cool += mask * (0.046 * side + 0.055 * wedge + 0.046 * tendon)
+        cool += mask * (0.054 * side + 0.055 * wedge + 0.046 * tendon + 0.029 * sweep)
       }
     } else if (z < -0.02 && h < 0.212) {
       // Carry the gluteal mass across the socket onto the upper leg.
       // Seated figures spread sideways without lowering their contact patch.
-      const v = h + (seated ? 0.012 : 0.032) + 0.029 * (x - 0.08) * d
-      const u = (x - 0.086) / 0.081
-      const fade = wash((-0.02 - z) / 0.064) * wash((0.23 - x) / 0.063) * wash((h + 0.233) / 0.096)
-      const cheek = bell(u) * bell(v / (v < 0 ? 0.091 : 0.115))
-      const cleft = bell(dx / (0.014 + 0.035 * Math.abs(v))) * bell((v + 0.008) / 0.087)
+      const v = h + (seated ? 0.019 : 0.03) - 0.007 * load
+      const u = (x / breadth - 0.081 - 0.105 * v) / (seated ? 0.092 : 0.082)
+      const fade =
+        wash((-0.02 - z) / 0.064) *
+        wash((0.23 - x) / 0.063) *
+        wash((h + 0.233) / 0.096) *
+        wash((0.212 - h) / 0.06)
+      const cheek = bell(u) * bell(v / (v < 0 ? 0.09 : 0.113))
+      const cleft = bell(dx / (0.016 + 0.044 * Math.abs(v))) * bell((v + 0.004) / 0.085)
       const wedge = bell(dx / 0.05) * bell((h - 0.082) / 0.065)
-      const fold = bell((v + 0.088 - 0.022 * u * u) / 0.02) * bell(u / 1.05)
+      // The fold fades before the lateral contour. Draw it from the
+      // inside out, above the long oblique plane of the hamstrings.
+      const crease = v + 0.087 + 0.009 * swing - 0.017 * u * u
+      const fold = bell(crease / 0.018) * bell((u + 0.2) / 0.78)
+      const roll = bell((crease - 0.033) / 0.04) * bell((u + 0.07) / 0.87)
+      const thigh = bell((u - 0.24 + 2.7 * (v + 0.125)) / 0.59) * bell((v + 0.137) / 0.068)
       const hollow = bell((x - 0.052) / 0.019) * bell((h - 0.111) / 0.022)
+      const crest = bell((h - 0.113 + 0.41 * (x - 0.059)) / 0.032) * bell((x - 0.093) / 0.056)
       const flank = bell((x - 0.145) / 0.058) * bell((h + 0.015) / 0.122)
+      const notch = bell((x - 0.174) / 0.039) * bell((v - 0.002 - 0.015 * load) / 0.048)
+      const fullness = seated ? 0.036 : (feminine ? 0.047 : 0.044) + 0.002 * load
       depth -=
         fade *
-        ((seated ? 0.035 : 0.049) * cheek - 0.034 * cleft - 0.008 * wedge - 0.01 * fold - 0.004 * hollow)
-      lateral += fade * ((seated ? 0.017 : 0.01) * flank + 0.004 * cheek)
-      umber += fade * (0.37 * cleft + 0.097 * wedge + 0.187 * fold + 0.127 * hollow)
-      rose += fade * (0.05 * cheek + 0.059 * fold + 0.04 * cleft)
-      cool += fade * (0.039 * flank + 0.055 * wedge)
-      light += fade * 0.083 * bell((v - 0.044) / 0.064) * bell(u / 0.85)
+        (fullness * cheek +
+          0.008 * roll +
+          0.004 * thigh +
+          0.003 * crest -
+          0.029 * cleft -
+          0.007 * wedge -
+          0.008 * fold -
+          0.004 * hollow -
+          0.004 * notch)
+      lateral += fade * ((seated ? 0.014 : 0.01) * flank + 0.004 * cheek - 0.004 * notch)
+      umber += fade * (0.31 * cleft + 0.076 * wedge + 0.19 * fold + 0.109 * hollow + 0.051 * notch)
+      rose += fade * (0.053 * cheek + 0.047 * roll + 0.055 * fold + 0.04 * cleft)
+      cool += fade * (0.039 * flank + 0.055 * wedge + 0.038 * notch)
+      light +=
+        fade *
+        (0.083 * bell((v - 0.039 + 0.017 * u) / 0.064) * bell(u / 0.85) + 0.053 * crest + 0.039 * thigh)
     }
     if (h < 0.28 && h > -0.18) {
       const flank = bell((h - 0.028) / 0.127) * wash((x - 0.093) / 0.088)
       lateral += (feminine ? 0.014 : 0.005) * flank
       if (z > 0.025 && j < 3) {
         const fade = wash((z - 0.025) / 0.054) * (pose === 'sit' ? wash((0.164 - z) / 0.036) : 1)
-        const inguinal = bell((h + 0.047 - 0.7 * x) / 0.014) * bell((x - 0.092) / 0.061)
+        // The continuous fold below also covers the thigh vertices.
+        const inguinal = pelvic ? 0 : bell((h + 0.047 - 0.7 * x) / 0.014) * bell((x - 0.092) / 0.061)
         const hollow = bell((x - 0.115) / 0.043) * bell((h - 0.096) / 0.06)
         const navel = bell(dx / 0.012) * bell((h - 0.165) / 0.009)
         depth +=
@@ -215,16 +312,21 @@ export function torsoStudy(body, k, lite, pelvic = false) {
       const flex = bent ? 0.52 : pose === 'sit' ? 0.36 : pose === 'ride' ? 0.5 : 1
       const border = wash((h + 0.202) / 0.071) * wash((0.125 - h) / 0.066) * wash((0.192 - x) / 0.05)
       const mask = border * wash((z - 0.002) / 0.064) * wash((0.201 - z) / 0.076)
-      const summit = h + 0.076 - x * (0.62 + 0.88 * x) - (1 - flex) * 0.024
+      const summit =
+        h +
+        0.069 -
+        x * (0.579 + 0.89 * x) -
+        (1 - flex) * 0.019 -
+        (0.018 * swing + 0.004 * load) * wash(x / 0.107)
       const line = bell(summit / 0.017) * bell((x - 0.079) / 0.067)
       const rim = bell((summit - 0.027) / 0.022) * bell((x - 0.105) / 0.069)
       const inner = bell((x - 0.043 + 0.16 * (h + 0.092)) / 0.023) * bell((h + 0.121) / 0.081)
       const ridge = bell((x - 0.093 - 0.36 * (h + 0.115)) / 0.043) * bell((h + 0.129) / 0.085)
       const arch = bell(dx / 0.059) * bell((h + 0.046) / 0.062)
-      depth += mask * flex * (0.004 * rim - 0.0055 * line + 0.008 * ridge - 0.004 * inner + 0.011 * arch)
-      umber += mask * (0.093 * line + 0.085 * inner + 0.034 * arch)
-      light += mask * (0.059 * rim + 0.051 * ridge)
-      rose += mask * (0.04 * line + 0.034 * arch)
+      depth += mask * flex * (0.005 * rim - 0.008 * line + 0.009 * ridge - 0.005 * inner + 0.012 * arch)
+      umber += mask * (0.165 * line + 0.113 * inner + 0.011 * arch)
+      light += mask * (0.063 * rim + 0.064 * ridge + 0.029 * arch)
+      rose += mask * (0.054 * line + 0.041 * arch)
       cool += mask * 0.055 * inner
       // A modest, continuous relief in the same skin as the thighs.
       // The forms are foreshortened in the lap and clear the saddle.

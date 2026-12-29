@@ -46,8 +46,18 @@ export function flight(f, sample) {
     const birth = sample(at)
     const firstAt = period - [0.192, 0.521, 0.912, 1.353, 1.821][i]
     const firstBirth = sample(firstAt)
-    return { point: painted.toArray(), slot, roll, bird, at, takeoff, birth, firstAt, firstBirth }
+    // The rest pose is pitched around Z. In the bill frame, each bird's
+    // breast-to-tail axis is therefore different even before banking.
+    const axis = new Vector3(Math.cos(roll), Math.sin(roll), 0)
+    return { point: painted.toArray(), axis, slot, roll, bird, at, takeoff, birth, firstAt, firstBirth }
   })
+}
+
+function flap(out, body, point, axis, angle) {
+  out.makeRotationAxis(axis, angle)
+  const p = spreadAt.fromArray(point).applyMatrix4(out)
+  out.setPosition(point[0] - p.x, point[1] - p.y, point[2] - p.z)
+  out.premultiply(body)
 }
 
 export function soar(b, flock, { t }, inverse) {
@@ -55,7 +65,7 @@ export function soar(b, flock, { t }, inverse) {
   // resets beyond the court, with the wings and body already invisible.
   for (const [
     i,
-    { point, slot, roll, bird, at, takeoff, birth, firstAt, firstBirth },
+    { point, axis, slot, roll, bird, at, takeoff, birth, firstAt, firstBirth },
   ] of flock.entries()) {
     const [speed, span, phase] = bird.flutter
     // Split the first flight across the loop. At zero it passes through
@@ -100,7 +110,8 @@ export function soar(b, flock, { t }, inverse) {
     m.setPosition(0, 0, 0).scale(size.setScalar(Math.max(0.00001, scale)))
     m.setPosition(centre.sub(spreadAt.fromArray(point).applyMatrix4(m)))
     const spread = span * beat - 0.138 * (active - effort)
-    pivot(b[slot + 1], m, point, spread + bank)
-    pivot(b[slot + 2], m, point, -spread + bank)
+    // Both shoulders inherit the bank from the body.
+    flap(b[slot + 1], m, point, axis, spread)
+    flap(b[slot + 2], m, point, axis, -spread)
   }
 }

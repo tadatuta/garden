@@ -58,13 +58,16 @@ for (const cpu of [true, false]) {
   // Recess above the waterline, with a projecting narrow rim above it.
   assert(depth(0, 0.86) > depth(1.16, 0.86) + 0.75)
   assert(depth(0, 1.91) < depth(0, 2.14))
-  const bathers = surface(w.scene.getObjectByName('В проёме синей сферы'), null, (a, b, c) =>
-    [a, b, c].some((p) => p.y > 0.02)
-  )
+  const bathers = w.scene.children.filter((o) => o.name.startsWith('В проёме синей сферы'))
+  assert.equal(bathers.length, 4)
   const globe = surface(body, null, (a, b, c) => [a, b, c].some((p) => p.y < 1.7 && p.z > 1))
-  bathers.skin()
   globe.skin()
-  assertClear(crossing(bathers, globe), 0)
+  for (const bather of bathers)
+    for (const o of [bather, ...bather.children]) {
+      const part = surface(o)
+      part.skin()
+      assertClear(crossing(part, globe), 0)
+    }
   const jet = w.scene.getObjectByName('Падающая вода')
   const [drops, ...rings] = jet.children
   const pos = jet.geometry.attributes.position

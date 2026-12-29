@@ -11,12 +11,20 @@ import { riverNiche } from '../riverNiche.js'
 import { Group } from 'three'
 import { sweep, placeParts } from '../sculpt.js'
 import { pulse } from '../rig.js'
-import { clamp, color } from '../../paint.js'
+import { clamp, color, mix } from '../../paint.js'
 import { crossedCue, cueOffset } from '../events.js'
 import { cuts } from '../../foley.js'
 
 const period = 19.1
 const call = [period, 5.7]
+
+// The jaw articulates each note. The heavier head follows the phrase over
+// seven samples, including the lead-in and release outside the recording.
+const notes = cuts.warble[2]
+const lift = Array.from({ length: notes.length + 6 }, (_, i) => {
+  const at = (j) => notes[i - 3 + j] ?? 0
+  return (4 * at(0) + 3 * (at(-1) + at(1)) + 2 * (at(-2) + at(2)) + at(-3) + at(3)) / 16
+})
 
 // The bird at left perches on the hook above the pale ball, the one
 // at right on the lower water outlet. The reverse is reconstructed.
@@ -237,16 +245,17 @@ export default function (w) {
       }
       if (crossedCue(previous, t, ...call) !== null) w.cue?.('detail', head)
       previous = t
-      const k = phase * rate * 20,
-        i = Math.floor(k),
-        env = cuts.warble[2]
-      const trill = (env[i] || 0) * (1 + i - k) + (env[i + 1] || 0) * (k - i)
+      const age = phase > period - 1 ? phase - period : phase
+      const k = age * rate * 20,
+        i = Math.floor(k)
+      const trill = mix(notes[i] ?? 0, notes[i + 1] ?? 0, k - i)
+      const phrase = mix(lift[i + 3] ?? 0, lift[i + 4] ?? 0, k - i)
       const notice = pulse(phase, 15.06, 15.57, 15.79, 16.48)
-      const intake = pulse(phase > period - 1 ? phase - period : phase, -0.93, -0.41, -0.06, 0.45)
+      const intake = pulse(age, -0.93, -0.41, -0.06, 0.45)
       const settle = pulse(phase, 2.61, 3.19, 3.48, 4.17)
       head.rotation.y = 0.16 * intake - 0.19 * notice - 0.28 * settle
-      head.rotation.z = 0.058 * intake - 0.061 * notice + 0.16 * trill - 0.066 * settle
-      head.position.y = 0.552 + 0.007 * intake + 0.018 * trill - 0.008 * settle
+      head.rotation.z = 0.058 * intake - 0.061 * notice + 0.16 * phrase - 0.066 * settle
+      head.position.y = 0.552 + 0.007 * intake + 0.018 * phrase - 0.008 * settle
       beak.rotation.z = -0.33 * trill
     })
   }

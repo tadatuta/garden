@@ -159,7 +159,9 @@ function perch(w, m, upper) {
   w.animate.push((t) => {
     if (bill) {
       // Same take and pitch as the spatial voice, including later variations.
-      const sample = cueOffset(t, cue) * 20 * rate * cueSpeed(cueSeed, cueCycle(t, ...cue))
+      // Ease into the non-zero first sample with the upcoming call's pitch.
+      const age = cueOffset(t, cue, 0.05)
+      const sample = age * 20 * rate * cueSpeed(cueSeed, cueCycle(t + 0.05, ...cue))
       const envelope = cuts.warble[2],
         i = Math.floor(sample)
       const gape = (envelope[i] ?? 0) * (1 - (sample - i)) + (envelope[i + 1] ?? 0) * (sample - i)

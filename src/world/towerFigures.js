@@ -1,3 +1,4 @@
+import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { blend, sweep, placeParts } from './sculpt.js'
 import { color } from '../paint.js'
 
@@ -26,12 +27,21 @@ export function figure(
   const s = size,
     n = m.world.cpu ? 7 : 11
   const shade = color(skin).multiplyScalar(0.77)
+  const flesh = color(skin),
+    dye = color(skin),
+    warm = color(0xb46143)
+  const brush = (x, y, z) =>
+    dye.copy(flesh).lerp(shade, 0.24 + 0.19 * Math.sin((y * 18 + x * 9 - z * 6) / s))
+  const limb = (joint) => (x, y, z) => {
+    const distance = Math.hypot(x - joint[0], y - joint[1], z - joint[2]) / s
+    return brush(x, y, z).lerp(warm, 0.195 * Math.exp(-112 * distance * distance))
+  }
   const offset = (p, x, y, z) => [
     p[0] + s * (x * Math.cos(yaw) + z * Math.sin(yaw)),
     p[1] + s * y,
     p[2] + s * (z * Math.cos(yaw) - x * Math.sin(yaw)),
   ]
-  const patch = (p, r, c = skin, rotation = [0, yaw, 0]) =>
+  const patch = (p, r, c = brush, rotation = [0, yaw, 0]) =>
     m.oval(
       p,
       r.map((x) => s * x),
@@ -39,7 +49,7 @@ export function figure(
       rotation,
       12
     )
-  const line = (path, r, c = skin) =>
+  const line = (path, r, c = brush) =>
     m.curl(
       path,
       r.map((x) => x * s),
@@ -51,7 +61,7 @@ export function figure(
   const width = female ? 0.166 : 0.18
   const depth = [Math.sin(yaw), 0, Math.cos(yaw)]
   if (hip && neck) {
-    sweep(
+    miniatureTorso(
       m,
       [
         section(hip, neck, -0.18, 0.022),
@@ -64,13 +74,12 @@ export function figure(
         section(hip, neck, 1, 0.064, 0.058),
         section(hip, neck, 1.04, 0.014),
       ],
-      skin,
-      n + 3,
-      depth
+      brush,
+      m.world.cpu ? 14 : 22,
+      depth,
+      [-0.18, -0.11, 0.06, 0.32, 0.58, 0.78, 0.91, 1, 1.04],
+      female
     )
-    if (female)
-      for (const d of [-1, 1])
-        patch(offset(blend(hip, neck, 0.708), d * 0.068, 0, 0.087), [0.069, 0.065, 0.059])
   }
   for (const [i, arm] of arms.entries()) {
     if (!arm) continue
@@ -90,7 +99,7 @@ export function figure(
         section(elbow, hand, 0.96, 0.034, 0.023),
         [...tip, 0.009 * s, 0.01 * s],
       ],
-      skin,
+      limb(elbow),
       n
     )
     patch(hand, [0.032, 0.043, 0.028])
@@ -115,7 +124,7 @@ export function figure(
         section(knee, ankle, 1, 0.036),
         section(knee, ankle, 1.05, 0.022),
       ],
-      skin,
+      limb(knee),
       n
     )
     if (toe)
@@ -125,8 +134,7 @@ export function figure(
   if (neck) line([neck, blend(neck, head, 0.5), head], [0.063, 0.055, 0.056])
   const start = m.shapes.length
   const oval = (p, r, c = skin) => m.oval(p, r, c, [], 13)
-  oval([0, 0.006, 0], [0.095, 0.121, 0.101])
-  oval([0, -0.05, 0.039], [0.071, 0.07, 0.067])
+  miniatureSkull(m, skin, head[0] + head[1])
   oval([0, 0.036, -0.026], [0.102, 0.106, 0.101], hair)
   oval([-0.015, 0.091, 0.026], [0.088, 0.046, 0.073], hair)
   if (long)
@@ -147,11 +155,8 @@ export function figure(
     }
   for (const d of [-1, 1]) {
     oval([d * 0.09, -0.019, 0.005], [0.016, 0.031, 0.022], shade)
-    oval([d * 0.038, 0.001, 0.091], [0.016, 0.007, 0.008], 0x39251d)
     oval([d * 0.038, 0.019, 0.089], [0.022, 0.005, 0.007], hair)
   }
-  oval([0, -0.024, 0.098], [0.017, 0.032, 0.016], skin)
-  oval([0, -0.064, 0.103], [0.025, 0.006, 0.004], 0x914e3e)
   placeParts(m, start, head, [tilt, gaze, roll], [s, s, s])
   // Head patches were constructed at the origin before the final transform.
   for (let i = start; i < m.shapes.length; i++) delete m.shapes[i].interior

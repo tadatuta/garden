@@ -48,6 +48,10 @@ import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
 import { orchardBerry } from './orchardBerry.js'
 import { orchardSeated } from './orchardSeated.js'
+import { orchardFork } from './orchardFork.js'
+import { orchardKnee } from './orchardKnee.js'
+import { orchardBite } from './orchardBite.js'
+import { orchardWatcher } from './orchardWatcher.js'
 import { orchardHigh } from './orchardHigh.js'
 import { orchardBack } from './orchardBack.js'
 import { orchardBrow } from './orchardBrow.js'
@@ -196,11 +200,19 @@ function orchard(w) {
   ]) {
     const m = new Model(w, x, z, 'Плодовое дерево')
     fruitTree(m, r)
+    if (x === 1318) orchardFork(m)
     m.place(1, 0, 0.27)
   }
-  const portraits = [orchardBerry, orchardSeated, orchardHigh]
+  const portraits = [orchardBerry, orchardSeated, orchardHigh, orchardKnee, orchardBite, orchardWatcher]
   // Leave room at both ends of the extended legs and around the offering.
-  const neighbours = { 3: [1280, 589], 11: [1211, 599], 16: [1325, 645] }
+  const neighbours = {
+    6: [1240, 588],
+    7: [1292, 590],
+    9: [1307, 591],
+    11: [1211, 599],
+    14: [1275, 585],
+    16: [1325, 645],
+  }
   for (let i = 0; i < 17; i++) {
     const o = person(
       w,

@@ -1,7 +1,7 @@
 import { strands, clusters } from '../src/world/distant.js'
 import { distanceDetail } from '../src/world/distance.js'
 import { land } from '../src/world/land.js'
-import { entrance, height } from '../src/world/map.js'
+import { entrance, height, X, Z } from '../src/world/map.js'
 import { terrainY } from '../src/world/grove.js'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -100,7 +100,10 @@ for (const cpu of [true, false]) {
   const w = {
     cpu,
     scene: new T.Scene(),
-    block() {},
+    blocks: [],
+    block(x, z, radius) {
+      this.blocks.push([x, z, radius])
+    },
     paints: [],
     animate: [],
     after: [],
@@ -119,6 +122,36 @@ for (const cpu of [true, false]) {
   strands(w)
   w.after.forEach((f) => f())
   w.scene.updateMatrixWorld()
+  // The front pair has its own blockers. The other four trunks are
+  // inside the walking obstacles of the blue rocks.
+  const saplings = w.scene.getObjectByName('Светлые деревца у синих скал')
+  const trunk = saplings.geometry.attributes.position
+  const tip = new T.Vector3()
+  for (const [u, v] of [
+    [226, 239],
+    [232, 238],
+    [307, 220],
+    [313, 220.3],
+    [344, 214],
+    [350, 215.6],
+  ]) {
+    const x = X(u),
+      z = Z(v)
+    assert(
+      w.blocks.some(([a, b, r]) => Math.hypot(a - x, b - z) < r),
+      'unprotected trunk ' + u
+    )
+    let bottom = Infinity,
+      top = -Infinity
+    for (let j = 0; j < trunk.count; j++) {
+      tip.fromBufferAttribute(trunk, j).applyMatrix4(saplings.matrixWorld)
+      if (Math.hypot(tip.x - x, tip.z - z) > 0.12) continue
+      const gap = tip.y - terrainY(w.ground, tip.x, tip.z)
+      bottom = Math.min(bottom, gap)
+      top = Math.max(top, gap)
+    }
+    assert(bottom < 0 && bottom > -0.2 && top > 0.5, 'missing root ' + u + ' at ' + bottom)
+  }
   const feet = []
   w.scene.traverse((o) => {
     if (!o.name.startsWith('Лапки · У золотой скалы')) return
@@ -161,6 +194,35 @@ for (const cpu of [true, false]) {
     white = 100,
     nearest = 100,
     where
+  const gold = w.scene.getObjectByName('Золотая скала со стаей птиц')
+  // In rock-local coordinates visit both lips and the inside, in order.
+  // Check that the same six birds then rejoin their outside turns.
+  const lower = [
+    [0.93, 4.5, 3.74],
+    [0.8, 4.5, 0],
+    [0.72, 4.44, -3.09],
+    [3.6, 11, 0.35],
+  ]
+  const upper = [
+    [0.2, 8.31, -0.5],
+    [-0.2, 8.15, 1.5],
+    [-0.49, 8.04, 3.1],
+    [-5.6, 12.2, 0.36],
+  ]
+  const passages = [0, 2, 4, 40, 44, 47].map((i) => ({
+    i,
+    steps: (i < 5 ? lower : upper).map((xyz) => new T.Vector3(...xyz).add(gold.position)),
+    last: marks[i].p.clone(),
+  }))
+  const beats = new Set()
+  w.cue = (name, flock, emitter) => {
+    if (name !== 'archFlight') return
+    assert.equal(flock, flights[0])
+    const at = emitter.point.clone().add(flock.position).sub(gold.position)
+    const target = at.y < 6 ? lower[0] : upper[2]
+    assert(at.distanceTo(new T.Vector3(...target)) < 0.26, 'wing sound outside arch')
+    beats.add(emitter)
+  }
   const beat = new Set()
   for (let tick = 0; tick <= 680; tick++) {
     const t = tick / 20
@@ -186,6 +248,12 @@ for (const cpu of [true, false]) {
       b.max = Math.max(b.max, stroke.getX(i))
       if (tick === 0) beat.add(stroke.getX(i) + ',' + stroke.getY(i))
     }
+    for (const { i, steps, last } of passages) {
+      const { p } = marks[i]
+      if (tick) assert(p.distanceTo(last) < 0.28, 'flight jump ' + i + ' at ' + t)
+      last.copy(p)
+      if (steps.length && p.distanceTo(steps[0]) < (steps.length === 1 ? 0.85 : 0.31)) steps.shift()
+    }
     if (tick % 50 === 0) {
       const saved = flights.map((o) => [
         o.instanceMatrix.array.slice(),
@@ -209,7 +277,14 @@ for (const cpu of [true, false]) {
     Math.sqrt(white),
     where ?? 'clear'
   )
-  const gold = w.scene.getObjectByName('Золотая скала со стаей птиц')
+  for (const { i, steps } of passages) assert.equal(steps.length, 0, 'incomplete passage ' + i)
+  assert.equal(beats.size, 6)
+  let count = 0
+  w.cue = (name) => {
+    if (name === 'archFlight') count++
+  }
+  for (const time of [4, 4.1, 4.25, 4.25, 4.25, 0, 19]) w.animate.forEach((f) => f(time))
+  assert.equal(count, 1, 'wing beats on pause and seek')
   behindMouth(w, gold, flights[0])
   const near = gold.geometry
   // Use a separate scene handle for the single LOD target.

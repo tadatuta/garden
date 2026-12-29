@@ -1,4 +1,5 @@
 import { edenSwift, flightColour } from './edenFlight.js'
+import { crossedCue } from './events.js'
 import { spiral, course } from './spiral.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
@@ -237,6 +238,7 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
   if (eden) {
     for (let i = 0; i < n; i++) birds.setColorAt(i, flightColour(u, i))
     spiral(u, path)
+    for (const p of path) if (p.passage) p.emitter = { object: birds, point: new T.Vector3() }
     birds.boundingSphere.radius = 16
   }
   const forward = new T.Vector3(),
@@ -310,6 +312,14 @@ export function flock(w, u, v, start = 7, n = 73, radius = 8, c = ink) {
         forward.add(back).normalize()
         pose.position.y +=
           0.139 * Math.sin(bank) + 0.103 * Math.sin(turn * 2) - 0.021 * power * Math.sin(beat)
+        const bird = path[i]
+        if (bird.emitter) {
+          bird.emitter.point.copy(pose.position)
+          // The angle is unwrapped, including through the upper aperture.
+          if (crossedCue(bird.previousTurn, turn, TAU, bird.lip, speed * 0.4) != null)
+            w.cue?.('archFlight', birds, bird.emitter)
+          bird.previousTurn = turn
+        }
         pose.rotation.set(
           -Math.asin(forward.y) - 0.062 * pitch,
           Math.atan2(forward.x, forward.z),

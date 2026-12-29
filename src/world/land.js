@@ -43,6 +43,21 @@ export function land(w) {
       const high = clamp(0.34 + wave * 0.21 + y * 0.17)
       const pasture = color(0x536121).lerp(color(x < -37 ? 0xb4ac40 : 0xcac457), high)
       pigment.lerp(pasture, (1 - soot) * (0.24 + 0.26 * clamp((-z + 5) * 0.1)))
+      // On the right of Eden a blue-green shadow runs down from the
+      // split rock and widens behind the two pale trees. The grass in
+      // front of the shadow stays warm, including below the antelope.
+      if (x > X(163) && x < X(441) && z < Z(273)) {
+        const grain = fb(x * 0.84, z * 1.48)
+        const fold = z - Z(215) - 0.29 * (x - X(240)) + 0.43 * grain
+        const glade = T.MathUtils.smoothstep(fold, -0.31, 1.16)
+        const weight =
+          T.MathUtils.smoothstep(x, X(163), X(238)) *
+          (1 - T.MathUtils.smoothstep(x, X(385), X(441))) *
+          T.MathUtils.smoothstep(z, Z(176), Z(210)) *
+          (1 - T.MathUtils.smoothstep(z, Z(248), Z(273)))
+        const bank = color(0x132f40).lerp(color(0x5a7464), clamp(0.37 + 0.5 * grain - 0.073 * fold))
+        pigment.lerp(bank.lerp(color(0xb4ab45), glade), weight * (0.94 - 0.39 * glade))
+      }
       // At the fold below the palm and the creation group the light
       // meadow comes forward in a diagonal, under a dark olive orchard.
       if (x < -35 && z > 8) {
@@ -203,6 +218,7 @@ function riverOrchards(w, cached) {
 }
 
 function trees(w, cached) {
+  const buried = new Set()
   // Scalloped hedges frame the three basins without closing their shores.
   for (const [u, v, du, dv, n, k] of [
     [60, 601, 336, 24, 39, 1.2],
@@ -239,6 +255,12 @@ function trees(w, cached) {
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       if (!site) continue
       const [tx, tz] = site
+      // The row passes under the gold outcrop. Omit trunks planted
+      // directly below the through passage, after consuming their draws.
+      if (v === 221 && Math.abs(tx - X(100) - 0.8) < 2 && Math.abs(tz - Z(202)) < 3.38) {
+        buried.add(w.trees.at(-1))
+        continue
+      }
       // The bank below the spined sphere carries a low hedge, with
       // an open window between the two groups of taller trees.
       if (Math.abs(tx - X(1206)) < 5.9 && tz > Z(313) && tz < Z(383)) continue
@@ -292,6 +314,8 @@ function trees(w, cached) {
       )
     w.block(x, z, 0.25 * s)
   }
+  // Keep placement deterministic while removing those trunks from walk planning.
+  if (buried.size) w.trees = w.trees.filter((tree) => !buried.has(tree))
   if (!cached) {
     leaves.mesh(grove)
     const group = grove.mesh(w.paint)

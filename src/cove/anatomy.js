@@ -108,18 +108,20 @@ export function modelTorso(g, id, study = studies.get(id)) {
       const k = row + i
       // Wind the sternum and the sacrum with the sitter, independently
       // of which side of the figure the painter could see.
-      const collar = bump((u - 0.42) / 0.42, (t + 0.54 + 0.19 * u) / 0.13)
+      // The outer clavicle, acromion and axillary fold lift together.
+      // Stop the added relief at the three fitted rider silhouettes.
+      const shoulderLevel = t + lift * side
+      const collar = bump((u - 0.42) / 0.42, (shoulderLevel + 0.54 + 0.19 * u) / 0.13)
       const sternum = bump(u / 0.14, (t + 0.13) / 0.46)
       const rib = bump((u - 0.51) / 0.39, (t - 0.3 - 0.27 * u) / 0.23)
       const breastLine = t + (0.6 * lift - 0.046) * side + 0.61 * (u - 0.46) ** 2
       const chestArc = bump((u - 0.44) / 0.335, breastLine / (breastLine < 0 ? 0.39 : 0.27))
       const fold = bump((u - 0.46) / 0.33, (breastLine - 0.275) / 0.122)
       const apex = bump((u - 0.49) / 0.105, (breastLine - 0.061) / 0.103)
-      const armpit = bump((u - 0.865) / 0.15, (t + lift * side + 0.13) / 0.28)
+      const armpit = bump((u - 0.865) / 0.15, (shoulderLevel + 0.13) / 0.28)
       const belly = bump(u / 0.72, (h - 0.46) / 0.57)
       const navel = bump(u / 0.112, (h - 0.22) / 0.105)
-      const backLevel = t + shoulderLift * side
-      const bladeLine = backLevel + 0.24 - 0.39 * u
+      const bladeLine = shoulderLevel + 0.24 - 0.39 * u
       const blades = bump((u - 0.47) / 0.39, bladeLine / 0.53)
       const bladeEdge = bump((u - 0.38) / 0.22, (bladeLine - 0.42) / 0.19)
       const spine = bump(u / (0.14 + 0.038 * clamp(h)), (t - 0.18) / 1.06)
@@ -129,9 +131,12 @@ export function modelTorso(g, id, study = studies.get(id)) {
       const seat = bump((u - 0.421) / 0.39, (h - 1.056 + weight) / (riding ? 0.416 : 0.52))
       const crease = bump((u - 0.36) / 0.32, (h - 1.402 + weight + 0.47 * (u - 0.39) ** 2) / 0.127)
       const dimple = bump((u - 0.26) / 0.119, (h - 0.679) / 0.131)
-      const groin = bump((h - 0.99 + 0.61 * u) / 0.122, (u - 0.375) / 0.332)
-      const arch = bump(u / 0.299, (h - 0.994) / 0.304)
-      const cleft = bump(u / 0.139, (h - 1.17) / 0.44)
+      // Carry the tilted pelvic rim into both thigh roots. The groin
+      // folds end on either side of the rounded pubic arch.
+      const pelvicLevel = h + weight
+      const groin = bump((pelvicLevel - 1.08 + 0.61 * u) / 0.122, (u - 0.44) / 0.286)
+      const arch = bump(u / 0.299, (pelvicLevel - 0.994) / 0.304)
+      const cleft = bump(u / 0.139, (pelvicLevel - 1.17) / 0.44)
       const flank = bump((u - 0.86) / 0.33, h / 0.48)
       const iliac = bump((u - 0.76) / 0.32, (h - 0.57 + 0.24 * u) / 0.24)
       const front =
@@ -158,8 +163,9 @@ export function modelTorso(g, id, study = studies.get(id)) {
       // The swimmers gathered around the dark fruit show only their
       // shoulders. The upper arm emerges from the deltoid and falls
       // against the rib cage into the water, all in a single silhouette.
-      const cap = submerged ? bump((u - 0.981) / 0.116, (t + 0.166) / 0.475) : 0
-      const inner = submerged ? bump((u - 0.8) / 0.105, (t - 0.227) / 0.46) : 0
+      const shoulder = submerged ? 1 : riding ? 0 : 0.43
+      const cap = shoulder * bump((u - 0.981) / 0.116, (shoulderLevel + 0.166) / 0.475)
+      const inner = shoulder * bump((u - 0.8) / 0.105, (shoulderLevel - 0.227) / 0.46)
       const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
       // Resolve the sagittal and transverse offsets separately. The
       // lower edge of a seated figure stays fitted to the moving wing.
@@ -214,27 +220,28 @@ export function modelTorso(g, id, study = studies.get(id)) {
 // The bend in the chain defines the outer point of a knee or elbow.
 // Carry the recessed fold on the opposite side and turn the calf or
 // forearm towards it. Work in the joint plane, independent of the viewer.
-function jointPlanes(g, rows, sides, joints, leg) {
+function jointPlanes(g, rows, sides, peak, end, leg, phase) {
   const { position, dye } = g.attributes
   const direction = new T.Vector3(),
     centre = new T.Vector3(),
     radial = new T.Vector3()
   const axis = new T.Vector3(),
     along = new T.Vector3()
-  const joint = joints[1]
-  direction.subVectors(joint, joints[0]).normalize().add(along.subVectors(joint, joints[2]).normalize())
+  const joint = new T.Vector3().fromArray(rows[peak])
+  direction
+    .subVectors(joint, centre.fromArray(rows[0]))
+    .normalize()
+    .add(along.subVectors(joint, centre.fromArray(rows[end])).normalize())
   const bend = Math.min(direction.length() * 0.78, 1)
   direction.normalize()
-  const peak = rows.findIndex((row) => centre.fromArray(row).distanceToSquared(joint) < 1e-10)
-  if (peak <= 0 || peak === rows.length - 1) return
-  for (let j = 0; j < rows.length; j++) {
+  for (let j = 1; j < end; j++) {
     centre.fromArray(rows[j])
     along
-      .fromArray(rows[Math.min(j + 1, rows.length - 1)])
-      .sub(axis.fromArray(rows[Math.max(j - 1, 0)]))
+      .fromArray(rows[j + 1])
+      .sub(axis.fromArray(rows[j - 1]))
       .normalize()
     axis.copy(direction).addScaledVector(along, -direction.dot(along)).normalize()
-    const t = (j - peak) / (j < peak ? peak : rows.length - 1 - peak)
+    const t = phase[j]
     for (let i = j * sides; i < (j + 1) * sides; i++) {
       radial.fromBufferAttribute(position, i).sub(centre)
       const facing = axis.dot(radial) / Math.max(radial.length(), 0.000001)
@@ -303,48 +310,39 @@ export function limb(s, points, d, tone, n) {
   const path = new T.CatmullRomCurve3(centres)
   const radii = points.map(([, , r, z = 0]) => (r * (d + z)) / focal)
   const rows = []
-  const count = (points.length - 1) * 5
+  // The optional fifth field marks a joint in the drawing. Several legs
+  // continue past the ankle and some forearms include a foreshortened hand.
+  // Measure muscle positions along each bone independently of those details.
+  const steps = 5
+  const count = (points.length - 1) * steps
+  const hinge = points.findIndex((p) => p[4] === 'knee' || p[4] === 'elbow')
+  const distal = points.findIndex((p) => p[4] === 'ankle' || p[4] === 'wrist')
+  const peak = (hinge < 0 ? Math.floor((points.length - 1) / 2) : hinge) * steps
+  const end = distal < 0 ? count : distal * steps
+  const leg = points[hinge]?.[4] === 'knee'
+  const sculpt = n > 6 && points[0][2] >= 9
+  const phase = []
+  const samples = path.getPoints(count)
+  const lengths = [0]
+  for (let i = 1; i <= count; i++) lengths.push(lengths[i - 1] + samples[i].distanceTo(samples[i - 1]))
   for (let i = 0; i <= count; i++) {
     const t = i / count,
       k = t * (points.length - 1),
       j = Math.min(points.length - 2, Math.floor(k)),
       f = k - j
     const r = T.MathUtils.lerp(radii[j], radii[j + 1], f * f * (3 - 2 * f))
-    const muscle = 0.102 * bump((t - 0.194) / 0.107, 0) + 0.112 * bump((t - 0.642) / 0.086, 0)
-    const joint = 0.091 * bump((t - 0.47) / 0.087, 0)
-    rows.push([...path.getPoint(t).toArray(), r * (1 + muscle), r * (0.872 + joint + 1.54 * muscle)])
+    const span = i < peak ? lengths[peak] : lengths[end] - lengths[peak]
+    phase[i] = (lengths[i] - lengths[peak]) / Math.max(span, 1e-6)
+    const u = sculpt ? 0.5 + 0.5 * phase[i] : t
+    const muscle = 0.102 * bump((u - 0.194) / 0.107, 0) + 0.112 * bump((u - 0.642) / 0.086, 0)
+    const joint = 0.091 * bump((u - 0.47) / 0.087, 0)
+    rows.push([...samples[i].toArray(), r * (1 + muscle), r * (0.872 + joint + 1.54 * muscle)])
   }
   const g = sweep(new Forms(), rows, 0xffffff, Math.max(12, n), [0.03, 0.01, 1])
   g.deleteAttribute('color')
   g.deleteAttribute('wind')
   s.apply(g, tone)
-  if (n > 6 && points[0][2] >= 9) {
-    // Some studies include the entire foot beyond the ankle. Record
-    // the joint station explicitly where it falls before mid-path.
-    const first = points[0][0]
-    const folds = {
-      482: 3,
-      480: 3,
-      586: 3,
-      565: points.length === 6 ? 2 : 3,
-      584: 3,
-      445: 2,
-      436: 2,
-      937: 2,
-      942: 2,
-      827: 4,
-      833: 5,
-      749: 4,
-      765: 3,
-      723: 4,
-      1951: 2,
-      305: 2,
-      277: 2,
-    }
-    const peak = folds[first] ?? Math.floor((points.length - 1) / 2)
-    const leg = points[0][2] >= 22 || first === 827 || first === 833
-    jointPlanes(g, rows, Math.max(12, n), [centres[0], centres[peak], centres.at(-1)], leg)
-  }
+  if (sculpt) jointPlanes(g, rows, Math.max(12, n), peak, end, leg, phase)
 }
 
 // Reuse the articulated figure's four fingers, thumb and nail beds.

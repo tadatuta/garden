@@ -98,8 +98,12 @@ function surface(x, angle, lift = 0) {
       0.016 * sacrum +
       0.019 * iliac -
       0.019 * taper)
-  const depth = z + s * (rz + lift) + 0.017 * up * Math.sin(x * 2.7)
-  const height = y + up * (ry + lift) + relief - 0.036 * s
+  // Beyond the last ink stroke the section closes inside the thighs.
+  // Fade the groove and shear with its radius so the upper arc cannot
+  // fold through the underside of the pelvis at the final rings.
+  const taperEnd = x > 1.56 ? smooth(ry, 0, 0.21) : 1
+  const depth = z + s * (rz + lift) + taperEnd * 0.017 * up * Math.sin(x * 2.7)
+  const height = y + up * (ry + lift) + taperEnd * (relief - 0.036 * s)
   return [x, onPage(x, height, depth), depth]
 }
 
@@ -269,7 +273,8 @@ function legs(w, parent) {
         ),
       w.cpu ? 18 : 28
     )
-    modelJoint(leg, w.cpu ? 18 : 28, 10)
+    // There is one interpolated section between consecutive landmarks.
+    modelJoint(leg, w.cpu ? 18 : 28, 2 * 6)
     const p = leg.attributes.position
     for (let i = 0; i < p.count; i++) p.setY(i, onPage(p.getX(i), p.getY(i), p.getZ(i)))
     leg.computeVertexNormals()
@@ -357,6 +362,7 @@ function hand(w, parent, wrist, elbow, near) {
         -(0.028 + 0.008 * j) * t * t,
       ],
       thumb ? 0.024 : 0.019 - 0.0012 * j,
+      skin,
       [0, 0, 1]
     )
     digits.push(mount(finger, pivot, [x, y, thumb ? -0.012 : 0.012]))
@@ -375,13 +381,15 @@ function reach(w, parent, stations, near) {
   const sides = w.cpu ? 14 : 22
   const path = stations.flatMap((p, i) => (i ? [blend(stations[i - 1], p, 0.5), p] : [p]))
   const wrist = stations.at(-2).slice(0, 3)
-  const elbow = stations.at(-4).slice(0, 3)
+  // The captured wrist follows the final forearm segment beyond the bend.
+  const forearm = stations.at(-4).slice(0, 3)
   const arm = sweep(m, path, pigment, sides)
+  modelJoint(arm, sides, 2 * 4)
   join(arm, stations[0].slice(0, 3), [0.22, 0.23, 0.29], 0.7)
   const mesh = mount(m, parent, [0, 0, 0])
   const p = mesh.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
   const rest = arm.attributes.position.array
-  const fingers = hand(w, parent, wrist, elbow, near)
+  const fingers = hand(w, parent, wrist, forearm, near)
   return (t, air, strain) => {
     const offset = near ? 0.46 : 2.34
     const dx = 0.009 * Math.sin(t * 1.21 + offset) + 0.019 * strain

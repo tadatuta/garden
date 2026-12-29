@@ -1,3 +1,4 @@
+import { modelJoint } from './figurePlanes.js'
 import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { Vector3 } from 'three'
 import { terrainY } from './grove.js'
@@ -66,7 +67,7 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
         .sub(vec(start))
         .cross(vec(end).sub(vec(bend)))
         .normalize()
-      sweep(
+      const limb = sweep(
         m,
         [
           [...blend(start, bend, -0.14), 0.018],
@@ -84,6 +85,7 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
         sides,
         axis.lengthSq() ? axis.toArray() : forward.toArray()
       )
+      modelJoint(limb, sides, 5)
       m.oval(bend, [r[2], r[2], r[2]], skin, [], 9)
       const width = isArm ? 0.039 : 0.049,
         depth = isArm ? 0.022 : 0.039

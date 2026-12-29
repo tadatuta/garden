@@ -1,4 +1,4 @@
-import { modelTrunk } from '../figurePlanes.js'
+import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -58,13 +58,18 @@ function trunk(m, n) {
     [-1.402, 1.371, -0.651, 0.034, 0.057],
   ]
   const form = sweep(m, stations, flesh, n)
+  // Transport around the flexed hip rolls the chest roughly 45 degrees.
+  // At the sternum the downward axis is the difference of the two sweep
+  // axes. Keep the belly against the board and the spine on the upper arc.
+  const front = -Math.PI / 4
+  modelTrunk(form, n, { hip: 3, chest: 10, front, reach: 0.08, strength: 0.44, support: 1 })
   const p = form.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i)
-    const [cx, cy, cz, , width] = stations[Math.floor(i / n)]
-    const outward = (z - cz) / width
+    const [cx, cy] = stations[Math.floor(i / n)]
+    const outward = Math.sin(((i % n) * 2 * Math.PI) / n - front)
     const dorsal = smoothstep(y - cy, 0.01, 0.17)
     const blades = bell(cx + 0.985 - 0.031 * outward, 0.175) * bell(Math.abs(outward) - 0.51, 0.24)
     const spine = bell(outward + 0.066, 0.12) * bell(cx + 0.775, 0.3)
@@ -76,8 +81,6 @@ function trunk(m, n) {
       Math.min(z + 0.008 * ribs, -0.674 + 3.7 * Math.max(0, y - 1.338))
     )
   }
-  // The player lies across the board. Keep the belly flush with its edge.
-  modelTrunk(form, n, { hip: 3, chest: 10, front: Math.PI / 2, reach: 0.08, strength: 0.44, support: 1 })
   return form
 }
 
@@ -109,6 +112,7 @@ function leg(m, near, n) {
     (x, y, z) => flesh(x, y, z).multiplyScalar(0.88 + 0.095 * bell(y - knee[1], 0.059)),
     n
   )
+  modelJoint(g, n, 7)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, side, skin, false)
   placeParts(m, start, [ankle[0], 0.119, ankle[2]], [0, near ? -0.48 : -0.63, 0], [1.32, 1.53, 1.49])
@@ -197,6 +201,7 @@ function arm(m, near, n) {
     },
     n
   )
+  modelJoint(g, n, 6)
   bind(g, 1)
   if (!near) {
     const start = m.shapes.length

@@ -16,7 +16,7 @@ physicalChecks(w, key)
 // An aerial portrait also has to work immediately after toggling flight.
 // A different roof footprint in lite can block the landing cylinder.
 if (key === 'fire') {
-  for (const view of ['skyline', 'beam', 'incline', 'spar']) {
+  for (const view of ['skyline', 'beam', 'ladder', 'incline', 'spar']) {
     const { x, z } = closeUps.fire[view]
     for (const [bx, bz, r] of w.blocks) {
       const gap = Math.hypot(x - bx, z - bz) - r

@@ -46,9 +46,10 @@ for (const cpu of [true, false]) {
     ['Рыба над плечом', 454, [18, 26]],
     ['Красный цветок у янтарного дома', 459, [15, 25]],
   ].map(([name, owner, bones]) => {
-    const mesh = surface(w.scene.getObjectByName(name))
+    const object = w.scene.getObjectByName(name)
+    const mesh = surface(object)
     partition(mesh)
-    return { name, owner, bones, mesh }
+    return { name, owner, bones, mesh, object }
   })
   const tests = meshes.map((m) => partition(m))
   // The outer wrist used to pass through the thigh as the knees straightened.
@@ -101,14 +102,17 @@ for (const cpu of [true, false]) {
       const a = w.cast[i - 1],
         m = meshes[i]
       m.skin()
-      for (const { mesh, name, owner, bones } of gifts) {
+      for (const { mesh, name, owner, bones, object } of gifts) {
         assert(!tests[i](mesh), name + ' intersects ' + a.id + ' at ' + t)
         if (a.id !== owner) continue
         const { joints } = a.o.geometry.attributes
         let high = -Infinity
         for (const [j, p] of m.points.entries())
           if (bones.includes(joints.getX(j))) high = Math.max(high, p.y)
-        assert(Math.abs(mesh.box.min.y - high - 0.003) < 0.0001, name + ' lost palm support at ' + t)
+        // The stem now continues below the fingers. Its grip is 10 mm
+        // below the branch point, while the fish rests on its belly.
+        const support = owner === 459 ? object.position.y - 0.01 : mesh.box.min.y
+        assert(Math.abs(support - high - 0.003) < 0.0001, name + ' lost palm support at ' + t)
       }
       if (m === listener) {
         arm.skin()
@@ -140,7 +144,7 @@ for (const cpu of [true, false]) {
         for (const required of [21, 24]) assert(contacts.has(required), a.id + ' foot ' + required)
         if (a.id === 455 || a.id === 456) {
           assert(contacts.has(1), a.id + ' pelvis')
-          assert(contacts.has(18), a.id + ' planted hand')
+          assert(contacts.has(a.id === 456 ? 15 : 18), a.id + ' planted hand')
         }
         if (a.id === 459)
           assert(contacts.has(19) || contacts.has(20) || contacts.has(22) || contacts.has(23))

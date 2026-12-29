@@ -277,7 +277,11 @@ export function voices(w) {
     const o = a.o
     if (a.breathSource) {
       const { anchor, name, cue, pitch, gain } = a.breathSource
-      add([name, 7.9, gain, cue[0], pitch], anchor, [0, 0, 0], { actor: a, event: true, cue })
+      add([name, 7.9, gain, cue[0], pitch], anchor, a.breathSource.point ?? [0, 0, 0], {
+        actor: a,
+        event: true,
+        cue,
+      })
       continue
     }
     if (a.glide) {

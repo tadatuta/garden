@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Vector3 } from 'three'
 
 // Fair the shoulder joins in this deep bend before transferring the
 // surface back to bind coordinates. The joined indices and rig stay shared.
-export function fairShoulders(o, passes) {
+export function fairShoulders(o, passes, elbow) {
   const {
     geometry,
     actor: {
@@ -27,6 +27,7 @@ export function fairShoulders(o, passes) {
     if ((second === 13 || second === 16) && first === 1) joints.setX(i, 2)
   }
   const jointsAt = arms.map(({ shoulder }) => new Vector3(...shoulder))
+  const hinge = elbow && new Vector3(...elbow.elbow)
   const working = new Map()
   const at = new Vector3()
   const matrix = new Matrix4()
@@ -48,8 +49,12 @@ export function fairShoulders(o, passes) {
     if (bone !== 1 && bone !== 2 && bone !== 13 && bone !== 16) continue
     at.fromBufferAttribute(position, i)
     const distance = Math.min(at.distanceTo(jointsAt[0]), at.distanceTo(jointsAt[1]))
-    if (distance >= 0.27) continue
-    const gain = 0.75 * (1 - MathUtils.smoothstep(distance, 0.125, 0.27))
+    let gain = 0.75 * (1 - MathUtils.smoothstep(distance, 0.125, 0.27))
+    // The deeply folded arm at the eggshell has a second crease along
+    // the inside of the elbow. Fair only the rings next to that hinge.
+    if (hinge && bone === elbow.id)
+      gain = Math.max(gain, 0.34 * (1 - MathUtils.smoothstep(at.distanceTo(hinge), 0.05, 0.107)))
+    if (!gain) continue
     working.set(i, { point: posed(i), gain, neighbours: new Set(), next: new Vector3() })
   }
   const triangles = geometry.index.array

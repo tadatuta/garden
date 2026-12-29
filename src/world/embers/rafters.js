@@ -8,11 +8,26 @@ import { eastBeam } from './eastBeam.js'
 
 // The crowds on the stone arch pass below. Preserve their order, voices,
 // and motion by giving the roof figures independent keys and no patrols.
+// These figures are under a metre high. Locate each near-field sound
+// on the actual model, independently of its local sculpting units.
+function sound(a, name, period, at, pitch, height) {
+  const g = a.o.geometry
+  if (!g.boundingBox) g.computeBoundingBox()
+  const { min, max } = g.boundingBox
+  a.breathSource = {
+    anchor: a.o,
+    point: [(min.x + max.x) / 2, min.y + (max.y - min.y) * height, (min.z + max.z) / 2],
+    name,
+    cue: [period, at],
+    pitch,
+    gain: 0.053,
+  }
+}
 export function rafters(w) {
-  westBeam(w, crossings[0])
-  paleBeam(w, crossings[1])
-  eastBeam(w, crossings[1])
-  sillWatch(w, crossings[2])
-  ledgeWatch(w, crossings[2])
-  staffBeam(w, crossings[2])
+  sound(westBeam(w, crossings[0]), 'sigh', 16, 4.23, 0.96, 0.81)
+  sound(paleBeam(w, crossings[1]), 'brush', 21, 6.43, 1.09, 0.06)
+  sound(eastBeam(w, crossings[1]), 'huff', 21, 7.24, 0.93, 0.86)
+  sound(sillWatch(w, crossings[2]), 'sigh', 18, 7.68, 1.08, 0.84)
+  sound(ledgeWatch(w, crossings[2]), 'huff', 18, 13.91, 1.01, 0.83)
+  sound(staffBeam(w, crossings[2]), 'creak', 18, 6.82, 1.14, 0.18)
 }

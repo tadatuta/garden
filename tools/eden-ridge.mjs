@@ -6,6 +6,7 @@ import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { terrainY } from '../src/world/grove.js'
 import { groundAnimals } from '../src/world/footing.js'
+import { closeUps, X, Z } from '../src/world/map.js'
 import { ridge } from '../src/world/ridge.js'
 import { placeAnimal } from '../src/world/fauna.js'
 import { herd } from '../src/world/pasture.js'
@@ -21,6 +22,26 @@ for (const cpu of [true, false]) {
     blocks: [],
     cast: [],
     ground: makeTerrain(),
+  }
+  // Looking across the fold, the ground hides the hooves but leaves
+  // the backs above the grass. Measure the sightline at each animal's
+  // centre independently of its rig and the colour of the ground.
+  const camera = closeUps.animals.ridge
+  for (const [u, v, min, max] of [
+    [307, 253, 0.15, 0.43],
+    [318, 246, 0.28, 0.6],
+    [339, 238, 0.31, 0.59],
+  ]) {
+    const x = X(u),
+      z = Z(v)
+    const ground = terrainY(w.ground, x, z)
+    let hidden = 0
+    for (let j = 1; j < 200; j++) {
+      const t = j / 200
+      const y = terrainY(w.ground, camera.x + (x - camera.x) * t, camera.z + (z - camera.z) * t)
+      hidden = Math.max(hidden, (y - camera.y * (1 - t)) / t - ground)
+    }
+    assert(hidden > min && hidden < max, 'ridge sightline ' + u + ' at ' + hidden)
   }
   ridge(w)
   groundAnimals(w)

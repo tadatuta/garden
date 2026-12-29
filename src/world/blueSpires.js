@@ -4,6 +4,7 @@ import { rings } from './sculpt.js'
 import { Model } from './art.js'
 import { sceneRandom } from './identity.js'
 import { saplings } from './saplings.js'
+import { edenWoods } from './edenWoods.js'
 import { smallBird } from './pond/bank.js'
 
 // The skyline uses the horizontal atlas scale. In height the gold needle,
@@ -500,4 +501,5 @@ export function blueSpires(w) {
     if (u === 315) pairs(m, root)
   }
   saplings(w)
+  edenWoods(w)
 }

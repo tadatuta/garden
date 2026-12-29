@@ -256,7 +256,7 @@ export function paleBeam(w, span) {
   o.scale.setScalar(0.545 / o.geometry.boundingBox.max.y)
   o.position.set(X(m.u), span.y, Z(m.v))
   w.scene.add(o)
-  // Keep the portrait local. Registering a face on the actor also adds a voice.
+  // Keep the portrait local. The audible cue comes from the slipping foot.
   const [face] = m.faces
   return attach(w, o, ({ b }, t) => balance(b, face, t), { key: 'pale-beam' })
 }

@@ -1,5 +1,4 @@
 import { glassFilm } from './fruits.js'
-import { sitterPigment } from './people.js'
 import * as T from 'three'
 import { color, TAU, clamp } from '../paint.js'
 import { cream, ink } from './art.js'
@@ -450,8 +449,9 @@ export function amberHouse(m) {
 
 // The dark rooms are lit through the two openings. Paint the falloff on
 // the bind pose so the edge of the light moves with the head and hands.
-export function chamberLight(w, o, exposure) {
-  const tint = sitterPigment(w, o)
+export function chamberLight(o, exposure) {
+  // The five portraits already have individual pigments and fitted skin.
+  const tint = o.geometry.attributes.color
   const { position, joints } = o.geometry.attributes
   const { face, pelvis } = o.actor.body
   for (let i = 0; i < tint.count; i++) {

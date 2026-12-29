@@ -66,7 +66,7 @@ export function modelTorso(g, id, study = studies.get(id)) {
     g.computeVertexNormals()
     return
   }
-  const [chest, waist, hip, shoulders, pelvis, breast = 0] = study
+  const [chest, waist, hip, shoulders, pelvis, breast = 0, submerged = false] = study
   // The profile on the drake, the bowed listener and the two bathers
   // hold one shoulder higher than the other in the painting.
   const shoulderLift = { 475: 0.18, 901: -0.19, 1233: 0.23, 1380: -0.21 }[id] ?? 0
@@ -155,11 +155,16 @@ export function modelTorso(g, id, study = studies.get(id)) {
         0.167 * cleft -
         0.036 * dimple -
         0.061 * crease
+      // The swimmers gathered around the dark fruit show only their
+      // shoulders. The upper arm emerges from the deltoid and falls
+      // against the rib cage into the water, all in a single silhouette.
+      const cap = submerged ? bump((u - 0.981) / 0.116, (t + 0.166) / 0.475) : 0
+      const inner = submerged ? bump((u - 0.8) / 0.105, (t - 0.227) / 0.46) : 0
       const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
       // Resolve the sagittal and transverse offsets separately. The
       // lower edge of a seated figure stays fitted to the moving wing.
       const sagittal = facing * relief
-      const transverse = side * (0.31 * relief + 0.024 * iliac)
+      const transverse = side * (0.31 * relief + 0.024 * iliac + 0.121 * cap - 0.075 * inner)
       out
         .copy(across)
         .multiplyScalar(sin * sagittal + cos * transverse)
@@ -181,8 +186,8 @@ export function modelTorso(g, id, study = studies.get(id)) {
             0.092 * groin +
             0.083 * armpit
           : 0.108 * spine + 0.063 * bladeEdge + 0.207 * cleft + 0.086 * crease + 0.063 * dimple
-      const earth = shade * Math.abs(facing) + 0.078 * flank
-      const chalk = 0.072 * light * Math.abs(facing) + 0.037 * iliac
+      const earth = shade * Math.abs(facing) + 0.078 * flank + 0.145 * inner
+      const chalk = 0.072 * light * Math.abs(facing) + 0.037 * iliac + 0.073 * cap
       const reflected = 0.043 * bump((h - 1.31) / 0.49, (side + 0.52) / 0.79)
       const lake = breast * apex * Math.max(0, facing)
       dye.setXYZW(
@@ -204,6 +209,82 @@ export function modelTorso(g, id, study = studies.get(id)) {
     normal.setXYZ(row, seam.x, seam.y, seam.z)
     normal.setXYZ(row + sides, seam.x, seam.y, seam.z)
   }
+}
+
+// The bend in the chain defines the outer point of a knee or elbow.
+// Carry the recessed fold on the opposite side and turn the calf or
+// forearm towards it. Work in the joint plane, independent of the viewer.
+function jointPlanes(g, rows, sides, joints, leg) {
+  const { position, dye } = g.attributes
+  const direction = new T.Vector3(),
+    centre = new T.Vector3(),
+    radial = new T.Vector3()
+  const axis = new T.Vector3(),
+    along = new T.Vector3()
+  const joint = joints[1]
+  direction.subVectors(joint, joints[0]).normalize().add(along.subVectors(joint, joints[2]).normalize())
+  const bend = Math.min(direction.length() * 0.78, 1)
+  direction.normalize()
+  const peak = rows.findIndex((row) => centre.fromArray(row).distanceToSquared(joint) < 1e-10)
+  if (peak <= 0 || peak === rows.length - 1) return
+  for (let j = 0; j < rows.length; j++) {
+    centre.fromArray(rows[j])
+    along
+      .fromArray(rows[Math.min(j + 1, rows.length - 1)])
+      .sub(axis.fromArray(rows[Math.max(j - 1, 0)]))
+      .normalize()
+    axis.copy(direction).addScaledVector(along, -direction.dot(along)).normalize()
+    const t = (j - peak) / (j < peak ? peak : rows.length - 1 - peak)
+    for (let i = j * sides; i < (j + 1) * sides; i++) {
+      radial.fromBufferAttribute(position, i).sub(centre)
+      const facing = axis.dot(radial) / Math.max(radial.length(), 0.000001)
+      const fold = bend * bump((facing + 0.98) / 0.38, t / 0.115)
+      const tip = bend * bump((facing - 0.98) / 0.44, t / (leg ? 0.165 : 0.132))
+      const hollow = bump((facing + 0.42) / 0.45, (t + 0.25) / 0.185)
+      const ridge = bump((facing - 0.94) / 0.27, (t - 0.4) / 0.29)
+      const tendon = bump((facing + 0.84) / 0.37, (t - 0.66) / 0.19)
+      const outer = bump((facing - 0.1) / 0.61, (t + 0.74) / 0.19)
+      // Carve within the original outline. In particular the soles
+      // touching the wing and wrists touching a shoulder stay fixed.
+      const taper = 1 - T.MathUtils.smoothstep(Math.abs(t), 0.57, 0.93)
+      const relief =
+        taper *
+        (0.091 * fold + 0.042 * hollow + 0.046 * tendon + 0.035 * (1 - tip) * Math.exp(-38 * t * t))
+      radial.multiplyScalar(1 - relief).add(centre)
+      position.setXYZ(i, radial.x, radial.y, radial.z)
+      const chalk = 0.071 * tip + 0.043 * ridge + 0.051 * outer
+      const shade = 0.183 * fold + 0.078 * hollow + 0.061 * tendon
+      const flush = 0.047 * Math.exp(-41 * t * t)
+      dye.setXYZ(
+        i,
+        dye.getX(i) * (1 + chalk - 0.66 * shade + flush),
+        dye.getY(i) * (1 + chalk - shade - 0.57 * flush),
+        dye.getZ(i) * (1 + 0.81 * chalk - 1.12 * shade - flush)
+      )
+    }
+  }
+  g.computeVertexNormals()
+}
+
+// The same painted wash is used on the grouped and articulated figures.
+// Stop foliage and feathers bleeding through the far side of the skin.
+export function skinWash(g) {
+  const { position, normal, dye, brush } = g.attributes
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i) - perch.y,
+      z = position.getZ(i) - perch.z
+    const cosine = -(x * normal.getX(i) + y * normal.getY(i) + z * normal.getZ(i)) / Math.hypot(x, y, z)
+    dye.setW(i, dye.getW(i) * T.MathUtils.smoothstep(cosine, -0.21, 0.63))
+    brush.setXYZW(i, (x + 0.58 * z) * 2.9, (y - 0.67 * z) * 2.9, 5, 1)
+  }
+}
+
+export function groupedTorso(studio, x, study) {
+  const g = refineTorso(studio.shapes.pop())
+  modelTorso(g, x, study)
+  skinWash(g)
+  studio.shapes.push(g)
 }
 
 // Interpolate the painted shoulder, elbow and wrist (or hip, knee and
@@ -237,6 +318,33 @@ export function limb(s, points, d, tone, n) {
   g.deleteAttribute('color')
   g.deleteAttribute('wind')
   s.apply(g, tone)
+  if (n > 6 && points[0][2] >= 9) {
+    // Some studies include the entire foot beyond the ankle. Record
+    // the joint station explicitly where it falls before mid-path.
+    const first = points[0][0]
+    const folds = {
+      482: 3,
+      480: 3,
+      586: 3,
+      565: points.length === 6 ? 2 : 3,
+      584: 3,
+      445: 2,
+      436: 2,
+      937: 2,
+      942: 2,
+      827: 4,
+      833: 5,
+      749: 4,
+      765: 3,
+      723: 4,
+      1951: 2,
+      305: 2,
+      277: 2,
+    }
+    const peak = folds[first] ?? Math.floor((points.length - 1) / 2)
+    const leg = points[0][2] >= 22 || first === 827 || first === 833
+    jointPlanes(g, rows, Math.max(12, n), [centres[0], centres[peak], centres.at(-1)], leg)
+  }
 }
 
 // Reuse the articulated figure's four fingers, thumb and nail beds.
@@ -246,7 +354,7 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
     side = tx < x ? -1 : 1
   f.world = s.world
   hand(f, [-1, 1, 0], [0, 1, 0], side, skin, open < 0.7, clamp(0.83 + open * 1.88, 1, 6))
-  const mesh = f.mesh(s.world.paint)
+  const mesh = f.mesh(s.world.covePaint)
   const px = d / focal
   const length = ((Math.hypot(tx - x, ty - y) + 13 * scale) * px) / 0.17
   const width = scale * px * 205
@@ -300,6 +408,18 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
       position.needsUpdate = normal.needsUpdate = true
     })
   }
+  // Keep the nail beds and finger pads painted by hand(), then give
+  // them the same skin medium as the wrist. Fingers move in local space.
+  const dye = new T.BufferAttribute(new Float32Array(position.count * 4), 4)
+  const brush = new T.BufferAttribute(new Float32Array(position.count * 4), 4)
+  const { color } = g.attributes
+  for (let i = 0; i < position.count; i++) {
+    dye.setXYZW(i, color.getX(i), color.getY(i), color.getZ(i), 0)
+    const z = position.getZ(i)
+    brush.setXYZW(i, 2.9 * (position.getX(i) + 0.58 * z), 2.9 * (position.getY(i) - 0.67 * z), 5, 1)
+  }
+  g.setAttribute('dye', dye)
+  g.setAttribute('brush', brush)
   mesh.position.copy(point(x, y, d))
   mesh.name = s.name + ' · кисть'
   return mesh

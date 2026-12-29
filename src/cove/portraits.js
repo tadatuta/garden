@@ -20,7 +20,10 @@ const turn = new Map([
   [1181, 0.73],
   [1303, -0.83],
   [347, 0.9],
-  [1233, -0.42],
+  [1233, -2.55],
+  [396, 2.79],
+  [1938, -0.71],
+  [2003, -0.46],
   [802, -1.12],
   [727, 1.04],
   [1431, 1.05],
@@ -153,12 +156,17 @@ export function portrait(
   const angles = new T.Euler().setFromRotationMatrix(orientation, 'YXZ')
   const m = new Model(w, 573, 656, s.name + ' · голова')
   const size = (d / focal) * (height * 0.68 + width * 0.39)
-  const k = Math.floor(random(x, 37) * 6)
+  // The high brow at the hoopoe's crest, long profile on the duck,
+  // and rounder head inside the shell are distinct in the painted group.
+  const k =
+    { 322: 0, 475: 1, 557: 4, 1380: 5, 1459: 2, 1715: 0, 1938: 1, 2003: 2, 727: 5 }[x] ??
+    Math.floor(random(x, 37) * 6)
   if (hair < 0x303030 && skin === 0xc3996e) skin = 0x534532
   const length = [802, 1459, 589, 1380, 1512, 1738].includes(x) ? 1.74 : 0.5 + 0.47 * random(x, 4)
   sculpt(m, centre.toArray(), k, [angles.x, angles.y, angles.z], {
     size,
     hero: true,
+    sitter: true,
     skin,
     wig: hair,
     length,

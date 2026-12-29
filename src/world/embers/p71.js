@@ -493,6 +493,7 @@ export function redGuard(w, o, sentry) {
   const ferrule = point.clone().addScaledVector(grasp.axis, -grip.height)
   const seat = new Vector3(0.294, 0, 0.309)
   const pose = new Quaternion()
+  const roll = new Quaternion()
   const axis = new Vector3()
   const bottom = new Vector3()
   const contact = new Vector3()
@@ -530,6 +531,10 @@ export function redGuard(w, o, sentry) {
     // step the hand takes the weight and the lower end swings free.
     const lean = 0.021 * follow - 0.025 * brace + 0.009 * recoil
     pose.setFromAxisAngle(tiltAxis, 0.125 * weight + lean).multiply(atRest)
+    // Lift the elbow with the haft and turn the palm around the grip
+    // to avoid forcing the loaded wrist sideways during a step.
+    a.elbowDirection[1][1] = -0.63 + 0.5 * weight
+    pose.multiply(roll.setFromAxisAngle(grasp.axis, -0.28 * weight))
     target.copy(seat).sub(contact.copy(ferrule).applyQuaternion(pose))
     target.z -= 0.15 * weight
     out.makeRotationFromQuaternion(pose).setPosition(target)

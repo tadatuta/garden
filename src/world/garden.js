@@ -46,6 +46,9 @@ import { blueHandstand } from './blueHandstand.js'
 import { blueInverted } from './blueInverted.js'
 import { blueTaster } from './blueTaster.js'
 import { blueFruit, fruitStalk } from './blueFruit.js'
+import { orchardBerry } from './orchardBerry.js'
+import { orchardSeated } from './orchardSeated.js'
+import { orchardHigh } from './orchardHigh.js'
 import { orchardBack } from './orchardBack.js'
 import { orchardBrow } from './orchardBrow.js'
 import { orchardDome } from './orchardDome.js'
@@ -195,8 +198,11 @@ function orchard(w) {
     fruitTree(m, r)
     m.place(1, 0, 0.27)
   }
-  for (let i = 0; i < 17; i++)
-    person(
+  const portraits = [orchardBerry, orchardSeated, orchardHigh]
+  // Leave room at both ends of the extended legs and around the offering.
+  const neighbours = { 3: [1280, 589], 11: [1211, 599], 16: [1325, 645] }
+  for (let i = 0; i < 17; i++) {
+    const o = person(
       w,
       r(1201, 1323),
       r(598, 645),
@@ -205,6 +211,21 @@ function orchard(w) {
       ['lift', 'sit', 'reach', 'kneel', 'open'][i % 5],
       i % 4
     )
+    if (portraits[i]) {
+      o.actor.carrier = true
+      portraits[i](w, o)
+    } else if (neighbours[i]) {
+      const [u, v] = neighbours[i]
+      const x = X(u),
+        z = Z(v)
+      o.position.set(x, w.height(x, z), z)
+      const block = w.blocks?.[o.actor.collider]
+      if (block) {
+        block[0] = x
+        block[1] = z
+      }
+    }
+  }
 }
 function pods(w) {
   let crown, offer, rose

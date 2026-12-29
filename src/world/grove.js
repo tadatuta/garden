@@ -367,7 +367,8 @@ export function fruitTree(m, r) {
   }
   for (let j = 0; j < 8; j++) {
     const a = (j * TAU) / 8,
-      y = r(3.91, 7.29),
+      // Keep the raised apple visible from below the east side of the fork.
+      y = r(m.u === 1340 && j >= 1 && j <= 3 ? 5.76 : 3.91, 7.29),
       x = Math.sin(a) * r(1.12, 2.64),
       z = Math.cos(a) * 2.17
     const fork = [x * 0.64, y * 0.786, z * 0.58]

@@ -268,6 +268,9 @@ function lanes(w, group, mode) {
   const exchange = poolExchange(w, group)
   for (const a of group) {
     const s = a.bather
+    // In a crowded pocket, tread water with the elbows beside the ribs.
+    // A swimmer who found an offset lane can still take a full stroke.
+    s.tread = s.run ? 0 : 1 - smoothstep(s.reach, 0.3, 0.58)
     if (!s.gesture || s.run || a.pose === 'swim' || exchange?.diver === a) continue
     // The painted pool has three groups with exposed waists, separated
     // by low heads. A bird or fruit must stay balanced above the water.
@@ -460,7 +463,14 @@ export function stroke(a) {
     const sweep = (1 - Math.cos(f)) * 0.5,
       recover = Math.sin(f)
     const power = s.reach * 0.86 + 0.14
-    const down = 0.044 + 0.059 * sweep + 0.021 * recover
+    const down = 0.044 + 0.059 * sweep + 0.021 * recover + 0.08 * s.tread
+    const spread = s.feet
+      ? 1.28 + 0.54 * sweep
+      : T.MathUtils.lerp(
+          0.13 + power * (0.25 + 1.85 * sweep + 0.26 * recover),
+          1.3 + 0.56 * sweep + 0.13 * recover,
+          s.tread
+        )
     at.fromArray(shoulder).applyMatrix4(b[2])
     if (s.gesture) {
       // The shoulder blade slides over the ribs before the elbow opens.
@@ -469,15 +479,7 @@ export function stroke(a) {
       at.y += slide * (0.021 * sweep - 0.009 * recover)
       at.z += slide * (0.027 * recover - 0.016 * sweep)
     }
-    paddle(
-      b[i],
-      shoulder,
-      elbow,
-      at,
-      d * (s.feet ? 1.28 + 0.54 * sweep : 0.13 + power * (0.25 + 1.85 * sweep + 0.26 * recover)),
-      // Keep the elbow out beside the ribs, leaving the forearm free to skim.
-      s.feet ? level + 0.208 - 0.014 * sweep : level - down
-    )
+    paddle(b[i], shoulder, elbow, at, d * spread, s.feet ? level + 0.208 - 0.014 * sweep : level - down)
     paddle(
       b[i + 1],
       elbow,

@@ -284,11 +284,14 @@ function lanes(w, group, mode) {
     if (floor(x, z) > -0.35) continue
     const frame = new T.Matrix4().makeRotationY(s.yaw).scale(a.o.scale).setPosition(x, 0, z)
     s.feet = a.body.legs.map(({ d, ankle }) => {
-      const p = new T.Vector3(0.136 * d, 0, 0.04 + d * 0.036).applyMatrix4(frame)
+      // In this low squat, placing the heels directly below the hips
+      // folds the shins onto the tops of the feet. Set the heels ahead
+      // of the pelvis and turn the toes out with the knees.
+      const p = new T.Vector3(0.154 * d, 0, 0.287 + d * 0.016).applyMatrix4(frame)
       p.y = floor(p.x, p.z) + a.o.scale.y * ankle[1]
-      const foot = frame.clone().setPosition(p)
+      const foot = frame.clone().multiply(new T.Matrix4().makeRotationY(0.21 * d)).setPosition(p)
       foot.multiply(new T.Matrix4().makeTranslation(-ankle[0], -ankle[1], -ankle[2]))
-      return { foot, pole: [0.27 * d, 0, 1] }
+      return { foot, pole: [0.35 * d, 0, 1] }
     })
     s.shoulder = 0.358 + 0.079 * (1 - smoothstep(cluster, 0.25, 1.2)) + 0.017 * s.gesture
   }

@@ -105,12 +105,13 @@ export function fitEggProfile(w, o, shell) {
   const plantHands = (breath) => {
     for (const { near, id, shoulder, elbow, wrist, finger, bind } of hands) {
       // The near palm follows the forearm and opens towards the person
-      // beneath it. The far arm turns back into the hollow beside the ribs.
+      // beneath it. The far elbow points out, but the fingers descend
+      // beside the thigh. Pointing back at that elbow folds the wrist
+      // through the forearm when the torso inclines.
       target.set(near ? -1.26 : 0.55, near ? 2.0 + 0.013 * breath : 1.46, near ? 1.65 : 0.88)
       target.applyMatrix4(shellToBody)
-      fingers
-        .set(near ? -0.97 : -0.29, near ? -0.17 : -0.14, near ? 0.075 : -0.94)
-        .transformDirection(shellToBody)
+      if (near) fingers.set(-0.97, -0.17, 0.075).transformDirection(shellToBody)
+      else fingers.set(0.18, -0.98, 0.16).normalize()
       palms
         .set(near ? 0.07 : 0.94, near ? -1 : -0.21, near ? 0.25 : -0.28)
         .transformDirection(shellToBody)

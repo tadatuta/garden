@@ -863,6 +863,23 @@ export function act(a, t, eye) {
       const target = b[i + 2]
       a.carry(d, wrist, target)
       plant(b, i, shoulder, elbow, wrist, b[2], target, a.elbowDirection?.[d])
+    } else if (kneel && free && !a.restBend && !a.supper) {
+      // Keep the fingertips on their own side of the sternum. When
+      // neighbours restrict the elbows, the two palms still need room
+      // to turn inwards without the fingers passing through each other.
+      const hand = b[i + 2]
+      pivot(
+        hand,
+        b[2],
+        wrist,
+        -0.21 * lead + 0.08 * wave,
+        d * (0.4 + 0.07 * gesture),
+        -d * (0.19 + 0.12 * palm),
+        d * (0.061 + 0.033 * lead * freedom),
+        0.109 * lead * freedom + 0.025 * gesture,
+        0.021 * wave - 0.047 * lead * freedom
+      )
+      plant(b, i, shoulder, elbow, wrist, b[2], hand)
     } else if (sit && d < 0 && !grip) {
       // Rest the palm on the moving kneecap. A completely free wrist
       // would cut through the raised leg on the return from a gesture.

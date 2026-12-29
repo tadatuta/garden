@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
+import { height } from '../src/world/map.js'
 import { voices, locate, bearing } from '../src/acoustics.js'
 import { cuts } from '../src/foley.js'
 import { garden } from '../src/world/garden.js'
@@ -40,6 +41,7 @@ function bay(w) {
 function audit(build, motion = 'near') {
   const w = {
     cpu: true,
+    height,
     motion,
     uniforms: {},
     // Roots need a walking surface even when testing the orchard in isolation.

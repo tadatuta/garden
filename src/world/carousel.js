@@ -471,10 +471,23 @@ function litter(w) {
   for (let j = 0; j < 9; j++)
     person(w, 1298 + 8 * (j % 3), 452 + 6 * Math.floor(j / 3), 1.03, -0.58, 'bend', j % 4)
 }
-function skies(w) {
-  flock(w, 589, 237, 14, 29, 4.83, ink)
-  flock(w, 1123, 254, 12, 37, 7.21, ivory)
-  for (let i = 0; i < 7; i++) {
+// World-space passes at the still frame, in metres. The chimera turns
+// towards the visitor, the angler away. The small fish on the right
+// keep formation on parallel circles in front of the thorn palace.
+const flights = [
+  // x, height, z, heading, signed turn radius, scale of mount and rider
+  [-23.1, 22.1, -20, 0, -5.4, 0.88],
+  [-14.65, 22.1, -25, Math.PI, -2.6, 1],
+  [25.25, 23.1, -23.8, 1.38, 2.9, 0.54],
+  [25.65, 21.5, -20.45, 1.38, 2.9, 0.47],
+  [23.05, 21, -17, 1.38, 2.9, 0.46],
+  [-26, 17, -3, 0, 4.8, 1],
+  [26, 18, -3, Math.PI, -4.8, 1],
+]
+export function skies(w) {
+  flock(w, 1110, 240, 20.7, 29, 4.83, ink)
+  flock(w, 828, 240, 21, 37, 7.21, ivory)
+  for (const [i, [x, height, z, heading, radius, size]] of flights.entries()) {
     const u = [512, 635, 761, 849, 975, 1092, 1289][i],
       v = i % 2 ? 226 : 296
     const m = new Model(
@@ -487,7 +500,7 @@ function skies(w) {
     const fin = i ? new Model(w, u, v, 'Хвост летучей рыбы') : null
     if (fin) carp(m, i === 1 ? 0xb4c5b9 : i % 2 ? blue : 0x8d9472, fin)
     const line = i === 1 ? angler(m) : null
-    const o = m.place(1.26, 0, 0, 13)
+    const o = m.place(1.26 * size, 0, 0, 13)
     const rudder = fin?.place()
     if (rudder) {
       rudder.position.set(-0.96, 0.053, 0)
@@ -521,14 +534,16 @@ function skies(w) {
       o.add(wing)
       fins.push(wing)
     }
-    const b = person(w, u, v, i < 2 ? 1.067 : 0.86, 1.57, 'ride', i % 4, 13.31)
+    const b = person(w, u, v, size * (i < 2 ? 1.067 : 0.86), 1.57, 'ride', i % 4, 13.31)
     const a = i * 2.2
+    const cx = x - radius * Math.sin(heading)
+    const cz = z - radius * Math.cos(heading)
     w.animate.push((t) => {
-      const q = a + t * 0.086
+      const q = heading + Math.sign(radius) * t * 0.086
       o.position.set(
-        X(u) + 7 * Math.sin(q),
-        (i < 2 ? 18 : 13) + (i % 3) * 2 + 0.582 * Math.sin(t * 0.69 + a),
-        Z(v) + 6 * Math.cos(q)
+        cx + radius * Math.sin(q),
+        height + 0.582 * size * Math.sin(t * 0.69 + a),
+        cz + radius * Math.cos(q)
       )
       o.rotation.y = q
       const glide = 0.5 + 0.5 * Math.cos(t * 0.593 + a)
@@ -544,7 +559,7 @@ function skies(w) {
         wing.rotation.y = side * 0.084 * Math.sin(stroke - 0.831)
       }
       b.position.copy(o.position)
-      b.position.y += i === 0 ? 0.52 : 0.47
+      b.position.y += size * (i === 0 ? 0.52 : 0.47)
       b.rotation.y = q + 1.57
     })
   }

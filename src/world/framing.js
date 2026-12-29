@@ -6,6 +6,23 @@ import { clamp, mix } from '../paint.js'
 export function framing(start, point) {
   const active = point.portraitAngle != null || point.panoramaAngle != null || start === 'world'
   let weight = active ? 1 : 0
+  let shifted
+  // Keep the walker's sightline (also the listener and the flight direction)
+  // through the centre of the frame. A nearly level film plane keeps the two
+  // outer towers upright. Ease back to the ordinary lens as the visitor leaves.
+  function capture(camera) {
+    if (point.architecturalPitch == null || !weight) return camera
+    const look = Math.abs(camera.rotation.x - point.pitch)
+    const tilt =
+      (point.architecturalPitch - point.pitch) * weight * (1 - MathUtils.smoothstep(look, 0, 0.6))
+    if (!tilt) return camera
+    shifted ??= camera.clone()
+    shifted.copy(camera, false)
+    shifted.rotation.x += tilt
+    const rise = (Math.tan(tilt) * camera.projectionMatrix.elements[5]) / 2
+    shifted.setViewOffset(camera.aspect, 1, 0, rise, camera.aspect, 1)
+    return shifted
+  }
   function angle(aspect) {
     const ordinary = aspect < 1 ? 81 : 62
     if (!weight) return ordinary
@@ -13,7 +30,7 @@ export function framing(start, point) {
     // rotates. On ultrawide displays keep the spires and river in shot.
     if (point.panoramaAngle) {
       const span = Math.tan(MathUtils.degToRad(point.panoramaAngle / 2))
-      const half = Math.atan(span / clamp(aspect, 0.4, 2))
+      const half = Math.atan(span / clamp(aspect, 0.4, point.architecturalPitch == null ? 2 : 2.25))
       return mix(ordinary, 2 * MathUtils.radToDeg(half), weight)
     }
     const opening = point.portraitAngle
@@ -33,5 +50,5 @@ export function framing(start, point) {
       weight = Math.min(weight, Math.max(target, weight - dt * 1.5))
     }
   }
-  return { active, angle, move }
+  return { active, angle, move, capture }
 }

@@ -10,8 +10,9 @@ export default function ({ vantage, portraitView }) {
     main: vantage('Четыре реки', 951, 417, 907, 313, 0.462),
     close: {
       plate: {
-        ...aboveWater('Как на картине', 905, 772, 905, 313, 21, -0.187),
-        panoramaAngle: 62,
+        ...aboveWater('Как на картине', 899, 740, 899, 313, 35.5, -0.456),
+        panoramaAngle: 71.2,
+        architecturalPitch: -0.076,
       },
       ledge: { ...aboveWater('Акробаты над водой', 907, 373, 907, 313, 4.67, -0.39), panoramaAngle: 88 },
       niche: vantage('В проёме синей сферы', 907, 351, 907, 313, -0.51),

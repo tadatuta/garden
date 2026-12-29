@@ -359,11 +359,17 @@ for (const t of [0, 1.8, 37.6, 320]) {
   const camera = new T.PerspectiveCamera()
   camera.position.copy(w.mounts[0].position)
   let strikes = 0
-  for (let n = 0; n < 10; n++)
-    hoofbeats(w.mounts, camera, t + n * 0.1, t + (n + 1) * 0.1, () => {
+  // A seek sets rideTime for the hands, legs and hooves. Sample a
+  // moving second, advancing that same clock before listening each frame.
+  for (let n = 0; n < 10; n++) {
+    const now = t + (n + 1) * 0.1
+    for (const update of w.animate) update(now)
+    w.scene.updateMatrixWorld()
+    hoofbeats(w.mounts, camera, t + n * 0.1, now, () => {
       strikes++
     })
-  assert(strikes >= 2)
+  }
+  assert(strikes >= 2, 'Missing hoofbeats after seek to ' + t)
   w.scene.traverse((o) => {
     assert(o.matrixWorld.elements.every(Number.isFinite), o.name)
     if (!o.geometry || checked.has(o.geometry)) return

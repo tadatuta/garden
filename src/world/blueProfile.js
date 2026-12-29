@@ -254,7 +254,7 @@ export function blueProfile(w, o, berry) {
 
   const { b } = actor
   o.scale.setScalar(size)
-  o.rotation.set(0.775, -0.14, 0.065, 'YXZ')
+  o.rotation.set(0.78, -0.14, 0.065, 'YXZ')
   const rootTurn = new Matrix4().makeRotationFromQuaternion(o.quaternion)
   const inverseTurn = rootTurn.clone().invert()
   const restYaw = -1.43,

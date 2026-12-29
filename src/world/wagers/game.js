@@ -85,7 +85,7 @@ function leg(m, d) {
   const near = d < 0
   const hip = [0.094 * d, 0.95, 0.024]
   const knee = [0.117 * d, near ? 0.466 : 0.481, near ? 0.223 : 0.154]
-  const ankle = [d * (near ? 0.0775 : 0.07), near ? 0.007 : 0.042, near ? 0.023 : -0.029]
+  const ankle = [d * (near ? 0.0775 : 0.073), near ? 0.007 : 0.042, near ? 0.023 : -0.029]
   const calf = row(knee, ankle, 0.295, 0.062, 0.071)
   const tendon = row(knee, ankle, 0.81, 0.033, 0.04)
   calf[0] += 0.008 * d

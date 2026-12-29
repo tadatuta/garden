@@ -285,7 +285,7 @@ export function blueCherry(w, o) {
   o.scale.setScalar(scale)
   o.rotation.set(0.24, 0.58, -0.15, 'YXZ')
   o.position
-    .set(-3.94, w.cpu ? 6.814 : 6.819, 32.91)
+    .set(-3.94, w.cpu ? 6.842 : 6.847, 32.91)
     .sub(hip.clone().multiplyScalar(scale).applyQuaternion(o.quaternion))
   o.updateWorldMatrix(true, false)
   const inverse = new Matrix4().copy(o.matrixWorld).invert()
@@ -346,7 +346,7 @@ export function blueCherry(w, o) {
       identity,
       hip.toArray(),
       0.02 + (0.012 + 0.005 * cue.breath) * breath,
-      0.42 - 0.018 * withdraw,
+      0.42 - 0.008 * withdraw,
       0.02 - 0.01 * withdraw
     )
     // Preserve the long bone length as the shoulder shifts above the fixed elbow.
@@ -366,7 +366,7 @@ export function blueCherry(w, o) {
       .applyMatrix4(b[near.id + 2])
 
     const farStart = brace.start.clone().applyMatrix4(b[2])
-    brace.place(b, farStart, brace.bend(farStart, palm, at(-2.64, 8.0, 33.15)), palm)
+    brace.place(b, farStart, brace.bend(farStart, palm, at(-2.64, 8.0, 33.21)), palm)
     b[far.id + 2].copy(frame(palm, supportAxis, direction(0.04, -1, -0.03))).multiply(braceRest)
     b[far.finger].copy(b[far.id + 2])
 

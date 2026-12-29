@@ -243,29 +243,6 @@ export function glassFilm(w) {
   }))
 }
 
-export function glass(w, u, v, y, r, cap = false) {
-  const o = new T.Mesh(new T.SphereGeometry(r, 48, 32, 0, TAU, 0, cap ? 1.62 : Math.PI), glassFilm(w))
-  o.position.set(X(u), y, Z(v))
-  w.after.push(() => w.scene.add(o))
-  const m = new Model(w, u, v, 'Блик на стекле')
-  for (const [a, b, c] of [
-    [0.51, 0.81, 0.584],
-    [0.19, 0.43, 1.79],
-    [0.67, 1.01, -0.82],
-  ]) {
-    const path = Array.from({ length: 11 }, (_, i) => {
-      const t = a + (b - a) * i * 0.1
-      return [Math.sin(t) * Math.sin(c) * r, Math.cos(t) * r, Math.sin(t) * Math.cos(c) * r]
-    })
-    m.curl(
-      path,
-      path.map((_, i) => 0.005 + 0.008 * r * Math.sin(i * 0.314)),
-      ivory
-    )
-  }
-  if (cap) m.ring([0, -0.048 * r, 0], r, 0.018, cream)
-  m.place(1, 0, 0, y)
-}
 function cherryPool(w) {
   // Register the same sculptures in the reference camera and at landscape scale.
   function bank(u, v, h, scale, x, y, d) {

@@ -129,8 +129,19 @@ function animate(a, t) {
     pivot(a.b[f.slot], a.b[0], [0, -f.h * 0.62, 0], 0.052 * y, 0.101 * x, 0.034 * drift(t, id, 8, 2.76))
   expression(a.b, f, closed, lookX, lookY, brow, smile, part)
 }
-export function portrait(s, x, y, d, width, height, hair = 0x5e4127, roll = 0, skin = 0xc3996e, anchor) {
-  const yaw = turn.get(x) ?? 0.46 * random(x, 1) - 0.23
+export function portrait(
+  s,
+  x,
+  y,
+  d,
+  width,
+  height,
+  hair = 0x5e4127,
+  roll = 0,
+  skin = 0xc3996e,
+  anchor,
+  yaw = turn.get(x) ?? 0.46 * random(x, 1) - 0.23
+) {
   const w = s.world
   const grouped = !anchor
   const root = anchor ? point(...anchor) : point(x, y, d)

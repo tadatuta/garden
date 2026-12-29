@@ -13,7 +13,7 @@ export default function ({ vantage, portraitView }) {
         ...aboveWater('Как на картине', 905, 772, 905, 313, 21, -0.187),
         panoramaAngle: 62,
       },
-      ledge: { ...aboveWater('Акробаты над водой', 907, 365, 907, 313, 4.58, -0.417), panoramaAngle: 96 },
+      ledge: { ...aboveWater('Акробаты над водой', 907, 373, 907, 313, 4.67, -0.39), panoramaAngle: 88 },
       niche: vantage('В проёме синей сферы', 907, 351, 907, 313, -0.51),
       climbers: aboveWater('На стеклянных дугах', 757, 258, 757, 187, 14.74, -0.066),
       moon: aboveWater('Дворец с месяцем', 1059, 365, 1059, 185, 9.05, 0.003),

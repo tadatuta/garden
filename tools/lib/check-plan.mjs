@@ -11,10 +11,10 @@ export const groups = {
   animals: ['eden bestiary marsh/index', 'bestiary pool shore-birds'],
   source: ['pond/inlet pond/springBlue tawny ../wings', 'eden-flow eden-inlet eden-owl'],
   creation: ['creation', 'eden-adam eden-eve eden-meeting seats'],
-  crystal: ['towers skyRiders rosePalace roseFigures', 'garden rosePalace'],
+  crystal: ['towers skyRiders rosePalace roseFigures westShoal westFish', 'garden rosePalace westShoal'],
   rivers: [
-    '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass',
-    'eden-flow framing riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers shoreCircle shoreDeer hillFriends springs azureBud thornPalace moonPalace',
+    '../towers falls wellsprings azureBud thornPalace moonPalace riverNiche riverBalcony riverSwimmers riverCrescent riverBathers towerFigures moonFigures thornFigures budFigures riverGlass shoreCircle shoreDeer hillFriends eastRiver eastKnight eastBank',
+    'eden-flow framing riverFountain riverBalcony riverNiche riverCrescent riverSwimmers riverBathers shoreCircle shoreDeer hillFriends eastRiver springs azureBud thornPalace moonPalace',
   ],
   circle: [
     'carousel train/index swimming westAudience',
@@ -34,7 +34,7 @@ export const groups = {
   ],
   strawberry: ['garden', 'garden'],
   cave: ['garden greenGrotto', 'garden greenGrotto'],
-  fire: ['city embers/index', 'arch procession ashbank pinna'],
+  fire: ['city embers/index distantFord', 'arch procession ashbank pinna distantFord'],
   treeman: [
     'hell tavern/index skaters/index ../wings',
     'inn skaters boats lanternCourt shieldCourt ewerCourt blueMass',

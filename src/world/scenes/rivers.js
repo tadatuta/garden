@@ -1,6 +1,7 @@
 import { hillFriends } from '../hillFriends.js'
 import { shoreDeer } from '../shoreDeer.js'
 import { shoreCircle } from '../shoreCircle.js'
+import { eastRiver } from '../eastRiver.js'
 import { riverBathers } from '../riverBathers.js'
 import { riverCrescent } from '../riverCrescent.js'
 import { riverSwimmers } from '../riverSwimmers.js'
@@ -253,4 +254,5 @@ export default function (w) {
   shoreCircle(w)
   shoreDeer(w)
   hillFriends(w)
+  eastRiver(w)
 }

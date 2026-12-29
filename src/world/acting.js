@@ -78,19 +78,29 @@ const root = new T.Vector3(),
   v1 = new T.Vector3(),
   v2 = new T.Vector3(),
   rot = new T.Quaternion()
-function segment(m, start, end, from, to) {
+function segment(m, start, end, from, to, pinned = false) {
   v1.subVectors(end, start)
   v2.subVectors(to, from)
   const stretch = v2.length() / v1.length()
   rot.setFromUnitVectors(v1.normalize(), v2.normalize())
   m.makeRotationFromQuaternion(rot)
-  if (stretch > 1) m.scale(v1.setScalar(Math.min(1.055, stretch)))
+  if (pinned) {
+    // On sloping ground both ends are prescribed. Scale along the
+    // bone alone so the two rings meet at one joint without swelling
+    // the knee or widening a palm. R + (s - 1) (R u) uᵀ.
+    for (let col = 0; col < 3; col++) {
+      const weight = (stretch - 1) * v1.getComponent(col)
+      m.elements[4 * col] += weight * v2.x
+      m.elements[4 * col + 1] += weight * v2.y
+      m.elements[4 * col + 2] += weight * v2.z
+    }
+  } else if (stretch > 1) m.scale(v1.setScalar(Math.min(1.055, stretch)))
   v1.copy(start).applyMatrix4(m)
   m.setPosition(v1.subVectors(from, v1))
 }
 const plantedEnd = new T.Vector3(),
   plantedStart = new T.Vector3()
-export function plant(b, i, p, mid, q, parent, target, elbowDirection) {
+export function plant(b, i, p, mid, q, parent, target, elbowDirection, pinned = false) {
   root.fromArray(p)
   bend.fromArray(mid)
   tip.fromArray(q)
@@ -101,7 +111,7 @@ export function plant(b, i, p, mid, q, parent, target, elbowDirection) {
   axis.subVectors(v2, v1)
   const d = Math.max(0.001, axis.length())
   axis.normalize()
-  const projection = (a * a - c * c + d * d) / (2 * d)
+  const projection = pinned && d > a + c ? (d * a) / (a + c) : (a * a - c * c + d * d) / (2 * d)
   const depth = Math.sqrt(Math.max(0.00004, a * a - projection * projection))
   pole.subVectors(bend, root).addScaledVector(axis, -pole.dot(axis)).normalize()
   if (elbowDirection) {
@@ -114,8 +124,8 @@ export function plant(b, i, p, mid, q, parent, target, elbowDirection) {
   joint.copy(v1).addScaledVector(axis, projection).addScaledVector(pole, depth)
   const end = plantedEnd.copy(v2)
   const begin = plantedStart.copy(v1)
-  segment(b[i], root, bend, begin, joint)
-  segment(b[i + 1], bend, tip, joint, end)
+  segment(b[i], root, bend, begin, joint, pinned)
+  segment(b[i + 1], bend, tip, joint, end, pinned)
 }
 
 const focus = new T.Vector3(),
@@ -596,14 +606,14 @@ export function act(a, t, eye) {
         joint.y += rise
         plantedEnd.copy(tip).applyMatrix4(b[thigh + 2])
         for (let pass = 0; pass < 3; pass++) {
-          segment(b[thigh], root, bend, plantedStart, joint)
-          segment(b[thigh + 1], bend, tip, joint, plantedEnd)
+          segment(b[thigh], root, bend, plantedStart, joint, true)
+          segment(b[thigh + 1], bend, tip, joint, plantedEnd, true)
           if (!a.kneeGap || pass === 2) break
           const correction = a.kneeGap(thigh)
           if (Math.abs(correction) < 0.0007) break
           joint.y -= clamp(correction, -0.029, 0.029)
         }
-      } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2])
+      } else plant(b, thigh, hip, knee, ankle, b[1], b[thigh + 2], undefined, true)
       continue
     }
     if (foot) pivot(b[thigh + 2], b[0], ankle, foot.pitch, foot.yaw ?? 0, 0, foot.x, foot.y, foot.z)
@@ -896,7 +906,7 @@ export function act(a, t, eye) {
           0.08 * role.glance
         )
       }
-      plant(b, i, shoulder, elbow, wrist, b[2], target, a.support ? [0.77, 0, -0.71] : undefined)
+      plant(b, i, shoulder, elbow, wrist, b[2], target, a.support ? [0.77, 0, -0.71] : undefined, sit)
     } else if (pose === 'balance') {
       // Correct a small lean with the outstretched arm, then the wrist.
       pivot(b[i], b[2], shoulder, -0.038 * breath, -0.14 * sway, d * 0.068 * rest)

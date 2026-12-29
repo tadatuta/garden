@@ -5,7 +5,7 @@ import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
 import { skinCage } from '../anatomy.js'
 import { torsoStudy } from '../torso.js'
-import { expression } from '../acting.js'
+import { expression, plant } from '../acting.js'
 import { period } from '../cycle.js'
 import { digit, foot } from '../extremities.js'
 import { fitPads } from '../footing.js'
@@ -415,7 +415,7 @@ function visage(m) {
   return face
 }
 
-function gaze({ b, id, o, body: { face } }, seconds, reflection) {
+function gaze({ b, id, o, body: { face, arms } }, seconds, reflection) {
   const t = seconds % period,
     active = pulse(t, 4, 5.2, 26.8, 28)
   const startle = pulse(t, 15.74, 16.08, 16.33, 17.66)
@@ -440,12 +440,10 @@ function gaze({ b, id, o, body: { face } }, seconds, reflection) {
     0.009 * draw + 0.003 * air
   )
   croak(b, t)
-  // Both wrists hold while the upper arms inherit the moving shoulders.
-  for (const j of [13, 16]) {
-    b[j].copy(b[2])
-    b[j + 1].identity()
-    b[j + 2].identity()
-  }
+  // Keep one palm on the floor and one on the thigh. Solve each elbow
+  // from the moving shoulder instead of fixing the whole forearm.
+  for (const { id, shoulder, elbow, wrist } of arms)
+    plant(b, id, shoulder, elbow, wrist, b[2], b[id + 2].identity(), undefined, true)
   for (let j = 19; j <= 26; j++) b[j].identity()
   const focus = checkMirror + checkToad
   let pitch = 0,

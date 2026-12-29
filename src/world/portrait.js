@@ -18,6 +18,18 @@ const profiles = [
   [1.041, 1.022, 1.011, 1.042, -0.017, 0.71],
   [0.932, 1.038, 0.979, 0.958, 0.014, 0.47],
 ]
+// Tile 199. The three-quarter heads and the dark profile differ most at
+// the jaw hinge, the breadth of the nasal wings and the line of the lips.
+// Measurements are fractions of the head radius, in the local face frame.
+const modelling = [
+  // jaw angle, chin width, cheek pad, nasal breadth, lip fullness, corner height
+  [0.043, 0.087, 0.032, 0.94, 0.85, -0.012],
+  [0.062, 0.041, 0.018, 1.04, 0.78, -0.023],
+  [0.031, 0.105, 0.043, 0.96, 0.92, -0.008],
+  [0.049, 0.042, 0.026, 1.28, 1.17, -0.019],
+  [0.057, 0.076, 0.016, 1.13, 0.96, -0.003],
+  [0.027, 0.063, 0.012, 1, 0.81, -0.031],
+]
 const bump = (x, y) => Math.exp(-x * x - y * y)
 // Slices from chin to crown. The profile changes across the temples,
 // the cheekbones and the plane beside the mouth.
@@ -80,6 +92,7 @@ const cranium = rawCranium.map((row) => {
 })
 function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
+  const [angle, chinWidth, pad, breadth, fullness, cornerHeight] = modelling[k]
   const shade = color(c),
     pale = k === 0 || k === 2
   const complexion = (x, y, z) => {
@@ -91,7 +104,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
     const jaw = clamp((-y - 0.468) * 1.2)
     const dye = shade
       .clone()
-      .lerp(color(0xb84b2c), (eden ? 0.119 : 0.226) * cheek)
+      .lerp(color(0xb84b2c), (eden ? 0.119 : 0.105) * cheek)
       .lerp(color(0xc4875c), front * 0.17 * bump((u - 0.443) / 0.103, (y + 0.372) / 0.108))
       .lerp(color(0x69332a), front * 0.135 * bump((u - 0.26) / 0.184, (y - 0.127) / 0.041))
       .lerp(color(0xb86842), 0.261 * front * bump(u / 0.129, (y + 0.29) / 0.091))
@@ -132,6 +145,17 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
       dye.lerp(color(0x643818), ochre)
       const ink = 0.12 * trough + 0.29 * nostril + 0.17 * corner
       dye.multiplyScalar(1 + front * (0.107 * plane + 0.08 * bone - ink))
+    }
+    if (!eden && front > 0) {
+      // A short pale stroke along the lower orbit, fading into the
+      // cooler turn of the cheek. Leave the red lake to the moving flush.
+      const rim = bump((u - 0.257) / 0.136, (y + 0.055 - 0.12 * (u - 0.25)) / 0.028)
+      const arch = bump((u - 0.407) / 0.158, (y + 0.136 - 0.31 * (u - 0.36)) / 0.086)
+      const turn = bump((u - 0.491) / 0.135, (y + 0.29) / 0.249)
+      const chin = bump((x + 0.036) / 0.168, (y + 0.693 + 0.16 * x) / 0.063)
+      const side = bump((u - 0.115 * breadth) / 0.056, (y + 0.232) / 0.15)
+      dye.lerp(color(0x766945), 0.125 * front * turn)
+      dye.multiplyScalar(1 + front * (0.094 * rim + 0.086 * arch + 0.071 * chin - 0.078 * side))
     }
     if (eden) {
       // Thin verdaccio at the temples, red lake at the wings of the
@@ -235,6 +259,29 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
             (pale ? 0.007 : 0.022) * under +
             0.018 * chin)
         jaw -= (pale ? 0.078 : 0.045) * T.MathUtils.smoothstep(-y, 0.31, 0.789)
+      }
+      if (!eden) {
+        // The mandibular angle is behind the mouth. Round the underside
+        // of the chin without widening the lips. Carry the cheek pad
+        // obliquely from below the orbit down to the corner of the mouth.
+        const hinge = bump((y + 0.535) / 0.223, (z + 0.037) / 0.367)
+        jaw += angle * hinge + chinWidth * bump((y + 0.808) / 0.131, (z - 0.298) / 0.431)
+        if (front > 0) {
+          const cheek = bump((u - 0.326) / 0.189, (y + 0.344 - 0.38 * (u - 0.33)) / 0.189)
+          const muzzle = bump(x / 0.252, (y + 0.569) / 0.145)
+          const nasal = bump(x / (0.117 * breadth), (y + 0.093) / 0.141)
+          const tip = bump(x / 0.093, (y + 0.279) / 0.072)
+          const wings = bump((u - 0.102) / 0.065, (y + 0.274) / 0.052)
+          const base = bump(x / 0.039, (y + 0.325) / 0.041)
+          z +=
+            front *
+            (pad * cheek +
+              0.024 * muzzle -
+              0.009 * nasal -
+              (0.033 + 0.033 * (breadth - 1)) * tip +
+              0.072 * (breadth - 1) * wings +
+              0.016 * base)
+        }
       }
       if (eden) {
         // The panel shows a straight, projecting profile on the left,
@@ -397,8 +444,8 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
     const x = span * t
     const y = eden
       ? -0.505 + 0.004 * Math.cos(t * 6) - [0.004, 0.017, 0.016][k] * t * t + 0.009 * t
-      : -0.49 - 0.011 * (1 - t * t) + 0.009 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
-    return [x, y, muzzle(x, y, 0.68) + 0.005 + (eden ? 0.011 : 0.019) * (1 - t * t)]
+      : -0.5 + cornerHeight * t * t + 0.007 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
+    return [x, y, muzzle(x, y, 0.68) + 0.005 + (eden ? 0.011 : 0.013 * fullness) * (1 - t * t)]
   }
   const smile = (x) => T.MathUtils.smoothstep(Math.abs(x), 0.02, span)
   if (sitter) {
@@ -425,7 +472,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
   for (const upper of [true, false]) {
     const pigment = color(c).lerp(
       color(upper ? 0x913b2c : 0xc45b42),
-      eden ? [0.55, 0.41, 0.395][k] : pale ? 0.77 : 0.56
+      eden ? [0.55, 0.41, 0.395][k] : pale ? 0.58 : 0.52
     )
     const lip = ribbon(
       m,
@@ -435,12 +482,14 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
         const [x, y, z] = split(t)
         const shape = (1 - t * t) ** 0.69
         const bow = bump((Math.abs(t) - 0.33) / 0.237, 0)
-        const b = y + shape * v * (eden ? 0.79 : 1) * (upper ? 0.038 + 0.019 * bow : -0.058)
+        const b = y + shape * v * (eden ? 0.79 : fullness) * (upper ? 0.038 + 0.019 * bow : -0.058)
         const depth = muzzle(x, b, z - 0.03) - 0.004
         return [
           x,
           b,
-          z + (depth - z) * v + shape * (eden ? 0.009 : upper ? 0.015 : 0.023) * Math.sin(Math.PI * v),
+          z +
+            (depth - z) * v +
+            shape * (eden ? 0.009 : (upper ? 0.012 : 0.017) * fullness) * Math.sin(Math.PI * v),
         ]
       },
       (x, y, z, i) => {
@@ -456,7 +505,9 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
   const path = Array.from({ length: 27 }, (_, i) => split(i / 13 - 1))
   const crease = m.curl(path, [0.001, 0.006, 0.008, 0.007, 0.001], 0x623426, 30, 6)
   bind(crease, sitter ? slot : slot + 9, slot + 7, smile)
-  const sheen = path.slice(8, 17).map(([x, y, z]) => [x, y - 0.023, z + 0.013])
+  const sheen = path
+    .slice(8, 17)
+    .map(([x, y, z]) => [x, y - (eden ? 0.023 : 0.022 * fullness), z + (eden ? 0.013 : 0.009 * fullness)])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
 }
 export function portrait(m, origin, k, angles, options = {}) {

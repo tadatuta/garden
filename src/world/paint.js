@@ -397,6 +397,14 @@ export function light(w, panels) {
        vec3 distemper=texture2D(incarnate,skinUV.xy+.11).rgb*weights.z
          +texture2D(incarnate,skinUV.zy+.33).rgb*weights.x
          +texture2D(incarnate,skinUV.xz+.71).rgb*weights.y-.502;
+       #ifndef CREATION
+         // Keep the crackle below the value of the brush strokes. Break
+         // up the vertical repeat across a long thigh with a broader wash
+         // that stays attached to the resting skin during articulation.
+         vec2 lay=mat2(.86,.51,-.51,.86)*vec2(skinUV.x+.49*skinUV.z,skinUV.y-.64*skinUV.z);
+         vec3 groundLake=texture2D(incarnate,lay*.327+.042*strokeTone.xy).rgb-.502;
+         distemper=distemper*vec3(.49,.55,.58)+groundLake*vec3(.21,.27,.42);
+       #endif
        #ifdef CREATION
          // One field for paint in the large planes, one for the much
          // finer crackle. A muted fissure never replaces a feature of a face.
@@ -654,6 +662,24 @@ export function light(w, panels) {
        // Roll off highlights on the lime-white ground before display clipping.
        light-=max(vec3(0.),light-vec3(.951,.929,.943))*vec3(.52,.368,.229)*(1.-night);
        light*=mix(vec3(.982,.995,1.007),vec3(1.),night);
+     #endif
+     #if defined(FIGURE) || defined(COVE) || defined(SOUL)
+       // Signed bending of the original, unbumped sculpture. A concave
+       // fold carries a warm earth glaze, a raised plane catches chalk.
+       // Use the rest frame so the marks follow a moving cheek or hip.
+       vec3 ex=dFdx(objectPoint), ey=dFdy(objectPoint);
+       vec3 axis=restAxis*inversesqrt(max(.00001,dot(restAxis,restAxis)));
+       float footprint=dot(ex,ex)+dot(ey,ey);
+       float bend=(dot(ex,dFdx(axis))+dot(ey,dFdy(axis)))/max(1.e-10,footprint);
+       float bodyPaint=detail*(1.-smoothstep(.00014,.0014,footprint));
+       #if defined(FIGURE)
+         bodyPaint*=flesh;
+       #elif defined(COVE)
+         bodyPaint*=smoothstep(4.5,4.99,materialUV.z);
+       #endif
+       float turning=bend/(18.+abs(bend));
+       light+=bodyPaint*(vec3(.061,.052,.035)*max(0.,turning)*(.4+.6*lit)
+                          +vec3(.121,.158,.143)*min(0.,turning));
      #endif
      #ifdef FIGURE
        // Pale lead-white scumbling on lit planes, a trace of umber and

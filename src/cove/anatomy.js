@@ -26,6 +26,9 @@ const studies = new Map([
   [1459, [888, 938, 981, -0.34, -0.97, 0.22]],
   [1380, [874, 912, 958, 1.47, 2.13]],
   [418, [561, 593, 628, 1.33, 1.69]],
+  [1715, [933, 982, 1019, -0.1, 0.09]],
+  [1938, [1181, 1222, 1252, -0.76, -0.43]],
+  [2003, [1184, 1227, 1256, -0.46, -0.28, 0.13]],
   [298, [1272, 1344, 1404, -1.37, -1.02]],
   [802, [1405, 1469, 1536, -0.42, -0.99, 0.18]],
   [727, [1438, 1483, 1535, 0.91, 0.56]],
@@ -58,8 +61,7 @@ export function refineTorso(g) {
   return dense
 }
 
-export function modelTorso(g, id) {
-  const study = studies.get(id)
+export function modelTorso(g, id, study = studies.get(id)) {
   if (!study) {
     g.computeVertexNormals()
     return
@@ -70,15 +72,33 @@ export function modelTorso(g, id) {
   const shoulderLift = { 475: 0.18, 901: -0.19, 1233: 0.23, 1380: -0.21 }[id] ?? 0
   const { position: p, dye, uv, normal } = g.attributes
   const sides = g.parameters.widthSegments
-  const eye = new T.Vector3(perch.x, perch.y, perch.z)
   const q = new T.Vector3(),
     seam = new T.Vector3()
+  // A cross-section has its own width and depth. On a sitter in
+  // profile the breast and the gluteal plane change the silhouette.
+  const across = new T.Vector3(),
+    out = new T.Vector3(),
+    depth = new T.Vector3()
+  const riding = id === 475 || id === 557 || id === 901
   for (let row = 0; row < p.count; row += sides + 1) {
     const y = (1 - uv.getY(row)) * sheet[1]
     const turn = T.MathUtils.lerp(shoulders, pelvis, T.MathUtils.smoothstep(y, chest, hip))
     const t = (y - chest) / (waist - chest),
       h = (y - waist) / (hip - waist)
-    const radius = (uv.getX(row + sides / 2) - uv.getX(row)) * sheet[0] * 0.5
+    across.fromBufferAttribute(p, row + sides / 2).sub(q.fromBufferAttribute(p, row))
+    depth.fromBufferAttribute(p, row + sides / 4).sub(q.fromBufferAttribute(p, row + (3 * sides) / 4))
+    const radius = 0.5 * Math.sqrt(across.length() * depth.length())
+    across.normalize()
+    depth.addScaledVector(across, -across.dot(depth)).normalize()
+    const sin = Math.sin(turn),
+      cos = Math.cos(turn)
+    const lift = shoulderLift * (1 - T.MathUtils.smoothstep(t, 0.05, 0.97))
+    const support =
+      id === 901
+        ? 1 - T.MathUtils.smoothstep(t, 0.27, 0.72)
+        : riding
+          ? 1 - T.MathUtils.smoothstep(h, 0.47, 0.91)
+          : 1
     for (let i = 0; i <= sides; i++) {
       const a = (2 * Math.PI * i) / sides
       const near = Math.sin(a),
@@ -91,9 +111,11 @@ export function modelTorso(g, id) {
       const collar = bump((u - 0.42) / 0.42, (t + 0.54 + 0.19 * u) / 0.13)
       const sternum = bump(u / 0.14, (t + 0.13) / 0.46)
       const rib = bump((u - 0.51) / 0.39, (t - 0.3 - 0.27 * u) / 0.23)
-      const breastLine = t - 0.05 * side + 0.47 * (u - 0.46) ** 2
+      const breastLine = t + (0.6 * lift - 0.046) * side + 0.61 * (u - 0.46) ** 2
       const chestArc = bump((u - 0.44) / 0.335, breastLine / (breastLine < 0 ? 0.39 : 0.27))
       const fold = bump((u - 0.46) / 0.33, (breastLine - 0.275) / 0.122)
+      const apex = bump((u - 0.49) / 0.105, (breastLine - 0.061) / 0.103)
+      const armpit = bump((u - 0.865) / 0.15, (t + lift * side + 0.13) / 0.28)
       const belly = bump(u / 0.72, (h - 0.46) / 0.57)
       const navel = bump(u / 0.112, (h - 0.22) / 0.105)
       const backLevel = t + shoulderLift * side
@@ -103,7 +125,12 @@ export function modelTorso(g, id) {
       const spine = bump(u / (0.14 + 0.038 * clamp(h)), (t - 0.18) / 1.06)
       const loins = bump((u - 0.26 - 0.12 * clamp(h)) / 0.23, (h - 0.24) / 0.54)
       const sacrum = bump(u / 0.28, (h - 0.7 + 0.28 * u) / 0.32)
-      const seat = bump((u - 0.415) / 0.39, (h - 1.02) / 0.52)
+      const weight = riding ? 0.11 : 0.064 * side * Math.sin(pelvis - shoulders)
+      const seat = bump((u - 0.421) / 0.39, (h - 1.056 + weight) / (riding ? 0.416 : 0.52))
+      const crease = bump((u - 0.36) / 0.32, (h - 1.402 + weight + 0.47 * (u - 0.39) ** 2) / 0.127)
+      const dimple = bump((u - 0.26) / 0.119, (h - 0.679) / 0.131)
+      const groin = bump((h - 0.99 + 0.61 * u) / 0.122, (u - 0.375) / 0.332)
+      const arch = bump(u / 0.299, (h - 0.994) / 0.304)
       const cleft = bump(u / 0.139, (h - 1.17) / 0.44)
       const flank = bump((u - 0.86) / 0.33, h / 0.48)
       const iliac = bump((u - 0.76) / 0.32, (h - 0.57 + 0.24 * u) / 0.24)
@@ -111,25 +138,33 @@ export function modelTorso(g, id) {
         0.064 * collar -
         0.052 * sternum +
         (0.07 + breast) * chestArc -
-        breast * 0.24 * fold +
+        breast * (0.29 * fold - 0.11 * apex) -
+        0.043 * armpit +
         0.055 * rib +
         0.124 * belly -
-        0.069 * navel
+        0.069 * navel +
+        0.043 * arch -
+        0.041 * groin
       const back =
         0.14 * blades -
         0.043 * bladeEdge -
         0.081 * spine +
         0.051 * loins +
         0.035 * sacrum +
-        0.184 * seat -
-        0.154 * cleft
+        0.213 * seat -
+        0.167 * cleft -
+        0.036 * dimple -
+        0.061 * crease
       const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
-      // Slide along the painted sightline. The projected contour, UV
-      // registration and contacts with the hands stay at their traced x,y.
-      q.fromBufferAttribute(p, k)
-        .sub(eye)
-        .multiplyScalar(1 - (relief * near * radius) / focal)
-        .add(eye)
+      // Resolve the sagittal and transverse offsets separately. The
+      // lower edge of a seated figure stays fitted to the moving wing.
+      const sagittal = facing * relief
+      const transverse = side * (0.31 * relief + 0.024 * iliac)
+      out
+        .copy(across)
+        .multiplyScalar(sin * sagittal + cos * transverse)
+        .addScaledVector(depth, cos * sagittal - sin * transverse)
+      q.fromBufferAttribute(p, k).addScaledVector(out, radius * support)
       p.setXYZ(k, q.x, q.y, q.z)
 
       // Chalk on the upper planes, warm earth in the narrow folds and
@@ -140,16 +175,21 @@ export function modelTorso(g, id) {
           : 0.83 * blades + 0.47 * loins + 0.29 * sacrum + 0.48 * seat
       const shade =
         facing > 0
-          ? 0.077 * sternum + (0.049 + breast * 0.51) * fold + 0.24 * navel
-          : 0.108 * spine + 0.063 * bladeEdge + 0.207 * cleft
+          ? 0.077 * sternum +
+            (0.049 + breast * 0.51) * fold +
+            0.24 * navel +
+            0.092 * groin +
+            0.083 * armpit
+          : 0.108 * spine + 0.063 * bladeEdge + 0.207 * cleft + 0.086 * crease + 0.063 * dimple
       const earth = shade * Math.abs(facing) + 0.078 * flank
       const chalk = 0.072 * light * Math.abs(facing) + 0.037 * iliac
       const reflected = 0.043 * bump((h - 1.31) / 0.49, (side + 0.52) / 0.79)
+      const lake = breast * apex * Math.max(0, facing)
       dye.setXYZW(
         k,
         dye.getX(k) * (1 + chalk - 0.8 * earth - reflected),
-        dye.getY(k) * (1 + chalk - 1.13 * earth),
-        dye.getZ(k) * (1 + 0.89 * chalk - 1.31 * earth + reflected),
+        dye.getY(k) * (1 + chalk - 1.13 * earth - 0.79 * lake),
+        dye.getZ(k) * (1 + 0.89 * chalk - 1.31 * earth + reflected - 0.93 * lake),
         dye.getW(k) * T.MathUtils.smoothstep(near, -0.1, 0.79)
       )
     }

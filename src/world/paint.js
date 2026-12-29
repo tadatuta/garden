@@ -121,13 +121,14 @@ export function light(w, panels) {
   const sky = new T.Mesh(
     new T.SphereGeometry(285, 48, 32),
     new T.ShaderMaterial({
-      uniforms: u,
+      uniforms: { ...u, westSky: { value: panels?.[0] } },
       side: T.BackSide,
       depthWrite: false,
       vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position.z=gl_Position.w;}`,
       fragmentShader:
         atmosphere +
         `
+   uniform sampler2D westSky;
    uniform vec3 sun; varying vec3 dir;void main(){
     vec3 d=normalize(dir);float x=cameraPosition.x+44.*d.x;
     float night=mix(smoothstep(24.,56.,x),hell(cameraPosition.x),.60+.38*hell(cameraPosition.x));
@@ -168,6 +169,30 @@ export function light(w, panels) {
     base-=vec3(.038,.034,.016)*smoothstep(.5,.71,wash)*(.5-scud);
     float a=max(0.,dot(d,sun));
     base+=vec3(.98,.937,.854)*(.155*pow(a,6.)+.125*pow(a,32.));
+    // Two strips of open sky on the left panel, clear of the flock
+    // and of the golden shoots. The brushwork stays on the sphere
+    // through head turns. Fade the blue into warm lead white below.
+    float eden=day(cameraPosition.x)*(1.-smoothstep(-.46,.09,d.z));
+    if(eden>0.){
+      float level=smoothstep(.024,.364,d.y+.027*(haze-.5));
+      vec2 flow=vec2(d.x+.29*d.z,d.y);
+      float veil=texture2D(grain,flow*vec2(.79,1.47)).b-.5;
+      float grainLine=texture2D(grain,flow*vec2(2.93,1.91)).g-.5;
+      vec2 place=flow*vec2(3.72,2.25)+vec2(.185*veil,.03*c);
+      float bend=abs(fract(place.x)-.5)*2.;
+      float turn=abs(fract(place.x*.71+place.y*.28+.32)-.5)*2.;
+      // Sample away from the black frame and from the pale seed-heads.
+      // Mirror the edges of the sampled strip. A clamped row would
+      // stretch the last stroke vertically over the lower sky.
+      float arc=abs(fract((d.y-.024)*2.94+.021*veil+.5)-.5)*2.;
+      float row=.913+.062*(.41*arc+.59*level)+.0025*veil;
+      vec3 skyPaint=texture2D(westSky,vec2(.323+.062*bend,row)).rgb;
+      vec3 second=texture2D(westSky,vec2(.54+.076*turn,row+.003*grainLine)).rgb;
+      vec3 stain=mix(skyPaint,second,.46+.27*veil);
+      vec3 paper=mix(vec3(.803,.784,.647),vec3(.391,.575,.652),level);
+      paper=mix(paper,stain,.49+.15*level)+.066*veil+.043*grainLine+.023*scud;
+      base=mix(base,paper,eden*.93);
+    }
     // Reflected light in the plume sits above the actual town, so the
     // glow stays on the right bank when seen from the other wings.
     float fireline=exp(-pow(abs(d.y-.078-.15*billows)*6.2,2.));
@@ -1008,6 +1033,17 @@ export function light(w, panels) {
      haze=mix(haze,vec3(.259,.194,.168),overBank);
      c=mix(c,vec3(.178,.153,.148),overBank*.62);
      far=mix(far*.56,max(far*.62,.16+recede*.72),hills*(1.-night));
+     // A warm horizon above the cool sliver of land behind Eden.
+     // Blend by world depth. Leave both the near cliffs and the birds
+     // in front of the wash when seen from the opposite shore.
+     float west=day(cameraPosition.x)*smoothstep(49.,62.,-wp.z)*(1.-night);
+     if(west>0.){
+       float lip=smoothstep(62.,167.,-wp.z);
+       float grainBand=texture2D(grain,wp.xy*vec2(.143,.294)+wp.z*.028).g-.5;
+       vec3 shore=mix(vec3(.22,.385,.432),vec3(.682,.725,.609),lip);
+       haze=mix(haze,shore+.055*grainBand,west);
+       far=mix(far,max(far,.21+.61*lip),west*smoothstep(3.,25.,d));
+     }
      // Firelight caught in the smoke behind the left end of the bridge.
      // Integrate along the visible ray only, keeping the beast in silhouette
      // and avoiding a screen-space halo when the visitor changes banks.

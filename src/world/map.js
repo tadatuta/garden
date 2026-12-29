@@ -97,6 +97,16 @@ export function height(x, z) {
     0.48 +
     (0.48 + valley(u, v, h)) * clamp((bank + 1.25 + rough * 0.74) / 3.55) +
     edge * 6
+  // Beyond the last walkable rise the painted sky descends almost
+  // to the foot of the spires. Roll the northwest corner away behind
+  // the grove, retaining the full height at the two cave mouths.
+  if (x < -36 && z < -49) {
+    const edge = clamp((-x - 36) / 7)
+    const back = clamp((-z - 52) / 15)
+    const corner = clamp((-x - 71) / 10) * clamp((-z - 49) / 8)
+    const fall = Math.max(back, corner)
+    return floor + (1.37 + 0.37 * rough - floor) * edge * fall * fall * (3 - 2 * fall)
+  }
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)
   return coveBed(u, v, riverBeach(u, v, floor)) + (1.24 - floor) * lip

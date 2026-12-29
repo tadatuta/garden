@@ -58,6 +58,17 @@ export function land(w) {
         const bank = color(0x132f40).lerp(color(0x5a7464), clamp(0.37 + 0.5 * grain - 0.073 * fold))
         pigment.lerp(bank.lerp(color(0xb4ab45), glade), weight * (0.94 - 0.39 * glade))
       }
+      // Turn the distant grass behind the last crags blue in the
+      // hollows. Trace two ragged lips just above the darker wood.
+      if (x < -36 && z < -49) {
+        const edge = T.MathUtils.smoothstep(-x, 36, 43)
+        const mote = fb(x * 0.53, z * 0.83)
+        const lip = -z + 0.84 * Math.sin(0.8 * x) + 0.65 * mote
+        const weight = T.MathUtils.smoothstep(lip, 49.5, 55.7)
+        const band = color(0x1b3e4b).lerp(color(0x6b9493), clamp(0.21 + 0.13 * y + 0.22 * mote))
+        band.lerp(color(0xacc0aa), T.MathUtils.smoothstep(lip, 57, 68))
+        pigment.lerp(band, weight * edge)
+      }
       // At the fold below the palm and the creation group the light
       // meadow comes forward in a diagonal, under a dark olive orchard.
       if (x < -35 && z > 8) {
@@ -255,9 +266,12 @@ function trees(w, cached) {
       for (let j = 0; j < (w.cpu ? 40 : 112); j++) r()
       if (!site) continue
       const [tx, tz] = site
-      // The row passes under the gold outcrop. Omit trunks planted
-      // directly below the through passage, after consuming their draws.
-      if (v === 221 && Math.abs(tx - X(100) - 0.8) < 2 && Math.abs(tz - Z(202)) < 3.38) {
+      // The row crosses the gold tunnel and the feet of the blue
+      // ridges. Buried trunks used to leave detached sprays on the
+      // cliff. The irregular edge in front is planted by edenWoods.
+      const tunnel = Math.abs(tx - X(100) - 0.8) < 2 && Math.abs(tz - Z(202)) < 3.38
+      const blue = tx > X(174) && tx < X(394) && tz < Z(tx < X(194) ? 207 : 205)
+      if (v === 221 && (tunnel || blue)) {
         buried.add(w.trees.at(-1))
         continue
       }

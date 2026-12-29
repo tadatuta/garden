@@ -2,6 +2,7 @@ import { CatmullRomCurve3, Euler, MathUtils, Matrix4, Object3D, Vector3 } from '
 import { TAU, color } from '../../paint.js'
 import { Model } from '../art.js'
 import { mount } from '../chorus.js'
+import { smallFlame } from '../firelight.js'
 import { digit, foot } from '../extremities.js'
 import { ribbon } from '../eyes.js'
 import { bind, palette, pivot, pulse } from '../rig.js'
@@ -650,6 +651,7 @@ export function wick(w, root) {
   const fire = model(w, 'Пламя свечи')
   flame(fire)
   const flicker = mount(fire, ember, [0, 0, 0])
+  flicker.material = smallFlame(w, 0.204)
 
   const bust = model(w, 'Лицо свечницы')
   const sample = portrait(bust)

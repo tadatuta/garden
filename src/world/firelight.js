@@ -1,4 +1,4 @@
-import { DataTexture, LinearFilter } from 'three'
+import { DataTexture, LinearFilter, ShaderMaterial } from 'three'
 
 // All fires share one small field. Encode an energy-weighted vector to
 // the burning timber, the height of the core and the incident radiance.
@@ -42,6 +42,38 @@ export function fireField(hearths) {
   map.magFilter = map.minFilter = LinearFilter
   map.needsUpdate = true
   return map
+}
+
+// The host moves each wick or lamp. Bend the actual local flame above
+// that attachment, preserving the painted colour along each tongue.
+export function smallFlame(w, height) {
+  return new ShaderMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    uniforms: { time: w.uniforms?.time ?? { value: 0 }, height: { value: height } },
+    vertexShader: `varying vec3 dye; varying float edge,lift,fold;
+     uniform float time,height;
+     void main(){
+       lift=clamp(position.y/height,0.,1.);
+       vec3 stem=position;
+       float phase=dot(position.xz,vec2(6.,-5.))/height+modelMatrix[3].x;
+       float t=12.6*time-4.45*lift+phase;
+       fold=sin(t)+.41*cos(1.86*t);
+       stem.xz+=height*lift*lift*vec2(.068*fold,.049*cos(10.*time-5.*lift+phase));
+       vec4 p=modelViewMatrix*vec4(stem,1.);
+       dye=color;
+       edge=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));
+       gl_Position=projectionMatrix*p;
+     }`,
+    fragmentShader: `varying vec3 dye; varying float edge,lift,fold;
+     void main(){
+       float core=smoothstep(.22,.98,edge)*(1.-smoothstep(.16,.79,lift-.081*fold));
+       vec3 fire=mix(dye,vec3(1.,.942,.69),core);
+       float tip=1.-smoothstep(.68,1.03,lift-.061*fold);
+       gl_FragColor=vec4(fire,(.15+.84*smoothstep(.0,.72,edge))*tip);
+     }`,
+  })
 }
 
 export const firelight = `

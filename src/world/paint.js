@@ -1276,12 +1276,24 @@ export function light(w, panels) {
     camera.lookAt(0, 0, 0)
     camera.updateMatrixWorld()
     u.sm.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // Keep the far atlas consistent with localSun. The depth override
+    // would turn translucent smoke into solid ellipsoids and project
+    // untransformed spark seeds onto the ground for the entire session.
+    const wisps = []
+    scene.traverseVisible((o) => {
+      if (o.material?.transparent && !o.material.depthWrite && !o.children.length) wisps.push(o)
+    })
+    for (const o of wisps) o.visible = false
     scene.overrideMaterial = new T.MeshDepthMaterial({ side: T.DoubleSide })
-    renderer.setRenderTarget(map)
-    renderer.render(scene, camera)
-    renderer.setRenderTarget(null)
-    scene.overrideMaterial.dispose()
-    scene.overrideMaterial = null
+    try {
+      renderer.setRenderTarget(map)
+      renderer.render(scene, camera)
+    } finally {
+      for (const o of wisps) o.visible = true
+      renderer.setRenderTarget(null)
+      scene.overrideMaterial.dispose()
+      scene.overrideMaterial = null
+    }
     scene.add(sky, water)
   }
   w.water = water

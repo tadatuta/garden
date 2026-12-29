@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial } from '
 import { Forms } from '../forms.js'
 import { color } from '../paint.js'
 import { resonator } from './chorus.js'
+import { smallFlame } from './firelight.js'
 
 const period = 10.7
 const flashAt = 3.24
@@ -68,30 +69,7 @@ function tongue(w, mesh) {
     w.cpu ? 12 : 22,
     8
   )
-  const flame = form.mesh(
-    new ShaderMaterial({
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      uniforms: { time: w.uniforms?.time ?? { value: 0 } },
-      vertexShader: `varying vec3 dye; varying float edge,lift; uniform float time;
-      void main(){
-        lift=clamp(position.y/.163,0.,1.);
-        vec3 stem=position;
-        stem.xz+=lift*lift*vec2(.014*sin(13.*time-4.*lift),.009*cos(11.*time-6.*lift));
-        vec4 p=modelViewMatrix*vec4(stem,1.);
-        dye=color;
-        edge=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));
-        gl_Position=projectionMatrix*p;
-      }`,
-      fragmentShader: `varying vec3 dye; varying float edge,lift;
-      void main(){
-        float core=smoothstep(.23,.98,edge)*(1.-smoothstep(.18,.86,lift));
-        vec3 fire=mix(dye,vec3(1.,.942,.69),core);
-        gl_FragColor=vec4(fire,(.14+.84*smoothstep(.0,.71,edge))*(1.-smoothstep(.83,1.,lift)));
-      }`,
-    })
-  )
+  const flame = form.mesh(smallFlame(w, 0.163))
   flame.position.set(...ember)
   mesh.add(flame)
   return flame

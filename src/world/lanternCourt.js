@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3, PlaneGeometry } from 'three'
 import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
+import { smallFlame } from './firelight.js'
 import { terrainY } from './grove.js'
 import { X, Z, base } from './map.js'
 import { rings, sweep, placeParts } from './sculpt.js'
@@ -253,6 +254,7 @@ function casework(w) {
   }
   const fire = mount(f, m.place(1, 0, 0, threshold))
   fire.geometry.translate(0.638, -1.03, 0.477)
+  fire.material = smallFlame(w, 0.54)
   fire.position.set(-0.638, 1.03, -0.477)
   w.animate.push((seconds) => {
     const t = w.motion === 'still' ? 0 : (seconds * TAU) / 31

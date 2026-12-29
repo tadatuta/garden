@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Studio, point, rind } from './studio.js'
+import { sheet, perch } from './register.js'
 import { clamp } from '../paint.js'
-import { palm, limb, modelTorso, refineTorso } from './anatomy.js'
+import { palm, limb, modelTorso, refineTorso, groupedTorso, skinWash } from './anatomy.js'
 import { drift, pulse, random } from '../world/rig.js'
 
 const ochre = 0xbc8e64,
@@ -106,10 +107,12 @@ function articulate(w, s, parts, anchor, phase, support) {
 export function pose(w, name, d, skin = ochre) {
   const s = new Studio(w, name)
   const parts = [],
-    joints = []
+    joints = [],
+    skinParts = new Set()
   const tint = (u, v, z) => [skin, 0.51 * clamp(0.83 + (d - z) * 4.6)]
   function path(points, tone = tint, n = 9) {
     limb(s, points, d, tone, n)
+    if (n > 6 && points[0][2] >= 9) skinParts.add(s.shapes.at(-1))
     for (const end of [points[0], points.at(-1)]) joints.push(end)
   }
   let body
@@ -122,6 +125,7 @@ export function pose(w, name, d, skin = ochre) {
     )
     body = refineTorso(s.shapes.pop())
     s.shapes.push(body)
+    skinParts.add(body)
   }
   function face(x, y, w, h, hair, angle = 0, off = 0) {
     const anchor = [x + 0.44 * h * Math.sin(angle), y + 0.637 * h, d + off]
@@ -136,8 +140,26 @@ export function pose(w, name, d, skin = ochre) {
       ],
       [w * 0.42, w * 0.49, w * 0.54],
       tint,
-      10
+      16
     )
+    // Two ribbons of light pass obliquely down from behind the jaw
+    // to the clavicles. The notch remains between them as the head turns.
+    const neck = s.shapes.at(-1)
+    skinParts.add(neck)
+    const { position, dye, normal } = neck.attributes
+    const axis = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).applyAxisAngle(
+      new T.Vector3(1, 0, 0),
+      perch.pitch
+    )
+    const n = new T.Vector3()
+    for (let i = 0; i < position.count; i++) {
+      const t = clamp((y + 1.155 * h - (1 - neck.attributes.uv.getY(i)) * sheet[1]) / (0.625 * h))
+      const u = Math.abs(n.fromBufferAttribute(normal, i).dot(axis))
+      const tendon = Math.exp(-(((u - 0.22 - 0.49 * t) / 0.181) ** 2))
+      const shadow = Math.exp(-(((u - 0.55 - 0.34 * t) / 0.212) ** 2))
+      const lift = 1 + 0.093 * tendon - 0.12 * shadow - 0.126 * t * t
+      dye.setXYZ(i, dye.getX(i) * lift, dye.getY(i) * lift, dye.getZ(i) * lift)
+    }
   }
   function hand(x, y, tx, ty, off = -0.158, scale = 1, open = 0) {
     // Many hands were traced separately from the wrist. The closest
@@ -149,23 +171,12 @@ export function pose(w, name, d, skin = ochre) {
     const object = palm(s, u, v, tx, ty, depth, scale, open, skin)
     const radius = Math.max(5 * scale, r * 0.97)
     s.egg(u, v, depth, radius, radius, radius * 0.94, [skin, 0.26], 0, 14)
+    skinParts.add(s.shapes.at(-1))
     parts.push({ x, object })
   }
   function finish(anchor, phase = 0, support) {
     if (body) modelTorso(body, parts.find((p) => p.head)?.x)
-    for (const g of s.shapes) {
-      const { position, normal, dye, brush } = g.attributes
-      if (brush.getZ(0) > 0) continue
-      for (let i = 0; i < position.count; i++) {
-        const x = position.getX(i),
-          y = position.getY(i) - 2.85,
-          z = position.getZ(i) + 25.5
-        const facing =
-          Math.abs(x * normal.getX(i) + y * normal.getY(i) + z * normal.getZ(i)) / Math.hypot(x, y, z)
-        dye.setW(i, dye.getW(i) * clamp(0.11 + facing * 1.97))
-        brush.setXYZW(i, (x + 0.58 * z) * 2.9, (y - 0.67 * z) * 2.9, 5, 1)
-      }
-    }
+    for (const g of s.shapes) if (skinParts.has(g)) skinWash(g)
     articulate(w, s, parts, [anchor[0], anchor[1], d], phase, support)
   }
   return { s, path, face, hand, torso, finish }
@@ -607,6 +618,7 @@ function hushed(w) {
       [ochre, 0.63],
       7
     )
+    skinWash(f.s.shapes.at(-1))
     f.s.hose(
       [
         [841 + i * 3.2, 917 - i * 0.85, 8.433],
@@ -617,6 +629,7 @@ function hushed(w) {
       [ochre, 0.63],
       7
     )
+    skinWash(f.s.shapes.at(-1))
   }
   // The forearms rise at unequal angles, with folded fingers at the temples.
   f.path([
@@ -854,7 +867,7 @@ function watchers(w) {
 
     [347, 928, 7.58, 33],
   ]) {
-    portrait(group, x, y, d, r, r * 1.13, 0x1a1711, 0.31)
+    const { yaw } = portrait(group, x, y, d, r, r * 1.13, 0x1a1711, 0.31, 0x493f31)
     const tint = (u, v, depth) => [
       0x443c30,
       0.72 * clamp(0.49 + (d - depth) * 4) * clamp((y + r * 3.1 - v) / r),
@@ -873,23 +886,51 @@ function watchers(w) {
       'v',
       rows.map(([t, dx, rw, rh]) => [y + t * r, x + (dx - rw) * r, x + (dx + rw) * r, d, rh * r]),
       tint,
-      14
+      24
     )
+    groupedTorso(group, x, [y + 2.11 * r, y + 3.51 * r, y + 4.46 * r, yaw * 0.57, yaw * 0.28])
+    const armsAndLegs = (nodes, radii) => {
+      limb(
+        group,
+        nodes.map(([u, v, z], i) => [u, v, r * radii[i], z - d]),
+        d,
+        tint,
+        10
+      )
+      skinWash(group.shapes.at(-1))
+    }
     for (const j of [-1, 1]) {
       const leaning = x === 347 || x === 112
       const at = (v, u, depth) => [x + (u * j - 0.32) * r, y + v * r, d - (depth * r * d) / 1660]
       const elbow = leaning ? at(2.57, 1.53, 0.48) : at(2.93, 1.28, 0.13)
       const wrist = leaning ? at(1.49, 1.52, 1.38) : at(4.14, 0.85, 0.75)
       const palm = leaning ? at(1.29, 1.37, 1.65) : at(4.48, 0.68, 0.78)
-      group.hose(
+      armsAndLegs(
         [at(1.57, 0.93, 0), at(1.88, 1.13, 0.06), elbow, wrist, palm],
-        [0.41, 0.46, 0.31, 0.18, 0.105].map((k) => k * r),
-        tint,
-        8
+        [0.41, 0.46, 0.31, 0.18, 0.105]
       )
-      group.egg(...palm, 0.19 * r, 0.28 * r, 0.13 * r, tint, -j * 0.34, 8)
+      // Waterline silhouettes have the hand half closed, with the thumb
+      // set across the palm. Keep them joined to the same rigid group.
+      const end = leaning ? at(1.015, 1.24, 1.84) : at(4.82, 0.63, 0.91)
+      const knuckle = leaning ? at(1.08, 1.26, 1.81) : at(4.72, 0.66, 0.89)
+      skinWash(group.egg(...palm, 0.19 * r, 0.265 * r, 0.13 * r, tint, -j * 0.34, 12))
+      for (let k = -1.5; k <= 1.5; k++) {
+        const offset = k * r * 0.082
+        const tip = [end[0] + offset, end[1] + 0.048 * k * k * r, end[2] + offset * d * 0.00012]
+        const pad = [knuckle[0] + offset, knuckle[1], knuckle[2]]
+        skinWash(
+          group.hose(
+            [[palm[0] + offset, palm[1], palm[2]], pad, tip],
+            [0.052 * r, 0.044 * r, 0.021 * r],
+            tint,
+            6
+          )
+        )
+      }
+      const thumb = leaning ? at(1.21, 1.19, 1.71) : at(4.57, 0.47, 0.82)
+      skinWash(group.hose([palm, thumb], [r * 0.088, r * 0.042], tint, 7))
       if (y + 5 * r < 487 + 4910 / d) {
-        group.hose(
+        armsAndLegs(
           [
             at(4.57, 0.53, 0),
             at(5.57, 0.53, 0.09),
@@ -898,9 +939,7 @@ function watchers(w) {
             at(9.23, 0.65, -0.12),
             at(10.21, 0.59, 0),
           ],
-          [0.56, 0.59, 0.38, 0.43, 0.22, 0.16].map((k) => k * r),
-          tint,
-          8
+          [0.56, 0.59, 0.38, 0.43, 0.22, 0.16]
         )
       }
     }

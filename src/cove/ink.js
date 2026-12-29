@@ -27,7 +27,20 @@ export const coveInk = `
         vec3 c=mix(pigment.rgb*detail,original,coverage);
         if(materialUV.z>4.5){
           vec3 pat=texture2D(strokes,materialUV.xy).rgb-.5;
-          c+=(.18+c)*(.54*pat.b+.17*pat.g+.069*pat.r)*(1.-.62*coverage);
+          // Follow the resting surface, even where the scan ends at
+          // a wing contour. The colour and crackle have different scales.
+          vec3 plane=restAxis*restAxis;
+          plane/=max(.0001,dot(plane,vec3(1.)));
+          vec3 st=objectPoint*vec3(5.58,4.74,5.29)+pat*.034;
+          #ifdef LIGHTWEIGHT
+          vec3 paint=texture2D(incarnate,materialUV.xy*1.62+pat.xy*.027).rgb-.502;
+          #else
+          vec3 paint=texture2D(incarnate,st.zy+.33).rgb*plane.x
+            +texture2D(incarnate,st.xz+.71).rgb*plane.y
+            +texture2D(incarnate,st.xy+.11).rgb*plane.z-.502;
+          #endif
+          vec3 wash=vec3(.41,.065,-.19)*paint.b+.26*paint.g+.17*paint.r;
+          c+=(.11+c)*(.39*pat.b+.16*pat.g+.057*pat.r+wash)*(1.-.72*coverage);
         }else if(materialUV.z>3.5){
           vec2 st=materialUV.xy;
           float part=st.x+.012*sin(11.*st.y+23.*st.x);

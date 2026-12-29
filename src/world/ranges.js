@@ -12,6 +12,29 @@ function washes(x, z) {
   return [T.MathUtils.smoothstep(drift, -55, -23), T.MathUtils.smoothstep(drift, 20, 53)]
 }
 
+// The strip behind the gold rock is nearly level, with a few thin,
+// cooler ridges broken by chalk-coloured strokes. Keep the transition
+// outside the walking rectangle and stop it at the central panel.
+function edenHorizon(x, z) {
+  return T.MathUtils.smoothstep(-z, 62, 87) * (1 - T.MathUtils.smoothstep(x, -59, -37))
+}
+
+function ridgeWash(tint, x, y, z, layer) {
+  const west = edenHorizon(x, z)
+  if (!west) return tint
+  // The near ridge on the left is bluer than the banks at the right.
+  const blue = 1 - T.MathUtils.smoothstep(x, -91, -57)
+  const paint = color([0x4b7675, 0x71948d, 0xa5b6a5][layer]).lerp(
+    color(0x345d7b),
+    blue * (0.63 - layer * 0.22)
+  )
+  const grain = fb(x * 0.16, z * 0.74 + y * 0.27)
+  const streak = fb(x * 0.073, z * 1.19 + y * 3.27)
+  const rim = T.MathUtils.smoothstep(y, 1.5, 5)
+  paint.lerp(color(0xddd2a6), clamp(0.11 * rim + 0.21 * grain + 0.11 * streak))
+  return tint.lerp(paint, west)
+}
+
 // Each range follows a rounded rectangle outside the walkable area.
 // Its inner foot overlaps the terrain, both flanks meet on a rounded
 // crest, and the last sector joins the first on the very same vertices.
@@ -48,7 +71,11 @@ export function ranges(w) {
         const x = u + dx * back,
           z = v + dz * back
         const y = j === 0 && layer === 0 ? terrainY(w.ground, x, z) - 3 : bank(z) - 7 + h
-        profile.push([x, y, z])
+        // At the northern edge the three long, shallow shoulders
+        // overlap in projection. Leave the buried skirt untouched.
+        const height = [4.6, 4.1, 3.46][layer] + 0.74 * shoulder + 0.54 * fold + 0.22 * broken
+        const low = -7 + (height + 7) * t + 1.76 * t * (1 - t) * broken
+        profile.push([x, j ? T.MathUtils.lerp(y, low, edenHorizon(x, z)) : y, z])
       }
       const [cx, cy, cz] = profile[rows]
       for (const [width, depth] of [
@@ -74,7 +101,7 @@ export function ranges(w) {
           color(0xc7d5c6),
           height ** 2 * 0.68
         )
-        return grey
+        grey
           .lerp(color(0x3a7f79), 0.16 * (1 - garden))
           .lerp(color([0x493539, 0x604242, 0x8a5642][layer]), rust)
           .multiplyScalar(
@@ -82,6 +109,7 @@ export function ranges(w) {
               0.18 * fb(0.45 * x + 0.15 * y, 0.28 * z) +
               0.12 * Math.cos(x * 0.46 + y * 0.18 + z * 0.48)
           )
+        return ridgeWash(grey, x, y, z, layer)
       }
     )
     const o = m.mesh(w.paint)
@@ -115,6 +143,15 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
   const c = Math.cos(q),
     s = Math.sin(q)
   const groove = r(0.074, 0.23)
+  // Broad, overlapping patches of low ground rather than a row of
+  // domes behind the two spires. The outline varies with the original
+  // position and breadth of each spur. Keep the caps closed.
+  const hill = 7.13 + 0.09 * w + 0.76 * Math.sin(q) + 0.49 * fb(0.09 * x, 0.12 * z)
+  function relief(px, pz, t, lift) {
+    const y = Math.min(y0, bank(pz))
+    const crest = T.MathUtils.lerp(height * lift, hill * (0.83 * t + 0.17 * lift), edenHorizon(px, pz))
+    return y + (y0 - y) * t - 3.8 + crest
+  }
   for (let i = 0; i < cols; i++) {
     const a = (i * Math.PI * 2) / cols,
       u = Math.cos(a),
@@ -133,20 +170,16 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
       const lift = t * (1 + cut + 0.078 * f * Math.cos(13 * t + q + u))
       const px = x + w * (width * u + tilt * t + 0.16 * s * Math.sin(3.9 * t))
       const pz = z + d * (width * v + 0.22 * t * s + 0.11 * c * Math.sin(5 * t))
-      const datum = Math.min(y0, bank(pz))
-      p.setXYZ((j - 1) * cols + i, px, datum + (y0 - datum) * t - 3.8 + height * lift, pz)
+      p.setXYZ((j - 1) * cols + i, px, relief(px, pz, t, lift), pz)
     }
   }
   // Each summit and each buried cap is shared by the full fan.
   const index = []
   const peak = rows * cols,
     base = peak + 1
-  p.setXYZ(
-    peak,
-    x + w * (tilt + 0.16 * s * Math.sin(3.9)),
-    y0 - 3.8 + height,
-    z + d * (0.22 * s + 0.11 * c * Math.sin(5))
-  )
+  const summitX = x + w * (tilt + 0.16 * s * Math.sin(3.9))
+  const summitZ = z + d * (0.22 * s + 0.11 * c * Math.sin(5))
+  p.setXYZ(peak, summitX, relief(summitX, summitZ, 1, 1), summitZ)
   p.setXYZ(base, x, -9, z)
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
@@ -166,10 +199,11 @@ export function spur(m, x, z, w, h, d, tilt = 0) {
     const t = (y - y0 + 3.8) / height
     const shell = fb(u * 0.19 + 0.03 * y, v * 0.38)
     const k = clamp((t - 0.49) * 1.22 + shell * 0.46)
-    return tint
+    tint
       .lerp(chalk, k * 0.75)
       .multiplyScalar(
         0.87 + 0.16 * shell + 0.13 * Math.sin(q) + 0.091 * Math.sin(y * 1.79 + u * 0.34 + v * 0.49)
       )
+    return ridgeWash(tint, u, y, v, 0)
   })
 }

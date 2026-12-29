@@ -2,6 +2,7 @@ export default function ({ vantage, study, portraitView }) {
   return {
     main: vantage('Источник жизни', 147, 704, 218, 539, 0.389),
     close: {
+      waterhole: study(43, 'Источник и водопой', 216, 900, 216, 546, 30.96, -0.394, 216, 546),
       grotto: portraitView('Голубой панцирь на уступе', 400, 544, 396, 509, 3.86, -0.41, 401, 504),
       mouth: portraitView('У золотого отверстия', 270, 601, 250, 577, 7.59, -0.2, 216, 546),
       ledge: portraitView('Слева от сферы', 132, 581, 157, 554, 5.39, -0.17, 216, 546),

@@ -520,6 +520,13 @@ function veil(m, dark) {
   )
 }
 
+// Keep syllable peaks on the lower jaw. The skull and the veil follow
+// the broader envelope of each grunt, even when scrubbing between cues.
+const nod = cuts.grunt[2].map(
+  (v, i, env) =>
+    (6 * v + 4 * ((env[i - 1] ?? 0) + (env[i + 1] ?? 0)) + (env[i - 2] ?? 0) + (env[i + 2] ?? 0)) / 16
+)
+
 function persuade({ b, id }, t) {
   const u = ((t % period) + period) % period,
     a = (TAU * u) / period
@@ -527,6 +534,7 @@ function persuade({ b, id }, t) {
   const k = Math.floor(note),
     env = cuts.grunt[2]
   const call = mix(env[k] ?? 0, env[k + 1] ?? 0, note - k)
+  const lift = mix(nod[k] ?? 0, nod[k + 1] ?? 0, note - k)
   const coax = pulse(u, 1.37, 2.57, 4.14, 5.31) + pulse(u, 11.31, 12.62, 13.53, 15.26)
   const breathe = Math.sin(6 * a) + 0.34 * Math.sin(9 * a)
   const insist = pulse(u, 5.06, 5.72, 6.32, 7.86) + pulse(u, 15.97, 16.61, 17.36, 18.77)
@@ -539,7 +547,7 @@ function persuade({ b, id }, t) {
     [-0.918, 2.445, 0],
     0.018 * Math.sin(5 * a) - 0.012 * coax,
     0.022 * Math.sin(6 * a) + 0.011 * settle,
-    0.054 * coax + 0.013 * breathe - 0.029 * call - 0.009 * settle,
+    0.054 * coax + 0.013 * breathe - 0.029 * lift - 0.009 * settle,
     0.037 * (1 - coax) + 0.022 * pulse(u, 3.61, 4.18, 4.71, 5.52)
   )
   pivot(b[5], b[4], [-1.217, 2.446, 0], 0, 0, 0.091 * call + 0.004 * (breathe + 1) + 0.012 * settle)

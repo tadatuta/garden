@@ -90,13 +90,16 @@ export function gryphon(m) {
       ochre,
       15
     )
+    // Wrap the claws around the shoulder on each side of the quarry.
     m.curl(
       [
         [0.53, 0.132, 0.189 * side],
-        [0.834, -0.288, 0.226 * side],
-        [0.949, -0.412, 0.211 * side],
+        [0.817, -0.258, 0.157 * side],
+        [0.938, -0.409, 0.169 * side],
+        [0.985, -0.504, 0.238 * side],
+        [0.952, -0.592, 0.236 * side],
       ],
-      [0.116, 0.086, 0.036],
+      [0.116, 0.092, 0.072, 0.047, 0.009],
       gold
     )
   }
@@ -216,7 +219,18 @@ export function redPassenger(m, o, tail) {
   const wings = []
   for (const d of [-1, 1]) {
     eye(bird, -0.633, 2.113, 0.096 * d, 0.022)
-    bird.rod([-0.842, 1.663, 0.047 * d], [-0.84, 1.461, 0.053 * d], 0.019, 0.012, ink)
+    bird.curl(
+      [
+        [-0.842, 1.663, 0.047 * d],
+        [-0.855, 1.539, 0.039 * d],
+        [-0.84, 1.492, 0.023 * d],
+        [-0.814, 1.459, 0.032 * d],
+      ],
+      [0.019, 0.015, 0.013, 0.006],
+      ink,
+      6,
+      5
+    )
     const wing = new Model(m.world, m.u, m.v, 'Крыло рыжей птицы')
     for (let j = 0; j < 7; j++) {
       const start = -0.789 - 0.011 * j
@@ -234,7 +248,8 @@ export function redPassenger(m, o, tail) {
     }
     wings.push(hinge(wing, o, [-0.796, 1.923, 0.091 * d]))
   }
-  const perch = hinge(bird, o, [-0.841, 1.456, 0])
+  // Pivot through the toes so the grip holds as the bird leans into a beat.
+  const perch = hinge(bird, o, [-0.84, 1.492, 0])
   for (const wing of wings) {
     wing.position.sub(perch.position)
     perch.add(wing)

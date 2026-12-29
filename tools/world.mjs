@@ -199,6 +199,12 @@ assert.deepEqual(keyedDetails.map((s) => s.detailKey).sort(), [
   'blue/fork',
   'crystal/thread',
   'rivers/azure-shoot',
+  'rivers/berry-answer',
+  'rivers/berry-laugh',
+  'rivers/berry-question',
+  'rivers/berry-rest',
+  'rivers/berry-whisper',
+  'rivers/calyx',
   'rivers/moon-tree',
   'rivers/thorn-hoop',
 ])

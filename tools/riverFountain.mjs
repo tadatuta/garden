@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { terrain } from './lib/terrain.mjs'
 import { Mesh, Matrix4, Vector3, Scene, Raycaster, PerspectiveCamera } from 'three'
 import { detail } from '../src/forms.js'
 import { randomSeed } from '../src/paint.js'
@@ -53,6 +54,7 @@ for (const cpu of [true, false]) {
   detail(cpu)
   const w = {
     cpu,
+    ground: terrain(),
     cast: [],
     paints: [],
     r: randomSeed(736),

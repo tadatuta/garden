@@ -14,6 +14,8 @@ export default function ({ vantage, portraitView, roadside }) {
         panoramaAngle: 71.2,
         architecturalPitch: -0.076,
       },
+      berry: { ...aboveWater('Круг у земляники', 731, 316, 731, 274, 2.85, -0.292), panoramaAngle: 51 },
+      gesture: roadside(40, 'Жест в кругу', 703, 298, 721, 284, -0.32),
       basin: { ...aboveWater('Люди у фонтана', 895, 387, 895, 313, 9.32, -0.768), panoramaAngle: 94 },
       ledge: { ...aboveWater('Акробаты над водой', 907, 378, 907, 313, 4.43, -0.411), panoramaAngle: 82 },
       vault: { ...aboveWater('Ступни акробатов', 901, 365, 901, 313, 4.21, -0.377), portraitAngle: 61 },

@@ -1,0 +1,16 @@
+export default {
+  key: 'shadow',
+  name: 'Серая голова у камня',
+  u: 1463,
+  v: 236.95,
+  size: 0.64,
+  yaw: -0.32,
+  pose: 'reach',
+  pitch: 1.02,
+  base: -0.221,
+  at: 13.34,
+  skin: 0x967860,
+  hair: 0x201c19,
+  voice: 'sigh',
+  rate: 0.93,
+}

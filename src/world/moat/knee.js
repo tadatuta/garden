@@ -1,0 +1,16 @@
+export default {
+  key: 'knee',
+  name: 'Согнутое колено в течении',
+  u: 1479,
+  v: 250.9,
+  size: 0.689,
+  yaw: -1.27,
+  pose: 'float',
+  pitch: -1.58,
+  base: -0.077,
+  at: 17.18,
+  skin: 0xf0cf9f,
+  hair: 0x30211b,
+  voice: 'huff',
+  rate: 0.955,
+}

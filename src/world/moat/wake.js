@@ -1,0 +1,16 @@
+export default {
+  key: 'wake',
+  name: 'Уходящий под воду',
+  u: 1552,
+  v: 261,
+  size: 0.67,
+  yaw: -1.91,
+  pose: 'crawl',
+  pitch: 1.405,
+  base: -0.076,
+  at: 8.41,
+  skin: 0xc9966a,
+  hair: 0x2a1917,
+  voice: 'huff',
+  rate: 1.06,
+}

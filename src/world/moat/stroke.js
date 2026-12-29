@@ -1,0 +1,16 @@
+export default {
+  key: 'stroke',
+  name: 'Светлое плечо перед аркой',
+  u: 1511,
+  v: 236.8,
+  size: 0.653,
+  yaw: 1.46,
+  pose: 'crawl',
+  pitch: 1.39,
+  base: -0.058,
+  at: 6.09,
+  skin: 0xeacc9e,
+  hair: 0x2a201e,
+  voice: 'sigh',
+  rate: 1.13,
+}

@@ -1,0 +1,16 @@
+export default {
+  key: 'cry',
+  name: 'Раскинутые руки под мостом',
+  u: 1477,
+  v: 236.62,
+  size: 0.64,
+  yaw: 0.32,
+  pose: 'reach',
+  pitch: 0.854,
+  base: -0.216,
+  at: 2.84,
+  skin: 0xe4ac76,
+  hair: 0x513022,
+  voice: 'groan',
+  rate: 1.235,
+}

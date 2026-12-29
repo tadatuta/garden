@@ -106,7 +106,7 @@ const owners = {
   treeman: /^(tavern|skaters|pipers)\//,
   dice: /^(wagers|bettors)\//,
   music: /^choir\//,
-  fire: /^(?:(?:procession|embers)\/(?!ground\.)|(?:pinna|lobe)\.js$)/,
+  fire: /^(?:(?:procession|embers|moat)\/(?!ground\.)|(?:pinna|lobe)\.js$)/,
   egg: /^egg[A-Z]/,
   amber: /^amber[A-Z]/,
 }

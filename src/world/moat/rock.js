@@ -1,0 +1,16 @@
+export default {
+  key: 'rock',
+  name: 'У правого устоя',
+  u: 1529,
+  v: 236.75,
+  size: 0.64,
+  yaw: -0.48,
+  pose: 'reach',
+  pitch: 0.961,
+  base: -0.193,
+  at: 19.4,
+  skin: 0xb0734a,
+  hair: 0x31211d,
+  voice: 'groan',
+  rate: 0.87,
+}

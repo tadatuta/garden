@@ -1,0 +1,16 @@
+export default {
+  key: 'heels',
+  name: 'Две ступни в свете пожара',
+  u: 1497.5,
+  v: 237.93,
+  size: 0.64,
+  yaw: 0.948,
+  pose: 'heels',
+  pitch: -2.38,
+  base: 0.062,
+  at: 4.39,
+  skin: 0xf5cd8d,
+  hair: 0x352020,
+  voice: 'brush',
+  rate: 1.18,
+}

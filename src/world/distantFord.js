@@ -13,6 +13,17 @@ import { cueCycle, cueOffset, crossedCue, cueSpeed } from './events.js'
 import { rippleFragment } from './ripples.js'
 import { cuts } from '../foley.js'
 
+import wrist from './moat/wrist.js'
+import shadow from './moat/shadow.js'
+import cry from './moat/cry.js'
+import knee from './moat/knee.js'
+import heels from './moat/heels.js'
+import hair from './moat/hair.js'
+import stroke from './moat/stroke.js'
+import chin from './moat/chin.js'
+import rock from './moat/rock.js'
+import wake from './moat/wake.js'
+
 const { sin, cos } = Math
 const period = 21.8
 const vec = (p) => new Vector3(...p)
@@ -21,173 +32,10 @@ const station = (a, b, t, w, d = w) => [...blend(a, b, t), w, d]
 
 // From left to right. The two pale shins are a single inverted figure.
 // Only a back, a knee or the crowns of the heads break the nearer water.
-// key, name, u, v, scale, yaw, pose, pitch of spine, hip height, beat,
-// complexion, hair, voice, pitch of take
-const ranks = [
-  [
-    'wrist',
-    'Ладонь у тёмного колеса',
-    1448,
-    236.7,
-    0.64,
-    -0.61,
-    'flail',
-    1.32,
-    -0.181,
-    16.35,
-    0xb08061,
-    0x342422,
-    'brush',
-    1.44,
-  ],
-  [
-    'shadow',
-    'Серая голова у камня',
-    1463,
-    236.95,
-    0.64,
-    -0.32,
-    'reach',
-    1.02,
-    -0.221,
-    13.34,
-    0x967860,
-    0x201c19,
-    'sigh',
-    0.93,
-  ],
-  [
-    'cry',
-    'Раскинутые руки под мостом',
-    1477,
-    236.62,
-    0.64,
-    0.32,
-    'reach',
-    0.854,
-    -0.216,
-    2.84,
-    0xe4ac76,
-    0x513022,
-    'groan',
-    1.235,
-  ],
-  [
-    'knee',
-    'Согнутое колено в течении',
-    1479,
-    250.9,
-    0.689,
-    -1.27,
-    'float',
-    -1.58,
-    -0.077,
-    17.18,
-    0xf0cf9f,
-    0x30211b,
-    'huff',
-    0.955,
-  ],
-  [
-    'heels',
-    'Две ступни в свете пожара',
-    1497.5,
-    237.93,
-    0.64,
-    0.948,
-    'heels',
-    -2.38,
-    0.062,
-    4.39,
-    0xf5cd8d,
-    0x352020,
-    'brush',
-    1.18,
-  ],
-  [
-    'hair',
-    'Тёмный затылок над водой',
-    1500.5,
-    252,
-    0.68,
-    -1.33,
-    'drift',
-    1.562,
-    -0.037,
-    9.1,
-    0xaf8664,
-    0x261c18,
-    'sigh',
-    0.97,
-  ],
-  [
-    'stroke',
-    'Светлое плечо перед аркой',
-    1511,
-    236.8,
-    0.653,
-    1.46,
-    'crawl',
-    1.39,
-    -0.058,
-    6.09,
-    0xeacc9e,
-    0x2a201e,
-    'sigh',
-    1.13,
-  ],
-  [
-    'chin',
-    'Вдох у ближнего берега',
-    1527,
-    251,
-    0.682,
-    1.06,
-    'float',
-    -1.41,
-    -0.143,
-    12.02,
-    0xebbc8a,
-    0x3a201a,
-    'huff',
-    1.126,
-  ],
-  [
-    'rock',
-    'У правого устоя',
-    1529,
-    236.75,
-    0.64,
-    -0.48,
-    'reach',
-    0.961,
-    -0.193,
-    19.4,
-    0xb0734a,
-    0x31211d,
-    'groan',
-    0.87,
-  ],
-  [
-    'wake',
-    'Уходящий под воду',
-    1552,
-    261,
-    0.67,
-    -1.91,
-    'crawl',
-    1.405,
-    -0.076,
-    8.41,
-    0xc9966a,
-    0x2a1917,
-    'huff',
-    1.06,
-  ],
-]
+const ranks = [wrist, shadow, cry, knee, heels, hair, stroke, chin, rock, wake]
 
 function sculpture(w, data, index) {
-  const [key, name, u, v, size, yaw, pose, pitch, base, at, skin, hair, voice, rate] = data
+  const { key, name, u, v, size, yaw, pose, pitch, base, at, skin, hair, voice, rate } = data
   const inverted = pose === 'heels',
     reaching = pose === 'reach' || pose === 'flail'
   const floating = pose === 'float',
@@ -462,6 +310,10 @@ function sculpture(w, data, index) {
     hand(d, shoulder, elbow, wrist, left ? 2 : 3)
     foot(d, knee, ankle, toe, left ? 4 : 5)
   }
+  // A sitter can shape the existing skin in place or add strokes on
+  // these same bones. Run its motion before the entry solver samples
+  // the fingertips so splashes follow the last adjustment of the arm.
+  const respond = data.sculpt?.({ m, trunk, torso, neck, crown, frame, hip, limbs, marks, lip, n, flesh })
   assign(m, 0, 0)
   const o = m.place(size, yaw, 0, base)
   o.material = w.flesh
@@ -554,6 +406,7 @@ function sculpture(w, data, index) {
           pivot(b[id + 8], b[id], hinge, (inverted ? 0.159 : 0.034) * flex, 0, d * 0.024 * lift)
         }
       }
+      respond?.(b, beat, phase, t)
     },
     {
       key: 'moat-' + key,

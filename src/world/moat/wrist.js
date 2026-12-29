@@ -1,0 +1,16 @@
+export default {
+  key: 'wrist',
+  name: 'Ладонь у тёмного колеса',
+  u: 1448,
+  v: 236.7,
+  size: 0.64,
+  yaw: -0.61,
+  pose: 'flail',
+  pitch: 1.32,
+  base: -0.181,
+  at: 16.35,
+  skin: 0xb08061,
+  hair: 0x342422,
+  voice: 'brush',
+  rate: 1.44,
+}

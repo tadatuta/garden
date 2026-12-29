@@ -1,0 +1,16 @@
+export default {
+  key: 'hair',
+  name: 'Тёмный затылок над водой',
+  u: 1500.5,
+  v: 252,
+  size: 0.68,
+  yaw: -1.33,
+  pose: 'drift',
+  pitch: 1.562,
+  base: -0.037,
+  at: 9.1,
+  skin: 0xaf8664,
+  hair: 0x261c18,
+  voice: 'sigh',
+  rate: 0.97,
+}

@@ -1,0 +1,16 @@
+export default {
+  key: 'chin',
+  name: 'Вдох у ближнего берега',
+  u: 1527,
+  v: 251,
+  size: 0.682,
+  yaw: 1.06,
+  pose: 'float',
+  pitch: -1.41,
+  base: -0.143,
+  at: 12.02,
+  skin: 0xebbc8a,
+  hair: 0x3a201a,
+  voice: 'huff',
+  rate: 1.126,
+}

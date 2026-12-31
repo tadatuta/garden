@@ -63,32 +63,47 @@ function submergedNeck(m) {
 // row is inside the scalp, so the hairline has no raised edge.
 function slickHair(m, skull) {
   const p = skull.attributes.position
-  const sides = skull.index.getX(2)
-  const last = p.count / sides - 1
+  const sides = m.world.cpu ? 64 : 82
   const rows = m.world.cpu ? 24 : 36
-  const locks = new T.Vector3()
-  const point = new T.Vector3(),
-    next = new T.Vector3()
-  const crown = point.fromBufferAttribute(p, last * sides).clone()
-  crown.lerp(next.fromBufferAttribute(p, last * sides + sides / 2), 0.5)
+  // The Rocketbox vertices have no ring order. Intersect the comb lines
+  // with the fitted triangles, moving the axis towards the actual crown.
+  const vertices = Array.from({ length: p.count }, (_, i) => new T.Vector3().fromBufferAttribute(p, i))
+  const top = vertices.reduce((a, b) => (a.y > b.y ? a : b))
+  const crown = top.clone()
   crown.y += 0.021
+  const triangles = []
+  const indices = skull.index.array
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = vertices[indices[i]],
+      b = vertices[indices[i + 1]],
+      c = vertices[indices[i + 2]]
+    triangles.push({ a, b, c, low: Math.min(a.y, b.y, c.y), high: Math.max(a.y, b.y, c.y) })
+  }
+  const ray = new T.Ray()
+  const locks = new T.Vector3(),
+    point = new T.Vector3(),
+    hit = new T.Vector3()
   const stroke = (j, a) => {
     const t = j / (rows - 1)
     return Math.sin(a * 29 - 2.4 * Math.sin(a + 3.2 * t) - 1.8 * t) + 0.45 * Math.sin(a * 47 + 0.8 * t)
   }
-  function station(column, y) {
-    let j = 1
-    while (j < last && p.getY(j * sides + column) < y) j++
-    point.fromBufferAttribute(p, (j - 1) * sides + column)
-    next.fromBufferAttribute(p, j * sides + column)
-    return point.lerp(next, T.MathUtils.clamp((y - point.y) / (next.y - point.y), 0, 1))
+  function station(angle, y) {
+    const rise = smoothstep(y, 0.45, top.y)
+    ray.origin.set(top.x * rise, y, T.MathUtils.lerp(-0.088, top.z, rise))
+    ray.direction.set(Math.sin(angle), 0, Math.cos(angle))
+    let radius = 0
+    for (const { a, b, c, low, high } of triangles) {
+      if (y < low || y > high) continue
+      if (ray.intersectTriangle(a, b, c, false, hit))
+        radius = Math.max(radius, hit.distanceTo(ray.origin))
+    }
+    point.copy(ray.origin).addScaledVector(ray.direction, radius)
   }
   return rings(
     m,
     rows,
     sides,
     (j, a) => {
-      const column = Math.round((a * sides) / TAU)
       const angle = a - 0.725 * Math.sin(a)
       const front = Math.max(0, Math.cos(angle)),
         back = Math.max(0, -Math.cos(angle))
@@ -96,7 +111,7 @@ function slickHair(m, skull) {
       const t = j / (rows - 1)
       if (j === rows - 1) return crown.toArray()
       const y = hairline + (crown.y - 0.026 - hairline) * Math.sin((t * Math.PI) / 2)
-      station(column, y)
+      station(angle, y)
       locks.set(point.x, 0.7 * point.y, point.z + 0.088).normalize()
       const cover = smoothstep(j, 0, 2)
       const thickness = -0.008 + cover * (0.029 + 0.006 * stroke(j, a) * Math.sin(t * Math.PI))

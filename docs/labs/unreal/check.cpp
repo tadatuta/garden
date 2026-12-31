@@ -11,7 +11,7 @@
 
 using namespace Grove;
 int main(int argc,char** argv) {
-    assert(argc==2);
+    assert(argc==2 || argc==3);
     std::ifstream Stream(argv[1],std::ios::binary);
     std::vector<char> Data{std::istreambuf_iterator<char>(Stream),{}};
     Study S;
@@ -46,6 +46,24 @@ int main(int argc,char** argv) {
     for(int I=0;I<10;++I) A.Advance(S);
     A.Evaluate(S,Eye,A.Support(S));
     assert(A.Faces[0].Surprise>.3f && A.Faces[1].Surprise==0);
+    // Export the non-physics prefix for independent comparison of the two
+    // controllers. Stop before a physics solver would be required.
+    if(argc==3) {
+        std::ofstream Out(argv[2]);
+        Out.precision(9);
+        for(bool Decline : {false,true}) {
+            A.Reset(Decline);
+            while(Decline || A.Step<S.Drop) {
+                A.BenchmarkCue();
+                A.Evaluate(S,Eye,A.Support(S));
+                Out<<Decline<<' '<<A.Step<<' '<<Label(A.Owner)<<' '
+                   <<A.Faces[0].Turn<<' '<<A.Faces[1].Turn<<'\n';
+                if(A.Finished(S)) break;
+                A.Advance(S);
+            }
+        }
+        assert(Out.good());
+    }
     // A missing receiver must fail the actual distance test, even when
     // the player did not explicitly request the refusal variation.
     auto Original=F.Bones[0][1][18];
@@ -87,9 +105,9 @@ int main(int argc,char** argv) {
                 auto& Reference=S.Frames[A.Step].Bones[Miss?1:0];
                 for(int I=0;I<2;++I)for(int J=3;J<=12;++J){
                     for(Vec P: {Origin(S.Faces[I].Basis),Vec{.1f,.2f,0},Vec{-.2f,0,.1f}}) {
-                    const auto Actual=A.Pose[I][J].Apply(P,1);
-                    const auto Ref=Reference[I][J].Apply(P,1);
-                    MaxError=std::max(MaxError,Distance(Actual,Ref));
+                        const auto Actual=A.Pose[I][J].Apply(P,1);
+                        const auto Ref=Reference[I][J].Apply(P,1);
+                        MaxError=std::max(MaxError,Distance(Actual,Ref));
                     }
                 }
             }

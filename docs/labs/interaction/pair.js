@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { individualVertex } from '../../../src/world/individuality.js'
 import { vertexRig } from '../../../src/world/rig.js'
 import { exchange, pose, end, takeAt, releaseAt } from './exchange.mjs'
+import { callStep, hz } from './compare.mjs'
+import { inspection } from './inspection.js'
 import { faceSignals } from './faces.mjs'
 import { apple, meadow } from './meadow.mjs'
 
@@ -127,6 +129,9 @@ function reduceScenery(g) {
 await MeshoptSimplifier.ready
 
 export function showPair({ frame, button, status, stat }) {
+  const q = new URLSearchParams(location.search)
+  const compareMode = q.get('compare') === '1'
+  const defaultCall = compareMode ? callStep / hz : -10
   const renderer = new T.WebGLRenderer({
     antialias: !matchMedia('(max-width: 650px)').matches,
     alpha: true,
@@ -187,7 +192,7 @@ export function showPair({ frame, button, status, stat }) {
   }
   let paused = false,
     waiting = false,
-    called = -10,
+    called = defaultCall,
     elapsed = 0,
     accum = 0,
     lastStatus = '',
@@ -228,7 +233,7 @@ export function showPair({ frame, button, status, stat }) {
     near = false
     game.reset(miss)
     elapsed = accum = 0
-    called = -10
+    called = defaultCall
     heard = false
     paused = false
     waiting = false
@@ -311,7 +316,7 @@ export function showPair({ frame, button, status, stat }) {
       }
       if (range > 2.05) near = false
       accum += delta
-      while (accum >= step) {
+      while (accum >= step && game.time < end) {
         accum -= step
         elapsed += step
         const held = waiting && game.time >= 1.5
@@ -383,25 +388,29 @@ export function showPair({ frame, button, status, stat }) {
               : 'Сценарий для сравнения движков. Фигуры, мимика и рельеф взяты из сада.'
       )
     }
-    canvas.dataset.tick = String(Math.round(game.time * 60))
+    const tick = Math.round(game.time * 60)
+    panel.update(tick, declined)
+    canvas.dataset.tick = String(tick)
     canvas.dataset.owner = game.state().context.owner ?? game.state().value
     renderer.render(scene, camera)
     // Long software raster passes otherwise queue several expensive frames
     // ahead of the input event which should pause or change the camera.
     if (software) gl.finish()
   }
-  const q = new URLSearchParams(location.search)
   if (q.get('miss') === '1') reset(true)
   const selected = Number(q.get('camera'))
   if (Number.isInteger(selected) && views[selected]) frameAt(selected)
-  if (q.has('time')) {
-    const steps = T.MathUtils.clamp(Math.round(+q.get('time') * 60) || 0, 0, end * 60)
-    for (let i = 0; i < steps; i++) game.advance(0, camera.position)
+  function seek(steps, branch) {
+    reset(branch)
+    for (let i = 0; i < steps; i++) game.advance(faceSignals((i + 1) / hz - called), camera.position)
     elapsed = game.time
     paused = true
     heard = !!game.impact
   }
+  const panel = inspection(frame, seek, compareMode)
+  if (q.has('time')) seek(T.MathUtils.clamp(Math.round(+q.get('time') * 60) || 0, 0, end * 60), declined)
   draw.dispose = () => {
+    panel.dispose()
     resize.disconnect()
     controls.dispose()
     host.removeEventListener('pointerdown', enable)

@@ -6,6 +6,7 @@
 
 class ACameraActor;
 class UProceduralMeshComponent;
+class UPrimitiveComponent;
 class USphereComponent;
 
 UCLASS()

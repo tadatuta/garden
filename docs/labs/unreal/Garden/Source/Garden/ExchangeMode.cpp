@@ -85,6 +85,9 @@ void AExchangeMode::BeginPlay() {
     auto* Surface=NewObject<UPhysicalMaterial>(this);
     Surface->Friction=.8f;
     Surface->Restitution=.17f;
+    auto* Soil=NewObject<UPhysicalMaterial>(this);
+    Soil->Friction=.5f;
+    Soil->Restitution=0.f;
     Ball=NewObject<USphereComponent>(Prop);
     Prop->SetRootComponent(Ball);
     Ball->InitSphereRadius(Clip.Radius*100.f);
@@ -94,6 +97,8 @@ void AExchangeMode::BeginPlay() {
     Ball->OnComponentHit.AddDynamic(this,&AExchangeMode::Land);
     Ball->RegisterComponent();
     Ball->SetUseCCD(true);
+    Ball->SetLinearDamping(0.f);
+    Ball->SetAngularDamping(0.f);
     auto* Pigment=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Study/M_Garden.M_Garden"));
     if(!Pigment) Pigment=LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Engine/EngineDebugMaterials/VertexColor.VertexColor"));
@@ -107,7 +112,7 @@ void AExchangeMode::BeginPlay() {
         else Piece->SetupAttachment(MeshOwner->GetRootComponent());
         Piece->SetCollisionProfileName(I==0?TEXT("BlockAll"):TEXT("NoCollision"));
         Piece->bUseComplexAsSimpleCollision=true;
-        if(I==0) Piece->SetPhysMaterialOverride(Surface);
+        if(I==0) Piece->SetPhysMaterialOverride(Soil);
         Piece->RegisterComponent();
         if (Pigment) Piece->SetMaterial(0,Pigment);
         Parts.Add(Piece);
@@ -270,6 +275,7 @@ void AExchangeMode::Tick(float Dt) {
     while(Remainder>=1. && !Trial.Finished(Clip)) {
         Remainder-=1.;
         bool Release=Trial.Advance(Clip);
+        if(Benchmark) Trial.BenchmarkCue();
         Changed=true;
         if(Release) {
             Ball->SetWorldLocation(ToUE(Clip.Frames[Clip.Drop-1].Fruit));

@@ -44,6 +44,9 @@ struct Trial {
     bool Released() const {return Owner==Holder::Air || Owner==Holder::Ground;}
     void Reset(bool Decline=false) { *this=Trial{}; Refused=Decline; }
     void Notice() { Call=static_cast<int>(Clock); }
+    void BenchmarkCue() {
+        if(Step==51) Notice();
+    }
     void ToggleBlock() {
         if(Step>90) Reset();
         Blocked=!Blocked;

@@ -79,11 +79,16 @@ export function fitAmberMiddle(w, o, house) {
   const waist = [hips, pelvis, 0]
   const [x, y, z] = face.origin
   const neck = body.neck ?? [x, y - 0.108, z - 0.018]
-  const [left, right] = arms
+  // Protract the supporting shoulder slightly. The elbow can now clear
+  // the tilted rib cage while the heel of the hand remains on the seat.
+  const [left, far] = arms
+  const right = { ...far, shoulder: far.shoulder.slice() }
+  right.shoulder[0] += 0.016
+  a.body = { ...body, arms: [left, right] }
   const [leftLeg, rightLeg] = legs
   const leftElbow = [-1, -0.56, -0.62]
   const rightElbow = [0.85, -0.13, -0.82]
-  const leftKnee = [-0.38, 1, 0.12]
+  const leftKnee = [-0.56, 1, 0.12]
   const rightKnee = [0.19, 0.79, 0.48]
   const { clamp, lerp } = MathUtils
   const visitor = new Vector3()

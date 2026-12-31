@@ -309,8 +309,9 @@ function prop(m, face) {
     }
   }
   const start = m.shapes.length
-  // The two hair meshes compress differently at the temple.
-  support += m.world.cpu ? 0.0059 : 0.0037
+  // The thickest curl lies outside the sampled temple band. Leave room
+  // for its outer ridge on each topology when the palm turns inward.
+  support -= m.world.cpu ? 0.001 : 0.003
   const x = support - 0.018
   const wrist = at(x + 0.014, -0.068, -0.003)
   const arm = sweep(

@@ -30,6 +30,7 @@ export function berryHand(m, wrist, skin) {
     [0, 0, 1]
   )
   fitSpan(palm, m.form, 5, 16, 0, 5)
+  m.body.berryKnuckle = p(0.071, -0.056, 0.039).toArray()
   const paths = [
     [
       [0.075, -0.077, 0.039],

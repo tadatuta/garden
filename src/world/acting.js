@@ -563,7 +563,9 @@ export function act(a, t, eye) {
     (0.535 * look.agree + 0.372 * look.talk + 0.253 * look.attention + 0.24 * drift(t, id, 22, 4.61)) *
       (a.u > 1376 ? -1 : 1)
   const narrow = clamp(
-    look.local * (cue?.squint ?? 0) + 0.16 * Math.max(0, smile) + 0.08 * look.agree,
+    look.local * ((a.restSquint ?? 0) + (cue?.squint ?? 0)) +
+      0.16 * Math.max(0, smile) +
+      0.08 * look.agree,
     0,
     0.42
   )

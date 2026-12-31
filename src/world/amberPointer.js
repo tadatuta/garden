@@ -93,7 +93,7 @@ export function fitAmberPointer(w, o, house) {
   const waist = [hips, pelvis, 0]
   const [x, y, z] = face.origin
   const neck = body.neck ?? [x, y - 0.108, z - 0.018]
-  const speakingElbow = [-0.04, -1, -0.21]
+  const speakingElbow = [-0.6, -0.7, -0.2]
   const quietElbow = [0.87, -0.04, -0.24]
   const wrist = new Vector3()
   const handAxis = new Vector3(...speaking.wrist).sub(new Vector3(...speaking.elbow)).normalize()
@@ -114,7 +114,7 @@ export function fitAmberPointer(w, o, house) {
   // that plane for either mesh, independently of the turn at the waist.
   const floor = (house.position.y + 0.64 - o.position.y) / o.scale.y
   const footrests = legs.map(({ ankle, d }, i) =>
-    pivot(new Matrix4(), b[0], ankle, 0, d * 0.13, 0, d * 0.012, floor - sole[i], 0)
+    pivot(new Matrix4(), b[0], ankle, 0, d * 0.13, 0, d * 0.012, floor - sole[i] + 0.00015, 0)
   )
 
   supportedPose(w, a, (_, t, eye) => {

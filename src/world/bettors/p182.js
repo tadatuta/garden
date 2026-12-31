@@ -1,3 +1,4 @@
+import { fitSkull } from '../cast.js'
 import { BufferAttribute, BufferGeometry, MathUtils } from 'three'
 import { color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -131,6 +132,7 @@ function head(m) {
     },
     skin
   )
+  fitSkull(face, 1)
   const surface = surfaceSampler(face, -0.82, 0.66)
   const onFace = (x, y, lift) => [x, y, surface(x, y, 0.58) + lift]
   const line = (points, radii, pigment, segments = 14) =>

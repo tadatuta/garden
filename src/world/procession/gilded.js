@@ -1,3 +1,4 @@
+import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -143,6 +144,7 @@ function faceForm(form, sides) {
       return pigment(x, y, z, (1.24 * broad + 0.47 * tip) * clamp(z * 24) + 0.12 * skullRim)
     }
   )
+  fitProfile(surface, 0.104, 0.07, -0.033)
   const depth = surfaceSampler(surface, -0.02, 0.13)
   for (const side of [-1, 1]) {
     const at = (x, y, above = 0) => [x, y, side * (depth(x, y, 0.046) + above)]

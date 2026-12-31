@@ -1,4 +1,4 @@
-import { fitSkull } from '../cast.js'
+import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -127,7 +127,7 @@ function face(form, sides) {
       return earth(x, y, z, lay * (1.19 * dome + 0.43 * cheek)).lerp(ivory, brow * 0.93)
     }
   )
-  fitSkull(skullForm, 0.13)
+  fitProfile(skullForm, 0.112, 0.015, -0.036, -0.01)
   const depth = surfaceSampler(skullForm, -0.08, 0.074)
   const skin = (x, y, z) => earth(x, y, z, 0.22)
   for (const side of [-1, 1]) {

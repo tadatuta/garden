@@ -1,3 +1,4 @@
+import { fitProfile } from '../cast.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -125,6 +126,7 @@ function headForm(form, sides) {
     glazeSkin,
     sides
   )
+  fitProfile(face, 0.123, 0.091, -0.023, 0.005)
   const depthAt = surfaceSampler(face, 0.07, 0.118)
   for (const s of [-1, 1]) {
     const p = (x, y, z) => [x, y, s * z + 0.007]

@@ -312,7 +312,7 @@ function shelter(w, parent, i) {
       12,
       [-0.45, 0, 1]
     )
-    modelJoint(leg, 12, 5)
+    modelJoint(leg, 12, 5, true)
     const j = m.shapes.length
     foot(m, [0, 0, 0], false, d, skin, false)
     placeParts(m, j, ankle, [0, -1.583, 0])

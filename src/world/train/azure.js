@@ -45,7 +45,7 @@ function wall(t, f, depth) {
   const rim = ease(u, 0.81 - 0.16 * back, 1)
   const seat = 0.029 - 0.187 * ease(f, 0.082, 0.513) + 0.011 * ease(-f, 0.125, 0.575)
   const crest = (0.124 * bell((x + 0.441) / 0.163) + 0.052 * bell((x - 0.414) / 0.157)) * bell(f / 0.263)
-  const floor = seat - 0.024 + 0.039 * ease(x, 0.07, 0.505) + crest
+  const floor = seat - 0.018 + 0.039 * ease(x, 0.07, 0.505) + crest
   const lift = ease(t, 0.676, 1)
   const surface = mix(mix(floor, 0.187 + 0.024 * rim, lift), y, back)
   const blade = ease(-f, 0.646, 1) * ease(t, 0.586, 1) ** 1.62

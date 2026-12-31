@@ -1,3 +1,4 @@
+import { fitSpan, supporting } from '../cast.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -160,6 +161,7 @@ function browHand(m, skin) {
     18,
     [0.39, 0, 1]
   )
+  fitSpan(m.shapes[start], supporting(), 5, 18, 0, 4)
   // The little finger ends in the hair. The longer pair reach the temple.
   for (const [j, tip] of [0.835, 0.797, 0.79, 0.81].entries()) {
     const z = 0.157 + 0.031 * j
@@ -210,6 +212,7 @@ function shoulderHand(m, skin) {
     18,
     [0, -0.34, 1]
   )
+  fitSpan(m.shapes[start], supporting(), 5, 18, 0, 4)
   for (const [j, [x, h]] of [
     [1.679, 1.399],
     [1.653, 1.393],

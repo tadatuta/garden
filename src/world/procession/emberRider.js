@@ -1,3 +1,4 @@
+import { fitProfile } from '../cast.js'
 import { CatmullRomCurve3, DynamicDrawUsage, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color, fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -209,6 +210,7 @@ function features(m, sides) {
     },
     flesh
   )
+  fitProfile(g, 0.096, 0.004, -0.016)
   const surface = surfaceSampler(g, -0.087, 0.029)
   for (const side of [-1, 1]) {
     const p = (x, y, rise = 0) => [x, y, side * (surface(x, y, 0.009) + rise)]

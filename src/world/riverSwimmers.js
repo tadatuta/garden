@@ -140,7 +140,7 @@ function swimmer(w, key, name, skin, hair) {
       [...c, end],
       section(b, c, 1.06, end * 0.62),
     ])
-    modelJoint(g, n, 8)
+    modelJoint(g, n, 8, leg)
     join(g, a, [r * 1.46, r * 1.46, r * 1.46])
     if (!motion) return 0
     const bone = 2 + joints.length

@@ -1,3 +1,4 @@
+import { fitSkull } from '../cast.js'
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { ribbon } from '../eyes.js'
@@ -247,6 +248,7 @@ function visage(m) {
             0.045 * sin(119 * x + 63 * y + 7 * z)
         )
   )
+  fitSkull(face, 0.127, undefined, 1.684, 0, 0.163)
   const sample = surfaceSampler(face, 1.585, 1.723),
     pt = (x, y, h = 0.001) => [x, y, sample(x, y, 0.236) + h]
   for (const d of [-1, 1]) {

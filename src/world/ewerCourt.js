@@ -387,7 +387,7 @@ function penitent(w, root) {
       skin,
       17
     )
-    modelJoint(leg, 17, 3)
+    modelJoint(leg, 17, 3, true)
     const elbow = [-0.362 + d * 0.047, floor(-0.362 + d * 0.047, z * 1.68) + 0.054, z * 1.68]
     const wrist = [elbow[0] - 0.274, floor(elbow[0] - 0.274, z * 1.48) + 0.042, z * 1.48]
     const arm = sweep(

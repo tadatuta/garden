@@ -106,7 +106,11 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
       fade = clamp((13 - j) * 0.43)
     }
     const part = (arm ? 0 : 2) + Number(j > joint)
-    const gain = section(m.form, part, levels[j], a * d) + (girth - 1) * fade + relief
+    // Preserve the rider's contact along the inside of the thigh. Blend
+    // back into the sampled cross-section before the patella.
+    const seat = !arm && m.body.pose === 'ride' ? T.MathUtils.smoothstep(j, 4, 7) : 1
+    const shape = section(m.form, part, levels[j], a * d)
+    const gain = 1 + (shape - 1) * seat + (girth - 1) * fade + relief
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, w + (p.getZ(i) - w) * gain)
     if (m.body.pose !== 'guard')
       tint.setXYZ(
@@ -355,7 +359,14 @@ function sculpt(m, pose, k, feminine) {
       const breadth = 1 + (build[0] - 1) * shoulder + (build[1] - 1) * bell(h / 0.158)
       const depth = 1 + (build[4] - 1) * bell((h - 0.32) / 0.211)
       const hollow = 0.006 * waist * bell((t - 0.77) / 0.22)
-      const radius = section(m.form, 4, h / 0.56, a)
+      // The nacre bears directly on the shoulder blades. Their rise
+      // is fitted under the moving valve in musselBearer. Preserve that
+      // contact patch before skinCage joins it to the new rib surface.
+      const load = m.bearer
+        ? T.MathUtils.smoothstep(h, 0.11, 0.24) * T.MathUtils.smoothstep(-f, 0.04, 0.39)
+        : 0
+      const support = ride ? 1 - T.MathUtils.smoothstep(h, 0.08, 0.19) : load
+      const radius = T.MathUtils.lerp(section(m.form, 4, h / 0.56, a), 1, support)
       return point(
         radius * (r * breadth - hollow) * v,
         h,
@@ -681,9 +692,12 @@ export function person(
   const cache = (w.poses ??= new Map()),
     form = casting({ u, v }, feminine),
     berry = u === 1020 && v === 950 && pose === 'sit',
-    key = berry
-      ? 'strawberry'
-      : (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
+    bearer = u === 716 && v === 746 && pose === 'bend',
+    key = bearer
+      ? 'mussel'
+      : berry
+        ? 'strawberry'
+        : (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -691,6 +705,7 @@ export function person(
     w.scene.add(o)
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)
+    m.bearer = bearer
     m.berry = berry
     m.form = form
     sculpt(m, pose, k, feminine)

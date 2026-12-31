@@ -1,3 +1,4 @@
+import { fitSkull } from '../cast.js'
 import { MathUtils } from 'three'
 import { color, clamp } from '../../paint.js'
 import { rings, sweep, surfaceSampler } from '../sculpt.js'
@@ -71,6 +72,7 @@ function singer(m) {
             0.022 * sin(76 * y + 63 * x + 4 * sin(61 * z))
         )
   )
+  fitSkull(face, 0.141, undefined, 1.547, 0, 0.161)
   const front = surfaceSampler(face, 1.409, 1.66)
   const line = (nodes, radii, dye) =>
     m.curl(

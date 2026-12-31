@@ -274,7 +274,7 @@ function legs(w, parent) {
       w.cpu ? 18 : 28
     )
     // There is one interpolated section between consecutive landmarks.
-    modelJoint(leg, w.cpu ? 18 : 28, 2 * 6)
+    modelJoint(leg, w.cpu ? 18 : 28, 2 * 6, true)
     const p = leg.attributes.position
     for (let i = 0; i < p.count; i++) p.setY(i, onPage(p.getX(i), p.getY(i), p.getZ(i)))
     leg.computeVertexNormals()

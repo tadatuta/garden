@@ -88,7 +88,7 @@ function sitter(w, name, tint, hips, shoulders, across, face, arms, legs) {
         sides,
         axis.lengthSq() ? axis.toArray() : forward.toArray()
       )
-      modelJoint(limb, sides, 6)
+      modelJoint(limb, sides, 6, !isArm)
       // Use the cap's normal field on both sides of the elbow or knee.
       // The outer bend stays rounded even in the deepest squat.
       join(limb, bend, Array(3).fill(r[2] * 1.68))

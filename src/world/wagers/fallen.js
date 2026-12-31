@@ -137,7 +137,7 @@ function leg(m, d) {
     skin,
     20
   )
-  modelJoint(g, 20, 6)
+  modelJoint(g, 20, 6, true)
   bind(g, 1)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, d, skin, false)

@@ -1,6 +1,7 @@
 // The one-off sculptures in the right wing have independent axes and
 // proportions. Follow the ordered rings of each original carving, before
 // welding the arms and legs. No view vector, bone or per-frame state.
+import { section, supporting } from './cast.js'
 import { Vector3, MathUtils } from 'three'
 
 const spot = (t, r) => Math.exp(-((t / r) ** 2))
@@ -86,7 +87,9 @@ export function modelTrunk(g, sides, { hip, chest, front = 0, reach = 0, strengt
       const free = 1 - mix(f * support, 0, 0.52)
       v.fromBufferAttribute(p, i)
         .sub(rows[j])
-        .multiplyScalar(1 + end * strength * free * (high - low))
+        .multiplyScalar(
+          1 + end * free * (section(supporting(), 4, h / 1.18, angle) - 1 + strength * (high - low))
+        )
         .add(rows[j])
       p.setXYZ(i, v.x, v.y, v.z)
       wash(c, i, end * 0.84 * high, end * warmth, end * 1.31 * low)
@@ -98,7 +101,7 @@ export function modelTrunk(g, sides, { hip, chest, front = 0, reach = 0, strengt
 
 // The concave face of a bent elbow or knee follows the angle between
 // the bones. Restrict the deformation to the inside of the bend.
-export function modelJoint(g, sides, joint) {
+export function modelJoint(g, sides, joint, leg = false) {
   const { position: p, color: c } = g.attributes
   const rows = centres(p, sides)
   const proximal = rows[0].clone().sub(rows[joint]).normalize()
@@ -127,7 +130,9 @@ export function modelJoint(g, sides, joint) {
       const crease = amount * spot(t, 0.17) * mix(d, 0.01, 0.88)
       const cap = amount * spot(t, 0.24) * mix(-d, 0.23, 0.9)
       const tendon = amount * spot(t - 0.35, 0.29) * spot(Math.abs(d) - 0.25, 0.32)
-      v.multiplyScalar(1 - 0.063 * crease - 0.025 * tendon).add(rows[j])
+      const part = (leg ? 2 : 0) + Number(t > 0)
+      const radius = section(supporting(), part, t < 0 ? 1 + t : t, (k * turn) / sides)
+      v.multiplyScalar(radius - 0.063 * crease - 0.025 * tendon).add(rows[j])
       p.setXYZ(i, v.x, v.y, v.z)
       wash(c, i, 0.083 * cap + 0.048 * tendon, crease + 0.49 * cap, 0.11 * crease)
     }

@@ -107,3 +107,20 @@ export function fitSpan(mesh, model, part, sides, first, last) {
   }
   mesh.computeVertexNormals()
 }
+
+export function supporting(feminine = false) {
+  return rocket[Number(feminine)]
+}
+
+// Procession masks face down the negative X axis, with Z running from
+// ear to ear. Keep both sides of the crest joined along the midline.
+export function fitProfile(mesh, h, eye, centre = 0, z = 0) {
+  const p = mesh.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const depth = (centre - p.getX(i)) / h
+    const u = (p.getZ(i) - z) / h
+    const y = (p.getY(i) - eye) / h + 0.04
+    p.setX(i, centre - h * facialDepth(supporting(), u, y, depth))
+  }
+  mesh.computeVertexNormals()
+}

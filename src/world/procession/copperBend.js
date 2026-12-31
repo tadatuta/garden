@@ -1,3 +1,4 @@
+import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -189,6 +190,7 @@ function skull(form, sides) {
 }
 
 function features(form, surface) {
+  fitProfile(surface, 0.103, 0.084, -0.006, 0.003)
   const near = surfaceSampler(surface, -0.036, 0.124)
   const opposite = surface.clone().scale(1, 1, -1)
   const far = surfaceSampler(opposite, -0.036, 0.124)

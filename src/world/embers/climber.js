@@ -141,7 +141,7 @@ function leg(m, n, near) {
     0x322922,
     n
   )
-  bind(modelJoint(g, n, 4), 0)
+  bind(modelJoint(g, n, 4, true), 0)
   const shoe = [
     [0, 0.021, 0, 0],
     [0, 0.021, 0.04, 0.016],

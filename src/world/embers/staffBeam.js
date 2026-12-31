@@ -220,7 +220,7 @@ function limb(m, start, joint, end, id, arm) {
       }
     }
   }
-  modelJoint(g, n, 6)
+  modelJoint(g, n, 6, !arm)
   chain(g, n, [parent, id, id + 1, target], [0.04, 0.33, 0.67, 1])
   return hinge(start, joint, end, id, parent, target)
 }

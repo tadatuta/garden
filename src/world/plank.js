@@ -152,7 +152,7 @@ function leg(m, d, colour, covered = false) {
   // Inside the robe the knee is carried by the linen folds. Only the
   // shins below the hem need a second surface.
   const thigh = sweep(m, covered ? path.slice(6) : path, colour, m.world.cpu ? 15 : 24, [1, 0, 0])
-  if (!covered) modelJoint(thigh, m.world.cpu ? 15 : 24, 4)
+  if (!covered) modelJoint(thigh, m.world.cpu ? 15 : 24, 4, true)
   bind(thigh, 0, joint, (_, h, z) => clamp((0.126 - h) / 0.145) * clamp((-z - 0.17) / 0.176))
   const first = m.shapes.length
   foot(m, [0, 0, 0], false, -d, colour)

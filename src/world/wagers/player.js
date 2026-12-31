@@ -112,7 +112,7 @@ function leg(m, near, n) {
     (x, y, z) => flesh(x, y, z).multiplyScalar(0.88 + 0.095 * bell(y - knee[1], 0.059)),
     n
   )
-  modelJoint(g, n, 7)
+  modelJoint(g, n, 7, true)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, side, skin, false)
   placeParts(m, start, [ankle[0], 0.119, ankle[2]], [0, near ? -0.48 : -0.63, 0], [1.32, 1.53, 1.49])

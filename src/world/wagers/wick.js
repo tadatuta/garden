@@ -137,7 +137,7 @@ function standingFigure(m) {
       [ankle[0], 0.103, ankle[2], 0.037, 0.048],
     ]
     const leg = sweep(m, sections, flesh, m.world.cpu ? 14 : 24)
-    modelJoint(leg, m.world.cpu ? 14 : 24, 6)
+    modelJoint(leg, m.world.cpu ? 14 : 24, 6, true)
     const socket = [0.503 + side * 0.14, 1.278, -1.252]
     const pelvis = [0.19, 0.244, 0.223]
     join(leg, socket, pelvis, 0.89)

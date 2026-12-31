@@ -160,7 +160,7 @@ function leg(m, d, sides) {
     shadow,
     sides
   )
-  modelJoint(limb, sides, 6)
+  modelJoint(limb, sides, 6, true)
   join(limb, seat, [30, 24, 24])
   bind(limb, 0)
   const foot = m.shapes.length

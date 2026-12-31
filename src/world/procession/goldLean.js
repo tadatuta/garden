@@ -1,3 +1,4 @@
+import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
 import { clamp, color, TAU } from '../../paint.js'
@@ -190,6 +191,7 @@ function face(form, sides) {
 }
 
 function features(form, profile) {
+  fitProfile(profile, 0.102, 0.102, 0.002, 0.004)
   const mirrored = profile.clone().scale(1, 1, -1)
   const depths = [surfaceSampler(profile, 0.03, 0.142), surfaceSampler(mirrored, 0.03, 0.142)]
   mirrored.dispose()

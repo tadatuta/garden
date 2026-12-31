@@ -105,7 +105,7 @@ function leg(m, d, slope) {
     calf(0.927, 0.033, 0.037),
   ]
   const n = m.world.cpu ? 14 : 20
-  const g = modelJoint(sweep(m, rows, skin, n), n, 6)
+  const g = modelJoint(sweep(m, rows, skin, n), n, 6, true)
   bind(g, 1)
   const start = m.shapes.length
   foot(m, [0, 0.079, 0], false, d, skin)

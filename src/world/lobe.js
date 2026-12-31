@@ -86,7 +86,7 @@ function limb(m, a, b, c, dye, leg = false, h = 1, socket) {
   }
   const n = m.world.cpu ? 11 : 17
   const mesh = sweep(m, path, tint(dye), n)
-  return modelJoint(mesh, n, socket ? 7 : 5)
+  return modelJoint(mesh, n, socket ? 7 : 5, leg)
 }
 
 function reach(m, sockets, a, b, c, d, dye, roll = 0, raise = false) {

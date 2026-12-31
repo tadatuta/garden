@@ -134,7 +134,7 @@ export function figure(
       limb(knee),
       n
     )
-    modelJoint(legMesh, n, 5)
+    modelJoint(legMesh, n, 5, true)
     if (toe)
       line([ankle, blend(ankle, toe, 0.32), blend(ankle, toe, 0.83), toe], [0.045, 0.052, 0.04, 0.012])
   }

@@ -127,7 +127,7 @@ function leg(m, near) {
     20,
     [0, 1, 0]
   )
-  modelJoint(g, 20, 6)
+  modelJoint(g, 20, 6, true)
   chain(g, 20, [thigh, thigh + 1, thigh + 2], [0.265, 0.415, 0.897])
   // The long foot rests on the heel. The nearer sole lies flat with the
   // toes turned out so the two shins cross only in the painted projection.

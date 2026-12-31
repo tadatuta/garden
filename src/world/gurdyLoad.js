@@ -184,7 +184,7 @@ function extremities(m, n) {
       (x, y, z) => skin(x, y, z).multiplyScalar(i % 2 === 0 ? 1.07 : 0.81 + 0.18 * y),
       n
     )
-    modelJoint(g, n, 5)
+    modelJoint(g, n, 5, i >= 2)
     bind(g, joint, 0, (_x, _y, _z, j) => MathUtils.smoothstep(Math.floor(j / n), 5, 9))
     const j = g.attributes.joints
     for (let k = 0; k < 5 * n; k++)

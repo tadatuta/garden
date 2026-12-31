@@ -190,7 +190,7 @@ function leg(m, pose) {
     const gain = 1 + (patella + quadriceps + tibia + heelTendon) / radius
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, z + (p.getZ(i) - z) * gain)
   }
-  modelJoint(g, n, 6)
+  modelJoint(g, n, 6, true)
   bind(g, 0)
   const start = m.shapes.length
   foot(m, [0, 0, 0], false, side, skin, false)

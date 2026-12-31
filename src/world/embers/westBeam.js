@@ -142,7 +142,7 @@ function leg(m, d, slope) {
     cloth,
     sides
   )
-  bind(modelJoint(g, sides, 5), 0)
+  bind(modelJoint(g, sides, 5, true), 0)
   weave(g)
 
   // Carry the sole across the full incline, including heel and toe.

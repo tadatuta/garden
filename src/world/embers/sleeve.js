@@ -153,7 +153,7 @@ function leg(m, d) {
     cloth,
     n
   )
-  bind(modelJoint(g, n, 4), 0)
+  bind(modelJoint(g, n, 4, true), 0)
   glaze(g, true, 0.42)
   // The two narrow marks below the hem break off at the knees.
   const { position: p, color: dye } = g.attributes

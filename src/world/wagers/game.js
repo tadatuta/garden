@@ -126,7 +126,7 @@ function leg(m, d) {
     },
     n
   )
-  modelJoint(g, n, 6)
+  modelJoint(g, n, 6, true)
   const id = near ? 19 : 20
   chain(g, n, [1, id, 0], [0.04, 0.44, 0.925])
   const start = m.shapes.length

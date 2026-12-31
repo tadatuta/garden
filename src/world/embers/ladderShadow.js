@@ -118,7 +118,7 @@ function limb(m, a, b, c, leg, d, id) {
         lower(1.02, 0.019, 0.021),
       ]
   const n = m.world.cpu ? 14 : 22
-  const g = modelJoint(sweep(m, rows, skin, n), n, 6)
+  const g = modelJoint(sweep(m, rows, skin, n), n, 6, leg)
   const start = m.shapes.length
   if (leg) {
     bind(g, 1)

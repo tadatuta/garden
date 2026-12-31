@@ -81,15 +81,6 @@
     figure {
       margin: 0;
     }
-    #views.clasp figure:nth-child(3) a {
-      display: block;
-      overflow: hidden;
-      aspect-ratio: 1024/685;
-    }
-    #views.clasp figure:nth-child(3) img {
-      transform-origin: 0 0;
-      transform: translate(-248%, -173%) scale(4.65);
-    }
     img {
       display: block;
       width: 100%;
@@ -131,13 +122,14 @@
     <small>Иероним Босх · Сад земных наслаждений</small>
     <h1>Лица и жесты</h1>
     <p>
-      Выберите, с чем сравнить новые сетки. На двух первых кадрах совпадают ракурс и фаза движения.
-      Откройте любой кадр, чтобы рассмотреть детали в исходном размере. Ниже можно сдвинуть границу между
-      версиями.
+      Выберите фрагмент и версию для сравнения. В «Сотворении» можно наложить модель на полотно Босха в
+      том же масштабе. Откройте любой кадр, чтобы рассмотреть детали в исходном размере. Ниже можно
+      сдвинуть границу между версиями.
     </p>
     <nav id="tabs" aria-label="Сцена"></nav>
     <nav id="baseline" aria-label="Версия слева">
-      <button id="prev">Перенос пропорций</button><button id="main">Основная ветка</button>
+      <button id="prev">До правки</button><button id="main">Основная ветка</button
+      ><button id="panel">Полотно Босха</button>
     </nav>
     <section id="views"></section>
     <h2 id="title"></h2>
@@ -154,7 +146,7 @@
         <a id="creation" href="../../../?start=creation&amp;view=panel">Открыть Рай</a
         ><a href="../../../?start=strawberry&amp;view=portrait">К землянике</a
         ><a href="../../../?start=amber">К янтарному дому</a
-        ><a href="https://github.com/tadatuta/garden/compare/d26d6f0...triptych/native-meshes"
+        ><a href="https://github.com/tadatuta/garden/compare/e70db15...triptych/native-meshes"
           >Изменения в коде</a
         >
       </nav>
@@ -166,39 +158,80 @@
       [
         'adam',
         'Адам',
-        'lastadam',
+        'prior-adam',
         'newadam',
-        '../../../forge/bosch-head',
-        'Взгляд Адама поднят к Творцу. Сравните верхнее веко, переносицу и тень вдоль щеки.',
+        'panel-adam',
+        'Сравните поднятый взгляд, изгиб переносицы и контур подбородка.',
       ],
       [
         'eve',
         'Ева',
-        'lasteve',
+        'prior-eve',
         'neweve',
-        '../../../forge/bosch-face',
-        'У Евы опущены веки. Края век и губ движутся отдельно от основной поверхности лица.',
+        'panel-eve',
+        'Бровь и опущенное веко образуют две разные дуги. Под нижней губой видна короткая тень.',
       ],
       [
-        'hands',
-        'Жест',
-        'lasthands',
-        'newhands',
-        '../../../forge/bosch-group',
-        'Творец держит Еву за запястье. У обеих фигур пальцы и ладонь образуют единую сетку HumanForge.',
+        'creator',
+        'Творец',
+        'prior-creator',
+        'newcreator',
+        'panel-creator',
+        'Свет падает на ближнюю скулу. Дальний глаз, край носа и висок остаются в тени.',
       ],
+      [
+        'bless',
+        'Благословение',
+        'prior-bless',
+        'newbless',
+        'panel-bless',
+        'Два пальца подняты над ладонью, остальные согнуты.',
+      ],
+      [
+        'support',
+        'Запястье Евы',
+        'prior-support',
+        'newsupport',
+        'panel-support',
+        'Пальцы Творца огибают запястье Евы. Большой палец лежит по другую сторону кисти.',
+      ],
+      [
+        'free',
+        'Кисть Евы',
+        'prior-free',
+        'newfree',
+        'panel-free',
+        'Свободную руку Ева держит вдоль тела.',
+      ],
+      [
+        'brace',
+        'Опора Адама',
+        'prior-brace',
+        'newbrace',
+        'panel-brace',
+        'Ладонь опирается на склон. Указательный и средний пальцы лежат рядом, большой отведён в сторону.',
+      ],
+      [
+        'farhand',
+        'Кисть у бедра',
+        'prior-farhand',
+        'newfarhand',
+        'panel-farhand',
+        'Дальняя рука повёрнута ребром. Часть пальцев скрыта ракурсом картины.',
+      ],
+      ['hands', 'Жест', 'prior-hands', 'newhands', 'panel-hands', 'Общий вид рук Творца и Евы.'],
       [
         'group',
         'Сотворение',
-        'lastgroup',
+        'prior-group',
         'newgroup',
-        '../../../forge/bosch-group',
-        'Сцена целиком. На обоих кадрах сохранены положение камеры и нулевая фаза движения.',
+        'panel-group',
+        'Группа в исходной позе. Посадка на объёмном склоне влияет на высоту фигур в проекции.',
       ],
       [
         'fruit',
         'У земляники',
-        '../strawberry/lite',
+        'prior-fruit',
         'lite',
         '../strawberry/painting',
         'Лёгкая детализация. Обратите внимание на наклон головы, направление взгляда и положение пальцев под ягодой.',
@@ -206,7 +239,7 @@
       [
         'detail',
         'Ягода крупно',
-        '../strawberry/full',
+        'prior-detail',
         'full',
         '../strawberry/painting',
         'Полная детализация. Та же поза и тот же момент движения.',
@@ -233,40 +266,60 @@
       ['after', 0],
     ])
       $('#' + id).onclick = () => reveal(v)
-    let main = false
     const bases = {
       adam: 'baseadam',
       eve: 'baseeve',
+      creator: 'basecreator',
+      bless: 'basebless',
+      support: 'basesupport',
+      free: 'basefree',
+      brace: 'basebrace',
+      farhand: 'basefarhand',
       hands: 'basehands',
       group: 'basegroup',
       fruit: '../strawberry/main',
       detail: '../strawberry/main',
       amber: '../amber/main',
     }
-    $('#main').onclick = () => {
-      main = true
-      select()
-    }
-    $('#prev').onclick = () => {
-      main = false
-      select()
-    }
+    const modes = ['main', 'prev', 'panel']
+    const fromURL = new URLSearchParams(location.search).get('compare')
+    let mode = modes.includes(fromURL) ? fromURL : 'prev'
+    for (const id of modes)
+      $('#' + id).onclick = () => {
+        mode = id
+        select()
+      }
     function select() {
       const [id, name, prev, now, ref, caption] =
         scenes.find((s) => s[0] === location.hash.slice(1)) || scenes[0]
-      const old = main ? bases[id] : prev
-      $('#main').setAttribute('aria-pressed', String(main))
-      $('#prev').setAttribute('aria-pressed', String(!main))
+      const overlay = ref?.startsWith('panel-')
+      $('#panel').hidden = !overlay
+      if (!overlay && mode === 'panel') mode = 'prev'
+      const url = new URL(location.href)
+      if (mode === 'prev') url.searchParams.delete('compare')
+      else url.searchParams.set('compare', mode)
+      history.replaceState(null, '', url)
+      const old = mode === 'panel' ? ref : mode === 'main' ? bases[id] : prev
+      const label =
+        mode === 'panel'
+          ? 'Босх'
+          : mode === 'main'
+            ? 'main · 311aa46'
+            : id === 'amber'
+              ? 'До · d26d6f0'
+              : 'До · e70db15'
+      for (const key of modes) $('#' + key).setAttribute('aria-pressed', String(mode === key))
+      $('#a').alt = label
+      $('#before').textContent = mode === 'panel' ? 'Только полотно' : 'Только до'
       for (const btn of $('#tabs').children)
         btn.setAttribute('aria-pressed', String(btn.dataset.id === id))
       const pose = ['adam', 'eve', 'hands'].includes(id) ? id : 'panel'
       $('#creation').href = '../../../?start=creation&view=' + pose
       $('#creation').textContent = pose === 'panel' ? 'Открыть Рай' : 'Открыть в Раю · ' + name
-      $('#views').classList.toggle('clasp', id === 'hands')
       $('#views').innerHTML = [
-        [old, main ? 'main · 311aa46' : 'До · d26d6f0'],
+        [old, label],
         [now, id === 'amber' ? 'Теперь · Rocketbox' : 'Теперь · HumanForge'],
-        [ref, 'Фрагмент картины'],
+        [mode === 'panel' ? null : ref, 'Фрагмент картины'],
       ]
         .filter((s) => s[0])
         .map(

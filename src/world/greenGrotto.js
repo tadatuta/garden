@@ -126,7 +126,10 @@ function shelter(m) {
       const r = Math.hypot(a, b)
       const x = 1.22 + 1.8 * round(a, 0.4) * pow(r, 0.6)
       const z = 2.07 + 1.58 * round(b, 0.53) * pow(r, 0.47)
-      return [x, h - 0.056 * clamp((x - 1.21) * 7) * clamp((2.5 - z) * 6), z + 0.045 * sin(x * 5)]
+      // The raised end meets the pelvis. Leave the lower shelf flat
+      // under both heels, which already rest on the lip of the rock.
+      const seat = 0.012 * clamp((x - 0.22) / 0.44)
+      return [x, h + seat - 0.056 * clamp((x - 1.21) * 7) * clamp((2.5 - z) * 6), z + 0.045 * sin(x * 5)]
     },
     (x, y, z) =>
       color(0x503826).lerp(color(0xb69a65), clamp(0.57 + y * 0.6 + 0.31 * fb(x * 1.87, z * 2.7)))
@@ -147,7 +150,9 @@ function shelter(m) {
     (a, h, b) => {
       const x = -1.06 + 0.888 * round(a, 0.49)
       const z = 1.548 + 1.01 * round(b, 0.67)
-      return [x, h - 0.063 + 0.019 * clamp((z - 1.45) * 7), z]
+      // The feet behind the kneeling figure are above the knees.
+      // Let the shelf fall away towards the mouth of the grotto.
+      return [x, h - 0.016 - 0.024 * clamp((z - 1.31) / 0.19), z]
     },
     (x, y, z) =>
       color(0x44331f).lerp(color(0x93804c), clamp(0.47 + y * 0.6 + 0.29 * fb(x * 1.87, z * 2.7)))

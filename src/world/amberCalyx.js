@@ -75,6 +75,13 @@ function portrait(w, o, face) {
         p.z += 0.34 * bend * delta.z
         position.setXYZ(i, p.x, p.y, p.z)
       }
+      // Compress the right haunch into the seated plane of the pelvis.
+      // Preserve a rounded transition into the unweighted upper thigh.
+      if ((bone === 22 && joints.getY(i) === 1) || (bone === 1 && joints.getY(i) === 22)) {
+        const compression = 1 - smoothstep(p.y, 0.023, 0.084)
+        p.y += 0.028 * compression * smoothstep(p.x, -0.009, 0.031)
+        position.setY(i, p.y)
+      }
       // Turn the open heel of the palm up into the forearm now that
       // the wrist carries weight rather than resting across the knee.
       if (bone === 15 && joints.getY(i) === 25) {

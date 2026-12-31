@@ -15,8 +15,10 @@ const ink = color(0x03172a),
   pearl = color(0xe7e4c8)
 const height = 2.263
 
+// The stem follows the front rider’s hand as the pelvis settles into the bowl.
+const prowHeight = -0.059
 const gripX = 0.08 + 1.05 * (0.476 * Math.cos(0.24) - 0.216 * Math.sin(0.24))
-const gripY = 1.05 * (0.216 * Math.cos(0.24) + 0.476 * Math.sin(0.24))
+const gripY = prowHeight + 1.05 * (0.216 * Math.cos(0.24) + 0.476 * Math.sin(0.24))
 const gripZ = 0.54 + 0.245 * 1.05
 // X, upper silhouette, half width. The lips separate at the narrow end.
 const shell = new CatmullRomCurve3(
@@ -221,9 +223,9 @@ export function pod(w, mount, group) {
     cradle.add(o)
   }
   // Fit each pelvis to the curved inner wall through the breathing cycle.
-  passenger(prow, 0, 0.08, -0.001, 0.54, 0.24)
-  passenger(lapis, 1, 0, 0.181, -0.012, 0.19, true)
-  passenger(indigo, 3, -0.068, 0.197, -0.554, 0.31, true)
+  passenger(prow, 0, 0.08, prowHeight, 0.54, 0.24)
+  passenger(lapis, 1, 0, 0.13, -0.012, 0.19, true)
+  passenger(indigo, 3, -0.068, 0.131, -0.554, 0.31, true)
   const beast = mount.actor.beast
   beast.bounds = [
     [-0.53, 0.586, 0.39, 3.59],

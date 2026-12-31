@@ -136,7 +136,9 @@ export function fitRecliningFigure(w, o, prop, pose = egg) {
       if (test(joints.getX(i), joints.getY(i), sample.fromBufferAttribute(position, i))) indices.push(i)
     return indices
   }
-  const lowBack = select((j, k, p) => j === 1 && k <= 2 && p.y < body.pelvis + 0.09)
+  // The new pelvis shares the sacral margin with the upper thighs.
+  // Its dominant weight still follows the pelvis on both sides.
+  const lowBack = select((j, k, p) => j === 1 && p.y < body.pelvis + 0.09)
   const ribs = select((j, k, p) => j <= 2 && k <= 2 && p.y > body.pelvis + 0.29)
   const lowest = (points) => {
     let gap = Infinity

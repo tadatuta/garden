@@ -215,7 +215,10 @@ export function fitEggRim(w, o, shell, lining) {
       const j = joints.getX(i) - thigh
       if (j < 0 || j > 2) continue
       sample.fromBufferAttribute(position, i)
-      if (j === 2) instep.push(i)
+      // On a bent leg the back half of the shin lies almost flat. Its
+      // ankle blend travels with the instep even when the shin has the
+      // larger weight. Locate it along the leg instead of using height.
+      if (j === 2 || (j === 1 && sample.z < (knee[2] + ankle[2]) / 2)) instep.push(i)
       else if (sample.y < knee[1] + 0.09) kneecap.push(i)
     }
     const gap = (vertices) => {
@@ -235,7 +238,7 @@ export function fitEggRim(w, o, shell, lining) {
     // the uneven bank and the different setbacks of the two ankles.
     let kneeY = ground(kneeX, kneeZ) + 0.059
     let footLift = 0.086
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       landJoint(k.set(kneeX, kneeY, kneeZ), h, limb.length)
       ankleTip.copy(k).addScaledVector(forward, -limb.reach)
       ankleTip.y = ground(ankleTip.x, ankleTip.z) + footLift
@@ -252,7 +255,9 @@ export function fitEggRim(w, o, shell, lining) {
         ankleTip.y - ankle[1],
         ankleTip.z - ankle[2]
       )
-      kneeY += 0.002 - gap(kneecap)
+      // Correct from the reachable knee height. At full extension the
+      // initial target can lie beyond the reach of the thigh.
+      kneeY = k.y + 0.002 - gap(kneecap)
       footLift += 0.003 - gap(instep)
     }
     return { thigh, planted }

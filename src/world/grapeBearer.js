@@ -112,7 +112,7 @@ function fingers(m, arm, frame, gripping) {
           p(x * 1.07, y + length, 0.017 + 0.003 * j),
         ]
     const curve = new CatmullRomCurve3(points)
-    digit(m, (t) => curve.getPoint(t).toArray(), 0.0107 - 0.00061 * j, skin, [0, 0, -1])
+    digit(m, (t) => curve.getPoint(t).toArray(), 0.0107 - 0.00061 * j, skin, [0, 0, -1], 0.86, 1, j + 1)
   }
   const thumb = new CatmullRomCurve3(
     (gripping
@@ -132,7 +132,7 @@ function fingers(m, arm, frame, gripping) {
         ]
     ).map(([x, y, z]) => p(-arm.d * x, y, z))
   )
-  digit(m, (t) => thumb.getPoint(t).toArray(), 0.0132, skin, [-arm.d * 0.57, 0, -0.82])
+  digit(m, (t) => thumb.getPoint(t).toArray(), 0.0132, skin, [-arm.d * 0.57, 0, -0.82], 0.86, 1, 0)
   for (const shape of m.shapes.slice(start)) shape.applyMatrix4(frame)
   assign(m, start, arm.id + 2)
 }
@@ -444,7 +444,7 @@ export function grapeBearer(w, o) {
       extraPitch = clamp(-Math.atan2(eye.y, Math.hypot(eye.x, eye.z)) - targetPitch, -0.4, 0.38)
     }
     const headYaw = -0.17 + 0.079 * nod + 0.49 * turn * extraYaw
-    const headPitch = 0.295 + 0.049 * nod + 0.029 * exhale + 0.55 * turn * extraPitch
+    const headPitch = 0.257 + 0.049 * nod + 0.029 * exhale + 0.55 * turn * extraPitch
     pivot(b[3], b[2], neck, headPitch, headYaw, -0.037 - 0.028 * steady + 0.055 * turn)
     const blinkAt = (s) => pulse(phase, s, s + 0.073, s + 0.126, s + 0.233)
     expression(

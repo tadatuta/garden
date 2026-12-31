@@ -195,7 +195,7 @@ export function orchardVeil(w, o) {
       0.38 - 0.19 * listen
     )
   }
-  supportedPose(w, a, pose)
+  supportedPose(w, a, pose, [0, 0.12, -0.024, 0.0, -0.012])
   pose(a, 0, o.position)
   fitEggShoulders(o, w.cpu ? 20 : 28)
   drape(w, o)

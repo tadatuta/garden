@@ -331,7 +331,7 @@ export function orchardSeated(w, o) {
       0.08 + 0.11 * nod
     )
   }
-  supportedPose(w, a, pose)
+  supportedPose(w, a, pose, [0, 0.36, -0.088])
   pose(a, 0)
   const { joints, normal } = o.geometry.attributes
   // Keep the hand-painted eyelid normals across the shoulder pass.

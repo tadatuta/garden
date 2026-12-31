@@ -368,7 +368,7 @@ export function blueCherry(w, o) {
       .applyMatrix4(b[near.id + 2])
 
     const farStart = brace.start.clone().applyMatrix4(b[2])
-    brace.place(b, farStart, brace.bend(farStart, palm, at(-2.64, 8.0, 33.21)), palm)
+    brace.place(b, farStart, brace.bend(farStart, palm, at(-2.64, 8.0, 33.251)), palm)
     b[far.id + 2].copy(frame(palm, supportAxis, direction(0.04, -1, -0.03))).multiply(braceRest)
     b[far.finger].copy(b[far.id + 2])
 

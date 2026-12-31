@@ -196,7 +196,7 @@ export function jarRight(w, o) {
     )
   }
   a.update = listen
-  supportedPose(w, a, () => {})
+  supportedPose(w, a, () => {}, [0, 0.01, 0.0, -0.004, 0.01], [1, -0.02, 0.0, 0.0, -0.008])
   listen(a, 0)
   return o
 }

@@ -360,7 +360,7 @@ export function orchardBerry(w, o) {
   a.update = pose
   pose(a, 0)
   fitEggShoulders(o, w.cpu ? 14 : 21)
-  supportedPose(w, a, () => {})
+  supportedPose(w, a, () => {}, [1, -0.07, 0.0, -0.032, -0.028])
   // Both palms share the same rigid frame. Read the restored wrist
   // after clearance rather than moving the fruit ahead of the fingers.
   const fromRight = grips[0].clone().invert()

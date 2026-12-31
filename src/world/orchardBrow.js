@@ -192,7 +192,7 @@ export function orchardBrow(w) {
       pivot(b[finger], b[id + 2], knuckle, 0, i ? -0.14 * sigh : 0, 0)
     }
   }
-  lawnSupports(w, o, pose)
+  lawnSupports(w, o, pose, [1, -0.09, -0.004, 0.012])
   pose(a, 0)
   fitEggShoulders(o, w.cpu ? 19 : 27, arms[0])
   return o

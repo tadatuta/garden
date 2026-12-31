@@ -7,7 +7,7 @@ import { supportedPose } from './supportedPose.js'
 
 // Work from vertices of the planted parts. The two feet often stand on
 // different faces of the bank, with a slope across the sole as well.
-export function lawnSupports(w, o, arms) {
+export function lawnSupports(w, o, arms, ...planes) {
   const a = o.actor
   const { b, body, pose } = a
   const { position, joints } = o.geometry.attributes
@@ -69,11 +69,16 @@ export function lawnSupports(w, o, arms) {
   }
   a.fitGround = fitGround
   fitGround()
-  supportedPose(w, a, (_, t, eye) => {
-    b[1].identity()
-    for (let j = 19; j <= 24; j++) b[j].copy(fixed[j])
-    arms(a, t, eye)
-  })
+  supportedPose(
+    w,
+    a,
+    (_, t, eye) => {
+      b[1].identity()
+      for (let j = 19; j <= 24; j++) b[j].copy(fixed[j])
+      arms(a, t, eye)
+    },
+    ...planes
+  )
 }
 
 // Align the long axis of the hand independently of the forearm pole.

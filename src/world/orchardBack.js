@@ -243,7 +243,7 @@ export function orchardBack(w, o) {
       0.17 - 0.11 * look + 0.13 * nod
     )
   }
-  supportedPose(w, a, pose)
+  supportedPose(w, a, pose, [1, 0.23])
   pose(a, 0)
   // Keep the hand-painted eyelid normals when re-lighting the bent shoulders.
   const { joints, normal } = o.geometry.attributes

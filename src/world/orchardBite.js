@@ -363,7 +363,7 @@ export function orchardBite(w, o) {
       b[finger].copy(b[id + 2])
     }
   }
-  lawnSupports(w, o, pose)
+  lawnSupports(w, o, pose, [0, -0.62, 0.0, 0.0, -0.002], [1, -0.2, 0.016, -0.008, -0.064])
   // The far hand is hidden in the painting. Leave the palm flat on
   // the bank behind the hip and let the elbow adjust as the head turns.
   const fit = a.fitGround

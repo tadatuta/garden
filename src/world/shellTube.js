@@ -176,7 +176,7 @@ export function shellTube(w, o) {
       target.z - raised.wrist[2]
     )
     b[raised.id + 2].copy(hand)
-    plant(b, raised.id, raised.shoulder, raised.elbow, raised.wrist, b[2], hand, [-0.05, 0.05, -1])
+    plant(b, raised.id, raised.shoulder, raised.elbow, raised.wrist, b[2], hand, [-0.16, 0.05, -1])
     pivot(b[raised.finger], hand, raised.knuckle, 0.073 + 0.15 * settle)
 
     b[support.id + 2].copy(brace)
@@ -195,7 +195,7 @@ export function shellTube(w, o) {
 
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 7)
+  fairShoulders(o, 14)
   supportedPose(w, a, () => {})
   return o
 }

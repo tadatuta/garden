@@ -205,7 +205,7 @@ export function jarCentre(w, o) {
     )
   }
   a.update = pose
-  supportedPose(w, a, () => {})
+  supportedPose(w, a, () => {}, [0, -0.06, 0.002, 0.0, 0.016], [1, 0.18])
   pose(a, 0)
   return o
 }

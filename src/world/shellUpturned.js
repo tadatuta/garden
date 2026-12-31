@@ -303,7 +303,7 @@ export function shellUpturned(w, o) {
   }
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 32)
+  fairShoulders(o, 40)
   supportedPose(w, a, () => {})
   lining(w)
   return o

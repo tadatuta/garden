@@ -383,7 +383,7 @@ export function orchardHigh(w, o) {
       0.041 + 0.12 * rest
     )
   }
-  supportedPose(w, a, pose)
+  supportedPose(w, a, pose, [0, -0.08, 0.0, 0.004, -0.012])
   pose(a, 0)
   // Preserve painted eyelid normals when smoothing the shoulder joins.
   const { joints, normal } = o.geometry.attributes

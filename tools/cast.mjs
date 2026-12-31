@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { Scene, Vector3 } from 'three'
+import { Matrix4, Scene, Vector3 } from 'three'
 import { detail } from '../src/forms.js'
 import { casting, phalanx, section, facialDepth } from '../src/world/cast.js'
+import { supportedPose } from '../src/world/supportedPose.js'
 import { person } from '../src/world/people.js'
 import { createScene } from './lib/scene.js'
 
@@ -43,6 +44,26 @@ for (const cpu of [true, false]) {
   }
   assert.equal(w.poses.size, 4)
   assert.equal(w.portraitTemplates.size, 4)
+  // The orchard fittings change the plane of a bent arm after the
+  // pose is solved. Check both segments and the saved hand frame.
+  const mesh = person(w, 940, 529, 1, 0, 'stand', 1, 0, 0, 0, false)
+  const bones = Array.from({ length: 32 }, () => new Matrix4())
+  const actor = { o: mesh, b: bones, body: mesh.geometry.sitter, update() {}, last: 0 }
+  const { id, shoulder, elbow, wrist } = actor.body.arms[0]
+  const joint = (point, index) => new Vector3(...point).applyMatrix4(bones[index])
+  const length = (from, to) => new Vector3(...from).distanceTo(new Vector3(...to))
+  supportedPose(w, actor, () => {}, [0, -0.37, 0.012, 0, -0.02])
+  actor.update(actor, 0)
+  const upper = joint(elbow, id)
+  assert(upper.distanceTo(new Vector3(...elbow)) > 0.001)
+  assert(upper.distanceTo(joint(elbow, id + 1)) < 1e-9)
+  assert(Math.abs(upper.distanceTo(joint(shoulder, id)) - length(shoulder, elbow)) < 1e-9)
+  assert(Math.abs(upper.distanceTo(joint(wrist, id + 1)) - length(wrist, elbow)) < 1e-9)
+  bones[id + 1].identity()
+  bones[id + 2].makeTranslation(0.01, 0, 0)
+  w.afterHands.at(-1)(0)
+  assert(joint(wrist, id + 1).distanceTo(joint(wrist, id + 2)) < 1e-9)
+  assert(bones[id + 2].equals(new Matrix4()))
   const scene = createScene('strawberry', { cpu })
   const sitter = scene.cast.find((a) => a.u === 1020 && a.v === 950)
   const { body, b } = sitter

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Этюды фигуры · Сад земных наслаждений</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body>
+    <main>
+      <section id="stage" aria-label="Трёхмерная модель">
+        <canvas
+          tabindex="0"
+          aria-label="Потяните для поворота, измените масштаб колесом или двумя пальцами"
+        ></canvas>
+        <div class="label">
+          <small>Сотворение · Этюд фигуры</small>
+          <h1 id="title">Мастерская</h1>
+        </div>
+        <div class="floating">
+          <button id="reset" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс">
+            <svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 .7 8M4 3v6h6" /></svg>
+          </button>
+          <button id="expand" title="На весь экран" aria-label="На весь экран">
+            <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+          </button>
+        </div>
+        <div id="notice" role="status">Загружаем модель…</div>
+        <div class="player">
+          <button id="play" aria-label="Пауза">
+            <svg viewBox="0 0 24 24"><path id="glyph" d="M8 5v14m8-14v14" /></svg>
+          </button>
+          <output id="time">0,0</output
+          ><input
+            type="range"
+            id="seek"
+            min="0"
+            max="13"
+            value="0"
+            step=".01"
+            aria-label="Время жеста"
+          /><span>13 с</span>
+        </div>
+      </section>
+      <aside>
+        <header><img src="./icon.svg" width="37" height="37" alt="" />Сад земных наслаждений</header>
+        <div class="panel">
+          <small>Модель</small>
+          <div class="choice" id="models"></div>
+          <div class="choice" id="person">
+            <button value="man">Мужчина</button><button value="woman">Женщина</button>
+          </div>
+          <small>Камера</small>
+          <div class="choice" id="lens">
+            <button value="face">Лицо</button><button value="bust">По пояс</button
+            ><button value="full">В рост</button>
+          </div>
+          <small>Сцена</small>
+          <div class="choice" id="set">
+            <button value="studio">Мастерская</button><button value="garden">Пейзаж Рая</button>
+          </div>
+          <div class="tools">
+            <button id="bones" aria-pressed="false">Скелет</button>
+            <button id="wire" aria-pressed="false">Сетка</button>
+            <button id="spin" aria-pressed="false">Облёт</button>
+          </div>
+          <div id="stats"></div>
+          <details>
+            <summary>Жест из игры</summary>
+            <img src="./study/current.webp" alt="Творец в исходной игре" />
+            <p>
+              Образ в основной версии. Для пробы перенесены ритм движения правой руки, повороты головы и
+              наклон. Лица и одежда здесь взяты из библиотек.
+            </p>
+            <button id="key">Остановить на жесте · 2,58 с</button>
+          </details>
+        </div>
+        <footer>Потяните фигуру для поворота. Колесо или два пальца меняют масштаб.</footer>
+      </aside>
+    </main>
+    <script type="module" src="./src/study/view.js"></script>
+  </body>
+</html>

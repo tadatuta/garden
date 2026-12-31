@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { individualVertex } from '../../../src/world/individuality.js'
 import { vertexRig } from '../../../src/world/rig.js'
@@ -92,6 +93,38 @@ const views = [
     [0, 2.52, 0.12],
   ],
 ]
+// Software-only WebGL has to transform the entire scene on the CPU.
+// Leave the fruit, palms and facial geometry at their original resolution.
+function reduceScenery(g) {
+  const indices = g.index.array
+  // Keep whole flowers on the near bank. Pruning a thin stem alone would
+  // leave the head in the air.
+  const near = [],
+    far = [],
+    p = g.attributes.position
+  for (let i = 0; i < indices.length; i += 3) {
+    const j = indices[i]
+    const out = Math.abs(p.getX(j)) < 6 && Math.abs(p.getZ(j)) < 5 ? near : far
+    out.push(j, indices[i + 1], indices[i + 2])
+  }
+  const [reduced] = MeshoptSimplifier.simplify(
+    new Uint32Array(far),
+    g.attributes.position.array,
+    3,
+    3 * Math.floor((far.length * 0.18) / 3),
+    0.045,
+    ['ErrorAbsolute', 'Permissive', 'Prune']
+  )
+  if (reduced.length) {
+    const result = new Uint32Array(near.length + reduced.length)
+    result.set(near)
+    result.set(reduced, near.length)
+    g.setIndex(new T.BufferAttribute(result, 1))
+  }
+}
+
+await MeshoptSimplifier.ready
+
 export function showPair({ frame, button, status, stat }) {
   const renderer = new T.WebGLRenderer({
     antialias: !matchMedia('(max-width: 650px)').matches,
@@ -118,6 +151,7 @@ export function showPair({ frame, button, status, stat }) {
   let view = 0
   function frameAt(i) {
     view = i
+    canvas.setAttribute('aria-label', 'Передача плода. ' + names[i])
     const [pos, target] = views[i]
     controls.target.fromArray(target)
     camera.position.fromArray(pos)
@@ -141,6 +175,7 @@ export function showPair({ frame, button, status, stat }) {
   resize.observe(frame)
   const lawn = meadow(lite),
     fruit = apple()
+  if (software && MeshoptSimplifier.supported) reduceScenery(lawn.geometry)
   const tm = { value: 0 }
   for (const o of [lawn, fruit, ...game.pair.map((a) => a.o)]) {
     o.material = paint(o.actor, o === lawn, tm)

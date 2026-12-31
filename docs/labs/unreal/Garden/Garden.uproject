@@ -1,0 +1,7 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Experiments",
+  "Modules": [{ "Name": "Garden", "Type": "Runtime", "LoadingPhase": "Default" }],
+  "Plugins": [{ "Name": "ProceduralMeshComponent", "Enabled": true }]
+}

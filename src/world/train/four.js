@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { bareback as contact } from './seat.js'
+import { bareback } from './seat.js'
 import { lapisBird } from './lapisBird.js'
 import { pied } from './pied.js'
 import { sable } from './sable.js'
@@ -86,6 +86,9 @@ const formation = {
   settle,
   join,
 }
+// The four riders lean back with the raised forelegs. Allow the inner
+// thigh to follow the arched barrel without lowering the head or hands.
+const contact = (rider, mount, coat) => bareback(rider, mount, coat, 0.077)
 const line = { formation, contact, order: 8.45, solo: true, kind: 'horse' }
 export const four = [
   {

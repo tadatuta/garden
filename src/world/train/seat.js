@@ -131,7 +131,7 @@ function brace(a) {
 // Bareback contact is distributed between both sit bones and the inside
 // of each thigh. At the original seat height the two knees could touch
 // the barrel while the pelvis still hovered above it.
-export function bareback(rider, mount, coat) {
+export function bareback(rider, mount, coat, depth = 0.055) {
   const { smoothstep } = MathUtils
   const v = new Vector3()
   const { geometry: g } = rider
@@ -152,8 +152,8 @@ export function bareback(rider, mount, coat) {
     if (gap > 0.23) continue
     // Drop the underside in a soft arc. Keep the back above the
     // iliac crest untouched, and a sliver of air between the meshes.
-    const press = load * (1 - smoothstep(gap, 0.052, 0.219))
-    const drop = press * MathUtils.clamp(gap - 0.004, 0, 0.055)
+    const press = load * (1 - smoothstep(gap, depth - 0.003, 0.219))
+    const drop = press * MathUtils.clamp(gap - 0.004, 0, depth)
     v.y -= drop
     v.applyMatrix4(inverse)
     p.setXYZ(i, v.x, v.y, v.z)

@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { deferSpan } from '../nativeSpan.js'
 import { passenger } from './passenger.js'
 import { Euler, Matrix4, Vector3 } from 'three'
 import { TAU, clamp, color, mix } from '../../paint.js'
@@ -217,6 +219,7 @@ function raised(m) {
     forearm,
     m.world.cpu ? 12 : 22
   )
+  deferSpan(m.shapes.at(-1),supporting(),0,m.world.cpu?12:22,0,9,5)
   sweep(
     m,
     [
@@ -238,7 +241,7 @@ function raised(m) {
       (t) => above(mix(-0.407, u, t), v + 0.008 * sin(PI * t), -0.107 + 0.083 * sin(1.63 * t)),
       0.022 - 0.001 * j,
       skin,
-      [0, -1, 0]
+      [0, -1, 0],0.86,1,j+1
     )
   }
   digit(
@@ -246,7 +249,7 @@ function raised(m) {
     (t) => above(-0.505 - 0.036 * sin(PI * t) + 0.041 * t ** 5, -0.038 + 0.102 * t, -0.143 + 0.165 * t),
     0.027,
     skin,
-    [-1, 0, 0]
+    [-1, 0, 0],0.86,1,0
   )
   letter(m, true)
 }
@@ -298,6 +301,7 @@ function offer(m) {
     18,
     [0, -1, 0]
   )
+  deferSpan(m.shapes.at(-1),supporting(),0,18,0,2)
   // Index pad bears the back. The remaining fingers turn under the lower fold.
   for (let j = 0; j < 4; j++) {
     const y = [-0.129, -0.158, -0.175, -0.194][j]
@@ -312,7 +316,7 @@ function offer(m) {
         ),
       0.022 - 0.001 * j,
       skin,
-      [0, -1, 0]
+      [0, -1, 0],0.86,1,j+1
     )
   }
   digit(
@@ -321,7 +325,7 @@ function offer(m) {
       below(0.195 - 0.077 * t + 0.014 * sin(PI * t), -0.204 + 0.187 * t, 0.018 + 0.023 * sin(2.6 * t)),
     0.03,
     skin,
-    [0, 0, 1]
+    [0, 0, 1],0.86,1,0
   )
   letter(m, false)
 }

@@ -1,5 +1,6 @@
 // The painted contours constrain width, height and contact. Resample the
 // source mesh in the space between those constraints, before skinning.
+import { nativeHead } from './nativeHead.js'
 import { MathUtils } from 'three'
 import { forgeF, forgeM, rocketF, rocketM } from './castData.js'
 
@@ -83,6 +84,7 @@ export function fitSkull(mesh, h, model = rocket[0], y0 = 0, x0 = 0, z0 = 0) {
     p.setZ(i, z0 + h * facialDepth(model, x, y, z))
   }
   mesh.computeVertexNormals()
+  nativeHead(mesh, model, [x0, y0, z0])
 }
 
 // For hand-sculpted limbs, use each ring's own centroid. End rings
@@ -123,4 +125,5 @@ export function fitProfile(mesh, h, eye, centre = 0, z = 0) {
     p.setX(i, centre - h * facialDepth(supporting(), u, y, depth))
   }
   mesh.computeVertexNormals()
+  nativeHead(mesh, supporting(), [centre, eye, z], -1)
 }

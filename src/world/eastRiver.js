@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit } from './nativeSpan.js'
+import { nativePad, nativePalm } from './nativeHand.js'
 // Right bank, full reproduction at (27415,6080), 2220 x 985. Keep the
 // swimmers' relative sizes. The hidden legs fold back in the shallow channel.
 import { Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
@@ -191,6 +194,7 @@ function arm(m, shoulder, elbow, wrist, tint) {
     tint,
     m.world.cpu ? 9 : 14
   )
+  deferSpan(m.shapes.at(-1), supporting(), 0, m.world.cpu ? 9 : 14, 0, 7, 4)
 }
 
 function wake(w, position) {
@@ -245,6 +249,7 @@ function tow(w, parent) {
   m.curl([neck, blend(neck, face, 0.35), face], [0.06, 0.057, 0.058], tint, 9, 12)
   arm(m, [-1.64, 0.658, -0.035], [-1.299, 0.741, -0.055], [-1.031, 0.825, 0.023], tint)
   m.oval([-0.993, 0.842, 0.038], [0.055, 0.033, 0.026], tint, [0, 0, 0.45], 14)
+  nativePad(m.shapes.at(-1), supporting())
   // Four fingertips hook around the stalk, thumb on the near side.
   for (let i = 0; i < 4; i++) {
     const x = -1.013 + i * 0.016,
@@ -261,6 +266,7 @@ function tow(w, parent) {
       9,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
   }
   m.curl(
     [
@@ -273,6 +279,7 @@ function tow(w, parent) {
     9,
     7
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   const o = add(m, parent)
   const head = portrait(w, o, face, skin, 1.01, 1, true)
   source(head, 'breath', breath, 'huff', 7, 0.089, 0.87, [0, -0.065, 0.111])
@@ -280,6 +287,7 @@ function tow(w, parent) {
   const shoulder = [-1.952, 0.551, 0.078]
   arm(paddle, [0, 0, 0], [-0.245, -0.276, 0.058], [-0.496, -0.442, 0.072], tint)
   paddle.oval([-0.534, -0.471, 0.073], [0.063, 0.034, 0.024], tint, [0, 0, 0.624])
+  nativePad(paddle.shapes.at(-1), supporting())
   for (let j = 0; j < 4; j++) {
     const x = -0.568 + 0.012 * j,
       y = -0.47 - 0.013 * j
@@ -294,6 +302,7 @@ function tow(w, parent) {
       9,
       6
     )
+    tubeDigit(paddle.shapes.at(-1), supporting(), j + 1)
   }
   paddle.curl(
     [
@@ -306,6 +315,7 @@ function tow(w, parent) {
     7,
     6
   )
+  tubeDigit(paddle.shapes.at(-1), supporting(), 0)
   const hand = add(paddle, o, shoulder)
   // Measure first contact on the actual mesh on each detail level.
   const pos = hand.geometry.attributes.position
@@ -393,6 +403,7 @@ function pearl(w, parent) {
       tint,
       12
     )
+    nativePalm(m.shapes.at(-1), supporting(), 12, d)
     for (let i = -2; i <= 1; i++) {
       const z = i * 0.021 + 0.01
       const end = 1.52 - 0.041 * i * i
@@ -403,6 +414,7 @@ function pearl(w, parent) {
         12,
         7
       )
+      tubeDigit(m.shapes.at(-1), supporting(), 2 - i)
     }
     m.curl(
       [arc(0.728, 0.028, 0.267), arc(0.807, 0.064, 0.252), arc(0.972, 0.093, 0.245)],
@@ -411,6 +423,7 @@ function pearl(w, parent) {
       12,
       7
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 0)
   }
   const o = add(m, parent, [0.118, 0, 0.325])
   const head = portrait(w, o, face, skin, 0.867, -1, true)

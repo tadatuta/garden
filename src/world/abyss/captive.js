@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { deferSpan } from '../nativeSpan.js'
 import { TAU, clamp, color, fb } from '../../paint.js'
 import { rings, join } from '../sculpt.js'
 import { digit } from '../extremities.js'
@@ -277,6 +279,8 @@ function foot(f, d, z, h) {
 
 export function captiveBody(f, { follow, limbs }) {
   const back = trunk(f)
+  const sides=f.world.cpu?20:32
+  deferSpan(back,supporting(),4,sides)
   follow(back, limbs[0])
   for (const d of [-1, 1]) {
     const start = f.shapes.length
@@ -284,6 +288,8 @@ export function captiveBody(f, { follow, limbs }) {
       h = 0.066 * d
     const thigh = leg(f, d, z, h)
     const sole = foot(f, d, z, h)
+    deferSpan(thigh,supporting(),2,sides)
+    deferSpan(sole,supporting(),6,sides)
     for (const g of [back, thigh]) join(g, [-2.014, 0.096 + h, z - d * 0.044], [0.353, 0.325, 0.267])
     for (const g of [thigh, sole]) join(g, [-3.841, h - 0.065, z], [0.155, 0.148, 0.11])
     for (const g of f.shapes.slice(start)) follow(g, limbs[d < 0 ? 0 : 1])

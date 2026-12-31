@@ -1,3 +1,4 @@
+import { deferSpan } from './nativeSpan.js'
 import { section, casting, fitSkull } from './cast.js'
 import { color } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
@@ -57,6 +58,7 @@ export function miniatureTorso(m, rows, tint, n, axis, heights, female = false) 
     c.setXYZ(i, dye.r, dye.g, dye.b)
   }
   g.computeVertexNormals()
+  deferSpan(g, model, 4, n)
 }
 
 // Model eyelids, nose and lip line on one surface, so the face stays

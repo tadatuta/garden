@@ -1,3 +1,5 @@
+import { deferSpan } from './nativeSpan.js'
+import { nativeDigit, nativePalm } from './nativeHand.js'
 import { casting, phalanx, section } from './cast.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
@@ -28,7 +30,7 @@ export function digit(m, path, radius, skin, back, depth = 0.86, root = 1, index
     return [...path(t), r, depth * r]
   })
   const n = m.world?.cpu ? 9 : 12
-  return sweep(
+  const mesh = sweep(
     m,
     stations,
     (x, y, z, i) => {
@@ -45,6 +47,7 @@ export function digit(m, path, radius, skin, back, depth = 0.86, root = 1, index
     n,
     back
   )
+  return form ? nativeDigit(mesh, form, n, index, at) : mesh
 }
 
 export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, point = false) {
@@ -106,7 +109,7 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     const r = section(form, 5, rows[row][0] / 0.087, (sign * i * Math.PI) / 7)
     pos.setXYZ(i, x + (pos.getX(i) - x) * r, y + (pos.getY(i) - y) * r, z + (pos.getZ(i) - z) * r)
   }
-  palmMesh.computeVertexNormals()
+  nativePalm(palmMesh, form, 14, sign)
   for (let j = 0; j < 4; j++) {
     const [pip, dip] = phalanx(form, j + 1)
     const a = (j - 1.5) * 0.0184
@@ -143,6 +146,7 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     12,
     back
   )
+  nativePalm(m.shapes.at(-1), form, 12, sign)
   digit(
     m,
     (t) =>
@@ -215,6 +219,7 @@ export function foot(m, ankle, kneel, d, skin, guard) {
     shape.setY(i, Math.max(y - 0.079, h))
   }
   foot.computeVertexNormals()
+  if (!m.classic) deferSpan(foot, m.form ?? casting(m), 6, n)
   if (guard) return
   for (let j = 0; j < 5; j++) {
     const a = [-0.037, -0.012, 0.008, 0.027, 0.043][j]

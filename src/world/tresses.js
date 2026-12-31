@@ -18,7 +18,7 @@ export function hair(m, h, k, length, hero, eden) {
     [-0.42, 0.75, 0.15, 0.04, 0.14],
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
-  const hairline = eden ? [0.921, 0.743, 0.916][k] : m.berry ? 0.961 : high
+  const hairline = eden ? [0.921, 0.743, 0.916][k] : m.berry ? 1.011 : high
   const rows = hero ? 45 : m.world?.cpu ? 25 : 34,
     n = hero ? 196 : m.world?.cpu ? 112 : 164
   const scalp = (f, a, thread = 0) => {
@@ -138,12 +138,18 @@ export function hair(m, h, k, length, hero, eden) {
           const curl = t * (12.2 + 0.33 * j) + 0.68 * j
           const r = t * (0.128 + 0.022 * cos(3.8 * j))
           return [
-            root[0] + side * (0.071 * sin(t * PI) + r * cos(curl) - 0.12 * t ** 3),
+            root[0] + side * (0.127 * sin(t * PI) + r * cos(curl) - 0.074 * t ** 3),
             root[1] - t * (0.91 + 0.041 * j) + r * sin(curl),
-            root[2] - t * 0.245 + 0.68 * r * sin(curl + 0.64),
+            root[2] - t * 0.134 + 0.68 * r * sin(curl + 0.64),
           ]
         })
-        m.curl(path, [0.004, 0.012, 0.014, 0.008, 0.0004], tone(h, 1.02 + 0.36 * cos(2.4 * j)), 48, 5)
+        m.curl(
+          path,
+          [0.004, 0.012, 0.014, 0.008, 0.0004],
+          tone(j % 3 ? h : 0x987037, 1.12 + 0.51 * cos(2.4 * j)),
+          48,
+          5
+        )
       }
     }
   }
@@ -195,7 +201,7 @@ export function hair(m, h, k, length, hero, eden) {
       c = cos(a),
       phase = i * 2.17 + 1.2 * d
     const len = length * (0.91 + 0.09 * cos(phase)) + (long ? 0.23 : 0.105) * sin(phase * 2)
-    const wave = long ? 0.058 : 0.049
+    const wave = m.berry ? 0.092 : long ? 0.058 : 0.049
     const root = scalp(0.77, a > PI ? a - TAU : a)
     const path = Array.from({ length: hero ? 39 : 24 }, (_, j) => {
       const t = j / (hero ? 38 : 23),
@@ -209,7 +215,7 @@ export function hair(m, h, k, length, hero, eden) {
       // The strawberry sitter has fine pale curls tucked behind the
       // jaw. Turn the tips back into the nape instead of flaring out.
       const radius =
-        (m.berry ? 0.706 - 0.155 * t : 0.746) +
+        (m.berry ? 0.667 - 0.162 * t : 0.746) +
         0.049 * bend -
         0.092 * t +
         wave * sin(curl) +

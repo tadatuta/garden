@@ -1,3 +1,5 @@
+import { nativeTrunk } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -171,30 +173,39 @@ function torso(m, skin, legs, arms, floor) {
     [14, 15, 5, 4],
   ]
   m.body = { arms }
-  return skinCage(m, back, 24, 0, stations.length - 1, sockets, [...legs, ...arms], (p, c, bones) => {
-    modelBackAndThighs(p, c)
-    // This figure's pelvic pivot is the heave joint.
-    for (const bone of bones) if (bone[0] === 1) bone[0] = 13
-    // Only the free abdominal wall breathes. Fade out before the ribs,
-    // thighs, and the part of the back bearing the helper's palm.
-    if (bones.every(([joint, weight]) => joint === 13 || weight === 0)) {
-      const belly =
-        smoothstep(p.x, 1.57, 1.83) *
-        (1 - smoothstep(p.x, 1.93, 2.059)) *
-        smoothstep(p.y, 0.85, 0.924) *
-        (1 - smoothstep(p.y, 0.956, 1.075)) *
-        (1 - smoothstep(Math.abs(p.z + 0.127), 0.078, 0.213))
-      if (belly > 0) {
-        bones[0] = [13, 1 - belly]
-        bones[1] = [18, belly]
+  return skinCage(
+    m,
+    nativeTrunk(back, supporting()),
+    24,
+    0,
+    stations.length - 1,
+    sockets,
+    [...legs, ...arms],
+    (p, c, bones) => {
+      modelBackAndThighs(p, c)
+      // This figure's pelvic pivot is the heave joint.
+      for (const bone of bones) if (bone[0] === 1) bone[0] = 13
+      // Only the free abdominal wall breathes. Fade out before the ribs,
+      // thighs, and the part of the back bearing the helper's palm.
+      if (bones.every(([joint, weight]) => joint === 13 || weight === 0)) {
+        const belly =
+          smoothstep(p.x, 1.57, 1.83) *
+          (1 - smoothstep(p.x, 1.93, 2.059)) *
+          smoothstep(p.y, 0.85, 0.924) *
+          (1 - smoothstep(p.y, 0.956, 1.075)) *
+          (1 - smoothstep(Math.abs(p.z + 0.127), 0.078, 0.213))
+        if (belly > 0) {
+          bones[0] = [13, 1 - belly]
+          bones[1] = [18, belly]
+        }
+      }
+      if (p.y < 0.69) {
+        const level = floor(p.x, p.z)
+        const gap = p.y - level
+        if (gap < 0.004) p.y = level + 0.004 * Math.exp((gap - 0.004) / 0.004)
       }
     }
-    if (p.y < 0.69) {
-      const level = floor(p.x, p.z)
-      const gap = p.y - level
-      if (gap < 0.004) p.y = level + 0.004 * Math.exp((gap - 0.004) / 0.004)
-    }
-  })
+  )
 }
 
 // Heights at the contact surfaces are measured above a flat plane, then

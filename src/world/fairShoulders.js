@@ -66,7 +66,11 @@ export function fairShoulders(o, passes, elbow) {
       corner.neighbours.add(posed(triangles[i + ((j + 2) % 3)]))
     }
   }
-  for (let pass = 0; pass < passes; pass++) {
+  // The original solver used the much shorter edges of a subdivided
+  // socket. Diffusion scales with squared edge length. On the avatar
+  // triangles twenty-four passes would collapse the upper arm.
+  const steps = geometry.sitter?.nativeSkin ? Math.min(passes, 6) : passes
+  for (let pass = 0; pass < steps; pass++) {
     for (const { point, gain, neighbours, next } of working.values()) {
       if (!neighbours.size) {
         next.copy(point)

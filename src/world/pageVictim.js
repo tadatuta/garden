@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { nativeSpan } from './nativeSpan.js'
+import { nativePalm } from './nativeHand.js'
 import { modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { terrainY } from './grove.js'
@@ -132,6 +135,7 @@ function trunk(w, parent) {
         .multiplyScalar(1 - 0.19 * crease)
     }
   )
+  nativeSpan(shell, supporting(), 4, sides)
   const ribcage = mount(m, parent, [0, 0, 0])
   const p = ribcage.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
   const rest = shell.attributes.position.array
@@ -345,6 +349,7 @@ function hand(w, parent, wrist, elbow, near) {
   )
 
   const sign = near ? -1 : 1
+  nativePalm(m.shapes.at(-1), supporting(), 16, sign)
   m.oval([sign * 0.049, 0.063, -0.014], [0.047, 0.063, 0.028], 0xd8ad8e, [0, 0, -sign * 0.36], 14)
   mount(m, pivot, [0, 0, 0])
   const digits = []
@@ -363,7 +368,10 @@ function hand(w, parent, wrist, elbow, near) {
       ],
       thumb ? 0.024 : 0.019 - 0.0012 * j,
       skin,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      thumb ? 0 : j + 1
     )
     digits.push(mount(finger, pivot, [x, y, thumb ? -0.012 : 0.012]))
   }

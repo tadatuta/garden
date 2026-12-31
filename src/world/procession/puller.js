@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 // The small crouching silhouette at the west bridge approach. The visible
 // hand and the dark button are separate from the creature's body.
 import { Group, Object3D, Vector3 } from 'three'
@@ -94,7 +96,7 @@ function back(m, n) {
 }
 
 function skull(m, n) {
-  sweep(
+  const mask = sweep(
     m,
     [
       [-0.106, -0.015, 0, 0.009, 0.014],
@@ -109,6 +111,7 @@ function skull(m, n) {
     skin,
     n
   )
+  nativeHead(mask, supporting(), [0, 0.027, 0.002], -1)
   m.oval([-0.095, -0.009, 0.002], [0.017, 0.013, 0.025], 0x201f19, [0, 0, 0.16], n)
   for (const side of [-1, 1]) {
     m.oval([-0.033, 0.002, side * 0.049], [0.042, 0.022, 0.02], skin, [0, -side * 0.28, 0.38], n)

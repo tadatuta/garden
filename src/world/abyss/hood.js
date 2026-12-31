@@ -1,3 +1,5 @@
+import { deferSpan,tubeDigit } from '../nativeSpan.js'
+import { nativePalm } from '../nativeHand.js'
 import { fitSpan, supporting } from '../cast.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
@@ -195,6 +197,9 @@ function browHand(m, skin) {
   )
   for (const g of m.shapes.slice(start)) skinWash(g, false)
   assign(m, start, 13)
+  nativePalm(m.shapes[start], supporting(), 18, 1)
+  for (let j = 0; j < 4; j++) tubeDigit(m.shapes[start + 1 + 2 * j], supporting(), 4 - j)
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 function shoulderHand(m, skin) {
@@ -259,6 +264,9 @@ function shoulderHand(m, skin) {
     skinWash(g, true)
   }
   assign(m, start, 14)
+  nativePalm(m.shapes[start], supporting(), 18, -1)
+  for (let j = 0; j < 4; j++) tubeDigit(m.shapes[start + 1 + 2 * j], supporting(), j + 1)
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 function hoodFace(m, cowl) {
@@ -359,6 +367,7 @@ export function hooded(w, u, v, { limb, cowl, skin }) {
     skin
   )
   skinWash(left, false)
+  deferSpan(left,supporting(),0,21)
   bind(left, 15, 13, (_, y, z) => smoothstep(z, -0.193, 0.102))
   browHand(m, skin)
   const right = limb(
@@ -376,6 +385,7 @@ export function hooded(w, u, v, { limb, cowl, skin }) {
     skin
   )
   skinWash(right, true)
+  deferSpan(right,supporting(),0,21)
   bind(right, 16, 14, (x, y, z) => smoothstep(z - x, -2.54, -2.19))
   shoulderHand(m, skin)
   const captor = hoodFace(m, cowl)

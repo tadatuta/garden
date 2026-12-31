@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { nativeJoined } from './nativeHand.js'
 import { clamp, color, mix, TAU } from '../paint.js'
 import { bind, blink, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
@@ -539,6 +540,7 @@ function hand(f, rows, fingers, thumb, raised) {
     ...[6, 5, 4].map((row) => palm[row][portStart]),
   ]
 
+  const guides = []
   function phalanges(nodes, base, size, back, move, isThumb = false) {
     const points = nodes.map(([x, y, z]) => new T.Vector3(...f.p(x, y, z)))
     const stations = isThumb ? [0, 0.27, 0.56, 1] : [0, 0.43, 0.73, 1]
@@ -553,6 +555,8 @@ function hand(f, rows, fingers, thumb, raised) {
       return along(k, t)
     }
     const steps = f.world.cpu ? 17 : 30
+    const guide = []
+    guides.push(guide)
     let last = base
     let offset
     let surface = back.clone()
@@ -571,7 +575,11 @@ function hand(f, rows, fingers, thumb, raised) {
       const pad = bell((t - 0.88) / 0.11)
       const tip = Math.sqrt(Math.max(0.012, 1 - smooth(t, 0.83, 1) ** 2))
       const taper = raised ? 0.34 : 0.23
-      const radius = size * tip * (1.01 - taper * t + 0.068 * joint + 0.084 * pad)
+      const radius =
+        size *
+        (f.classic ? 1 : isThumb ? 1.15 : raised && !move ? 1.1 : 1.05) *
+        tip *
+        (1.01 - taper * t + 0.068 * joint + 0.084 * pad)
       const ring = Array.from({ length: n }, (_, i) => {
         const a = (TAU * i) / n - PI / 4
         const v = cos(a)
@@ -623,12 +631,14 @@ function hand(f, rows, fingers, thumb, raised) {
           }
         }
       }
+      guide.push(ring)
       const arc = ring.slice(offset).concat(ring.slice(0, offset))
       bridge(last, arc)
       last = arc
     }
     const point = points.at(-1)
     const end = vertex(point, handTint(point, 0.29, 0.48), move)
+    guide.push(Array(n).fill(end))
     for (let i = 0; i < n; i++) index.push(last[i], last[(i + 1) % n], end)
   }
   for (let j = 0; j < fingers.length; j++) {
@@ -654,15 +664,18 @@ function hand(f, rows, fingers, thumb, raised) {
     true
   )
 
+  const mesh = f.classic
+    ? { vertices, pigment, flex, index }
+    : nativeJoined(vertices, pigment, flex, [...palm, rim], rimAngles, guides, raised)
   const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  g.setIndex(index)
+  g.setAttribute('position', new T.Float32BufferAttribute(mesh.vertices, 3))
+  g.setIndex(mesh.index)
   g.computeVertexNormals()
-  f.ink(g, (_, __, ___, i) => new T.Color().fromArray(pigment, i * 3))
+  f.ink(g, (_, __, ___, i) => new T.Color().fromArray(mesh.pigment, i * 3))
   if (raised) {
     bind(g, 0, 31, (_, y) => smooth(y, f.oy - 718, f.oy - 705))
-    for (let i = 0; i < flex.length; i++)
-      if (flex[i]) g.attributes.joints.setXYZ(i, 31, 34, Math.round(255 * flex[i]))
+    for (let i = 0; i < mesh.flex.length; i++)
+      if (mesh.flex[i]) g.attributes.joints.setXYZ(i, 31, 34, Math.round(255 * mesh.flex[i]))
   }
 }
 

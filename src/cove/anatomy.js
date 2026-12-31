@@ -1,3 +1,4 @@
+import { nativeSpan } from '../world/nativeSpan.js'
 import * as T from 'three'
 import { Forms } from '../forms.js'
 import { fitSpan, section, supporting } from '../world/cast.js'
@@ -64,7 +65,7 @@ export function refineTorso(g) {
 
 export function modelTorso(g, id, study = studies.get(id)) {
   if (!study) {
-    g.computeVertexNormals()
+    nativeSpan(g, supporting(), 4, g.parameters.widthSegments, 0, g.parameters.heightSegments)
     return
   }
   const [chest, waist, hip, shoulders, pelvis, breast = 0, submerged = false] = study
@@ -72,10 +73,9 @@ export function modelTorso(g, id, study = studies.get(id)) {
   // hold one shoulder higher than the other in the painting.
   const form = supporting(breast > 0)
   const shoulderLift = { 475: 0.18, 901: -0.19, 1233: 0.23, 1380: -0.21 }[id] ?? 0
-  const { position: p, dye, uv, normal } = g.attributes
+  const { position: p, dye, uv } = g.attributes
   const sides = g.parameters.widthSegments
-  const q = new T.Vector3(),
-    seam = new T.Vector3()
+  const q = new T.Vector3()
   // A cross-section has its own width and depth. On a sitter in
   // profile the breast and the gluteal plane change the silhouette.
   const across = new T.Vector3(),
@@ -209,16 +209,7 @@ export function modelTorso(g, id, study = studies.get(id)) {
       )
     }
   }
-  g.computeVertexNormals()
-  // The duplicate loft seam must shade as a single edge after sculpting.
-  for (let row = 0; row < p.count; row += sides + 1) {
-    seam
-      .fromBufferAttribute(normal, row)
-      .add(q.fromBufferAttribute(normal, row + sides))
-      .normalize()
-    normal.setXYZ(row, seam.x, seam.y, seam.z)
-    normal.setXYZ(row + sides, seam.x, seam.y, seam.z)
-  }
+  nativeSpan(g, form, 4, sides, 0, g.parameters.heightSegments)
 }
 
 // The bend in the chain defines the outer point of a knee or elbow.
@@ -351,6 +342,7 @@ export function limb(s, points, d, tone, n) {
     fitSpan(g, supporting(), leg ? 2 : 0, sides, 0, peak)
     fitSpan(g, supporting(), leg ? 3 : 1, sides, peak, end)
     jointPlanes(g, rows, sides, peak, end, leg, phase)
+    nativeSpan(g, supporting(), leg ? 2 : 0, sides, 0, end, peak)
   }
 }
 

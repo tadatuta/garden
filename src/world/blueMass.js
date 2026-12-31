@@ -1,3 +1,5 @@
+import { nativeTrunk } from './nativeSpan.js'
+import { supporting } from './cast.js'
 // The blue figures below the skull, atlas 1379–1497 by 478–564.
 // The three planes occupy the same slope and local frame as the skull.
 // The attachment of the left threads is lost in shadow. We continue
@@ -1178,7 +1180,7 @@ function penitent(w) {
   // higher would fold the inner deltoid through the ribs on this pose.
   const skin = skinCage(
     m,
-    torso,
+    nativeTrunk(torso, supporting()),
     24,
     0,
     rows.length - 1,

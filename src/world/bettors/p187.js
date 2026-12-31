@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { nativePalm } from '../nativeHand.js'
 import { BufferAttribute, BufferGeometry, Color, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../../paint.js'
 import { plant } from '../acting.js'
@@ -360,7 +362,7 @@ function makePalm(m, arm, frame, high) {
       0.0116 - 0.00094 * j,
       skin,
       [0, 0, -1],
-      0.89
+      0.89,1,j+1
     )
   }
   for (const g of m.shapes.slice(firstFingers))
@@ -386,8 +388,9 @@ function makePalm(m, arm, frame, high) {
     ],
     0.0134,
     skin,
-    [0, 0, -1]
+    [0, 0, -1],0.86,1,0
   )
+  nativePalm(fleshy,supporting(),count,d)
   for (const g of m.shapes.slice(start)) {
     if (!g.hasAttribute('joints')) bind(g, id + 2, id + 1, (x, y) => clamp(0.64 - y * 37))
     g.applyMatrix4(frame)

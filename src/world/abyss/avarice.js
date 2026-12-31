@@ -1,3 +1,5 @@
+import { nativeTrunk } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -361,7 +363,7 @@ export function avarice(w, u, v, { skin }) {
   m.body = { arms: [-1, 1].map((d) => ({ shoulder: [-2.029, 0.611, -0.234 + d * 0.264] })) }
   skinCage(
     m,
-    torso,
+    nativeTrunk(torso, supporting()),
     24,
     0,
     16,

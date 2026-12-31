@@ -1,3 +1,4 @@
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
 import { principal, fitSpan } from '../cast.js'
 import { MathUtils } from 'three'
 import { color } from '../../paint.js'
@@ -96,6 +97,7 @@ export function restingArm(m, glaze) {
     if (row < 10) weights.setXYZ(i, 0, 3, Math.round(255 * smoothstep(row, 1, 8)))
     else weights.setXYZ(i, 3, 4, Math.round(255 * smoothstep(row, 12, 18)))
   }
+  nativeSpan(arm, principal(), 0, n, 0, 18, 10)
   for (const [i, [x, y, z]] of knuckles.entries()) {
     const dx = [0.292, 0.359, 0.31, 0.205][i]
     const finger = m.curl(
@@ -113,6 +115,7 @@ export function restingArm(m, glaze) {
     )
     leaf(finger, (a, b) => [224 - 173 * (x - a), 309 - 120 * (b - y) + 4 * i, 0.46])
     bind(finger, 4, 5 + i, (a) => smoothstep(x - a, 0, 0.095))
+    tubeDigit(finger, principal(), i + 1)
   }
 }
 

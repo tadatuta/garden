@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import { modelTrunk, modelJoint } from '../figurePlanes.js'
 import { CatmullRomCurve3, Euler, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { TAU, color } from '../../paint.js'
@@ -349,6 +351,7 @@ function portrait(m) {
     },
     pigment
   )
+  nativeHead(face, supporting())
   const sample = surfaceSampler(face, -0.85, 0.24)
   for (const d of [-1, 1]) {
     const n = m.world.cpu ? 16 : 24

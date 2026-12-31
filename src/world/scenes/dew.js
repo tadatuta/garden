@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import * as T from 'three'
 import { Model } from '../art.js'
 import { sweep, surfaceSampler } from '../sculpt.js'
@@ -49,6 +51,7 @@ function watcher(m) {
     p.setZ(i, z + front * relief)
   }
   face.computeVertexNormals()
+  nativeHead(face, supporting(), [0, -0.03, 0.065])
   m.wash(face, [587, 756, 10, 16], 0.31)
   const surface = surfaceSampler(face, -0.28, 0.17)
   const onFace = (x, y, offset = 0.002) => [x, y, surface(x, y, 0.35) + offset]

@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { deferSpan } from '../nativeSpan.js'
 import { MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { digit } from '../extremities.js'
@@ -54,6 +56,7 @@ function shelter(m, side) {
     [-0.196, -0.216, 0.206, 0.011, 0.052],
   ].map(([x, y, z, w, h]) => [x, y, 0.155 + side * z, w, h])
   const skin = sweep(m, stations, tone, m.world.cpu ? 16 : 26)
+  deferSpan(skin,supporting(),0,m.world.cpu?16:26,0,15,9)
   join(skin, [-0.948, -0.044, 0.155 + 0.276 * side], [0.166, 0.177, 0.15], 0.81)
   const fingerTone = side > 0 ? 0xe2bb97 : 0xc19776
   for (let i = 0; i < 4; i++) {
@@ -73,7 +76,7 @@ function shelter(m, side) {
       },
       0.0173 - 0.00065 * i,
       fingerTone,
-      [0.37, -0.93, 0]
+      [0.37, -0.93, 0],0.86,1,i+1
     )
   }
   digit(
@@ -85,7 +88,7 @@ function shelter(m, side) {
     ],
     0.0242,
     fingerTone,
-    [0, -0.67, -0.74 * side]
+    [0, -0.67, -0.74 * side],0.86,1,0
   )
   for (const part of m.shapes.slice(arm)) {
     bind(part, 18, 21, (x, y) => MathUtils.smoothstep(x - 0.32 * y, -0.69, -0.264))

@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit } from './nativeSpan.js'
+import { nativePalm } from './nativeHand.js'
 // On the grass above the marine knight (1321–1342, 257–277). The open
 // hands are separate strokes. Only the far sitter has a raised knee.
 import { Group, Vector3 } from 'three'
@@ -121,6 +124,7 @@ function leg(m, floor, side, foot, standing, raised, yaw, size, tint) {
     tint,
     m.world.cpu ? 10 : 15
   )
+  deferSpan(m.shapes.at(-1), supporting(), 2, m.world.cpu ? 10 : 15, 0, 11, 5)
   const p = (s, d, h) => {
     const x = ax + s * dir,
       z = az + d + s * 0.335
@@ -140,6 +144,7 @@ function leg(m, floor, side, foot, standing, raised, yaw, size, tint) {
     11,
     [0, 1, 0]
   )
+  deferSpan(m.shapes.at(-1), supporting(), 6, 11)
   for (let i = -2; i <= 2; i++) {
     const y = 0.016 * i
     m.curl(
@@ -171,6 +176,7 @@ function hand(m, wrist, forearm, thumb, tint) {
     tint,
     12
   )
+  nativePalm(m.shapes.at(-1), supporting(), 12, thumb)
   for (let i = -1.5; i < 2; i++) {
     m.curl(
       [p(0.054, i * 0.015), p(0.094, i * 0.018, 0.004), p(0.13 - 0.005 * i * i, i * 0.022, 0.015)],
@@ -179,6 +185,7 @@ function hand(m, wrist, forearm, thumb, tint) {
       8,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), thumb > 0 ? 2.5 - i : 2.5 + i)
   }
   m.curl(
     [p(0.015, 0.021 * thumb), p(0.046, 0.048 * thumb, 0.009), p(0.076, 0.055 * thumb, 0.02)],
@@ -187,6 +194,7 @@ function hand(m, wrist, forearm, thumb, tint) {
     7,
     6
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 export function eastBank(w, { model, add, arm, portrait, source }) {

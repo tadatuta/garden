@@ -1,3 +1,6 @@
+import { supporting } from '../cast.js'
+import { nativePalm } from '../nativeHand.js'
+import { deferSpan,tubeDigit } from '../nativeSpan.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { sitter } from '../sitter.js'
@@ -162,6 +165,7 @@ function trunk(m, skin) {
     },
     (x, y, z, i) => tones[i]
   )
+  deferSpan(torso,supporting(),4,sides)
   bind(torso, 0, 2, (_, y) => smoothstep(y, 3.37, 4.018))
   for (const { shoulder } of hands) join(torso, shoulder, [0.19, 0.18, 0.17])
   join(torso, [-0.149, 3.233, 0.095], [0.566, 0.428, 0.478])
@@ -209,6 +213,7 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
     }
   )
   join(fore, a, [0.19, 0.18, 0.17])
+  deferSpan(fore,supporting(),0,21,0,39,21)
   bind(fore, arm, palm, (_, y) => smoothstep(y, c[1] - 0.065, c[1] + 0.034))
   const { position, joints } = fore.attributes
   for (let i = 0; i < position.count; i++) {
@@ -255,6 +260,8 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
     16,
     9
   )
+  nativePalm(m.shapes[first],supporting(),18,d)
+  tubeDigit(m.shapes[first+1],supporting(),0)
   assign(m, first, palm)
   for (const [i, length] of [0.146, 0.17, 0.153, 0.113].entries()) {
     const u = (i - 1.5) * 0.038
@@ -288,6 +295,7 @@ function reach(m, limb, skin, { d, shoulder: a, elbow: b, wrist: c, arm, palm, t
       15,
       9
     )
+    tubeDigit(digit,supporting(),i+1)
     bind(digit, palm, tips, (_, y) => smoothstep(y - c[1], 0.154, 0.219))
   }
 }
@@ -389,6 +397,7 @@ function legs(m, limb) {
       [x + 0.098, 1.024 + dy, z, 0.021, 0.078],
       [x + 0.107, 1.016 + dy, z, 0.001, 0.001],
     ])
+    deferSpan(g,supporting(),2,21,0,39,18)
     toes(m, d, x, dy, z)
     for (const part of m.shapes.slice(first))
       bind(part, 0, d < 0 ? 14 : 15, (_, y) => 1 - smoothstep(y, 2.27, 2.49))

@@ -1,3 +1,5 @@
+import { nativeHead } from './nativeHead.js'
+import { supporting } from './cast.js'
 import { DynamicDrawUsage, Group, Quaternion, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { Model } from './art.js'
@@ -110,6 +112,7 @@ function skull(m) {
 function face(part, head) {
   const m = part('Лицо музыканта')
   const flesh = skull(m)
+  nativeHead(flesh, supporting())
   const at = surfaceSampler(flesh, -0.48, 0.29)
   for (const side of [-1, 1]) {
     const nostril = [side * 0.063, -0.118, at(side * 0.063, -0.118, 0.388)]

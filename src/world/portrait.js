@@ -1,3 +1,4 @@
+import { nativeHead } from './nativeHead.js'
 import { casting, facialDepth } from './cast.js'
 import { eye, ribbon } from './eyes.js'
 import { hair } from './tresses.js'
@@ -91,9 +92,54 @@ const cranium = rawCranium.map((row) => {
       h * t * (1 - t) * (((1 - t) * (c[j] - a[j])) / (c[0] - a[0]) - (t * (d[j] - v)) / (d[0] - b[0]))
   )
 })
-function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
+// Carry the same layer of paint across the articulated rims. In the panel
+// Eve's closed eye is one dark stroke over pale ivory. Adam's iris sits in
+// a small wedge of warm white against the shadow of his lifted brow.
+function edenGlaze(m, start, k, slot, portraitUV) {
+  const eve = k === 2
+  const glaze = color(eve ? 0xf5ebce : 0xf3e3b7)
+  const tint = new T.Color()
+  const eye = color(0x332811)
+  const lip = color(eve ? 0x955f3e : 0xae7141)
+  const brow = color(eve ? 0xd3bf88 : 0xb39751)
+  for (const g of m.shapes.slice(start)) {
+    const { position: p, color: c, joints } = g.attributes
+    const role = joints?.getY(0) - slot
+    const orbit = role === 4 || role === 5
+    const lid = orbit && g.isPlaneGeometry
+    const mouth = role === 7 && g.name !== 'Mouth lining'
+    const face = !!g.userData.nativeHead
+    if (lid || (mouth && g.isPlaneGeometry)) portraitUV(g, 0.94)
+    for (let i = 0; i < p.count; i++) {
+      tint.fromBufferAttribute(c, i)
+      if (face || lid) {
+        const u = Math.abs(p.getX(i)), y = p.getY(i)
+        const cheek = bump((u - 0.39) / 0.235, (y + 0.226) / 0.165)
+        const neck = bump((y + 0.64) / 0.35, 0)
+        const light = eve ? 0.15 + 0.23 * cheek : 0.07 + 0.12 * neck
+        tint.lerp(glaze, lid ? (eve ? 0.62 : 0.4) : light)
+        tint.r *= 0.965
+        tint.g *= 1.046
+        tint.b *= eve ? 1.015 : 0.955
+      } else if (role === 2 || role === 3) {
+        if (!eve && tint.r < 0.72) tint.lerp(eye, 0.59)
+      } else if (role === 6) {
+        tint.lerp(brow, eve ? 0.57 : 0.29)
+      } else if (mouth) {
+        if (tint.r < 0.55) tint.lerp(lip, 0.68)
+        else tint.lerp(glaze, 0.29)
+      } else if (orbit && tint.r > 0.47) {
+        tint.lerp(glaze, 0.34)
+      } else continue
+      c.setXYZ(i, tint.r, tint.g, tint.b)
+    }
+  }
+}
+
+function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
-  const [angle, chinWidth, pad, breadth, fullness, cornerHeight] = modelling[k]
+  const [angle, chinWidth, pad, breadth, lipHeight, cornerHeight] = modelling[k]
+  const fullness = m.berry ? 1.33 : lipHeight
   const shade = color(c),
     pale = k === 0 || k === 2
   const complexion = (x, y, z) => {
@@ -175,7 +221,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
     }
     if (m.berry) {
       const plane = bump((u - 0.32) / 0.45, (y + 0.158) / 0.33)
-      dye.lerp(color(0xeee5cb), 0.42 * front * plane)
+      dye.lerp(color(0xf1ecd4), 0.62 * front * plane)
       dye.lerp(color(0x74775d), 0.105 * front * bump(x / 0.183, (y + 0.608) / 0.047))
     }
     return dye
@@ -338,7 +384,9 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
     },
     complexion
   )
-  if (eden) {
+  if (!m.classic) nativeHead(face, form)
+  const first = m.shapes.length - 1
+  function portraitUV(face, coverage = null) {
     // Register the original crop in the resting view. A normal mask
     // stops the pigment before it can wrap onto the opposite cheek.
     const [cx, cy, sx, sy, width, height] = [
@@ -359,11 +407,12 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
         i,
         (k + T.MathUtils.clamp((cx + x * sx) / width, 0.01, 0.99)) / 3,
         T.MathUtils.clamp(1 - (cy - y * sy) / height, 0.01, 0.99),
-        -0.01 - 0.15 * weight
+        -0.01 - 0.15 * (coverage ?? weight)
       )
     }
     face.setAttribute('art', uv)
   }
+  if (eden) portraitUV(face)
   if (k < 3 && !hero) {
     m.wash(
       face,
@@ -418,7 +467,10 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
       m.curl(
         path,
         j ? [0.0007, 0.004, 0.004, 0.002, 0.0003] : [0.002, 0.009, 0.01, 0.006, 0.003, 0.0005],
-        tone(eden ? [0x956f44, 0xaa8643, 0xc5ac78][k] : wig, j ? 0.71 + 0.103 * j : 0.63),
+        tone(
+          eden ? [0x956f44, 0xaa8643, 0xc5ac78][k] : m.berry ? 0xe7d9b6 : wig,
+          j ? 0.71 + 0.103 * j : 0.63
+        ),
         24,
         7
       )
@@ -463,12 +515,18 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
   // The lips meet in a fine asymmetric line. Their outer edges merge into
   // the curved muzzle, including the corners of the animated smile.
   const muzzle = surfaceSampler(face, -0.61, -0.389)
-  const span = eden ? [0.167, 0.185, 0.155][k] : [0.175, 0.206, 0.168, 0.215, 0.194, 0.179][k]
+  const span = m.berry
+    ? 0.165
+    : eden
+      ? [0.167, 0.185, 0.155][k]
+      : [0.175, 0.206, 0.168, 0.215, 0.194, 0.179][k]
   const split = (t) => {
     const x = span * t
-    const y = eden
-      ? -0.505 + 0.004 * Math.cos(t * 6) - [0.004, 0.017, 0.016][k] * t * t + 0.009 * t
-      : -0.5 + cornerHeight * t * t + 0.007 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
+    const y = m.berry
+      ? -0.505 + 0.006 * Math.cos(t * 6) - 0.022 * t * t - 0.006 * t
+      : eden
+        ? -0.505 + 0.004 * Math.cos(t * 6) - [0.004, 0.017, 0.016][k] * t * t + 0.009 * t
+        : -0.5 + cornerHeight * t * t + 0.007 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
     return [x, y, muzzle(x, y, 0.68) + 0.005 + (eden ? 0.011 : 0.013 * fullness) * (1 - t * t)]
   }
   const smile = (x) => T.MathUtils.smoothstep(Math.abs(x), 0.02, span)
@@ -496,7 +554,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
   for (const upper of [true, false]) {
     const pigment = color(c).lerp(
       color(upper ? 0x913b2c : 0xc45b42),
-      eden ? [0.55, 0.41, 0.395][k] : pale ? 0.58 : 0.52
+      m.berry ? (upper ? 0.39 : 0.55) : eden ? [0.55, 0.41, 0.395][k] : pale ? 0.58 : 0.52
     )
     const lip = ribbon(
       m,
@@ -533,6 +591,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
     .slice(8, 17)
     .map(([x, y, z]) => [x, y - (eden ? 0.023 : 0.022 * fullness), z + (eden ? 0.013 : 0.009 * fullness)])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
+  if (eden && k && !m.classic) edenGlaze(m, first, k, slot, portraitUV)
 }
 // Keep just the local mesh data, not the construction paths of each curl.
 // A sitter can be repainted or reshaped without affecting later figures.
@@ -591,7 +650,8 @@ function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
     length > 1.05,
     options.sitter,
     options.eden,
-    m.classic || options.preFitted ? null : form
+    m.classic || options.preFitted ? null : form,
+    form
   )
   const locks = m.shapes.length
   hair(m, wig, k, length, hero, options.eden)
@@ -606,6 +666,14 @@ function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
         const y = p.getY(i)
         const turn = Math.atan2(p.getX(i), p.getZ(i) + 0.057) / (2 * Math.PI)
         dye.setXYZ(i, turn, y, -0.22)
+        if (k && !m.classic) {
+          // A few broken yellow highlights on Eve's long flaxen locks.
+          // Adam's curls have a darker and less coppery ground.
+          const c = g.attributes.color
+          const streak = Math.max(0, Math.sin(189 * turn + 0.49 * y)) ** 6
+          const gain = k === 2 ? 0.96 + 0.49 * streak : 0.78 + 0.18 * streak
+          c.setXYZ(i, c.getX(i) * gain, c.getY(i) * gain * 1.16, c.getZ(i) * gain * 0.9)
+        }
       }
       g.setAttribute('art', dye)
     }

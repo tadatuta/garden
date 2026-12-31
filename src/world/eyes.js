@@ -19,9 +19,13 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
   const n = m.world?.cpu ? 18 : 26
   const x = d * 0.259,
     y = k % 2 ? 0.039 : 0.054
-  const width = eden ? [0.118, 0.128, 0.109][k] : [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
+  const width = m.berry
+    ? 0.113
+    : eden
+      ? [0.118, 0.128, 0.109][k]
+      : [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
   const tip = [0.009, -0.001, 0.013, 0.014, -0.005, -0.009][k]
-  const height = [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k] + (sitter ? 0.005 : 0)
+  const height = m.berry ? 0.029 : [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k] + (sitter ? 0.005 : 0)
   const line = (t) => y - 0.008 + tip * t + (eden && k === 2 ? 0.032 * t * t - 0.014 : 0)
   // The bulge continues beneath both rims. This keeps the moving iris
   // behind the upper lid even when the eye turns sideways.
@@ -45,10 +49,11 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
   )
   bind(white, slot + 1)
   const first = m.shapes.length
-  const pupil = x - 0.003 + 0.007 * Math.sin(k * 4.3)
+  const pupil = m.berry ? x - d * 0.009 : x - 0.003 + 0.007 * Math.sin(k * 4.3)
   const iris = color([0x708254, 0x946233, 0x577575, 0x68402e, 0x7c5832, 0x776047][k])
-  if (sitter) iris.multiplyScalar(0.75)
-  const radius = eden ? [0.059, 0.052, 0.048][k] : sitter ? 0.05 : 0.046
+  if (m.berry) iris.setHex(0x29312b)
+  else if (sitter) iris.multiplyScalar(0.75)
+  const radius = m.berry ? 0.053 : eden ? [0.059, 0.052, 0.048][k] : sitter ? 0.05 : 0.046
   const z = 0.655 - 0.45 * d * (pupil - x)
   rings(
     m,
@@ -73,6 +78,15 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
   m.oval([pupil, y + 0.003, z + 0.006], [0.023, 0.025, 0.008], 0x251e18, [0, 0.41 * d, 0], 14)
   m.oval([pupil - 0.011, y + 0.015, z + 0.014 + 0.005 * d], [0.008, 0.009, 0.004], ivory, [], 9)
   m.oval([pupil + 0.009, y - 0.012, z + 0.013 - 0.004 * d], [0.004, 0.003, 0.003], 0xcda973, [], 8)
+  // The gaze follows the fruit below the lid. The two eyes converge
+  // slightly, with a single dull reflection rather than two bright points.
+  if (m.berry) {
+    for (const g of m.shapes.slice(first)) g.translate(0, -0.009, 0)
+    for (const glint of m.shapes.slice(-2)) {
+      const wash = glint.attributes.color.array
+      for (let i = 0; i < wash.length; i++) wash[i] *= 0.25
+    }
+  }
   assign(m, first, slot + (d < 0 ? 2 : 3))
   for (const up of [false, true]) {
     const joint = up ? slot + 4 : slot + 5

@@ -1,3 +1,6 @@
+import { casting } from './cast.js'
+import { tubeFoot } from './nativeSpan.js'
+import { nativePad } from './nativeHand.js'
 import { modelJoint } from './figurePlanes.js'
 import { miniatureTorso, miniatureSkull } from './miniatures.js'
 import { blend, sweep, placeParts } from './sculpt.js'
@@ -25,6 +28,7 @@ export function figure(
     female = false,
   }
 ) {
+  const model = casting(m, female)
   const s = size,
     n = m.world.cpu ? 7 : 11
   const shade = color(skin).multiplyScalar(0.77)
@@ -105,8 +109,8 @@ export function figure(
       limb(elbow),
       n
     )
-    modelJoint(armMesh, n, 6)
-    patch(hand, [0.032, 0.043, 0.028])
+    modelJoint(armMesh, n, 6, false, model)
+    nativePad(patch(hand, [0.032, 0.043, 0.028]), model)
   }
   for (const [i, leg] of legs.entries()) {
     if (!leg) continue
@@ -134,9 +138,12 @@ export function figure(
       limb(knee),
       n
     )
-    modelJoint(legMesh, n, 5, true)
+    modelJoint(legMesh, n, 5, true, model)
     if (toe)
-      line([ankle, blend(ankle, toe, 0.32), blend(ankle, toe, 0.83), toe], [0.045, 0.052, 0.04, 0.012])
+      tubeFoot(
+        line([ankle, blend(ankle, toe, 0.32), blend(ankle, toe, 0.83), toe], [0.045, 0.052, 0.04, 0.012]),
+        model
+      )
   }
   if (!head) return
   if (neck) line([neck, blend(neck, head, 0.5), head], [0.063, 0.055, 0.056])

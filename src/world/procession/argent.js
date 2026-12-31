@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import { Group, MathUtils, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
 import { Model } from '../art.js'
@@ -141,7 +143,7 @@ function head(m, sides) {
           0.16 * bell((x + 0.079) / 0.013) * bell((y + 0.032) / 0.012) -
           0.15 * bell((x + 0.081) / 0.013) * bell((y + 0.052) / 0.004)
       )
-  sweep(
+  const cheek = sweep(
     m,
     [
       [-0.1, -0.035, 0, 0.001, 0.005],
@@ -155,6 +157,7 @@ function head(m, sides) {
     flesh,
     sides
   )
+  nativeHead(cheek, supporting(), [-0.07, -0.037, 0], -1)
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [x, y, z * side]
     const rim = (x, y, z) =>

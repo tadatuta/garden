@@ -16,6 +16,9 @@ export function seat(f, start, s, kneeling) {
   // The joined surface is prepended by skinCage. Hands and feet follow
   // the shapes that were already present when the sitter was started.
   const parts = [f.shapes[0], ...f.shapes.slice(start + 1)]
+  // Ground the final instep vertices. A resampling after contact would
+  // miss the lowest point on Adam's heel where the bank slopes away.
+  for (const g of parts) g.finishSkin?.()
   const hairRoot = kneeling ? f.faces.at(-1).slot : -1
   function lower(g, i) {
     const p = g.attributes.position

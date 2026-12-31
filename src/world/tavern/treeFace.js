@@ -1,3 +1,4 @@
+import { nativeHead } from '../nativeHead.js'
 import { principal, facialDepth } from '../cast.js'
 import * as T from 'three'
 import { color, clamp, fb } from '../../paint.js'
@@ -147,6 +148,7 @@ function skull(m) {
     },
     wash
   )
+  nativeHead(head, principal())
   // Carry the corners into the cheek as the lips press together.
   return bind(
     head,

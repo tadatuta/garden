@@ -346,13 +346,14 @@ function handsAndFeet(f, skin, parts) {
       }
       g.applyMatrix4(hand)
     }
-    const digits = hand && p.count === 12 * (f.world.cpu ? 9 : 12)
+    const native = g.userData.nativeHand
+    const digits = hand && (native ? native.index < 5 : p.count === 12 * (f.world.cpu ? 9 : 12))
     const clasped = hand === held
     const [wx, wy] = clasped ? heldWrist : freeWrist
     const angle = clasped ? heldAngle : freeAngle
     const axisX = cos(angle),
       axisY = sin(angle)
-    const ring = f.world.cpu ? 9 : 12
+    const ring = native?.rim ?? (f.world.cpu ? 9 : 12)
     let fingerSide = 0,
       fingerStart = 0
     if (digits) {
@@ -414,7 +415,10 @@ function handsAndFeet(f, skin, parts) {
     // The first two stations sit inside the original cuff. Join the
     // surviving rings to the forearm or shin on the same skin surface.
     const stations = hand ? 6 : 8
-    if (p.count === 18 * stations && g.index.count === 18 * 6 * (stations - 1)) {
+    if (
+      (native?.index === 5 && native.sides === 18) ||
+      (p.count === 18 * stations && g.index.count === 18 * 6 * (stations - 1))
+    ) {
       const anchor = hand
         ? f.p(...(hand === held ? heldWrist : freeWrist))
         : p.getZ(0) < -4
@@ -462,11 +466,13 @@ function joinExtremities(f, skin, joins) {
     }
     if (i === first) cuffs.push({ ids, center: center.divideScalar(ids.length) })
   }
-  const sides = 18,
-    first = 2 * sides
   const root = new Vector3()
   const ankles = []
   for (const { g, anchor } of joins) {
+    const native = g.userData.nativeHand
+    const sides = native?.rim ?? 18
+    const first = native ? 0 : 2 * sides
+    const winding = native?.side ?? 1
     root.fromArray(anchor)
     const cuff = cuffs.find(({ center }) => center.distanceToSquared(root) < 56)
     if (cuff.center.y < 35) ankles.push(cuff.center)
@@ -478,7 +484,7 @@ function joinExtremities(f, skin, joins) {
       let sum = 0
       for (let j = 0; j < n; j++) {
         root.fromBufferAttribute(position, cuff.ids[j])
-        const index = first + ((k - Math.round((sides * j) / n) + sides) % sides)
+        const index = first + ((k - winding * Math.round((sides * j) / n) + sides) % sides)
         sum += root.distanceToSquared(point.fromBufferAttribute(p, index))
       }
       if (sum < best) {
@@ -493,7 +499,7 @@ function joinExtremities(f, skin, joins) {
       weights.push(0, 0, 0)
     }
     for (let j = first * 6; j < g.index.count; j++) faces.push(start + g.index.array[j])
-    const ring = (j) => start + first + ((offset - (j % sides) + sides) % sides)
+    const ring = (j) => start + first + ((offset - winding * (j % sides) + sides) % sides)
     let a = 0,
       b = 0
     while (a < n || b < sides) {

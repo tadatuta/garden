@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cageSpan } from './nativeSpan.js'
 
 // A single subdivision surface for the trunk and limbs. The input cages
 // use circumferential rows. Keep the same joints on both sides of a seam,
@@ -65,9 +66,31 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
   }
   function section(g, n, start, end, cuts = []) {
     const at = (j, i) => (j - start) * n + ((i + n) % n)
-    const ids = Array.from({ length: n * (end - start + 1) }, (_, i) => copy(g, start * n + i))
+    const { low, high, plan } = cageSpan(source, limbs, g, n, start, end, cuts) ?? {}
+    const ids = Array.from({ length: n * (end - start + 1) }, (_, i) => {
+      const row = start + Math.floor(i / n)
+      if (row > low && row < high) return
+      return copy(g, start * n + i)
+    })
     const get = (j, i) => ids[at(j, i)]
-    for (let j = start; j < end; j++)
+    if (plan) {
+      // Reuse the rim vertices for the socket and saddle stitches. Only
+      // the interpolated source vertex survives each three-point sample.
+      const { samples, triangles, inner } = plan
+      const mapped = samples.map(([a, b, c, u, v, w], i) => {
+        if (i >= inner) return get(i < inner + n ? low : high, i - inner)
+        const id = vertices.length
+        const offset = low * n
+        const k = mix([copy(g, offset + a), copy(g, offset + b), copy(g, offset + c)], [u, v, w])
+        vertices[id] = vertices[k]
+        vertices.length = id + 1
+        return id
+      })
+      for (let i = 0; i < triangles.length; i += 3)
+        faces.push([mapped[triangles[i]], mapped[triangles[i + 1]], mapped[triangles[i + 2]]])
+    }
+    for (let j = start; j < end; j++) {
+      if (j >= low && j < high) continue
       for (let i = 0; i < n; i++) {
         if (cuts.some(([x, y, w, h]) => j >= y && j < y + h && (i - x + n) % n < w)) continue
         const a = get(j, i),
@@ -76,6 +99,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
           d = get(j + 1, i + 1)
         faces.push([a, b, c], [b, d, c])
       }
+    }
     return get
   }
   const at = section(source, columns, first, last, openings)
@@ -98,7 +122,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       side > 0 ? saddle : saddle.slice().reverse()
     )
   }
-  function bridge(a, b, posture) {
+  function bridge(a, b, posture, binding) {
     const n = a.length,
       k = b.length
     const delta = (i, j) => vertices[a[i % n]].p.distanceToSquared(vertices[b[j % k]].p)
@@ -112,6 +136,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
         offset = l
       }
     }
+    if (binding) Object.assign(binding, { offset, base: b[0], root: a, bands: [] })
     // A seated thigh points forward. A straight bridge would stretch the
     // back of the pelvis directly to the underside of the lifted thigh.
     // Round that bend through two more arcs and flatten the load-bearing
@@ -167,6 +192,7 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
           const next = (j + 1) % n
           faces.push([prev[j], prev[next], ring[j]], [prev[next], ring[next], ring[j]])
         }
+        binding?.bands.push(ring)
         prev = ring
       }
       a = prev
@@ -194,7 +220,8 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     bridge(
       curve ? legRoot(side, curve) : ports[port],
       Array.from({ length: n }, (_, i) => start(cut, i)),
-      curve && m.body?.pose
+      curve && m.body?.pose,
+      part.binding
     )
     if (part.foot) {
       // Cut an opening around the instep. The entire ankle, heel and
@@ -286,6 +313,11 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
     const [a, b, l, r] = edge
     const index = r == null ? mix([a, b], [0.5, 0.5]) : mix([a, b, l, r], [0.375, 0.375, 0.125, 0.125])
     edges.set(id, index - base)
+  }
+  if (limbs[0]?.binding) {
+    // Even vertices retain the input order. Keep a lookup for the new
+    // midpoints before the adaptive passes reuse the edge map.
+    Object.assign(limbs[0].binding, { saddle, mids: new Map(edges), stride })
   }
   let index = []
   for (const [a, b, c] of faces) {

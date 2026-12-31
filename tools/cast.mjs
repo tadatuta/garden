@@ -3,8 +3,50 @@ import { Matrix4, Scene, Vector3 } from 'three'
 import { detail } from '../src/forms.js'
 import { casting, phalanx, section, facialDepth } from '../src/world/cast.js'
 import { supportedPose } from '../src/world/supportedPose.js'
+import { donorBody } from '../src/world/nativeBody.js'
 import { person } from '../src/world/people.js'
 import { createScene } from './lib/scene.js'
+
+// Inspect the actual combined draw buffer. The first component must
+// use every triangle of the fitted donor, including both welded feet.
+function checkSkin(g, form) {
+  const { index, anchor, feet } = donorBody(form)
+  const n = anchor.length / 5 + feet.length / 3
+  assert.deepEqual(g.sitter.nativeSkin, { family: form.family, vertices: n, triangles: index.length / 3 })
+  const edges = new Map(),
+    rim = new Map()
+  for (let i = 0; i < index.length; i++) {
+    const a = g.index.array[i],
+      b = g.index.array[i % 3 === 2 ? i - 2 : i + 1]
+    assert.equal(a, index[i])
+    assert(a < n && a !== b)
+    const id = Math.min(a, b) * n + Math.max(a, b)
+    if (edges.has(id)) {
+      assert.deepEqual(edges.get(id), [b, a])
+      edges.set(id, null)
+    } else edges.set(id, [a, b])
+  }
+  for (const pair of edges.values())
+    if (pair) {
+      const [a, b] = pair
+      assert(!rim.has(a))
+      rim.set(a, b)
+    }
+  // A single surface with three openings at the neck and wrists.
+  assert.equal(n - edges.size + index.length / 3, -1)
+  let loops = 0
+  while (rim.size) {
+    const start = rim.keys().next().value
+    let a = start
+    do {
+      const b = rim.get(a)
+      assert(rim.delete(a))
+      a = b
+    } while (a !== start)
+    loops++
+  }
+  assert.equal(loops, 3)
+}
 
 const v = new Vector3()
 for (const cpu of [true, false]) {
@@ -34,6 +76,7 @@ for (const cpu of [true, false]) {
       assert.equal(g.sitter.family, family)
       assert.equal(g.sitter.face.family, family)
       assert(g.attributes.position.array.every(Number.isFinite))
+      checkSkin(g, m)
       geometry.push(g)
     }
     const [a, b] = geometry

@@ -1,3 +1,5 @@
+import { deferSpan } from '../nativeSpan.js'
+import { nativeDigit, nativePalm } from '../nativeHand.js'
 import { principal, fitSpan } from '../cast.js'
 import { Vector3, Quaternion, MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
@@ -96,6 +98,7 @@ export function feedingArm(m) {
   )
   fitSpan(arm, principal(), 0, n, 3, 13)
   fitSpan(arm, principal(), 1, n, 13, 23)
+  deferSpan(arm, principal(), 0, n, 0, rows.length - 1, 13)
   bind(arm, 17, 18, (_x, _y, _z, i) => smoothstep(Math.floor(i / n), 11, 15))
   // The palm and the victim's thighs share a frame while loaded. Each
   // hooked fingertip turns from its own knuckle when the jaws take over.
@@ -132,6 +135,7 @@ export function feedingArm(m) {
   }
   hand.computeVertexNormals()
   bind(hand, 16)
+  nativePalm(hand, principal(), n)
   const digit = (rows, k) => {
     const sides = m.world.cpu ? 10 : 16
     const g = sweep(
@@ -149,6 +153,7 @@ export function feedingArm(m) {
       [1, 0, 0]
     )
     bind(g, 16, 19 + k, (_x, _y, _z, i) => smoothstep(Math.floor(i / sides), 0, 2))
+    nativeDigit(g, principal(), sides, k === 3 ? 0 : k + 1)
   }
   for (const [i, [x, h, dx]] of claws.entries())
     digit(

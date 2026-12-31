@@ -1,3 +1,6 @@
+import { supporting } from '../cast.js'
+import { nativePalm } from '../nativeHand.js'
+import { deferSpan } from '../nativeSpan.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
@@ -264,6 +267,7 @@ function chest(m) {
     (_x, _y, _z, i) => tones[i]
   )
   const breath = (x, y, z) => smoothstep(z, 0.71, 0.89) * bell((x - 1.638) / 0.139)
+  deferSpan(ribs,supporting(true),4,m.world.cpu?28:48)
   bind(ribs, 0, 14, breath)
   for (const d of [-1, 1]) {
     const y = 0.858 + 0.077 * d
@@ -332,6 +336,7 @@ function prop(m, face) {
     skin,
     24
   )
+  deferSpan(arm,supporting(true),0,24,0,10,5)
   const elbow = arm.attributes.position
   arm.computeBoundingBox()
   const dy = 0.6333 - arm.boundingBox.min.y
@@ -362,7 +367,7 @@ function prop(m, face) {
     v.applyMatrix4(face.frame)
     p.setXYZ(i, v.x, v.y, v.z)
   }
-  palm.computeVertexNormals()
+  nativePalm(palm,supporting(true),20)
   for (let i = 0; i < 4; i++) {
     const length = [0.079, 0.092, 0.086, 0.07][i]
     digit(
@@ -370,7 +375,7 @@ function prop(m, face) {
       (t) => at(x + 0.001 + 0.004 * t + 0.019 * t * t, 0.009 + t * length, 0.029 - 0.019 * i + 0.004 * t),
       0.0107 - 0.0005 * i,
       flesh,
-      [-0.45, -0.87, 0]
+      [-0.45, -0.87, 0],0.86,1,i+1
     )
   }
   digit(
@@ -378,7 +383,7 @@ function prop(m, face) {
     (t) => at(x + 0.012 + 0.016 * t, -0.056 + 0.052 * t, 0.014 + 0.042 * t - 0.008 * t * t),
     0.012,
     flesh,
-    [0, 0, 1]
+    [0, 0, 1],0.86,1,0
   )
   assign(m, start, 13)
 }

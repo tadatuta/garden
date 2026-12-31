@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import { MathUtils } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
@@ -75,7 +77,7 @@ function back(m) {
 
 function face(m) {
   const start = m.shapes.length
-  sweep(
+  const skull = sweep(
     m,
     [
       [-132, 334, 0, 0],
@@ -91,6 +93,7 @@ function face(m) {
     hide,
     m.world.cpu ? 16 : 28
   )
+  nativeHead(skull, supporting(), [-185, 306, 0], -1)
   for (const s of [-1, 1]) {
     // Small pinnae fold back into the contour of the shoulders.
     sweep(

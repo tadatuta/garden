@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -136,7 +138,7 @@ function skull(m, sides) {
     const warm = MathUtils.smoothstep(Math.abs(z), 0.022, 0.061) * (z > 0 ? 1 : 0.38)
     return glaze(hide(x, y, z), warm * Math.max(temple, 0.78 * cheek), x, y, z)
   }
-  sweep(
+  const skullForm = sweep(
     m,
     [
       [0.044, -0.112, 0, 0.026, 0.026],
@@ -155,6 +157,7 @@ function skull(m, sides) {
     face,
     sides
   )
+  nativeHead(skullForm, supporting(), [0.013, 0, 0.003], -1)
   const horn = (x, y, z) => glaze(hide(x, y, z), clamp((y - 0.125) * 5 + z * 2), x, y, z)
   sweep(
     m,

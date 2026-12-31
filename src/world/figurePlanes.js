@@ -2,6 +2,7 @@
 // proportions. Follow the ordered rings of each original carving, before
 // welding the arms and legs. No view vector, bone or per-frame state.
 import { section, supporting } from './cast.js'
+import { deferSpan } from './nativeSpan.js'
 import { Vector3, MathUtils } from 'three'
 
 const spot = (t, r) => Math.exp(-((t / r) ** 2))
@@ -96,12 +97,12 @@ export function modelTrunk(g, sides, { hip, chest, front = 0, reach = 0, strengt
     }
   }
   g.computeVertexNormals()
-  return g
+  return deferSpan(g, supporting(), 4, sides, 0, undefined, null, front)
 }
 
 // The concave face of a bent elbow or knee follows the angle between
 // the bones. Restrict the deformation to the inside of the bend.
-export function modelJoint(g, sides, joint, leg = false) {
+export function modelJoint(g, sides, joint, leg = false, model = supporting()) {
   const { position: p, color: c } = g.attributes
   const rows = centres(p, sides)
   const proximal = rows[0].clone().sub(rows[joint]).normalize()
@@ -131,12 +132,12 @@ export function modelJoint(g, sides, joint, leg = false) {
       const cap = amount * spot(t, 0.24) * mix(-d, 0.23, 0.9)
       const tendon = amount * spot(t - 0.35, 0.29) * spot(Math.abs(d) - 0.25, 0.32)
       const part = (leg ? 2 : 0) + Number(t > 0)
-      const radius = section(supporting(), part, t < 0 ? 1 + t : t, (k * turn) / sides)
+      const radius = section(model, part, t < 0 ? 1 + t : t, (k * turn) / sides)
       v.multiplyScalar(radius - 0.063 * crease - 0.025 * tendon).add(rows[j])
       p.setXYZ(i, v.x, v.y, v.z)
       wash(c, i, 0.083 * cap + 0.048 * tendon, crease + 0.49 * cap, 0.11 * crease)
     }
   }
   g.computeVertexNormals()
-  return g
+  return deferSpan(g, model, leg ? 2 : 0, sides, 0, undefined, joint)
 }

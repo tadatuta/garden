@@ -1,3 +1,5 @@
+import { nativeTrunk } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { Euler, MathUtils, Vector3 } from 'three'
 import { TAU, color, fb } from '../../paint.js'
 import { expression, plant } from '../acting.js'
@@ -195,7 +197,7 @@ function figure(m) {
   const torso = trunk(m)
   skinCage(
     m,
-    torso,
+    nativeTrunk(torso, supporting()),
     24,
     0,
     20,

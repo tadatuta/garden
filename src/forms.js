@@ -21,7 +21,11 @@ function sphere(n) {
     template.deleteAttribute('uv')
     spheres.set(n, template)
   }
-  return new T.BufferGeometry().copy(template)
+  const g = new T.BufferGeometry().copy(template)
+  // BufferGeometry.copy aliases userData. A donor fitted to a palm
+  // should not tag every later oval that starts at this resolution.
+  g.userData = {}
+  return g
 }
 // Indexed, ungrouped sculpture parts are already in one coordinate frame.
 // Copy directly into the final index buffer instead of accumulating a JS
@@ -139,6 +143,7 @@ export class Forms {
     )
   }
   mesh(material) {
+    for (const g of this.shapes) g.finishSkin?.()
     const g = joinParts(this.shapes)
     this.shapes.length = 0
     return new T.Mesh(g, material)

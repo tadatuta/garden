@@ -1,3 +1,4 @@
+import { nativeBody } from './nativeBody.js'
 import { berryHand } from './berryHand.js'
 import { casting, section } from './cast.js'
 import { attach, chain, bind, assign } from './rig.js'
@@ -200,7 +201,7 @@ function leg(m, c, hip, knee, ankle, kneel, d, guard, build) {
     build[3],
     false
   )
-  foot(m, ankle, kneel, d, c, guard)
+  foot(m, ankle, kneel, d, c, guard || m.form.family === 'HumanForge')
 }
 
 function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
@@ -253,7 +254,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
   )
 }
 function sculpt(m, pose, k, feminine) {
-  const c = m.berry ? 0xeee6ce : skins[k],
+  const c = m.berry ? 0xf3edd9 : skins[k],
     balance = pose === 'balance',
     ride = pose === 'ride',
     sit = pose === 'sit',
@@ -421,7 +422,7 @@ function sculpt(m, pose, k, feminine) {
     head,
     k,
     m.berry
-      ? [0.081, -0.101, -0.295]
+      ? [0.116, -0.116, -0.337]
       : [
           pitch,
           balance
@@ -432,7 +433,7 @@ function sculpt(m, pose, k, feminine) {
         ],
     {
       guard,
-      ...(m.berry ? { size: 0.124, skin: c, wig: 0xb6a577 } : {}),
+      ...(m.berry ? { size: 0.124, skin: c, wig: 0xd2c299 } : {}),
       sitter: true,
       // The helmet and cropped cuts are unique to a single pose.
       // The pose cache already covers all repeats of those figures.
@@ -572,6 +573,7 @@ function sculpt(m, pose, k, feminine) {
     const axis = new T.Vector3(...elbow).sub(new T.Vector3(...shoulder)).normalize()
     return { shoulder, axis, d }
   })
+  for (const part of limbs) part.binding = {}
   const torso = skinCage(
     m,
     trunk,
@@ -683,7 +685,9 @@ function sculpt(m, pose, k, feminine) {
     },
     study && (stoop ? study.sharpen : [study.sharpen, study.crease])
   )
-  study?.finish(torso)
+  const skin = nativeBody(torso, m.body, m.form, limbs)
+  m.shapes[0] = skin
+  study?.finish(skin)
   if (guard) {
     m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
     m.rod([0.3, 2, 0.325], [0.3, 2.29, 0.325], 0.062, 0.001, ivory)

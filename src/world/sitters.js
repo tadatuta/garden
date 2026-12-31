@@ -1,4 +1,7 @@
+import { deferSpan } from './nativeSpan.js'
+import { principal } from './cast.js'
 import { forgedBody } from './humanforge.js'
+import { nativePalm, nativePad } from './nativeHand.js'
 import { digit } from './extremities.js'
 import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
@@ -14,6 +17,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
   const point = (u, v, h) => f.p(x + ax * u - ay * d * v, y + ay * u + ax * d * v, z + h)
   // Roll the carpus into the heel of the hand, including bent wrists.
   f.oval(point(0.14, 0, 0.04), [2.31, 2.48, 2.19], tint, [], 24)
+  if (!f.classic) nativePad(f.shapes.at(-1), f.form)
   const warm = color(tint).lerp(color(0xc17252), 0.19)
   const knuckle = () => warm
   sweep(
@@ -29,6 +33,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     18
   )
+  if (!f.classic) nativePalm(f.shapes.at(-1), f.form, 18, d, f.form.feminine ? 2 : 0)
   for (let j = 0; j < 4; j++) {
     const k = j - 1.5,
       long = [6.67, 7.24, 6.39, 5.04][j]
@@ -58,6 +63,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     14
   )
+  if (!f.classic) nativePalm(f.shapes.at(-1), f.form, 14, d)
   digit(f, (t) => thumb(0.36 + 0.64 * t), 1.13, tint, [0, 0, 1], 0.86, 1, 0)
 }
 function foot(f, eve, d, tint) {
@@ -87,6 +93,7 @@ function foot(f, eve, d, tint) {
     pad,
     18
   )
+  if (!f.classic) deferSpan(f.shapes.at(-1), f.form, 6, 18)
   // The feet face opposite ways in the panel. Put the hallux on the
   // medial edge of each foot and the nail beds on the instep.
   const facing = eve ? -1 : 1
@@ -111,6 +118,7 @@ function foot(f, eve, d, tint) {
 const bell = (x) => Math.exp(-x * x)
 export function sitter(f, eve, tint) {
   if (!f.classic) {
+    f.form ??= principal(eve)
     forgedBody(f, eve)
     for (const d of [-1, 1]) {
       foot(f, eve, d, tint)

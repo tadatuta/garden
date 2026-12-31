@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { deferSpan } from '../nativeSpan.js'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { expression } from '../acting.js'
@@ -134,6 +136,7 @@ function torso(m, skin) {
     },
     (_x, _y, _z, i) => dyes[i]
   )
+  deferSpan(g,supporting(),4,m.world?.cpu?36:56)
   bind(g, 0, 2, (_x, y, z) => smoothstep(z - y, -6.72, -6.12))
   return g
 }
@@ -208,6 +211,7 @@ function foldedLeg(m, body, skin, d, slot) {
     position.setXYZ(i, p.x, p.y, p.z)
   }
   g.computeVertexNormals()
+  deferSpan(g,supporting(),2,sides,0,undefined,7*steps)
   join(body, hip, [0.221, 0.244, 0.24], 0.59)
   join(g, hip, [0.221, 0.244, 0.24])
   chain(

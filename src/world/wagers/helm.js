@@ -1,3 +1,6 @@
+import { deferSpan } from '../nativeSpan.js'
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 import { CatmullRomCurve3, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color, fb, mix } from '../../paint.js'
 import { Model } from '../art.js'
@@ -63,7 +66,7 @@ function feet(m) {
     foot: [x, z],
     slant,
   } of soles) {
-    limb(m, leg, hide)
+    deferSpan(limb(m,leg,hide),supporting(),2,m.world.cpu?12:22)
     m.oval([x + 0.016 * slant, 0.056, z + 0.038], [0.064, 0.056, 0.107], hide, [0.04, slant, 0], 20)
     for (const d of [-1, 0, 1]) {
       const toeX = x + slant * 0.165 + d * 0.041
@@ -141,6 +144,7 @@ function body(m) {
     },
     hide
   )
+  deferSpan(torso,supporting(),4,n)
   const forearms = [
     [
       [-2.112, 1.457, -2.074, 0.066, 0.063],
@@ -163,7 +167,9 @@ function body(m) {
   ]
   for (const [side, stations] of forearms.entries()) {
     const shoulder = stations[0].slice(0, 3)
-    join(limb(m, stations, hide), shoulder, [0.107, 0.14, 0.119])
+    const arm=limb(m,stations,hide)
+    deferSpan(arm,supporting(),0,m.world.cpu?12:22)
+    join(arm, shoulder, [0.107, 0.14, 0.119])
     join(torso, shoulder, [0.113, 0.138, 0.125])
     const [x, y, z] = stations.at(-1)
     const reach = side ? -1 : 0.38
@@ -318,7 +324,7 @@ function face(m) {
     complexion
   )
   const rows = m.world.cpu ? 25 : 47
-  rings(
+  const skull = rings(
     m,
     rows,
     m.world.cpu ? 38 : 74,
@@ -340,6 +346,7 @@ function face(m) {
     },
     complexion
   )
+  nativeHead(skull, supporting(), [0.027, -0.042, 0.078])
   m.curl(
     [
       [-0.055, -0.119, 0.183],

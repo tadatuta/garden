@@ -1,3 +1,5 @@
+import { nativeTrunk } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { toad, croak } from './toad.js'
 import { accents, resonator } from '../chorus.js'
 import { MathUtils, Vector3 } from 'three'
@@ -188,7 +190,7 @@ function figure(m) {
   const study = torsoStudy(body, 2, m.world.cpu)
   const joined = skinCage(
     m,
-    torso,
+    nativeTrunk(torso, supporting(true)),
     24,
     0,
     20,

@@ -1,3 +1,5 @@
+import { nativeHead } from '../nativeHead.js'
+import { supporting } from '../cast.js'
 // Lower crossing, original crop (32200, 2490, 870, 640) at 1.7x.
 // Work in that enlargement with the tread at (190, 512), y up.
 // Two curved tips, a narrow hanging profile and two dark strokes show
@@ -77,6 +79,7 @@ function profile(m, sides) {
     shadow,
     sides
   )
+  nativeHead(face, supporting(), [151, 154, -7], 1)
   join(face, neck, [22, 22, 20], 0.62)
   for (const d of [-1, 1]) {
     const z = -7.2 + d * 15.4

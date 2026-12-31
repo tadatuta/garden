@@ -1,3 +1,5 @@
+import { supporting } from './cast.js'
+import { deferSpan } from './nativeSpan.js'
 import { membraneMotion, hem, crown } from './abyss/jelly.js'
 import { vanity } from './abyss/vanity.js'
 import { mirror } from './abyss/mirror.js'
@@ -70,6 +72,7 @@ function arm(m, a, b, c, d, scale = 1.62) {
     mix(b, c, 0.98, 0.026),
     mix(b, c, 1.03, 0.016),
   ])
+  deferSpan(m.shapes.at(-1), supporting(), 0, 21, 0, 27, 13)
   fingers(m, b, c, d, scale)
 }
 function soul(w, u, v, upper) {

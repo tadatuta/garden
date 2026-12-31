@@ -1,5 +1,7 @@
 # Адам и Ева в Раю
 
+Здесь описан первый этап. [Сетки HumanForge и Rocketbox и сравнение с основной веткой](NATIVE.md) показаны отдельно.
+
 Эксперимент от [311aa46](https://github.com/tadatuta/garden/commit/311aa46b471ff2afa40cc42df7f19bac1b22b483). На этой ветке игра открывает вариант HumanForge. Для исходной группы добавьте к адресу `?start=creation&view=panel&figures=main`.
 
 ## Сравнение по одинаковым камерам

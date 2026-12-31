@@ -118,9 +118,19 @@ export function nativePad(g, form) {
 
 // Preserve the complete HumanForge wrist and webbing in the Creation.
 // The Creator's two gestures each have their own oriented guide rings.
-// Eve's pair shares one set of controls mirrored across the palm.
-export function nativeJoined(vertices, pigment, flex, palm, angles, guides, raised, side = 0) {
-  const donor = donors[side ? 1 : 0]
+// Adam and Eve use the same orientation for the two mirrored palms.
+export function nativeJoined(
+  vertices,
+  pigment,
+  flex,
+  palm,
+  angles,
+  guides,
+  raised,
+  side = 0,
+  feminine = false
+) {
+  const donor = donors[Number(feminine)]
   const {
     rim: [wrist, base, ...lengths],
     uv,
@@ -186,8 +196,8 @@ export function nativeJoined(vertices, pigment, flex, palm, angles, guides, rais
         points[at] += ((points[at] - center) * donor[d].relief[v] * 0.042) / 127
       }
       if (side) {
-        const web = d === 0 ? 0.42 : 0.58
-        relax[start + v] = t < 0.25 ? web : t < 0.82 ? 0.16 : 0
+        const web = d === 0 ? (feminine ? 0.42 : 0.33) : 0.58
+        relax[start + v] = t < 0.25 ? web : t < 0.82 ? 0.16 : !feminine && d === 0 ? 0.12 : 0
       } else {
         const joint = raised && d === 4 ? 0.46 : d > 2 ? 0.35 : 0.11
         relax[start + v] = t > 0.9 ? 0 : t < 0.15 ? 0.65 : joint
@@ -229,13 +239,14 @@ export function nativeJoined(vertices, pigment, flex, palm, angles, guides, rais
     pigment: colors,
     flex: bends,
     index: new BufferAttribute(tris, 1),
+    digitT: (d, i) => donor[d].uv[2 * i] / 65535,
     wrist,
     base,
     lengths,
   }
 }
 
-export function eveHand(palm, digits, side) {
+export function sitterHand(palm, digits, side, feminine) {
   const vertices = [],
     pigment = []
   function rows(g, n) {
@@ -246,7 +257,7 @@ export function eveHand(palm, digits, side) {
       Array.from({ length: n }, (_, k) => base + j * n + k)
     )
   }
-  const rings = rows(palm, 18).slice(2, 4)
+  const rings = rows(palm, 18).slice(feminine ? 2 : 1, 4)
   const theta = rings[0].map((_, j) => (j * Math.PI) / 9)
   const guides = digits.map((g) => rows(g, g.attributes.position.count / 12))
   const mesh = nativeJoined(
@@ -257,7 +268,8 @@ export function eveHand(palm, digits, side) {
     theta,
     guides,
     false,
-    side
+    side,
+    feminine
   )
   const count = mesh.vertices.length / 3
   palm.setAttribute('position', new BufferAttribute(mesh.vertices, 3))
@@ -268,7 +280,7 @@ export function eveHand(palm, digits, side) {
   palm.computeVertexNormals()
   palm.userData.nativeHand = {
     family: 'HumanForge',
-    feminine: true,
+    feminine,
     index: 5,
     side,
     sides: 18,

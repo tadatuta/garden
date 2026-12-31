@@ -2,6 +2,7 @@ import { refine } from './anatomy.js'
 import * as T from 'three'
 import { color, fb } from '../paint.js'
 import { expression } from './acting.js'
+import { softenLid } from './portrait.js'
 import { bind, blink, drift, pivot, pulse } from './rig.js'
 import { join } from './sculpt.js'
 
@@ -326,6 +327,7 @@ function bindBody(f, g, face) {
 // rests nearly edge-on against the leg. Preserve both wrist pivots.
 function extremity(f, g) {
   const { position: p, color: c } = g.attributes
+  const forged = f.shapes[0].userData.humanforge
   const start = f.ox + p.getX(0),
     foot = start > 200,
     support = start < 137,
@@ -373,22 +375,34 @@ function extremity(f, g) {
         pad = support ? bell((u - 2.45) / 2.36, v / 3.16) : 0,
         carpus = g.interior ? 0.1 + 0.26 * bell(u / 1.32) : 0,
         thumb = ramp(-v, 3.25, 5.1) * (1 - ramp(u, 6.1, 8.3)),
+        // Roll the far hand onto its ulnar edge. Preserve the width
+        // across the planted knuckles while turning the other palm.
+        roll = forged && !support ? ramp(u, 0.1, 4.84) : 0,
         across =
-          v * (1 - (support ? 0.36 : 0.32) * fold - 0.49 * seat + 0.21 * pad - carpus) -
-          (support ? 0.8 * thumb : 0),
+          v * (1 - (forged ? 0.24 : support ? 0.36 : 0.32) * fold - 0.49 * seat + 0.21 * pad - carpus) -
+          (support && !forged ? 0.8 * thumb : 0),
         run =
-          u * (1 - 0.5 * seat - carpus * ramp(-u, 0.1, 1.8)) - (support ? 0.23 * fold + 0.48 * thumb : 0),
+          u * (1 - 0.5 * seat - carpus * ramp(-u, 0.1, 1.8)) -
+          (support && !forged ? 0.23 * fold + 0.48 * thumb : 0),
         weight = support ? 0 : ramp(u, 0, 6),
         tendon =
           bell((u - 3.1) / 3.6) * ramp(h, 0.34, 1.47) * (0.5 + 0.5 * cos(3.22 * (v - 0.04 * u * v)))
+      // Restore the pad across the web after the shared hand has
+      // relaxed. Keep the nail and the wrist ring in the same place.
+      const padAxis = 0.75 * (u - v)
+      const web = forged ? bell((padAxis - 5.64) / 1.95, (u + v) / 2.05) : 0
+      const breadth = 0.55 * (u + v - 0.1) * web
+      const rotation = 1.86 * roll
+      const span = (across + breadth) * cos(rotation) + h * (1 + 0.42 * web) * sin(rotation)
       p.setXYZ(
         i,
-        wrist[0] + ax * run - ay * across - weight * (0.48 * fold + 0.18 * h),
-        wrist[1] - ay * run - ax * across - weight * (1.56 * fold + 0.51 * thumb),
+        wrist[0] + ax * (run + breadth) - ay * span - weight * (0.48 * fold + 0.18 * h),
+        wrist[1] - ay * (run + breadth) - ax * span - weight * (1.56 * fold + 0.51 * thumb),
         wrist[2] +
-          h * (1 - 0.48 * seat - 0.22 * pad - carpus) +
+          h * cos(rotation) * (1 - 0.48 * seat - 0.22 * pad - carpus + 0.42 * web) +
           0.15 * knuckle -
-          weight * (0.54 * across + 0.78 * fold) +
+          (forged ? sin(rotation) : weight * 0.54) * (across + breadth) -
+          weight * 0.78 * fold +
           0.14 * tendon
       )
       flush = 0.33 * knuckle + 0.41 * fold
@@ -402,7 +416,7 @@ function extremity(f, g) {
       c.getZ(i) * (1.151 + light - 0.064 * flush - 0.115 * earth)
     )
   }
-  if (support) {
+  if (support && !g.userData.nativeHand?.lengths) {
     const indices = g.index.array
     for (let i = 0; i < indices.length; i += 3) {
       const b = indices[i + 1]
@@ -412,7 +426,7 @@ function extremity(f, g) {
   }
   g.computeVertexNormals()
   if (!foot) join(g, wrist, [3.9, 3.6, 3.5], 0.78)
-  if (f.shapes[0].userData.humanforge && !foot && !support) g.translate(0, 3.5, 0.2)
+  if (forged && !foot && !support) g.translate(-0.02, 3.66, 0.2)
 }
 
 // Tuck the locks behind the ears. The hair in the panel ends at the nape,
@@ -439,7 +453,11 @@ function portrait(g, face, forged) {
         0.013 * drop * cos(curl)
       pt.z += wave * z + 0.061 * tip - ear * drop * 0.36
       if (forged) {
-        pt.y += 0.088 * tip
+        pt.y += 0.088 * tip - 0.089 * ramp(y, 0.3, 1.06)
+        const side = ramp(u, 0.37, 0.66)
+        pt.z -= 0.125 * side * ramp(z, -0.42, 0.18) * ramp(y, -0.21, 0.34)
+        pt.x *= 1 + 0.08 * side * bell((y - 0.14) / 0.46)
+        pt.z -= 0.144 * ramp(-y, 0.61, 1.21)
         pt.z += 0.032 * tip * sin(curl * 1.42)
       }
       const glint = bell((sin(curl - 1.32) - 1) / 0.41) * drop,
@@ -470,10 +488,18 @@ function portrait(g, face, forged) {
         // In profile the short lower lip and chin sit almost on the
         // vertical through the nose. The jaw rises behind the chin.
         const plane = ramp(-y, 0.46, 0.81)
-        pt.z += 0.064 * plane * ramp(z, 0.06, 0.55) + 0.026 * mouth
-        pt.y += 0.127 * plane * (1 - ramp(z, 0.04, 0.62))
+        pt.z += 0.064 * plane * ramp(z, 0.06, 0.55) + 0.027 * mouth
+        pt.y += ramp(-y, 0.29, 0.91) * (0.237 - 0.265 * ramp(z, 0.05, 0.67))
         pt.x *= 1 - 0.061 * plane
-        pt.z -= 0.021 * forward * bell(x / 0.112, (y + 0.249) / 0.096)
+        // The profile turns up to meet the blessing. Lift the root of the
+        // nose with the orbit, then taper the lift towards the crown.
+        const brow = ramp(y, -0.31, 0.015) * (1 - ramp(y, 0.36, 0.93))
+        const tip = forward * bell(x / 0.164, (y + 0.228) / 0.144)
+        const orbit = forward * ramp(u, 0.03, 0.21) * (1 - ramp(u, 0.41, 0.63))
+        pt.y += forward * (0.112 + 0.064 * brow) * (1 - ramp(y, 0.34, 0.96)) + 0.103 * tip
+        pt.z -= brow * (0.104 * forward + 0.044 * orbit)
+        pt.z += 0.017 * tip + 0.041 * plane * forward - 0.079 * chin
+        pt.y -= 0.094 * ramp(y, 0.42, 0.99)
       }
       if (skull && c.getX(i) > 0.58) {
         const cheek =
@@ -504,12 +530,36 @@ function portrait(g, face, forged) {
     p.setXYZ(i, pt.x, pt.y, pt.z)
   }
   if ((hair || skull) && g.type !== 'TubeGeometry') g.computeVertexNormals()
+  if (forged && !hair && !skull) softenLid(g, face)
 }
 
 // A small returning lock at each temple breaks the straight edge over
 // the ear. A finer line of yellow ochre follows its outer curve.
 function temples(f, face) {
   for (const side of [-1, 1]) {
+    if (!f.classic) {
+      // Several loose hairs return across the temple and coil in front
+      // of the ear. Keep their roots and tips inside the swept hair.
+      for (let strand = 0; strand < 9; strand++) {
+        const ring = Array.from({ length: 35 }, (_, j) => {
+          const t = j / 34
+          const turn = 12.1 * t + 0.32 * strand
+          const loop = ramp(t, 0.21, 0.65)
+          const radius = 0.064 + 0.023 * sin(2.59 * strand)
+          const pt = new T.Vector3(
+            side * (0.636 + 0.203 * sin(Math.PI * t) + 0.02 * cos(turn)),
+            0.492 - 0.812 * t + loop * radius * sin(turn),
+            -0.18 + 0.164 * sin(Math.PI * t) + radius * cos(turn) + 0.01 * strand
+          )
+          return pt.multiplyScalar(face.h).applyMatrix4(face.frame).toArray()
+        })
+        bind(
+          f.curl(ring, [0.012, 0.089, 0.053, 0.025, 0.003], strand % 3 ? 0x56360f : 0x956521, 34, 5),
+          face.slot
+        )
+      }
+      continue
+    }
     const arc = [
       [0.48, 0.59, 0.37],
       [0.644, 0.403, 0.345],
@@ -545,6 +595,7 @@ export function adam(f, start, face) {
     if (g.attributes.joints) portrait(g, face, !f.classic)
     else extremity(f, g)
   }
+  if (!f.classic) face.eyeline = 0.215
   temples(f, face)
   const diaphragm = f.p(141, 766, 0),
     neck = f.p(134, 731, 1.6),

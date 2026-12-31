@@ -109,31 +109,60 @@ function edenGlaze(m, start, k, slot) {
     const lid = orbit && g.type === 'PlaneGeometry'
     const mouth = role === 7 && g.name !== 'Mouth lining'
     const face = !!g.userData.nativeHead
+    // Set the iris just inside the upper lid. The slight recession
+    // matters in profile where a circular edge can break the lash line.
+    if (!eve && (role === 2 || role === 3)) g.translate(0, -0.004, -0.006)
     if (!face && !(role >= 2 && role <= 7)) continue
     for (let i = 0; i < p.count; i++) {
       tint.fromBufferAttribute(c, i)
+      if (lid) {
+        // Sink the part of the moving strip away from the lashes into
+        // the socket. Preserve the aperture and the full blink travel.
+        const edge = Math.floor(i / (g.parameters.widthSegments + 1)) / g.parameters.heightSegments
+        p.setZ(i, p.getZ(i) - edge * edge * (role === 5 ? 0.108 : 0.04))
+      }
       if (face || lid) {
         const u = Math.abs(p.getX(i)),
           y = p.getY(i)
         const cheek = bump((u - 0.39) / 0.235, (y + 0.226) / 0.165)
         const neck = bump((y + 0.64) / 0.35, 0)
-        const light = eve ? 0.15 + 0.23 * cheek : 0.07 + 0.12 * neck
-        tint.lerp(glaze, lid ? (eve ? 0.62 : 0.44) : light)
-        tint.r *= 0.965
-        tint.g *= 1.046
-        tint.b *= eve ? 1.015 : 0.955
+        const light = eve ? 0.46 + 0.32 * cheek : 0.19 + 0.19 * neck
+        tint.lerp(glaze, lid ? (eve ? 0.86 : 0.68) : light)
+        tint.r *= eve ? 0.979 : 1.048
+        tint.g *= eve ? 1.052 : 1.126
+        tint.b *= eve ? 1.067 : 1.092
       } else if (role === 2 || role === 3) {
         if (!eve && tint.r < 0.72) tint.lerp(eye, 0.59)
       } else if (role === 6) {
-        tint.lerp(brow, eve ? 0.57 : 0.29)
+        tint.lerp(brow, eve ? 0.78 : 0.54)
       } else if (mouth) {
         if (tint.r < 0.55) tint.lerp(lip, 0.68)
-        else tint.lerp(glaze, 0.29)
+        else tint.lerp(glaze, eve ? 0.64 : 0.48)
       } else if (orbit && tint.r > 0.47) {
         tint.lerp(glaze, 0.34)
       } else continue
       c.setXYZ(i, tint.r, tint.g, tint.b)
     }
+  }
+}
+
+// Refit the soft orbital normals after HumanForge has moved the vertices
+// and recomputed the strip normals. Keep the eyelash edge in relief.
+export function softenLid(g, face) {
+  const { position, normal, joints } = g.attributes
+  const role = joints.getY(0) - face.slot
+  if ((role !== 4 && role !== 5) || g.type !== 'PlaneGeometry') return
+  const orbital = new T.Vector3(),
+    n = new T.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const edge = Math.floor(i / (g.parameters.widthSegments + 1)) / g.parameters.heightSegments
+    orbital.fromBufferAttribute(position, i).applyMatrix4(face.inverse)
+    orbital.y *= 0.18
+    orbital.transformDirection(face.frame)
+    n.fromBufferAttribute(normal, i)
+    if (n.dot(orbital) < 0) orbital.negate()
+    n.lerp(orbital, 0.47 + 0.51 * Math.sqrt(edge)).normalize()
+    normal.setXYZ(i, n.x, n.y, n.z)
   }
 }
 
@@ -424,7 +453,8 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
       0.039
     )
   }
-  const forehead = surfaceSampler(face, -0.12, 0.287)
+  const couple = eden && !m.classic && (k === 1 || k === 2)
+  const forehead = surfaceSampler(face, -0.12, couple && k === 2 ? 0.46 : 0.287)
   const nose = surfaceSampler(face, -0.36, -0.22)
   for (const d of [-1, 1]) {
     const rim = [
@@ -439,7 +469,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
     m.curl(
       rim.slice(0, 4).map(([x, y, z]) => [x, y + 0.003, z + 0.003]),
       [0.001, 0.008, 0.006, 0.001],
-      0x633224,
+      couple ? (k === 2 ? 0x997048 : 0x77502c) : 0x633224,
       10,
       5
     )
@@ -461,7 +491,8 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
           : model?.feminine
             ? 0.041 - 0.02 * t
             : 0
-        const y = h + arch + (j ? (0.006 * j - 0.012) * Math.sin(t * 2.55) : 0)
+        const rise = couple && k === 2 ? 0.076 + 0.041 * t + 0.032 * d : 0
+        const y = h + arch + rise + (j ? (0.006 * j - 0.012) * Math.sin(t * 2.55) : 0)
         return [x, y, forehead(x, y, 0.73 - 0.23 * t * t) + (j ? 0.013 : 0.004)]
       })
       m.curl(
@@ -589,7 +620,11 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
   bind(crease, sitter ? slot : slot + 9, slot + 7, smile)
   const sheen = path
     .slice(8, 17)
-    .map(([x, y, z]) => [x, y - (eden ? 0.023 : 0.022 * fullness), z + (eden ? 0.013 : 0.009 * fullness)])
+    .map(([x, y, z]) => [
+      x,
+      y - (eden ? 0.023 : 0.022 * fullness),
+      z + (couple ? 0.002 : eden ? 0.013 : 0.009 * fullness),
+    ])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
   if (eden && k && !m.classic) edenGlaze(m, first, k, slot)
 }

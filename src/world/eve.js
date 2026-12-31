@@ -3,6 +3,7 @@ import { color, fb, mix, TAU } from '../paint.js'
 import { nativeDigitT } from './nativeHand.js'
 import { refine } from './anatomy.js'
 import { expression } from './acting.js'
+import { softenLid } from './portrait.js'
 import { bind, blink, drift, pivot, pulse } from './rig.js'
 
 const { sin, cos, abs } = Math
@@ -333,6 +334,9 @@ function handsAndFeet(f, skin, parts) {
   )
   const joins = [],
     removed = new Set()
+  const light = color(0xfff9d4),
+    umber = color(0xa26739),
+    dye = new Color()
   const footOffset = new Vector3()
   for (const g of parts) {
     const { position: p, color: c } = g.attributes
@@ -369,6 +373,7 @@ function handsAndFeet(f, skin, parts) {
     // The source wrist and palm come first, then five contiguous
     // runs of vertices from the thumb through to the little finger.
     let member = -1,
+      start = 0,
       next = native?.base
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) + f.ox
@@ -377,6 +382,7 @@ function handsAndFeet(f, skin, parts) {
       if (hand) {
         if (i === next) {
           member++
+          start = next
           next += native.lengths[member]
           knuckle = member > 0
           fingerStart = 5.34
@@ -413,6 +419,26 @@ function handsAndFeet(f, skin, parts) {
           p.getY(i) + lift * axisY - spread * axisX - 0.42 * thumb - 0.69 * oppose + 0.31 * folded,
           z - curl + 0.42 * folded + 0.34 * oppose - (clasped ? 0.15 : 0.48) * wristBend
         )
+        if (native?.lengths) {
+          // Extend the held palm down and away from the grip, keeping
+          // the thumb high. Let the two central fingertips converge.
+          const t = member < 0 ? 0 : nativeDigitT(g, i - start, member)
+          const reach = smoothstep(along, 1.28, 9.32)
+          const close = member > 0 ? smoothstep(t, 0.17, 0.86) : 0
+          const dx = clasped
+            ? -2.44 * reach + 0.29 * fingerSide * close - 0.83 * thumb
+            : 1.01 * reach - 0.44 * fingerSide * close - 0.97 * thumb
+          const dy = clasped ? -2.61 * reach + 1.72 * thumb : -0.48 * reach - 0.49 * thumb
+          p.setXYZ(i, p.getX(i) + dx, p.getY(i) + dy, p.getZ(i))
+          const edge = smoothstep(clasped ? across : -across, 0, 3)
+          const joint = spot((t - 0.48) / 0.058) + spot((t - 0.73) / 0.054)
+          const glint = spot((t - 0.87) / 0.065)
+          dye
+            .fromBufferAttribute(c, i)
+            .lerp(umber, 0.29 * edge + 0.41 * joint)
+            .lerp(light, 0.43 + 0.55 * glint)
+            .toArray(c.array, 3 * i)
+        }
       } else {
         const [footX, footY] = kneelingFoot(x, y, z)
         const roll = smoothstep(y, ankleY - 0.5, ankleY + 6.6)
@@ -563,29 +589,43 @@ function fairHands(f, skin) {
     },
     5
   )
-  // The opposed thumb stretches the thenar web. Expand across the
-  // crease, fading into the metacarpal and the first thumb joint.
+  // Ease the thenar eminence into the extended thumb on both hands.
   const palm = skin.attributes.position
-  for (let i = 0; i < palm.count; i++) {
-    const x = palm.getX(i) + f.ox,
-      y = f.oy - palm.getY(i)
-    if (Math.abs(x - 268) > 4 || Math.abs(y - 737.6) > 3.8 || palm.getZ(i) < 17) continue
-    const web = spot((x - 267.86) / 1.34)
-    const crease = 737.06 + 0.73 * smoothstep(x, 266.8, 268.5)
-    const spread = 1 - smoothstep(y - crease, 0, 0.48)
-    const lift = 0.89 * spot((x - 268.56) / 0.86) - 1.18 * web * (1 - spread)
-    palm.setY(i, palm.getY(i) + lift * (1 - smoothstep(Math.abs(y - 737.6), 1.25, 3.75)))
-  }
-  smoothSurface(f, skin, (x, y, z) => 0.62 * spot((x - 268) / 2.1, (y - 737.65) / 1.8), 5)
+  smoothSurface(
+    f,
+    skin,
+    (x, y) =>
+      0.41 * spot((x - 266.3) / 2.84, (y - 739) / 2.74) +
+      0.44 * spot((x - 326.98) / 2.24, (y - 771) / 2.5),
+    4
+  )
   // Restore volume along the thumb pad after smoothing the web.
   for (let i = 0; i < palm.count; i++) {
     const x = palm.getX(i) + f.ox,
       y = f.oy - palm.getY(i),
       z = palm.getZ(i)
-    if (Math.abs(x - 267.5) > 4 || Math.abs(y - 738) > 4 || z < 17) continue
-    const pad = spot((x - 267.65) / 1.72, (y - 738.1) / 1.4)
-    palm.setY(i, palm.getY(i) + (738.1 - y) * pad * 0.43)
-    palm.setZ(i, z + (z - 22.12) * pad * 0.39)
+    if (x > 321 && y > 746 && y < 798 && z > 3) {
+      // Set the free wrist higher, blending into the forearm.
+      const lift =
+        3.73 *
+        smoothstep(y, 746, 767) *
+        (1 - smoothstep(y, 786, 798)) *
+        smoothstep(x, 321, 323) *
+        smoothstep(z, 3, 5)
+      const web = spot((x - 326.94) / 1.49, (y - 770.19) / 2.29)
+      const shifted = y - lift - (770.11 - y) * web * 0.84
+      const base = spot((x - 327.31) / 1.24, (shifted - 765.41) / 2.67)
+      const pad = 0.79 + 0.65 * Math.tanh((shifted - 764.83) / 0.39)
+      palm.setY(i, f.oy - shifted - base * pad)
+      palm.setZ(i, z + (z - 10.96) * web * 0.47)
+    }
+    if (Math.abs(x - 266) > 5 || Math.abs(y - 739) > 5 || z < 17) continue
+    const pad = spot((x - 266.08) / 2.16, (y - 739.28) / 2.52)
+    const shifted = y - (739.82 - y) * pad * 0.56 - 0.49 * pad
+    const base = spot((x - 267.46) / 1.42, (shifted - 737.55) / 2.23)
+    const spread = 0.83 * Math.tanh((shifted - 737.44) / 0.39)
+    palm.setY(i, f.oy - shifted - base * spread - 0.63 * pad)
+    palm.setZ(i, z + (z - 22.12) * pad * 0.35)
   }
 }
 
@@ -612,7 +652,11 @@ function complexion(g, face, base, forged) {
     if (forged) {
       // Follow the taper from the far cheek into the small chin and
       // hold the corners of the downturned mouth against the muzzle.
-      local.x *= 1 - 0.105 * smoothstep(-y, 0.36, 0.85)
+      const nose = front * spot(x / 0.188, (y + 0.193) / 0.195)
+      const orbit = front * spot((u - 0.27) / 0.21, (y - 0.035) / 0.141)
+      local.x *= 1 - 0.105 * smoothstep(-y, 0.36, 0.85) - 0.26 * nose + 0.112 * orbit
+      local.y -= 0.027 * orbit + 0.03 * nose
+      local.z -= 0.036 * nose + 0.016 * lipPlane
       local.y -= 0.014 * front * spot((u - 0.15) / 0.067, (y + 0.5) / 0.068)
     }
     local.y -= 0.017 * front * spot((u - 0.164) / 0.063, (y + 0.49) / 0.074)
@@ -642,6 +686,7 @@ function complexion(g, face, base, forged) {
     }
   }
   if (base) g.computeVertexNormals()
+  if (forged && lids) softenLid(g, face)
 }
 
 // Fan out the long locks in the panel's vertical frame. Keep the radius
@@ -699,6 +744,7 @@ export function eve(f, start, face) {
   // skinCage unshifts the joined surface; the old parts shift by one.
   if (!f.shapes[0].userData.humanforge) figure(f, f.shapes[0], face)
   bindBody(f, f.shapes[0], face)
+  if (!f.classic) face.eyeline = 0.026
   const parts = f.shapes.slice(start + 1)
   const first = parts.findIndex((g) => g.hasAttribute('joints'))
   handsAndFeet(f, f.shapes[0], parts.slice(0, first))

@@ -36,6 +36,23 @@ for (const cpu of [true, false]) {
       }
     )
     const animate = (kneel ? eve : adam)(f, 0, f.faces[0])
+    if (!kneel) {
+      // The planted and resting hands have different rotations. Inspect
+      // the actual welded webbing and nail caps before merging the study.
+      const hands = f.shapes.filter((g) => g.userData.nativeHand?.lengths)
+      assert.equal(hands.length, 2)
+      for (const hand of hands) {
+        const { side, lengths, rim } = hand.userData.nativeHand
+        assert.equal(lengths.length, 5)
+        const wrist = side < 0 ? f.p(122, 809, 13) : f.p(171.98, 780.34, -3.8)
+        const p = hand.attributes.position
+        for (let i = 0; i < rim; i++) {
+          const distance = Math.hypot(p.getX(i) - wrist[0], p.getY(i) - wrist[1], p.getZ(i) - wrist[2])
+          assert(distance < 1.6, 'Exposed hand rim at ' + side + ' / ' + i)
+        }
+        foldCheck(hand, () => true)(null, 'Adam hand ' + hand.userData.nativeHand.side)
+      }
+    }
     seat(f, 0, meetingScale, kneel)
     const check = foldCheck(body, (i) => i < count)
     const b = palette(35)

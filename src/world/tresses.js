@@ -18,7 +18,11 @@ export function hair(m, h, k, length, hero, eden) {
     [-0.42, 0.75, 0.15, 0.04, 0.14],
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
-  const hairline = eden ? [0.921, 0.743, m.classic ? 0.916 : 0.996][k] : m.berry ? 1.011 : high
+  const hairline = eden
+    ? [0.921, m.classic ? 0.743 : 0.953, m.classic ? 0.916 : 1.004][k]
+    : m.berry
+      ? 1.011
+      : high
   const rows = hero ? 45 : m.world?.cpu ? 25 : 34,
     n = hero ? 196 : m.world?.cpu ? 112 : 164
   const scalp = (f, a, thread = 0) => {

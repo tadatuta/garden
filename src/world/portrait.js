@@ -1,3 +1,4 @@
+import { casting, facialDepth } from './cast.js'
 import { eye, ribbon } from './eyes.js'
 import { hair } from './tresses.js'
 import * as T from 'three'
@@ -90,7 +91,7 @@ const cranium = rawCranium.map((row) => {
       h * t * (1 - t) * (((1 - t) * (c[j] - a[j])) / (c[0] - a[0]) - (t * (d[j] - v)) / (d[0] - b[0]))
   )
 })
-function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
+function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
   const [mandible, cheeks, temples, length, bridge] = profiles[k]
   const [angle, chinWidth, pad, breadth, fullness, cornerHeight] = modelling[k]
   const shade = color(c),
@@ -313,6 +314,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden) {
             [0.005, -0.005, 0.008][k] * cheek)
       }
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
+      z = facialDepth(model, x, y, z)
       return [x * jaw + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
     },
     complexion
@@ -522,6 +524,7 @@ export function portrait(m, origin, k, angles, options = {}) {
     hero = !!options.hero,
     wig = options.wig ?? shades[k],
     c = options.skin ?? skins[k]
+  const form = options.form ?? m.form ?? casting(m, k === 0 || k === 2)
   const faces = (m.faces ??= [])
   const slot = hero ? 1 + 10 * faces.length : 3
   const h = options.size ?? 0.126
@@ -529,6 +532,7 @@ export function portrait(m, origin, k, angles, options = {}) {
     .makeRotationFromEuler(new T.Euler(...angles, 'YXZ'))
     .setPosition(...origin)
   faces.push({
+    family: m.classic ? undefined : form.family,
     slot,
     origin,
     h,
@@ -542,19 +546,30 @@ export function portrait(m, origin, k, angles, options = {}) {
   // Only the standard crowd opts in. Custom portraits and the painted
   // Eden faces depend on their own pigments, attachments or view angle.
   const templates = options.templates
-  const key = templates && k + '/' + length
+  const key = templates && form.family + Number(form.feminine) + '/' + k + '/' + length
   const parts = templates?.get(key)
   if (parts) {
     for (const g of parts) m.shapes.push(copyPart(g))
   } else {
-    buildHead(m, start, k, c, wig, hero, slot, length, options)
+    buildHead(m, start, k, c, wig, hero, slot, length, options, form)
     if (templates) templates.set(key, m.shapes.slice(start).map(copyPart))
   }
   placeParts(m, start, origin, angles, [h * (k % 2 ? 1.014 : 0.975), h, h])
 }
 
-function buildHead(m, start, k, c, wig, hero, slot, length, options) {
-  features(m, k, c, wig, hero, slot, length > 1.05, options.sitter, options.eden)
+function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
+  features(
+    m,
+    k,
+    c,
+    wig,
+    hero,
+    slot,
+    length > 1.05,
+    options.sitter,
+    options.eden,
+    m.classic || options.preFitted ? null : form
+  )
   const locks = m.shapes.length
   hair(m, wig, k, length, hero, options.eden)
   for (const g of m.shapes.slice(locks)) {

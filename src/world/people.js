@@ -1,3 +1,4 @@
+import { casting, section } from './cast.js'
 import { attach, chain, bind, assign } from './rig.js'
 import { individuality } from './individuality.js'
 import { act } from './acting.js'
@@ -31,6 +32,9 @@ const bell = (x) => Math.exp(-x * x)
 function limb(m, rows, c, n, axis, d, girth, arm) {
   // Measure the bend in bind space. A loaded, folded limb has a shorter
   // muscle belly and a deeper inside crease than the extended partner.
+  const levels = arm
+    ? [0, 0, 0, 0, 0.055, 0.158, 0.332, 0.55, 0.845, 1, 0.14, 0.28, 0.58, 0.89, 1, 1]
+    : [0, 0, 0.036, 0.233, 0.415, 0.71, 0.91, 1, 0.117, 0.287, 0.437, 0.69, 0.92, 1, 1, 1]
   const joint = arm ? 9 : 7
   const at = new T.Vector3().fromArray(rows[joint])
   const toward = (i) => new T.Vector3().fromArray(rows[i]).sub(at).normalize()
@@ -100,7 +104,8 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
       shade += 0.074 * socket - 0.038 * tendon + (0.059 * flex - 0.033) * fold
       fade = clamp((13 - j) * 0.43)
     }
-    const gain = 1 + (girth - 1) * fade + relief
+    const part = (arm ? 0 : 2) + Number(j > joint)
+    const gain = section(m.form, part, levels[j], a * d) + (girth - 1) * fade + relief
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, w + (p.getZ(i) - w) * gain)
     if (m.body.pose !== 'guard')
       tint.setXYZ(
@@ -259,7 +264,7 @@ function sculpt(m, pose, k, feminine) {
       h * Math.sin(theta) + b * Math.cos(theta),
     ]
   }
-  m.body = { pose, hips, pelvis, theta, yaw, dip, feminine, arms: [], legs: [] }
+  m.body = { family: m.form.family, pose, hips, pelvis, theta, yaw, dip, feminine, arms: [], legs: [] }
   const limbs = []
   const slim = feminine
   // Shoulder width, pelvis, arm, leg and chest depth.
@@ -345,7 +350,12 @@ function sculpt(m, pose, k, feminine) {
       const breadth = 1 + (build[0] - 1) * shoulder + (build[1] - 1) * bell(h / 0.158)
       const depth = 1 + (build[4] - 1) * bell((h - 0.32) / 0.211)
       const hollow = 0.006 * waist * bell((t - 0.77) / 0.22)
-      return point((r * breadth - hollow) * v, h, depth * z + f * (f > 0 ? chest : back))
+      const radius = section(m.form, 4, h / 0.56, a)
+      return point(
+        radius * (r * breadth - hollow) * v,
+        h,
+        radius * depth * z + f * (f > 0 ? chest : back)
+      )
     },
     suit
   )
@@ -649,7 +659,8 @@ export function person(
   actorKey
 ) {
   const cache = (w.poses ??= new Map()),
-    key = pose + k + (feminine ? 'f' : 'm')
+    form = casting({ u, v }, feminine),
+    key = form.family + pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -657,6 +668,7 @@ export function person(
     w.scene.add(o)
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)
+    m.form = form
     sculpt(m, pose, k, feminine)
     assign(m, 0, 0)
     o = m.place()

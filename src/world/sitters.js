@@ -39,7 +39,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
         k * (1.61 + t * (gesture === 'rest' ? 0.92 : 0.46)),
         0.26 + (fold ? fold * 4.09 : 1.04) * t * t + 0.34 * Math.sin(t * 4 + j * 0.36)
       )
-    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1])
+    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1], 0.86, 1, j + 1)
   }
   const thumb = (t) =>
     point(
@@ -58,7 +58,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     14
   )
-  digit(f, (t) => thumb(0.36 + 0.64 * t), 1.13, tint, [0, 0, 1])
+  digit(f, (t) => thumb(0.36 + 0.64 * t), 1.13, tint, [0, 0, 1], 0.86, 1, 0)
 }
 function foot(f, eve, d, tint) {
   const x = eve ? 341 + d * 2 : 215,

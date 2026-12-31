@@ -1,3 +1,4 @@
+import { principal, fitSpan } from '../cast.js'
 import { MathUtils } from 'three'
 import { color } from '../../paint.js'
 import { bind, pivot, pulse } from '../rig.js'
@@ -66,6 +67,9 @@ export function restingArm(m, glaze) {
     n,
     [1, 0, 0]
   )
+  fitSpan(arm, principal(), 0, n, 1, 10)
+  fitSpan(arm, principal(), 1, n, 10, 18)
+  fitSpan(arm, principal(), 5, n, 18, 23)
   const p = arm.attributes.position
   // Conform the underside of the palm to the lip instead of approximating
   // contact with a sphere. Preserve a small skin thickness at the edge.

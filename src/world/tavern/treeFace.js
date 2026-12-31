@@ -1,3 +1,4 @@
+import { principal, facialDepth } from '../cast.js'
 import * as T from 'three'
 import { color, clamp, fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -136,7 +137,12 @@ function skull(m) {
       return [
         x + 0.037 * x * masseter + 0.018 * f * bell(x / 0.162, (y + 0.292) / 0.191),
         y + 0.013 * x,
-        centre + rz * cos(a) + f * (ridge + bridge + mouth + 0.016 * rim - 0.009 * masseter),
+        facialDepth(
+          principal(),
+          x,
+          y,
+          centre + rz * cos(a) + f * (ridge + bridge + mouth + 0.016 * rim - 0.009 * masseter)
+        ),
       ]
     },
     wash

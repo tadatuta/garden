@@ -1,3 +1,4 @@
+import { principal } from './cast.js'
 import { BufferAttribute, Group, Matrix4, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color } from '../paint.js'
@@ -247,6 +248,7 @@ export function blueCherry(w, o) {
   const body = { ...source.actor.body }
   const { arms, legs, pelvis } = body
   const m = new Model(w, 883, 811, 'Человек, подающий вишню')
+  m.form = principal()
   portrait(m, body.face.origin, 2, [0, 0, 0], {
     size: 0.133,
     skin,

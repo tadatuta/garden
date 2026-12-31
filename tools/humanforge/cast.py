@@ -1,0 +1,160 @@
+"""Retopologise four articulated source meshes onto the Garden's lofts."""
+
+import base64
+import json
+import sys
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from fit import profile, raster, source, unit
+
+
+def rocket(name):
+    with open(name + ".high.glb.json") as file:
+        d = json.load(file)
+    bones = {k: np.array(v) for k, v in d["bones"].items()}
+    x, y, z = np.array(d["head"]["p"]).T
+    eye = bones["LEye"]
+    nose = bones["MNose"]
+    lip = bones["MUpperLip"]
+    height = y.max() - eye[1]
+    levels = [eye[1] - height * 0.94, lip[1] - 0.004, nose[1] - 0.005, eye[1], y.max()]
+    Y = np.interp(y, levels, [-0.97, -0.48, -0.25, 0.04, 1], left=-2)
+    X = abs(x) * 0.258 / eye[0]
+    Z = np.clip(0.939 + (z - nose[2]) / height, 0, 0.99)
+    face = raster(X, Y, Z, np.reshape(d["head"]["t"], (-1, 3)))
+    keys = [
+        "Pelvis",
+        "Neck",
+        "R_UpperArm",
+        "R_Forearm",
+        "R_Hand",
+        "R_Thigh",
+        "R_Calf",
+        "R_Foot",
+    ]
+    fingers = [[bones[f"R_Finger{i}{j}"] for j in ("", 1, 2)] for i in range(5)]
+    return (
+        np.array(d["body"]["p"]),
+        np.reshape(d["body"]["t"], (-1, 3)),
+        [bones[k] for k in keys],
+        np.array(fingers),
+        face,
+    )
+
+
+def forge(name):
+    p, t, _, bones = source(name)
+    keys = [
+        "Hips",
+        "Neck",
+        "RightArm",
+        "RightForeArm",
+        "RightHand",
+        "RightUpLeg",
+        "RightLeg",
+        "RightFoot",
+    ]
+    fingers = [
+        [bones[f"RightHand{i}{j}"] for j in (1, 2, 3)]
+        for i in ("Thumb", "Index", "Middle", "Ring", "Pinky")
+    ]
+    return p, t, [bones[k] for k in keys], np.array(fingers), profile(name)
+
+
+def section(p, t, a, b, front, lo, hi):
+    # Slice triangles normal to the bone. Raycast the closest skin from
+    # inside each section to exclude the opposite leg, sleeves and thumbs.
+    along = unit(b - a)
+    side = unit(np.cross(front, along))
+    basis = np.stack([side, np.cross(along, side), along]).T
+    pts = (p - a) @ basis
+    tri = pts[t]
+    turns = np.arange(32) * np.pi / 16
+    rays = np.stack([np.sin(turns), np.cos(turns)], axis=1)
+    rows = []
+    for h in np.linspace(lo, hi, 13) * np.linalg.norm(b - a):
+        faces = tri[(tri[:, :, 2].min(1) < h) & (tri[:, :, 2].max(1) >= h)]
+        l, r = faces, np.roll(faces, 1, axis=1)
+        hit = (l[:, :, 2] < h) != (r[:, :, 2] < h)
+        x, y = l[hit], r[hit]
+        points = x + (y - x) * ((h - x[:, 2]) / (y[:, 2] - x[:, 2]))[:, None]
+        segments = points[:, :2].reshape(-1, 2, 2)
+        v = segments[:, 1] - segments[:, 0]
+        u = segments[:, 0]
+
+        def cross(x, y):
+            return x[..., 0] * y[..., 1] - x[..., 1] * y[..., 0]
+
+        det = cross(rays[:, None], v) + 1e-12
+        distance = cross(u, v) / det
+        at = cross(u, rays[:, None]) / det
+        samples = np.where(
+            (at >= 0) & (at <= 1) & (distance > 0), distance, np.inf
+        ).min(1, initial=np.inf)
+        ok = np.isfinite(samples)
+        assert ok.sum() > 12, (a, b, h, ok.sum())
+        rows.append(np.interp(turns, turns[ok], samples[ok], period=2 * np.pi))
+    # Register each section to the sitter's painted width and depth.
+    # Suppress eccentric bone placement, cuffs and sharp garment edges.
+    radii = np.array(rows)
+    radii = (radii + np.roll(radii, 16, axis=1)) / 2
+    width, depth = radii[:, 8:9], radii[:, :1]
+    ratio = radii * np.hypot(rays[:, 0] / width, rays[:, 1] / depth)
+    relief = gaussian_filter(
+        np.clip(ratio, 0.8, 1.2), (0.74, 0.93), mode=("nearest", "wrap")
+    )
+    return np.rint((relief - 1) * 510 + 128).astype("u1")
+
+
+def encode(arr):
+    return base64.b64encode(arr.tobytes()).decode()
+
+
+def bake(data):
+    p, t, (hip, neck, arm, elbow, wrist, thigh, knee, foot), fingers, face = data
+    palm = fingers[1:, 0].mean(0)
+    back = np.cross(palm - wrist, fingers[4, 0] - fingers[1, 0])
+    lengths = np.linalg.norm(np.diff(fingers, axis=1), axis=2)
+    # Recover the end of each distal phalanx from the terminal cap.
+    ends = []
+    for i, (_, mid, tip) in enumerate(fingers):
+        d = unit(tip - mid)
+        v = p - tip
+        along = v @ d
+        radius = np.linalg.norm(v - along[:, None] * d, axis=1)
+        end = along[(radius < 0.012) & (along < 0.036)].max()
+        assert end > 0
+        ends.append(end)
+    digits = np.column_stack([lengths, ends])
+    print(np.round(digits * 1000, 1), file=sys.stderr)
+    fields = [face]
+    for a, b in [
+        (arm, elbow),
+        (elbow, wrist),
+        (thigh, knee),
+        (knee, foot),
+        (hip, neck),
+        (wrist, palm),
+    ]:
+        hand = a is wrist
+        fields.append(section(p, t, a, b, back if hand else [0, 0, 1], 0.12, 0.88))
+    return dict(
+        surface=encode(np.concatenate([x.flatten() for x in fields])),
+        digits=np.round(digits * 10000).astype(int).tolist(),
+    )
+
+
+with open(sys.argv[1], "w") as out:
+    print(
+        "// Generated by tools/humanforge/cast.py. HumanForge CC0 and Microsoft Rocketbox MIT.",
+        file=out,
+    )
+    for name, mesh in [
+        ("forgeM", forge("adam")),
+        ("forgeF", forge("eve")),
+        ("rocketM", rocket("Male_Adult_09")),
+        ("rocketF", rocket("Female_Adult_11")),
+    ]:
+        print("export const", name, "=", json.dumps(bake(mesh)), file=out)

@@ -1,3 +1,4 @@
+import { casting, phalanx, section } from './cast.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { sweep } from './sculpt.js'
@@ -7,13 +8,22 @@ const bell = (x) => Math.exp(-x * x)
 
 // Folds, pads and nails belong to the same cross-sections as the digit.
 // Their orientation follows the last phalanx, including a closed grip.
-export function digit(m, path, radius, skin, back, depth = 0.86, root = 1) {
+export function digit(m, path, radius, skin, back, depth = 0.86, root = 1, index = 2) {
+  const form = depth > 1 || index === null || m.classic ? null : (m.form ?? casting(m))
+  const [pip, dip] = phalanx(form, index)
   const nail = color(skin).lerp(color(0xffdfbe), 0.46)
   const skinTone = color(skin),
     warm = skinTone.clone().lerp(color(rose), 0.25)
   const sizes = [root, 0.9, 0.86, 0.93, 0.79, 0.84, 0.72, 0.75, 0.73, 0.62, 0.4, 0.004]
   const at = [0, 0.17, 0.37, 0.44, 0.54, 0.68, 0.77, 0.84, 0.9, 0.955, 0.988, 1]
   const stations = at.map((t, i) => {
+    if (form)
+      t =
+        t <= 0.44
+          ? (t * pip) / 0.44
+          : t <= 0.68
+            ? pip + ((t - 0.44) * (dip - pip)) / 0.24
+            : dip + ((t - 0.68) * (1 - dip)) / 0.32
     const r = radius * sizes[i]
     return [...path(t), r, depth * r]
   })
@@ -38,6 +48,7 @@ export function digit(m, path, radius, skin, back, depth = 0.86, root = 1) {
 }
 
 export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, point = false) {
+  const form = m.form ?? casting(m)
   const p = new T.Vector3(...wrist)
   const dir = p
     .clone()
@@ -68,9 +79,10 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     [0.094, -0.003, 0.002, 0.029, 0.009],
     [0.098, -0.004, 0.002, 0.015, 0.002],
   ]
-  sweep(
+  const stations = rows.map(([l, d, t, r, w]) => [...v(l, d, t), r, w])
+  const palmMesh = sweep(
     m,
-    rows.map(([l, d, t, r, w]) => [...v(l, d, t), r, w]),
+    stations,
     (x, y, z, i) => {
       const row = Math.floor(i / 14)
       const angle = (i * Math.PI) / 7
@@ -87,7 +99,16 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     14,
     inward.toArray()
   )
+  const pos = palmMesh.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const row = Math.floor(i / 14)
+    const [x, y, z] = stations[row]
+    const r = section(form, 5, rows[row][0] / 0.087, (sign * i * Math.PI) / 7)
+    pos.setXYZ(i, x + (pos.getX(i) - x) * r, y + (pos.getY(i) - y) * r, z + (pos.getZ(i) - z) * r)
+  }
+  palmMesh.computeVertexNormals()
   for (let j = 0; j < 4; j++) {
+    const [pip, dip] = phalanx(form, j + 1)
     const a = (j - 1.5) * 0.0184
     const h = [0.084, 0.091, 0.085, 0.071][j]
     // Curl the last three fingers in their own planes, leaving the index extended.
@@ -95,8 +116,8 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     const curl = (folded ? 1.56 : point ? 0.07 : planted ? 0.19 : 0.31) + j * (folded ? 0.071 : 0.081)
     const origin = 0.082 - 0.003 * Math.abs(j - 1.24) ** 2
     const path = (t) => {
-      const u = Math.max(0, t - 0.38),
-        w = Math.max(0, t - 0.68)
+      const u = Math.max(0, t - pip),
+        w = Math.max(0, t - dip)
       const length = t - u * (1 - Math.cos(curl * 0.63)) - w * (Math.cos(curl * 0.63) - Math.cos(curl))
       const flex = u * Math.sin(curl * 0.63) + w * (Math.sin(curl) - Math.sin(curl * 0.63))
       return v(
@@ -105,7 +126,7 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
         0.001 + 0.004 * (a / 0.029) ** 2 + h * flex
       )
     }
-    digit(m, path, 0.0109 - 0.00057 * j, skin, back)
+    digit(m, path, 0.0109 - 0.00057 * j, skin, back, 0.86, 1, j + 1)
   }
   // The thumb opposes the first two fingers. Its base is embedded in the
   // thenar eminence and its tip crosses the palm in a closed hand.
@@ -132,7 +153,10 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
       ),
     0.0144,
     skin,
-    across.clone().negate().toArray()
+    across.clone().negate().toArray(),
+    0.86,
+    1,
+    0
   )
 }
 
@@ -210,7 +234,8 @@ export function foot(m, ankle, kneel, d, skin, guard) {
       skin,
       [0, 1, 0],
       1.12,
-      0.63
+      0.63,
+      null
     )
   }
 }

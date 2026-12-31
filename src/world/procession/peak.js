@@ -1,3 +1,4 @@
+import { fitSkull } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -134,6 +135,7 @@ function profileHead(form, sides) {
       return glaze(x, y, z, glare * grain * clamp((z - 0.003) * 22) * 2.35 + 0.14 * roll + 0.083 * cheek)
     }
   )
+  fitSkull(head, 0.13)
   const near = surfaceSampler(head, -0.065, 0.055)
   // Build the recess, upper lid and iris into the shadow under the pale brow.
   for (const s of [-1, 1]) {

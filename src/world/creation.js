@@ -1,3 +1,4 @@
+import { principal } from './cast.js'
 import { forgedPortrait } from './humanforge.js'
 import { woodland } from './woodland.js'
 import { foot } from './extremities.js'
@@ -24,6 +25,8 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
   const pose = side > 0 ? [-0.228, 1.393, 0.083] : side < 0 ? bow : [0.014, 0.355, 0.023]
   const first = f.shapes.length
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
+    form: principal(side < 0),
+    preFitted: !!side,
     size: h,
     skin: side < 0 ? 0xeee1c6 : side > 0 ? 0xe6d5ac : 0xd6a87e,
     wig: hair,
@@ -234,6 +237,7 @@ export function meeting(w, classic = false) {
   const f = new Study(w, meetingU, 830, 'Сотворение Евы', 232, 835)
   f.classic = classic
   const s = meetingScale
+  if (!classic) f.form = principal()
   vestment(f, s)
   head(f, 229, 660, 4, 11.4, 14.7, 0x775226, 32)
   const blessCreator = creator(f, 0, f.faces[0])
@@ -243,6 +247,7 @@ export function meeting(w, classic = false) {
   const raiseAdam = adam(f, adamStart, f.faces[1])
   seat(f, adamStart, s, false)
   const eveStart = f.shapes.length
+  if (!classic) f.form = principal(true)
   sitter(f, true, 0xf0d7b5)
   head(f, 315, 689, 3, 10.81, 13.38, 0x866623, 74, -1)
   const bowEve = eve(f, eveStart, f.faces[2])

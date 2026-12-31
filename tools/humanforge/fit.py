@@ -276,8 +276,6 @@ def ambient(q, t):
 # Resample the anterior surface in the portrait rig frame. Discard
 # the rear half, reflect both sides and fill small gaps at the eyelids.
 def profile(name):
-    from scipy.ndimage import gaussian_filter, distance_transform_edt
-
     p, t, _, _ = source(name)
     male = name == "adam"
     x, y, z = p.T
@@ -293,6 +291,12 @@ def profile(name):
         left=-2,
     )
     z = (z - (0.074 if male else 0.071)) / (0.109 if male else 0.103)
+    return raster(x, y, z, t)
+
+
+def raster(x, y, z, t):
+    from scipy.ndimage import gaussian_filter, distance_transform_edt
+
     # 40 samples per portrait radius. The frontmost triangle wins.
     vertices = np.stack([x * 40, (1 + y) * 40, z], axis=1)
     grid = np.zeros((65, 29))

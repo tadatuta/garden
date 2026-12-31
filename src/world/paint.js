@@ -444,7 +444,12 @@ export function light(w, panels) {
          // that stays attached to the resting skin during articulation.
          vec2 lay=mat2(.86,.51,-.51,.86)*vec2(skinUV.x+.49*skinUV.z,skinUV.y-.64*skinUV.z);
          vec3 groundLake=texture2D(incarnate,lay*.327+.042*strokeTone.xy).rgb-.502;
-         distemper=distemper*vec3(.49,.55,.58)+groundLake*vec3(.21,.27,.42);
+         // Scumble crosses the long diagonal stroke. Break the yellow
+         // ground with short red strokes without darkening the eyebrows.
+         vec2 hatch=vec2(lay.x+.31*lay.y,lay.y-.19*lay.x)*vec2(.84,1.79);
+         vec3 drag=texture2D(incarnate,hatch+.063*groundLake.bg).rgb-.502;
+         distemper=distemper*vec3(.52,.59,.63)+groundLake*vec3(.18,.32,.46)
+                     +drag*vec3(.08,.19,.23);
        #endif
        #ifdef CREATION
          // One field for paint in the large planes, one for the much

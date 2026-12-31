@@ -1,3 +1,4 @@
+import { fitSkull } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -165,6 +166,7 @@ function face(form, sides, cpu) {
     },
     facePigment
   )
+  fitSkull(shape, 0.13)
   const surface = surfaceSampler(shape, -0.079, 0.062)
   const point = (x, y, offset = 0) => [x, y, surface(x, y, 0.07) + offset]
   const eyeSides = cpu ? 16 : 28

@@ -1,3 +1,4 @@
+import { section, casting, fitSkull } from './cast.js'
 import { color } from '../paint.js'
 import { sweep, rings } from './sculpt.js'
 
@@ -9,6 +10,7 @@ const rose = color(0xad5c44),
 // The palace figures are too small to need the portrait rig. Carry the
 // folds in the existing sweep, with a local axis even in a headstand.
 export function miniatureTorso(m, rows, tint, n, axis, heights, female = false) {
+  const model = casting(m, female)
   const g = sweep(m, rows, tint, n, axis)
   const { position: p, color: c } = g.attributes
   const dye = color(0)
@@ -32,7 +34,7 @@ export function miniatureTorso(m, rows, tint, n, axis, heights, female = false) 
     const navel = front * bell(u / 0.166, (h - 0.325) / 0.063)
     const collar = front * bell((h - 0.9 - 0.054 * u) / 0.072, (u - 0.471) / 0.47)
     const gain =
-      1 +
+      section(model, 4, h, a) +
       0.178 * cheek -
       0.115 * seam -
       0.058 * fold -
@@ -76,7 +78,7 @@ export function miniatureSkull(m, skin, seed) {
     [0.126, 0.001, 0.001, -0.009],
   ]
   const variation = Math.sin(seed * 17)
-  rings(
+  const face = rings(
     m,
     profile.length,
     m.world.cpu ? 18 : 28,
@@ -143,4 +145,5 @@ export function miniatureSkull(m, skin, seed) {
     7,
     5
   )
+  fitSkull(face, 0.126)
 }

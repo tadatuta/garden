@@ -1,3 +1,4 @@
+import { fitSkull } from './cast.js'
 import { color, clamp } from '../paint.js'
 import { rings, surfaceSampler } from './sculpt.js'
 
@@ -42,6 +43,7 @@ export function riverFace(m, skin, hair, turn = 0, seated = false) {
     },
     shade
   )
+  fitSkull(skull, 0.125)
   const front = surfaceSampler(skull, -0.12, 0.105)
   const stroke = (points, r, c) =>
     m.curl(

@@ -1,3 +1,4 @@
+import { principal, fitSpan } from '../cast.js'
 import { Vector3, Quaternion, MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { sweep } from '../sculpt.js'
@@ -93,6 +94,8 @@ export function feedingArm(m) {
     },
     n
   )
+  fitSpan(arm, principal(), 0, n, 3, 13)
+  fitSpan(arm, principal(), 1, n, 13, 23)
   bind(arm, 17, 18, (_x, _y, _z, i) => smoothstep(Math.floor(i / n), 11, 15))
   // The palm and the victim's thighs share a frame while loaded. Each
   // hooked fingertip turns from its own knuckle when the jaws take over.
@@ -121,6 +124,7 @@ export function feedingArm(m) {
     n,
     [1, 0, 0]
   )
+  fitSpan(hand, principal(), 5, n, 2, 11)
   const points = hand.attributes.position
   for (let i = 0; i < points.count; i++) {
     const z = points.getZ(i)

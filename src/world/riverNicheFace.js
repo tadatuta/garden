@@ -1,3 +1,4 @@
+import { fitSkull } from './cast.js'
 import { color, clamp } from '../paint.js'
 import { Model } from './art.js'
 import { sweep, surfaceSampler } from './sculpt.js'
@@ -33,6 +34,7 @@ export function portrait(body, w, centre, [pitch, yaw, roll], index) {
     (x, y, z) => flesh(x, y, z).lerp(color(hair), clamp((y + 0.41 * Math.abs(x) - 0.129) * 49)),
     w.cpu ? 16 : 24
   )
+  fitSkull(face, 0.184)
   const front = surfaceSampler(face, -0.17, 0.1)
   function stroke(nodes, r, c) {
     m.curl(

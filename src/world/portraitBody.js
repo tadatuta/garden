@@ -8,7 +8,9 @@ import { person } from './people.js'
 // Make a private rig without registering an extra visitor, voice or collider.
 export function portraitRig(w, a, k, feminine, pose = 'stand') {
   return person(
-    { ...w, scene: new Group(), cast: [], poses: new Map(), forms: [], block() {} },
+    // This is the armature source, before the portrait is posed against
+    // its own bank, shell, or saddle. Keep the unloaded pelvic contour.
+    { ...w, portraitSource: true, scene: new Group(), cast: [], poses: new Map(), forms: [], block() {} },
     a.u,
     a.v,
     1,

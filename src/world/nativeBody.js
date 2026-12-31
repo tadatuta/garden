@@ -84,7 +84,7 @@ function fair(position, index, joints, anchor, feet, body) {
 
 // Plot the donor vertices on the moving control surface. A cuff keeps its
 // circumferential phase at the root even when the arm turns overhead.
-export function nativeBody(cage, body, form, limbs) {
+export function nativeBody(cage, body, form, limbs, portraitSource = false) {
   const { anchor, index, feet, offsets } = donorBody(form)
   const { saddle, mids, stride } = limbs[0].binding
   const count = anchor.length / 5,
@@ -212,7 +212,7 @@ export function nativeBody(cage, body, form, limbs) {
   }
   fair(position, index, joints, anchor, feet, body)
   if (body.pose === 'bend' && body.family === 'Rocketbox') bendThighs(position, index, joints, body)
-  if (body.pose === 'sit') seatPatches(position, joints)
+  if (!portraitSource && body.pose === 'sit') seatPatches(position, joints)
   if (body.pose === 'stand') centreFold(position, joints, body)
   if (body.pose === 'ride') {
     // Compress the adductors just above the knee against the barrel.

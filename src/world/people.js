@@ -688,7 +688,7 @@ function sculpt(m, pose, k, feminine) {
     },
     study && (stoop ? study.sharpen : [study.sharpen, study.crease])
   )
-  const skin = nativeBody(torso, m.body, m.form, limbs)
+  const skin = nativeBody(torso, m.body, m.form, limbs, m.world.portraitSource)
   m.shapes[0] = skin
   study?.finish(skin)
   if (guard) {

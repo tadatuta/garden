@@ -100,7 +100,7 @@ void AExchangeMode::ShowView() {
     static const Grove::Vec Aim[]={{-.15f,2.04f,.06f},{0,2.33f,.29f},{0,2.08f,.11f},{0,2.52f,.12f}};
     const auto Eye=ToUE(Pos[View]);
     Lens->SetActorLocationAndRotation(Eye,(ToUE(Aim[View])-Eye).Rotation());
-    Lens->GetCameraComponent()->SetFieldOfView(51.45f);
+    Lens->GetCameraComponent()->SetFieldOfView(View==0?59.21f:51.45f);
     Lens->GetCameraComponent()->SetAspectRatio(1.48f);
     Lens->GetCameraComponent()->bConstrainAspectRatio=true;
 }

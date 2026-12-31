@@ -50,6 +50,7 @@ def attach(name, weights, obj):
         else:
             if w<255: groups[a].add([i],1.-w/255.,'REPLACE')
             groups[b].add([i],w/255.,'REPLACE')
+    obj.parent=rig
     obj.modifiers.new('Skin', 'ARMATURE').object=rig
     return rig
 
@@ -99,7 +100,7 @@ for act in bpy.data.actions:
 bpy.ops.object.camera_add(location=(.24,-3.37,2.59))
 scene.camera=bpy.context.object
 scene.camera.rotation_euler=(Vector((-.15,-.06,2.04))-scene.camera.location).to_track_quat('-Z','Y').to_euler()
-scene.camera.data.lens=37.3
+scene.camera.data.lens=31.65
 bpy.ops.object.light_add(type='SUN',location=(-4,-2,6),rotation=(.53,-.56,0))
 bpy.context.object.data.energy=2.4
 scene.frame_set(give)

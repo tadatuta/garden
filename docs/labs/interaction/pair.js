@@ -151,6 +151,9 @@ export function showPair({ frame, button, status, stat }) {
   let view = 0
   function frameAt(i) {
     view = i
+    // The low bounce and the first step both have to fit the establishing shot.
+    camera.fov = i === 0 ? 42 : 36
+    camera.updateProjectionMatrix()
     canvas.setAttribute('aria-label', 'Передача плода. ' + names[i])
     const [pos, target] = views[i]
     controls.target.fromArray(target)

@@ -20,8 +20,8 @@ const skin = 0xe3c996
 function head(f, x, y, z, r, h, hair, len, side = 0) {
   // Keep the tableau's seeded stream independent of the portrait detail.
   for (let j = 0; j < 31; j++) f.world.r()
-  const pose =
-    side > 0 ? [-0.228, 1.393, 0.083] : side < 0 ? [0.202, -0.493, 0.047] : [0.014, 0.355, 0.023]
+  const bow = f.classic ? [0.202, -0.493, 0.047] : [0.191, -0.406, 0.125]
+  const pose = side > 0 ? [-0.228, 1.393, 0.083] : side < 0 ? bow : [0.014, 0.355, 0.023]
   const first = f.shapes.length
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,

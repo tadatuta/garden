@@ -20,6 +20,25 @@ export function forgedBody(f, eve) {
     )
   )
   mesh.setIndex(new T.BufferAttribute(new Uint16Array(bytes(data.triangles).buffer), 1))
+  // The high trapezius of the rest mesh obscures the narrow strip of
+  // neck below both jaws in the panel. Bring the clavicles down and in
+  // while leaving the head socket, arms and rib cage in place.
+  const position = mesh.attributes.position
+  for (let i = 0; i < position.count; i++) {
+    const v = f.oy - position.getY(i)
+    const axis = (eve ? 315 : 133.5) - f.ox
+    const x = position.getX(i) - axis
+    const z = position.getZ(i) - 2
+    const taper = bell((v - (eve ? 704 : 734)) / (eve ? 4.1 : 4.7))
+    const side = smoothstep(Math.hypot(x, z), 3, 10)
+    const throat = taper * (0.62 + 0.38 * side)
+    position.setXYZ(
+      i,
+      axis + x * (1 - (eve ? 0.22 : 0.29) * throat),
+      position.getY(i) - 2.1 * throat * side,
+      2 + z * (1 - 0.2 * throat)
+    )
+  }
   mesh.computeVertexNormals()
   const n = mesh.attributes.normal
   const ivory = color(eve ? 0xefe0bd : 0xe7d2a6),
@@ -63,7 +82,20 @@ export function forgedPortrait(f, first, eve) {
   const pt = new T.Vector3()
   for (const g of f.shapes.slice(first)) {
     const { position: p, color: c, joints } = g.attributes
-    if (joints.getY(0) === 0) continue
+    if (joints.getY(0) === 0) {
+      if (!eve) {
+        // Draw the lower curls behind the ear and clear the shoulder.
+        for (let i = 0; i < p.count; i++) {
+          pt.fromBufferAttribute(p, i).applyMatrix4(face.inverse).divideScalar(face.h)
+          const end = smoothstep(-pt.y, 0.48, 1.43)
+          pt.z -= end * (0.19 + 0.22 * smoothstep(pt.z, -0.37, 0.54))
+          pt.y += 0.08 * end
+          pt.multiplyScalar(face.h).applyMatrix4(face.frame)
+          p.setXYZ(i, pt.x, pt.y, pt.z)
+        }
+      }
+      continue
+    }
     for (let i = 0; i < p.count; i++) {
       pt.fromBufferAttribute(p, i).applyMatrix4(face.inverse).divideScalar(face.h)
       const { x, y, z } = pt,
@@ -87,7 +119,7 @@ export function forgedPortrait(f, first, eve) {
       pt.multiplyScalar(face.h).applyMatrix4(face.frame)
       p.setXYZ(i, pt.x, pt.y, pt.z)
       if (c.getX(i) > 0.52) {
-        const glaze = front * (0.08 + 0.19 * eye + 0.09 * bell((y + 0.28) / 0.15))
+        const glaze = front * (0.12 + 0.24 * eye + 0.13 * bell((y + 0.28) / 0.15))
         c.setXYZ(
           i,
           T.MathUtils.lerp(c.getX(i), 0.97, glaze),

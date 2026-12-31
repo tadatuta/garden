@@ -1,5 +1,6 @@
 import { nativeBody } from './nativeBody.js'
 import { berryHand } from './berryHand.js'
+import { berryPortrait } from './berryPortrait.js'
 import { casting, section } from './cast.js'
 import { attach, chain, bind, assign } from './rig.js'
 import { individuality } from './individuality.js'
@@ -417,12 +418,13 @@ function sculpt(m, pose, k, feminine) {
       pose
     ] ?? turn * 0.09
   const cropped = ride && !feminine && (k === 0 || k === 2)
+  const portraitStart = m.shapes.length
   portrait(
     m,
     head,
     k,
     m.berry
-      ? [0.116, -0.116, -0.337]
+      ? [0.064, 0.235, -0.408]
       : [
           pitch,
           balance
@@ -449,6 +451,7 @@ function sculpt(m, pose, k, feminine) {
             : undefined,
     }
   )
+  if (m.berry) berryPortrait(m, portraitStart)
   for (const d of [-1, 1]) {
     const hip = [d * 0.092 + hips, pelvis, 0],
       a = d * 0.095
@@ -506,7 +509,7 @@ function sculpt(m, pose, k, feminine) {
       wrist = [d * 0.119, y - 0.193 + d * 0.034, z + 0.39]
     } else if (m.berry) {
       elbow = d < 0 ? [-0.323, 0.367, 0.038] : [0.359, 0.44, 0.071]
-      wrist = d < 0 ? [-0.383, 0.057, 0.129] : [0.119, 0.694, 0.055]
+      wrist = d < 0 ? [-0.383, 0.057, 0.129] : [0.135, 0.672, 0.055]
     } else if (sit) {
       elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.354, 0.547, 0.151]
       wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.227, 0.567, 0.381]

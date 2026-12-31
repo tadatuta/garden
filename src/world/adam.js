@@ -306,6 +306,10 @@ function model(f, g, face) {
   g.computeVertexNormals()
   g.boundingBox = null
   f.surface(g, 0.22)
+}
+
+function bindBody(f, g, face) {
+  const { position: p } = g.attributes
   bind(g, 0, chest, (x, y, z) => {
     const v = f.oy - y,
       load = (1 - ramp(f.ox + x, 123, 133)) * ramp(z, 4, 9)
@@ -408,6 +412,7 @@ function extremity(f, g) {
   }
   g.computeVertexNormals()
   if (!foot) join(g, wrist, [3.9, 3.6, 3.5], 0.78)
+  if (f.shapes[0].userData.humanforge && !foot && !support) g.translate(0, 3.5, 0.2)
 }
 
 // Tuck the locks behind the ears. The hair in the panel ends at the nape,
@@ -521,7 +526,8 @@ function temples(f, face) {
 export function adam(f, start, face) {
   // skinCage prepends the joined skin. The hands, feet and portrait follow
   // the shapes that were present when sitter was called.
-  model(f, f.shapes[0], face)
+  if (!f.shapes[0].userData.humanforge) model(f, f.shapes[0], face)
+  bindBody(f, f.shapes[0], face)
   for (const g of f.shapes.slice(start + 1)) {
     if (g.attributes.joints) portrait(g, face)
     else extremity(f, g)

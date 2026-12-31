@@ -59,7 +59,7 @@ export function seat(f, start, s, kneeling) {
       for (let j = 0; j < 5; j++) if (Number.isFinite(corrections[j])) dy += weights[j] * corrections[j]
       // At a crease the two supports interpolate across a ridge on
       // different terrain triangles. Keep the underside on that ridge.
-      if (kneeling && p.getY(i) + dy < 56) {
+      if ((kneeling || g.userData.humanforge) && p.getY(i) + dy < 56) {
         const floor = terrainY(ground, x0 + p.getX(i) * s, z0 + p.getZ(i) * s)
         dy = Math.max(dy, (floor - level - 0.001) / s - p.getY(i))
       }

@@ -304,6 +304,10 @@ function figure(f, g, face) {
     g,
     (x, y, z) => 0.61 * (1 - smoothstep(Math.hypot(x - 315, y - 722, z - 13), 4.2, 8.3))
   )
+}
+
+function bindBody(f, g, face) {
+  const { position: p } = g.attributes
   bind(g, 0, shoulder, (x, y) => (1 - smoothstep(f.oy - y, 714, 744)) * smoothstep(x + f.ox, 282, 304))
   const { joints } = g.attributes
   for (let i = 0; i < p.count; i++) {
@@ -617,7 +621,8 @@ function tresses(f, g, face) {
 
 export function eve(f, start, face) {
   // skinCage unshifts the joined surface; the old parts shift by one.
-  figure(f, f.shapes[0], face)
+  if (!f.shapes[0].userData.humanforge) figure(f, f.shapes[0], face)
+  bindBody(f, f.shapes[0], face)
   const parts = f.shapes.slice(start + 1)
   const first = parts.findIndex((g) => g.hasAttribute('joints'))
   handsAndFeet(f, f.shapes[0], parts.slice(0, first))

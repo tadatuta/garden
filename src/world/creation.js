@@ -1,3 +1,4 @@
+import { forgedPortrait } from './humanforge.js'
 import { woodland } from './woodland.js'
 import { foot } from './extremities.js'
 import { terrainY } from './grove.js'
@@ -21,6 +22,7 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
   for (let j = 0; j < 31; j++) f.world.r()
   const pose =
     side > 0 ? [-0.228, 1.393, 0.083] : side < 0 ? [0.202, -0.493, 0.047] : [0.014, 0.355, 0.023]
+  const first = f.shapes.length
   portrait(f, f.p(x, y, z + r * 0.13), side > 0 ? 1 : side < 0 ? 2 : 0, pose, {
     size: h,
     skin: side < 0 ? 0xeee1c6 : side > 0 ? 0xe6d5ac : 0xd6a87e,
@@ -30,6 +32,7 @@ function head(f, x, y, z, r, h, hair, len, side = 0) {
     eden: true,
     sitter: true,
   })
+  if (side && !f.classic) forgedPortrait(f, first, side < 0)
 }
 const faceFrame = new T.Matrix4(),
   faceAxes = new T.Matrix3(),
@@ -227,8 +230,9 @@ function stance(f, s) {
     }
   }
 }
-export function creation(w) {
+export function meeting(w, classic = false) {
   const f = new Study(w, meetingU, 830, 'Сотворение Евы', 232, 835)
+  f.classic = classic
   const s = meetingScale
   vestment(f, s)
   head(f, 229, 660, 4, 11.4, 14.7, 0x775226, 32)
@@ -285,6 +289,10 @@ export function creation(w) {
     [337, -3, 14],
   ])
     w.block(o.position.x + (x - 232) * s, o.position.z + z * s, radius * s)
+}
+
+export function creation(w) {
+  meeting(w, new URLSearchParams(globalThis.location?.search).get('figures') === 'main')
   dragonTree(w)
   if (w.ground) woodland(w)
 }

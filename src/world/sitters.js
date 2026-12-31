@@ -1,3 +1,4 @@
+import { forgedBody } from './humanforge.js'
 import { digit } from './extremities.js'
 import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
@@ -109,6 +110,21 @@ function foot(f, eve, d, tint) {
 }
 const bell = (x) => Math.exp(-x * x)
 export function sitter(f, eve, tint) {
+  if (!f.classic) {
+    forgedBody(f, eve)
+    for (const d of [-1, 1]) {
+      foot(f, eve, d, tint)
+      const wrist = eve
+        ? d < 0
+          ? [272, 736, 22]
+          : [329, 765, 11]
+        : d < 0
+          ? [122, 809, 13]
+          : [172, 784, -4]
+      palm(f, wrist, eve ? (d < 0 ? 3.17 : 1.43) : d < 0 ? 2.54 : 0.86, d, tint, eve ? 'relax' : 'rest')
+    }
+    return
+  }
   // A single subdivision cage from the neck to the wrists and ankles.
   // Turn the hip across the profile, then let the shoulders unwind.
   const rows = eve

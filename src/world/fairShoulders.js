@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Vector3 } from 'three'
 
 // Fair the shoulder joins in this deep bend before transferring the
 // surface back to bind coordinates. The joined indices and rig stay shared.
-export function fairShoulders(o, passes, elbow) {
+export function fairShoulders(o, passes, elbow, folds) {
   const {
     geometry,
     actor: {
@@ -28,6 +28,14 @@ export function fairShoulders(o, passes, elbow) {
   }
   const jointsAt = arms.map(({ shoulder }) => new Vector3(...shoulder))
   const hinge = elbow && new Vector3(...elbow.elbow)
+  // In the inverted and tightly folded poses the inner thighs turn
+  // past one another. Relax the join in that pose, tapering to zero
+  // before the bearing surface of the seat or the planted lower leg.
+  const creases =
+    geometry.sitter?.nativeSkin && (folds === 'hip' || folds === 'knee')
+      ? o.actor.body.legs.map((leg) => new Vector3(...leg[folds]))
+      : null
+  const axilla = folds === 'axilla' && geometry.sitter?.nativeSkin
   const working = new Map()
   const at = new Vector3()
   const matrix = new Matrix4()
@@ -46,7 +54,8 @@ export function fairShoulders(o, passes, elbow) {
   }
   for (let i = 0; i < position.count; i++) {
     const bone = joints.getX(i)
-    if (bone !== 1 && bone !== 2 && bone !== 13 && bone !== 16) continue
+    const leg = bone === 19 || bone === 22 || bone === 20 || bone === 23
+    if (bone !== 1 && bone !== 2 && bone !== 13 && bone !== 16 && !(leg && creases)) continue
     at.fromBufferAttribute(position, i)
     const distance = Math.min(at.distanceTo(jointsAt[0]), at.distanceTo(jointsAt[1]))
     let gain = 0.75 * (1 - MathUtils.smoothstep(distance, 0.125, 0.27))
@@ -54,8 +63,26 @@ export function fairShoulders(o, passes, elbow) {
     // the inside of the elbow. Fair only the rings next to that hinge.
     if (hinge && bone === elbow.id)
       gain = Math.max(gain, 0.34 * (1 - MathUtils.smoothstep(at.distanceTo(hinge), 0.05, 0.107)))
+    if (creases && (leg || bone === 1)) {
+      const d = Math.min(at.distanceTo(creases[0]), at.distanceTo(creases[1]))
+      const reach =
+        folds === 'hip' ? MathUtils.smoothstep(d, 0.238, 0.346) : MathUtils.smoothstep(d, 0.096, 0.195)
+      gain = Math.max(gain, 0.77 * (1 - reach))
+    }
     if (!gain) continue
-    working.set(i, { point: posed(i), gain, neighbours: new Set(), next: new Vector3() })
+    // In a deep reach the rows under the arm can still cross the ribs
+    // during the breath. Continue only on the inside of that fold. Fade
+    // out over the deltoid to keep the shoulder cap and elbow intact.
+    let foldGain = folds === 'hip' && (leg || bone === 1) ? gain : 0
+    if (axilla) {
+      const socket = jointsAt[at.x < 0 ? 0 : 1]
+      const outside = Math.max((at.x - socket.x) * Math.sign(socket.x), at.y - socket.y)
+      foldGain =
+        0.76 *
+        (1 - MathUtils.smoothstep(distance, 0.152, 0.263)) *
+        (1 - MathUtils.smoothstep(outside, 0.041, 0.093))
+    }
+    working.set(i, { point: posed(i), gain, foldGain, neighbours: new Set(), next: new Vector3() })
   }
   const triangles = geometry.index.array
   for (let i = 0; i < triangles.length; i += 3) {
@@ -70,15 +97,17 @@ export function fairShoulders(o, passes, elbow) {
   // socket. Diffusion scales with squared edge length. On the avatar
   // triangles twenty-four passes would collapse the upper arm.
   const steps = geometry.sitter?.nativeSkin ? Math.min(passes, 6) : passes
-  for (let pass = 0; pass < steps; pass++) {
-    for (const { point, gain, neighbours, next } of working.values()) {
-      if (!neighbours.size) {
+  const passesAtFold = folds === 'hip' ? 13 : axilla ? 20 : steps
+  for (let pass = 0; pass < passesAtFold; pass++) {
+    for (const { point, gain, foldGain, neighbours, next } of working.values()) {
+      const weight = pass < steps ? gain : foldGain
+      if (!weight || !neighbours.size) {
         next.copy(point)
         continue
       }
       next.set(0, 0, 0)
       for (const neighbour of neighbours) next.add(neighbour)
-      next.multiplyScalar(1 / neighbours.size).lerp(point, 1 - gain)
+      next.multiplyScalar(1 / neighbours.size).lerp(point, 1 - weight)
     }
     for (const { point, next } of working.values()) point.copy(next)
   }

@@ -93,8 +93,8 @@ function redShell(w) {
     [0.79, 0.154, -0.014, 0.03],
     [0.62, 0.236, -0.031, 0.029],
     [0.43, 0.324, -0.052, 0.025],
-    [0.27, 0.394, -0.074, 0.021],
-    [0.004, 0.419, -0.089, 0.023],
+    [0.27, 0.403, -0.092, 0.013],
+    [0.004, 0.428, -0.107, 0.015],
   ]
   rings(
     m,
@@ -191,9 +191,20 @@ export function westRed(w) {
   })
   const pigment = sitterPigment(w, o)
   o.geometry.sitter = body
-  const { joints } = o.geometry.attributes
+  const { joints, position } = o.geometry.attributes
   for (let i = 0; i < pigment.count; i++) {
     const bone = joints.getX(i)
+    // The far elbow rests against the sloping crown. Round the pad
+    // below the ulna, leaving the wrist and the grip on the rim fixed.
+    if (bone === 17 && body.nativeSkin) {
+      const [x, y, z] = body.arms[1].elbow
+      const pad =
+        bell((position.getY(i) - y + 0.017) / 0.055) *
+        bell((position.getX(i) - x + 0.039) / 0.026) *
+        bell((position.getZ(i) - z + 0.022) / 0.031)
+      position.setX(i, position.getX(i) - 0.0017 * pad)
+      position.setZ(i, position.getZ(i) - 0.0008 * pad)
+    }
     const far = bone >= 19 && bone <= 21
     const shade = far ? 0.79 : 1
     pigment.setXYZ(
@@ -284,7 +295,7 @@ export function westRed(w) {
   }
   o.updateWorldMatrix(true, false)
   fit(a, 0)
-  fairShoulders(o, 4)
+  fairShoulders(o, 4, null, 'hip')
   a.update = () => {}
   supportedPose(w, a, fit)
   return o

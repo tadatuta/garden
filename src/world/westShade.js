@@ -261,7 +261,7 @@ export function westShade(w, o) {
   a.update = pose
   pose(a, 0)
   for (const leg of body.legs) shapeKnee(o, leg)
-  fairShoulders(o, 26)
+  fairShoulders(o, 26, null, 'axilla')
   supportedPose(w, a, () => {})
   return o
 }

@@ -340,7 +340,7 @@ export function westRunner(w) {
   a.update = pose
   a.focusTarget = billFocus
   pose(a, 0)
-  fairShoulders(o, 18)
+  fairShoulders(o, 18, null, 'hip')
   supportedPose(w, a, () => {})
   return o
 }

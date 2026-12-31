@@ -246,7 +246,7 @@ export function westHanger(w, shell) {
   }
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 22)
+  fairShoulders(o, 22, null, 'hip')
   supportedPose(w, a, () => {})
   return o
 }

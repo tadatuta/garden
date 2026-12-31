@@ -897,6 +897,10 @@ export function act(a, t, eye) {
       const accent = (role?.braced ?? 0) + 0.25 * (role?.glance ?? 0)
       const tuck = a.wager ? cue.reach * role.gesture[3] : 0
       const lift = clamp(1.2 * lead + 0.68 * accent + 0.42 * tuck, 0, 1)
+      // Measure from the bind wrist to the skinned patella. The Rocketbox
+      // knees sit lower than the HumanForge pair after fitting the thigh.
+      // Only the resting height changes, so the raised gesture stays put.
+      const drop = a.body.family === 'HumanForge' ? 0.025 : a.body.feminine ? 0.039 : 0.052
       const leg = legs[0]
       v1.fromArray(leg.knee).applyMatrix4(b[leg.thigh])
       v1.sub(v2.fromArray(leg.knee))
@@ -908,7 +912,7 @@ export function act(a, t, eye) {
         0.28 + 0.22 * lift,
         -0.035 + 0.24 * lift,
         v1.x - 0.021 * lift - 0.086 * tuck,
-        v1.y - 0.01 + 0.133 * lift,
+        v1.y + T.MathUtils.lerp(-drop, 0.123, lift),
         v1.z + 0.025 * lift
       )
       plant(b, i, shoulder, elbow, wrist, b[2], hand)

@@ -416,7 +416,26 @@ function extremity(f, g) {
       c.getZ(i) * (1.151 + light - 0.064 * flush - 0.115 * earth)
     )
   }
-  if (support && !g.userData.nativeHand?.lengths) {
+  if (support && g.userData.nativeHand?.lengths) {
+    // The planted thumb carries weight at the base, then narrows
+    // towards the grass. Flare the pad without pulling the wrist rim.
+    for (let i = 0; i < p.count; i++) {
+      const dx = p.getX(i) - wrist[0],
+        down = wrist[1] - p.getY(i),
+        pad = bell((dx + 1.34) / 1.82, (down - 3.87) / 1.89),
+        tip = ramp(down, 4.4, 9.5) * ramp(dx, -3.65, -2.6),
+        fan = ramp(-dx, 3.1, 8.6),
+        gap = down + 0.67 * dx - 0.86
+      p.setXY(
+        i,
+        p.getX(i) +
+          (0.63 + 0.44 * Math.tanh((dx + 1.45) / 0.51)) * pad +
+          tip * (0.98 - 0.27 * (dx + 1.46)) -
+          0.34 * fan,
+        p.getY(i) - 0.07 * tip + fan * (0.17 * gap - 0.52)
+      )
+    }
+  } else if (support) {
     const indices = g.index.array
     for (let i = 0; i < indices.length; i += 3) {
       const b = indices[i + 1]

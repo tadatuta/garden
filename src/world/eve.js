@@ -619,13 +619,30 @@ function fairHands(f, skin) {
       palm.setY(i, f.oy - shifted - base * pad)
       palm.setZ(i, z + (z - 10.96) * web * 0.47)
     }
-    if (Math.abs(x - 266) > 5 || Math.abs(y - 739) > 5 || z < 17) continue
-    const pad = spot((x - 266.08) / 2.16, (y - 739.28) / 2.52)
-    const shifted = y - (739.82 - y) * pad * 0.56 - 0.49 * pad
-    const base = spot((x - 267.46) / 1.42, (shifted - 737.55) / 2.23)
-    const spread = 0.83 * Math.tanh((shifted - 737.44) / 0.39)
-    palm.setY(i, f.oy - shifted - base * spread - 0.63 * pad)
+    if (x < 258 || x > 275 || y < 734 || y > 752 || z < 17) continue
+    // Carry the first metacarpal out with the palm, leaving the
+    // wrist in the clasp. Let the fingers settle under the heel
+    // of the hand. The thumb tip moves less than its base.
+    const reach =
+      smoothstep(y, 737.1, 741.9) *
+      (1 - smoothstep(y, 749, 752)) *
+      smoothstep(x, 258, 265) *
+      (1 - smoothstep(x, 271.4, 275))
+    const pad = spot((x - 267.55) / 1.59, (y - 738.61) / 2.22)
+    const spread = Math.tanh((y - 738.26) / 0.54)
+    palm.setX(i, palm.getX(i) - 1.14 * reach - 0.77 * pad)
+    palm.setY(i, f.oy - y - (0.1 + 1.45 * spread) * pad - 0.28 * reach)
     palm.setZ(i, z + (z - 22.12) * pad * 0.35)
+  }
+  // Round off the saddle between the thumb and the index metacarpal.
+  smoothSurface(f, skin, (x, y) => 0.78 * spot((x - 266.6) / 1.72, (y - 738.5) / 2.54), 9)
+  for (let i = 0; i < palm.count; i++) {
+    const x = palm.getX(i) + f.ox,
+      y = f.oy - palm.getY(i)
+    if (x < 260 || x > 270 || y < 736 || y > 743) continue
+    const heel = spot((x - 266.52) / 1.58, (y - 738.75) / 1.85)
+    const across = Math.tanh((y - 738.92 - (x - 266.52) * 0.39) / 0.44)
+    palm.setXY(i, palm.getX(i) - 0.53 * heel * across, palm.getY(i) + heel * (0.66 - 0.94 * across))
   }
 }
 

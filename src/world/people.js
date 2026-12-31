@@ -660,7 +660,7 @@ export function person(
 ) {
   const cache = (w.poses ??= new Map()),
     form = casting({ u, v }, feminine),
-    key = form.family + pose + k + (feminine ? 'f' : 'm')
+    key = (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -676,7 +676,7 @@ export function person(
     o.material = w.flesh
     // A portrait may replace its own geometry and joint frames. Cache an
     // independent mesh before the first rider is fitted to the animal.
-    cache.set(key, pose === 'ride' ? o.clone(false) : o)
+    cache.set(key, pose === 'ride' || form.family === 'HumanForge' ? o.clone(false) : o)
   }
   const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional, key: actorKey })
   individuality(actor)

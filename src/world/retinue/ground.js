@@ -1,10 +1,10 @@
-import { Vector3, Matrix4, Quaternion } from 'three'
+import { MathUtils, BufferGeometry, Vector3, Matrix4, Quaternion } from 'three'
 import { terrainY } from '../grove.js'
 
 // A seated figure has four different supports. Fit the slope before
 // moving the hand and heels independently. Work after the rows have
 // been spaced, but before choosing LODs, while all contact pads exist.
-export function seatOnBank(a, ground) {
+export function seatOnBank(a, ground, settle = false) {
   const { o } = a
   const { x, z } = o.position
   const up = new Vector3(0, 1, 0)
@@ -21,6 +21,7 @@ export function seatOnBank(a, ground) {
   const pad = new Vector3()
   const palm = new Vector3(a.choir ? 0.091 : 0.042, 0, 0.023)
   const gaps = new Map()
+  let pelvis = Infinity
   for (let i = 0; i < position.count; i++) {
     const j = joints.getX(i)
     if (position.getY(i) > 0.192 || ![1, 2, 18, 19, 21, 22, 24].includes(j)) continue
@@ -28,7 +29,33 @@ export function seatOnBank(a, ground) {
     if (j === 18) pad.add(palm)
     pad.applyMatrix4(o.matrix)
     const id = j === 18 || j === 21 || j === 24 ? j : 1
-    gaps.set(id, Math.min(gaps.get(id) ?? Infinity, pad.y - level(pad.x, pad.z)))
+    const gap = pad.y - level(pad.x, pad.z)
+    if (j <= 2) pelvis = Math.min(pelvis, gap)
+    gaps.set(id, Math.min(gaps.get(id) ?? Infinity, gap))
+  }
+  // In the bent female pose the lower thigh projects below the
+  // ischium. Distribute the load over a flat patch under both, easing
+  // into the original curve above the crease. Keep the soles free.
+  if (settle && gaps.get(1) < pelvis) {
+    const moved = []
+    const rise = up.clone().applyQuaternion(o.quaternion.clone().invert()).divide(o.scale)
+    for (let i = 0; i < position.count; i++) {
+      const j = joints.getX(i)
+      if (![1, 2, 19, 20, 22, 23].includes(j) || position.getY(i) > 0.22) continue
+      pad.fromBufferAttribute(position, i).applyMatrix4(o.matrix)
+      const delta = pelvis - pad.y + level(pad.x, pad.z)
+      if (delta <= -0.008) continue
+      const lift = MathUtils.clamp(delta + 0.008, 0, 0.016)
+      pad
+        .fromBufferAttribute(position, i)
+        .addScaledVector(rise, Math.max(0, delta - 0.008) + (lift * lift) / 0.032)
+      position.setXYZ(i, pad.x, pad.y, pad.z)
+      moved.push(i)
+    }
+    const surface = new BufferGeometry().setIndex(o.geometry.index).setAttribute('position', position)
+    surface.computeVertexNormals()
+    for (const i of moved) o.geometry.attributes.normal.copyAt(i, surface.attributes.normal, i)
+    gaps.set(1, pelvis + 0.003)
   }
   const seat = gaps.get(1) - (a.choir && a.body.feminine === false && a.k === 2 ? 0.007 : 0)
   o.position.y += 0.003 - seat

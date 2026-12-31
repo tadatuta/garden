@@ -1,7 +1,7 @@
 import { witness } from './watch.js'
 import { period } from '../cycle.js'
 import { kneePads, seatOnBank } from './ground.js'
-import { person } from '../people.js'
+import { person, sitterPigment } from '../people.js'
 import { penitent } from '../costume.js'
 import p158 from './p158.js'
 import p159 from './p159.js'
@@ -43,7 +43,12 @@ export function retinue(w) {
     penitent(w, o, role, period, role.cue)
     const a = o.actor
     if (a.pose !== 'sit') a.bank = w.ground
-    else a.fitGround = () => seatOnBank(a, w.ground)
+    else {
+      // Only these two witnesses compress the thigh against the bank.
+      // Keep that local correction out of the shared sitting pose.
+      if (a.body.feminine) sitterPigment(w, o)
+      a.fitGround = () => seatOnBank(a, w.ground, a.body.feminine)
+    }
     if (a.pose === 'kneel') kneePads(a, w.ground)
     a.listener = true
     witness(w, a)

@@ -1,0 +1,15 @@
+{
+  "name": "garden-interaction-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node study.mjs",
+    "browser": "node browser.mjs",
+    "rig": "node rig.mjs",
+    "size": "node size.mjs"
+  },
+  "dependencies": {
+    "navcat": "0.5.0",
+    "xstate": "5.33.5"
+  }
+}

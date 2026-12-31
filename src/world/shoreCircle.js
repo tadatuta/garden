@@ -269,6 +269,7 @@ function seated(w, name, floor, skin, i) {
 function fitBank(m, floor) {
   // Keep the undersides flush on a slope without lifting either hip.
   for (const g of m.shapes) {
+    g.finishSkin?.()
     const p = g.attributes.position
     for (let j = 0; j < p.count; j++)
       if (p.getY(j) < 0.26) {

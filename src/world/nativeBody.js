@@ -210,6 +210,8 @@ export function nativeBody(cage, body, form, limbs) {
     joints[slot] = joints[slot + 1] = thigh + 2
   }
   fair(position, index, joints, anchor, feet, body)
+  if (body.pose === 'sit') seatPatches(position, joints)
+  if (body.pose === 'stand') centreFold(position, joints, body)
   if (body.pose === 'ride') {
     // Compress the adductors just above the knee against the barrel.
     // Keep the seat, knee centre and calf in their original positions.
@@ -230,4 +232,46 @@ export function nativeBody(cage, body, form, limbs) {
   mesh.computeVertexNormals()
   body.nativeSkin = { family: form.family, vertices: size, triangles: index.length / 3 }
   return mesh
+}
+
+// Interpolation across the seat and subsequent fairing lift the two
+// bearing surfaces by different amounts. Bring their low points back
+// to the support plane, tapering along the thighs and lower back.
+function seatPatches(p, joints) {
+  const low = [Infinity, Infinity]
+  const patch = []
+  for (let i = 0; i < p.length; i += 3) {
+    if (joints[i] !== 1 && joints[i] !== 19 && joints[i] !== 22) continue
+    const y = p[i + 1],
+      z = p[i + 2]
+    if (y >= 0.16 || z >= 0.18) continue
+    const side = Number(p[i] > 0)
+    if (z <= 0.08) low[side] = Math.min(low[side], y)
+    patch.push(i)
+  }
+  for (const i of patch) {
+    const side = Number(p[i] > 0)
+    const rise = Math.max(0, p[i + 1] - low[side]) / 0.09
+    const front = Math.max(0, p[i + 2] - 0.08) / 0.07
+    const load = Math.max(0, 1 - rise * rise - front * front)
+    const target = p[i + 1] - load * load * (low[side] - 0.0014)
+    p[i + 1] = Math.max(0.0014, target)
+  }
+}
+
+// Preserve the shallow cleft lost between the guide rows on the
+// standing figure. Use the spine's frame so the curve follows the tilt.
+function centreFold(p, joints, body) {
+  const { hips, pelvis, theta } = body
+  const c = Math.cos(theta),
+    s = Math.sin(theta)
+  for (let i = 0; i < p.length; i += 3) {
+    if (joints[i] !== 1 && joints[i] !== 19 && joints[i] !== 22) continue
+    const y = p[i + 1] - pelvis,
+      z = p[i + 2]
+    if (z * c - y * s > -0.06) continue
+    const h = y * c + z * s
+    const x = p[i] - hips
+    p[i + 2] += 0.038 * Math.exp(-((x / 0.029) ** 2 + (h / 0.085) ** 2))
+  }
 }

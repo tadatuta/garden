@@ -14,7 +14,9 @@ function surface(mesh, open) {
     attributes: { position, joints },
   } = mesh.geometry
   // The connected trunk comes first, before the separate facial details.
-  const ids = index.array
+  const native = mesh.geometry.sitter?.nativeSkin
+  const forged = mesh.geometry.userData.humanforge
+  const ids = native ? index.array.subarray(0, 3 * native.triangles) : index.array
   const edges = new Map(),
     vertexCount = position.count
   const graph = new Map()
@@ -29,7 +31,7 @@ function surface(mesh, open) {
     const a = ids[i],
       b = ids[i + 1],
       c = ids[i + 2]
-    if (i > 3 && Math.min(a, b, c) > high) break
+    if (!native && !forged && i > 3 && Math.min(a, b, c) > high) break
     high = Math.max(high, a, b, c)
     for (let j = 0; j < 3; j++) {
       const p = ids[i + j],
@@ -53,8 +55,37 @@ function surface(mesh, open) {
       }
     }
   assert.equal(seen.size, graph.size, mesh.name + ' detached limb')
-  assert.equal([...edges.values()].filter((i) => i !== -1).length, open * 2, mesh.name + ' open edges')
-  assert.ok(joints.array.every((n, i) => i % 3 === 2 || n < 32))
+  // The avatar faces are not sorted by component. Check every triangle
+  // and walk each boundary instead of stopping at the first new row.
+  if (native || forged) assert.equal(graph.size, native?.vertices ?? vertexCount, mesh.name + ' vertices')
+  const rims = new Map()
+  for (const [edge, from] of edges) {
+    if (from === -1) continue
+    assert(!rims.has(from), mesh.name + ' branching seam')
+    rims.set(from, Math.floor(edge / vertexCount) + (edge % vertexCount) - from)
+  }
+  const lengths = []
+  while (rims.size) {
+    const first = rims.keys().next().value
+    let next = first,
+      n = 0
+    do {
+      const v = next
+      assert(rims.has(v), mesh.name + ' broken seam')
+      next = rims.get(v)
+      rims.delete(v)
+      n++
+    } while (next !== first)
+    lengths.push(n)
+  }
+  assert.deepEqual(
+    lengths.sort((a, b) => a - b),
+    open,
+    mesh.name + ' open edges'
+  )
+  // The HumanForge rest shape receives its joints during the individual
+  // Adam and Eve passes. The cage and all crowd models arrive bound.
+  if (!forged || joints) assert.ok(joints.array.every((n, i) => i % 3 === 2 || n < 32))
   for (const name of ['position', 'normal', 'color'])
     assert.ok(mesh.geometry.attributes[name].array.every(Number.isFinite), mesh.name + ' ' + name)
 }
@@ -75,7 +106,8 @@ for (const [index, pose] of [
   'balance',
 ].entries()) {
   const o = person(w, 900, 590, 1, 0, pose, pose === 'balance' ? 3 : index % 6, 0)
-  surface(o, 24 + 2 * 20)
+  const body = o.geometry.sitter
+  surface(o, body.family === 'HumanForge' ? [20, 20, 48] : body.feminine ? [20, 20, 56] : [26, 26, 44])
 }
 // Test the two supports separately. A seated figure can be floating
 // on one side even with perfectly closed, consistently wound geometry.
@@ -126,13 +158,18 @@ for (const k of [0, 2]) {
 for (const kind of ['horse', 'unicorn', 'ass', 'boar', 'dog', 'cat', 'stag', 'goat']) {
   const m = new Model(w, 900, 590, kind)
   animal(m, kind, 0x905333)
-  surface(m.place(), 2 * 24 + 4 * 16)
+  surface(m.place(), [32, 32, 32, 32, 48, 48])
 }
-for (const eve of [true, false]) {
-  const study = new Study(w, 230, 830, eve ? 'Ева' : 'Адам', 232, 835)
-  sitter(study, eve, 0xe3c996)
-  surface({ name: study.name, geometry: study.shapes[0] }, 24 + 4 * 18)
-}
+for (const classic of [true, false])
+  for (const eve of [true, false]) {
+    const study = new Study(w, 230, 830, eve ? 'Ева' : 'Адам', 232, 835)
+    study.classic = classic
+    sitter(study, eve, 0xe3c996)
+    surface(
+      { name: study.name, geometry: study.shapes[0] },
+      classic ? [36, 36, 36, 36, 48] : [40, 40, 40, 40, 96]
+    )
+  }
 console.log(
   'Connected skins, winding, seams and joint indices OK across 11 poses, two Creation figures and 8 animal types'
 )

@@ -126,10 +126,7 @@ function shelter(m) {
       const r = Math.hypot(a, b)
       const x = 1.22 + 1.8 * round(a, 0.4) * pow(r, 0.6)
       const z = 2.07 + 1.58 * round(b, 0.53) * pow(r, 0.47)
-      // The raised end meets the pelvis. Leave the lower shelf flat
-      // under both heels, which already rest on the lip of the rock.
-      const seat = 0.012 * clamp((x - 0.22) / 0.44)
-      return [x, h + seat - 0.056 * clamp((x - 1.21) * 7) * clamp((2.5 - z) * 6), z + 0.045 * sin(x * 5)]
+      return [x, h - 0.056 * clamp((x - 1.21) * 7) * clamp((2.5 - z) * 6), z + 0.045 * sin(x * 5)]
     },
     (x, y, z) =>
       color(0x503826).lerp(color(0xb69a65), clamp(0.57 + y * 0.6 + 0.31 * fb(x * 1.87, z * 2.7)))

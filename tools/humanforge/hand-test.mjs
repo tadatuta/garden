@@ -1,11 +1,12 @@
 // Verify native patch indices, both detail levels and the strawberry pinch.
 import assert from 'node:assert/strict'
-import { Matrix4, Vector3 } from 'three'
+import { Matrix4, Ray, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { detail, Forms } from '../../src/forms.js'
 import { principal, supporting } from '../../src/world/cast.js'
 import { berryHand } from '../../src/world/berryHand.js'
 import { hand } from '../../src/world/extremities.js'
+import { nativeDigitT } from '../../src/world/nativeHand.js'
 import { hands } from '../../src/world/nativeHandData.js'
 import { foldCheck } from '../lib/folds.mjs'
 
@@ -16,6 +17,10 @@ function verify(g, donor) {
     assert.equal(attr.count, Buffer.from(uv, 'base64').length / 4)
     assert(attr.array.every(Number.isFinite))
   }
+  if (index < 5) {
+    assert.equal(nativeDigitT(g, 0), 0)
+    assert.equal(nativeDigitT(g, g.attributes.position.count - 1), 1)
+  }
   const tris = g.index.array.slice()
   if (side < 0)
     for (let j = 0; j < tris.length; j += 3) {
@@ -25,6 +30,23 @@ function verify(g, donor) {
     }
   assert.equal(Buffer.from(tris.buffer).toString('base64'), faces)
   foldCheck(g, () => true)(null, 'hand patch ' + index)
+}
+// The proximal cut of the thumb and the first wrist loop must sit
+// beneath the skin when looking at the hand from the painted side.
+function covered(base, skin) {
+  const ray = new Ray(new Vector3(), new Vector3(0, 0, 1))
+  const vertex = [new Vector3(), new Vector3(), new Vector3()]
+  const hit = new Vector3()
+  for (let i = 0; i < base.userData.nativeHand.rim; i++) {
+    ray.origin.fromBufferAttribute(base.attributes.position, i)
+    let hidden = false
+    for (let j = 0; j < skin.index.count && !hidden; j += 3) {
+      for (let k = 0; k < 3; k++)
+        vertex[k].fromBufferAttribute(skin.attributes.position, skin.index.array[j + k])
+      hidden = !!ray.intersectTriangle(...vertex, false, hit) && hit.z - ray.origin.z > 0.0005
+    }
+    assert(hidden, 'exposed hand rim')
+  }
 }
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -55,6 +77,8 @@ for (const cpu of [true, false]) {
   for (const g of parts) verify(g, 1)
   const fingers = parts.filter((g) => g.userData.nativeHand.index < 5)
   assert.equal(fingers.length, 5)
+  covered(parts[2], parts[0])
+  covered(fingers[0], parts[1])
   foldCheck(mergeGeometries(fingers), () => true)(null, 'strawberry fingers')
   const point = new Vector3()
   for (const [i, g] of fingers.entries()) {

@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { tubeDigit } from './nativeSpan.js'
+import { nativePad } from './nativeHand.js'
 import { modelJoint } from './figurePlanes.js'
 import { reedScale } from './stature.js'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
@@ -195,6 +198,7 @@ function grip(m) {
   )
   m.oval([0, 0, 0.134], [0.054, 0.055, 0.058], skin, [], 16)
   m.oval(at(-0.025, 0.059, -0.022), [0.081, 0.061, 0.053], skin, [0, 0, -0.57], 18)
+  nativePad(m.shapes.at(-1), supporting())
   for (let j = 0; j < 4; j++) {
     const u = 0.057 - j * 0.038,
       r = 0.0195 - j * 0.001
@@ -212,6 +216,7 @@ function grip(m) {
       24,
       10
     )
+    tubeDigit(m.shapes.at(-1), supporting(), j + 1)
     m.oval(at(u, -0.006, 0.055), [0.011, 0.012, 0.004], 0xe8b68b, [0, 0, -0.68], 10)
   }
   m.curl(
@@ -227,6 +232,7 @@ function grip(m) {
     18,
     10
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   m.oval(at(0.021, 0.014, 0.087), [0.016, 0.013, 0.005], 0xf1c299, [], 12)
 }
 

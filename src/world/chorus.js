@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { tubeDigit, deferSpan } from './nativeSpan.js'
+import { nativeDigit, nativePalm } from './nativeHand.js'
 // Musicians in the right panel. A moving part has a local pivot, so a
 // beater follows its own hand and the tongue stays attached to the mouth.
 import { DynamicDrawUsage, CylinderGeometry, Object3D, Vector3 } from 'three'
@@ -277,6 +280,7 @@ export function cantor(w) {
     14,
     [0, 1, 0]
   )
+  nativePalm(m.shapes.at(-1), supporting(), 14)
   for (let i = 0; i < 4; i++) {
     const x = -0.874 + 0.052 * i,
       reach = i === 3 ? 0.128 : 0.027 * Math.sin(i)
@@ -293,6 +297,7 @@ export function cantor(w) {
       14,
       7
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
   }
   m.curl(
     [
@@ -306,6 +311,7 @@ export function cantor(w) {
     12,
     8
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   const body = m.place(1.23, -0.487, 0.69, base(m.u, m.v))
   const h = part('Колпак запевалы')
   h.oval([0, 0.18, 0], [0.478, 0.437, 0.464], velvet, [], 28)
@@ -559,6 +565,7 @@ export function shawm(m) {
     skin,
     w.cpu ? 12 : 22
   )
+  deferSpan(arm.shapes.at(-1), supporting(), 0, w.cpu ? 12 : 22, 0, 9, 4)
   const reach = mount(arm, bell, [0.646, 0.064, 0.382])
 
   const handForm = part('Кисть над раструбом шалмея')
@@ -576,6 +583,7 @@ export function shawm(m) {
     skin,
     w.cpu ? 12 : 22
   )
+  nativePalm(handForm.shapes.at(-1), supporting(), w.cpu ? 12 : 22)
   handForm.oval([-0.065, 0.119, 0.033], [0.053, 0.092, 0.034], skin, [0, 0, -0.15])
   handForm.curl(
     [
@@ -628,6 +636,9 @@ export function shawm(m) {
         skin,
         w.cpu ? 8 : 12
       )
+      // Each phalanx has its own moving frame. Keep the open root
+      // below the preceding knuckle through the whole rotation.
+      nativeDigit(phalanx.shapes.at(-1), supporting(), w.cpu ? 8 : 12, finger)
       if (joint === 2)
         phalanx.oval(
           [0, length * 0.71, -r * 0.65],

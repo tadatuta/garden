@@ -1,4 +1,5 @@
-import { deferSpan } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
+import { deferSpan, tubeDigit } from '../nativeSpan.js'
 import { nativeHead } from '../nativeHead.js'
 import { supporting } from '../cast.js'
 import { CatmullRomCurve3, Object3D, Vector3 } from 'three'
@@ -66,7 +67,7 @@ function feet(m) {
     foot: [x, z],
     slant,
   } of soles) {
-    deferSpan(limb(m,leg,hide),supporting(),2,m.world.cpu?12:22)
+    deferSpan(limb(m, leg, hide), supporting(), 2, m.world.cpu ? 12 : 22)
     m.oval([x + 0.016 * slant, 0.056, z + 0.038], [0.064, 0.056, 0.107], hide, [0.04, slant, 0], 20)
     for (const d of [-1, 0, 1]) {
       const toeX = x + slant * 0.165 + d * 0.041
@@ -144,7 +145,7 @@ function body(m) {
     },
     hide
   )
-  deferSpan(torso,supporting(),4,n)
+  deferSpan(torso, supporting(), 4, n)
   const forearms = [
     [
       [-2.112, 1.457, -2.074, 0.066, 0.063],
@@ -167,8 +168,8 @@ function body(m) {
   ]
   for (const [side, stations] of forearms.entries()) {
     const shoulder = stations[0].slice(0, 3)
-    const arm=limb(m,stations,hide)
-    deferSpan(arm,supporting(),0,m.world.cpu?12:22)
+    const arm = limb(m, stations, hide)
+    deferSpan(arm, supporting(), 0, m.world.cpu ? 12 : 22)
     join(arm, shoulder, [0.107, 0.14, 0.119])
     join(torso, shoulder, [0.113, 0.138, 0.125])
     const [x, y, z] = stations.at(-1)
@@ -182,6 +183,7 @@ function body(m) {
       [0, 0, side ? -0.91 : 0.23],
       17
     )
+    nativePad(m.shapes.at(-1), supporting())
     for (const d of [-1, 0, 1, 2]) {
       const s = 0.023 * d
       const length = 0.09 - 0.014 * Math.abs(d)
@@ -201,6 +203,7 @@ function body(m) {
         12,
         9
       )
+      tubeDigit(m.shapes.at(-1), supporting(), d + 2)
     }
     m.curl(
       [
@@ -214,6 +217,7 @@ function body(m) {
       12,
       9
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 0)
   }
 }
 

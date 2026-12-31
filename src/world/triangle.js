@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { tubeDigit } from './nativeSpan.js'
+import { nativePalm } from './nativeHand.js'
 import { modelJoint } from './figurePlanes.js'
 import { wheelScale } from './stature.js'
 // The coif, two hands and the little iron triangle emerge from opposite
@@ -148,7 +151,7 @@ function suspension(m) {
     flesh,
     18
   )
-  modelJoint(arm, 18, 4)
+  modelJoint(arm, 18, 4, false, supporting(), 8)
   bind(arm, 0, 1, (x) => MathUtils.smoothstep(x, 0.68, 1.54))
   const grip = m.shapes.length
   // Four fingers hooked over the bail. The thumb closes from below.
@@ -170,6 +173,7 @@ function suspension(m) {
       22,
       9
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - j)
   }
   m.curl(
     [
@@ -184,6 +188,7 @@ function suspension(m) {
     20,
     10
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   m.oval([1.768, 7.157, 1.633], [0.022, 0.012, 0.006], 0xe8c29d, [0, 0, 0.31], 10)
   m.ring([1.785, 7.035, 1.55], 0.113, 0.015, 0x413025, [0, 0, 0], 32)
   m.rod([1.785, 6.936, 1.55], [1.785, 6.844, 1.55], 0.017, 0.018, brown)
@@ -205,6 +210,7 @@ function beater(m) {
     shade,
     16
   )
+  nativePalm(m.shapes.at(-1), supporting(), 16)
   const shaft = (x) => [x, -0.65 * x, 0.12885 - 0.066 * x]
   m.rod(shaft(-0.173), shaft(1.525), 0.022, 0.015, steel, 14)
   for (let j = 0; j < 4; j++) {
@@ -223,6 +229,7 @@ function beater(m) {
       24,
       9
     )
+    tubeDigit(m.shapes.at(-1), supporting(), j + 1)
   }
   m.curl(
     [
@@ -237,6 +244,7 @@ function beater(m) {
     20,
     10
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   m.oval([0.183, -0.003, 0.162], [0.026, 0.014, 0.005], 0xbd8562, [0, 0, -0.83], 12)
 }
 

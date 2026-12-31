@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit } from './nativeSpan.js'
+import { nativePalm } from './nativeHand.js'
 import * as T from 'three'
 import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
@@ -48,6 +51,7 @@ function body(w, figure) {
     [-0.18, 4.03, -1.54, 0.155, 0.142],
     [-0.06, 4.19, -1.44, 0.126, 0.114],
   ])
+  deferSpan(m.shapes.at(-1), supporting(), 4, w.cpu ? 13 : 24)
   for (const side of [-1, 1]) {
     m.curl(
       [
@@ -87,6 +91,7 @@ function hindfeet(w, figure) {
       [x, 0.198, z + 0.008, 0.096, 0.035],
       [x, 0.173, z + 0.088, 0.067, 0.023],
     ])
+    deferSpan(thigh, supporting(), 2, w.cpu ? 13 : 24, 0, 16, 8)
     join(thigh, [-0.68, 2.65, -2.66], [0.3, 0.27, 0.27])
     for (let i = -1; i <= 1; i++) {
       const tip = z + 0.286 - 0.044 * Math.abs(i) + side * i * 0.012
@@ -279,6 +284,7 @@ function grip(w, figure, victim, side) {
     blueHide,
     w.cpu ? 18 : 27
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 18 : 27, side)
   const digits = []
   for (let i = 0; i < 3; i++) {
     const spread = i - 1
@@ -292,6 +298,7 @@ function grip(w, figure, victim, side) {
     ]
     digits.push(path)
     m.curl(path, [0.029, 0.027, 0.02, 0.011], blueHide, 18, 12)
+    tubeDigit(m.shapes.at(-1), supporting(), i + 1)
     m.curl(
       [
         path[3],
@@ -324,6 +331,7 @@ function grip(w, figure, victim, side) {
     [inward * 0.062, left ? 0.169 : -0.135, 0.129],
   ]
   m.curl(thumb, [0.032, 0.027, 0.019, 0.01], blueHide, 18, 10)
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   m.curl(
     [
       thumb[3],
@@ -358,6 +366,7 @@ function grip(w, figure, victim, side) {
       ]
   const armGeo = flesh(limb, path, (x, y, z) => skin(x, y, z, 0.72 * smooth(z, -1.62, -1.04)))
   join(armGeo, shoulder, [0.173, 0.16, 0.21])
+  deferSpan(armGeo, supporting(), 0, w.cpu ? 13 : 24)
   const arm = mount(limb, figure, [0, 0, 0])
   const positions = arm.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
   const rest = positions.array.slice()

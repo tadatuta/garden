@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit, movingArm } from './nativeSpan.js'
+import { nativePad } from './nativeHand.js'
 import * as T from 'three'
 import { color } from '../paint.js'
 import { Model } from './art.js'
@@ -182,6 +185,7 @@ function skeleton(w, figure) {
     ],
     sides
   )
+  deferSpan(m.shapes.at(-1), supporting(), 4, sides)
   for (const side of [-1, 1]) {
     const x = side < 0 ? -3.12 : -2.49
     const z = side < 0 ? 0.43 : 0.77
@@ -198,6 +202,7 @@ function skeleton(w, figure) {
       ],
       sides
     )
+    deferSpan(leg, supporting(), 2, sides)
     join(leg, [-2.9, 0.7, 0.55], [0.17, 0.16, 0.18])
     for (let j = -1; j <= 1; j++) {
       const d = j * 0.037
@@ -230,6 +235,7 @@ function skeleton(w, figure) {
     ],
     sides
   )
+  deferSpan(support, supporting(), 0, sides)
   join(support, [-2.78, 1.19, 0.72], [0.235, 0.17, 0.22])
   for (let j = 0; j < 4; j++) {
     const d = (j - 1.5) * 0.031
@@ -245,6 +251,7 @@ function skeleton(w, figure) {
       hide,
       12
     )
+    tubeDigit(m.shapes.at(-1), supporting(), j + 1)
   }
   m.curl(
     [
@@ -257,6 +264,7 @@ function skeleton(w, figure) {
     hide,
     12
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   const lower = mount(m, figure, [0, 0, 0])
   if (!w.ground) return
   lower.updateWorldMatrix(true, false)
@@ -277,6 +285,7 @@ function skeleton(w, figure) {
 function hold(w, figure, wrist) {
   const hand = part(w, 'Пальцы на поднятом запястье')
   hand.oval([-0.109, -0.042, 0.026], [0.043, 0.091, 0.052], hide, [0.07, -0.26, -0.05], 23)
+  nativePad(hand.shapes.at(-1), supporting())
   for (let j = 0; j < 4; j++) {
     const y = -0.108 + j * 0.038
     const end = 0.039 - 0.012 * Math.abs(j - 1)
@@ -292,6 +301,7 @@ function hold(w, figure, wrist) {
       hide,
       19
     )
+    tubeDigit(hand.shapes.at(-1), supporting(), j + 1)
     hand.curl(
       [
         [end - 0.011, y + 0.004, 0.071],
@@ -316,6 +326,7 @@ function hold(w, figure, wrist) {
     hide,
     18
   )
+  tubeDigit(hand.shapes.at(-1), supporting(), 0)
   const paw = mount(hand, figure, [0, 0, 0])
 
   const arm = part(w, 'Рука вдоль края лютни')
@@ -344,6 +355,7 @@ function hold(w, figure, wrist) {
   ]
   const upper = flesh(arm, stations, sides)
   join(upper, [-2.67, 1.24, 0.79], [0.24, 0.195, 0.211])
+  const weights = movingArm(upper, supporting(), sides, (i) => smooth(i, 2, (stations.length - 1) * 2))
   const armMesh = mount(arm, figure, [0, 0, 0])
   const pos = armMesh.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
   const rest = pos.array.slice()
@@ -352,7 +364,7 @@ function hold(w, figure, wrist) {
     copyWrist()
     shift.copy(end).applyMatrix4(wristLocal).sub(wristRest)
     for (let i = 0; i < pos.count; i++) {
-      const f = smooth(Math.floor(i / sides), 2, (stations.length - 1) * 2)
+      const f = weights[i]
       pos.setXYZ(
         i,
         rest[3 * i] + f * shift.x,

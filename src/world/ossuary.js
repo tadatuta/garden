@@ -1,3 +1,6 @@
+import { nativePad } from './nativeHand.js'
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit } from './nativeSpan.js'
 import { modelTrunk } from './figurePlanes.js'
 import { CatmullRomCurve3, Vector3, MathUtils } from 'three'
 import { Model } from './art.js'
@@ -243,6 +246,7 @@ function burden(m) {
       skin,
       15
     )
+    deferSpan(m.shapes.at(-1), supporting(), 2, 15, 0, 7, 4)
     const elbow = [-0.248 + d * 0.169, -0.324, 0.312 + d * 0.071],
       wrist = [-0.354 + 0.15 * d, -0.557 + d * 0.032, 0.354 + 0.08 * d]
     sweep(
@@ -258,6 +262,7 @@ function burden(m) {
       skin,
       14
     )
+    deferSpan(m.shapes.at(-1), supporting(), 0, 14, 0, 5, 3)
     hand(m, elbow, wrist, d, skin, false, 0.81)
   }
 }
@@ -366,6 +371,7 @@ function handler(m) {
     blue,
     21
   )
+  deferSpan(m.shapes.at(-1), supporting(), 4, 21)
   cowl(m, [0.087, 8.689, 0.565], 0.697, 0.45)
   for (const d of [-1, 1]) {
     const t = 0.537 + 0.049 * d
@@ -378,7 +384,7 @@ function handler(m) {
       [x - 0.099, y - 0.038, z - 0.194, 0.047],
       [x - 0.039, y - 0.019, z - 0.036, 0.032],
     ]
-    sweep(m, arm, midnight, 14)
+    deferSpan(sweep(m, arm, midnight, 14), supporting(), 0, 14)
     for (let j = -2; j <= 2; j++) {
       const [a, b, c] = at(t + j * 0.0052)
       m.curl(
@@ -393,6 +399,7 @@ function handler(m) {
         7,
         6
       )
+      tubeDigit(m.shapes.at(-1), supporting(), j + 2)
     }
     placeParts(m, handStart, [0, 0.112, 0], [0, 0, 0])
     sweep(
@@ -408,6 +415,7 @@ function handler(m) {
       midnight,
       15
     )
+    deferSpan(m.shapes.at(-1), supporting(), 2, 15)
   }
   placeParts(m, suit, [0, -0.112, 0], [0, 0, 0])
 }
@@ -469,6 +477,7 @@ function drape(m) {
       blue,
       18
     )
+    deferSpan(m.shapes.at(-1), supporting(), 4, 18)
     cowl(m, [x, y, 0.214], -d * 0.914, 0.231)
     const grip = [x - 0.239 * d, y - 0.334, 0.371]
     sweep(
@@ -482,8 +491,9 @@ function drape(m) {
       blue,
       12
     )
+    deferSpan(m.shapes.at(-1), supporting(), 0, 12)
     m.rod([x - 0.018 * d, y - 0.046, 0.338], [x - 0.556 * d, y - 0.756, 0.429], 0.011, 0.008, 0xbbaa79)
-    m.oval(grip, [0.056, 0.043, 0.039], 0x2c5266)
+    nativePad(m.oval(grip, [0.056, 0.043, 0.039], 0x2c5266), supporting())
   }
   // The two small apparitions have long tails that wind back around
   // the left pillar and the suspension of the maroon cloth.
@@ -547,6 +557,7 @@ function drape(m) {
       0xac9064,
       14
     )
+    deferSpan(m.shapes.at(-1), supporting(), 2, 14, 0, 5, 2)
   }
   placeParts(m, begin, [-0.336, 5.42, 0.423], [0.081, 0, 1.109])
 }

@@ -102,7 +102,7 @@ export function modelTrunk(g, sides, { hip, chest, front = 0, reach = 0, strengt
 
 // The concave face of a bent elbow or knee follows the angle between
 // the bones. Restrict the deformation to the inside of the bend.
-export function modelJoint(g, sides, joint, leg = false, model = supporting()) {
+export function modelJoint(g, sides, joint, leg = false, model = supporting(), wrist) {
   const { position: p, color: c } = g.attributes
   const rows = centres(p, sides)
   const proximal = rows[0].clone().sub(rows[joint]).normalize()
@@ -139,5 +139,5 @@ export function modelJoint(g, sides, joint, leg = false, model = supporting()) {
     }
   }
   g.computeVertexNormals()
-  return deferSpan(g, model, leg ? 2 : 0, sides, 0, undefined, joint)
+  return deferSpan(g, model, leg ? 2 : 0, sides, 0, wrist, joint)
 }

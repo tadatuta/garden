@@ -95,7 +95,7 @@ const cranium = rawCranium.map((row) => {
 // Carry the same layer of paint across the articulated rims. In the panel
 // Eve's closed eye is one dark stroke over pale ivory. Adam's iris sits in
 // a small wedge of warm white against the shadow of his lifted brow.
-function edenGlaze(m, start, k, slot, portraitUV) {
+function edenGlaze(m, start, k, slot) {
   const eve = k === 2
   const glaze = color(eve ? 0xf5ebce : 0xf3e3b7)
   const tint = new T.Color()
@@ -106,18 +106,19 @@ function edenGlaze(m, start, k, slot, portraitUV) {
     const { position: p, color: c, joints } = g.attributes
     const role = joints?.getY(0) - slot
     const orbit = role === 4 || role === 5
-    const lid = orbit && g.isPlaneGeometry
+    const lid = orbit && g.type === 'PlaneGeometry'
     const mouth = role === 7 && g.name !== 'Mouth lining'
     const face = !!g.userData.nativeHead
-    if (lid || (mouth && g.isPlaneGeometry)) portraitUV(g, 0.94)
+    if (!face && !(role >= 2 && role <= 7)) continue
     for (let i = 0; i < p.count; i++) {
       tint.fromBufferAttribute(c, i)
       if (face || lid) {
-        const u = Math.abs(p.getX(i)), y = p.getY(i)
+        const u = Math.abs(p.getX(i)),
+          y = p.getY(i)
         const cheek = bump((u - 0.39) / 0.235, (y + 0.226) / 0.165)
         const neck = bump((y + 0.64) / 0.35, 0)
         const light = eve ? 0.15 + 0.23 * cheek : 0.07 + 0.12 * neck
-        tint.lerp(glaze, lid ? (eve ? 0.62 : 0.4) : light)
+        tint.lerp(glaze, lid ? (eve ? 0.62 : 0.44) : light)
         tint.r *= 0.965
         tint.g *= 1.046
         tint.b *= eve ? 1.015 : 0.955
@@ -386,7 +387,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
   )
   if (!m.classic) nativeHead(face, form)
   const first = m.shapes.length - 1
-  function portraitUV(face, coverage = null) {
+  if (eden) {
     // Register the original crop in the resting view. A normal mask
     // stops the pigment before it can wrap onto the opposite cheek.
     const [cx, cy, sx, sy, width, height] = [
@@ -407,12 +408,11 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
         i,
         (k + T.MathUtils.clamp((cx + x * sx) / width, 0.01, 0.99)) / 3,
         T.MathUtils.clamp(1 - (cy - y * sy) / height, 0.01, 0.99),
-        -0.01 - 0.15 * (coverage ?? weight)
+        -0.01 - 0.15 * weight
       )
     }
     face.setAttribute('art', uv)
   }
-  if (eden) portraitUV(face)
   if (k < 3 && !hero) {
     m.wash(
       face,
@@ -591,7 +591,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
     .slice(8, 17)
     .map(([x, y, z]) => [x, y - (eden ? 0.023 : 0.022 * fullness), z + (eden ? 0.013 : 0.009 * fullness)])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
-  if (eden && k && !m.classic) edenGlaze(m, first, k, slot, portraitUV)
+  if (eden && k && !m.classic) edenGlaze(m, first, k, slot)
 }
 // Keep just the local mesh data, not the construction paths of each curl.
 // A sitter can be repainted or reshaped without affecting later figures.

@@ -282,3 +282,15 @@ export function tubeDigit(g, model, index) {
 export function tubeFoot(g, model) {
   return nativeSpan(g, model, 6, weldTube(g))
 }
+
+// For displacements driven by a moving grip, sample the station's
+// influence along with the surface. The render mesh has no row stride.
+export function movingArm(g, model, sides, influence) {
+  const weights = new Float32Array(g.attributes.position.count)
+  for (let i = 0; i < weights.length; i++) weights[i] = influence(Math.floor(i / sides))
+  g.setAttribute('grip', new BufferAttribute(weights, 1))
+  nativeSpan(g, model, 0, sides)
+  const blend = g.attributes.grip.array
+  g.deleteAttribute('grip')
+  return blend
+}

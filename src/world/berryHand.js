@@ -3,7 +3,7 @@ import { color } from '../paint.js'
 import { nativePalm, nativePad } from './nativeHand.js'
 import { fitSpan } from './cast.js'
 import { digit } from './extremities.js'
-import { sweep } from './sculpt.js'
+import { join, sweep } from './sculpt.js'
 
 // In the high-resolution panel a second, much smaller fruit touches
 // the lower lip. The index curves behind it and the thumb supports it.
@@ -14,19 +14,20 @@ export function berryHand(m, wrist, skin) {
   const rose = color(skin).lerp(color(0xb86348), 0.19)
   // Overlap the first ring with the radius and roll the thenar pad
   // across the thumb root. The closed back remains visible in profile.
-  m.oval(wrist, [0.024, 0.023, 0.021], skin, [], 18)
-  m.oval(p(0.056, -0.101, 0.046).toArray(), [0.024, 0.032, 0.019], rose, [0, 0.2, 0.65], 18)
+  const heel = m.shapes.length
+  m.oval(wrist, [0.024, 0.03, 0.021], rose, [0, 0, 1.01], 18)
+  m.oval(p(0.056, -0.104, 0.051).toArray(), [0.026, 0.035, 0.022], rose, [0, 0.2, 0.65], 18)
   nativePad(m.shapes.at(-2), m.form)
   nativePad(m.shapes.at(-1), m.form)
   const palm = sweep(
     m,
     [
-      [...wrist, 0.021, 0.017],
+      [...wrist, 0.018, 0.015],
       [...p(0.116, -0.117, 0.05).toArray(), 0.025, 0.021],
       [...p(0.092, -0.116, 0.053).toArray(), 0.033, 0.02],
       [...p(0.076, -0.105, 0.05).toArray(), 0.039, 0.018],
-      [...p(0.067, -0.092, 0.046).toArray(), 0.037, 0.014],
-      [...p(0.064, -0.082, 0.044).toArray(), 0.023, 0.006],
+      [...p(0.067, -0.092, 0.046).toArray(), 0.031, 0.014],
+      [...p(0.064, -0.082, 0.044).toArray(), 0.014, 0.003],
     ],
     (x, y, z, i) => {
       const tendon = Math.cos((2 * Math.PI * i) / 4)
@@ -44,7 +45,7 @@ export function berryHand(m, wrist, skin) {
   // fold progressively lower, clear of the red silhouette.
   const paths = [
     [
-      [0.052, -0.105, 0.06],
+      [0.061, -0.112, 0.058],
       [0.022, -0.085, 0.056],
       [0.002, -0.052, 0.029],
       [-0.008, -0.0155, 0.006],
@@ -62,13 +63,13 @@ export function berryHand(m, wrist, skin) {
       [0.038, -0.025, 0.002],
     ],
     [
-      [0.071, -0.083, 0.045],
+      [0.073, -0.087, 0.045],
       [0.067, -0.061, 0.043],
       [0.059, -0.046, 0.026],
       [0.052, -0.046, 0.004],
     ],
     [
-      [0.089, -0.083, 0.046],
+      [0.092, -0.087, 0.046],
       [0.087, -0.069, 0.042],
       [0.082, -0.059, 0.028],
       [0.075, -0.06, 0.01],
@@ -86,6 +87,14 @@ export function berryHand(m, wrist, skin) {
       1,
       j
     )
+  }
+  // The thenar pad, palm and wrist are separate patches. Carry one
+  // continuous highlight across the hidden rims where they overlap.
+  const thenar = p(0.059, -0.104, 0.043).toArray()
+  const carpus = p(0.119, -0.117, 0.046).toArray()
+  for (const g of m.shapes.slice(heel)) {
+    join(g, thenar, [0.069, 0.063, 0.052], 0.91)
+    join(g, carpus, [0.061, 0.063, 0.047], 0.91)
   }
   m.oval(
     fruit.toArray(),

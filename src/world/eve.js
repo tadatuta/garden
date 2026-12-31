@@ -529,7 +529,7 @@ function joinExtremities(f, skin, joins) {
   f.surface(skin, 0.18)
 }
 
-function complexion(g, face, base) {
+function complexion(g, face, base, forged) {
   const { position: p, color: c, joints } = g.attributes
   const local = new Vector3(),
     dye = new Color()
@@ -549,6 +549,12 @@ function complexion(g, face, base) {
     const jaw = spot((z - 0.19) / 0.32, (y + 0.543) / 0.199)
     // A light forehead, fine straight bridge and nearly level mouth.
     local.x *= 1 - 0.032 * chin + 0.049 * jaw
+    if (forged) {
+      // Follow the taper from the far cheek into the small chin and
+      // hold the corners of the downturned mouth against the muzzle.
+      local.x *= 1 - 0.105 * smoothstep(-y, 0.36, 0.85)
+      local.y -= 0.014 * front * spot((u - 0.15) / 0.067, (y + 0.5) / 0.068)
+    }
     local.y -= 0.017 * front * spot((u - 0.164) / 0.063, (y + 0.49) / 0.074)
     local.z +=
       0.028 * cheek +
@@ -620,6 +626,10 @@ function tresses(f, g, face) {
     const gleam = fall * Math.max(0, sin(wave + 0.14)) ** 6
     const gain = 0.89 + 0.092 * cos(6 * direction) + 0.47 * gleam - 0.13 * smoothstep(y, 712, 764)
     c.setXYZ(i, c.getX(i) * gain, c.getY(i) * gain * 0.964, c.getZ(i) * gain + 0.073 * gleam)
+    if (!f.classic) {
+      const ochre = 0.073 + 0.049 * (1 - fall)
+      c.setXYZ(i, c.getX(i) * 0.95, c.getY(i) * 0.96, c.getZ(i) + ochre * gain)
+    }
   }
   g.computeVertexNormals()
   bind(g, face.slot, shoulder, (_, y) => smoothstep(f.oy - y, 694, 713) * 0.94)
@@ -634,7 +644,7 @@ export function eve(f, start, face) {
   handsAndFeet(f, f.shapes[0], parts.slice(0, first))
   for (const g of parts.slice(first)) {
     if (g.attributes.joints.getY(0) === 0) tresses(f, g, face)
-    else complexion(g, face, g === parts[first])
+    else complexion(g, face, g === parts[first], !f.classic)
   }
 
   face.voice = ['brush', 11, 0.135, 17, 1.14, 'silk']

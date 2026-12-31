@@ -417,7 +417,7 @@ function extremity(f, g) {
 
 // Tuck the locks behind the ears. The hair in the panel ends at the nape,
 // with a row of short hooks picking up the light along the outer edge.
-function portrait(g, face) {
+function portrait(g, face, forged) {
   const { position: p, color: c, joints: j } = g.attributes,
     hair = j.getX(0) === face.slot && j.getY(0) === 0,
     skull = j.getX(0) === face.slot && j.getY(0) === face.slot,
@@ -438,6 +438,10 @@ function portrait(g, face) {
         tip * (0.192 + 0.17 * ear + 0.033 * sin(12 * x + 4 * z)) +
         0.013 * drop * cos(curl)
       pt.z += wave * z + 0.061 * tip - ear * drop * 0.36
+      if (forged) {
+        pt.y += 0.088 * tip
+        pt.z += 0.032 * tip * sin(curl * 1.42)
+      }
       const glint = bell((sin(curl - 1.32) - 1) / 0.41) * drop,
         pigment =
           (g.type === 'TubeGeometry' ? 0.986 : 0.816) +
@@ -462,6 +466,15 @@ function portrait(g, face) {
       pt.x *= 1 + 0.051 * hinge - 0.139 * jaw - 0.036 * forward - 0.044 * mouth
       pt.y -= 0.024 * mouth + 0.019 * jaw
       pt.z += 0.034 * bridge + 0.039 * chin + 0.017 * mouth + 0.024 * arch + 0.013 * lip
+      if (forged) {
+        // In profile the short lower lip and chin sit almost on the
+        // vertical through the nose. The jaw rises behind the chin.
+        const plane = ramp(-y, 0.46, 0.81)
+        pt.z += 0.064 * plane * ramp(z, 0.06, 0.55) + 0.026 * mouth
+        pt.y += 0.127 * plane * (1 - ramp(z, 0.04, 0.62))
+        pt.x *= 1 - 0.061 * plane
+        pt.z -= 0.021 * forward * bell(x / 0.112, (y + 0.249) / 0.096)
+      }
       if (skull && c.getX(i) > 0.58) {
         const cheek =
             forward * bell((u - 0.392) / 0.195, (y + 0.17) / 0.16) +
@@ -529,7 +542,7 @@ export function adam(f, start, face) {
   if (!f.shapes[0].userData.humanforge) model(f, f.shapes[0], face)
   bindBody(f, f.shapes[0], face)
   for (const g of f.shapes.slice(start + 1)) {
-    if (g.attributes.joints) portrait(g, face)
+    if (g.attributes.joints) portrait(g, face, !f.classic)
     else extremity(f, g)
   }
   temples(f, face)

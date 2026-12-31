@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan, tubeDigit } from './nativeSpan.js'
+import { nativePalm } from './nativeHand.js'
 import { tap } from './tavern/tap.js'
 import { Group, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
@@ -568,6 +571,7 @@ export function huntsman(w) {
     hide,
     w.cpu ? 12 : 18
   )
+  deferSpan(m.shapes.at(-1), supporting(), 0, w.cpu ? 12 : 18, 0, 7, 3)
   const paw = m.shapes.length
   // The narrow metacarpus opens into four curled digits along the shaft.
   sweep(
@@ -581,6 +585,7 @@ export function huntsman(w) {
     fur,
     14
   )
+  nativePalm(m.shapes.at(-1), supporting(), 14)
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.032,
       y = -0.503 * x,
@@ -598,6 +603,7 @@ export function huntsman(w) {
       w.cpu ? 8 : 13,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - j)
     m.rod([x + 0.008, y + 0.007, 0.043], [x + 0.005, y - 0.024, 0.03], 0.009, 0.002, 0x49382a, 5)
   }
   m.curl(
@@ -612,6 +618,7 @@ export function huntsman(w) {
     11,
     7
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   placeParts(m, paw, grip.toArray(), [0, 0, 0])
 
   const elbow = new Vector3(0.574, 1.446, 0.194)
@@ -628,6 +635,7 @@ export function huntsman(w) {
     hide,
     w.cpu ? 12 : 18
   )
+  deferSpan(m.shapes.at(-1), supporting(), 0, w.cpu ? 12 : 18)
   const body = m.place(1.424, 0.231, 0.424)
   const h = part('Заячья голова с рогом')
   // Inclined forehead, high cheek and white chin. Work in the plane of
@@ -849,6 +857,7 @@ export function huntsman(w) {
     fur,
     14
   )
+  nativePalm(hornPaw.shapes.at(-1), supporting(), 14, -1)
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.029,
       y = 0.78 * x
@@ -865,6 +874,7 @@ export function huntsman(w) {
       w.cpu ? 8 : 12,
       6
     )
+    tubeDigit(hornPaw.shapes.at(-1), supporting(), j + 1)
   }
   hornPaw.curl(
     [
@@ -878,6 +888,7 @@ export function huntsman(w) {
     10,
     6
   )
+  tubeDigit(hornPaw.shapes.at(-1), supporting(), 0)
   const hand = mount(hornPaw, head, [0.793, 0.268, 0.485])
 
   const forearm = part('Рукав у рога')
@@ -894,6 +905,7 @@ export function huntsman(w) {
     hide,
     w.cpu ? 12 : 18
   )
+  deferSpan(forearm.shapes.at(-1), supporting(), 0, w.cpu ? 12 : 18)
   const sleeve = mount(forearm, body, elbow.toArray())
   const up = new Vector3(0, 1, 0)
   const wrist = new Vector3(0, -0.16, -0.101).add(hand.position)

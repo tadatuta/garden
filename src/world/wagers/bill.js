@@ -1,3 +1,6 @@
+import { supporting } from '../cast.js'
+import { nativePalm } from '../nativeHand.js'
+import { deferSpan, tubeDigit } from '../nativeSpan.js'
 import { CatmullRomCurve3, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { clamp, color, fb } from '../../paint.js'
 import { Model } from '../art.js'
@@ -233,6 +236,7 @@ function arms(m, n) {
       },
       n
     )
+    deferSpan(g, supporting(), 0, n)
     const [x, y, z] = path[1]
     join(g, [x - 0.036, y - 0.05, z - 0.048], [0.152, 0.18, 0.145], 0.57)
   }
@@ -273,6 +277,8 @@ function hands(m, n) {
     [0, 1, 0]
   )
 
+  nativePalm(m.shapes.at(-2), supporting(), n)
+  nativePalm(m.shapes.at(-1), supporting(), n, -1)
   const fingers = [
     [
       [-1.536, 2.317, -0.582],
@@ -348,6 +354,7 @@ function hands(m, n) {
   for (const [i, path] of fingers.entries()) {
     const skinny = i === 0 || i === 8
     m.curl(path, [skinny ? 0.017 : 0.022, 0.018, 0.015, 0.012, 0.002], hand, 26, 12)
+    tubeDigit(m.shapes.at(-1), supporting(), (i + 1) % 5)
     const tip = path[4],
       base = path[3].map((x, k) => x * 0.57 + tip[k] * 0.43)
     base[1] += i % 5 === 4 ? -0.004 : 0.004

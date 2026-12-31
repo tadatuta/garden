@@ -13,9 +13,20 @@ const donors = hands.map((parts) =>
   }))
 )
 
+function patch(form, index) {
+  return donors[(form.family === 'HumanForge' ? 0 : 2) + Number(form.feminine)][index]
+}
+
+// Use the source vertex's longitudinal coordinate when the knuckles
+// lift but the finger pads stay pinned to an object.
+export function nativeDigitT(g, i) {
+  const hand = g.userData.nativeHand
+  if (!hand) return i / (g.attributes.position.count - 1)
+  return patch(hand, hand.index).uv[2 * i] / 65535
+}
+
 function replacement(g, form, sides, index, stations, side, start = 0, pad = false) {
-  const donor = (form.family === 'HumanForge' ? 0 : 2) + Number(form.feminine)
-  const { rim, uv, faces, relief } = donors[donor][index]
+  const { rim, uv, faces, relief } = patch(form, index)
   const stride = sides + Number(pad)
   const rows = g.attributes.position.count / stride
   if (!Number.isInteger(rows) || rows < 2) throw new Error('Incomplete hand control section')

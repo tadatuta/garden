@@ -158,6 +158,10 @@ export function nativeBody(cage, body, form, limbs) {
       } else if (b < 0 || weights[id] > weights[b]) b = id
     }
     if (b < 0) b = a
+    // Several portraits reserve (head, chest) for loose hair. Reverse
+    // the equivalent pair on the neck, so repainted locks never pull
+    // a line of vertices out of the throat on a sideways glance.
+    if (a === 3 && b === 2) [a, b] = [b, a]
     joints[3 * j] = a
     joints[3 * j + 1] = b
     joints[3 * j + 2] = a === b ? 0 : Math.round((255 * weights[b]) / (weights[a] + weights[b]))

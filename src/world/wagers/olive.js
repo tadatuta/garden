@@ -1,3 +1,6 @@
+import { supporting } from '../cast.js'
+import { nativePad } from '../nativeHand.js'
+import { deferSpan, tubeDigit } from '../nativeSpan.js'
 import { CatmullRomCurve3, Object3D, Vector3 } from 'three'
 import { clamp, color, fb, mix } from '../../paint.js'
 import { Model } from '../art.js'
@@ -151,10 +154,13 @@ function body(m) {
       [0.291, 0.045, -0.168, 0.052, 0.047],
     ],
   ]
+  deferSpan(torso, supporting(), 4, m.world.cpu ? 29 : 54)
   for (const [i, leg] of legs.entries()) {
     const [x, , z] = leg.at(-1)
     const hip = leg[1].slice(0, 3)
-    join(loft(m, leg), hip, [0.176, 0.29, 0.17])
+    const shin = loft(m, leg)
+    deferSpan(shin, supporting(), 2, m.world.cpu ? 13 : 27)
+    join(shin, hip, [0.176, 0.29, 0.17])
     join(torso, hip, [0.171, 0.24, 0.16])
     const pad = m.oval(
       [x, 0.048, z + 0.058],
@@ -204,6 +210,7 @@ function body(m) {
     [0.654, 2.108, 0.285, 0.029, 0.026],
     [0.662, 2.142, 0.288, 0.029, 0.025],
   ])
+  deferSpan(m.shapes.at(-1), supporting(), 0, m.world.cpu ? 13 : 27)
 }
 
 function reachingArm(m) {
@@ -225,6 +232,7 @@ function reachingArm(m) {
     ],
     forearm
   )
+  deferSpan(m.shapes.at(-1), supporting(), 0, m.world.cpu ? 13 : 27)
   for (let i = 0; i < 3; i++) {
     const d = i * 0.017
     stroke(
@@ -246,6 +254,7 @@ function reachingArm(m) {
 
 function upperHand(m) {
   m.oval([0.623, 2.499, 0.296], [0.044, 0.032, 0.025], forearm, [0.15, -0.1, 0.51], 26)
+  nativePad(m.shapes.at(-1), supporting())
   const fingers = [
     [
       [0.628, 2.504, 0.296],
@@ -279,6 +288,7 @@ function upperHand(m) {
   ]
   for (const [i, finger] of fingers.entries()) {
     stroke(m, finger, [0.015, 0.012, 0.008, 0.005, 0.001, 0.0006], forearm, 25)
+    tubeDigit(m.shapes.at(-1), supporting(), i === fingers.length - 1 ? 0 : i + 1)
     const nail = finger.slice(-3).map(([x, y, z]) => [x, y + 0.002, z + 0.004])
     nail[2] = finger.at(-1)
     stroke(m, nail, [0.0045, 0.004, 0.0004], horn, 11)
@@ -294,6 +304,7 @@ function lowerHand(m) {
     v = 0.835 / length
   const along = (h, r, d) => [x + u * h - v * r, y + v * h + u * r, z + d]
   m.oval(along(-0.006, -0.068, 0.002), [0.036, 0.073, 0.029], forearm, [0, 0, -Math.atan2(u, v)], 24)
+  nativePad(m.shapes.at(-1), supporting())
   // Fingers follow the radial surface of the shaft, leaving its core open.
   for (const [i, h] of [-0.051, -0.023, 0.007, 0.037].entries()) {
     const arc = [-1.79, -0.94, -0.24, 0.47, 1.14, 1.71]
@@ -302,6 +313,7 @@ function lowerHand(m) {
       return along(h - 0.009 * j + 0.012 * Math.sin(0.62 * j), r * Math.sin(a), r * Math.cos(a))
     })
     stroke(m, points, [0.015, 0.014, 0.011, 0.01, 0.006, 0.001], forearm, 25)
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
     const nail = points.slice(-3).map(([a, b, c], j) => [a - 0.0025, b + 0.001, c + (2 - j) * 0.003])
     stroke(m, nail, [0.005, 0.006, 0.0008], horn, 11)
   }
@@ -318,6 +330,7 @@ function lowerHand(m) {
     forearm,
     24
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 function muzzle(m) {

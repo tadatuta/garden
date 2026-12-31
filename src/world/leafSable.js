@@ -1,4 +1,15 @@
-import { DynamicDrawUsage, CatmullRomCurve3, Group, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
+import { supporting } from './cast.js'
+import { tubeDigit, movingArm } from './nativeSpan.js'
+import { nativePad } from './nativeHand.js'
+import {
+  DynamicDrawUsage,
+  CatmullRomCurve3,
+  Group,
+  MathUtils,
+  Object3D,
+  Quaternion,
+  Vector3,
+} from 'three'
 import { color } from '../paint.js'
 import { Model } from './art.js'
 import { mount, resonator } from './chorus.js'
@@ -479,6 +490,9 @@ function pawAndArm(part, figure, anchor, d, cpu) {
     }
     shape.computeVertexNormals()
   }
+  nativePad(hand.shapes[0], supporting())
+  for (let i = 0; i < 4; i++) tubeDigit(hand.shapes[1 + i * 2], supporting(), d < 0 ? i + 1 : 4 - i)
+  tubeDigit(hand.shapes.at(-1), supporting(), 0)
   const handMesh = mount(hand, figure, [0, 0, 0])
   const world = new Vector3()
   const turn = new Quaternion()
@@ -529,13 +543,15 @@ function pawAndArm(part, figure, anchor, d, cpu) {
   )
   const arm = sweep(m, path, coat, sideCount, [0, 1, 0])
   join(arm, [-0.033 + d * 0.066, 1.66, -0.132], [0.19, 0.17, 0.16], 0.69)
+  const blend = movingArm(arm, supporting(), sideCount, (i) =>
+    MathUtils.smootherstep(i, 1, path.length - 1)
+  )
   const mesh = mount(m, figure, [0, 0, 0])
   const p = mesh.geometry.attributes.position
   p.setUsage(DynamicDrawUsage)
   const rest = p.array.slice()
   const previous = new Vector3()
   const shift = new Vector3()
-  const blend = path.map((_, i) => MathUtils.smootherstep(i, 1, path.length - 1))
   // The final station is seated in the palm after the singer's pose has settled.
   mesh.frustumCulled = false
   return (grip) => {
@@ -544,7 +560,7 @@ function pawAndArm(part, figure, anchor, d, cpu) {
     if (shift.distanceToSquared(previous) < 1e-10) return
     previous.copy(shift)
     for (let i = 0; i < p.count; i++) {
-      const f = blend[Math.floor(i / sideCount)]
+      const f = blend[i]
       p.setXYZ(i, rest[3 * i] + f * shift.x, rest[3 * i + 1] + f * shift.y, rest[3 * i + 2] + f * shift.z)
     }
     p.needsUpdate = true

@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { deferSpan } from './nativeSpan.js'
+import { nativePalm, nativeDigitT } from './nativeHand.js'
 import { modelTrunk, modelJoint } from './figurePlanes.js'
 import { Color, MathUtils, Vector3 } from 'three'
 import { expression } from './acting.js'
@@ -209,6 +212,7 @@ function hand(m, n, near) {
     skin,
     n
   )
+  nativePalm(m.shapes.at(-1), supporting(), n, a)
   for (let i = 0; i < 5; i++) {
     const thumb = i === 4
     const span = [-0.016, -0.005, 0.006, 0.017, 0.021][i]
@@ -225,15 +229,13 @@ function hand(m, n, near) {
         ),
       thumb ? 0.0083 : 0.0072 - 0.0003 * i,
       grain,
-      [0, 1, 0]
+      [0, 1, 0],
+      0.86,
+      1,
+      thumb ? 0 : 4 - i
     )
     // The finger pads are still on the cap when the knuckles rise.
-    bind(
-      finger,
-      0,
-      near ? 17 : 18,
-      (_x, _y, _z, j) => 0.95 * Math.sin((Math.PI * j) / (finger.attributes.position.count - 1))
-    )
+    bind(finger, 0, near ? 17 : 18, (_x, _y, _z, j) => 0.95 * Math.sin(Math.PI * nativeDigitT(finger, j)))
   }
 }
 
@@ -256,6 +258,7 @@ function feet(m, n) {
       n,
       [0, 1, 0]
     )
+    deferSpan(m.shapes.at(-1), supporting(), 6, n)
     for (let j = 0; j < 5; j++) {
       const span = (j - 2) * 0.011 + 0.005
       digit(

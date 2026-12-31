@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#141e1b" />
+    <title>Рай · Адам и Ева — HumanForge</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="kicker">Сад земных наслаждений　 /　 Рай</div>
+          <h1>Адам и Ева</h1>
+        </div>
+        <div class="links">
+          <a id="old" href="./?start=creation&view=panel&figures=main">Рай в main ↗</a
+          ><a id="new" href="./?start=creation&view=panel">Рай с HumanForge ↗</a>
+        </div>
+      </header>
+      <nav aria-label="Ракурс" id="angles"></nav>
+      <section id="pair">
+        <figure>
+          <figcaption>
+            <div class="versions">
+              <button id="main">main</button><button id="both">Сравнить</button
+              ><button id="hf">HumanForge</button>
+            </div>
+            <button id="live" aria-pressed="false">Вращать в 3D</button>
+          </figcaption>
+          <div id="stage">
+            <img id="after" alt="Группа с моделями HumanForge" />
+            <img id="before" alt="Группа из основной ветки" />
+            <div id="rule"><span>‹　›</span></div>
+            <input
+              id="slider"
+              type="range"
+              min="0"
+              max="100"
+              step=".1"
+              aria-label="Доля исходной версии"
+            />
+            <div id="wait" role="status" hidden></div>
+          </div>
+          <div id="transport" hidden>
+            <button id="play">Пуск</button>
+            <input type="range" id="scrub" min="0" max="13" step=".01" aria-label="Секунда движения" />
+            <output id="stamp" for="scrub"></output>
+          </div>
+        </figure>
+        <figure>
+          <figcaption>
+            <span>Иероним Босх</span><a id="source" target="_blank" rel="noopener">Увеличить ↗</a>
+          </figcaption>
+          <img id="bosch" alt="Фрагмент левой створки триптиха" />
+        </figure>
+      </section>
+      <footer><span id="hint" aria-live="polite"></span><span id="time"></span></footer>
+      <aside>
+        <p>
+          Тела обеих фигур и часть рельефа лиц взяты из HumanForge. Кисти, стопы, волосы и мимика
+          сохранены из игры. На общем плане и портретах окружение скрыто, чтобы лучше видеть контуры.
+        </p>
+        <a href="https://github.com/tadatuta/garden/compare/311aa46...eden/humanforge"
+          >Изменения от 311aa46 ↗</a
+        >
+      </aside>
+    </main>
+    <script type="module" src="./tools/humanforge/compare.js"></script>
+  </body>
+</html>

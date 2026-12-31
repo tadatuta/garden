@@ -12,6 +12,7 @@ export default defineConfig({
         'models.html',
         'daylight.html',
         'throne.html',
+        'compare.html',
       ],
     },
   },

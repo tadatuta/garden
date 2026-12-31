@@ -365,7 +365,7 @@ export function shellLean(w, o, shell) {
   a.update = pose
   fitGround()
   pose(a, 0)
-  fairShoulders(o, 16)
+  fairShoulders(o, 16, null, 'axilla')
   supportedPose(w, a, () => {})
   return o
 }

@@ -387,7 +387,7 @@ export function shellFlower(w, o) {
   a.focusTarget = (out = aim) => out.copy(friend)
   fitGround()
   pose(a, 0)
-  fairShoulders(o, 22)
+  fairShoulders(o, 22, null, 'axilla')
 
   const plantModel = new Model(w, a.u, a.v, 'Синий цветок с двумя зелёными листьями')
   const held = b[holding.id + 2]

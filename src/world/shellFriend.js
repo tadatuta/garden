@@ -194,7 +194,9 @@ export function shellFriend(w, o, peer) {
   const armEnd = new Matrix4()
   const headWorld = new Matrix4()
   const headInverse = new Matrix4()
-  const roll = armRoll(touch, 0.34)
+  // Roll the upper arm clear of the ribs as she leans in. The elbow
+  // and the fingers resting on her companion stay on their targets.
+  const roll = armRoll(touch, o.geometry.sitter?.nativeSkin ? 0.68 : 0.34)
   const contactPole = [1, -0.15, -0.73]
   a.focusTarget = (out = target) => {
     const otherFace = peer.body.face
@@ -299,7 +301,7 @@ export function shellFriend(w, o, peer) {
   fitGround()
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 16)
+  fairShoulders(o, 16, null, 'axilla')
   supportedPose(w, a, () => {})
   w.afterHands.push((t) => {
     if (a.last !== t) return

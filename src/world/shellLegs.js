@@ -147,13 +147,15 @@ export function shellLegs(w, o) {
 
   // The legs keep their load on the kneecaps. Find the shin and the
   // pointed foot contacts on the actual terrain for either tessellation.
-  function clearance(first, last, before) {
+  function clearance(first, last) {
     let gap = Infinity
     for (let i = 0; i < position.count; i++) {
       const id = joints.getX(i)
       if (id < first || id > last) continue
+      // The shin has not been posed when the toe is planted. Use only
+      // rigid foot vertices here, excluding the blended ankle seam.
+      if (first === last && joints.getY(i) !== id && joints.getZ(i)) continue
       local.fromBufferAttribute(position, i)
-      if (before && local.distanceToSquared(before) > 0.0196) continue
       point
         .copy(local)
         .applyMatrix4(b[id])
@@ -178,16 +180,16 @@ export function shellLegs(w, o) {
     at.y += (0.002 - clearance(thigh + 2, thigh + 2)) / scale
     place()
     const pole = [0, -1, 0]
-    const bindKnee = new Vector3(...knee)
     // Tip the bend towards the front of the fruit only as far as
-    // needed to take the weight on the knee and keep the shin clear.
+    // needed to take the weight on the knee. Include the entire shin
+    // since the slope can rise just beyond the kneecap.
     let low = 0
     let high = 1.5
     for (let step = 0; step < 16; step++) {
       const tilt = (low + high) / 2
       pole[0] = tilt * (i === 0 ? -1 : 1)
       plant(b, thigh, hip, knee, ankle, b[1], foot, pole)
-      const gap = clearance(thigh, thigh + 1, bindKnee)
+      const gap = clearance(thigh, thigh + 1)
       if (gap < 0.002) low = tilt
       else high = tilt
     }
@@ -307,7 +309,7 @@ export function shellLegs(w, o) {
 
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 30)
+  fairShoulders(o, 30, null, 'axilla')
   o.geometry.computeBoundingSphere()
   o.geometry.boundingSphere.radius += 0.34
   supportedPose(w, a, () => {})

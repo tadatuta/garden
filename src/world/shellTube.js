@@ -195,7 +195,7 @@ export function shellTube(w, o) {
 
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 14)
+  fairShoulders(o, 14, null, 'axilla')
   supportedPose(w, a, () => {})
   return o
 }

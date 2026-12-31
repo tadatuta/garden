@@ -78,7 +78,7 @@ function liftedHand(model, arm, handFrame) {
 
 // A low ridge of the inner rind supports the sitter. Its shallow lobes
 // leave the space under the front opening free for the people below.
-function lining(w) {
+function lining(w, seatLift) {
   const m = new Model(w, 621, 929, 'Внутренний гребень розовой скорлупы')
   const dark = color(0x54201f),
     middle = color(0x79332b)
@@ -86,12 +86,12 @@ function lining(w) {
     dark.clone().lerp(middle, 0.36 + 0.13 * Math.cos(14 * x + 17 * z) + 0.11 * Math.sin(9 * y - 21 * z))
   const rows = w.cpu ? 12 : 20
   const lobes = [
-    [-22.05, 1.58, 40.66, 0.34, 0.366, 0.46, 1.28],
+    [-22.05, 1.58, 40.66, 0.34, 0.366, 0.46, 1.28, seatLift],
     [-22.98, 1.341, 39.58, 0.34, 0.125, 0.4, 0.09],
     [-21.65, 1.312, 39.54, 0.32, 0.13, 0.42, 0.09],
     [-21.14, 2.153, 41.36, 0.74, 0.11, 0.25, 0.04],
   ]
-  for (const [cx, cy, cz, rx, ry, rz, taper] of lobes) {
+  for (const [cx, cy, cz, rx, ry, rz, taper, lift = 0] of lobes) {
     rings(
       m,
       rows,
@@ -106,7 +106,9 @@ function lining(w) {
         const side = Math.sin(t) ** 0.75 * (1 + 0.045 * Math.sin(3 * a) * Math.sin(t))
         return [
           cx - X(621) + rx * (1 - 0.44 * recess) * side * Math.sin(a),
-          cy + ry * y,
+          // Raise just the bearing surface under the seated hip. Keep
+          // the space above the head in the lower opening unchanged.
+          cy + ry * y + lift * MathUtils.smoothstep(y, 0.27, 0.91),
           cz - Z(929) + rz * side * Math.cos(a) * (1 - 0.55 * reach) - swept - 0.39 * reach,
         ]
       },
@@ -303,8 +305,8 @@ export function shellUpturned(w, o) {
   }
   a.update = pose
   pose(a, 0)
-  fairShoulders(o, 40)
+  fairShoulders(o, 40, null, 'axilla')
   supportedPose(w, a, () => {})
-  lining(w)
+  lining(w, body.nativeSkin ? 0.026 : 0)
   return o
 }

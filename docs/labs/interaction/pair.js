@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { individualVertex } from '../../../src/world/individuality.js'
 import { vertexRig } from '../../../src/world/rig.js'
 import { exchange, pose, end, takeAt, releaseAt } from './exchange.mjs'
+import { faceSignals } from './faces.mjs'
 import { apple, meadow } from './meadow.mjs'
 
 function paint(actor, world, t) {
@@ -190,22 +191,25 @@ export function showPair({ frame, button, status, stat }) {
     elapsed = 0,
     accum = 0,
     lastStatus = '',
-    heard = false
+    heard = false,
+    near = false,
+    declined = false
   let audio
   const play = button('Пауза', () => {
     if (game.time >= end) {
-      reset()
+      reset(declined)
       return
     }
+    paintNeeded = true
     paused = !paused
     play.textContent = paused ? 'Продолжить' : 'Пауза'
   })
-  button('Сменить ракурс', () => frameAt((view + 1) % views.length))
+  const cycle = button('Сменить ракурс', () => frameAt((view + 1) % views.length))
   function notice() {
     called = elapsed
     paintNeeded = true
   }
-  button('Привлечь взгляд', () => {
+  const call = button('Привлечь взгляд', () => {
     if (game.time >= end) reset()
     paused = false
     notice()
@@ -217,9 +221,11 @@ export function showPair({ frame, button, status, stat }) {
     notice()
     block.textContent = waiting ? 'Отойти' : 'Занять проход'
   })
-  button('Не принять плод', () => reset(true))
-  button('Сначала', () => reset())
+  const refuse = button('Не принять плод', () => reset(true))
+  const restart = button('Сначала', () => reset())
   function reset(miss = false) {
+    declined = miss
+    near = false
     game.reset(miss)
     elapsed = accum = 0
     called = -10
@@ -263,24 +269,55 @@ export function showPair({ frame, button, status, stat }) {
   canvas.onpointerup = (e) => {
     if (origin && Math.hypot(e.clientX - origin[0], e.clientY - origin[1]) < 4 && !paused) notice()
   }
+  const hotkeys = { KeyP: play, KeyB: block, KeyC: cycle, KeyN: refuse, KeyR: restart, Space: call }
+  const down = new Set()
+  const up = (e) => down.delete(e.code)
+  const clear = () => down.clear()
   const key = (e) => {
-    if (e.code === 'KeyP' && !e.repeat) play.click()
+    if (e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target.matches?.('input[type=file],textarea'))
+      return
+    if (e.code === 'Space' && e.target.matches?.('button:focus-visible,summary:focus-visible')) return
+    if (['KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) down.add(e.code)
+    if (Object.hasOwn(hotkeys, e.code)) {
+      e.preventDefault()
+      enable()
+      hotkeys[e.code].click()
+    }
   }
   window.addEventListener('keydown', key)
+  window.addEventListener('keyup', up)
+  window.addEventListener('blur', clear)
+  const upAxis = new T.Vector3(0, 1, 0),
+    observerTarget = new T.Vector3(0, 2.55, 0.1)
   function draw(_, delta) {
     const step = 1 / 60
+    if (down.size) {
+      const offset = camera.position.sub(controls.target)
+      const arc = (((down.has('KeyA') - down.has('KeyD')) * 68 * Math.PI) / 180) * delta
+      const travel = (down.has('KeyS') - down.has('KeyW')) * 1.6 * delta
+      offset
+        .applyAxisAngle(upAxis, arc)
+        .setLength(
+          T.MathUtils.clamp(offset.length() + travel, controls.minDistance, controls.maxDistance)
+        )
+      camera.position.add(controls.target)
+      controls.update()
+    }
     if (!paused && game.time < end) {
+      const range = camera.position.distanceTo(observerTarget)
+      if (!near && range < 1.65) {
+        near = true
+        notice()
+      }
+      if (range > 2.05) near = false
       accum += delta
       while (accum >= step) {
         accum -= step
         elapsed += step
-        const t = elapsed - called
-        const attention =
-          waiting && game.time >= 1.5
-            ? 0.95
-            : T.MathUtils.smoothstep(t, 0, 0.31) * (1 - T.MathUtils.smoothstep(t, 1.08, 2.13))
-        if (!waiting || game.time < 1.5) game.advance(attention, camera.position, elapsed)
-        else pose(game.pair, game.time, attention, camera.position, elapsed)
+        const held = waiting && game.time >= 1.5
+        const attention = faceSignals(elapsed - called, held)
+        if (!held) game.advance(attention, camera.position, elapsed)
+        else pose(game.pair, game.time, attention, camera.position, elapsed, declined)
       }
       paintNeeded = true
     }
@@ -369,6 +406,8 @@ export function showPair({ frame, button, status, stat }) {
     controls.dispose()
     host.removeEventListener('pointerdown', enable)
     window.removeEventListener('keydown', key)
+    window.removeEventListener('keyup', up)
+    window.removeEventListener('blur', clear)
     audio?.close()
     for (const o of scene.children) {
       o.geometry.dispose()

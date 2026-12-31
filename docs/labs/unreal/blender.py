@@ -14,7 +14,10 @@ scene.world = bpy.data.worlds.new("Sky")
 scene.world.color = (.26,.47,.54)
 data = open(source, "rb")
 magic, count, fps, give, drop, radius = struct.unpack("<4sIIIIf", data.read(24))
-assert magic == b"HRT1" and fps == 60 and count == 571
+assert magic in (b"HRT1", b"HRT2") and fps == 60 and count == 571
+offset = 10 if magic == b"HRT2" else 7
+if offset == 10:
+    data.read(2*14*4) # local portrait frames for the runtime
 scene.render.fps = fps
 scene.frame_start, scene.frame_end = 0, count - 1
 scene.render.resolution_x,scene.render.resolution_y = 1280, 864
@@ -76,7 +79,7 @@ for part,name in enumerate(['Floor','Meadow','Fruit','Carrier','Visitor']):
         fruit.rotation_mode='QUATERNION'
     elif part>=3:
         rigs.append(attach(name,raw[:,28:32],obj))
-frames=np.frombuffer(data.read(),dtype='<f4').reshape((count,1303))
+frames=np.frombuffer(data.read(),dtype='<f4').reshape((count,1296+offset))
 def animate(obj,i,loc,q,scale=None):
     if i and q.dot(obj.rotation_quaternion)<0: q.negate()
     obj.location=loc
@@ -90,7 +93,7 @@ for i,row in enumerate(frames):
     q=Quaternion((row[6],*row[3:6]))
     animate(fruit,i,rot @ Vector(row[:3]),rot.to_quaternion() @ q @ rot_inv.to_quaternion())
     if i%2 and i not in (give,drop-1): continue
-    for rig,person in zip(rigs,row[7:].reshape(2,2,27,3,4)[0]):
+    for rig,person in zip(rigs,row[offset:].reshape(2,2,27,3,4)[0]):
         for label,affine in zip(names,person):
             m=Matrix(affine.tolist()+[[0,0,0,1]])
             animate(rig.pose.bones[label],i,*(rot @ m @ rot_inv).decompose())

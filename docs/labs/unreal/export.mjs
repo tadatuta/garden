@@ -2,7 +2,7 @@
 import { exchange, pose, end, takeAt, releaseAt, radius } from '../interaction/exchange.mjs'
 import { vertices, triangles } from '../interaction/study.mjs'
 import { apple, meadow } from '../interaction/meadow.mjs'
-import { Matrix4, Vector3 } from 'three'
+import { Matrix4 } from 'three'
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises'
 import { join, relative as relativePath, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,7 +10,7 @@ import { zipSync } from 'three/addons/libs/fflate.module.js'
 import assert from 'node:assert/strict'
 
 const game = exchange(true)
-const chunks = [Buffer.from('HRT1')]
+const chunks = [Buffer.from('HRT2')]
 function uint(...values) {
   chunks.push(Buffer.from(Uint32Array.from(values).buffer))
 }
@@ -20,6 +20,24 @@ function float(values) {
 }
 uint(end * 60 + 1, 60, takeAt * 60, releaseAt * 60)
 float([radius])
+const rows = ({ elements: e }) => [
+  e[0],
+  e[4],
+  e[8],
+  e[12],
+  e[1],
+  e[5],
+  e[9],
+  e[13],
+  e[2],
+  e[6],
+  e[10],
+  e[14],
+]
+for (const {
+  body: { face },
+} of game.pair)
+  float([...rows(face.frame), face.h, face.eyeline])
 function mesh({ position: p, normal: n, color: c, joints: j }, index) {
   const raw = Buffer.alloc(p.count * 32)
   uint(p.count, index.length)
@@ -45,13 +63,12 @@ for (const o of [meadow(true), apple(), ...game.pair.map((a) => a.o)]) {
   const g = o.geometry
   mesh(g.attributes, g.index.array)
 }
-const camera = new Vector3(0.24, 2.59, 3.37),
-  m = new Matrix4()
+const m = new Matrix4()
 for (let tick = 0; tick <= end * 60; tick++) {
   if (tick) game.advance()
-  const frame = [...game.fruit.toArray(), ...game.rotation.toArray()]
+  const frame = [...game.fruit.toArray(), ...game.rotation.toArray(), 0, 0, 0]
   for (let track = 0; track < 2; track++) {
-    if (track) pose(game.pair, game.time, 1, camera, game.time, false, game.impact)
+    if (track) pose(game.pair, game.time, 0, undefined, game.time, true).toArray(frame, 7)
     for (const a of game.pair) {
       for (const bone of a.b.slice(0, 27)) {
         const e = m.multiplyMatrices(a.o.matrixWorld, bone).elements
@@ -59,7 +76,7 @@ for (let tick = 0; tick <= end * 60; tick++) {
       }
     }
   }
-  assert.equal(frame.length, 7 + 4 * 27 * 12)
+  assert.equal(frame.length, 10 + 4 * 27 * 12)
   float(frame)
 }
 game.dispose()
@@ -70,7 +87,11 @@ for (const f of await readdir(dir, { recursive: true, withFileTypes: true })) {
   if (!f.isFile()) continue
   const path = join(f.parentPath, f.name)
   const relative = relativePath(dir, path).split(sep).join('/')
-  if (!/^(Garden\.uproject|Config\/\w+\.ini|Source\/(Garden\/)?[\w.]+\.(cs|cpp|h))$/.test(relative))
+  if (
+    !/^(Garden\.uproject|run\.py|Content\/Python\/init_unreal\.py|Config\/\w+\.ini|Source\/(Garden\/)?[\w.]+\.(cs|cpp|h))$/.test(
+      relative
+    )
+  )
     continue
   files['Garden/' + relative] = await readFile(path)
 }
@@ -78,6 +99,10 @@ for (const file of [
   'Garden.uproject',
   'Source/Garden/ExchangeMode.cpp',
   'Source/Garden/Study.h',
+  'Source/Garden/Trial.h',
+  'Source/Garden/Portrait.h',
+  'run.py',
+  'Content/Python/init_unreal.py',
   'Source/GardenEditor.Target.cs',
   'Config/DefaultEngine.ini',
 ])

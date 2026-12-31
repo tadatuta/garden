@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
-#include "Study.h"
+#include "Trial.h"
 #include "ExchangeMode.generated.h"
 
 class ACameraActor;
@@ -21,12 +21,22 @@ private:
     UPROPERTY() TObjectPtr<USphereComponent> Ball;
     UPROPERTY() TObjectPtr<ACameraActor> Lens;
     Grove::Study Clip;
-    int32 Step=0, View=0;
-    float Remainder=0, Look=0, Call=0;
-    bool Stopped=false, Blocked=false, Ready=false;
+    Grove::Trial Trial;
+    int32 View=0;
+    double Remainder=0;
+    bool Ready=false, Benchmark=false, Exported=false;
     FVector SavedLinear=FVector::ZeroVector, SavedAngular=FVector::ZeroVector;
-    void UpdatePart(int32 Index, bool Create);
+    FVector Focus=FVector::ZeroVector;
+    FString Trace;
+    void UpdatePart(int32 Index,bool Create);
     void ShowView();
-    void RestartStudy();
+    void Input(APlayerController* Player,float Dt);
+    void RestartStudy(bool Decline=false);
     void PauseStudy();
+    void DrawPeople();
+    void Record();
+    void Finish();
+    UFUNCTION()
+    void Land(UPrimitiveComponent* Component,AActor* OtherActor,UPrimitiveComponent* Other,
+              FVector NormalImpulse,const FHitResult& Hit);
 };

@@ -5,7 +5,7 @@
 #include <vector>
 
 // Fixed little-endian fixture. Each joint is a 3 x 4 affine matrix in metres.
-// Frame zero is the initial pose. The alternate track looks toward camera 1.
+// The two tracks hold the exchange and the withdrawn hand in the same space.
 namespace Grove {
 using U32 = std::uint32_t;
 struct Vec { float X, Y, Z; };
@@ -26,12 +26,17 @@ struct Joint {
         return {Dot(Row[0]), Dot(Row[1]), Dot(Row[2])};
     }
 };
+struct FaceBind {
+    Joint Basis;
+    float Height, EyeLine;
+};
 struct Frame {
     Vec Fruit;
     float Spin[4];
+    Vec Retained;
     Joint Bones[2][2][27];
 };
-static_assert(sizeof(Vertex)==32 && sizeof(Frame)==1303*4);
+static_assert(sizeof(Vertex)==32 && sizeof(Frame)==1306*4 && sizeof(FaceBind)==56);
 inline Vec Blend(Vec A, Vec B, float F) {
     return {A.X+(B.X-A.X)*F, A.Y+(B.Y-A.Y)*F, A.Z+(B.Z-A.Z)*F};
 }
@@ -42,6 +47,7 @@ inline Vec Skin(const Vertex& V, const Joint* Pose, bool Normal) {
 }
 struct Study {
     Mesh Models[5];
+    FaceBind Faces[2];
     std::vector<Frame> Frames;
     U32 Hz=0, Give=0, Drop=0;
     float Radius=0;
@@ -53,10 +59,11 @@ struct Study {
         };
         char Tag[4];
         U32 Count;
-        if (!Read(Tag,4) || std::memcmp(Tag,"HRT1",4) || !Read(&Count,4) ||
+        if (!Read(Tag,4) || std::memcmp(Tag,"HRT2",4) || !Read(&Count,4) ||
             !Read(&Hz,4) || !Read(&Give,4) || !Read(&Drop,4) || !Read(&Radius,4) ||
             Hz!=60 || Give==0 || Give>=Drop || Drop>=Count || Count>3600 ||
             !(Radius>0 && Radius<1)) return false;
+        if (!Read(Faces,sizeof(Faces))) return false;
         for (Mesh& M : Models) {
             U32 N, I;
             if (!Read(&N,4) || !Read(&I,4) || !N || !I || I%3 || N>2000000 || I>12000000 ||

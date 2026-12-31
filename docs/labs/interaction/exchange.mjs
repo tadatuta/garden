@@ -2,8 +2,9 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { createActor } from 'xstate'
 import { person } from '../../../src/world/people.js'
-import { plant, expression } from '../../../src/world/acting.js'
-import { blink, pivot, pulse } from '../../../src/world/rig.js'
+import { plant } from '../../../src/world/acting.js'
+import { portray } from './faces.mjs'
+import { pivot, pulse } from '../../../src/world/rig.js'
 import { detail } from '../../../src/forms.js'
 import { interaction, route, vertices, triangles, point } from './study.mjs'
 const V = T.Vector3,
@@ -113,7 +114,8 @@ export function pose(
   eye = new V(0, 2.6, 3),
   seconds = t,
   miss = false,
-  impact = 0
+  impact = 0,
+  withPortrait = true
 ) {
   const legs = pair[0].body.legs.map((l) => step(t, l))
   const stride = (legs[0].u + legs[1].u) / 2
@@ -137,7 +139,7 @@ export function pose(
       o,
       b,
       side: s,
-      body: { face, hips, pelvis, arms },
+      body: { hips, pelvis, arms },
       socket,
     } = a
     const carrier = s < 0
@@ -154,40 +156,6 @@ export function pose(
       0.011 * bob + 0.07 * pulse(t, 2.5, 3.52, 4.03, 5.5) + (miss ? 0 : 0.115 * ease(t, 6.5, 7.6))
     pivot(b[2], b[1], hip, bow, -s * 0.06, 0.012 * bob, 0, 0.005 * bob)
     b[31].elements[7] = bob
-    const [hx, hy, hz] = face.origin
-    const head = v(face.origin).applyMatrix4(o.matrixWorld)
-    const glance = eye.clone().sub(head).applyAxisAngle(Y, -angle)
-    const target = T.MathUtils.clamp(Math.atan2(glance.x, glance.z), -0.93, 0.93)
-    const observe = attention * (carrier ? 0.92 : 1)
-    const recoil = impact ? pulse(t - impact / 60, carrier ? 0.085 : 0.025, 0.19, 0.24, 0.61) : 0
-    const inspect = pulse(t, 2.38, 3.2, 4.1, 4.96) + (miss ? 0 : ease(t, 6.1, 7.62))
-    const nod = (carrier ? 0.068 : -0.05) * pulse(t, 4.2, 4.6, 4.75, 5.22)
-    const turn = T.MathUtils.lerp(-s * (0.35 - 0.36 * inspect) + 0.037 * bob, target, observe)
-    const pitch = T.MathUtils.lerp(
-      0.034 + 0.44 * inspect + (miss ? 0 : 0.28 * ease(t, 6.92, 7.6)) + nod - 0.077 * recoil,
-      -Math.atan2(glance.y, Math.hypot(glance.x, glance.z)),
-      observe
-    )
-    pivot(
-      b[3],
-      b[2],
-      [hx, hy - 0.108, hz - 0.018],
-      pitch - bow - face.angles[0],
-      turn - face.angles[1],
-      s * 0.035 * bob
-    )
-    expression(
-      b,
-      face,
-      Math.max(blink(seconds, carrier ? 4 : 9), recoil * 0.82),
-      0.36 * turn,
-      -0.64 * inspect,
-      0.36 * observe + 0.28 * recoil,
-      (miss ? -0.13 : 0.56) * pulse(t, 3.7, 4.53, 5.3, 6.1),
-      0.27 * observe + 0.38 * recoil,
-      0.06 * (1 + bob),
-      s * 0.15
-    )
     for (const [i, { hip, knee, ankle, thigh }] of a.body.legs.entries()) {
       const { u, lift } = carrier ? legs[i] : { u: 1, lift: 0 }
       const foot = v(ankle).applyAxisAngle(Y, angle)
@@ -237,7 +205,30 @@ export function pose(
       b[finger].copy(hand)
     }
   }
+  if (withPortrait) portray(pair, t, attention, eye, seconds, miss, impact, centre)
   return centre
+}
+
+// Use the same skinned support test as Trial.h. Only the lower hemisphere
+// counts and the two hands must support opposite sides of the fruit.
+function handGap(a, fruit) {
+  const { position: p, joints: j } = a.o.geometry.attributes
+  const { id, finger } = a.socket.arm
+  const q = new V(),
+    r = new V()
+  let best = Infinity
+  for (let i = 0; i < p.count; i++) {
+    const joint = j.getX(i)
+    if (joint !== id + 2 && joint !== finger) continue
+    q.fromBufferAttribute(p, i)
+    r.copy(q).applyMatrix4(a.b[j.getY(i)])
+    q.applyMatrix4(a.b[joint])
+      .lerp(r, j.getZ(i) / 255)
+      .applyMatrix4(a.o.matrixWorld)
+    if (q.y <= fruit.y && a.side * (q.x - fruit.x) >= -0.01)
+      best = Math.min(best, q.distanceTo(fruit) - radius)
+  }
+  return Math.abs(best)
 }
 
 export function exchange(lite = false) {
@@ -268,7 +259,7 @@ export function exchange(lite = false) {
     tick = 0
     impact = 0
     gap = undefined
-    fruit.copy(pose(pair, 0))
+    fruit.copy(pose(pair, 0, 0, undefined, 0, miss))
     body.setBodyType(R.RigidBodyType.KinematicPositionBased, true)
     body.setRotation(rotation.identity(), true)
     body.setTranslation(fruit, true)
@@ -277,13 +268,13 @@ export function exchange(lite = false) {
     send('CLAIM', 'carrier', { route })
     send('TOUCH', 'carrier', { gap: fruit.distanceTo(pair[0].contact) })
   }
-  function advance(attention = 0, eye, seconds) {
+  function advance(attention = 0, eye = new V(0.24, 2.59, 3.37), seconds) {
     if (tick >= end * 60) return
     tick++
     const t = tick / 60
-    const target = pose(pair, t, attention, eye, seconds, miss, impact)
+    const target = pose(pair, t, attention, eye, seconds, miss, impact, false)
     if (tick === takeAt * 60) {
-      gap = Math.max(...pair.map((a) => target.distanceTo(a.contact)))
+      gap = Math.max(...pair.map((a) => handGap(a, target)))
       send('GIVE', 'carrier', { to: 'visitor', gap })
       miss = state().context.owner !== 'visitor'
     }
@@ -303,6 +294,7 @@ export function exchange(lite = false) {
     })
     fruit.copy(body.translation())
     rotation.copy(body.rotation())
+    portray(pair, t, attention, eye, seconds ?? t, miss, impact, fruit)
   }
   reset()
   return {

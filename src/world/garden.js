@@ -288,8 +288,8 @@ function pods(w) {
   const b = new Model(w, 1026, 930, 'Земляника')
   berry(b, 0, 1.81, 0, 1.967, 269)
   b.place(1, 0.16, 1.63)
-  const sitter = person(w, 1020, 950, 2.01, -0.41, 'sit', 0)
-  sitter.actor.restBend = 0.18
+  const sitter = person(w, 1020, 950, 2.01, 0.374, 'sit', 0)
+  sitter.actor.restBend = 0.095
   // Keep the overhanging fork in front of the berry when the wearer turns.
   // arrange() carries the blocking circle to the same landing.
   const leaner = person(w, 995, 930, 1.94, 0.56, 'bend', 1)

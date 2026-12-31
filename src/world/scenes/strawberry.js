@@ -123,6 +123,21 @@ function kneelByFruit(w, a) {
 
 export default function (w) {
   const sitter = actorAt(w, 1020, 950)
+  if (sitter) {
+    const { b, body, update } = sitter
+    // One palm carries the weight. The other follows the lips, even
+    // as the head turns towards the visitor. Solve both elbows anew.
+    sitter.update = (...args) => {
+      update(...args)
+      for (const { id, shoulder, elbow, wrist, finger, d } of body.arms) {
+        const hand = b[id + 2]
+        if (d < 0) hand.identity()
+        else hand.copy(b[3])
+        b[finger].copy(hand)
+        plant(b, id, shoulder, elbow, wrist, b[2], hand, d < 0 ? [-0.6, 0, -1] : [0.85, -1, -0.21], true)
+      }
+    }
+  }
   const actor = actorAt(w, 995, 930)
   kneelByFruit(w, actorAt(w, 1058, 933))
   const berry = w.scene.getObjectByName('Земляника')
@@ -178,6 +193,7 @@ export default function (w) {
       const smile = beat(t, 6.25, 7.1, 8.1, 9.65)
       return {
         fix: 0.22 * smile,
+        squint: 0.21 + 0.04 * smile,
         part: 0.11 * inhale,
         leftCurl: 0.15 * inhale - 0.088 * smile,
         brow: 0.13 * inhale,

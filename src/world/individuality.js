@@ -24,6 +24,14 @@ export function individuality(actor) {
   b[29].copy(b[28]).invert()
   // Parameters are packed by GLSL column, not row.
   b[30].fromArray(Array.from({ length: 16 }, (_, i) => choose(501 + i)))
+  // At the strawberry the head turns towards the viewer. Broad,
+  // softly lit temples, level brows, a short chin and a narrow mouth.
+  if (u === 1020 && v === 950) {
+    b[27].elements[0] = 0.06
+    b[27].elements[1] = 0.16
+    b[30].elements.splice(0, 8, 0.34, 0.21, -0.31, -0.43, 0.03, -0.34, -0.52, 0.19)
+    b[30].elements[11] = 0.41
+  }
   b[31].fromArray([
     ...Array.from({ length: 7 }, (_, i) => choose(540 + i)),
     0, // Air in the rib cage, signed. Updated by act().
@@ -98,7 +106,7 @@ export const individualVertex = `
       float malar=1.-smoothstep(.015,.165,abs(y+.148+.22*(x-.35)));
       float hollow=1.-smoothstep(.035,.21,abs(y+.356));
       float chinPad=(1.-smoothstep(.02,.162,abs(y+.70)))*(1.-smoothstep(.03,.29,x));
-      a.z+=front*(arch*(.033*malar-(.019+.018*age)*hollow)+(.022+.013*detail.z)*chinPad);
+      a.z+=front*(arch*(.021*malar-(.009+.012*age)*hollow)+(.022+.013*detail.z)*chinPad);
       if(bones[27][2].w < -1.5 && hair==0.){
         float flinch=bones[27][2].z;
         // The choir and bettors have a second set of form weights in place of a clasp.

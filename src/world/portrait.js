@@ -314,6 +314,15 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
             [0.005, -0.005, 0.008][k] * cheek)
       }
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
+      if (model && !eden) {
+        // Soften the transition from the plane of the cheek to the
+        // chin. The shallow half-tone in the panel has no deep furrow.
+        const pad = bump((u - 0.36) / 0.23, (y + 0.364) / 0.218)
+        const lower = bump((y + 0.564) / 0.284, 0)
+        jaw += (model.feminine ? 0.112 : 0.047) * lower
+        z +=
+          front * ((model.feminine ? 0.034 : 0.014) * pad - 0.026 * bump(x / 0.132, (y + 0.23) / 0.204))
+      }
       z = facialDepth(model, x, y, z)
       return [x * jaw + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
     },
@@ -388,7 +397,11 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
           (0.028 + 0.012 * Math.sin(k * 7.3)) * Math.sin(t * 3.3) -
           0.032 * t * t +
           0.017 * d * Math.sin(k + 2)
-        const arch = eden ? [0.018, 0.015, 0.064][k] * Math.sin(0.5 + t * 2.38) : 0
+        const arch = eden
+          ? [0.018, 0.015, 0.064][k] * Math.sin(0.5 + t * 2.38)
+          : model?.feminine
+            ? 0.041 - 0.02 * t
+            : 0
         const y = h + arch + (j ? (0.006 * j - 0.012) * Math.sin(t * 2.55) : 0)
         return [x, y, forehead(x, y, 0.73 - 0.23 * t * t) + (j ? 0.013 : 0.004)]
       })

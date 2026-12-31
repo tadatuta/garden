@@ -55,7 +55,7 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     .sub(new T.Vector3(...elbow))
     .normalize()
   const planted = wrist[1] < 0.095
-  if (planted) dir.set(0.26, -0.172, 0.95).normalize()
+  if (planted) dir.set(m.berry ? -0.89 : 0.26, -0.172, m.berry ? 0.51 : 0.95).normalize()
   const inward = planted ? new T.Vector3(0, -1, 0) : new T.Vector3(-sign, 0, 0.18)
   inward
     .addScaledVector(dir, -dir.dot(inward))

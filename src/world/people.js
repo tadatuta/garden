@@ -1,3 +1,4 @@
+import { berryHand } from './berryHand.js'
 import { casting, section } from './cast.js'
 import { attach, chain, bind, assign } from './rig.js'
 import { individuality } from './individuality.js'
@@ -220,6 +221,10 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
     build[2],
     true
   )
+  if (m.berry && d > 0) {
+    berryHand(m, wrist, c)
+    return
+  }
   const open = pose === 'open' || pose === 'reach' || pose === 'swim'
   hand(
     m,
@@ -234,7 +239,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
   )
 }
 function sculpt(m, pose, k, feminine) {
-  const c = skins[k],
+  const c = m.berry ? 0xf0e1c3 : skins[k],
     balance = pose === 'balance',
     ride = pose === 'ride',
     sit = pose === 'sit',
@@ -251,7 +256,7 @@ function sculpt(m, pose, k, feminine) {
   const turn = k % 2 ? 1 : -1,
     hips = ride || kneel || sit || stoop || lift ? 0 : 0.036 * turn
   const yaw = reach ? -0.251 : sit ? 0.221 : ride ? 0.081 : turn * 0.131
-  const dip = reach ? 0.118 : lift ? 0.028 : ride ? -0.035 : turn * -0.073
+  const dip = m.berry ? 0.113 : reach ? 0.118 : lift ? 0.028 : ride ? -0.035 : turn * -0.073
   // Coordinates follow a curved spine, twisting from hip to shoulder.
   const point = (x, y, z) => {
     const t = clamp(y / 0.528),
@@ -393,20 +398,32 @@ function sculpt(m, pose, k, feminine) {
     m,
     head,
     k,
-    [
-      pitch,
-      balance
-        ? -0.12
-        : yaw + (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
-      dip + 0.04 * turn,
-    ],
+    m.berry
+      ? [0.081, -0.101, -0.295]
+      : [
+          pitch,
+          balance
+            ? -0.12
+            : yaw +
+              (reach ? 0.498 : sit ? -0.583 : ride ? 0.08 : guard ? -0.12 : turn * (0.181 + k * 0.051)),
+          dip + 0.04 * turn,
+        ],
     {
       guard,
+      ...(m.berry ? { size: 0.124, skin: c, wig: 0xbca779 } : {}),
       sitter: true,
       // The helmet and cropped cuts are unique to a single pose.
       // The pose cache already covers all repeats of those figures.
-      templates: guard || cropped ? undefined : m.world.portraitTemplates,
-      length: cropped ? (k === 0 ? 0.82 : 0.66) : feminine && (k === 1 || k === 3) ? 1.74 : undefined,
+      templates: guard || cropped || m.berry ? undefined : m.world.portraitTemplates,
+      length: m.berry
+        ? 1.26
+        : cropped
+          ? k === 0
+            ? 0.82
+            : 0.66
+          : feminine && (k === 1 || k === 3)
+            ? 1.74
+            : undefined,
     }
   )
   for (const d of [-1, 1]) {
@@ -464,6 +481,9 @@ function sculpt(m, pose, k, feminine) {
     } else if (ride) {
       elbow = [d * 0.258, y - 0.258, z + 0.139]
       wrist = [d * 0.119, y - 0.193 + d * 0.034, z + 0.39]
+    } else if (m.berry) {
+      elbow = d < 0 ? [-0.323, 0.367, 0.038] : [0.359, 0.44, 0.071]
+      wrist = d < 0 ? [-0.383, 0.057, 0.129] : [0.119, 0.694, 0.055]
     } else if (sit) {
       elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.354, 0.547, 0.151]
       wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.227, 0.567, 0.381]
@@ -660,7 +680,10 @@ export function person(
 ) {
   const cache = (w.poses ??= new Map()),
     form = casting({ u, v }, feminine),
-    key = (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
+    berry = u === 1020 && v === 950 && pose === 'sit',
+    key = berry
+      ? 'strawberry'
+      : (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -668,6 +691,7 @@ export function person(
     w.scene.add(o)
   } else {
     const m = new Model(w, u, v, 'Фигура · ' + pose)
+    m.berry = berry
     m.form = form
     sculpt(m, pose, k, feminine)
     assign(m, 0, 0)

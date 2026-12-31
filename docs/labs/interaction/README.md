@@ -2,7 +2,9 @@
 
 [К исследованию](../../world-technology.md) · [Исходный рельеф](../../../src/world/map.js) · [Сценарий опыта](study.mjs)
 
-Это технический опыт без графического интерфейса. Основная игра его не импортирует. У лаборатории свой список зависимостей и свой lock-файл. Версии Three.js и Rapier, сборщик и Playwright берутся из корня проекта.
+[Обход](https://tadatuta.github.io/garden/experiments.html#route) · [Передача](https://tadatuta.github.io/garden/experiments.html#grip) · [Падение](https://tadatuta.github.io/garden/experiments.html#fall) · [Скелет](https://tadatuta.github.io/garden/experiments.html#rig) · [Размер](https://tadatuta.github.io/garden/experiments.html#size)
+
+Страница `dist/experiments.html` собирается при `npm run build` и работает автономно. Для отдельной сборки выполните `node tools/build-lab.mjs`, для проверки в Chromium — `node tools/test-lab.mjs`. На странице показаны результаты вычислений и пробный GLB из Blender. Размеры измеряются сборщиком. Основная игра опыты не импортирует. Список зависимостей лаборатории также зафиксирован отдельно для повторения команд.
 
 ## Повторить
 

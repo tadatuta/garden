@@ -67,7 +67,7 @@ check(blocked === null, 'incomplete path accepted')
 
 // The prop owns the interaction. An NPC and a visitor send identical events.
 const near = ({ context, event }) => event.by === context.owner && event.gap < 0.03
-const interaction = createMachine({
+export const interaction = createMachine({
   id: 'fruit',
   initial: 'idle',
   context: { owner: null },
@@ -105,7 +105,7 @@ const interaction = createMachine({
 
 await R.init()
 const dt = 1 / 60
-function run(pause) {
+export function run(pause, samples) {
   const sim = new R.World({ x: 0, y: -12, z: 0 })
   sim.timestep = dt
   const queue = new R.EventQueue(true)
@@ -176,6 +176,7 @@ function run(pause) {
     if (still) return
     sim.step(queue)
     tick++
+    samples?.push({ ...body.translation() })
     queue.drainCollisionEvents((a, b, started) => {
       if (!started || state() !== 'falling') return
       if (![a, b].includes(floor.handle) || ![a, b].includes(ball.handle)) return
@@ -208,3 +209,5 @@ for (const key of ['tick', 'x', 'y', 'z']) {
   check(report.impact[key] === paused.impact[key], 'impact changed after pause: ' + key)
 }
 console.log('OK • contested slot, cancellation, blocked path, transfer, drop, pause', report)
+
+export { route, blocked, vertices, triangles, point }

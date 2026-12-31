@@ -200,7 +200,7 @@ export function reedFold(w, parent) {
     const joint = local(near ? [1.34, 3.03, 0.69] : [2.29, 2.94, -1.01])
     // Turn the near palm around the wooden shaft so its inside edge
     // can rest alongside the raised rims of the finger holes.
-    const wristOnShawm = point([0.634, 2.61, 0.529])
+    const wristOnShawm = point([0.634, 2.61, 0.524])
       .sub(point([-1.31, 0, 0.31]))
       .applyAxisAngle(shawmAxis, handTurn)
       .add(point([-1.31, 0, 0.31]))

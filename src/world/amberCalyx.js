@@ -120,7 +120,7 @@ export function fitCalyx(w, o, house, targets) {
   const left = arms[1]
   const lap = new Matrix4()
   pivot(lap, b[0], left.wrist, 0.028, 0.064, -0.16, -0.159, 0.3115, 0.612)
-  const elbowPole = [0.29, -0.97, -0.53]
+  const elbowPole = [0.73, -0.76, -0.44]
   const p = new Vector3()
   const inverse = new Matrix4()
   const bank = new Matrix4()

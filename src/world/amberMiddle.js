@@ -83,7 +83,7 @@ export function fitAmberMiddle(w, o, house) {
   const [leftLeg, rightLeg] = legs
   const leftElbow = [-1, -0.56, -0.62]
   const rightElbow = [0.85, -0.13, -0.82]
-  const leftKnee = [-0.38, 1, 0.12]
+  const leftKnee = [-0.49, 0.96, 0.06]
   const rightKnee = [0.19, 0.79, 0.48]
   const { clamp, lerp } = MathUtils
   const visitor = new Vector3()
@@ -100,7 +100,7 @@ export function fitAmberMiddle(w, o, house) {
   // them and carry the weight on the seat and the rear hand.
   pivot(b[21], b[0], leftLeg.ankle, 0, -0.28, 0, -0.028, 0, -0.294)
   pivot(b[24], b[0], rightLeg.ankle, 0, 0.1, 0, -0.098, 0, -0.528)
-  pivot(b[18], b[0], right.wrist, -0.162, -0.04, 0, -0.051, -0.03, 0.296)
+  pivot(b[18], b[0], right.wrist, -0.162, -0.04, 0, 0.008, -0.015, 0.296)
   b[26].copy(b[18])
   const supports = [18, 21, 24, 26].map((i) => [i, b[i].clone()])
 

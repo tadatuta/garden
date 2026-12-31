@@ -110,7 +110,7 @@ export function owlCompanion(w, cup) {
     }
     return gap
   }
-  const hips = select((j, k, y) => j === 1 && k <= 2 && y < body.pelvis + 0.095)
+  const hips = select((j, k, y) => (j === 1 || k === 1) && y < body.pelvis + 0.13)
   const elbow = select((j) => j === 16 || j === 17)
   function placeArm({ d, id, finger, shoulder, elbow, wrist }, target, pole, fingers, palm) {
     const from = vector(shoulder),
@@ -140,7 +140,7 @@ export function owlCompanion(w, cup) {
     centre.y = ground(centre.x, centre.z) + 0.36
     let slope = 0.21
     pivot(fixed[3], fixed[0], neck, -0.16, 0.06, 0.64)
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const along = new Vector3(1, slope, 0.08)
       const front = new Vector3(0, -0.39, 1)
       o.quaternion.setFromRotationMatrix(frame(centre, along, new Vector3().crossVectors(along, front)))
@@ -161,8 +161,8 @@ export function owlCompanion(w, cup) {
       )
       // The outside of the upper thigh extends below the pelvic rings.
       const hipGap = lowest(hips)
-      slope += (hipGap - lowest(elbow) - 0.063) / 1.3
-      centre.y += 0.069 - hipGap
+      slope += (hipGap - lowest(elbow) - 0.003) / 1.3
+      centre.y += 0.008 - hipGap
     }
     const wrist = cup.position.clone().add(new Vector3(-2.94, 0, -4.22))
     wrist.y = ground(wrist.x, wrist.z) + 0.3

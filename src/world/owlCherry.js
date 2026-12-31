@@ -164,8 +164,8 @@ export function offerCherry(w, o) {
   for (const i of o.geometry.index.array) used[i] = 1
   const dorsal = sample((j, k, p) => j === 24 && k === 24 && p.y > ankle.y - 0.026)
   const perches = [-1, 1].map((d) => {
-    const targetX = ankle.x + 0.018 * d
-    const targetZ = ankle.z + 0.095
+    const targetX = ankle.x + 0.034 * d
+    const targetZ = ankle.z + 0.2
     const contact = new Vector3()
     let minimum = Infinity
     for (const i of dorsal) {
@@ -188,7 +188,8 @@ export function offerCherry(w, o) {
     o.position.copy(centre).sub(root.clone().multiply(o.scale).applyQuaternion(o.quaternion))
     pivot(fixed[2], fixed[1], root.toArray(), 0.29, 0.013, 0.015)
     o.updateMatrixWorld(true)
-    o.position.y += 0.005 - gap(back)
+    // The folded thigh extends below the rigid sacrum.
+    o.position.y += 0.032 - gap(back)
     o.updateMatrixWorld(true)
     inverse.copy(o.matrixWorld).invert()
     const nearLeg = body.legs[0]
@@ -307,38 +308,46 @@ export function offerCherry(w, o) {
   pose(0)
   const gaze = new Vector3()
   const view = new Matrix4()
-  supportedPose(w, a, (_, t, eye) => {
-    pose(t)
-    const beat = t % 9
-    const watch = pulse(beat, 0.43, 1.16, 3.62, 4.78)
-    const follow = pulse(beat, 0.73, 1.91, 3.86, 5.54)
-    const flutter = pulse(beat, 3.28, 3.55, 3.71, 4.18)
-    const elapsed = t - (a.noticedAt ?? -10)
-    const glance = pulse(elapsed, 0.04, 0.28, 1.13, 2.06)
-    const turn = pulse(elapsed, 0.18, 0.76, 1.24, 2.21)
-    const pitch = 0.656 - 0.089 * follow + 0.045 * flutter
-    const yaw = 0.165 + 0.175 * follow
-    const roll = -0.036 + 0.057 * flutter
-    pivot(b[3], b[2], neck, pitch, yaw, roll)
-    view.multiplyMatrices(o.matrixWorld, b[3]).multiply(body.face.frame).invert()
-    contacts.cherry(gaze).lerp(a.focusTarget(), watch)
-    if (glance) gaze.lerp(eye, glance)
-    gaze.applyMatrix4(view)
-    const across = MathUtils.clamp(Math.atan2(gaze.x, gaze.z), -0.76, 0.76)
-    const high = MathUtils.clamp(Math.atan2(gaze.y, Math.hypot(gaze.x, gaze.z)), -0.71, 0.71)
-    pivot(b[3], b[2], neck, pitch - 0.26 * turn * high, yaw + 0.31 * turn * across, roll)
-    const cue = a.study(t)
-    expression(
-      b,
-      body.face,
-      blink(t, a.id),
-      across,
-      high,
-      cue.brow + 0.21 * glance,
-      0.063 * watch - 0.09 * flutter,
-      0.043 + cue.part,
-      0.23 - 0.16 * watch + 0.26 * flutter
-    )
-  })
+  // Let the near shoulder glide over the ribs as she offers the cherry.
+  // Rotate around the wrist so the fruit follows the same arc.
+  const glide = [0, 0.09, 0.008, 0.078]
+  supportedPose(
+    w,
+    a,
+    (_, t, eye) => {
+      pose(t)
+      const beat = t % 9
+      const watch = pulse(beat, 0.43, 1.16, 3.62, 4.78)
+      const follow = pulse(beat, 0.73, 1.91, 3.86, 5.54)
+      const flutter = pulse(beat, 3.28, 3.55, 3.71, 4.18)
+      const elapsed = t - (a.noticedAt ?? -10)
+      const glance = pulse(elapsed, 0.04, 0.28, 1.13, 2.06)
+      const turn = pulse(elapsed, 0.18, 0.76, 1.24, 2.21)
+      const pitch = 0.656 - 0.089 * follow + 0.045 * flutter
+      const yaw = 0.165 + 0.175 * follow
+      const roll = -0.036 + 0.057 * flutter
+      pivot(b[3], b[2], neck, pitch, yaw, roll)
+      view.multiplyMatrices(o.matrixWorld, b[3]).multiply(body.face.frame).invert()
+      contacts.cherry(gaze).lerp(a.focusTarget(), watch)
+      if (glance) gaze.lerp(eye, glance)
+      gaze.applyMatrix4(view)
+      const across = MathUtils.clamp(Math.atan2(gaze.x, gaze.z), -0.76, 0.76)
+      const high = MathUtils.clamp(Math.atan2(gaze.y, Math.hypot(gaze.x, gaze.z)), -0.71, 0.71)
+      pivot(b[3], b[2], neck, pitch - 0.26 * turn * high, yaw + 0.31 * turn * across, roll)
+      const cue = a.study(t)
+      expression(
+        b,
+        body.face,
+        blink(t, a.id),
+        across,
+        high,
+        cue.brow + 0.21 * glance,
+        0.063 * watch - 0.09 * flutter,
+        0.043 + cue.part,
+        0.23 - 0.16 * watch + 0.26 * flutter
+      )
+    },
+    glide
+  )
   return contacts
 }

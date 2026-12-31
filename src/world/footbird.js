@@ -268,10 +268,10 @@ function instep(foot, anchor, yaw, tilt) {
 function paw(m, d, grip, yaw) {
   const joint = d < 0 ? 11 : 12
   const lateral = d * perchHalfWidth
-  const tilt = d < 0 ? 0.05 : 0.91
+  const tilt = d < 0 ? 0.25 : 0.85
   const height = instep(grip.foot, grip.perch(new Vector3(), -d), yaw, tilt)
   // The softer side of the instep rises slightly when the ankle flexes.
-  const allowance = d > 0 ? 0.0019 : 0
+  const allowance = 0.002
   const hip = [0.012 + 0.02 * d, 0.232, d * 0.053]
   const leg = m.curl(
     [
@@ -314,8 +314,7 @@ function paw(m, d, grip, yaw) {
   }
   for (const g of m.shapes.slice(start)) {
     const p = g.attributes.position
-    for (let i = 0; i < p.count; i++)
-      p.setY(i, p.getY(i) + height(p.getX(i), -p.getZ(i), 0) + allowance)
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + height(p.getX(i), -p.getZ(i), 0) + allowance)
     g.rotateX(tilt).translate(0, 0, lateral)
     g.computeVertexNormals()
   }

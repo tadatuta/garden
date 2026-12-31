@@ -271,7 +271,7 @@ export function jarDreamer(w, o) {
       0.16
     )
   }
-  supportedPose(w, a, pose, [0, 0.01, 0.016, -0.008, -0.002], [1, 0.16])
+  supportedPose(w, a, pose, [0, 0.01, 0.016, -0.008, -0.002], [1, 0.21])
   pose(a, 0)
   const { normal, joints } = o.geometry.attributes
   const saved = normal.array.slice()

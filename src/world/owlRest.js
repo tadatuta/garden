@@ -168,7 +168,8 @@ export function restByOwl(w, o) {
   function fitPose() {
     const centre = new Vector3(x, ground(x, z) + 0.27, z)
     let slope = 0.09
-    // Set the abdomen against the ground and leave room under the lifted shoulders.
+    // The inner pelvic ring sits above the outer thigh in the prone pose.
+    // Keep room below it for the blended hip while the elbows carry the chest.
     for (let i = 0; i < 7; i++) {
       const along = new Vector3(1, slope, -0.09)
       const front = new Vector3(0, -1, 0.18)
@@ -178,8 +179,8 @@ export function restByOwl(w, o) {
       const hipGap = lowest(hips),
         chestGap = lowest(chest)
       if (i < 6) {
-        centre.y += 0.057 - hipGap
-        slope += (hipGap - chestGap + 0.01) / 0.78
+        centre.y += 0.136 - hipGap
+        slope += (hipGap - chestGap - 0.069) / 0.78
       }
     }
     inverse.copy(o.matrixWorld).invert()
@@ -214,7 +215,7 @@ export function restByOwl(w, o) {
             .add(localDirection(near ? -0.94 : -0.75, near ? 0.27 : 0.34, near ? 0.19 : -0.48)),
           localDirection(near ? 0.53 : 0.27, 0.72, near ? 0.18 : 0.02)
         )
-        if (i < 5) level += (0.005 - lowest(surface)) / (a * o.scale.y)
+        if (i < 5) level += (0.009 - lowest(surface)) / (a * o.scale.y)
       }
     }
 

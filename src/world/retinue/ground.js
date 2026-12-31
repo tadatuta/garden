@@ -57,7 +57,7 @@ export function seatOnBank(a, ground, settle = false) {
     for (const i of moved) o.geometry.attributes.normal.copyAt(i, surface.attributes.normal, i)
     gaps.set(1, pelvis + 0.003)
   }
-  const seat = gaps.get(1) - (a.choir && a.body.feminine === false && a.k === 2 ? 0.007 : 0)
+  const seat = gaps.get(1)
   o.position.y += 0.003 - seat
   const axis = up.applyQuaternion(o.quaternion.clone().invert()).divide(o.scale)
   const support = (j) => {

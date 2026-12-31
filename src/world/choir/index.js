@@ -1,6 +1,6 @@
 import { attend } from './response.js'
 import { seatOnBank, kneePads } from '../retinue/ground.js'
-import { person } from '../people.js'
+import { person, sitterPigment } from '../people.js'
 import { penitent } from '../costume.js'
 import p118 from './p118.js'
 import p119 from './p119.js'
@@ -84,7 +84,10 @@ export function listeners(w) {
     const a = o.actor
     a.listener = true
     if (pose !== 'sit') a.bank = w.ground
-    else a.fitGround = () => seatOnBank(a, w.ground)
+    else {
+      sitterPigment(w, o)
+      a.fitGround = () => seatOnBank(a, w.ground, true)
+    }
     if (pose === 'kneel') kneePads(a, w.ground)
     attend(w, a)
     singers.set(role, a)

@@ -18,7 +18,7 @@ export function hair(m, h, k, length, hero, eden) {
     [-0.42, 0.75, 0.15, 0.04, 0.14],
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
-  const hairline = eden ? [0.921, 0.743, 0.916][k] : m.berry ? 0.864 : high
+  const hairline = eden ? [0.921, 0.743, 0.916][k] : m.berry ? 0.961 : high
   const rows = hero ? 45 : m.world?.cpu ? 25 : 34,
     n = hero ? 196 : m.world?.cpu ? 112 : 164
   const scalp = (f, a, thread = 0) => {
@@ -47,7 +47,7 @@ export function hair(m, h, k, length, hero, eden) {
     const plume = 0.031 * crest * front * (1 + sin(3 * a + 0.82))
     // Taper the roots into the scalp. Facing the light the fair hair
     // of the central figure almost disappears over his brow.
-    const feather = eden ? front * clamp((f - 0.54) / 0.46) ** 2 : 0
+    const feather = eden || m.berry ? front * clamp((f - 0.54) / 0.46) ** 2 : 0
     const thickness =
       0.07 + plume + ridge + thread - 0.016 * split * sin(arc) - feather * (0.104 + 0.005 * sin(31 * a))
     const r = sin(arc)
@@ -129,6 +129,24 @@ export function hair(m, h, k, length, hero, eden) {
       m.curl(path, [0.001, 0.006, 0.005, 0.0004], () => dye, 13, 4)
     }
   }
+  if (m.berry) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 9; j++) {
+        const root = scalp(0.94, side * (1.17 + 0.057 * j))
+        const path = Array.from({ length: 46 }, (_, i) => {
+          const t = i / 45
+          const curl = t * (12.2 + 0.33 * j) + 0.68 * j
+          const r = t * (0.128 + 0.022 * cos(3.8 * j))
+          return [
+            root[0] + side * (0.071 * sin(t * PI) + r * cos(curl) - 0.12 * t ** 3),
+            root[1] - t * (0.91 + 0.041 * j) + r * sin(curl),
+            root[2] - t * 0.245 + 0.68 * r * sin(curl + 0.64),
+          ]
+        })
+        m.curl(path, [0.004, 0.012, 0.014, 0.008, 0.0004], tone(h, 1.02 + 0.36 * cos(2.4 * j)), 48, 5)
+      }
+    }
+  }
   if (close) {
     // Overlapping arcs, each sunk into the cap at both ends.
     for (let j = 0; j < 332; j++) {
@@ -169,7 +187,7 @@ export function hair(m, h, k, length, hero, eden) {
   // Locks start inside the cap. Their cross-sections flatten towards the
   // tips and follow a common wave with a different phase on each side.
   const count = hero ? 54 : m.world?.cpu ? 32 : 42
-  const start = long ? 1.04 : k === 5 ? 1.78 : k === 4 ? 1.68 : 1.44
+  const start = m.berry ? 1.28 : long ? 1.04 : k === 5 ? 1.78 : k === 4 ? 1.68 : 1.44
   for (let i = 0; i < count; i++) {
     const a = start + ((TAU - 2 * start) * i) / (count - 1),
       d = a < PI ? 1 : -1
@@ -188,7 +206,14 @@ export function hair(m, h, k, length, hero, eden) {
       const crown = long ? 0.019 * bell((t - 0.16) / 0.11) * bell(c / 0.31) : 0
       const taper = long ? clamp((1 - t) / (0.146 + 0.03 * cos(phase))) : 1
       const r = (0.016 + 0.062 * sin(PI * t ** 0.74) ** 0.53 + 0.022 * bend + crown) * taper
-      const radius = 0.746 + 0.049 * bend - 0.092 * t + wave * sin(curl) + 0.049 * cos(phase + t * 7)
+      // The strawberry sitter has fine pale curls tucked behind the
+      // jaw. Turn the tips back into the nape instead of flaring out.
+      const radius =
+        (m.berry ? 0.706 - 0.155 * t : 0.746) +
+        0.049 * bend -
+        0.092 * t +
+        wave * sin(curl) +
+        0.049 * cos(phase + t * 7)
       const x = s * radius + 0.054 * t * sin(curl + phase)
       const z = -0.073 + c * (radius + 0.098) + 0.047 * t * cos(curl + phase) - (long ? 0.38 : 0.08) * t
       const bottom = long ? -0.52 - len : -0.27 - len + 0.28 * Math.abs(s)

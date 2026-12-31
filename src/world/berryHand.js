@@ -8,7 +8,7 @@ import { sweep } from './sculpt.js'
 // the lower lip. The index curves behind it and the thumb supports it.
 export function berryHand(m, wrist, skin) {
   const face = m.faces[0]
-  const fruit = new Vector3(0.122, -0.583, 0.923).multiplyScalar(face.h).applyMatrix4(face.frame)
+  const fruit = new Vector3(0.122, -0.635, 0.923).multiplyScalar(face.h).applyMatrix4(face.frame)
   const p = (x, y, z) => fruit.clone().add(new Vector3(x, y, z))
   const rose = color(skin).lerp(color(0xb86348), 0.19)
   // Overlap the first ring with the radius and roll the thenar pad
@@ -25,7 +25,11 @@ export function berryHand(m, wrist, skin) {
       [...p(0.068, -0.046, 0.037).toArray(), 0.035, 0.015],
       [...p(0.066, -0.038, 0.034).toArray(), 0.012, 0.006],
     ],
-    rose,
+    (x, y, z, i) => {
+      const tendon = Math.cos((2 * Math.PI * i) / 4)
+      const root = Math.sin((Math.PI * Math.floor(i / 16)) / 5)
+      return rose.clone().multiplyScalar(0.98 + root * (0.055 * tendon + 0.023))
+    },
     16,
     [0, 0, 1]
   )
@@ -47,20 +51,20 @@ export function berryHand(m, wrist, skin) {
     [
       [0.055, -0.057, 0.038],
       [0.036, -0.027, 0.034],
-      [0.029, -0.004, 0.018],
+      [0.026, -0.007, 0.017],
       [0.017, 0.012, 0.009],
     ],
     [
       [0.068, -0.048, 0.034],
       [0.056, -0.018, 0.035],
-      [0.045, 0.002, 0.026],
-      [0.036, 0.016, 0.014],
+      [0.044, -0.005, 0.018],
+      [0.032, 0.004, 0.003],
     ],
     [
       [0.083, -0.037, 0.034],
-      [0.08, -0.013, 0.032],
-      [0.069, 0.003, 0.026],
-      [0.061, 0.014, 0.014],
+      [0.081, -0.022, 0.031],
+      [0.073, -0.012, 0.017],
+      [0.061, -0.009, 0.004],
     ],
   ]
   for (const [j, row] of paths.entries()) {

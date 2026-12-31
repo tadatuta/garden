@@ -155,6 +155,7 @@ export function portrait(
     .multiply(new T.Matrix4().makeRotationY(yaw))
   const angles = new T.Euler().setFromRotationMatrix(orientation, 'YXZ')
   const m = new Model(w, 573, 656, s.name + ' · голова')
+  m.heldCheeks = x === 901
   const size = (d / focal) * (height * 0.68 + width * 0.39)
   // The high brow at the hoopoe's crest, long profile on the duck,
   // and rounder head inside the shell are distinct in the painted group.

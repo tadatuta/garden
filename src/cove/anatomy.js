@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Forms } from '../forms.js'
+import { fitSpan, section, supporting } from '../world/cast.js'
 import { hand } from '../world/people.js'
 import { pulse } from '../world/rig.js'
 import { sweep } from '../world/sculpt.js'
@@ -69,6 +70,7 @@ export function modelTorso(g, id, study = studies.get(id)) {
   const [chest, waist, hip, shoulders, pelvis, breast = 0, submerged = false] = study
   // The profile on the drake, the bowed listener and the two bathers
   // hold one shoulder higher than the other in the painting.
+  const form = supporting(breast > 0)
   const shoulderLift = { 475: 0.18, 901: -0.19, 1233: 0.23, 1380: -0.21 }[id] ?? 0
   const { position: p, dye, uv, normal } = g.attributes
   const sides = g.parameters.widthSegments
@@ -169,8 +171,10 @@ export function modelTorso(g, id, study = studies.get(id)) {
       const relief = (facing > 0 ? front : back) * Math.abs(facing) + 0.062 * iliac - 0.083 * flank
       // Resolve the sagittal and transverse offsets separately. The
       // lower edge of a seated figure stays fitted to the moving wing.
-      const sagittal = facing * relief
-      const transverse = side * (0.31 * relief + 0.024 * iliac + 0.121 * cap - 0.075 * inner)
+      const profile =
+        section(form, 4, (hip - y) / (hip - chest + 0.68 * (waist - chest)), a - turn - Math.PI / 2) - 1
+      const sagittal = facing * (relief + profile)
+      const transverse = side * (profile + 0.31 * relief + 0.024 * iliac + 0.121 * cap - 0.075 * inner)
       out
         .copy(across)
         .multiplyScalar(sin * sagittal + cos * transverse)
@@ -342,7 +346,12 @@ export function limb(s, points, d, tone, n) {
   g.deleteAttribute('color')
   g.deleteAttribute('wind')
   s.apply(g, tone)
-  if (sculpt) jointPlanes(g, rows, Math.max(12, n), peak, end, leg, phase)
+  if (sculpt) {
+    const sides = Math.max(12, n)
+    fitSpan(g, supporting(), leg ? 2 : 0, sides, 0, peak)
+    fitSpan(g, supporting(), leg ? 3 : 1, sides, peak, end)
+    jointPlanes(g, rows, sides, peak, end, leg, phase)
+  }
 }
 
 // Reuse the articulated figure's four fingers, thumb and nail beds.
@@ -351,6 +360,7 @@ export function palm(s, x, y, tx, ty, d, scale, open, skin) {
   const f = new Forms(),
     side = tx < x ? -1 : 1
   f.world = s.world
+  f.form = supporting()
   hand(f, [-1, 1, 0], [0, 1, 0], side, skin, open < 0.7, clamp(0.83 + open * 1.88, 1, 6))
   const mesh = f.mesh(s.world.covePaint)
   const px = d / focal

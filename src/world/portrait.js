@@ -173,6 +173,11 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
         .lerp(color(0xcb6c54), front * ((k === 2 ? 0.044 : 0.107) * plane + 0.1 * tip))
         .multiplyScalar(1 + front * (0.04 * plane + 0.045 * tip + 0.07 * orbit))
     }
+    if (m.berry) {
+      const plane = bump((u - 0.32) / 0.45, (y + 0.158) / 0.33)
+      dye.lerp(color(0xeee5cb), 0.42 * front * plane)
+      dye.lerp(color(0x74775d), 0.105 * front * bump(x / 0.183, (y + 0.608) / 0.047))
+    }
     return dye
   }
   const face = rings(
@@ -314,16 +319,21 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model) {
             [0.005, -0.005, 0.008][k] * cheek)
       }
       const asymmetry = 0.008 * Math.sin(1.54 * k + y * 4) * front
+      // The listener rests both temples between the palms. Preserve
+      // the compressed outline and transfer the central planes only.
+      const free = m.heldCheeks ? 1 - T.MathUtils.smoothstep(u, 0.26, 0.436) : 1
       if (model && !eden) {
         // Soften the transition from the plane of the cheek to the
         // chin. The shallow half-tone in the panel has no deep furrow.
         const pad = bump((u - 0.36) / 0.23, (y + 0.364) / 0.218)
         const lower = bump((y + 0.564) / 0.284, 0)
-        jaw += (model.feminine ? 0.112 : 0.047) * lower
+        jaw += (model.feminine ? 0.112 : 0.047) * lower * free
         z +=
-          front * ((model.feminine ? 0.034 : 0.014) * pad - 0.026 * bump(x / 0.132, (y + 0.23) / 0.204))
+          free *
+          front *
+          ((model.feminine ? 0.034 : 0.014) * pad - 0.026 * bump(x / 0.132, (y + 0.23) / 0.204))
       }
-      z = facialDepth(model, x, y, z)
+      z = T.MathUtils.lerp(z, facialDepth(model, x, y, z), free)
       return [x * jaw + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
     },
     complexion

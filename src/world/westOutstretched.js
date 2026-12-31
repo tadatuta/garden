@@ -277,7 +277,7 @@ export function westOutstretched(w, o) {
   a.update = pose
   pose(a, 0)
   shapeKnee(o, body.legs[0])
-  fairShoulders(o, 16)
+  fairShoulders(o, 22)
   supportedPose(w, a, () => {})
   return o
 }

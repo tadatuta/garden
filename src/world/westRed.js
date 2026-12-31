@@ -214,7 +214,7 @@ export function westRed(w) {
     palmTarget(
       body.arms[0],
       0.26,
-      local([-0.3237, -0.3244, 0.391]).toArray(),
+      local([-0.3217, -0.3238, 0.3885]).toArray(),
       [-0.3614, -0.82, w.cpu ? -0.3505 : -0.291],
       [0.63, 0.18, -0.76]
     ),

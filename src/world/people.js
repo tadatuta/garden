@@ -108,8 +108,18 @@ function limb(m, rows, c, n, axis, d, girth, arm) {
     const part = (arm ? 0 : 2) + Number(j > joint)
     // Preserve the rider's contact along the inside of the thigh. Blend
     // back into the sampled cross-section before the patella.
-    const seat = !arm && m.body.pose === 'ride' ? T.MathUtils.smoothstep(j, 4, 7) : 1
-    const shape = section(m.form, part, levels[j], a * d)
+    // Preserve the shared collar and deltoid rings across the axilla.
+    const seat = arm
+      ? T.MathUtils.smoothstep(j, 5, 7) *
+        (m.body.pose === 'sit' ? T.MathUtils.smoothstep(Math.abs(j - joint), 1, 2) : 1)
+      : m.body.pose === 'ride'
+        ? T.MathUtils.smoothstep(j, 4, 7)
+        : 1
+    // In a deep kneel the ridge of the shin rests against the fruit.
+    // Keep the ankle seam under the claws on the raised foot.
+    const contact = !arm && m.body.pose === 'kneel' ? T.MathUtils.smoothstep(j, 6, 8) : 0
+    const ankle = arm ? 0 : T.MathUtils.smoothstep(j, 9, 11)
+    const shape = T.MathUtils.lerp(section(m.form, part, levels[j], a * d), 1, Math.max(contact, ankle))
     const gain = 1 + (shape - 1) * seat + (girth - 1) * fade + relief
     p.setXYZ(i, x + (p.getX(i) - x) * gain, y + (p.getY(i) - y) * gain, w + (p.getZ(i) - w) * gain)
     if (m.body.pose !== 'guard')
@@ -243,7 +253,7 @@ function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
   )
 }
 function sculpt(m, pose, k, feminine) {
-  const c = m.berry ? 0xf0e1c3 : skins[k],
+  const c = m.berry ? 0xeee6ce : skins[k],
     balance = pose === 'balance',
     ride = pose === 'ride',
     sit = pose === 'sit',
@@ -366,7 +376,8 @@ function sculpt(m, pose, k, feminine) {
         ? T.MathUtils.smoothstep(h, 0.11, 0.24) * T.MathUtils.smoothstep(-f, 0.04, 0.39)
         : 0
       const support = ride ? 1 - T.MathUtils.smoothstep(h, 0.08, 0.19) : load
-      const radius = T.MathUtils.lerp(section(m.form, 4, h / 0.56, a), 1, support)
+      const axilla = T.MathUtils.smoothstep(h, 0.29, 0.415) * T.MathUtils.smoothstep(t, 0.44, 0.83)
+      const radius = T.MathUtils.lerp(section(m.form, 4, h / 0.56, a), 1, Math.max(axilla, support))
       return point(
         radius * (r * breadth - hollow) * v,
         h,
@@ -421,13 +432,13 @@ function sculpt(m, pose, k, feminine) {
         ],
     {
       guard,
-      ...(m.berry ? { size: 0.124, skin: c, wig: 0xbca779 } : {}),
+      ...(m.berry ? { size: 0.124, skin: c, wig: 0xb6a577 } : {}),
       sitter: true,
       // The helmet and cropped cuts are unique to a single pose.
       // The pose cache already covers all repeats of those figures.
       templates: guard || cropped || m.berry ? undefined : m.world.portraitTemplates,
       length: m.berry
-        ? 1.26
+        ? 1.075
         : cropped
           ? k === 0
             ? 0.82
@@ -532,7 +543,15 @@ function sculpt(m, pose, k, feminine) {
       bind(g, hand, finger, (x, y, z) =>
         T.MathUtils.smoothstep(Math.hypot(x - wrist[0], y - wrist[1], z - wrist[2]), 0.085, 0.147)
       )
-    m.body.arms.push({ shoulder, elbow, wrist, knuckle: knuckle.toArray(), id, finger, d })
+    m.body.arms.push({
+      shoulder,
+      elbow,
+      wrist,
+      knuckle: d > 0 && m.berry ? m.body.berryKnuckle : knuckle.toArray(),
+      id,
+      finger,
+      d,
+    })
     // The first open ring passes diagonally over the deltoid. Roll the
     // outside up to meet the acromion, leaving room for the armpit.
     const surface = m.shapes[root].attributes.position

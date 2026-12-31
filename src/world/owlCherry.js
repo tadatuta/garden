@@ -243,12 +243,12 @@ export function offerCherry(w, o) {
       const end = local(
         2.56 + lift + 0.04 * reach,
         (near ? 1.49 : 1.455) + lift + 0.063 * reach,
-        near ? 6.5 : 6.179
+        near ? 6.5 : 6.166
       )
       const joint = bend(
         start,
         end,
-        direction(near ? -0.46 : -0.81, near ? -0.1 : -0.24, near ? 0.65 : -0.12),
+        direction(near ? -0.46 : -0.8, near ? -0.1 : -0.2, near ? 0.65 : -0.6),
         socket.distanceTo(elbowBind),
         elbowBind.distanceTo(wristBind)
       )

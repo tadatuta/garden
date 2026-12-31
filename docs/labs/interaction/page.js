@@ -1,3 +1,4 @@
+import { showPair } from './pair.js'
 import { createActor } from 'xstate'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Vector3 } from 'three'
@@ -85,6 +86,15 @@ function follow(dist) {
 }
 const format = (n) => n.toFixed(2).replace('.', ',')
 const tests = {
+  pair: [
+    'Встреча',
+    'Three.js · Rapier',
+    'Встреча в саду',
+    'Поверните сцену пальцем или мышью. Приближайте двумя пальцами или колесом. Коснитесь фигур, чтобы они заметили вас.',
+    showPair,
+    'custom',
+    'exchange.mjs',
+  ],
   route: [
     'Обход',
     'Navcat · Rapier',
@@ -453,6 +463,7 @@ async function change() {
   $('.track').hidden = mode === 'static' || mode === 'custom'
   $('#play').hidden = $('#reset').hidden = mode === 'manual'
   progress = 0
+  last = performance.now()
   playing = !mode
   if (mode !== 'custom') {
     frame.prepend(stage)
@@ -470,7 +481,7 @@ async function change() {
   document.body.dataset.ready = key
 }
 function loop(ts) {
-  const delta = Math.min(0.06, (ts - last) / 1000)
+  const delta = Math.max(0, Math.min(stage.isConnected ? 0.06 : 0.25, (ts - last) / 1000))
   last = ts
   if (draw && (dirty || playing || !stage.isConnected)) {
     dirty = false

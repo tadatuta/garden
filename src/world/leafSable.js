@@ -510,7 +510,7 @@ function pawAndArm(part, figure, anchor, d, cpu) {
     figure.worldToLocal(world)
     handMesh.position.copy(world)
     handMesh.position.x += d * 0.044
-    handMesh.position.y += d < 0 ? 0.018 + 0.003 * grip : (cpu ? -0.003 : -0.001) + 0.003 * grip
+    handMesh.position.y += d < 0 ? 0.01 + 0.003 * grip : (cpu ? -0.011 : -0.009) + 0.003 * grip
     handMesh.quaternion.copy(shoulderRotation()).multiply(bind).multiply(bindHand)
     handMesh.quaternion.multiply(squeeze.setFromAxisAngle(crosswise, grip * 0.09))
   }

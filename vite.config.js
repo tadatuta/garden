@@ -10,6 +10,7 @@ export default defineConfig({
         'world.html',
         'light.html',
         'models.html',
+        'portrait.html',
         'daylight.html',
         'throne.html',
       ],

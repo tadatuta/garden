@@ -1,0 +1,359 @@
+@import '@fontsource/manrope/cyrillic-500.css';
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/cormorant-garamond/cyrillic-500.css';
+@import '@fontsource/cormorant-garamond/latin-500.css';
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    500 14px Manrope,
+    sans-serif;
+  color: #333a32;
+  background: #f3eee2;
+  --line: #d8cfbc;
+  --ink: #324842;
+  --gold: #935e3b;
+}
+body,
+h1 {
+  margin: 0;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr clamp(345px, 29vw, 420px);
+  height: 100dvh;
+}
+#stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 42% 37%, #78897a, #344e4c 57%, #142523);
+  color: #fff5db;
+}
+#stage:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/brushwork.webp') repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0.18;
+  z-index: -1;
+}
+#stage.garden {
+  background:
+    linear-gradient(#18252062, transparent 42%, #1b160f30),
+    url('/study/landscape.jpg') center/cover;
+}
+#stage.garden:before {
+  backdrop-filter: blur(6px);
+  mix-blend-mode: normal;
+  background: #1a181414;
+  opacity: 1;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+button,
+summary {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+button:focus-visible,
+summary:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid #cd9558;
+  outline-offset: -2px;
+}
+.label {
+  position: absolute;
+  top: 32px;
+  left: 4%;
+  pointer-events: none;
+  text-shadow: 0 2px 14px #14201899;
+}
+small {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+h1,
+header {
+  font:
+    500 clamp(34px, 3.8vw, 68px)/1.07 'Cormorant Garamond',
+    serif;
+  letter-spacing: -0.03em;
+}
+#notice {
+  position: absolute;
+  inset: 45% 5% auto;
+  text-align: center;
+  text-shadow: 0 2px 5px black;
+  pointer-events: none;
+}
+.floating,
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: absolute;
+}
+.floating {
+  top: 32px;
+  right: 4%;
+}
+.floating button,
+.player {
+  background: #10211ec2;
+  border: 1px solid #fff3de45;
+  backdrop-filter: blur(13px);
+  border-radius: 32px;
+}
+.floating button,
+#play {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+.floating button:hover {
+  background: #101b1a;
+}
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+  width: 19px;
+}
+.player {
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 90%);
+  padding: 6px 20px 6px 6px;
+  font-size: 12px;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#play {
+  background: #ebd4a9;
+  color: #253e37;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+#play svg {
+  stroke-width: 3px;
+}
+#seek {
+  flex: 1;
+  min-width: 45px;
+  accent-color: #ead4ac;
+  height: 5px;
+  cursor: pointer;
+}
+output {
+  width: 26px;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 0 8% 22px;
+}
+header {
+  font-size: 23px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 27px 0 24px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.04;
+}
+header img {
+  flex-shrink: 0;
+}
+.panel > small {
+  display: block;
+  margin: 23px 0 11px;
+  color: var(--gold);
+}
+.choice,
+.tools {
+  display: flex;
+  gap: 5px;
+}
+.choice {
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 9px;
+}
+.choice button,
+.tools button {
+  flex: 1;
+  padding: 10px 1px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.choice button:hover,
+.tools button:hover {
+  background: #e8dfcc;
+}
+.choice button[aria-pressed='true'],
+.tools button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff5dc;
+}
+#models {
+  margin-bottom: 9px;
+}
+#models button {
+  font-size: 14px;
+}
+.tools {
+  margin: 10px 0 24px;
+  gap: 12px;
+}
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tools button:before {
+  content: '';
+  border: 1px solid #a7977e;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+}
+.tools button[aria-pressed='true']:before {
+  background: #eed09b;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+#stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 20px;
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+}
+#stats span {
+  display: block;
+  font-size: 12px;
+  color: #6d6b5b;
+}
+#stats b {
+  font:
+    500 24px/1.14 'Cormorant Garamond',
+    serif;
+  font-variant-numeric: lining-nums;
+}
+details {
+  padding: 18px 0;
+}
+details img {
+  width: 100%;
+  border-radius: 5px;
+  margin-top: 15px;
+}
+summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+summary:after {
+  content: '+';
+}
+details[open] summary:after {
+  content: '−';
+}
+details p,
+footer {
+  font-size: 12px;
+  color: #706d61;
+  line-height: 1.5;
+}
+#key {
+  color: var(--gold);
+  padding: 0;
+  border-bottom: 1px solid;
+}
+footer {
+  margin-top: auto;
+  padding-top: 10px;
+}
+@media (max-width: 800px) {
+  main {
+    display: block;
+    height: auto;
+  }
+  #stage {
+    height: 58dvh;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  aside {
+    padding: 0 5% 30px;
+    overflow: visible;
+  }
+  header {
+    display: none;
+  }
+  .label,
+  .floating {
+    top: 14px;
+  }
+  h1 {
+    font-size: 27px;
+  }
+  .label small {
+    font-size: 8px;
+  }
+  .player {
+    bottom: 12px;
+    padding: 4px 13px 4px 4px;
+  }
+  .floating button,
+  #play {
+    width: 34px;
+    height: 34px;
+  }
+  .panel > small {
+    margin: 13px 0 6px;
+  }
+  .choice button {
+    padding: 8px 2px;
+  }
+  .tools {
+    margin-bottom: 10px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  main {
+    display: grid;
+    grid-template-columns: 1fr 305px;
+    height: 100dvh;
+  }
+  #stage {
+    height: 100dvh;
+  }
+  aside {
+    overflow: auto;
+  }
+}

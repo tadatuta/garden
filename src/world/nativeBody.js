@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry } from 'three'
+import { bendThighs } from './bendThighs.js'
 import { forgeM, forgeF, rocketM, rocketF } from './nativeBodyData.js'
 
 const read = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer
@@ -210,6 +211,7 @@ export function nativeBody(cage, body, form, limbs) {
     joints[slot] = joints[slot + 1] = thigh + 2
   }
   fair(position, index, joints, anchor, feet, body)
+  if (body.pose === 'bend' && body.family === 'Rocketbox') bendThighs(position, index, joints, body)
   if (body.pose === 'sit') seatPatches(position, joints)
   if (body.pose === 'stand') centreFold(position, joints, body)
   if (body.pose === 'ride') {

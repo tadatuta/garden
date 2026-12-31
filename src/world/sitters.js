@@ -1,7 +1,7 @@
 import { deferSpan } from './nativeSpan.js'
 import { principal } from './cast.js'
 import { forgedBody } from './humanforge.js'
-import { nativePalm, nativePad } from './nativeHand.js'
+import { nativePalm, nativePad, eveHand } from './nativeHand.js'
 import { digit } from './extremities.js'
 import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
@@ -18,6 +18,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
   // Roll the carpus into the heel of the hand, including bent wrists.
   f.oval(point(0.14, 0, 0.04), [2.31, 2.48, 2.19], tint, [], 24)
   if (!f.classic) nativePad(f.shapes.at(-1), f.form)
+  const joined = !f.classic && f.form.feminine
   const warm = color(tint).lerp(color(0xc17252), 0.19)
   const knuckle = () => warm
   sweep(
@@ -25,7 +26,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     [
       [-2, 0, 0, 1.96, 1.72],
       [0.6, 0, 0, 2.46, 1.82],
-      [3.4, 0.1, 0.21, 3.48, 1.58],
+      joined ? [2.35, 0.1, 0.19, 2.71, 1.49] : [3.4, 0.1, 0.21, 3.48, 1.58],
       [5, 0.1, 0.31, 3.37, 1.27],
       [6.1, 0, 0.38, 2.7, 0.96],
       [6.8, 0, 0.41, 0.61, 0.27],
@@ -33,7 +34,9 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     18
   )
-  if (!f.classic) nativePalm(f.shapes.at(-1), f.form, 18, d, f.form.feminine ? 2 : 0)
+  const hand = f.shapes.at(-1)
+  const start = f.shapes.length
+  if (!f.classic && !joined) nativePalm(hand, f.form, 18, d)
   for (let j = 0; j < 4; j++) {
     const k = j - 1.5,
       long = [6.67, 7.24, 6.39, 5.04][j]
@@ -44,7 +47,7 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
         k * (1.61 + t * (gesture === 'rest' ? 0.92 : 0.46)),
         0.26 + (fold ? fold * 4.09 : 1.04) * t * t + 0.34 * Math.sin(t * 4 + j * 0.36)
       )
-    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1], 0.86, 1, j + 1)
+    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1], 0.86, 1, joined ? null : j + 1)
   }
   const thumb = (t) =>
     point(
@@ -52,6 +55,11 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
       -1.07 - 5.57 * t + 1.72 * t * t,
       1.96 * t * t
     )
+  if (joined) {
+    digit(f, (t) => thumb(0.39 + 0.61 * t), 1.29, tint, [0, 0, 1], 0.86, 1, null)
+    eveHand(hand, f.shapes.splice(start), d)
+    return
+  }
   sweep(
     f,
     [

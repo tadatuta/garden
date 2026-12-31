@@ -227,9 +227,9 @@ def generate(name):
                 relief(p[ids], h, a),
             ]
         )
-    if name == "adam":
+    if name in ("adam", "eve"):
         # Preserve the complete webbing and opposition of the thumb on
-        # both Creator hands. One cut at the wrist, no new triangles.
+        # the Creation hands. One cut at the wrist, no new triangles.
         (wrist,) = boundary(t)
         fingers = np.concatenate([i[0] for i in fields[:5]])
         palm_ids = np.r_[wrist, np.setdiff1d(np.arange(len(p)), np.r_[wrist, fingers])]

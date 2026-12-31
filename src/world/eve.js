@@ -1,5 +1,6 @@
 import { BufferAttribute, Color, MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, mix, TAU } from '../paint.js'
+import { nativeDigitT } from './nativeHand.js'
 import { refine } from './anatomy.js'
 import { expression } from './acting.js'
 import { bind, blink, drift, pivot, pulse } from './rig.js'
@@ -364,31 +365,53 @@ function handsAndFeet(f, skin, parts) {
         fingerStart += (dx * axisX + dy * axisY) / ring
       }
     }
-    const knuckle = digits && fingerStart > 4.9
+    let knuckle = digits && fingerStart > 4.9
+    // The source wrist and palm come first, then five contiguous
+    // runs of vertices from the thumb through to the little finger.
+    let member = -1,
+      next = native?.base
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) + f.ox
       const y = f.oy - p.getY(i)
       const z = p.getZ(i)
       if (hand) {
+        if (i === next) {
+          member++
+          next += native.lengths[member]
+          knuckle = member > 0
+          fingerStart = 5.34
+          fingerSide = (member - 2.5) * 1.61 * (clasped ? -1 : 1)
+        }
         const along = (x - wx) * axisX + (y - wy) * axisY
         const across = -(x - wx) * axisY + (y - wy) * axisX
         const bend = smoothstep(along, 5.65, 12.8)
-        const thumb =
-          smoothstep(across, 2.6, 4.55) * smoothstep(along, 2.9, 5.9) * (1 - smoothstep(along, 6.4, 8.3))
+        const thumb = native?.lengths
+          ? member === 0
+            ? smoothstep(nativeDigitT(g, i - native.base, 0), 0, 0.84)
+            : 0
+          : smoothstep(across, 2.6, 4.55) *
+            smoothstep(along, 2.9, 5.9) *
+            (1 - smoothstep(along, 6.4, 8.3))
         const flex = knuckle ? smoothstep(along - fingerStart, 1.8, 6) : 0
         const tip = knuckle ? smoothstep(along - fingerStart, 3.7, 7) : 0
         const lift = (clasped ? 0.49 - 0.061 * fingerSide : -0.44 - 0.105 * fingerSide) * tip
         const spread = (clasped ? 0.03 : -0.024) * fingerSide * flex
         const curl = (clasped ? 1.09 - 0.31 * fingerSide : 0.69 + 0.24 * fingerSide) * flex
         const wristBend = smoothstep(along, 2.4, 9.4)
+        // The held hand relaxes into the clasp. Only the distal joints
+        // sweep towards the index finger. Keep the wrist planted.
+        const folded = native?.lengths && clasped && knuckle ? flex : 0
+        const oppose = native?.lengths && clasped ? thumb : 0
         p.setXYZ(
           i,
-          p.getX(i) -
+          p.getX(i) +
+            1.08 * oppose -
+            (0.88 - 0.17 * fingerSide) * folded -
             lift * axisX -
             spread * axisY +
             (clasped ? -3.05 * thumb : 1.12 * wristBend + 1.19 * bend - 0.79 * thumb),
-          p.getY(i) + lift * axisY - spread * axisX - 0.42 * thumb,
-          z - curl - (clasped ? 0.15 : 0.48) * wristBend
+          p.getY(i) + lift * axisY - spread * axisX - 0.42 * thumb - 0.69 * oppose + 0.31 * folded,
+          z - curl + 0.42 * folded + 0.34 * oppose - (clasped ? 0.15 : 0.48) * wristBend
         )
       } else {
         const [footX, footY] = kneelingFoot(x, y, z)
@@ -525,8 +548,45 @@ function joinExtremities(f, skin, joins) {
     const r = Math.min(...ankles.map((o) => Math.hypot(x - f.ox - o.x, f.oy - y - o.y, z - o.z)))
     return 0.55 * (1 - smoothstep(r, 3.2, 6.0))
   })
+  if (joins.some(({ g }) => g.userData.nativeHand?.lengths)) fairHands(f, skin)
   skin.computeVertexNormals()
   f.surface(skin, 0.18)
+}
+
+function fairHands(f, skin) {
+  smoothSurface(
+    f,
+    skin,
+    (x, y, z) => {
+      const r = Math.min(Math.hypot(x - 272, y - 736, z - 22), Math.hypot(x - 329, y - 765, z - 11))
+      return 0.7 * (1 - smoothstep(r, 2.8, 5.4))
+    },
+    5
+  )
+  // The opposed thumb stretches the thenar web. Expand across the
+  // crease, fading into the metacarpal and the first thumb joint.
+  const palm = skin.attributes.position
+  for (let i = 0; i < palm.count; i++) {
+    const x = palm.getX(i) + f.ox,
+      y = f.oy - palm.getY(i)
+    if (Math.abs(x - 268) > 4 || Math.abs(y - 737.6) > 3.8 || palm.getZ(i) < 17) continue
+    const web = spot((x - 267.86) / 1.34)
+    const crease = 737.06 + 0.73 * smoothstep(x, 266.8, 268.5)
+    const spread = 1 - smoothstep(y - crease, 0, 0.48)
+    const lift = 0.89 * spot((x - 268.56) / 0.86) - 1.18 * web * (1 - spread)
+    palm.setY(i, palm.getY(i) + lift * (1 - smoothstep(Math.abs(y - 737.6), 1.25, 3.75)))
+  }
+  smoothSurface(f, skin, (x, y, z) => 0.62 * spot((x - 268) / 2.1, (y - 737.65) / 1.8), 5)
+  // Restore volume along the thumb pad after smoothing the web.
+  for (let i = 0; i < palm.count; i++) {
+    const x = palm.getX(i) + f.ox,
+      y = f.oy - palm.getY(i),
+      z = palm.getZ(i)
+    if (Math.abs(x - 267.5) > 4 || Math.abs(y - 738) > 4 || z < 17) continue
+    const pad = spot((x - 267.65) / 1.72, (y - 738.1) / 1.4)
+    palm.setY(i, palm.getY(i) + (738.1 - y) * pad * 0.43)
+    palm.setZ(i, z + (z - 22.12) * pad * 0.39)
+  }
 }
 
 function complexion(g, face, base, forged) {

@@ -7,8 +7,21 @@ import { principal, supporting } from '../../src/world/cast.js'
 import { berryHand } from '../../src/world/berryHand.js'
 import { hand } from '../../src/world/extremities.js'
 import { nativeDigitT } from '../../src/world/nativeHand.js'
+import { Study } from '../../src/world/art.js'
+import { palm } from '../../src/world/sitters.js'
 import { hands } from '../../src/world/nativeHandData.js'
 import { foldCheck } from '../lib/folds.mjs'
+
+function checkIndices(g, side, faces) {
+  const tris = g.index.array.slice()
+  if (side < 0)
+    for (let j = 0; j < tris.length; j += 3) {
+      const t = tris[j + 1]
+      tris[j + 1] = tris[j + 2]
+      tris[j + 2] = t
+    }
+  assert.equal(Buffer.from(tris.buffer).toString('base64'), faces)
+}
 
 function verify(g, donor) {
   const { index, side } = g.userData.nativeHand
@@ -21,14 +34,7 @@ function verify(g, donor) {
     assert.equal(nativeDigitT(g, 0), 0)
     assert.equal(nativeDigitT(g, g.attributes.position.count - 1), 1)
   }
-  const tris = g.index.array.slice()
-  if (side < 0)
-    for (let j = 0; j < tris.length; j += 3) {
-      const t = tris[j + 1]
-      tris[j + 1] = tris[j + 2]
-      tris[j + 2] = t
-    }
-  assert.equal(Buffer.from(tris.buffer).toString('base64'), faces)
+  checkIndices(g, side, faces)
   foldCheck(g, () => true)(null, 'hand patch ' + index)
 }
 // The proximal cut of the thumb and the first wrist loop must sit
@@ -65,6 +71,21 @@ for (const cpu of [true, false]) {
       )
       for (const g of model.shapes) verify(g, id)
     }
+  }
+  // Eve's left and right hand must each retain the webbing of the
+  // female donor. In the mirrored hand only the winding changes.
+  for (const side of [-1, 1]) {
+    const model = new Study({ cpu }, 0, 0, 'Ева', 0, 0)
+    model.form = principal(true)
+    palm(model, [0, 0, 0], side < 0 ? 3.17 : 1.43, side, 0xeee6ce)
+    assert.equal(model.shapes.length, 2)
+    const g = model.shapes.at(-1)
+    const { rim, base, lengths } = g.userData.nativeHand
+    const [parts, , faces] = hands[1][6]
+    assert.deepEqual([rim, base, ...lengths], parts)
+    assert.equal(g.attributes.position.count, base + lengths.reduce((a, b) => a + b))
+    assert(g.attributes.position.array.every(Number.isFinite))
+    checkIndices(g, side, faces)
   }
   // Use the fruit as origin. Only thumb and index touch its skin.
   const sitter = new Forms()

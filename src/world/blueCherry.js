@@ -287,7 +287,7 @@ export function blueCherry(w, o) {
   o.scale.setScalar(scale)
   o.rotation.set(0.24, 0.58, -0.15, 'YXZ')
   o.position
-    .set(-3.94, w.cpu ? 6.842 : 6.847, 32.91)
+    .set(-3.94, w.cpu ? 6.805 : 6.81, 32.91)
     .sub(hip.clone().multiplyScalar(scale).applyQuaternion(o.quaternion))
   o.updateWorldMatrix(true, false)
   const inverse = new Matrix4().copy(o.matrixWorld).invert()

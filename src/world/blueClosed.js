@@ -5,6 +5,7 @@ import { Model } from './art.js'
 import { portrait } from './portrait.js'
 import { perchPortrait, portraitRig } from './portraitBody.js'
 import { pivot, pulse } from './rig.js'
+import { settleSeat, closedSeat } from './blueSeat.js'
 import { supportedPose } from './supportedPose.js'
 
 export const blueClosedPeriod = 18.2
@@ -162,5 +163,6 @@ export function blueClosed(w, o) {
   o.updateWorldMatrix(true, false)
   supportedPose(w, a, () => {})
   a.update(a, 0)
+  settleSeat(o, closedSeat)
   return a
 }

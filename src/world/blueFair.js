@@ -7,6 +7,7 @@ import { individuality } from './individuality.js'
 import { portraitBody, portraitRig } from './portraitBody.js'
 import { portrait } from './portrait.js'
 import { pivot, pulse } from './rig.js'
+import { settleSeat, fairSeat } from './blueSeat.js'
 import { supportedPose } from './supportedPose.js'
 
 export const blueFairPeriod = 16.4
@@ -151,5 +152,6 @@ export function blueFair(w, o) {
   a.update = update
   supportedPose(w, a, () => {})
   a.update(a, 0)
+  settleSeat(o, fairSeat)
   return a
 }

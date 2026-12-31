@@ -5,6 +5,7 @@ import { Model } from './art.js'
 import { portrait } from './portrait.js'
 import { perchPortrait, portraitRig } from './portraitBody.js'
 import { pivot, pulse } from './rig.js'
+import { settleSeat, paleSeat } from './blueSeat.js'
 import { supportedPose } from './supportedPose.js'
 
 export const bluePalePeriod = 20.6
@@ -205,5 +206,6 @@ export function bluePale(w, o) {
   o.updateWorldMatrix(true, false)
   supportedPose(w, a, () => {})
   a.update(a, 0)
+  settleSeat(o, paleSeat)
   return a
 }

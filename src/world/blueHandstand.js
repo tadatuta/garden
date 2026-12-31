@@ -451,7 +451,10 @@ export function blueHandstand(w, o) {
   function follow(t) {
     fruit.position.copy(legs[0].tip).applyMatrix4(b[legs[0].id + 2])
     fruit.position.lerp(point.copy(legs[1].tip).applyMatrix4(b[legs[1].id + 2]), 0.5)
-    o.localToWorld(fruit.position).add(v(0.055, 0.654, -0.04))
+    // Balance the lower rind on the two unequal heel pads. The foot
+    // frames are rigid, so one offset in world units follows both heels
+    // throughout the sway, including the small roll of the fruit.
+    o.localToWorld(fruit.position).add(v(0.061, 0.6572, -0.04))
     fruit.rotation.z = 0.009 * Math.sin((TAU * t) / period)
     upperBell.position.copy(fruit.position).add(v(0.41, -0.253, 0.036))
     upperBell.rotation.z = 0.069 * Math.sin((TAU * t) / period - 0.28)

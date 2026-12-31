@@ -363,13 +363,22 @@ function fitKneel(cpu, local, bones, leg) {
       : cpu
         ? [-1.192895, 6.386402, 33.410572]
         : [-1.194929, 6.387634, 33.405551]
-  const end = local(
-    point(d < 0 ? [-1.83, cpu ? 6.972993 : 6.975715, 34.16] : [-1.87, cpu ? 6.79768 : 6.801977, 33.43])
-  )
+  // The near shin passes between two raised bosses. Keep its ankle
+  // high and turn the toes down onto the slope beyond the studs.
+  // The far instep rests on the shallower side of the crown.
+  const ankleTarget =
+    d < 0
+      ? cpu
+        ? [-1.846, 6.972993, 34.16]
+        : [-1.848, 6.975715, 34.16]
+      : cpu
+        ? [-1.851196, 6.730178, 33.43]
+        : [-1.854053, 6.736272, 33.43]
+  const end = local(point(ankleTarget))
   const from = point(hip)
   const pole = local(point(joint)).sub(from)
   fold.set(bones, thigh, from, fold.bend(from, end, pole), end)
-  const toe = point(d < 0 ? [-0.96, 0.07, -0.28] : [-0.89, 0.21, -0.46]).normalize()
+  const toe = point(d < 0 ? [-0.96, -0.312, -0.28] : [-0.89, 0.21, -0.46]).normalize()
   const pitch = Math.asin(toe.y)
   const turn = Math.atan2(-toe.x, -toe.z) - yaw
   pivot(

@@ -18,12 +18,14 @@ export function donorBody({ family, feminine }) {
 // Fair the transitions where several guide patches meet. Do this in
 // the posed frame, since the inside and outside arcs of the same knee
 // exchange roles when the sitter kneels. Keep the cuff vertices fixed.
-function fair(position, index, joints, anchor, feet, rocket) {
+function fair(position, index, joints, anchor, feet, body) {
+  const rocket = body.family === 'Rocketbox'
   const n = position.length / 3
   const sum = new Float32Array(position.length),
     count = new Uint8Array(n)
   for (const i of index) count[i]++
   const gain = new Float32Array(n)
+  const collar = []
   for (let i = 0; i < n; i++) {
     const j = joints[i * 3]
     const ankle = j === 21 || j === 24
@@ -35,6 +37,14 @@ function fair(position, index, joints, anchor, feet, rocket) {
       continue
     }
     if (!ankle && anchor[i * 5] === anchor[i * 5 + 2]) continue
+    if (rocket && j <= 3 && anchor[i * 5] >= 6 * 24 && anchor[i * 5] < 18 * 24) {
+      // The V in the shirt collar leaves two very long triangles at
+      // the throat. Spread the lower rim over the clavicles, carrying
+      // the head weight with it so a turn cannot stretch those faces.
+      collar.push(i)
+      gain[i] = 0.64
+      continue
+    }
     gain[i] = ankle
       ? 0.71
       : j === 1 || j === 19 || j === 22
@@ -57,6 +67,17 @@ function fair(position, index, joints, anchor, feet, rocket) {
       if (!w || (pass > 2 && w < 0.35)) continue
       for (let k = 3 * i; k < 3 * i + 3; k++) position[k] += w * (sum[k] / count[i] - position[k])
     }
+  }
+  const c = Math.cos(body.theta),
+    s = Math.sin(body.theta)
+  for (const i of collar) {
+    const k = 3 * i
+    const h = (position[k + 1] - body.pelvis) * c + position[k + 2] * s
+    if (h < 0.52 || joints[k + 1] > 3) continue
+    const fade = Math.min(1, (h - 0.52) / 0.195)
+    joints[k] = 2
+    joints[k + 1] = 3
+    joints[k + 2] = Math.round(172 * fade * fade * (3 - 2 * fade))
   }
 }
 
@@ -188,7 +209,20 @@ export function nativeBody(cage, body, form, limbs) {
     color[slot + 2] = pigment.getZ(v)
     joints[slot] = joints[slot + 1] = thigh + 2
   }
-  fair(position, index, joints, anchor, feet, form.family === 'Rocketbox')
+  fair(position, index, joints, anchor, feet, body)
+  if (body.pose === 'ride') {
+    // Compress the adductors just above the knee against the barrel.
+    // Keep the seat, knee centre and calf in their original positions.
+    for (let i = 0; i < count * 3; i += 3) {
+      if (joints[i] !== 19 && joints[i] !== 22) continue
+      const x = position[i]
+      const d =
+        ((Math.abs(x) - 0.278) / 0.084) ** 2 +
+        ((position[i + 1] + 0.086) / 0.153) ** 2 +
+        ((position[i + 2] - 0.224) / 0.121) ** 2
+      position[i] += Math.sign(x) * 0.008 * Math.exp(-d)
+    }
+  }
   const mesh = new BufferGeometry()
   for (const [name, buf] of Object.entries({ position, color, joints, wind: new Float32Array(size) }))
     mesh.setAttribute(name, new BufferAttribute(buf, name === 'wind' ? 1 : 3))

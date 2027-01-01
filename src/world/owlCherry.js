@@ -244,7 +244,7 @@ export function offerCherry(w, o) {
       const end = local(
         2.56 + lift + 0.04 * reach,
         (near ? 1.49 : 1.455) + lift + 0.063 * reach,
-        near ? 6.5 : 6.166
+        near ? 6.5 : 6.145
       )
       const joint = bend(
         start,
@@ -260,8 +260,12 @@ export function offerCherry(w, o) {
         .normalize()
         .applyAxisAngle(forward, 0.56 * d)
       const normal = direction(0.09, 0.52, 0.85 * d)
+      const along = direction(0.53, 0.84, 0.08 * d)
+      // The far hand cups the cherry with the thumb pad. Roll it in
+      // as the wrist opens, keeping the knuckles clear of the fruit.
+      if (!near) normal.applyAxisAngle(along, 0.142)
       fixed[id + 2]
-        .copy(frame(end, direction(0.53, 0.84, 0.08 * d), normal))
+        .copy(frame(end, along, normal))
         .multiply(frame(wristBind, forward, palm).invert())
       fixed[finger].copy(fixed[id + 2])
       const plane = joint.clone().sub(start).cross(end.clone().sub(joint)).normalize()

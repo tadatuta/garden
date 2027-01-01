@@ -314,7 +314,12 @@ function paw(m, d, grip, yaw) {
   }
   for (const g of m.shapes.slice(start)) {
     const p = g.attributes.position
-    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + height(p.getX(i), -p.getZ(i), 0) + allowance)
+    // At the edge of the toes a ray can miss the instep and hit the
+    // shin below it. The claws bridge this edge instead of following it.
+    for (let i = 0; i < p.count; i++) {
+      const support = Math.max(-0.003, height(p.getX(i), -p.getZ(i), 0))
+      p.setY(i, p.getY(i) + support + allowance)
+    }
     g.rotateX(tilt).translate(0, 0, lateral)
     g.computeVertexNormals()
   }

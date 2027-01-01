@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { clearHead } from '../footing.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -459,7 +459,7 @@ export function frogHunter(m) {
       const { id, b, phase } = a
       const cycle = Math.floor(t / period)
       const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
-      const [, duration, env] = cycle % 3 === 1 ? cuts.croak : cuts.mallard
+      const { duration, samples: env } = cycle % 3 === 1 ? calls.croak : calls.mallard
       const frame = s * 20,
         k = Math.floor(frame)
       const note = mix(env[k] ?? 0, env[k + 1] ?? 0, frame - k)

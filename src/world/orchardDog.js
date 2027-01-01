@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color } from '../paint.js'
 import { clearHead } from './footing.js'
 import { assign, bind, blink, drift, pivot, pulse } from './rig.js'
@@ -221,7 +221,7 @@ export function orchardDog(m, beast) {
     const air = cycle % 3 === 1
     const f = u * 20,
       k = Math.floor(f),
-      env = cuts.bark[2]
+      env = calls.bark.samples
     const bark = air
       ? pulse(u, 0.81, 1, 1.18, 1.54) * 0.38
       : MathUtils.lerp(env[k] ?? 0, env[k + 1] ?? 0, f - k)

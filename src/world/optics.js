@@ -257,7 +257,7 @@ export function optics(w) {
     const { x, y } = renderer.getDrawingBufferSize(size)
     const width = Math.max(1, Math.ceil(x / 4)),
       height = Math.max(1, Math.ceil(y / 4))
-    w.updateSun(renderer, camera.position)
+    w.updateSun(renderer, w.shadowFocus ?? camera.position)
     screen.setSize(x, y)
     ao.setSize(cpu ? Math.ceil(x * 0.66) : x, cpu ? Math.ceil(y * 0.66) : y)
     a.setSize(width, height)

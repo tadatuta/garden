@@ -1,0 +1,271 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --gold: #e9d29e;
+  --cream: #fff5dc;
+  --edge: #ffedc338;
+  --ink: #141b15e8;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  background: #161c16;
+  color: var(--cream);
+  font:
+    500 14px Manrope,
+    sans-serif;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+}
+#stage,
+canvas,
+#original {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+}
+#stage {
+  background: radial-gradient(ellipse at 50% 36%, #606447, #3d4330 52%, #171c16 98%);
+}
+canvas {
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+#original {
+  pointer-events: none;
+}
+#original img {
+  position: absolute;
+}
+#split {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 34px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 47%, var(--gold) 47% 53%, transparent 53%);
+}
+#split span {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  text-align: center;
+  line-height: 36px;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: bold;
+}
+header,
+footer,
+#title,
+nav,
+aside {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  padding: 18px 24px;
+  gap: 14px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+header {
+  top: 0;
+  background: linear-gradient(#090d09b3, transparent);
+}
+footer {
+  bottom: 0;
+  background: linear-gradient(transparent, #090d0980);
+}
+#title {
+  gap: 14px;
+  text-shadow: 0 2px 8px #141914;
+}
+#title img {
+  width: 43px;
+}
+small {
+  font-size: 10px;
+  letter-spacing: 0.19em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+h1 {
+  font:
+    500 32px/0.99 'Cormorant Garamond',
+    serif;
+  margin: 4px 0 0;
+}
+nav,
+aside,
+#notice {
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  box-shadow: 0 4px 25px #16190922;
+  padding: 4px;
+  pointer-events: auto;
+}
+nav {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+button,
+a,
+select {
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 10px 14px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 21px;
+  transition: background 0.17s;
+}
+select {
+  max-width: 155px;
+}
+option {
+  background: #182218;
+}
+button:not([aria-pressed='true']):hover,
+a:hover,
+select:hover {
+  background: #e7e6b321;
+}
+button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #192216;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+aside {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+}
+aside button {
+  font-size: 22px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+#pause {
+  font-size: 15px;
+}
+#notice {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  padding: 9px 16px;
+  width: max-content;
+  max-width: 88%;
+  pointer-events: none;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1140px) {
+  #notice {
+    top: 85px;
+    left: 20px;
+    transform: none;
+  }
+}
+@media (max-width: 980px) {
+  header,
+  footer {
+    padding: 12px;
+    gap: 8px;
+  }
+  h1 {
+    font-size: 25px;
+  }
+  #title img {
+    display: none;
+  }
+  button,
+  a,
+  select {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+  aside {
+    right: 10px;
+  }
+}
+@media (max-width: 760px) {
+  header,
+  footer {
+    flex-direction: column;
+  }
+  header {
+    text-align: center;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  small {
+    font-size: 9px;
+  }
+  #notice {
+    top: 121px;
+  }
+  aside {
+    right: 6px;
+    padding: 2px;
+  }
+  aside button {
+    width: 32px;
+    height: 34px;
+  }
+}
+@media (max-height: 530px) {
+  header,
+  footer {
+    flex-direction: row;
+    padding: 5px;
+  }
+  #title {
+    display: none;
+  }
+  header {
+    justify-content: center;
+  }
+  #notice {
+    top: 56px;
+  }
+  button,
+  a {
+    padding: 7px;
+  }
+}

@@ -1,252 +1,57 @@
 <!doctype html>
 <html lang="ru">
   <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
-    />
-    <title>Сад земных наслаждений • Иероним Босх</title>
+    <meta charset="utf-8" />
+    <title>Сотворение Евы · Рай · Иероним Босх</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link rel="icon" href="./icon.svg" />
-    <style>
-      html,
-      body,
-      main,
-      canvas,
-      main::after {
-        position: fixed;
-        margin: 0;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        overscroll-behavior: none;
-        user-select: none;
-      }
-      html {
-        background: #15160f;
-        color: #fff4cd;
-        font:
-          20px/1.5 Georgia,
-          serif;
-      }
-      body {
-        background: #2e321f url(/garden.webp) 70% center / cover no-repeat;
-      }
-      canvas {
-        touch-action: none;
-        outline: none;
-        opacity: 0;
-        transition: opacity 1.4s ease-out;
-      }
-      canvas[data-loaded] {
-        opacity: 1;
-      }
-      main::after {
-        content: '';
-        pointer-events: none;
-        background: radial-gradient(ellipse at 50% 43%, transparent 43%, #090b1929 78%, #10081270);
-      }
-      #arrival {
-        position: absolute;
-        inset: auto 0 0;
-        pointer-events: none;
-        padding: min(23vh, 200px) 6vw max(6vh, calc(env(safe-area-inset-bottom) + 18px));
-        background: linear-gradient(transparent, rgba(12, 17, 15, 0.78) 57%, rgba(12, 17, 15, 0.94));
-        color: #fff3db;
-        text-align: center;
-        font:
-          500 13px/1.5 Manrope,
-          sans-serif;
-        transition:
-          opacity 0.65s ease-out,
-          visibility 0.65s;
-      }
-      #arrival strong {
-        display: block;
-        font:
-          500 clamp(32px, 4vw, 54px)/1.05 'Cormorant Garamond',
-          serif;
-        text-shadow: 0 2px 12px #110d06;
-      }
-      #arrival progress {
-        display: block;
-        appearance: none;
-        margin: 17px auto;
-        width: min(340px, 68vw);
-        height: 2px;
-        background: #e2c18a42;
-        border: 0;
-        accent-color: #f3cf83;
-      }
-      #arrival progress::-webkit-progress-bar {
-        background: transparent;
-      }
-      #arrival progress::-webkit-progress-value {
-        background: #f3cf83;
-        transition: width 0.24s;
-      }
-      #arrival progress::-moz-progress-bar {
-        background: #f3cf83;
-      }
-      #arrival span {
-        color: #ebcf9f;
-      }
-      #arrival .touch {
-        display: none;
-      }
-      @media (pointer: coarse) {
-        #arrival .touch {
-          display: inline;
-        }
-        #arrival .keyboard {
-          display: none;
-        }
-      }
-      canvas[data-loaded] ~ #arrival {
-        opacity: 0;
-        visibility: hidden;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        canvas,
-        #arrival {
-          transition: none;
-        }
-      }
-      #failure {
-        position: relative;
-        text-align: center;
-        max-width: 480px;
-        padding: 2em;
-        background: #182619eb;
-        margin: 25vh auto;
-      }
-      #guide {
-        width: min(88vw, 360px);
-        max-width: 100%;
-        max-height: 100dvh;
-        border: 1px solid #d6ba8066;
-        padding: 0;
-        background: #121913;
-        color: #ffedc8;
-        overscroll-behavior: contain;
-        touch-action: auto;
-      }
-      #guide::backdrop {
-        background: #080d0ba8;
-      }
-      #guide.map {
-        overflow: hidden;
-        width: 100vw;
-        height: 100dvh;
-        border: 0;
-      }
-      #guide header {
-        height: calc(48px + env(safe-area-inset-top));
-        padding: env(safe-area-inset-top) 4vw 0;
-        border-bottom: 1px solid #d6ba8055;
-        box-sizing: border-box;
-      }
-      #guide iframe:not([hidden]) {
-        display: block;
-        border: 0;
-        width: 100%;
-        height: calc(100% - 48px - env(safe-area-inset-top));
-      }
-      #guide button {
-        display: block;
-        width: 100%;
-        min-height: 46px;
-        cursor: pointer;
-        padding: 8px;
-        color: inherit;
-        font:
-          19px Georgia,
-          serif;
-        background: none;
-        border: 0;
-      }
-      #guide header button {
-        text-align: left;
-      }
-      #guide.map header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      #guide.map header button {
-        width: auto;
-      }
-      #guide .shortcuts {
-        display: none;
-      }
-      @media (min-width: 740px) and (pointer: fine) {
-        #guide.map .shortcuts {
-          display: block;
-          font:
-            500 13px Manrope,
-            sans-serif;
-          color: #d5be90;
-        }
-      }
-      @media (max-height: 430px) and (min-width: 470px) {
-        #guide:not(.map) {
-          width: min(90vw, 560px);
-        }
-        #guide nav:not([hidden]) {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-        }
-        #guide nav small {
-          grid-column: 1/-1;
-        }
-      }
-      #guide nav button {
-        border-bottom: 1px solid #d6ba8033;
-      }
-      #guide button:hover {
-        background: #ffffff0c;
-      }
-      #guide button[hidden] {
-        display: none;
-      }
-      #guide small {
-        display: block;
-        padding: 14px 20px;
-        font: 14px/1.5 system-ui;
-        color: #c9c1a9;
-      }
-    </style>
   </head>
   <body>
-    <main>
-      <canvas
-        tabindex="-1"
-        aria-label="Сад земных наслаждений. Движение WASD, взгляд мышью или стрелками. На сенсорном экране проведите слева для движения, справа для обзора. Shift для бега, C присесть, пробел прыгнуть, G полёт, Tab карта. Удержание справа открывает действия. M переключает звук, F разворачивает игру. Home возвращает к точке входа."
-      ></canvas>
-      <div id="arrival" role="status">
-        <strong>Сад земных наслаждений</strong>
-        <progress aria-label="Загрузка мира" value="0" max="18"></progress>
-        <span class="keyboard">WASD — идти &nbsp; · &nbsp; G — летать &nbsp; · &nbsp; Tab — карта</span>
-        <span class="touch">Удерживайте палец справа для действий и карты</span>
+    <main id="stage">
+      <canvas aria-label="Сотворение Евы, объёмная сцена" tabindex="0"></canvas>
+      <div id="original" hidden>
+        <img src="./genesis/bosch.webp" alt="Иероним Босх, фрагмент левой створки" draggable="false" />
       </div>
-      <dialog id="guide" aria-label="Карта и управление">
-        <header>
-          <button data-do="close" autofocus>← Вернуться к прогулке</button
-          ><span class="shortcuts">Стрелки — выбрать место &nbsp; · &nbsp; Enter — перейти</span>
-        </header>
-        <nav aria-label="Действия">
-          <button data-do="map">Карта триптиха</button>
-          <button data-do="fly">Взлететь</button>
-          <button data-do="jump">Прыгнуть</button>
-          <button data-do="sit">Присесть</button>
-          <button data-do="animation" aria-keyshortcuts="P">Остановить мир</button>
-          <button data-do="mute">Переключить звук</button>
-          <small>Для бега ведите палец дальше. В полёте смотрите вверх или вниз, двигаясь вперёд.</small>
-        </nav>
-        <iframe id="walk-chart" title="Карта прогулки" hidden></iframe>
-      </dialog>
-      <div id="failure" hidden></div>
+      <div id="split" hidden><span>‹ &nbsp; ›</span></div>
     </main>
-    <script type="module" src="./src/main.js"></script>
+    <header>
+      <div id="title">
+        <img src="./icon.svg" alt="" />
+        <div>
+          <small>Иероним Босх &nbsp; / &nbsp; Рай</small>
+          <h1>Сотворение Евы</h1>
+        </div>
+      </div>
+      <nav>
+        <button id="compare" aria-pressed="false">Сравнить с Босхом</button>
+        <button id="studio" aria-pressed="false">Мастерская</button>
+        <a href="./atlas.html">Атлас ↗</a>
+      </nav>
+    </header>
+    <aside>
+      <button id="zoomIn" aria-label="Приблизить">+</button>
+      <button id="zoomOut" aria-label="Отдалить">−</button>
+      <button id="back" title="Вид с обратной стороны" aria-label="Повернуть на 180°">↻</button>
+      <button id="pause" title="Остановить или продолжить движение" aria-label="Пауза">Ⅱ</button>
+    </aside>
+    <div id="notice" role="status">Открываем сцену…</div>
+    <footer>
+      <nav id="focus">
+        <button data-view="all" aria-pressed="true">Общий вид</button>
+        <button data-view="adam">Адам</button>
+        <button data-view="creator">Творец</button>
+        <button data-view="eve">Ева</button>
+        <button data-view="blessing">Жест</button>
+        <button data-view="hands">Кисти</button>
+        <button data-view="feet">Стопы</button>
+      </nav>
+      <nav>
+        <button id="nature" aria-pressed="false">Звук</button>
+        <button id="bones" aria-pressed="false" title="Показать все суставы SOMA-X">Скелет</button>
+        <button id="walk" disabled>Прогулка</button>
+        <select id="destinations" aria-label="Место прогулки" hidden></select>
+      </nav>
+    </footer>
+    <script type="module" src="./src/genesis/main.js"></script>
   </body>
 </html>

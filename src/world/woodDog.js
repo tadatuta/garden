@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color, mix, TAU } from '../paint.js'
 import { clearHead } from './footing.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
@@ -333,7 +333,7 @@ export function woodDog(m, beast) {
     const s = (phase - at) * pitch * cueSpeed(id, cycle)
     const f = s * 20,
       i = Math.floor(f),
-      env = cuts.bark[2]
+      env = calls.bark.samples
     const bark = cycle % 3 === 1
     const voice = bark
       ? mix(env[i] ?? 0, env[i + 1] ?? 0, f - i)

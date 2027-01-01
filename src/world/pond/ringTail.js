@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { clearHead } from '../footing.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -368,7 +368,7 @@ export function ringTail(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         k = Math.floor(frame),
-        env = cuts.warble[2]
+        env = calls.warble.samples
       const trill = mix(env[k] ?? 0, env[k + 1] ?? 0, frame - k)
       const sing = pulse(s, -0.44, 0.08, 2.68, 3.44)
       const dip = -b[1].elements[1] / Math.sin(0.286)

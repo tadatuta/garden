@@ -67,13 +67,8 @@ for (let i = 0; i < 76; i++) {
 }
 assert(closest > r + 0.27 && closest < r + 0.39, 'Expected contact with the uphill trunk')
 // A clear shot from the air can still leave the walker stuck on a
-// steep bank. Catch the exposed landings before building the crowd.
-for (const point of [
-  closeUps.treeman.lanternDoor,
-  closeUps.treeman.ewer,
-  closeUps.treeman.key,
-  closeUps.horizon.gold,
-]) {
+// steep bank. Catch the exposed landings before populating the groves.
+for (const point of [closeUps.horizon.gold]) {
   player.arrive(point)
   player.tick(0.25)
   player.toggleFlight()

@@ -4,7 +4,7 @@ import { clamp, color } from '../paint.js'
 import { clearHead, plantHoof } from './footing.js'
 import { bind, blink, drift, pivot, pulse } from './rig.js'
 import { alert, animalMotion } from './wildlife.js'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 
 const bell = (x) => Math.exp(-x * x)
 const ease = MathUtils.smoothstep
@@ -161,7 +161,7 @@ export function bayHorse(m, beast) {
     const cycle = Math.floor(t / period)
     const sample = (u - call) * pitch * cueSpeed(id, cycle) * 20
     const k = Math.floor(sample),
-      envelope = cuts.whinny[2]
+      envelope = calls.whinny.samples
     const note = cycle % 3 === 1 ? 0 : MathUtils.lerp(envelope[k] ?? 0, envelope[k + 1] ?? 0, sample - k)
     const breath = Math.sin(1.67 * t + phase)
     const gaze = alert(a, t, eye)

@@ -1,7 +1,5 @@
-import { arrivalFragment, arrivalVertex } from './abyss/arrival.js'
 import * as T from 'three'
-import { individualVertex } from './individuality.js'
-import { creationSlots, skin, vertexRig } from './rig.js'
+import { skin, vertexRig } from './rig.js'
 
 // A second, texel-aligned shadow frustum around the viewer. It tracks the
 // skin matrices in the colour pass, including blinks, turns and strides.
@@ -22,55 +20,42 @@ export function localSun(w) {
   const make = () =>
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { time: u.time, arrival: u.arrival, soulSeat: u.soulSeat },
+      uniforms: { time: u.time },
       colorWrite: false,
       vertexShader:
         vertexRig +
-        arrivalVertex +
-        individualVertex +
         `
       attribute float wind;
-      uniform float time, soulSeat;
+      uniform float time;
       void main(){
-        #ifdef FEAST
-          markOffering();
-        #endif
         vec4 p=vec4(position,1.);
         #ifdef ARTICULATED
-          p.xyz=individualShape(p.xyz);
           p=deformation()*p;
         #endif
         p=modelMatrix*p;
-        #ifdef SOUL
-          p.y=min(p.y,soulSeat);
-        #endif
         p.x+=wind*(.68*sin(time*1.4+p.x*.64+p.z*.33)+.32*cos(time*2.18+p.z));
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
-      fragmentShader:
-        arrivalFragment +
-        `void main(){
-      #ifdef FEAST
-        cinder();
-      #endif
+      fragmentShader: `void main(){
       gl_FragColor=vec4(1.); }`,
     })
   const solid = make(),
-    flexible = skin(make()),
-    creation = skin(make(), creationSlots),
-    feast = skin(make()),
-    soul = skin(make())
-  feast.defines.FEAST = 1
-  feast.defaultAttributeValues.wind = [0]
-  soul.defines.SOUL = 1
-  soul.defaultAttributeValues.wind = [0]
+    flexible = skin(make())
   solid.defaultAttributeValues.wind = [0]
   flexible.defaultAttributeValues.wind = [0]
-  creation.defaultAttributeValues.wind = [0]
   const depthScene = new T.Scene()
   const proxies = []
+  const dynamic = []
   let frameTime = -1
   const previous = new T.Vector3(Infinity, 0, 0)
+  const invalidate = () => {
+    depthScene.clear()
+    proxies.length = 0
+    dynamic.length = 0
+    frameTime = -1
+  }
+  w.scene.addEventListener('childadded', invalidate)
+  w.scene.addEventListener('childremoved', invalidate)
   const cache = () => {
     w.scene.traverse((o) => {
       if (
@@ -79,21 +64,12 @@ export function localSun(w) {
         o.material.transparent ||
         o.material.depthWrite === false ||
         o === w.water ||
-        o.geometry === w.ground ||
-        !o.geometry.index
+        o.geometry === w.ground
       )
         return
       const flexibleBody = o.material.defines?.ARTICULATED && o.geometry.hasAttribute('joints')
-      const surface = flexibleBody
-        ? o.material.defines.CREATION
-          ? creation
-          : o.material.defines.SOUL
-            ? soul
-            : o.material.defines.FEAST
-              ? feast
-              : flexible
-        : solid
-      const proxy = new T.Mesh(o.geometry, surface)
+      const proxy = new T.Mesh(o.geometry, flexibleBody ? flexible : solid)
+      if (o.geometry.attributes.position.usage === T.DynamicDrawUsage) dynamic.push(o)
       if (o.boundingSphere) proxy.boundingSphere = o.boundingSphere
       proxy.matrixWorldAutoUpdate = false
       proxy.matrixAutoUpdate = false
@@ -105,16 +81,14 @@ export function localSun(w) {
   }
   w.updateSun = (renderer, eye) => {
     const t = u.time.value
-    // A moving skeleton cannot share an earlier pose's shadow. At walking
-    // speed the old 230ms interval left an entire shoulder in stale shade.
     if (t === frameTime && previous.equals(eye)) return
-    const nearActor = w.cast?.some((a) => {
-      if (a.last !== t) return false
-      const p = a.o.matrixWorld.elements
+    const nearby = (o) => {
+      const p = o.matrixWorld.elements
       return (p[12] - eye.x) ** 2 + (p[14] - eye.z) ** 2 + (p[13] - eye.y) ** 2 < 18 ** 2
-    })
+    }
     if (
-      !nearActor &&
+      !dynamic.some(nearby) &&
+      !w.cast?.some((a) => a.last === t && nearby(a.o)) &&
       t - frameTime >= 0 &&
       t - frameTime < (cpu ? 0.12 : 0.034) &&
       eye.distanceToSquared(previous) < 0.09
@@ -142,12 +116,13 @@ export function localSun(w) {
     renderer.setRenderTarget(null)
   }
   return () => {
+    w.scene.removeEventListener('childadded', invalidate)
+    w.scene.removeEventListener('childremoved', invalidate)
     near.dispose()
     solid.dispose()
     flexible.dispose()
-    creation.dispose()
-    soul.dispose()
     depthScene.clear()
     proxies.length = 0
+    dynamic.length = 0
   }
 }

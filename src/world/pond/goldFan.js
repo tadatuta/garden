@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { BufferGeometry, Float32BufferAttribute, Matrix4, MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color } from '../../paint.js'
 import { clearHead } from '../footing.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -381,7 +381,7 @@ export function goldFan(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
       const frame = s * 20,
         i = Math.floor(frame),
-        env = cuts.warble[2]
+        env = calls.warble.samples
       const trill = MathUtils.lerp(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const call = pulse(s, -0.49, 0.06, 2.74, 3.59)
       // The painted bird probes with its head below its back. During a call

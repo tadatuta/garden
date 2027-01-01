@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { join, rings, sweep } from '../sculpt.js'
@@ -403,7 +403,7 @@ export function springIvory(m) {
         u = t % period
       const frame = (u - at) * 20 * pitch * cueSpeed(id, cycle)
       const i = Math.floor(frame),
-        env = cuts.mallard[2]
+        env = calls.mallard.samples
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const lift = pulse(u, at - 0.41, at + 0.13, at + 1.16, at + 1.88)
       const dip = pulse(u, 8.6, 9.51, 10.28, 11.03)

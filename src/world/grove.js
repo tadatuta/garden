@@ -277,6 +277,11 @@ function rosette(type) {
   for (let i = 0; i < position.count; i++) if (position.getY(i) > 1.185) wind.setX(i, 0.11)
   return geo
 }
+// The foreground shelf is short, painted turf.
+export function shortGrass(x, z) {
+  return Math.abs(x - X(230)) < 6.9 && Math.abs(z - Z(830)) < 1.8
+}
+
 export function meadow(w) {
   const rows = [],
     matrix = new T.Matrix4()
@@ -300,6 +305,7 @@ export function meadow(w) {
         // Draw the azimuth first to preserve all subsequent clumps.
         const angle = r(0, TAU)
         if (Math.abs(x - X(386)) < 0.77 && Math.abs(z - Z(799)) < 0.79) continue
+        if (shortGrass(x, z)) continue
         clumps[type].push([x, y, z, s * (type > 0 ? 1.46 : 1), angle])
       }
       const group = new T.Group()
@@ -327,7 +333,7 @@ export function meadow(w) {
   }
 }
 // Keep the fruit clusters on the original eight boughs. Small leaves and
-// shading use a private seed, independent of the neighbouring figure poses.
+// shading use a private seed, independent of the other plantings.
 export function fruitTree(m, r) {
   // Low forks and exposed roots extend beyond the base of the trunk.
   m.world.trees?.push({ x: X(m.u), z: Z(m.v), r: 1.24 })

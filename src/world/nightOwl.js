@@ -4,8 +4,6 @@ import { pulse } from './rig.js'
 import { clamp, color, randomSeed } from '../paint.js'
 
 const scale = 0.05
-// The painting places the cherries above the fork. Keep the two
-// supporting heads just below the owl's lower plumage.
 export const forkHeight = 3.57
 const station = 86
 const study = (w, name) => new Study(w, 1268, 745, name, 1276, 771)

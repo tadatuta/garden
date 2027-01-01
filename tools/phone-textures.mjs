@@ -9,9 +9,7 @@ for (const [file, limit] of [
   ['world/panel1', 1536],
   ['world/panel2', 1536],
   ['plumage', 1536],
-  ['world/ewer', 1024],
   ['brushwork', 512],
-  ['world/cauldron', 640],
 ]) {
   await sharp('public/' + file + '.webp')
     .resize(limit, limit, { fit: 'inside', withoutEnlargement: true })

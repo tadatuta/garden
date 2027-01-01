@@ -9,8 +9,6 @@ const centre = new Vector3(X(621), 2.63, Z(929))
 const radii = new Vector3(2.18, 2.04, 1.97)
 const { sin, cos, atan2, hypot, min, max } = Math
 
-// Work in the meridians through the front. The high slit continues over
-// the crown so that the blue stem can enter the same opening as the faces.
 function cut(n) {
   const x = n.x * radii.x
   const arc = atan2(n.y, n.z) * 2.04
@@ -21,8 +19,6 @@ function cut(n) {
   const tear =
     hypot((x - 1.23) / 0.742, (arc + 1.06) / 0.837) - 1 + 0.091 * sin(7 * edge) + 0.073 * cos(5 * edge)
   const notch = ((x - 1.18) / 0.667) ** 4 + ((arc + 1.56) / 0.665) ** 4 - 1 + 0.093 * sin(15 * x + arc)
-  // The upper lip hides the back, with a narrow cut for the thorn
-  // farther to the right. Keep the channel below it open for the hand.
   const lip = arc + 1.22 - 0.95 * MathUtils.smoothstep(x, 0.78, 1.47) + 0.044 * sin(18 * x)
   return (
     min(top, slit, eye, max(lip, min(tear, notch))) +
@@ -313,8 +309,6 @@ export function roseTube(w) {
   return { tube, glass: m.place(1, 0, 0, centre.y) }
 }
 
-// The grey point projects through the notch above the folded legs. A
-// second, finer thorn turns back on itself and carries a single black berry.
 export function roseThorn(w) {
   const m = new Model(w, 621, 929, 'Раздвоенный шип с петлёй и чёрной ягодой')
   const p = (x, y, z) => [x - centre.x, y - centre.y, z - centre.z]

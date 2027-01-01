@@ -4,7 +4,7 @@ import { Model, ink, brown } from './art.js'
 import { color } from '../paint.js'
 import { Z } from './map.js'
 
-// The sail sits in the gap between the procession and the far quay.
+// The sail sits in the gap between the bridge and the far quay.
 // Keep the full rolling hull outside the arch stones and below the far bank.
 export function harbourBoat(w) {
   const v = 206

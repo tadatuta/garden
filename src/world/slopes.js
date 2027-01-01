@@ -155,7 +155,7 @@ function plant(type) {
 }
 
 // Stand densities follow the slope and local moisture. Leave clearings
-// around figures, at the viewing points and down the central descent.
+// around grazing animals, at the viewing points and down the central descent.
 export function slopes(w) {
   const r = randomSeed(517396)
   const plots = species.map(() => [])

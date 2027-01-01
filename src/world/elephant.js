@@ -10,7 +10,7 @@ import { eye } from './fauna.js'
 import { color, clamp, TAU } from '../paint.js'
 
 // Sample the ear, skull and flank from inside the elephant on panel 0, away
-// from the rider and the green gaps between the legs.
+// from the macaque and the green gaps between the legs.
 function elephantWash(m, g, box, opacity) {
   m.wash(g, box, opacity)
   const { art, normal, position } = g.attributes

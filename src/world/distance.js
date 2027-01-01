@@ -13,9 +13,9 @@ function eligible(w, object) {
   )
 }
 
-function makeLevels(w, object, s, cache, keepOriginal = false) {
+function makeLevels(w, object, s, cache) {
   const g = object.geometry
-  const smallSubject = object.material === w.flesh || object.material === w.coat
+  const smallSubject = object.material === w.coat
   if (!g.boundingSphere) g.computeBoundingSphere()
   const { array: indices } = g.index
   let checked = false
@@ -51,32 +51,14 @@ function makeLevels(w, object, s, cache, keepOriginal = false) {
     }
     return !result.length || result.length > indices.length * 0.89 ? indices : result
   }
-  let mid = smallSubject ? reduce(0.096, 0.022) : reduce(0.32, 0.027)
-  // Replace complete, detached components before mobile vertex compaction.
-  // Both levels still use the original vertex numbers. Leave the cache intact.
-  if (g.userData.keepMidJointPair && mid !== indices) {
-    const [root, tip] = g.userData.keepMidJointPair
-    const joints = g.attributes.joints
-    const keep = (v) => joints.getX(v) === root && joints.getY(v) === tip
-    const result = []
-    const copy = (list, protectedPart) => {
-      for (let i = 0; i < list.length; i += 3) {
-        if (keep(list[i]) === protectedPart) result.push(list[i], list[i + 1], list[i + 2])
-      }
-    }
-    copy(mid, false)
-    copy(indices, true)
-    mid = new indices.constructor(result)
-  }
+  const mid = smallSubject ? reduce(0.096, 0.022) : reduce(0.32, 0.027)
   const far = smallSubject ? reduce(0.022, 0.068) : reduce(0.084, 0.086)
   let lists = [indices, mid, far]
   if (w.handheld) {
-    // Shared human templates give many close portraits for the cost
-    // of a single mesh. Keep their full near level, even on a phone.
-    const detailed = keepOriginal || indices.length < 4800
+    const detailed = indices.length < 4800
     const near = detailed ? indices : mid
     // Only after an interrupted launch, drop one more level. Keep the
-    // shared portraits at medium detail and all CPU deformations intact.
+    // smaller meshes at medium detail and CPU deformations intact.
     const reduced = detailed ? mid : far
     lists = compact(g, w.recovery ? [reduced, reduced, far] : [near, mid, far]) ?? lists
   }
@@ -95,26 +77,21 @@ function makeLevels(w, object, s, cache, keepOriginal = false) {
 }
 
 // Compact each completed district while there is still room for the
-// next one. Shared sitters are copied and repainted by later workshops.
+// next one.
 export function mobileLevels(w, cache) {
   if (!w.handheld || !MeshoptSimplifier.supported) return
   const ready = new WeakMap(),
     scale = new T.Vector3()
-  function shared() {
-    return new Set(Array.from(w.poses?.values() ?? [], (o) => o.geometry))
-  }
   return {
     collect() {
-      const pending = shared()
       w.scene.updateMatrixWorld()
       w.scene.traverse((o) => {
-        if (!eligible(w, o) || ready.has(o.geometry) || pending.has(o.geometry)) return
+        if (!eligible(w, o) || ready.has(o.geometry)) return
         scale.setFromMatrixScale(o.matrixWorld)
         ready.set(o.geometry, makeLevels(w, o, Math.max(scale.x, scale.y, scale.z, 0.001), cache))
       })
     },
     ready,
-    shared,
   }
 }
 
@@ -124,17 +101,16 @@ export function distanceDetail(w, cache, mobile) {
     sources = new Map(),
     derived = new Set()
   const scale = new T.Vector3()
-  const shared = mobile?.shared()
   w.scene.updateMatrixWorld()
   w.scene.traverse((object) => {
     if (!eligible(w, object) && !mobile?.ready.has(object.geometry)) return
     const g = object.geometry
     scale.setFromMatrixScale(object.matrixWorld)
     const s = Math.max(scale.x, scale.y, scale.z, 0.001)
-    const smallSubject = object.material === w.flesh || object.material === w.coat
+    const smallSubject = object.material === w.coat
     let levels = sources.get(g)
     if (!levels) {
-      levels = mobile?.ready.get(g) ?? makeLevels(w, object, s, cache, shared?.has(g))
+      levels = mobile?.ready.get(g) ?? makeLevels(w, object, s, cache)
       for (const level of levels) if (level !== g) derived.add(level)
       sources.set(g, levels)
     }

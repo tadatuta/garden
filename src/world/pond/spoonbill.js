@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -365,7 +365,7 @@ export function spoonbill(m) {
       const u = t % period
       const s = (u - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const i = Math.floor(20 * s),
-        env = cuts.croak[2]
+        env = calls.croak.samples
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, 20 * s - i)
       const lift = pulse(s, -1.22, -0.51, 0.72, 1.56) + 0.84 * pulse(u, 13.17, 13.72, 14.17, 15.15)
       const swallow = pulse(s, -0.76, -0.47, -0.41, -0.03) + pulse(u, 13.55, 13.84, 13.96, 14.33)

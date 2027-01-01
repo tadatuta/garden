@@ -5,7 +5,7 @@ import { sceneRandom } from './identity.js'
 import { Leaves, terrainY } from './grove.js'
 import { rings } from './sculpt.js'
 
-// The two scalloped rows in tiles 145–147 part above Eve. Keep a
+// The two scalloped rows in tiles 145–147 part above the glade. Keep a
 // walking lane between their ends and a view uphill to the fountain.
 const orchard = [
   [31, 753, 1.06],

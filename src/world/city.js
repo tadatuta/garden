@@ -1,39 +1,12 @@
 import { loft } from './embers/loft.js'
-import { loftFigures, rafters } from './embers/rafters.js'
 import { burntQuays, smokeLight } from './skyline.js'
 import { sceneRandom } from './identity.js'
 import { fireField, firelight } from './firelight.js'
-import { sentinel } from './procession/p57.js'
-import { hauler } from './procession/p54.js'
-import { roper } from './procession/p55.js'
-import { fuller } from './procession/p56.js'
-import { courier } from './procession/p58.js'
-import { dyer } from './procession/p59.js'
-import { founder } from './procession/p60.js'
-import { accents } from './chorus.js'
-import { glimmer } from './procession/glimmer.js'
-import { cinder } from './procession/cinder.js'
-import { pall } from './procession/pall.js'
-import { grey } from './procession/grey.js'
-import { vanguard } from './procession/vanguard.js'
-import { westBank } from './procession/westBank.js'
-import { fugitives } from './embers/index.js'
-import { costume, penitent } from './costume.js'
-import { procession } from './procession/index.js'
-import { pennon } from './procession/pennon.js'
-import { sideLight } from './procession/p66.js'
-import { pikeman } from './procession/p61.js'
-import { ashFace } from './procession/p62.js'
-import { pilgrim } from './procession/p63.js'
-import { glassblower } from './procession/p64.js'
-import { brim } from './procession/p67.js'
-import { charcoal } from './procession/p68.js'
 import { masonry, ashlar } from './carving.js'
 import * as T from 'three'
 import { harbourBoat, quayGable } from './harbour.js'
 import { Model, ink, gold } from './art.js'
 import { X, Z, base } from './map.js'
-import { person } from './people.js'
 import { terrainY } from './grove.js'
 import { radial } from '../forms.js'
 const coal = 0x141316,
@@ -253,79 +226,15 @@ function house(w, u, v, tall, castle, quay, bridgehead, ceiling) {
   const yaw = r(-0.16, 0.16)
   if (!bridgehead) return m.place(1, quay ? loft.yaw : yaw, b)
 }
-// Breaths, hardware and glances run on the same clock throughout the column.
-const bridgePeriod = 21.8
-
-// Preserve the original random draws and actor IDs. The rear row
-// follows the far edge of the deck behind the mounted groups.
-const rearRow = [
-  -3.62, -4.92, -3.92, -4.92, -5.14, -3.84, -4.63, -3.82, -4.86, -3.69, -4.75, -4.21, -5.02, -3.88, -4.78,
-]
-// In the panel the shaft rises directly behind the ochre head. Move
-// the two pairs as a unit, keeping the original voices and pose seeds.
-const filePosition = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 9, 10, 13, 14]
 export function bridge(w) {
   const m = new Model(w, 1518, 225, 'Мост и ворота')
   ashlar(m)
   m.place(1, 0, 0, 0)
   // Even the crown of the low opening is below standing eye height.
   for (let i = -8; i <= 8; i++) w.block(X(1518) + 0.602 * i, Z(225), 1.05)
-  const rank = []
-  for (let j = -7; j <= 7; j++) {
-    w.r(-3, 3)
-    const place = filePosition[j + 7]
-    // Pick the base anatomy from the portrait, not the colour of the
-    // hair or the position along the deck. The pennant interrupts the file.
-    const portrait = procession[j + 7]
-    const fugitive = person(
-      w,
-      1518 + (place - 7) * 8.46,
-      225 + rearRow[place],
-      0.64,
-      -1.42,
-      j % 4 === 0 ? 'guard' : 'bend',
-      j % 3 === 0 ? 5 : 3,
-      1.565,
-      0,
-      0,
-      portrait.feminine
-    )
-    const dress = fugitive.actor.pose === 'guard' ? costume : penitent
-    dress(w, fugitive, portrait, bridgePeriod, 1.61 + (((j + 7) * 7) % 15) * 1.27)
-    rank[place] = fugitive
-    if (j === 4) {
-      const { cloth, grip } = pennon(w, fugitive)
-      w.animate.push(
-        accents(w, 'pennonSilk', cloth, bridgePeriod, [9.61], [0, 0, 0]),
-        accents(w, 'shaftBrush', grip, bridgePeriod, [15.12], [0, 0, 0])
-      )
-    }
-  }
-  // The first mesh for each pose can be a member of this procession.
-  // Keep its original geometry for later sitters before fitting individual
-  // hands, pikes and hair. Cloning without children leaves the clasp here.
-  for (const [key, template] of w.poses) {
-    if (rank.includes(template)) w.poses.set(key, template.clone(false))
-  }
-  // Each gaze follows physical order, even where the cast IDs cross.
-  sentinel(w, rank[3], rank[2].actor)
-  hauler(w, rank[0], rank[1].actor)
-  roper(w, rank[1], rank[0].actor)
-  fuller(w, rank[2], rank[1].actor)
-  courier(w, rank[4], rank[3].actor)
-  dyer(w, rank[5], rank[4].actor)
-  founder(w, rank[6], rank[5].actor)
-  pikeman(w, rank[7], rank[6].actor)
-  ashFace(w, rank[8], rank[7].actor)
-  sideLight(w, rank[10], rank[9].actor)
-  pilgrim(w, rank[11], rank[10].actor)
-  glassblower(w, rank[12], rank[11].actor)
-  brim(w, rank[13], rank[12].actor)
-  charcoal(w, rank[14], rank[13].actor)
   harbourBoat(w)
 }
 export function city(w) {
-  let gable
   const hearths = []
   const { r } = w
   for (let j = 0; j < 3; j++)
@@ -338,28 +247,16 @@ export function city(w) {
       const height = castle ? r(7, 16) : r(3, 9) - j
       const bridgehead = (j === 1 && [1, 3, 9, 11].includes(i)) || (j === 2 && (i === 3 || i === 4))
       const ceiling = j === 1 && (i === 2 || i === 10) ? 4.3 : j === 0 ? (i === 1 ? 5 : 6) : Infinity
-      const houseMesh = house(w, u, v, height, castle, quay, bridgehead, ceiling)
-      if (quay && houseMesh) gable = houseMesh
+      house(w, u, v, height, castle, quay, bridgehead, ceiling)
       // Keep the hearths behind the gable and the low crossing, away from the sail.
       if (i % 2 === 0) {
-        // The flames below the tightrope show through the gap. Leave
-        // enough depth for the longest tongue to pass behind the walker.
         const fireV = bridgehead ? 150 : v + (quay ? -10 : 11)
         blaze(w, hearths, u + 8, fireV, r(0.65, 1.84))
       }
     }
   bridge(w)
-  westBank(w)
-  vanguard(w)
-  grey(w)
-  pall(w)
-  cinder(w)
-  glimmer(w)
-  fugitives(w)
   for (const u of [1400, 1696, 1768]) blaze(w, hearths, u, 302, 0.59)
   burntQuays(w, (...args) => blaze(w, hearths, ...args))
-  rafters(w)
-  loftFigures(w, gable)
   w.uniforms.hearthMap.value = fireField(hearths)
   w.after.push(() => {
     sparks(w, hearths)

@@ -2,8 +2,6 @@ import { color } from '../paint.js'
 import { rings } from './sculpt.js'
 import { gold, ink } from './art.js'
 
-// Section through the bowl, from the heel that bears on the shoulder
-// to the narrow joint under the fingerboard. Each rib runs heel to neck.
 const stations = [
   // height, centre, half-width, depth of the bowl
   [-0.554, -0.563, 0.012, 0.026],
@@ -32,7 +30,7 @@ const face = 1.35
 export function bowl(b) {
   const half = b.world.cpu ? 39 : 78
   const ribs = 13
-  const surface = rings(
+  rings(
     b,
     stations.length,
     half * 2,
@@ -66,8 +64,6 @@ export function bowl(b) {
       )
     }
   )
-  // Conservative contact volumes for the nearby choir.
-  surface.interior = { centre: [-0.12, 1.48, 0.215], radius: 1.08 }
   for (let i = 1; i < ribs; i++) {
     const a = (Math.PI * i) / ribs
     const path = stations.map(([y, x, r, d]) => [x + r * Math.cos(a), y, face - d * Math.sin(a) * 0.991])

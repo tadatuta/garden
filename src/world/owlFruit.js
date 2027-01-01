@@ -1,115 +1,24 @@
-import { Matrix4, PlaneGeometry, Vector3 } from 'three'
-import { Model, ink, cream } from './art.js'
+import { PlaneGeometry } from 'three'
+import { Model } from './art.js'
 import { color } from '../paint.js'
-
-// The blue fruit crosses the temple. Continue its shaded underside behind
-// the cheek and keep the short dark stalk upright as the head turns.
-export function plum(w, o) {
-  const m = new Model(w, 1259, 742, 'Слива у виска')
-  const cool = color(0x247eaa),
-    deep = color(0x092035),
-    bloom = color(0x5796ae)
-  m.oval(
-    [0, 0, 0],
-    [0.292, 0.357, 0.259],
-    (x, y, z) => {
-      const fleck = 0.043 * Math.sin(62 * x + 12 * y) * Math.cos(51 * y - 19 * z)
-      const glaze = Math.exp(-(((x - 0.057) / 0.088) ** 2 + ((y - 0.05) / 0.147) ** 2))
-      return deep
-        .clone()
-        .lerp(cool, 0.47 - 0.82 * y + 0.77 * z - 0.2 * x + fleck)
-        .lerp(bloom, 0.71 * glaze)
-    },
-    [0, 0, -0.44],
-    24
-  )
-  m.curl(
-    [
-      [0.115, 0.27, 0],
-      [0.16, 0.39, 0.04],
-      [0.214, 0.57, 0.018],
-    ],
-    [0.02, 0.015, 0.003],
-    ink,
-    12,
-    6
-  )
-  for (const side of [-1, 1])
-    m.oval(
-      [0.144 + side * 0.057, 0.301, 0.099],
-      [0.102, 0.018, 0.049],
-      0x193630,
-      [0.59, 0, -side * 0.52],
-      12
-    )
-  const fruit = m.place()
-  // Keep the cheek behind the fruit as the nearer head turns. The
-  // other face in tile 170 belongs to the companion just behind it.
-  const rest = new Matrix4().multiplyMatrices(o.matrixWorld, o.actor.b[3]).invert()
-  const offset = new Vector3(-0.08, w.cpu ? 0.185 : 0.191, 0.36)
-  const center = o.actor.owlBerryPoint().add(offset).applyMatrix4(rest)
-  const head = new Matrix4()
-  const turn = new Matrix4()
-  const follow = () => {
-    head.multiplyMatrices(o.matrixWorld, o.actor.b[3])
-    fruit.position.copy(center).applyMatrix4(head)
-    turn.multiplyMatrices(head, rest)
-    fruit.quaternion.setFromRotationMatrix(turn).normalize()
-    fruit.updateMatrixWorld()
-  }
-  ;(w.afterHands ??= []).push(follow)
-  follow()
-  return fruit
-}
-
-export function cherry(w, u, v, radius, at) {
-  const m = new Model(w, u, v, 'Вишня у совы')
-  const light = color(0xb04527),
-    shadow = color(0x671e17)
-  m.oval(
-    [0, 0, 0],
-    [1, 0.98, 0.94],
-    (x, y, z) => shadow.clone().lerp(light, 0.48 + 0.24 * y + 0.21 * z - 0.16 * x),
-    [],
-    18
-  )
-  m.oval([-0.41, 0.57, 0.667], [0.094, 0.058, 0.063], cream, [], 8)
-  const pin = new Vector3(),
-    grip = new Vector3()
-  if (v === 747) {
-    at(pin, grip)
-    const stem = grip
-      .sub(pin)
-      .divideScalar(radius)
-      .multiplyScalar(u < 1268 ? 0.737 : 0.817)
-    // The far stalk leans into the pad between the thumb and index.
-    if (u > 1268) stem.z += 0.012 / radius
-    const mid = stem.clone().multiplyScalar(0.57)
-    mid.y += 0.006
-    m.curl(
-      [stem.clone().multiplyScalar(0.55).toArray(), mid.toArray(), stem.toArray()],
-      [0.073, 0.055, 0.032],
-      0x454224,
-      12,
-      6
-    )
-  }
-  const fruit = m.place(radius)
-  const follow = () => {
-    at(pin)
-    fruit.position.copy(pin)
-    fruit.updateMatrixWorld()
-  }
-  ;(w.afterHands ??= []).push(follow)
-  follow()
-  return fruit
-}
-
-// The two halves are separated at the sides, where the four arms emerge.
-// The cut folds inwards at both lips. It also leaves the backs of the
-// figures visible when the visitor comes round the tree.
 export function roseCup(w) {
   const m = new Model(w, 1268, 745, 'Розовый плод под совой')
+  // A forked woody stem connects the split cup to the meadow.
+  for (const side of [-1, 1]) {
+    m.curl(
+      [
+        [side * 0.59, -0.32, 0],
+        [side * 0.28, 0.43, 0.12],
+        [0, 1.13, 0],
+        [0, 1.83, 0.46 * side],
+        [0, 2.29, 0.82 * side],
+      ],
+      [0.2, 0.21, 0.22, 0.16, 0.09],
+      0x625334,
+      28,
+      9
+    )
+  }
   const profile = [
     [1.98, 0.32, 0.72, 0.52],
     [2.12, 0.58, 0.82, 0.81],
@@ -168,8 +77,6 @@ export function roseCup(w) {
   return shell
 }
 
-// The side shoots turn behind the open palms. One stalk runs behind
-// the raised knees, bringing the lowest cherry back between the legs.
 export function shoots(w) {
   const twig = new Model(w, 1268, 745, 'Ветви и плоды совы')
   const green = (x, y, z) =>

@@ -1,7 +1,7 @@
 import { BoxGeometry, ExtrudeGeometry, Path, Shape, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 
-// Local unit = half the gable width. The pose origin is at the centre
+// Local unit = half the gable width. The origin is at the centre
 // of the boards, not on the bright wall at the back of the room.
 export const loft = { u: 1454, v: 178, b: 1.18, d: 1.67, h: 3.52, yaw: -0.071 }
 const coal = 0x181518
@@ -71,7 +71,7 @@ export function roundRoom(m) {
   g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
   m.ink(g, burnt)
   // The narrow strip of angled masonry around the light also returns
-  // inside the throat. No strut crosses the figure on the landing.
+  // inside the throat.
   for (const side of [-1, 1]) {
     const z = side * depth
     const rim = m.ring([0, 0, 0], 0.41, 0.029, 0x352825, [0, 0, 0], 40)

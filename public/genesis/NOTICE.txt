@@ -1,0 +1,9 @@
+SOMA-X v0027 — NVIDIA
+https://huggingface.co/nvidia/SOMA-X/tree/75acbe89a5082d2d36f1150bde8fb7d7b8d77f42
+Apache License 2.0, reproduced in ../licenses/SOMA-X.txt
+
+Garden modifications to SOMA_template_rig.usda and SOMA_procedural_transforms.json
+The first bound mesh is triangulated. Palette indices are remapped to skeleton
+order. Bind transforms, hierarchy, points, weights, indices and procedural
+definitions are serialized as soma.bin. At runtime Garden sculpts and paints
+the surface, poses the skeleton and evaluates a dual quaternion skin.

@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -312,7 +312,7 @@ export function springInk(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
-        env = cuts.croak[2]
+        env = calls.croak.samples
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const rise = pulse(s, -0.44, 0.084, 0.43, 1.12)
       const dip = pulse((t + phase) % 6.53, 1.9, 2.54, 2.92, 3.79) * (1 - rise)

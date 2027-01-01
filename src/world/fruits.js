@@ -1,20 +1,9 @@
-import { fitEggPalm } from './eggPalm.js'
-import { fitEggShadow } from './eggShadow.js'
-import { fitEggRim } from './eggRim.js'
-import { fitEggProfile } from './eggProfile.js'
-import { fitRecliningFigure } from './eggReclining.js'
-import { fitBearer } from './musselBearer.js'
-import { fitPassenger } from './musselPassenger.js'
-import { lowerValve } from './scenes/mussel.js'
-import { point } from '../cove/studio.js'
 import * as T from 'three'
-import { Model, ink, blue, coral, pink, ivory, gold, cream, brown } from './art.js'
+import { Model, ink, blue, pink, ivory, cream } from './art.js'
 import { base, X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
 import { color, TAU } from '../paint.js'
-import { person } from './people.js'
-
 import { splitShell } from './eggshell.js'
 import { tit } from './tit.js'
 const red = 0xa33121,
@@ -154,9 +143,6 @@ export function berry(m, x, y, z, r, n = 144) {
       .lerp(color(0xf56128), 0.37 + (0.255 * (b - y)) / r)
       .multiplyScalar(mask[i])
   )
-  // The seeded skin is modelled directly, outside Model.oval. The
-  // equator and the lower lobe share a slightly dropped contact sphere.
-  g.interior = { centre: [x, y - 0.092 * r, z], radius: 0.992 * r }
   m.wash(g, [998, 898, 51, 59], 0.235)
   for (const [i, [u, v, d, a]] of seeds.entries()) {
     const size = r * (body(u, v, d) - 0.014)
@@ -226,7 +212,7 @@ export function thorn(m, x, y, z, s) {
   }
 }
 export function glassFilm(w) {
-  // A thin Fresnel film lets the figures and the water show through the globe.
+  // A thin Fresnel film lets the water show through the globe.
   return (w.film ??= new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -244,21 +230,12 @@ export function glassFilm(w) {
 }
 
 function cherryPool(w) {
-  // Register the same sculptures in the reference camera and at landscape scale.
-  function bank(u, v, h, scale, x, y, d) {
-    const group = new T.Group()
-    group.scale.setScalar(scale)
-    group.position.set(X(u), h, Z(v)).addScaledVector(point(x, y, d), -scale)
-    w.scene.add(group)
-    return group
-  }
-  w.banks = {
-    glass: bank(563, 773, base(563, 773) + 4.93, 3.61, 696, 1482, 4.45),
-    fruit: bank(705, 665, 0.53, 4.15, 1591, 1267, 5.24),
-  }
-  w.block(X(705), Z(665), 1.49)
+  const pod = new Model(w, 705, 665, 'Плод в воде')
+  bramble(pod, 0, 0, 0, 1.38, 0x96301f, 86)
+  pod.place(1, 0, 1.41, 0.53)
   w.block(X(797), Z(649), 3.03)
   const m = new Model(w, 797, 649, 'Ветви над плодом')
+  m.oval([0, 1.83, 0], [3.21, 3.29, 2.86], 0xa34331, [0, 0, -0.14], 44)
   thorn(m, -0.91, 5.24, 1, 1.79)
   bramble(m, 0.764, 4.91, 2.26, 0.46)
   m.oval([3.15, 2.13, 1.063], [0.604, 1.083, 1.181], 0x965745, [0, 0.42, 0], 24)
@@ -274,8 +251,6 @@ function cherryPool(w) {
     cream
   )
   m.place(1, 0, 0, 0)
-  for (let j = 0; j < 7; j++)
-    person(w, 688 + 11 * j, 624 - 6 * Math.sin(j), 1.31, j * 0.74, j % 2 ? 'lift' : 'swim', j % 3, -0.669)
 }
 export function crackedEgg(w) {
   const u = 898,
@@ -292,43 +267,10 @@ export function crackedEgg(w) {
     0.18,
     true
   )
-  const lining = m.shapes.find((g) => g !== surface && g.type === 'SphereGeometry')
   splitShell(m, surface)
-  const shell = m.place(1, 0)
+  m.place(1, 0)
   w.block(X(u), Z(v) - 1, 1.98)
-  fitEggPalm(w, person(w, 884, 702, 1.84, 0.38, 'open', 0, shell.position.y + 0.1), shell)
-  const kneeling = person(w, 909, 703, 3.43, -0.34, 'kneel', 1, base(909, 703) + 0.02)
-  fitEggRim(w, kneeling, shell, lining)
-  fitEggProfile(w, person(w, 897, 708, 2.54, -1.79, 'stand', 1, shell.position.y + 0.1), shell)
-  fitEggShadow(w, person(w, 881, 715, 1.84, 1.16, 'sit', 0, shell.position.y + 0.1), shell)
-  fitRecliningFigure(w, person(w, 899, 716, 1.84, 0, 'open', 1, undefined, -Math.PI / 2), shell)
   tit(w)
-}
-export function mussel(w) {
-  lowerValve(w)
-  const bearer = person(w, 716, 746, 2.13, -1.571, 'bend', 1)
-  bearer.actor.bearingShell = true
-  fitBearer(w, bearer)
-  // The visible hip lies on the nacre. The near leg extends past the lip;
-  // the far knee rises while the two feet turn up at different angles.
-  const passenger = person(
-    w,
-    767,
-    754,
-    1.78,
-    0,
-    'stand',
-    2,
-    base(729, 746) + 2.295,
-    -Math.PI / 2,
-    Math.PI / 2
-  )
-  passenger.rotateOnWorldAxis(new T.Vector3(0, 0, 1), 0.018)
-  passenger.scale.y = 2.52
-  passenger.position.x = X(729) + 3.72
-  passenger.position.z = Z(746) + 0.81
-  fitPassenger(w, passenger)
-  w.block(X(716), Z(746), 0.61)
 }
 function bubble(w) {
   const u = 563,
@@ -353,11 +295,14 @@ function bubble(w) {
   }
   m.ring([0, 2.421, 0], 1.851, 0.08, cream)
   m.place(1, 0, 2.11)
+  const globe = new T.Mesh(new T.SphereGeometry(2.61, 54, 36), glassFilm(w))
+  globe.name = 'Стеклянный шар'
+  globe.position.set(X(u), y + 4.26, Z(v))
+  w.scene.add(globe)
 }
 export function fruits(w) {
   cherryPool(w)
   crackedEgg(w)
-  mussel(w)
   bubble(w)
 }
 export { cherryPool, bubble }

@@ -11,7 +11,6 @@ const x0 = X(u),
   level = base(u, v)
 const bell = (t) => Math.exp(-t * t)
 
-// The dark lip below the two faces is the right tip of the blue dish.
 // Pull the dish forward from the red wall so there is room behind it.
 function dish(m) {
   const outline = [
@@ -114,7 +113,6 @@ function panel(m, left, right, low, high) {
 }
 
 // Fringes of the grassy lip continue over the ochre partition.
-// The near tuft is in front of the low hand; leave the finger pads clear.
 function fringe(m) {
   const q = randomSeed(186202)
   const point = (x, y, z) => [x - x0, y - level, z - z0]
@@ -143,7 +141,6 @@ function fringe(m) {
       )
     }
   }
-  // Curved turf under the dish, with a compressed hollow for the palm.
   rings(
     m,
     6,
@@ -215,11 +212,6 @@ export function jarScreen(w) {
     offset = [0.733, 0.664, 0.112]
   for (const g of m.shapes) {
     g.scale(scale, scale, scale).translate(...offset)
-    if (g.interior?.centre) {
-      const { centre } = g.interior
-      for (let i = 0; i < 3; i++) centre[i] = centre[i] * scale + offset[i]
-      g.interior.radius *= scale
-    }
   }
   panel(m, 20.91, 25.46, 0.26, 4.71)
   const end = [-2.39, 2.74, 0.29]

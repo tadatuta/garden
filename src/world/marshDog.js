@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color } from '../paint.js'
 import { clearHead, plantHoof } from './footing.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
@@ -250,7 +250,7 @@ export function marshDog(m, beast) {
     const u = (t - startAt - cycle * period) * pitch * cueSpeed(id, cycle)
     const frame = u * 20,
       k = Math.floor(frame),
-      env = cuts.bark[2]
+      env = calls.bark.samples
     const call =
       cycle % 3 === 1
         ? 0.32 * pulse(u, 0.77, 0.98, 1.18, 1.57)

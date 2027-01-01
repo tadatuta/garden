@@ -41,7 +41,6 @@ export function ridge(w) {
       continue
     }
     const m = new Model(w, u, v, name)
-    m.additional = true
     m.antlerless = kind === 'stag'
     const period = 15.8 + 1.47 * i,
       at = 3.41 + i * 2.02

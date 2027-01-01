@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color, mix, TAU } from '../paint.js'
 import { clearHead } from './footing.js'
 import { terrainY } from './grove.js'
@@ -351,7 +351,7 @@ export function paleBoar(m, beast) {
       cycle = Math.floor(t / period)
     const sample = (u - startAt) * pitch * cueSpeed(id, cycle) * 20
     const i = Math.floor(sample),
-      env = cuts.croak[2]
+      env = calls.croak.samples
     const voice =
       cycle % 3 === 1 ? 0.47 * pulse(sample, 1, 7, 18, 31) : mix(env[i] ?? 0, env[i + 1] ?? 0, sample - i)
     const inhale = pulse(u, startAt - 0.72, startAt - 0.12, startAt + 0.32, startAt + 1.35)

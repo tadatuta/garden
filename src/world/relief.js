@@ -146,8 +146,6 @@ const step = (t) => {
   const k = clamp(t)
   return k * k * (3 - 2 * k)
 }
-// Compact support keeps the surrounding animal runs and seats at their
-// fitted elevations. The two plate axes have different world scales.
 function knoll(x, z) {
   const f = Math.max(0, 1 - x * x - z * z)
   return f * f
@@ -163,14 +161,13 @@ export function floodplain(u, v, bank) {
     }
   }
   if (u > 1320 && v > 432 && v < 603) {
-    // Keep dry earth at the foot of the ewer, beyond the runners.
     const apron = step((u - 1650) / 60) * (1 - step((v - 481) / 16))
     bank = Math.min(bank, shallows(u, v) + 5 * apron)
   }
   return bank
 }
 
-// A narrow band of water separates the sphere from the cavalry.
+// A narrow band of water separates the sphere from the horses.
 // Grade the beach in metres after the hill wash. Modifying just the
 // channel radius here leaves a steep lip on the actual walking mesh.
 export function riverBeach(u, v, y) {
@@ -178,15 +175,11 @@ export function riverBeach(u, v, y) {
   const width = step((77 - Math.abs(u - 907)) / 51)
   const bank = Math.max(-0.48, (v - 353) * 0.044 + Math.max(0, v - 355) * 0.074)
   const lip = y - width * step((v - 310) / 20) * step((365 - v) / 4) * Math.max(0, y - bank)
-  // The horizontal swimmer crosses the reflection of the opening. Keep
-  // the sill inside the sphere dry of this cut, and taper it out before
-  // the horses' trail. The return below the hanging hand is deeper.
   const x = ((u - 907) * 0.08) / 1.06
   const z = ((v - 313) * 0.12) / 1.06
   const pool = step((3.5 - Math.abs(x)) / 1.02) * step((z - 2.66) / 0.95) * step((4.68 - z) / 0.64)
-  const reach = step((1.12 - Math.abs(x - 2.13)) / 0.59) * step((1.24 - Math.abs(z - 3.24)) / 0.8)
   const floor = Math.min(lip, -0.94)
-  return lip + pool * (floor - lip) - reach * 0.75
+  return lip + pool * (floor - lip)
 }
 
 // A spur under the berry ends in a point in front of the glass sphere.
@@ -241,9 +234,6 @@ export function hills(u, v) {
       step((16 - side) / 14) *
       quarry
   }
-  // The orchard sweeps down behind Adam. Beyond the pale glade a
-  // second shoulder turns towards the right hinge. End both before
-  // the two rabbits and the triangle strip under the Creation group.
   if (u < 470 && v > 628 && v < 780) {
     rise +=
       step((v - 628) / 25) *
@@ -254,7 +244,7 @@ export function hills(u, v) {
   }
   if (u > 380 && u < 1450) {
     // Overlapping folds behind the four rivers, with two lower noses
-    // framing the riders. No relief is added inside the ring.
+    // framing the lake. No relief is added inside the ring.
     rise +=
       2.68 * knoll((u - 535) / 136, (v - 228 + 0.21 * (u - 535)) / 64) +
       1.79 * knoll((u - 696) / 124, (v - 207 - 0.19 * (u - 696)) / 61) +
@@ -265,13 +255,9 @@ export function hills(u, v) {
       1.62 * knoll((u - 1337) / 85, (v - 517 + 0.29 * (u - 1337)) / 53)
   }
   if (u > 1360) {
-    // Charcoal slopes between the moat and the ice, with a low saddle
-    // behind the Tree Man and a higher bank to the right of the blade.
     const drift = 8 * Math.sin(u * 0.043)
     rise +=
       1.94 * knoll((u - 1530) / 64, (v - 421 + 0.16 * (u - 1530) + drift) / 39) +
-      // Break the ridge behind the lantern. Its terrace, the shield
-      // and the landing between the two courts need level foundations.
       2.87 *
         knoll((u - 1640) / 119, (v - 391 + 0.23 * (u - 1640) + drift) / 48) *
         step((v - 343) / 34) *

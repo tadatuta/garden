@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils, Vector3 } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -244,7 +244,7 @@ export function caughtFrog(m) {
     const s = ((t % 16.42) - 10.91) * 1.69 * cueSpeed(id, Math.floor(t / 16.42))
     const frame = 20 * s,
       k = Math.floor(frame),
-      env = cuts.croak[2]
+      env = calls.croak.samples
     const call = mix(env[k] ?? 0, env[k + 1] ?? 0, frame - k)
     const breath = Math.sin(4.17 * t + phase)
     // Resolve gravity in the skull's frame. The grip follows the upper

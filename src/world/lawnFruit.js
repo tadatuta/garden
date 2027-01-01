@@ -7,8 +7,6 @@ import { rings } from './sculpt.js'
 const up = new Vector3(0, 1, 0)
 const grass = (w, x, z) => (w.ground ? terrainY(w.ground, x, z) : w.height(x, z))
 
-// Keep the bottom on the sloping bank while fitting the upper surface to
-// the elbow or fingers. Work on the final vertices, including the flecks.
 function groundFruit(w, model, x, z, radius, top) {
   const o = model.place(1, 0, 0, 0)
   const p = o.geometry.attributes.position

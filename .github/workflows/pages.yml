@@ -2,14 +2,14 @@ name: Deploy game to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, eden/soma-native]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,19 +25,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node tools/check-test.mjs
-      - run: node tools/events.mjs
-      - run: node tools/bake-test.mjs
-      - name: Check affected scenes independently
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$BEFORE" HEAD; then
-            npm run check -- --ci --changed --base="$BEFORE"
-          else
-            npm run check -- --ci --all
-          fi
-      - run: node tools/world.mjs --full --profile
+      - run: npm test
+      - run: npm run test:environment
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run test:browser
 
   build:
     runs-on: ubuntu-latest
@@ -51,13 +43,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node tools/sculpt.mjs
-      - run: node tools/palms.mjs
-      - run: node tools/palms.mjs --full
-      - run: node tools/flexion.mjs
-      - run: node tools/flexion.mjs --full
-      - run: node tools/travel.mjs
-      - run: node tools/motion.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

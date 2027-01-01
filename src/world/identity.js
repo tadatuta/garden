@@ -20,18 +20,14 @@ const starts = {
   'land/hedge/244': [682201799, 961336935],
   'land/flowers': [734130843, -1990580109],
   towers: [400264007, -1377819777],
-  creation: [40850281, 1034303937],
   eden: [-1404953192, -1851271792],
   city: [29821092, -408885988],
   hell: [2038198029, -1234259313],
-  treeman: [2038198029, -1234259313],
   music: [472626559, -1408721301],
-  throne: [-1567306759, -443959853],
   dice: [1018630993, -1775893],
   carousel: [1907819531, -17485315],
   fruits: [-96852383, -889001623],
   garden: [-96852383, -889001623],
-  cove: [-158638398, 841552618],
 }
 
 // Consistent integer seeds in Node, WebKit and Chromium.
@@ -53,15 +49,6 @@ export function beginScene(w, name) {
 // Temporary sculpting worlds often inherit w but use a separate cast.
 // Conversely a scaled group can share the real cast through a local w.
 const records = new WeakMap()
-// Isolated workshops can omit the preceding legacy ensembles without
-// changing phase numbers or adding empty actors to the live cast.
-const offsets = new WeakMap()
-export function resumeCast(w, preceding, additional) {
-  const named = records.get(w.cast)?.seeds.size ?? 0
-  offsets.set(w.cast, preceding + additional + named - w.cast.length)
-  w.additionalActors = additional
-}
-
 export function identity(w, object, props) {
   const cast = w.cast
   let record = records.get(cast)
@@ -72,7 +59,7 @@ export function identity(w, object, props) {
   const scope = w.sceneKey ?? 'local'
   if (props.key != null) {
     if (typeof props.key !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(props.key))
-      throw new Error('Use a local actor slug, e.g. bird-keeper')
+      throw new Error('Use a local actor slug, e.g. wading-bird')
     const key = scope + '/' + props.key
     const id = 100000 + seedOf(key)
     if (record.seeds.has(id)) throw new Error('Duplicate actor key or seed: ' + key)
@@ -80,13 +67,7 @@ export function identity(w, object, props) {
     return { key, id }
   }
 
-  // For existing ensembles retain the exact numeric phases and voice
-  // choices. A named addition consumes neither legacy counter.
-  const extra = w.additionalActors ?? 0
-  const id = props.additional
-    ? 10001 + extra
-    : cast.length + 1 - extra - record.seeds.size + (offsets.get(cast) ?? 0)
-  if (props.additional) w.additionalActors = extra + 1
+  const id = cast.length + 1 - record.seeds.size
   const anchor =
     Number.isFinite(props.u) && Number.isFinite(props.v)
       ? '@' + props.u + ',' + props.v

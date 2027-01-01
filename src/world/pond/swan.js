@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -395,7 +395,7 @@ export function swan(m) {
       const u = t % period
       const frame = (u - at) * 20 * pitch * cueSpeed(id, Math.floor(t / period))
       const i = Math.floor(frame),
-        env = cuts.mallard[2]
+        env = calls.mallard.samples
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const lift = pulse(u, at - 0.54, at + 0.24, at + 1.51, at + 2.32)
       const dip = pulse(u, 11.22, 12.88, 13.65, 15.09)

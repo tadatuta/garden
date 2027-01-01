@@ -1,0 +1,71 @@
+import { chromium } from 'playwright-core'
+import { existsSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { preview } from 'vite'
+
+const server = process.argv[2] ? null : await preview({ preview: { port: 4173, host: '127.0.0.1' } })
+const url = process.argv[2] ?? server.resolvedUrls.local[0]
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+  args: ['--enable-unsafe-swiftshader'],
+})
+const errors = []
+await mkdir('research/checks', { recursive: true })
+try {
+  for (const quality of ['lite', 'full']) {
+    const page = await browser.newPage({ viewport: { width: 880, height: 620 } })
+    page.setDefaultTimeout(160000)
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text().slice(0, 500))
+    })
+    page.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.status() + ' ' + r.url())
+    })
+    const click = (key) => page.evaluate((key) => document.querySelector(key).click(), key)
+    async function frame(name) {
+      const error = await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        const gl = document.querySelector('canvas').getContext('webgl2')
+        return gl.getError()
+      })
+      assert.equal(error, 0)
+      await page.screenshot({ path: 'research/checks/' + quality + '-' + name + '.png' })
+      assert.deepEqual(errors, [])
+      console.log(quality, name)
+    }
+    await page.goto(url + '?quality=' + quality)
+    await page.waitForSelector('body[data-ready]', { state: 'attached' })
+    await click('#pause')
+    await page.waitForSelector('body[data-ready=eden]', { state: 'attached' })
+    await frame('eden')
+    await click('#compare')
+    await click('[data-view=hands]')
+    await page.waitForFunction(() => document.querySelector('#detail')?.naturalWidth === 6400)
+    await frame('hands')
+    await click('#studio')
+    await click('#bones')
+    await click('[data-view=feet]')
+    await click('#back')
+    await frame('bones')
+    await click('#bones')
+    await click('#nature')
+    await page.waitForSelector('#nature[aria-pressed=true]')
+    await click('#nature')
+    if (quality === 'lite') {
+      await click('#walk')
+      await page.waitForFunction(() => document.activeElement?.tagName === 'CANVAS')
+      await frame('walk')
+      await page.keyboard.press('Escape')
+    }
+    await page.goto(new URL('atlas.html', url).href)
+    await page.waitForFunction(() => document.querySelector('#tiles img')?.naturalWidth)
+    assert.deepEqual(errors, [])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+  await server?.close()
+}

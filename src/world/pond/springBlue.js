@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { BufferGeometry, Float32BufferAttribute, MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -382,7 +382,7 @@ export function springBlue(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
-        env = cuts.warble[2]
+        env = calls.warble.samples
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const call = pulse(s, -0.68, 0.071, 2.86, 3.6)
       const bow = (-b[1].elements[1] / Math.sin(0.286)) * (1 - call)

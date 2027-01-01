@@ -1,4 +1,4 @@
-// Both jets and swimmers place a ring at impact. Stretch the crest into
+// Water jets place a ring at impact. Stretch the crest into
 // short strokes in world space so successive rings cross the same ripples.
 export const rippleFragment = `
  varying vec2 p, place;

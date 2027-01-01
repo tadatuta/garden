@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { clearHead } from '../footing.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -408,7 +408,7 @@ export function blueFork(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = 20 * s,
         k = Math.floor(frame),
-        env = cuts.warble[2]
+        env = calls.warble.samples
       const note = mix(env[k] ?? 0, env[k + 1] ?? 0, frame - k)
       const call = pulse(s, -0.617, 0.051, 2.78, 3.42)
       const dip = -b[1].elements[1] / Math.sin(0.286)

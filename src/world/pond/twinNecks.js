@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { terrainY } from '../grove.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -509,7 +509,7 @@ export function twinNecks(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
-        env = cuts.crow[2]
+        env = calls.crow.samples
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const stretch = pulse(s, -0.687, -0.041, 1.795, 2.68)
       const look = (eye ? alert(a, t, eye) : 0) + 0.684 * drift(t, id, 49, 2.17, 0.232)

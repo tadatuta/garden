@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -286,7 +286,7 @@ export function ivoryReach(m) {
       const u = t % period,
         s = (u - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const i = Math.floor(s * 20),
-        env = cuts.crow[2]
+        env = calls.crow.samples
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, s * 20 - i)
       const lift = pulse(s, -0.62, 0.03, 1.99, 2.86)
       const sight = pulse(u, 11.86, 12.44, 14.41, 15.92)

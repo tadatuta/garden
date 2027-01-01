@@ -1,4 +1,4 @@
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { clamp, mix, TAU } from '../../paint.js'
 import { pulse } from '../rig.js'
 
@@ -40,7 +40,7 @@ export default {
     // The alternate brush cue has no vocal envelope.
     const sample = (u - at) * pitch * 20,
       k = Math.floor(sample),
-      env = cuts.grunt[2]
+      env = calls.grunt.samples
     const open = cycle % 3 === 1 ? 0 : mix(env[k] ?? 0, env[k + 1] ?? 0, sample - k)
     const attention = Math.max(listen, answer)
     return {

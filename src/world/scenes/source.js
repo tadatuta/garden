@@ -3,7 +3,7 @@ import { Model } from '../art.js'
 import { assign, bind, blink, chain, drift, palette, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
 import { color, clamp, mix } from '../../paint.js'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 
 // A dark bird on the right spur, with two pinheads above the crown
 // and two long bronze quills. The far wing, foothold and song are inferred.
@@ -403,7 +403,7 @@ const period = 17.3,
   rate = 1.096
 function pose(b, t, phase) {
   const j = (phase - at) * 20 * rate,
-    envelope = cuts.warble[2],
+    envelope = calls.warble.samples,
     k = Math.floor(j)
   const call = mix(envelope[k] || 0, envelope[k + 1] || 0, j - k)
   const breath = Math.sin(t * 3.97)

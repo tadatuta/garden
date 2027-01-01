@@ -1,14 +1,10 @@
 import { identity } from './identity.js'
-import { clearLimbs, limbs } from './clearance.js'
 import * as T from 'three'
 import { clamp, TAU } from '../paint.js'
 
 // A compact two-weight skin, shared by copies and all LODs of a sculpture.
 // Joint 0 is the fixed reference. Bones already contain the inverse bind.
 export const slots = 32
-// Three sets of facial joints, a blessing hand and a separate movement
-// for each of the bodies. Only the shared Eden mesh needs extra slots.
-export const creationSlots = slots + 3
 export function bind(g, first, second = first, weight = 0) {
   const p = g.attributes.position,
     data = new Uint8Array(3 * p.count)
@@ -77,8 +73,7 @@ export function blink(t, seed) {
   const one = (a) => pulse(a, 0, 0.079, 0.119, 0.287)
   return one(s) + (random(seed + k, 16) > 0.78 ? 0.81 * one(s - 0.343) : 0)
 }
-// Aperiodic, held key poses. Use separate channels for head, hands and
-// shoulders rather than changing their directions at the same instant.
+// Aperiodic, held key poses.
 export function drift(t, id, channel, duration, travel = 0.46) {
   const s = t / duration + random(id, channel),
     i = Math.floor(s)
@@ -92,12 +87,11 @@ export function attach(w, o, update, props = {}) {
   const actor = {
     o,
     id,
-    b: palette(props.jointCount),
+    b: palette(),
     phase: random(id) * TAU,
     update,
     ...props,
     key,
-    keyed: props.key != null,
   }
   cast.push(actor)
   o.onBeforeRender = (_r, _s, _c, _g, material) => {
@@ -112,37 +106,16 @@ export function attach(w, o, update, props = {}) {
 const target = new T.Vector3(),
   direction = new T.Vector3()
 export function perform(w, t, eye) {
-  // Read the previous head pose once for both sides of each exchange.
-  // The actor root already contains this frame's travel or wave motion.
-  for (const a of w.cast ?? []) {
-    const face = a.body?.face
-    if (!face || face.slot == null) continue
-    const local = (a.headPoint ??= new T.Vector3())
-    local.fromArray(face.origin).applyMatrix4(a.b[face.slot])
-  }
   if (t >= (w.nextGlance ?? 0.72)) {
     let best = 5.96,
       watcher
     for (const a of w.cast || []) {
-      if (
-        (!a.body && !a.beast) ||
-        a.eyesCovered ||
-        a.pace ||
-        (a.pose === 'ride' && !a.freeLook) ||
-        t - (a.noticedAt ?? -50) < 15
-      )
-        continue
-      target
-        .fromArray(a.body ? a.body.face.origin : [a.beast.reach, a.beast.eye, 0])
-        .applyMatrix4(a.o.matrixWorld)
-        .sub(eye)
+      if (!a.beast || t - (a.noticedAt ?? -50) < 15) continue
+      target.fromArray([a.beast.reach, a.beast.eye, 0]).applyMatrix4(a.o.matrixWorld).sub(eye)
       const distance = target.length()
       if (distance > 4.4 || distance < 0.32) continue
-      const forward = -direction
-        .set(a.beast ? 1 : 0, 0, a.beast ? 0 : 1)
-        .transformDirection(a.o.matrixWorld)
-        .dot(target.normalize())
-      if (forward < (a.freeLook ? 0.49 : 0.29)) continue
+      const forward = -direction.set(1, 0, 0).transformDirection(a.o.matrixWorld).dot(target.normalize())
+      if (forward < 0.29) continue
       const score = distance + 0.84 * (1 - forward) + random(a.id, Math.floor(t)) * 0.47
       if (score < best) {
         watcher = a
@@ -159,7 +132,6 @@ export function perform(w, t, eye) {
     const d = (d2[12] - eye.x) ** 2 + (d2[14] - eye.z) ** 2
     if (
       !(a.beast?.feet && (a.pace || a.route)) &&
-      !a.trackMount &&
       d > 35 * 35 &&
       t >= a.last &&
       t - a.last < (d > 6400 ? 0.22 : 0.084)
@@ -168,11 +140,4 @@ export function perform(w, t, eye) {
     a.last = t
     a.update(a, t, eye, d)
   }
-  clearLimbs(w.cast ?? [], t)
-  // A neighbouring elbow can redirect a wrist at the last step. Finish
-  // shared props only after both poses have reached their final positions.
-  if (w.afterHands) for (const follow of w.afterHands) follow(t)
-  // The contact pass replants mounted hands. Retain the final outlines for neighbouring poses.
-  if (w.afterHands)
-    for (const a of w.cast ?? []) if ((a.seat || a.trackMount) && a.outline && a.last === t) limbs(a)
 }

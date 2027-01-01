@@ -22,8 +22,7 @@ function sphere(n) {
     spheres.set(n, template)
   }
   const g = new T.BufferGeometry().copy(template)
-  // BufferGeometry.copy aliases userData. A donor fitted to a palm
-  // should not tag every later oval that starts at this resolution.
+  // Keep per-object metadata out of the shared sphere template.
   g.userData = {}
   return g
 }
@@ -143,7 +142,6 @@ export class Forms {
     )
   }
   mesh(material) {
-    for (const g of this.shapes) g.finishSkin?.()
     const g = joinParts(this.shapes)
     this.shapes.length = 0
     return new T.Mesh(g, material)

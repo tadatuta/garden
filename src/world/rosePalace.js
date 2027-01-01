@@ -2,7 +2,6 @@ import * as T from 'three'
 import { Model } from './art.js'
 import { X, Z } from './map.js'
 import { rings, sweep } from './sculpt.js'
-import { roseStem } from './scenes/crystal.js'
 import { clamp, color } from '../paint.js'
 
 const u = 610
@@ -14,6 +13,14 @@ const clay = 0xa65650
 const deep = 0x712b32
 const ivory = 0xece0bd
 const { smoothstep } = T.MathUtils
+
+const roseStem = [
+  [0, 14, 0],
+  [-0.08, 19.95, 0.03],
+  [-3.21, 21, 0],
+  [-5, 18.54, 0],
+  [-3.57, 17.44, 0],
+]
 
 function stone(shadow, light, span = 4) {
   const a = color(shadow),
@@ -50,7 +57,7 @@ function slab(m, shape, depth, z, pigment, bevel = 0.044) {
 
 // Sample the tapered sections of buds and calcareous folds in their local
 // frames. Near the tips, a narrow end section keeps each seam continuous.
-function flesh(m, rows, pigment, sides = 24, axis = [0, 0, 1]) {
+function rib(m, rows, pigment, sides = 24, axis = [0, 0, 1]) {
   const course = new T.CatmullRomCurve3(rows.map(([x, y, z]) => new T.Vector3(x, y, z)))
   const radii = new T.SplineCurve(rows.map((p) => new T.Vector2(p[3], p[4])))
   const n = (rows.length - 1) * (m.world.cpu ? 3 : 5)
@@ -127,7 +134,7 @@ function undercroft(m) {
       ],
     ],
   ]) {
-    flesh(m, rows, stoneFace)
+    rib(m, rows, stoneFace)
     const [x, y, z] = rows.at(-1)
     m.oval([x, y + 0.12, z], [0.178, 0.17, 0.175], stone(0x6e9898, 0xc3cebc), [], 24)
     m.lathe(
@@ -149,7 +156,7 @@ function undercroft(m) {
       [(3.65 - 0.06 * side) * side, 7.44, -1.83, 0.77, 0.71],
       [(3.22 - 0.09 * side) * side, 9.19, -1.39, 0.02, 0.021],
     ]
-    flesh(m, back, stoneBack)
+    rib(m, back, stoneBack)
     // Preserve the collision footprints beside the open gates.
     for (const z of [-1.84, 1.84]) m.world.block(X(u) + 3 * side, Z(v) + z, 1.04)
   }
@@ -174,10 +181,8 @@ function undercroft(m) {
     [1.81, -0.19, 0.72],
   ]
   m.curl(portal, [0.075, 0.059, 0.088], stone(0x954747, 0xcc8f7e), 49, 10)
-  // The headers above the side passages connect the piers, leaving
-  // more than a standing person's height at either approach.
   for (const x of [-3.64, 3.67]) {
-    flesh(
+    rib(
       m,
       [
         [x, 4.16, -1.98, 0.34, 0.42],
@@ -215,8 +220,6 @@ function galleries(m) {
   )
     .rotateX(-Math.PI / 2)
     .translate(0, 8.77, 0)
-  // The shallow parapet has its own, gentler slope above the mineral
-  // face. Both sitters turn their feet in towards the gallery floor.
   slab(
     m,
     outline([
@@ -302,7 +305,7 @@ function galleries(m) {
     [2.67, -0.76, 0.83],
     [2.33, 1.23, 0.61],
   ]) {
-    flesh(
+    rib(
       m,
       [
         [x, 8.76, z, width, width],
@@ -363,7 +366,7 @@ function galleries(m) {
   // the rear wall reads as a thick split casing around the opening.
   for (const side of [-1, 1]) {
     const outer = side < 0 ? 1.93 : 1.71
-    flesh(
+    rib(
       m,
       [
         [outer * side, 10.82, -1.49, 0.22, 0.24],
@@ -382,7 +385,7 @@ function galleries(m) {
 function folds(m) {
   // The left lobe is rounded and cool. Its right partner is wider,
   // keeled, and curls outward into the thin olive-red end of the skirt.
-  flesh(
+  rib(
     m,
     [
       [-2.72, 9.13, 1.7, 0.028, 0.042],
@@ -407,7 +410,7 @@ function folds(m) {
   ]
   const skirt = stone(0xa56362, 0xe3b9a8),
     turn = color(0x5e4d38)
-  flesh(m, edge, (x, y, z) => skirt(x, y, z).lerp(turn, 0.81 * smoothstep(x, 3.24, 4.59)), 36)
+  rib(m, edge, (x, y, z) => skirt(x, y, z).lerp(turn, 0.81 * smoothstep(x, 3.24, 4.59)), 36)
   m.curl(
     [
       [0.76, 15.35, 0.7],
@@ -439,7 +442,7 @@ function folds(m) {
   }
 
   // Long right horn with a finer septum descending from its far edge.
-  flesh(
+  rib(
     m,
     [
       [1.77, 13.93, 0.28, 0.35, 0.3],
@@ -480,7 +483,7 @@ function folds(m) {
 
   // Thin independent left buttress, including the undercut of the
   // pale cap and the darker thorn beside it.
-  flesh(
+  rib(
     m,
     [
       [-3.51, 9.65, 0.73, 0.22, 0.27],
@@ -509,7 +512,7 @@ function folds(m) {
     stone(0xa26460, 0xdfb8a7),
     36
   )
-  flesh(
+  rib(
     m,
     [
       [-3.11, 10.23, -0.13, 0.18, 0.2],
@@ -523,7 +526,7 @@ function folds(m) {
   )
   m.oval([-3.39, 16.07, -0.07], [0.068, 0.105, 0.06], stone(0x936359, rim), [], 12)
 
-  flesh(
+  rib(
     m,
     [
       [-4.74, 6.1, 0.36, 0.34, 0.47],
@@ -636,7 +639,7 @@ function crown(m) {
     }
   }
   // A low front fold closes the gap below the small face in the cup.
-  flesh(
+  rib(
     m,
     [
       [0, 15.64, 0.43, 0.08, 0.063],
@@ -649,7 +652,7 @@ function crown(m) {
   )
   // The arch retains the original section at the two foot contacts.
   // Its thick stalk follows the taper out of the rose husk.
-  flesh(
+  rib(
     m,
     [
       [-0.49, 13.42, 0.04, 0.46, 0.43],

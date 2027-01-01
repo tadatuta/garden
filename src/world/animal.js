@@ -2,7 +2,6 @@ import { paleBoar } from './paleBoar.js'
 import { woodDog } from './woodDog.js'
 import { huntingCat } from './huntingCat.js'
 import { marshDog } from './marshDog.js'
-import { shadowCat } from './shadowCat.js'
 import { orchardDog } from './orchardDog.js'
 import { hillBoar } from './hillBoar.js'
 import { hillStag } from './hillStag.js'
@@ -18,13 +17,12 @@ import { sweep, tone, rings, placeParts, surfaceSampler } from './sculpt.js'
 import { clamp, color, TAU } from '../paint.js'
 
 // Coordinates refer to the painting. Only these individuals receive
-// the extra sculpting pass. Mounted animals share their original rig.
+// the extra sculpting pass.
 const portraits = new Map([
   ['boar/382/550', paleBoar],
   ['dog/78/345', woodDog],
   ['cat/59/865', huntingCat],
   ['dog/178/935', marshDog],
-  ['cat/339/263', shadowCat],
   ['dog/274/373', orchardDog],
   ['boar/392/278', hillBoar],
   ['stag/318/246', hillStag],
@@ -57,9 +55,7 @@ export function animal(m, kind, c, finish) {
   )
   const beast = { h, reach, eye, kind, feet }
   const portrait = portraits.get([kind, m.u, m.v].join('/'))
-  // Neither of these bodies shares the stock quadruped surface.
-  if (portrait === paleBoar || portrait === shadowCat)
-    return animateModel(m, portrait(m, beast), { beast })
+  if (portrait === paleBoar) return animateModel(m, portrait(m, beast), { beast })
   const coat = color(c),
     light = color(ivory),
     umber = color(0x402817)
@@ -224,7 +220,7 @@ export function animal(m, kind, c, finish) {
   }
   finish?.(m, beast)
   const motion = portrait ? portrait(m, beast) : animalMotion
-  animateModel(m, motion, { beast, additional: m.additional, fixed: m.u > 1376 })
+  animateModel(m, motion, { beast, fixed: m.u > 1376 })
 }
 
 function limb(m, c, d, hind, h, small, pig, slim) {

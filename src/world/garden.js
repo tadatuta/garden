@@ -1,180 +1,35 @@
 import { greenGrotto } from './greenGrotto.js'
-import { westHanger } from './westHanger.js'
-import { westDome } from './westDome.js'
-import { westCrawler } from './westCrawler.js'
-import { westAudience } from './westAudience.js'
-import { edgeFlight } from './edgeFlight.js'
-import { edgeBlackbird } from './edgeBlackbird.js'
-import { edgeShadow } from './edgeShadow.js'
-import { edgeBirdSeat } from './edgeBirdSeat.js'
-import { edgePear } from './edgePear.js'
-import { edgeListener } from './edgeListener.js'
-import { edgeReach } from './edgeReach.js'
-import { edgeApple } from './edgeApple.js'
-import { grapeBearer } from './grapeBearer.js'
-import { shellLegs } from './shellLegs.js'
-import { shellLean } from './shellLean.js'
-import { shellUpturned } from './shellUpturned.js'
-import { shellTube } from './shellTube.js'
-import { shellFriend } from './shellFriend.js'
-import { shellFlower } from './shellFlower.js'
+import { blueFruit } from './blueFruit.js'
 import { roseShell, roseTube, roseThorn } from './roseShell.js'
-import { lawnStrawHat } from './lawnStrawHat.js'
-import { lawnListener } from './lawnListener.js'
-import { lawnCherry } from './lawnCherry.js'
-import { mottledFruit, tornFruit } from './lawnFruit.js'
-import { bluePale } from './bluePale.js'
-import { blueHidden } from './blueHidden.js'
-import { blueLeftProfile } from './blueLeftProfile.js'
-import { blueCheek } from './blueCheek.js'
-import { blueClosed } from './blueClosed.js'
-import { blueHigh } from './blueHigh.js'
-import { blueCurls } from './blueCurls.js'
-import { blueFair } from './blueFair.js'
-import { bluePeering } from './bluePeering.js'
-import { bluePointer } from './bluePointer.js'
-import { blueCrowned } from './blueCrowned.js'
-import { blueRim } from './blueRim.js'
-import { blueVessel } from './blueVessel.js'
-import { blueDrinker } from './blueDrinker.js'
-import { blueFisher } from './blueFisher.js'
-import { blueProfile } from './blueProfile.js'
-import { blueGrapes } from './blueGrapes.js'
-import { blueCherry } from './blueCherry.js'
-import { lawnFish } from './lawnFish.js'
-import { blueHandstand } from './blueHandstand.js'
-import { blueInverted } from './blueInverted.js'
-import { blueTaster } from './blueTaster.js'
-import { blueFruit, fruitStalk } from './blueFruit.js'
-import { jarWindow } from './jarWindow.js'
-import { jarCentre } from './jarCentre.js'
-import { jarLeft } from './jarLeft.js'
-import { jarRight } from './jarRight.js'
-import { jarScreen } from './jarScreen.js'
-import { jarBehind } from './jarBehind.js'
-import { jarDreamer } from './jarDreamer.js'
-import { orchardBerry } from './orchardBerry.js'
-import { orchardSeated } from './orchardSeated.js'
-import { orchardFork } from './orchardFork.js'
-import { orchardKnee } from './orchardKnee.js'
-import { orchardBite } from './orchardBite.js'
-import { orchardWatcher } from './orchardWatcher.js'
-import { orchardHigh } from './orchardHigh.js'
-import { orchardBack } from './orchardBack.js'
-import { orchardBrow } from './orchardBrow.js'
-import { orchardDome } from './orchardDome.js'
-import { orchardVeil } from './orchardVeil.js'
-import { footbird } from './footbird.js'
-import { owlCompanion } from './owlCompanion.js'
-import { restByOwl } from './owlRest.js'
-import { offerCherry } from './owlCherry.js'
-import { owlLeft } from './owlLeft.js'
-import { owlRight } from './owlRight.js'
-import { plum, cherry, roseCup, shoots } from './owlFruit.js'
+import { roseCup, shoots } from './owlFruit.js'
 import { nightOwl } from './nightOwl.js'
-import { amberLawn } from './amberLawn.js'
-import { fitAmberPointer } from './amberPointer.js'
-import { fitAmberProfile } from './amberProfile.js'
-import { fitAmberLeft } from './amberLeft.js'
-import { fitAmberMiddle } from './amberMiddle.js'
-import { fitAmberRight } from './amberRight.js'
-import { amberHouse, chamberLight } from './amberHouse.js'
+import { jarScreen } from './jarScreen.js'
+import { orchardDome } from './orchardDome.js'
+import { lawnFish } from './lawnFish.js'
+import { mottledFruit, tornFruit } from './lawnFruit.js'
+import { amberHouse } from './amberHouse.js'
 import { fruitTree } from './grove.js'
-import * as T from 'three'
-import { Model, ink, blue, teal, coral, pink, ivory, gold, cream } from './art.js'
+import { Model, ink, blue, teal, coral, pink, gold, cream } from './art.js'
 import { X, Z } from './map.js'
 import { radial } from '../forms.js'
 import { blade } from '../land.js'
-
-import { person } from './people.js'
 import { bird } from './fauna.js'
 import { tent } from './redTent.js'
-import { bramble, berry } from './fruits.js'
-const red = 0xa33121,
-  leaf = 0x576527
-function cherries(m, x, y, z, s) {
-  for (const d of [-1, 1]) {
-    m.curl(
-      [
-        [x + d * s * 0.84, y, z],
-        [x + d * s * 0.57, y + s * 1.65, z],
-        [x, y + s * 2.91, z],
-      ],
-      [0.024, 0.016, 0.009],
-      leaf
-    )
-    m.oval([x + d * s * 0.84, y, z], [s, s * 1.185, s], red)
-    m.oval(
-      [x + d * s * 0.84 - 0.46 * s, y + 0.58 * s, z + s * 0.76],
-      [0.158 * s, 0.214 * s, 0.079 * s],
-      pink,
-      [],
-      8
-    )
-  }
-}
+import { berry } from './fruits.js'
 export function citrine(w) {
   const m = new Model(w, 1077, 745, 'Янтарный дом')
   amberHouse(m)
-  const house = m.place(1, 0, 2.67)
-  for (const [j, fit] of [fitAmberLeft, fitAmberMiddle, fitAmberRight].entries()) {
-    const o = person(w, 1065 + j * 11, 764, 1.21, 0, 'sit', j, house.position.y + 6.32)
-    fit(w, o, house)
-    chamberLight(o, j === 1 ? 0.46 : 0.94)
-  }
-  for (let j = 0; j < 7; j++) {
-    if (j === 0) {
-      const o = person(w, 1057, 772, 1.67, 0.14, 'point', 0, house.position.y + 0.64)
-      fitAmberPointer(w, o, house)
-      chamberLight(o, 0.61)
-    } else if (j === 4) {
-      const o = person(w, 1068, 772, 1.67, -0.43, 'reach', 1, house.position.y + 0.64)
-      o.position.copy(house.position).add(new T.Vector3(-0.59, 0.64, 2.21))
-      fitAmberProfile(w, o, house)
-      chamberLight(o, 1)
-    } else amberLawn(w, house, j)
-  }
+  m.place(1, 0, 2.67)
   jarScreen(w)
-  jarWindow(w)
 }
 
 export function owl(w) {
   nightOwl(w)
-  const cup = roseCup(w)
+  roseCup(w)
   shoots(w)
-  for (const j of [-1, 1]) {
-    const carrier = person(w, 1268 + 6 * j, 747, 2.01, j * 1.54, 'open', j > 0 ? 2 : 1)
-    carrier.position.copy(cup.position).add(new T.Vector3(0.43 * j, 0, 0.06 * j))
-    carrier.actor.carrier = true
-    const hold = (j < 0 ? owlLeft : owlRight)(w, carrier)
-    carrier.actor.gift = cherry(w, 1268 + 6 * j, 747, 0.165, hold)
-    const baseBlock = w.blocks?.[carrier.actor.collider]
-    if (baseBlock) {
-      baseBlock[0] = carrier.position.x
-      baseBlock[1] = carrier.position.z
-    }
-    const o = person(w, 1268 + 9 * j, 742, 1.89, 0, 'open', 0)
-    if (j < 0) {
-      restByOwl(w, o)
-      o.actor.plum = plum(w, o)
-    } else {
-      const grip = offerCherry(w, o)
-      w.owlGrip = grip
-      cherry(w, 1277, 742, 0.111, grip.cherry)
-    }
-    const block = w.blocks?.[o.actor.collider]
-    if (block) {
-      block[0] = o.position.x
-      block[1] = o.position.z
-    }
-  }
-  owlCompanion(w, cup)
 }
 function orchard(w) {
   const { r } = w
-  orchardBack(w, person(w, 1131, 612, 1.84, 1.42, 'open', 0))
-  orchardVeil(w, person(w, 1147, 612, 1.84, -1.42, 'open', 1))
-  orchardBrow(w)
   orchardDome(w)
   for (const [x, z] of [
     [1170, 586],
@@ -187,115 +42,20 @@ function orchard(w) {
   ]) {
     const m = new Model(w, x, z, 'Плодовое дерево')
     fruitTree(m, r)
-    if (x === 1318) orchardFork(m)
     m.place(1, 0, 0.27)
-  }
-  // The additional faces in the orchard belong at the rose vessel.
-  // Keep drawing their original anchors so later groups retain their phases.
-  const portraits = [
-    orchardBerry,
-    orchardSeated,
-    orchardHigh,
-    orchardKnee,
-    orchardBite,
-    orchardWatcher,
-    jarDreamer,
-    jarBehind,
-    jarCentre,
-    jarLeft,
-    jarRight,
-  ]
-  // Leave room at both ends of the extended legs and around the offering.
-  const neighbours = {
-    11: [1211, 599],
-    14: [1275, 585],
-    16: [1325, 645],
-  }
-  for (let i = 0; i < 17; i++) {
-    const o = person(
-      w,
-      r(1201, 1323),
-      r(598, 645),
-      r(1.53, 1.86),
-      r(-2, 2),
-      ['lift', 'sit', 'reach', 'kneel', 'open'][i % 5],
-      i % 4
-    )
-    if (portraits[i]) {
-      o.actor.carrier = true
-      portraits[i](w, o)
-    } else if (neighbours[i]) {
-      const [u, v] = neighbours[i]
-      const x = X(u),
-        z = Z(v)
-      o.position.set(x, w.height(x, z), z)
-      const block = w.blocks?.[o.actor.collider]
-      if (block) {
-        block[0] = x
-        block[1] = z
-      }
-    }
   }
 }
 function pods(w) {
-  let crown, offer, rose
-  for (const [u, v, count] of [
-    [621, 929, 4],
-    [855, 877, 4],
-    [949, 848, 2],
-  ]) {
-    if (u === 855) blueFruit(w)
-    else if (u === 621) {
-      rose = roseShell(w)
-      roseTube(w)
-      roseThorn(w)
-    }
-    for (let i = 0; i < count; i++) {
-      const o = person(
-        w,
-        u - 14 + i * 10,
-        v + 9 + 4 * (i % 2),
-        1.81,
-        -1.14 + 0.63 * i,
-        i % 2 ? 'sit' : 'kneel',
-        i % 3
-      )
-      if (u === 621 && i === 0) shellLean(w, o, rose)
-      if (u === 621 && i === 1) shellUpturned(w, o)
-      if (u === 621 && i === 2) shellTube(w, o)
-      if (u === 621 && i === 3) shellLegs(w, o)
-      if (u === 855 && i === 0) blueTaster(w, o)
-      if (u === 855 && i === 1) offer = blueCherry(w, o)
-      if (u === 855 && i === 2) blueInverted(w, o)
-      if (u === 855 && i === 3) crown = blueHandstand(w, o)
-      if (u === 949 && i === 0) fruitStalk(w, crown, blueGrapes(w, o))
-      if (u === 949 && i === 1) blueProfile(w, o, (out) => out.copy(offer.fruit()))
-    }
-  }
-  // The ochre fruit is carried, with no people inside. Use those two
-  // former slots for the seated pair at the west edge of the procession.
-  westAudience(w, 493)
-  westAudience(w, 494)
-  let drink
-  for (let i = 0; i < 4; i++) {
-    const o = person(w, 881 + i * 13, 846, 1.81, 0.319 * i, 'lift', i % 3)
-    if (i === 0) drink = blueDrinker(w, o)
-    if (i === 1) blueVessel(w, o, drink.grip)
-    if (i === 2) blueCrowned(w, o)
-    if (i === 3) blueRim(w, o)
-  }
+  blueFruit(w)
+  roseShell(w)
+  roseTube(w)
+  roseThorn(w)
+  mottledFruit(w, -10.36, 37.7, 0.46, 2.05)
+  tornFruit(w, -11.865, 39.415, 0.33, 1.771)
   lawnFish(w)
   const b = new Model(w, 1026, 930, 'Земляника')
   berry(b, 0, 1.81, 0, 1.967, 269)
   b.place(1, 0.16, 1.63)
-  const sitter = person(w, 1020, 950, 2.01, 0.374, 'sit', 0)
-  sitter.actor.restBend = 0.095
-  // Keep the overhanging fork in front of the berry when the wearer turns.
-  // arrange() carries the blocking circle to the same landing.
-  const leaner = person(w, 995, 930, 1.94, 0.56, 'bend', 1)
-  leaner.position.z += 0.82
-  leaner.position.y = w.height(leaner.position.x, leaner.position.z)
-  person(w, 1058, 933, 1.92, -0.85, 'kneel', 2, undefined, 0, 0, false)
   const p = new Model(w, 1071, 963, 'Плод с длинными тычинками')
   p.oval([0, 1.09, 0], [1.51, 1.51, 1.48], pink)
   radial(13, (dx, dz, a, i) => {
@@ -333,134 +93,7 @@ function cave(w) {
   grottoWalls(w)
   greenGrotto(w, grottoU, grottoV)
 }
-// Keep registration in groups() so the two faces retain their original IDs.
-// Both sitters look at the same cherry as it rises and falls in the hand.
-export function lawnPair(w, listener, sitter) {
-  lawnListener(w, listener)
-  const { cherry } = lawnCherry(w, sitter, listener.actor)
-  listener.actor.focusTarget = cherry
-  const mottled = mottledFruit(w, -10.36, 37.7, 0.46, 2.05)
-  const shell = tornFruit(w, -11.865, 39.415, 0.33, 1.771)
-  return { mottled, ...shell }
-}
-
-function groups(w) {
-  const { r } = w
-  // The berry bearer stands to the right of the seated figure. The bent
-  // neighbour belongs by the jar. The generated ellipse put both on top
-  // of the low faces and the kneeling flower bearer at the amber door.
-  const bank = new Map([
-    [1, [1107, 823]],
-    [6, [1129, 775]],
-  ])
-  // Grouping, orientation and central objects follow each knot of the front tier.
-  // Original cast slots and random draws stay fixed. The new portraits
-  // carry their own gestures instead of the crowd's generic fruit.
-  let listener, friend, pear, perch, shell
-  // Keep the original drawing order and both random draws per person.
-  const firstSlot = new Map([
-    [488, 504],
-    [656, 512],
-    [735, 518],
-  ])
-  const edgeRow = [edgeApple, edgeReach, edgePear, edgeListener, edgeBirdSeat, edgeShadow]
-  const outerRow = [bluePale, blueHidden]
-  const blueRow = [
-    blueFisher,
-    bluePointer,
-    bluePeering,
-    blueFair,
-    blueCurls,
-    blueCheek,
-    blueClosed,
-    blueHigh,
-    blueLeftProfile,
-  ]
-  for (const [u, v, n, s, a, b] of [
-    [488, 911, 8, 2.51, 28, 46],
-    [656, 869, 6, 1.91, 24, 21],
-    [735, 896, 8, 2.12, 19, 34],
-    [785, 803, 17, 2.32, 47, 19],
-    [837, 823, 8, 2.04, 22, 17],
-    [913, 801, 9, 1.99, 41, 24],
-    [966, 916, 6, 2.24, 19, 19],
-    [1057, 816, 9, 2.18, 53, 31],
-    [1131, 824, 7, 2.13, 31, 19],
-    [1182, 899, 12, 2.61, 36, 43],
-    [1297, 843, 7, 2.06, 36, 19],
-    [1036, 705, 7, 1.69, 19, 17],
-  ]) {
-    const start = firstSlot.get(u)
-    for (let i = 0; i < n; i++) {
-      const t = i * 2.399 + u * 0.69,
-        d = Math.sqrt((i + 1) / n)
-      const [x, z] = (u === 1057 && bank.get(i)) || [
-        u + a * d * Math.sin(t) + (u === 1057 ? -26 : u === 1131 ? 21 : 0),
-        v + b * d * Math.cos(t),
-      ]
-      const c = i === 1 && u % 2 ? 3 : i % 3
-      const yaw = t + Math.PI + r(-0.59, 0.59)
-      const pose = ['reach', 'stand', 'open', 'kneel', 'sit', 'stand', 'bend', 'lift'][(i + v) % 8]
-      const scale = s * r(0.876, 1.027)
-      if (start && westAudience(w, start + i)) continue
-      if (u === 735 && i === 3) {
-        shell = westDome(w)
-        westCrawler(w, shell)
-        continue
-      }
-      if (u === 735 && i === 4) {
-        westHanger(w, shell)
-        continue
-      }
-      const sitter = person(w, x, z, scale, yaw, pose, c)
-      if (u === 488 && i < edgeRow.length) {
-        edgeRow[i](w, sitter, pear)
-        if (i === 2) pear = sitter.actor
-        if (i === 4) perch = sitter.actor
-        continue
-      }
-      if (u === 656 && (i === 2 || i === 3)) {
-        if (i === 2) friend = sitter
-        else {
-          shellFlower(w, sitter)
-          shellFriend(w, friend, sitter.actor)
-        }
-        continue
-      }
-      if (u === 656 && i === 4) {
-        grapeBearer(w, sitter)
-        continue
-      }
-      if (u === 837 && i === 4) {
-        listener = sitter
-        continue
-      }
-      if (u === 837 && i === 5) {
-        lawnPair(w, listener, sitter)
-        continue
-      }
-      if (u === 837 && i >= 6) {
-        outerRow[i - 6](w, sitter)
-        continue
-      }
-      if (u === 913 && i < blueRow.length) {
-        blueRow[i](w, sitter)
-        continue
-      }
-      if (pose === 'lift' || (pose === 'stand' && i % 3 === 1)) {
-        sitter.actor.carrier = true
-        const m = new Model(w, x, z, 'Вишни и ягоды')
-        const h = 1.86 * scale
-        if (i % 2 === 0) cherries(m, 0, h + 0.116, 0, 0.179 * scale)
-        else bramble(m, 0.06, h + 0.53, 0.04, 0.631, i % 4 === 1 ? blue : 0x9b2c1a, 37)
-        m.place(1, yaw)
-      }
-    }
-  }
-  // The single fish belongs at the door. Keep the registered neighbour
-  // at the edge of the group, looking across the bank.
-  person(w, 1003, 766, 1.849, 1.61, 'open', 2)
-  // Larger exotic birds among the fish and fruit.
+function gardenBirds(w) {
   for (const [u, v, s, yaw, c] of [
     [690, 887, 1.17, -1.61, teal],
     [949, 946, 2.22, 2.87, pink],
@@ -469,23 +102,10 @@ function groups(w) {
     [1299, 786, 1.37, 3.66, blue],
     [1168, 870, 0.91, 0.22, teal],
   ]) {
-    if (u === 690) {
-      edgeBlackbird(w, perch)
-      continue
-    }
-    if (u === 474) {
-      edgeFlight(w)
-      continue
-    }
-    if (u === 1299) {
-      footbird(w, w.owlGrip)
-      continue
-    }
     const b = new Model(w, u, v, 'Садовые птицы')
     bird(b, c, ink, gold, s > 1.5 ? 'heron' : 'jay')
     b.place(s, yaw, 0.46)
   }
-  lawnStrawHat(w, person(w, 651, 842, 2.1, 0.84, 'lift', 0))
   const fern = new Model(w, 1176, 940, 'Венчик на лугу')
   radial(16, (x, z, a, i) => blade(fern, 0, 0, 0, a, 1.43, 0.26, 0.82, i % 2 ? teal : blue))
   fern.place()
@@ -497,6 +117,5 @@ export function garden(w) {
   orchard(w)
   pods(w)
   cave(w)
-  groups(w)
+  gardenBirds(w)
 }
-export { pods, cave, groups }

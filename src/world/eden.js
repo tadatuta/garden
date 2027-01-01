@@ -15,7 +15,7 @@ import { darkHeron } from './pond/darkHeron.js'
 import { goldFan, goldFanTail } from './pond/goldFan.js'
 import { fitPads } from './footing.js'
 import { herd } from './pasture.js'
-import { rabbits, porcupine, reader, flyingFish } from './bestiary.js'
+import { rabbits, porcupine, flyingFish } from './bestiary.js'
 import { attach, bind, assign, pivot, pulse, drift } from './rig.js'
 import { elephant } from './elephant.js'
 import * as T from 'three'
@@ -145,9 +145,8 @@ export function pondCreatures(w) {
     const { reach, eye } = o.actor.beast
     o.actor.beast.voicePoint ??= [reach + 0.156, eye - 0.02, 0]
   }
-  reader(w)
   flyingFish(w)
-  // Preserve the original stream for every figure downstream of the pool.
+  // Preserve the original stream for the fauna beyond the pool.
   for (let i = 0; i < 22 * 4; i++) r()
   marsh(w)
 }

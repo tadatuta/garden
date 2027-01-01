@@ -1,7 +1,7 @@
 import { cueSpeed } from '../events.js'
 import * as T from 'three'
 import { clearHead } from '../footing.js'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -281,7 +281,7 @@ export function darkHeron(m) {
       const { id, b, phase } = a
       const cycle = Math.floor(t / period)
       const s = ((t % period) - at) * pitch * cueSpeed(id, cycle)
-      const [, duration, curve] = cycle % 3 === 1 ? cuts.crow : cuts.croak
+      const { duration, samples: curve } = cycle % 3 === 1 ? calls.crow : calls.croak
       const sample = s * 20,
         k = Math.floor(sample)
       const call = mix(curve[k] ?? 0, curve[k + 1] ?? 0, sample - k)

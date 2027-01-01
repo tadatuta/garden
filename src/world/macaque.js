@@ -1,7 +1,6 @@
 import * as T from 'three'
 import { clamp, color, mix } from '../paint.js'
 import { Model, ink, ivory } from './art.js'
-import { digit } from './extremities.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
 import { animateModel } from './wildlife.js'
@@ -180,17 +179,13 @@ function body(m, mount) {
         const l = (hind && !thumb ? 0.011 : 0) + [0.073, 0.084, 0.08, 0.06, 0.046][j]
         const spread = thumb ? -0.028 : (j - 1.5) * 0.018
         const splay = thumb ? (hind ? 2.25 : 1.15) : 0.54
-        digit(
-          m,
-          (t) => [
-            u + (thumb ? 0.018 : 0.054) + l * t,
-            3.921 + 0.009 * Math.sin(t * Math.PI) - 0.019 * t,
-            d * (side + spread * (1 + splay * t)),
-          ],
-          thumb ? 0.014 : 0.011,
-          pad,
-          [0, 1, 0]
-        )
+        const toe = (t) => [
+          u + (thumb ? 0.018 : 0.054) + l * t,
+          3.921 + 0.009 * Math.sin(t * Math.PI) - 0.019 * t,
+          d * (side + spread * (1 + splay * t)),
+        ]
+        const width = thumb ? 0.014 : 0.011
+        m.curl([0, 0.39, 0.77, 1].map(toe), [width, width * 0.9, width * 0.77, width * 0.33], pad, 9, 6)
       }
     }
   }

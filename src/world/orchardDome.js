@@ -4,8 +4,6 @@ import { glassFilm } from './fruits.js'
 import { Model, cream, ivory } from './art.js'
 import { base, X, Z } from './map.js'
 
-// Tiles 138 and 154. A low, unbroken arc crosses the three figures at
-// their waists. Two tapering shoots leave the small blue bead at the apex.
 export function orchardDome(w) {
   const height = 2.12
   const r = 1.57
@@ -17,6 +15,20 @@ export function orchardDome(w) {
   dome.position.set(X(1139), y, Z(612))
   w.after.push(() => w.scene.add(dome))
   const m = new Model(w, 1139, 612, 'Обод колпака и шипы')
+  for (const side of [-1, 1]) {
+    m.curl(
+      [
+        [side * 1.39, -2.32, -0.28],
+        [side * 1.29, -0.95, -0.18],
+        [side * 1.5, -0.43, -0.06],
+        [side * r, 0, 0],
+      ],
+      [0.127, 0.089, 0.056, 0.036],
+      0x4e4a2d,
+      17,
+      7
+    )
+  }
   m.ring([0, 0, 0], r, 0.009, cream, [Math.PI / 2, 0, 0], 72)
   for (const [a, b, c] of [
     [0.51, 0.81, 0.584],
@@ -100,5 +112,5 @@ export function orchardDome(w) {
     [0.77, 0.11, -0.05, 0.01],
     [0.92, -0.06, 0.12, 0.03],
   ])
-  m.place(1, 0, 0, y)
+  m.place(1, 0, 1.57, y)
 }

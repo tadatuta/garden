@@ -1,110 +1,16 @@
-import { foreground } from './wagers/foreground.js'
 import { beginScene } from './identity.js'
-import { plank } from './plank.js'
-import { lanternCourt } from './lanternCourt.js'
-import { ewerCourt } from './ewerCourt.js'
-import { blueMass } from './blueMass.js'
-import { shieldCourt } from './shieldCourt.js'
-import { luteScale, reedScale, wheelScale } from './stature.js'
-import { ossuary } from './ossuary.js'
-import { paper } from './wagers/paper.js'
-import { edge } from './wagers/edge.js'
-import { behind } from './wagers/behind.js'
 import { reedWood } from './reedWood.js'
-import { luteKeeper } from './luteKeeper.js'
-import { luteCinder } from './luteCinder.js'
-import { pageVictim } from './pageVictim.js'
-import { neckVictim } from './neckVictim.js'
-import { gurdyLoad, gurdyLoadCue } from './gurdyLoad.js'
 import { bowl } from './lute.js'
-import { boats } from './tavern/boats.js'
-import { drawer } from './tavern/drawer.js'
-import { beak } from './tavern/beak.js'
-import { peeper } from './tavern/peeper.js'
-import { lip } from './tavern/lip.js'
-import { hounds } from './wagers/hounds.js'
-import { fallen } from './wagers/fallen.js'
-import { shield } from './wagers/shield.js'
-import { sparks } from './wagers/smoke.js'
-import { game } from './wagers/game.js'
-import { courier } from './wagers/courier.js'
-import { retinue } from './retinue/index.js'
-import { listeners } from './choir/index.js'
-import { gurdyRider } from './gurdyRider.js'
-import { harpFigure } from './harpFigure.js'
-import { skaters } from './skaters/index.js'
-import { circleOfPipes } from './pipers/index.js'
-import { supper } from './tavern/index.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../paint.js'
 import { BoxGeometry } from 'three'
 import { placeParts } from './sculpt.js'
-import { drones, huntsman, huntingCall, pilgrim, shell } from './revels.js'
-import { frozenLake } from './ice.js'
-import { accents, cantor, drumShell, drummer, resonator, shawm, triangle } from './chorus.js'
-import { dais } from './abyss/dais.js'
-import { crank, strings, stringsAndKeys, rose } from './instruments.js'
-import { treeFace } from './tavern/treeFace.js'
-import { vault } from './tavern/vault.js'
+import { drumShell, resonator, shawm } from './chorus.js'
+import { harp, crank, strings, stringsAndKeys, rose } from './instruments.js'
 import { Study, Model, brown, ivory, gold, cream, ink, coral } from './art.js'
-import { bettors } from './bettors/index.js'
 import { X, Z, base } from './map.js'
 import { radial } from '../forms.js'
-import { wimple } from './wagers/wimple.js'
-import { debtor } from './wagers/debtor.js'
-import { inkwell } from './wagers/ink.js'
-import { charter } from './wagers/charter.js'
-import { earMachine } from './pinna.js'
-const ash = 0xbaa886
-function ears(w) {
-  earMachine(w)
-}
-export function tavern(w) {
-  const m = new Model(w, 1551, 524, 'Таверна внутри скорлупы')
-  for (const j of [-1, 1]) {
-    m.rod([-3.8 + j * 0.37, 0, 4.9], [-2.67 + j * 0.37, 9, 2.91], 0.051, 0.047, ash)
-  }
-  for (let k = 0; k < 23; k++) {
-    const x = -3.8 + k * 0.049,
-      y = 0.39 * k,
-      z = 4.9 - 0.086 * k
-    m.rod([x - 0.37, y, z], [x + 0.37, y, z], 0.041, 0.041, brown)
-  }
-  m.ring([1, 11.89, 0], 5.92, 0.051, ash)
-  boats(w)
-  plank(w)
-  shell(m)
-  vault(m)
-  lip(m)
-  pilgrim(w)
-  supper(w, m)
-  m.rod([-1.89, 10.66, 0], [-2.2, 15.07, 0], 0.043, 0.029, ink)
-  m.box([-2.88, 14.02, 0.01], [1.39, 1.33, 0.041], ash)
-  for (const side of [-1, 1]) {
-    m.oval([-2.87, 14.01, 0.041 * side], [0.26, 0.29, 0.04], coral, [], 24)
-    m.rod([-2.92, 14.2, 0.049 * side], [-3.341, 14.53, 0.049 * side], 0.084, 0.019, coral, 11)
-    m.rod([-2.744, 14.19, 0.049 * side], [-2.561, 14.47, 0.049 * side], 0.058, 0.039, coral, 10)
-  }
-  drones(w, m.place(0.95, 0, 0, 0))
-  circleOfPipes(w)
-  treeFace(w)
-  skaters(w)
-}
-// Register the three new portraits after the passengers and small
-// animals. Their variation seeds depend on the order of additional actors.
-export function tavernPortraits(w) {
-  drawer(w)
-  peeper(w)
-  beak(w)
-}
-export function king(w) {
-  const u = 1718,
-    v = 835
-  dais(w, u, v)
-  retinue(w)
-}
-
 export function instruments(w) {
   // Lute, the wheel and keyboard of the hurdy-gurdy, drum and shawm.
   const m = new Study(w, 1540, 758, 'Колёсная лира', 1540, 763)
@@ -117,8 +23,6 @@ export function instruments(w) {
       [715, 1527, 1558, 12],
       [742, 1531, 1557, 7],
     ],
-    // The atlas also contains the player and the triangle. Keep the
-    // board independent so no second silhouette stays painted behind it.
     (x, y, z) =>
       color(0xeab16f).multiplyScalar(
         0.92 +
@@ -149,7 +53,7 @@ export function instruments(w) {
     )
   }
   stringsAndKeys(m)
-  crank(w, m.place(0.055 * wheelScale, -0.147, 30))
+  crank(w, m.place(0.055, -0.147, 30))
   const b = new Model(w, 1414, 757, 'Лютня над раскрытой книгой')
   bowl(b)
   b.box([1.42, 6.39, 1.13], [0.53, 6.24, 0.41], brown, [0, 0, -0.296])
@@ -165,11 +69,9 @@ export function instruments(w) {
     )
   }
   rose(b)
-  // The long neck is almost upright on the panel. Keep the pegs, courses
-  // and the bound wrists together when canting the body back onto the book.
-  const lute = b.place(luteScale, 0.1, 1.5, base(1414, 757) + 0.41 + 1.213 * luteScale)
+  const lute = b.place(1, 0.1, 1.5, base(1414, 757) + 0.41 + 1.213)
   lute.rotateZ(0.231)
-  lute.position.x += 0.428 * luteScale
+  lute.position.x += 0.428
   strings(w, 'lute', lute, [0.23, 2.76, 1.43], courses, 0.014)
   const book = new Model(w, 1414, 757, 'Раскрытая книга')
   folio(book)
@@ -196,47 +98,15 @@ export function instruments(w) {
     drum.ring([0, 1, z], 0.99, 0.063, gold, [0, 0, 0])
   }
   radial(13, (dx, dz, a, i) => {
-    if (i === 12) return // leave the drummer's hatch accessible
+    if (i === 12) return
     drum.rod([dx, 1 + dz, 1], [Math.sin(a + 0.28), 1 + Math.cos(a + 0.28), -1.66], 0.023, 0.023, brown)
   })
   reedWood(drum)
   shawm(drum)
-  resonator(w, 'reed', drum.place(1.14 * reedScale, 0.31, 1), [4.15, 7.41, 0.18])
-  cantor(w)
-  triangle(w)
-  drummer(w)
-}
-
-function music(w) {
-  instruments(w)
-  // Fix both wrists to the same two courses throughout each breath.
-  harpFigure(w)
-  w.liraRider = gurdyRider(w)
-  listeners(w)
-}
-
-// Attach after the earlier portraits so that adding the two high figures
-// cannot change the random seeds of the mounted passengers or tavern.
-export function captives(w, rider = w.liraRider) {
-  const { lute, folio } = w.resonators
-  const captive = pageVictim(w, folio.parent)
-  luteKeeper(w, folio.parent, captive.getObjectByName('Перехваченное запястье'))
-  neckVictim(w, lute.parent)
-  luteCinder(w, lute.parent)
-  gurdyLoad(w, rider)
-  for (const [key, name, cue, pitch, gain] of [
-    ['neckBreath', 'groan', [12.8, 4.28], 0.79, 0.126],
-    ['loadBreath', 'sigh', gurdyLoadCue, 0.91, 0.119],
-  ]) {
-    const anchor = w.resonators[key]
-    const actor = w.cast.find((a) => a.o === anchor.parent)
-    actor.trackMount = true
-    actor.breathSource = { anchor, name, cue, pitch, gain }
-  }
+  resonator(w, 'reed', drum.place(1.14, 0.31, 1), [4.15, 7.41, 0.18])
 }
 export function diceTable(w) {
   const m = new Model(w, 1483, 936, 'Опрокинутый стол')
-  // Along-grain scumbling and the dark rubbed area around the cheek.
   // Sample in board space, before tipping the whole table.
   const wood = (x, y, z) => {
     const grain = y + 0.021 * fb(0.45 * x, 2 * y)
@@ -292,8 +162,6 @@ export function diceTable(w) {
     plank([3.49 * d, 0, -0.383], [0.105, 2.77, 0.4], wood)
     plank([0, 1.35 * d, -0.383], [6.937, 0.137, 0.397], wood)
   }
-  // The crossed strokes are on the near leaf. The single ring has
-  // a pale exposed lip just above the shadow of the blade.
   const score = (x, y, u, v, r) => {
     for (const [dy, shade] of [
       [-0.008, 0x492811],
@@ -464,112 +332,19 @@ function folio(b) {
     layer.computeVertexNormals()
   }
 }
-// A posed sculpture is not a standard crowd rig. Read the lip joint
-// after its animation so a playing voice follows the mouth as it opens.
-function exhale(w, name, actor, period, at) {
-  const source = resonator(w, name, actor, actor.userData.mouth.toArray())
-  const cue = accents(w, name, source, period, [at])
-  w.animate.push((time) => {
-    source.position.copy(actor.userData.mouth)
-    cue(time)
-  })
-}
-export function gaming(w) {
-  const table = diceTable(w)
-  behind(w, table)
-  const { root } = edge(w, table)
-  const player = fallen(w)
-  const beast = shield(w)
-  exhale(w, 'player', player, 21, 3.17)
-  const nose = beast.getObjectByName('Мышь под капюшоном')
-  const hand = beast.getObjectByName('Рука и игральная кость на щите')
-  const knife = beast.getObjectByName('Нож на щите')
-  w.animate.push(accents(w, 'mouse', nose, 21, [7.16, 18.51], [-0.65, -0.25, 0]))
-  w.animate.push(accents(w, 'pip', hand, 21, [2.43], [-0.483, 0.985, -0.017]))
-  w.animate.push(accents(w, 'badge', knife, 21, [14.12], [0, 0.48, -0.09]))
-  for (const [x, z, r] of [
-    [-0.65, 0.62, 0.52],
-    [0.32, 1.38, 0.74],
-    [1.51, 1.67, 0.83],
-    [2.32, 0.63, 0.72],
-    [3.66, 0.64, 0.47],
-    [4.68, 0.48, 0.39],
-  ]) {
-    w.block(player.position.x + x, player.position.z + z, r)
-  }
-  const hare = huntsman(w)
-  huntingCall(w, hare)
-  const captive = game(w, hare.parent)
-  exhale(w, 'hunted', captive, 12, 2.185)
-  sparks(w, captive)
-  w.animate.push(accents(w, 'sling', hare.parent, 12, [1.36, 5.86], [-0.29, 1.17, 0.44]))
-  // Leave the barb free above the walker, block the low shaft end and
-  // the actual swing of the captive just beneath the bell.
-  hare.parent.updateWorldMatrix(true, false)
-  for (const [x, z, r] of [
-    [0.15, 0.75, 0.471],
-    [0.67, 0.729, 0.292],
-    [1.04, 0.742, 0.228],
-    [1.426, 0.754, 0.205],
-  ]) {
-    const p = hare.parent.localToWorld(hare.position.clone().set(x, 0, z))
-    w.block(p.x, p.z, r)
-  }
-  let thrown
-  for (const [u, v, h, s] of [
-    [1518, 872, 4.41, 0.89],
-    [1574, 941, 0, 1.12],
-    [1435, 963, 0, 0.62],
-  ]) {
-    const d = new Model(w, u, v, 'Игральная кость')
-    carvedDie(d)
-    if (h) {
-      for (const g of d.shapes) g.translate(0, -0.5, 0)
-      thrown = d.place(s, 0.4, 0, base(u, v) + h)
-    } else d.place(s, 0.4, 0.6)
-  }
-  hounds(w)
-  foreground(w, bargain)
-  bettors(w, thrown, root)
-  paper(w)
-}
 
-function bargain(w) {
-  wimple(w)
-  const man = debtor(w)
-  const helm = inkwell(w)
-  w.animate.push(accents(w, 'visor', helm, 21, [3.12, 13.42], [0.46, 0.1, 0]))
-  const contract = charter(w)
-  const wax = contract.getObjectByName('Нижняя печать')
-  w.animate.push(accents(w, 'vellum', wax, 21, [2.89, 13.76], [0.208, -0.083, 0.071]))
-  const brace = accents(w, 'wimple', man, 21, [2.37, 12.58], [-1.05, 2.254, 0.54])
-  w.accents.wimple.emitter.bone = man.actor.b[15]
-  w.animate.push(brace)
-  const messenger = courier(w)
-  const lips = messenger.getObjectByName('Лицо гонца')
-  const throat = messenger.getObjectByName('Горло спутника гонца')
-  w.animate.push(accents(w, 'gulp', throat, 21, [16.28], [-0.01, -0.02, 0.048]))
-  const seal = messenger.getObjectByName('Письмо в ладони')
-  w.animate.push(accents(w, 'messenger', lips, 21, [2.743], lips.userData.mouth))
-  w.animate.push(accents(w, 'seal', seal, 21, [7.66, 14.33], seal.userData.seal))
-}
-export function hell(w, collect) {
-  ears(w)
-  beginScene(w, 'treeman')
-  tavern(w)
+export function hell(w) {
   beginScene(w, 'music')
-  music(w)
-  collect?.()
-  beginScene(w, 'throne')
-  king(w)
+  harp(w)
+  instruments(w)
   beginScene(w, 'dice')
-  gaming(w)
-  beginScene(w, 'lake')
-  frozenLake(w)
-  ossuary(w)
-  ewerCourt(w)
-  blueMass(w)
-  shieldCourt(w)
-  lanternCourt(w)
+  diceTable(w)
+  for (const [u, v, s] of [
+    [1574, 941, 1.12],
+    [1435, 963, 0.62],
+  ]) {
+    const die = new Model(w, u, v, 'Игральная кость')
+    carvedDie(die)
+    die.place(s, 0.4, 0.6)
+  }
 }
-export { music }

@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { clamp, color, TAU } from '../paint.js'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { Model } from './art.js'
 import { bind, pivot, blink, random } from './rig.js'
 import { sweep } from './sculpt.js'
@@ -150,7 +150,7 @@ export function piglet(w, [u, v, size, yaw], part) {
       const g = part.gesture(t, alert(a, t, eye))
       const cycle = Math.floor((t - part.at) / 29.4)
       const dt = t - part.at - cycle * 29.4
-      const env = cuts[part.voice[0]][2]
+      const env = calls[part.voice[0]].samples
       const frame = dt * part.voice[4] * cueSpeed(id, cycle) * 20
       const i = Math.floor(frame)
       const grunt =

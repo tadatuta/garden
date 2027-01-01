@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix, TAU } from '../../paint.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
 import { rings, sweep } from '../sculpt.js'
@@ -316,7 +316,7 @@ export function ivoryWatch(m) {
       const s = (u - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = s * 20,
         i = Math.floor(frame),
-        env = cuts.warble[2]
+        env = calls.warble.samples
       const note = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const sing = pulse(s, -0.65, 0.13, 2.7, 3.52)
       const glance = viewer ? alert(a, t, viewer) : 0

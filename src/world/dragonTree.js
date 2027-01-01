@@ -3,15 +3,14 @@ import { StrokePath } from '../strokePath.js'
 import { color, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { sceneRandom } from './identity.js'
-import { meetingScale } from './map.js'
 import { rings } from './sculpt.js'
 import { vineBirds } from './pond/bank.js'
 import { lamina } from './botany.js'
 
 // Atlas stations (u, v, depth towards the viewer, radius). The trunk
-// stands on the old walking cylinder. Use the sitters' scale for its drawing.
+// is drawn at 44 mm per atlas pixel.
 const scale = 0.94
-const unit = meetingScale / scale
+const unit = 0.044 / scale
 const p = (u, v, z) => [(u - 71) * unit, (810 - v) * unit, z * unit]
 
 // Carry the irregular transverse leaf scars around each bend of the bark.

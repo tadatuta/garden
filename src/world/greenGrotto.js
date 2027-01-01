@@ -3,7 +3,6 @@ import { clamp, color, fb, mix } from '../paint.js'
 import { Model, ivory } from './art.js'
 import { glassFilm } from './fruits.js'
 import { X, Z, base } from './map.js'
-import { person } from './people.js'
 import { sceneRandom } from './identity.js'
 
 const { sin, cos, abs, pow } = Math
@@ -61,8 +60,6 @@ function shelter(m) {
       stone
     )
   }
-  // A low, uninterrupted turf brow over a dark recessed soffit. The
-  // underside rises above both heads and dips at the right shoulder.
   courses(
     m,
     [
@@ -105,7 +102,6 @@ function shelter(m) {
     },
     96
   )
-  // A broken ledge under hip and heels. The kneeling neighbour is lower.
   courses(
     m,
     [
@@ -147,8 +143,6 @@ function shelter(m) {
     (a, h, b) => {
       const x = -1.06 + 0.888 * round(a, 0.49)
       const z = 1.548 + 1.01 * round(b, 0.67)
-      // The extended feet rest lower than the knees. Leave room for
-      // the toes at the back, then raise the ledge under both shins.
       return [x, h - 0.076 + 0.04 * clamp((z - 1.31) / 0.19), z]
     },
     (x, y, z) =>
@@ -364,7 +358,6 @@ function glassware(m) {
     ]
   )
   // The second tube runs diagonally across the opening in projection.
-  // Its depth is inferred from the clearance at the sitter's heel and hand.
   const slant = (a, y) => {
     const t = (y - 0.37) / 2.48
     return [
@@ -428,6 +421,4 @@ export function greenGrotto(w, u, v) {
   w.block(X(u) - 2.2, Z(v) + 3.6, 0.71)
   w.block(X(u) + 1.13, Z(v) + 3.07, 0.66)
   w.block(X(u) + 1.81, Z(v) + 2.58, 0.67)
-  person(w, u + 10, v + 12, 1.84, -0.9, 'sit', 1)
-  person(w, u - 11, v + 17, 1.55, 0.41, 'kneel', 0)
 }

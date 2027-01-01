@@ -98,7 +98,6 @@ export function reedWood(m) {
       0.04 * Math.cos(53 * y + 3 * a)
     return color(0xd29b36).multiplyScalar(stain * shade[i])
   })
-  g.interior = { from: toe, to: end, width: 0.079 }
   const brass = (x, y, z) =>
     color(0xc5943d).multiplyScalar(0.9 + 0.19 * Math.cos(22 * x - 9 * z) + 0.09 * Math.sin(41 * y))
   m.lathe(

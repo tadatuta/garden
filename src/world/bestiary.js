@@ -54,12 +54,12 @@ function plant(m, s, yaw, r) {
 
 export { macaque } from './macaque.js'
 
-// Two different silhouettes beside Eve. The sentry freezes and raises both
+// Two different silhouettes on the grass. The sentry freezes and raises both
 // ears first. The grazer responds after a short delay.
 export function rabbits(w) {
   for (const seated of [true, false]) {
     const m = seated
-      ? new Model(w, 356, 788, 'Кролик у ног Евы')
+      ? new Model(w, 356, 788, 'Кролик на опушке')
       : new Model(w, 401, 801, 'Кролик у норы')
     const pelt = seated ? fur(0x27231e, 0x635448) : fur(0x211f1d, 0x493929)
     const x = seated ? 0.131 : 0.335,
@@ -275,5 +275,4 @@ export function porcupine(w) {
   plant(m, 1.37, -0.14, 0.39)
 }
 
-export { reader } from './pond/reader.js'
 export { flyingFish } from './pond/flyingFish.js'

@@ -2,7 +2,7 @@ import { sceneRandom } from './identity.js'
 import { deerBank } from './relief.js'
 import { trail } from './descent.js'
 import { plantSite } from './pasture.js'
-import { Leaves, treeCrown, terrainY } from './grove.js'
+import { Leaves, treeCrown, terrainY, shortGrass } from './grove.js'
 import { ranges, spur } from './ranges.js'
 import * as T from 'three'
 import { herb } from './botany.js'
@@ -85,7 +85,7 @@ export function land(w) {
         band.lerp(color(0xacc0aa), T.MathUtils.smoothstep(lip, 57, 68))
         pigment.lerp(band, weight * edge)
       }
-      // At the fold below the palm and the creation group the light
+      // At the fold below the palm the light
       // meadow comes forward in a diagonal, under a dark olive orchard.
       if (x < -35 && z > 8) {
         const fleck = fb(x * 0.24, z * 0.48)
@@ -98,7 +98,7 @@ export function land(w) {
         pigment.lerp(color(0xbd7336), rim * weight)
       }
       // In the left panel the shade under the orchard sweeps away
-      // from Adam towards a light, pear-shaped glade above Eve.
+      // towards a light, pear-shaped glade.
       if (x < -38 && z > 5 && z < 27) {
         const grain = fb(0.57 * x, 0.41 * z)
         const along = z - 18.4 + 0.27 * (x + 57) + 0.31 * grain
@@ -133,7 +133,7 @@ export function land(w) {
         pigment.lerp(color(0xc9bb4a), (0.26 * belt + 0.38 * inner) * clamp(y * 2))
         pigment.lerp(color(0x5f5324), track * (0.44 + 0.22 * stride) * clamp(y * 2))
       }
-      // Above the waterline of the bathers the original has a narrow
+      // Above the waterline of the oval pond the original has a narrow
       // strip of warm, bare earth. Use height so it follows every inlet.
       if (x > -12 && x < 14 && z > -22 && z < -12) {
         const lip = clamp(1 - Math.abs(y - 0.21) / 0.43)
@@ -294,8 +294,6 @@ function trees(w, cached) {
       // The bank below the spined sphere carries a low hedge, with
       // an open window between the two groups of taller trees.
       if (Math.abs(tx - X(1206)) < 5.9 && tz > Z(313) && tz < Z(383)) continue
-      // The willow at the right fold hangs over the three outstretched
-      // hands. Keep its roots in the hedge and leave the bank open.
       const room = Math.hypot(tx - X(1335), tz - Z(264)) - 1.12
       if (room <= 0) continue
       const size = Math.min(s, room / 2.28)
@@ -376,12 +374,14 @@ function flowers(w, cached) {
 
 function grassland(w, cached) {
   const r = w.r
-  const draw = cached ? () => {} : blade
+  const skip = () => {}
   for (let i = 0; i < 8; i++) {
     const grass = new Forms()
     for (let j = 0; j < 205; j++) {
       const x = r(-74, 37),
         z = r(-54, 62)
+      const omit = cached || shortGrass(x, z)
+      const draw = omit ? skip : blade
       const layout = height(x, z)
       if ((x > -35 && x < -17 && z < 15 && z > 1) || layout < -0.2) continue
       // Keep the existing placement and scale sequence, but measure the
@@ -400,7 +400,7 @@ function grassland(w, cached) {
           s * r(0.23, 0.92),
           k % 2 ? 0x586124 : 0x858731
         )
-      if (!cached && j % 8 === 0) {
+      if (!omit && j % 8 === 0) {
         // Five blades splay outwards. The flower at their centre needs
         // its own upright stem, with the same tip weight as the corolla.
         const stem = grass.rod([x, y, z], [x, y + s, z], 0.012, 0.007, 0x68752d, 5)

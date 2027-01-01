@@ -1,3 +1,4 @@
+import { meadowHeight } from '../genesis/bank.js'
 import { valley, hills, floodplain, coveBed, riverBeach } from './relief.js'
 import { descent } from './descent.js'
 import riversView from './views/rivers.js'
@@ -5,24 +6,20 @@ import crystalView from './views/crystal.js'
 import sourceView from './views/source.js'
 import horizonView from './views/horizon.js'
 import fireView from './views/fire.js'
-import creationView from './views/creation.js'
 import animalsView from './views/animals.js'
-import treemanView from './views/treeman.js'
-import musicView from './views/music.js'
-import throneView from './views/throne.js'
-import diceView from './views/dice.js'
-import circleView from './views/circle.js'
-import spiralView from './views/spiral.js'
-import musselView from './views/mussel.js'
-import eggView from './views/egg.js'
-import dewView from './views/dew.js'
-import rookeryView from './views/rookery.js'
-import fruitView from './views/fruit.js'
 import amberView from './views/amber.js'
-import nightbirdView from './views/nightbird.js'
-import strawberryView from './views/strawberry.js'
 import caveView from './views/cave.js'
 import blueView from './views/blue.js'
+import strawberryView from './views/strawberry.js'
+import nightbirdView from './views/nightbird.js'
+import eggView from './views/egg.js'
+import musselView from './views/mussel.js'
+import dewView from './views/dew.js'
+import fruitView from './views/fruit.js'
+import circleView from './views/circle.js'
+import musicView from './views/music.js'
+import diceView from './views/dice.js'
+import rookeryView from './views/rookery.js'
 import { clamp, fb } from '../paint.js'
 // Positions are registered on the 1800 × 1024 atlas. Ground distances are
 // stretched along the direction of travel to unfold the painted perspective.
@@ -41,12 +38,6 @@ export const pond = [
   [1603, 552, 248, 74],
   [1547, 231, 191, 34],
 ]
-// The three figures share one atlas frame, including their hand contact.
-export const meetingScale = 0.044
-export const meetingU = 230
-// A fold of the foreground meadow cuts across the grape bearer below
-// the chin. Keep the back foot of the slope clear of his toes and the
-// right shoulder of the mound clear of the flower bearer's stance.
 function grapeBank(x, z) {
   if (x <= -29.25 || x >= -23.25 || z <= 34.75 || z >= 40) return 0
   const ease = (a) => a * a * (3 - 2 * a)
@@ -85,7 +76,7 @@ export function height(x, z) {
   const ridge = clamp((12 - Math.abs(x + 23)) * 0.26) * clamp((4 - z) * 0.21) * clamp((z + 9) * 0.21)
   const bankShelf =
     clamp((10 - Math.abs(x + 26)) * 0.4) * clamp((z - 10.8) * 0.25) * clamp((21 - z) * 0.26)
-  // Keep both banks under the seated and kneeling figures.
+  // Two low rises in the foreground meadow.
   const dais = clamp((4.5 - Math.abs(z - Z(830))) * 0.39)
   const seat =
     1.71 * Math.exp(-(((x + 57.45) / 1.91) ** 2)) + 1.4 * Math.exp(-(((x + 50.12) / 1.04) ** 2))
@@ -109,7 +100,7 @@ export function height(x, z) {
   }
   // Flat lip at the foot of the descent, above the southern pond.
   const lip = clamp((3.6 - Math.abs(z - 49.9)) * 0.68)
-  return coveBed(u, v, riverBeach(u, v, floor)) + (1.24 - floor) * lip
+  return meadowHeight(x, z, coveBed(u, v, riverBeach(u, v, floor)) + (1.24 - floor) * lip)
 }
 export const base = (u, v) => height(X(u), Z(v))
 export const bounds = { xmin: -73, xmax: 73, zmin: -58, zmax: 106 }
@@ -121,64 +112,41 @@ function vantage(name, u, v, to, at, pitch = 0.09) {
 export function view(key, ...args) {
   views[key] = vantage(...args)
 }
-// At walking height the painted faces are several metres overhead.
-// These optional portrait views open in flight at the sitter's eye level.
-function portraitView(name, u, v, to, at, elevation, pitch, anchorU = 230, anchorV = 830) {
+function elevated(name, u, v, to, at, elevation, pitch, anchorU, anchorV) {
   return { ...vantage(name, u, v, to, at, pitch), flight: true, y: base(anchorU, anchorV) + elevation }
 }
-function study(degrees, name, u, v, to, at, height, pitch, anchorU = 1483, anchorV = 936) {
-  return { ...portraitView(name, u, v, to, at, height, pitch, anchorU, anchorV), portraitAngle: degrees }
+function study(degrees, name, u, v, to, at, height, pitch, anchorU, anchorV) {
+  return { ...elevated(name, u, v, to, at, height, pitch, anchorU, anchorV), portraitAngle: degrees }
 }
-function roadside(degrees, name, u, v, to, at, pitch) {
-  return { ...vantage(name, u, v, to, at, pitch), y: base(u, v) + 1.61, portraitAngle: degrees }
-}
-const lenses = { vantage, study, portraitView, roadside }
+const lenses = { vantage, study, elevated }
 const cameras = {
   rivers: riversView(lenses),
   crystal: crystalView(lenses),
   source: sourceView(lenses),
   horizon: horizonView(lenses),
   fire: fireView(lenses),
-  creation: creationView(lenses),
   animals: animalsView(lenses),
-  treeman: treemanView(lenses),
-  music: musicView(lenses),
-  throne: throneView(lenses),
-  dice: diceView(lenses),
-  circle: circleView(lenses),
-  spiral: spiralView(lenses),
-  mussel: musselView(lenses),
-  egg: eggView(lenses),
-  dew: dewView(lenses),
-  rookery: rookeryView(lenses),
-  fruit: fruitView(lenses),
   amber: amberView(lenses),
-  nightbird: nightbirdView(lenses),
-  strawberry: strawberryView(lenses),
   cave: caveView(lenses),
   blue: blueView(lenses),
+  strawberry: strawberryView(lenses),
+  nightbird: nightbirdView(lenses),
+  egg: eggView(lenses),
+  mussel: musselView(lenses),
+  dew: dewView(lenses),
+  fruit: fruitView(lenses),
+  circle: circleView(lenses),
+  music: musicView(lenses),
+  rookery: rookeryView(lenses),
+  dice: diceView(lenses),
 }
-export const closeUps = {
-  fire: cameras.fire.close,
-  circle: cameras.circle.close,
-  dice: cameras.dice.close,
-  throne: cameras.throne.close,
-  treeman: cameras.treeman.close,
-  music: cameras.music.close,
-  crystal: cameras.crystal.close,
-  blue: cameras.blue.close,
-  amber: cameras.amber.close,
-  rivers: cameras.rivers.close,
-  source: cameras.source.close,
-  animals: cameras.animals.close,
-  strawberry: cameras.strawberry.close,
-  cave: cameras.cave.close,
-  horizon: cameras.horizon.close,
-  creation: cameras.creation.close,
+export const closeUps = {}
+for (const [name, camera] of Object.entries(cameras)) {
+  views[name] = camera.main
+  if (camera.close) closeUps[name] = camera.close
 }
 export function entrance(start, angle) {
   const variants = closeUps[start]
   return variants && Object.hasOwn(variants, angle) ? variants[angle] : views[start]
 }
 view('world', 'Три створки', 900, 1455, 900, 460, -0.37)
-for (const [name, camera] of Object.entries(cameras)) views[name] = camera.main

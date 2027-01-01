@@ -19,7 +19,7 @@ export function walker(state, camera, spawn) {
     const base = z > 52 ? terrainY(floor, x, z) : 0
     sim.createCollider(R.ColliderDesc.cylinder(6, r).setTranslation(x, base + 3, z))
   }
-  // Follow the moving figures as well as the original static sculpture.
+  // Follow wildlife as it moves along the bank.
   // Offset the horse's head and hindquarters along its own forward axis.
   const crowd = []
   function protect(o, radius, height, offset = 0, side = 0) {
@@ -29,12 +29,6 @@ export function walker(state, camera, spawn) {
   // Use short overlapping cylinders along the breast instead of making
   // each feather an obstacle. Feet can pass below a raised flight feather.
   for (const { beast, o } of state.cast ?? []) {
-    // The high hooked fin in front of the book breaks the surface
-    // nearly three metres from the reader. Leave room at the elbow.
-    if (beast?.kind === 'reader') {
-      const s = o.scale.y
-      for (const x of [-0.85, -1.45, -2.01]) protect(o, 0.315 * s, (x < -1 ? 0.64 : 0.73) * s, x * s)
-    }
     if (beast?.kind === 'flyingFish') {
       const s = o.scale.y
       for (const x of [-0.39, -0.064]) protect(o, 0.295 * s, 0.85 * s, x * s)
@@ -42,17 +36,6 @@ export function walker(state, camera, spawn) {
     if (!beast?.chestSize) continue
     const s = o.scale.y * beast.chestSize
     for (const d of [-1, 1]) protect(o, 0.345 * s, 1.17 * s, d * 0.224 * s)
-  }
-  for (const a of state.cast ?? []) if (a.glide) protect(a.o, 0.341 * a.o.scale.y, 1.87 * a.o.scale.y)
-  for (const a of state.swimmers ?? []) protect(a.o, 0.31 * a.o.scale.y, 1.97 * a.o.scale.y)
-  for (const a of state.walkingCast ?? []) protect(a.o, a.radius, 1.82 * a.o.scale.y)
-  for (const o of state.mounts ?? []) {
-    const s = o.scale.x
-    for (const x of [-0.78, 0, 0.77, 1.34]) protect(o, (x > 1 ? 0.37 : 0.5) * s, 3.9 * s, x * s)
-    // The rider carries the fish to one side of the lion. Keep the
-    // opposite flank open while the whole group rounds the bend.
-    for (const [forward, side, radius, height] of o.children[0]?.actor?.beast?.bounds ?? [])
-      protect(o, radius * s, height * s, forward * s, side * s)
   }
   function syncCrowd() {
     let moved = false

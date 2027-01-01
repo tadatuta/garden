@@ -63,8 +63,6 @@ function breach(m, b, d, y, side, burn) {
   }
 }
 
-// The lower opening is a small square beside the pole bearer. On each
-// side the forward course projects far enough for the figure above it.
 function sill(m, y, side, b, d) {
   const step = side === 1 ? 0.78 : 0.4
   const h = side === 1 ? 0.37 : 0.28
@@ -168,8 +166,6 @@ function crossing(w, span) {
   m.place(1, 0, 0, y)
 }
 
-// The long pole in the western silhouette emerges from the roof on the
-// right of the crossing and leans away from the person on the timber.
 function pole(w, span, top) {
   const m = new Model(w, span.right, span.v, 'Жердь за верхней балкой')
   m.rod([-0.19, 1.54, 0.55], [0.85, 4.95, 0.31], 0.071, 0.027, char, 8)

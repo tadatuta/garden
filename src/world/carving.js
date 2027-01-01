@@ -346,7 +346,7 @@ export function masonry(m, b, d, h, tower) {
     m.rod([0, h + 1.12 * b, -d - 0.251], [0, h + 1.12 * b, d + 0.251], 0.098, 0.098, iron)
   }
 }
-// Two connected touches of yellow on the lip below the last rider.
+// Two connected touches of yellow on the lip at the east end of the span.
 // Keep the light in the chipped stone, including around its upper edge.
 function firelitCap(m, x, i) {
   const nx = m.world.cpu ? 24 : 48

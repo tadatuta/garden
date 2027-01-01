@@ -99,7 +99,7 @@ export function riverGlass(f, cpu) {
     (i, a) => {
       const [r, z] = lining[i]
       // The mouth tilts towards the water, but the recess continues
-      // horizontally into the sphere. Keep its floor below the bathers.
+      // horizontally into the sphere.
       const p = tilt(r * Math.cos(a), Math.sin(a) * r, z + edge)
       if (i >= 2) {
         p[1] += (z + 0.12) * Math.sin(pitch)

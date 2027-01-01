@@ -1,10 +1,8 @@
 import * as T from 'three'
 import { Model } from './art.js'
-import { base, height, X, Z } from './map.js'
+import { base, X, Z } from './map.js'
 import { terrainY } from './grove.js'
-import { person } from './people.js'
 import { jay, cue as forkCue } from './redTentJay.js'
-import { tentGuest } from './redTentGuests.js'
 import { pulse } from './rig.js'
 import { cueOffset } from './events.js'
 
@@ -279,31 +277,5 @@ export function tent(w) {
       w.block(wall.position.x + side * x, wall.position.z + z, r)
     }
   }
-  const berry = jay(w)
-  // Leave an aisle through both rows after arrange() spreads the shoulders.
-  for (let i = 0; i < 11; i++) {
-    const o = person(
-      w,
-      976 + (i % 5) * 11,
-      659 - Math.floor(i / 5) * 9,
-      1.94,
-      w.r(-0.86, 0.86),
-      i === 2 || i === 3 || i === 5 || i === 7 ? 'lift' : 'stand',
-      i % 3
-    )
-    tentGuest(o, i, berry, forkCue)
-    const { x, z } = o.position
-    // The outer guest in the back row turns to leave in roam mode.
-    // Leave a stride between his swinging foot and the raised-arm neighbour.
-    const dx = [-1.52, -1.07, -1.01, -0.08, 0.53, -1.34, -1.2, -1.01, 0.178, 0.57, -1.01][i]
-    const dz = i === 0 ? -0.37 : i === 10 ? -1.57 : i > 7 ? -1.24 : -0.94
-    o.position.set(x + dx, height(x + dx, z + dz), z + dz)
-    o.actor.bank = w.ground
-    // Isolated voice studies have no collision world.
-    const block = w.blocks?.[o.actor.collider]
-    if (block) {
-      block[0] = o.position.x
-      block[1] = o.position.z
-    }
-  }
+  jay(w)
 }

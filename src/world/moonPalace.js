@@ -1,5 +1,4 @@
 import { Model } from './art.js'
-import { moonFigures } from './moonFigures.js'
 import { X, Z } from './map.js'
 import { rings, sweep, surfaceSampler } from './sculpt.js'
 import { clamp, color, fb, TAU } from '../paint.js'
@@ -786,7 +785,7 @@ function cup(m) {
         ? color(chalk)
         : shade(0x243f56, 0x86aec0, 0.14 + 0.65 * (y - 11.87) + 0.12 * fb(x * 4, z + y))
   )
-  // Raised inner lip behind the seated figure. A blue boss with a
+  // Raised inner lip. A blue boss with a
   // golden centre marks the low end of the rim.
   m.oval([-0.47, 12.277, 1.017], [0.297, 0.084, 0.245], azure, [0, 0, -0.19], 20)
   m.oval([0.361, 12.806, 0.946], [0.215, 0.242, 0.132], azure, [0, 0.53, 0], 18)
@@ -829,6 +828,5 @@ export function moonPalace(w) {
   cup(m)
   const palace = m.place(1, 0, 0, 0)
   tree(w)
-  moonFigures(w)
   return palace
 }

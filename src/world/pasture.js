@@ -14,7 +14,6 @@ export const herd = [
   [274, 373, 0.79, -2.7, 'dog', 0xa7783c],
   [392, 278, 1.02, 2.95, 'boar', 0x393835],
   [318, 246, 0.66, 2.8, 'stag', brown],
-  [339, 263, 0.77, -0.53, 'cat', 0x362c1b],
   [78, 345, 0.6, 0.3, 'dog', 0x62563c],
   [59, 865, 0.83, 2.91, 'cat', 0x9c672e],
   [178, 935, 1.19, 2.52, 'dog', 0x443e36],
@@ -61,8 +60,6 @@ function clearings() {
   return areas
 }
 
-// The outer course carries up to four abreast. Include the flanking
-// chestnut and the end of the fish when reserving trees and undergrowth.
 export const outerMargin = 3.06
 
 export function courses(w) {
@@ -74,21 +71,13 @@ export function courses(w) {
     const curve = new T.CatmullRomCurve3(ellipse, true)
     const track = curve.getSpacedPoints(572)
     const length = curve.getLength()
-    // Ease the two lines together past the shell bearers in the east
-    // and the rock below the fountain in the north. Preserve the original
-    // sample order and the timing of the portraits.
     const edge = X(913 + (226 + lane * 42))
-    // Four abreast need another half metre at the two narrow points.
-    // Only their line cuts inside. Keep the three bearers on the slope
-    // where their arms and the common load have already been fitted.
-    const broad = lane ? track.map((p) => p.clone()) : null
     function bend(path, east, north) {
       for (const p of path) {
         p.x -= east * Math.exp(-0.51 * (edge - p.x))
         if (p.z < Z(420)) {
           const dx = Math.abs(p.x - X(907))
           p.z += north * (1 - T.MathUtils.smoothstep(dx, 1.37, 7.24))
-          // Pass the two groups of swimmers below the gilded ledge.
           // Bend both lanes together so the flanking horses keep their room.
           p.z += 0.98 * (1 - T.MathUtils.smoothstep(dx, 2.7, 10))
         }
@@ -96,8 +85,7 @@ export function courses(w) {
       }
     }
     bend(track, lane ? 1.081 : 0.983, lane ? 0.424 : 1.01)
-    if (broad) bend(broad, 1.473, 0.875)
-    return { track, broad, length }
+    return { track, length }
   }))
 }
 
@@ -111,12 +99,8 @@ export function plantSite(w, x, z, s, search = true) {
   const fits = (u, v) => {
     if (ground.some(([a, b, d]) => (a - u) ** 2 + (b - v) ** 2 < (d + r) ** 2)) return false
     if (Math.abs(u - X(913)) > 25 + r || Math.abs(v - Z(450)) > 14 + r) return true
-    return courses(w).every(({ track, broad }, lane) =>
-      [track, broad].every(
-        (path) =>
-          !path ||
-          path.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > ((lane ? outerMargin : 1.84) + r) ** 2)
-      )
+    return courses(w).every(({ track }, lane) =>
+      track.every((p) => (p.x - u) ** 2 + (p.z - v) ** 2 > ((lane ? outerMargin : 1.84) + r) ** 2)
     )
   }
   const add = (x, z) => {
@@ -141,7 +125,7 @@ export function plantSite(w, x, z, s, search = true) {
 }
 
 // A spatial lookup keeps shrub placement independent of the number of
-// riders. Each sample reserves half the interval to its neighbours too.
+// animals. Each sample reserves half the interval to its neighbours too.
 export function grazingGround(w) {
   const grid = new Map()
   const cell = (x, z) => Math.floor(x / 4) + 128 * Math.floor(z / 4)
@@ -153,7 +137,6 @@ export function grazingGround(w) {
   for (const area of w.pastures ?? []) reserve(...area)
   for (const [lane, track] of (w.tracks ?? []).entries())
     for (const p of track) reserve(p.x, p.z, lane ? outerMargin : 1.84)
-  for (const p of w.courses?.[1]?.broad ?? []) reserve(p.x, p.z, outerMargin)
   for (const a of w.cast ?? []) {
     if (!a.beast || a.pace || a.o.parent !== w.scene) continue
     const { x, z } = a.o.position
@@ -162,11 +145,6 @@ export function grazingGround(w) {
     else if (a.beast.kind === 'bird') reserve(x, z, s * 1.61)
     else if (a.beast.kind === 'rabbit') reserve(x, z, s * 0.73)
   }
-  for (const a of w.walkingCast ?? [])
-    if (a.beast)
-      for (const paths of Object.values(a.paths))
-        for (const path of paths ?? [])
-          for (const p of path.points) reserve(p.x, p.z, reachRadius(a.beast.kind) * a.o.scale.y + 0.07)
   return (x, z, r) => {
     const k = cell(x, z)
     for (let j = -3; j <= 3; j++)

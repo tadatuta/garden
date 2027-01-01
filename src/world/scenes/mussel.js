@@ -1,13 +1,11 @@
 import * as T from 'three'
 import { Model } from '../art.js'
-import { breathCue, study } from '../acting.js'
-import { height, X, Z } from '../map.js'
 import { pulse } from '../rig.js'
 import { color, clamp } from '../../paint.js'
 
 const { PI, sin, cos } = Math
 const reach = 3.24
-const pivot = 2.94
+const pivot = 1.64
 
 // Cross sections run from the back, over the convex valve, round the
 // rolled lip and back along the nacre. Both valves meet at the left umbo.
@@ -66,18 +64,13 @@ function valve(m, d) {
       colors[j * (n + 1) + i] = dye
     })
   }
-  // A real point on the near inner arc moves with the upper valve.
-  const glintPoint = upper
-    ? new T.Vector3().fromBufferAttribute(p, (arch + 3 + inside / 2 - 1) * (n + 1) + 28)
-    : undefined
   g.computeVertexNormals()
   m.ink(g, (x, y, z, i) => colors[i])
   m.wash(g, upper ? [679, 699, 104, 38] : [679, 734, 104, 25], 0.54)
   for (let i = arch * (n + 1); i < p.count; i++) g.attributes.art.setZ(i, 0)
-  return glintPoint
 }
 
-export function lowerValve(w) {
+export default function mussel(w) {
   const m = new Model(w, 729, 746, 'Две створки мидии')
   valve(m, -1)
   // Read the three pale dots in the picture as pearls caught along the lip.
@@ -95,80 +88,19 @@ export function lowerValve(w) {
     m.oval([x - r * 0.33, y + r * 0.57, z + r * 0.73], [r * 0.18, r * 0.21, r * 0.13], 0xfff3d2, [], 8)
   }
   for (const detail of m.shapes.slice(1)) m.wash(detail, [750, 744, 3, 3], 0.13)
-  m.place(1, 0.02)
-}
-
-export default function (w) {
-  const shell = w.scene.getObjectByName('Две створки мидии')
-  const m = new Model(w, 729, 746, 'Верхняя створка мидии')
-  const nacre = valve(m, 1)
-  nacre.x += reach
-  nacre.y -= pivot
-  const focus = new T.Vector3()
-  const lid = m.mesh(shell.material)
-  lid.name = m.name
+  const shell = m.place(1, 0.02, 1.45)
+  const upper = new Model(w, 729, 746, 'Верхняя створка мидии')
+  valve(upper, 1)
+  const lid = upper.mesh(shell.material)
+  lid.name = upper.name
   lid.geometry.translate(reach, -pivot, 0)
   lid.position.set(-reach, pivot, 0)
   shell.add(lid)
-  const bearer = w.cast.find((a) => a.bearingShell)
-  bearer.shellSupport = { lower: shell, upper: lid }
-  bearer.bank = w.ground
   lid.userData.foley = {
     profile: ['creak', 8.4, 0.054, 12.8, 1.36],
     cue: [12.8, 1.72],
     point: [0.19, 0, 0],
   }
-
-  // The bent bearer is below the passenger's line of sight. Follow
-  // the nacre above the forehead while answering the bearer's breath.
-  const ground = new T.Vector3(X(716) - 3.4, 0, Z(746))
-  ground.y = height(ground.x, ground.z)
-  study(
-    w,
-    716,
-    746,
-    (t) => {
-      const s = t % 12.8
-      const brace = pulse(s, 1.4, 2.04, 2.51, 3.8)
-      const release = pulse(s, 2.6, 3.24, 3.85, 5.38)
-      return {
-        yaw: -0.014 * brace,
-        pitch: 0.012 * brace,
-        brow: -0.21 * brace,
-        smile: -0.13 * brace,
-        breath: 0.14 * brace - 0.22 * release,
-        fix: 0.24 * brace,
-        squint: 0.18 * brace,
-      }
-    },
-    ground
-  )
-  study(
-    w,
-    767,
-    754,
-    (t) => {
-      const s = t % 12.8
-      const listen = pulse(s, 2.15, 2.63, 3.16, 4.26)
-      const settle = pulse(s, 3.36, 4.23, 4.49, 5.88)
-      return {
-        yaw: 0.008 * listen,
-        brow: 0.16 * listen,
-        smile: 0.07 * settle,
-        breath: -0.13 * listen + 0.12 * settle,
-        fix: 0.25 * listen,
-        part: 0.15 * settle,
-      }
-    },
-    () => lid.localToWorld(focus.copy(nacre))
-  )
-
-  for (const [u, v, at, voice, rate] of [
-    [716, 746, 3.24, 'huff', 0.92],
-    [767, 754, 4.23, 'sigh', 1.12],
-  ])
-    breathCue(w, u, v, 12.8, at, voice, rate)
-
   w.animate.push((t) => {
     lid.rotation.z = 0.013 * pulse(t % 12.8, 1.4, 2.04, 2.51, 3.8)
   })

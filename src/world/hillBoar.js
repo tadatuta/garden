@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { Matrix4, Vector3 } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color, mix } from '../paint.js'
 import { clearHead } from './footing.js'
 import { assign, bind, pivot, pulse, random } from './rig.js'
@@ -245,7 +245,7 @@ export function hillBoar(m, beast) {
       cycle = Math.floor(t / period)
     const note = (u - at) * pitch * cueSpeed(id, cycle) * 20
     const k = Math.floor(note),
-      env = cuts.grunt[2]
+      env = calls.grunt.samples
     const voice = cycle % 3 === 1 ? 0 : mix(env[k] ?? 0, env[k + 1] ?? 0, note - k)
     const call = pulse(u, at - 0.69, at, at + 2.37, at + 3.031)
     const root = pulse(u, 0.32, 1.21, 2.78, 3.79) * (1 - (a.stride?.weight ?? 0))

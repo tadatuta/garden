@@ -1,6 +1,6 @@
 import { cueSpeed } from '../events.js'
 import { MathUtils, Matrix4 } from 'three'
-import { cuts } from '../../foley.js'
+import { calls } from '../calls.js'
 import { color, mix } from '../../paint.js'
 import { clearHead } from '../footing.js'
 import { assign, bind, blink, chain, drift, pivot, pulse, random } from '../rig.js'
@@ -274,7 +274,7 @@ export function magpie(m) {
       const s = ((t % period) - at) * pitch * cueSpeed(id, Math.floor(t / period))
       const frame = 20 * s,
         i = Math.floor(frame),
-        env = cuts.crow[2]
+        env = calls.crow.samples
       const call = mix(env[i] ?? 0, env[i + 1] ?? 0, frame - i)
       const stretch = pulse(s, -0.617, 0.03, 1.93, 2.47)
       const dip = -b[1].elements[1] / Math.sin(0.286)

@@ -1,5 +1,5 @@
 import { MathUtils } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { color, mix, TAU } from '../paint.js'
 import { Model } from './art.js'
 import { cueCycle, cueOffset, cueSpeed } from './events.js'
@@ -239,7 +239,7 @@ function motion(a, t, visitor) {
   const s = cueOffset(t, cue, 1.3) * 0.69 * cueSpeed(id, cycle)
   const rustle = cycle % 3 === 1
   const i = Math.floor(s * 20)
-  const env = cuts.warble[2]
+  const env = calls.warble.samples
   const trill = rustle ? 0 : mix(env[i] ?? 0, env[i + 1] ?? 0, 20 * s - i)
   const fan = rustle ? pulse(s, -0.14, 0.19, 2.27, 3.07) * (0.65 + 0.35 * Math.sin(16 * s)) : 0
   const u = t % cue[0]
@@ -286,7 +286,6 @@ export function jay(w) {
   })
   const o = m.place(scale, Math.PI, 0, base(997, 661) + 0.006 * (1510 - 570))
   o.position.x = X(997) + 0.006 * (450 - 624)
-  return (out) => out.fromArray(berry).applyMatrix4(o.actor.b[3]).applyMatrix4(o.matrixWorld)
 }
 
 function wing(m, d) {

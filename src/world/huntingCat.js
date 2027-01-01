@@ -1,6 +1,6 @@
 import { cueSpeed } from './events.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
-import { cuts } from '../foley.js'
+import { calls } from './calls.js'
 import { clamp, color, mix } from '../paint.js'
 import { clearHead } from './footing.js'
 import { assign, bind, blink, drift, pivot, pulse, random } from './rig.js'
@@ -256,7 +256,7 @@ export function huntingCat(m, beast) {
     const u = (t - startAt - cycle * period) * pitch * cueSpeed(id, cycle)
     const f = u * 20,
       k = Math.floor(f),
-      env = cuts.purr[2]
+      env = calls.purr.samples
     const voice =
       cycle % 3 === 1 ? pulse(u, 0.73, 1.04, 1.2, 1.59) : mix(env[k] ?? 0, env[k + 1] ?? 0, f - k)
     const watch = pulse(t - (a.noticedAt ?? -99), 0, 0.388, 1.535, 2.237)

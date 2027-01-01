@@ -105,6 +105,7 @@ const eye = new T.Vector3(0, 6, 1)
 // Check the actual deforming surface against the carried object, in
 // body coordinates. A missed intersection alone could mean a floating prop.
 const tests = [
+  ['Девушка на лугу', 'Вишня у губ девушки', 0.024],
   ['Купальщица · 1', 'Вишня над прудом', 0.021],
   ['Купальщица · 1', 'Павлин над вишней', 0.018],
   ['Несущий землянику', 'Земляника у дерева', 0.035],

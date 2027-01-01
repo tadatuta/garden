@@ -168,17 +168,27 @@ function berries({ person: p, view }) {
     hair: 'gold',
     portrait: 'meadow',
     armR: { target: [12.41, 1.937, 41.92], pole: [11.94, 2.37, 42.39], curl: 0.13 },
-    armL: { target: [13.3, 3.56, 41.28], pole: [13.96, 2.49, 41.6], curl: 0.5 },
+    armL: {
+      target: [13.2, 3.453, 41.267],
+      pole: [13.96, 2.49, 41.6],
+      curl: 0.5,
+      fingers: [0.112, 0.35, 0.46, 0.55],
+    },
+    pronationL: 9,
     tilt: 15,
-    look: [-28, 16, -21],
+    look: [-39, -4, -35],
     twist: -37,
     legR: [99, 5, 26, 7, 21],
     legL: [97, 17, 28, 12, 11],
   })
   const pip = new Forms()
-  pip.oval([0.09, -0.145, 0.397], [0.091, 0.098, 0.096], 0xb6321b)
-  pip.oval([0.052, -0.112, 0.483], [0.013, 0.016, 0.013], 0xffcf91)
-  attach(girl, 'Head', 'Вишня у губ девушки', pip, girl.userData.joint('Head'))
+  pip.oval([0, 0, 0], [0.096, 0.102, 0.1], 0xb6321b, [], 24)
+  pip.oval([-0.038, 0.033, 0.089], [0.013, 0.016, 0.013], 0xffcf91)
+  // The thumb supports the fruit from below, with the index over it.
+  const tip = girl.userData.joint
+  const centre = tip('LeftHandThumbEnd').lerp(tip('LeftHandIndexEnd'), 0.5)
+  centre.add(new T.Vector3(-0.03, -0.008, -0.007))
+  attach(girl, 'LeftHand', 'Вишня у губ девушки', pip, centre)
   p('У длинных тычинок', 16.54, 43.86, 5.24, -65, 'kneel', {
     lean: 57,
     look: [24, -11, 2],

@@ -404,14 +404,14 @@ function hand(f, rows, fingers, thumb, raised) {
     // actual wrist loop. The ring order reverses at the distal cut.
     const arm = sweep(
       f,
-      rows.slice(0, 3).map(([x, y, z, r, w]) => [...f.p(x, y, z), r, w]),
+      rows.slice(0, raised ? 3 : 6).map(([x, y, z, r, w]) => [...f.p(x, y, z), r, w]),
       skin,
       rim
     )
     closeWrist(
       g,
       arm,
-      Array.from({ length: rim }, (_, i) => 3 * rim - 1 - i)
+      Array.from({ length: rim }, (_, i) => arm.attributes.position.count - 1 - i)
     )
     if (raised) {
       bind(g, 0, 31, (_, y) => smooth(y, f.oy - 718, f.oy - 705))
@@ -790,7 +790,11 @@ export function supportEve(f) {
     f,
     [
       [268, 724, 11, 4.03, 3.88],
-      [261.74, 730, 21.46, 3.45, 3.17],
+      // Turn the forearm behind the cuff before it meets the carpus.
+      [261.4, 726.5, 15.7, 3.89, 3.55],
+      [257.9, 728, 20.1, 3.54, 3.15],
+      [256.8, 729.1, 23.7, 3.09, 2.86],
+      [258.15, 730.26, 26.55, 2.74, 2.39],
       [260.927, 731.563, 27.702, 2.57, 2.12],
       [264.9, 732.43, 23.68, 2.66, 1.95],
       [266.54, 733.65, 24.45, 3.09, 1.52],

@@ -3,6 +3,7 @@ import { clamp, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
 import { Model } from './art.js'
 import { hand } from './extremities.js'
+import { closeWrist } from './somaHand.js'
 import { armRoll, fairShoulders } from './fairShoulders.js'
 import { terrainY } from './grove.js'
 import { palmTarget } from './lawnSupports.js'
@@ -57,6 +58,46 @@ function shapeKnee(o, leg) {
   }
 }
 
+// In the seated source pose the far arm bears weight behind the back.
+// Opening it toward the riders reverses the fold under the deltoid.
+// Diffuse the upper arm's weight over that fold and give the remainder
+// to the chest, so the two sides of the axilla lift together.
+function liftShoulder(o, { shoulder, id }) {
+  const { joints, position } = o.geometry.attributes
+  const triangles = o.geometry.index.array
+  const weights = new Float32Array(position.count)
+  const patch = []
+  for (let i = 0; i < position.count; i++) {
+    const a = joints.getX(i),
+      b = joints.getY(i),
+      t = joints.getZ(i) / 255
+    weights[i] = (a === id ? 1 - t : 0) + (b === id ? t : 0)
+    if (![1, 2, id].includes(a) || ![1, 2, id].includes(b)) continue
+    const distance = Math.hypot(
+      position.getX(i) - shoulder[0],
+      position.getY(i) - shoulder[1],
+      position.getZ(i) - shoulder[2]
+    )
+    if (distance < 0.206)
+      patch.push({ i, gain: 0.78 * (1 - MathUtils.smoothstep(distance, 0.113, 0.206)) })
+  }
+  const degree = new Uint8Array(position.count)
+  const sums = new Float32Array(position.count)
+  for (const i of triangles) degree[i]++
+  for (let pass = 0; pass < 4; pass++) {
+    sums.fill(0)
+    for (let i = 0; i < triangles.length; i++)
+      sums[triangles[i]] += weights[triangles[i % 3 === 2 ? i - 2 : i + 1]]
+    for (const { i, gain } of patch) weights[i] += gain * (sums[i] / degree[i] - weights[i])
+  }
+  for (const { i } of patch) {
+    const w = Math.round(255 * weights[i])
+    if (!w) continue
+    if (joints.getX(i) === id) joints.setXYZ(i, id, 2, 255 - w)
+    else joints.setXYZ(i, 2, id, w)
+  }
+}
+
 export function westOutstretched(w, o) {
   const a = o.actor
   const { b } = a
@@ -81,34 +122,14 @@ export function westOutstretched(w, o) {
 
   // The far wrist is planted on the generic seated rig. Replace that hand
   // with an open one in the same bind frame, preserving the wrist join.
-  const firstHand = model.shapes.length
   const lift = ([x, y, z]) => [x, y + 0.16, z]
-  hand(model, lift(far.elbow), lift(far.wrist), far.d, skin, false, 0.31)
-  const handShapes = model.shapes.slice(firstHand)
-  const handAxis = new Vector3(...far.wrist).sub(new Vector3(...far.elbow)).normalize()
-  const inward = new Vector3(-1, 0, 0.18)
-  inward.addScaledVector(handAxis, -inward.dot(handAxis)).normalize()
-  const across = new Vector3().crossVectors(handAxis, inward)
-  const thenar = new Vector3(...lift(far.wrist))
-    .addScaledVector(handAxis, 0.024)
-    .addScaledVector(across, -0.015)
-  const digit = new Vector3()
-  // The thenar and thumb are the final two shapes made by hand().
-  for (const shape of handShapes.slice(-2)) {
-    const { position } = shape.attributes
-    for (let i = 0; i < position.count; i++) {
-      digit.fromBufferAttribute(position, i).sub(thenar)
-      digit.applyAxisAngle(inward, 0.63 * MathUtils.smoothstep(digit.length(), 0.02, 0.091)).add(thenar)
-      position.setXYZ(i, digit.x, digit.y, digit.z)
-    }
-    shape.computeVertexNormals()
-  }
-  for (const shape of handShapes) {
-    shape.translate(0, -0.16, 0)
-    bind(shape, far.id + 2, far.finger, (x, y, z) =>
-      MathUtils.smoothstep(Math.hypot(x - far.wrist[0], y - far.wrist[1], z - far.wrist[2]), 0.085, 0.147)
-    )
-  }
+  hand(model, lift(far.elbow), lift(far.wrist), far.d, skin, false, 0.87)
+  const palm = model.shapes.at(-1)
+  palm.translate(0, -0.16, 0)
+  bind(palm, far.id + 2, far.finger, (x, y, z) =>
+    MathUtils.smoothstep(Math.hypot(x - far.wrist[0], y - far.wrist[1], z - far.wrist[2]), 0.085, 0.147)
+  )
+  closeWrist(palm, reference.geometry, body.nativeSkin.wrists[1])
   replacePortrait(w, o, model, body, {
     reference,
     arm: far,
@@ -278,6 +299,8 @@ export function westOutstretched(w, o) {
   pose(a, 0)
   shapeKnee(o, body.legs[0])
   fairShoulders(o, 22, null, 'knee')
+  liftShoulder(o, far)
+  fairShoulders(o, 0, null, 'axilla')
   supportedPose(w, a, () => {})
   return o
 }

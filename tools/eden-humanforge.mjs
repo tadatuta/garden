@@ -19,7 +19,32 @@ function clasp(f, body, held) {
   const other = new Study(f.world, f.u, f.v, 'Благословение', f.ox, f.oy)
   supportEve(other)
   const grip = other.shapes.find((g) => g.userData.nativeHand)
-  const { base, lengths } = grip.userData.nativeHand
+  const { base, lengths, rim } = grip.userData.nativeHand
+  // The wrist turns out of the sleeve. A closed seam can still fold
+  // back through the palm. Weld the coincident vertices before checking.
+  const forearm = other.shapes[other.shapes.indexOf(grip) + 1]
+  const points = [],
+    indices = [],
+    ids = new Map()
+  const point = new Vector3()
+  for (const part of [grip, forearm]) {
+    const local = []
+    const p = part.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const key = point.fromBufferAttribute(p, i).toArray().join('/')
+      if (!ids.has(key)) {
+        ids.set(key, points.length / 3)
+        points.push(...point)
+      }
+      local.push(ids.get(key))
+    }
+    for (const i of part.index.array) indices.push(local[i])
+  }
+  assert.equal(ids.size, grip.attributes.position.count + forearm.attributes.position.count - rim)
+  const support = new BufferGeometry()
+    .setAttribute('position', new Float32BufferAttribute(points, 3))
+    .setIndex(indices)
+  foldCheck(support, () => true)(null, 'Creator supporting wrist')
   const wrist = new Vector3(...f.p(272, 736, 22))
   const v = new Vector3(),
     q = new Vector3()

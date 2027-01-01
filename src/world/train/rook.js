@@ -1,7 +1,5 @@
+import { openPalm } from './gesture.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { Model } from '../art.js'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep } = MathUtils
@@ -86,7 +84,7 @@ function back(p, c, body) {
 }
 
 function fingers(w, a, arm, g) {
-  const { d, elbow, wrist, knuckle, finger } = arm
+  const { d, wrist, knuckle } = arm
   const dir = new Vector3(...knuckle).sub(new Vector3(...wrist)).normalize()
   const inward = new Vector3(-d, 0, 0.18)
   inward
@@ -98,37 +96,7 @@ function fingers(w, a, arm, g) {
     .setPosition(...wrist)
   const inverse = frame.clone().invert()
   const lifted = d < 0
-  const m = new Model(w, a.u, a.v)
-  hand(m, elbow, wrist, d, skins[a.k], false, lifted ? 1.09 : 0.69, -0.07)
-  const { position: p, joints: j, color: c } = g.attributes
-  const v = new Vector3()
-  const thumb = new Vector3(0.006, 0.038, -0.023)
-  const axis = new Vector3(0, 0, 1)
-  let at = 0
-  while (at < j.count && j.getY(at) !== finger) at++
-  for (const [part, shape] of m.shapes.entries()) {
-    const { position, color } = shape.attributes
-    for (let i = 0; i < position.count; i++, at++) {
-      v.fromBufferAttribute(position, i).applyMatrix4(inverse)
-      if (lifted && part) {
-        if (part <= 4) {
-          const extension = smoothstep(v.y, 0.098, 0.166)
-          v.x -= extension * (0.007 + 0.001 * part)
-        } else {
-          // An upright thumb, clear of the bird's feet.
-          const spread = smoothstep(v.y, 0.02, 0.059)
-          v.sub(thumb)
-            .applyAxisAngle(axis, -0.781 * spread)
-            .add(thumb)
-          v.z -= 0.009 * spread
-        }
-      }
-      j.setZ(at, 255 * smoothstep(v.y, 0.086, 0.148))
-      v.applyMatrix4(frame)
-      p.setXYZ(at, v.x, v.y, v.z)
-      c.copyAt(at, color, i)
-    }
-  }
+  openPalm(w, a, g, arm, lifted ? 1.09 : 0.69)
   const along = (lifted ? new Vector3(-0.049, 0.172, -1) : new Vector3(0.697, -0.642, -0.104)).normalize()
   const palm = lifted ? new Vector3(0, 1, 0.13) : new Vector3(-0.68, -1, 0.13)
   const edge = new Vector3().crossVectors(palm, along).normalize()

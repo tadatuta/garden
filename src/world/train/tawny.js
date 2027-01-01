@@ -56,7 +56,7 @@ function greeting(a) {
     turn.premultiply(roll.setFromAxisAngle(aim, 1.24 * open))
     offset.fromArray(wrist).applyQuaternion(turn)
     aim.set(
-      d * (0.301 + 0.008 * step + 0.245 * open),
+      d * ((d < 0 ? 0.33 : 0.301) + 0.008 * step + 0.216 * open),
       0.351 + 0.017 * step + 0.105 * open + 0.035 * lip * open,
       0.367 + 0.011 * d + 0.016 * open - 0.024 * braced
     )

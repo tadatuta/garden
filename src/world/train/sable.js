@@ -1,7 +1,5 @@
+import { openPalm } from './gesture.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { Model } from '../art.js'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep, clamp } = MathUtils
@@ -93,7 +91,7 @@ function leg(v, c, d) {
 }
 
 function palm(w, a, g, arm) {
-  const { d, elbow, wrist, knuckle, finger } = arm
+  const { d, wrist, knuckle } = arm
   const near = d > 0
   const dir = new Vector3(...knuckle).sub(new Vector3(...wrist)).normalize()
   const normal = new Vector3(-d, 0, 0.18)
@@ -105,33 +103,7 @@ function palm(w, a, g, arm) {
     .makeBasis(normal, dir, new Vector3().crossVectors(normal, dir))
     .setPosition(...wrist)
   const inverse = rest.clone().invert()
-  const m = new Model(w, a.u, a.v)
-  hand(m, elbow, wrist, d, skins[a.k], false, near ? 2.28 : 0.76, -0.07)
-  const { position: p, color, joints: j } = g.attributes
-  const v = new Vector3()
-  let at = 0
-  while (at < j.count && j.getY(at) !== finger) at++
-  for (const [part, shape] of m.shapes.entries()) {
-    const attr = shape.attributes
-    for (let i = 0; i < attr.position.count; i++, at++) {
-      v.fromBufferAttribute(attr.position, i).applyMatrix4(inverse)
-      // Separate the thumb from the index and soften the last two fingertips.
-      if (near && part > 0 && part < 5) {
-        const tip = smoothstep(v.y, 0.082, 0.164)
-        v.x -= tip * (0.014 - 0.0014 * part)
-        v.z -= tip * (part - 2.5) * 0.004
-      } else if (near && part >= 5) {
-        const fan = smoothstep(v.y, 0.024, 0.112)
-        v.z += 0.027 * fan
-        v.y -= 0.024 * fan
-        v.x -= 0.017 * fan
-      }
-      j.setZ(at, Math.round(255 * smoothstep(v.y, 0.086, 0.147)))
-      v.applyMatrix4(rest)
-      p.setXYZ(at, v.x, v.y, v.z)
-      color.copyAt(at, attr.color, i)
-    }
-  }
+  openPalm(w, a, g, arm, near ? 2.28 : 0.76)
   const aim = (near ? new Vector3(-0.084, 0.86, 0.503) : new Vector3(-0.734, -0.58, 0.457)).normalize()
   const inward = near ? new Vector3(-1, -0.12, 0.39) : new Vector3(0.38, -1, -0.11)
   const edge = new Vector3().crossVectors(inward, aim).normalize()

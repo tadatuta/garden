@@ -92,7 +92,10 @@ function flank(a) {
   a.update = (actor, t, eye, distance) => {
     act(actor, t, eye, distance)
     const { b } = actor
-    joint.fromArray(elbow).applyMatrix4(b[id + 1]).toArray(centre)
+    joint
+      .fromArray(elbow)
+      .applyMatrix4(b[id + 1])
+      .toArray(centre)
     pivot(turn, b[0], centre, -0.15, -0.78)
     b[id + 1].premultiply(turn)
     b[id + 2].premultiply(turn)
@@ -109,9 +112,21 @@ function brace(a) {
   const hands = a.body.arms.map(({ wrist, elbow }) =>
     new Vector3().fromArray(wrist).sub(new Vector3().fromArray(elbow)).normalize()
   )
+  // The individual seated portraits have already been fitted to
+  // their mounts. Give the remaining riders room for the animal's
+  // moving shoulder, turning thigh, shin and foot around one hip.
+  if (!a.character) {
+    const spread = a.body.legs.map(({ hip, d }) => pivot(new Matrix4(), a.b[0], hip, 0, d * 0.046))
+    const act = a.update
+    a.update = (actor, t, eye, distance) => {
+      act(actor, t, eye, distance)
+      for (const [i, { thigh }] of actor.body.legs.entries())
+        for (let j = thigh; j < thigh + 3; j++) actor.b[j].premultiply(spread[i])
+    }
+  }
   // Deeply inclined riders pass further down the neck. Let the
   // two hands separate as the shoulders move forward.
-  const width = 0.242 + 0.119 * Math.max(0, a.o.rotation.x)
+  const width = 0.266 + 0.119 * Math.max(0, a.o.rotation.x)
   a.carry = (d, wrist, target) => {
     const gait = a.mount.phase + (a.mount.rideTime ?? 0) * a.mount.pace
     const spring = Math.sin(gait + 0.73 * d)

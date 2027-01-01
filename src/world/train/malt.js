@@ -1,7 +1,5 @@
+import { openPalm } from './gesture.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { Model } from '../art.js'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep, clamp } = MathUtils
@@ -89,18 +87,7 @@ function shape(w, a) {
     c = new Vector3()
   const saved = normal.array.slice()
   // The rider carries nothing. Ease the fingers out of the riding grip.
-  for (const { d, elbow, wrist, finger } of body.arms) {
-    const m = new Model(w, a.u, a.v)
-    hand(m, elbow, wrist, d, skins[a.k], false, d > 0 ? 0.51 : 0.91, -0.07)
-    let start = 0
-    while (start < j.count && j.getY(start) !== finger) start++
-    for (const { attributes } of m.shapes) {
-      for (let i = 0; i < attributes.position.count; i++, start++) {
-        p.copyAt(start, attributes.position, i)
-        color.copyAt(start, attributes.color, i)
-      }
-    }
-  }
+  for (const arm of body.arms) openPalm(w, a, g, arm, arm.d > 0 ? 0.51 : 0.91)
   for (let i = 0; i < p.count; i++) {
     const id = j.getX(i)
     if (id >= 3 && id <= 12 && j.getY(i) !== 2) continue

@@ -1,14 +1,12 @@
+import { openPalm } from './gesture.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { Model } from '../art.js'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep } = MathUtils
 const bell = (x) => Math.exp(-x * x)
 
 function palm(w, a, g, arm) {
-  const { d, wrist, knuckle, elbow, finger } = arm
+  const { d, wrist, knuckle } = arm
   const near = d > 0
   const dir = new Vector3(...knuckle).sub(new Vector3(...wrist)).normalize()
   const inner = new Vector3(-d, 0, 0.18)
@@ -20,38 +18,7 @@ function palm(w, a, g, arm) {
     .makeBasis(inner, dir, new Vector3().crossVectors(inner, dir))
     .setPosition(...wrist)
   const inverse = rest.clone().invert()
-  const m = new Model(w, a.u, a.v)
-  hand(m, elbow, wrist, d, skins[a.k], false, near ? 0.74 : 0.55, -0.07)
-  const { position: p, color: c, joints: j } = g.attributes
-  let at = 0
-  while (at < j.count && j.getY(at) !== finger) at++
-  const point = new Vector3()
-  for (const [part, shape] of m.shapes.entries()) {
-    const { position, color } = shape.attributes
-    for (let i = 0; i < position.count; i++, at++) {
-      point.fromBufferAttribute(position, i).applyMatrix4(inverse)
-      if (!part && point.y < 0.012) {
-        // Taper the base of the hand into the flexed wrist.
-        const heel = smoothstep(0.012 - point.y, 0, 0.033)
-        point.x = point.x * (1 - 0.24 * heel) + (near ? -0.012 : 0.004) * heel
-        point.z *= 1 - 0.12 * heel
-      }
-      if (near && part > 0) {
-        const curl = smoothstep(point.y, 0.081, 0.164)
-        if (part < 5) point.x += curl * (0.009 - 0.002 * part)
-        else {
-          const rise = smoothstep(point.y, 0.041, 0.118)
-          point.x += 0.024 * rise
-          point.y -= 0.013 * rise
-          point.z -= 0.013 * rise
-        }
-      }
-      j.setZ(at, 255 * smoothstep(point.y, 0.087, 0.145))
-      point.applyMatrix4(rest)
-      p.setXYZ(at, point.x, point.y, point.z)
-      c.copyAt(at, color, i)
-    }
-  }
+  openPalm(w, a, g, arm, near ? 0.74 : 0.55)
   const along = (near ? new Vector3(-0.092, 0.65, 1) : new Vector3(-0.675, -0.58, 0.43)).normalize()
   const up = near ? new Vector3(0.02, 1, 0) : new Vector3(0.821, -1, -0.46)
   const edge = new Vector3().crossVectors(up, along).normalize()

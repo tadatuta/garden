@@ -1,7 +1,5 @@
+import { openPalm } from './gesture.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
-import { Model } from '../art.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep } = MathUtils
@@ -80,40 +78,6 @@ function back(v, c, body) {
 
 // Replace the closed grip in the same bind frame, retaining the nail
 // strokes and knuckle creases. The thumb spreads away from the index.
-function fingers(w, a, g, arm, first) {
-  const { elbow, wrist, d } = arm
-  const m = new Model(w, a.u, a.v)
-  hand(m, elbow, wrist, d, skins[a.k], false, d < 0 ? 1.71 : 0.81, -0.07)
-  const { position: p, color: c, joints: j } = g.attributes
-  const inv = frame(arm)
-  const rest = inv.clone().invert()
-  const v = new Vector3()
-  let at = first
-  for (const [part, surface] of m.shapes.entries()) {
-    const { position, color } = surface.attributes
-    for (let i = 0; i < position.count; i++, at++) {
-      v.fromBufferAttribute(position, i).applyMatrix4(inv)
-      if (d < 0) {
-        if (part >= 1 && part <= 4) {
-          const tip = smoothstep(v.y, 0.084, 0.167)
-          v.x -= tip * (0.009 + 0.001 * part)
-          v.z += tip * (part - 2.5) * 0.0021
-        }
-        if (part >= 5) {
-          const fan = smoothstep(v.y, 0.025, 0.115)
-          v.z -= 0.036 * fan
-          v.y -= 0.029 * fan
-          v.x -= 0.021 * fan
-        }
-      }
-      j.setZ(at, 255 * smoothstep(v.y, 0.087, 0.148))
-      v.applyMatrix4(rest)
-      p.setXYZ(at, v.x, v.y, v.z)
-      c.copyAt(at, color, i)
-    }
-  }
-}
-
 function study(w, a) {
   const { o, b, body } = a
   const g = (o.geometry = o.geometry.clone())
@@ -122,13 +86,12 @@ function study(w, a) {
   const saved = normal.array.slice()
   const v = new Vector3(),
     c = new Vector3()
+  for (const arm of body.arms) openPalm(w, a, g, arm, arm.d < 0 ? 1.71 : 0.81)
   let portrait = false
   for (let i = 0; i < p.count; i++) {
     const id = j.getX(i),
       other = j.getY(i)
     if (id === 4) portrait = true
-    if ((other === 25 || other === 26) && j.getY(i - 1) !== other)
-      fingers(w, a, g, body.arms[other - 25], i)
     v.fromBufferAttribute(p, i)
     c.fromBufferAttribute(color, i)
     if (portrait && id === 3 && other === 2) {

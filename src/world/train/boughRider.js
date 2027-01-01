@@ -1,7 +1,5 @@
+import { openPalm } from './gesture.js'
 import { Matrix4, Vector3, MathUtils } from 'three'
-import { Model } from '../art.js'
-import { hand } from '../people.js'
-import { skins } from '../portrait.js'
 import { pivot, pulse } from '../rig.js'
 
 const { smoothstep } = MathUtils
@@ -157,17 +155,7 @@ function study(w, a) {
   const v = new Vector3(),
     c = new Vector3()
   // Both palms are open. Keep the topology and the original finger slots.
-  for (const { d, elbow, wrist, finger } of body.arms) {
-    const m = new Model(w, a.u, a.v)
-    hand(m, elbow, wrist, d, skins[a.k], false, d > 0 ? 0.81 : 1.04, -0.07)
-    let at = 0
-    while (at < j.count && j.getY(at) !== finger) at++
-    for (const { attributes } of m.shapes)
-      for (let i = 0; i < attributes.position.count; i++, at++) {
-        p.copyAt(at, attributes.position, i)
-        color.copyAt(at, attributes.color, i)
-      }
-  }
+  for (const arm of body.arms) openPalm(w, a, g, arm, arm.d > 0 ? 0.81 : 1.04)
   for (let i = 0; i < p.count; i++) {
     const id = j.getX(i)
     if (id >= 3 && id <= 12 && j.getY(i) !== 2) continue

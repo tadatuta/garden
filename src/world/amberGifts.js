@@ -105,5 +105,7 @@ export function redFlower(w, o, hand) {
       )
     }
   }
-  support(w, o, m.place(), 15, 25, hand, new Vector3(0, -0.01, 0))
+  // The full hand resolves the nail above the pad. Run the lower stem
+  // beside it while keeping the fork seated on the highest fingertip.
+  support(w, o, m.place(), 15, 25, hand, new Vector3(w.cpu ? 0 : 0.0065, -0.01, 0))
 }

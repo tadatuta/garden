@@ -843,7 +843,10 @@ function throng(w) {
           )
         } else {
           pivot(b[id], b[2], shoulder, -0.063 * lift, 0, (a.pose === 'stand' ? 0.158 : 0.037) * d)
-          pivot(b[id + 1], b[id], elbow, -0.129 * lift, 0, 0)
+          // The seated man's helm is just in front of this guard. Keep
+          // the raised knuckles close to the cuff on his answering beat.
+          const flexion = i === 1 && d > 0 ? 0.05 : 0.129
+          pivot(b[id + 1], b[id], elbow, -flexion * lift, 0, 0)
           b[id + 2].copy(b[id + 1])
           b[finger].copy(b[id + 2])
         }

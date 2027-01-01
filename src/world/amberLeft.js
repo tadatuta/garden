@@ -57,7 +57,7 @@ function portrait(w, o, face) {
 
 export function fitAmberLeft(w, o, house) {
   o.name = 'Лицо над чёрной кромкой'
-  o.position.copy(house.position).add(new Vector3(-0.62, 6.322, 1.69))
+  o.position.copy(house.position).add(new Vector3(-0.62, 6.328, 1.69))
   o.rotation.y = -0.18
   o.updateWorldMatrix(true, false)
   house.updateWorldMatrix(true, false)
@@ -80,7 +80,7 @@ export function fitAmberLeft(w, o, house) {
 
   // Locate the planted wrist in the shell frame, including the dark lip.
   const local = new Matrix4().copy(o.matrixWorld).invert().multiply(house.matrixWorld)
-  const wrist = new Vector3(-0.2, 6.443, 2.466).applyMatrix4(local)
+  const wrist = new Vector3(-0.2, 6.44, 2.463).applyMatrix4(local)
   const delta = wrist.sub(new Vector3(...braced.wrist))
   const elbowInside = [-0.81, -0.2, -1]
   const elbowBeside = [0.83, -0.31, -0.5]

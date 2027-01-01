@@ -91,7 +91,7 @@ export function fitLeaning(w, o, house, targets) {
   const [sx, sy, sz] = sitter.body.arms[1].shoulder
   // The lighter shoulder has a fuller outer contour after fitting.
   // Withdraw along the finger axis without changing the angle of the wrist.
-  const inset = w.cpu ? 0.019 : 0.012
+  const inset = 0.041
   const contact = palmTarget(
     reach,
     -0.07,

@@ -1,6 +1,7 @@
 import { casting } from './cast.js'
 import { nativePalm } from './nativeHand.js'
-import { fairShoulders, armRoll } from './fairShoulders.js'
+import { shoulderTurn } from './shoulderTurn.js'
+import { fairShoulders } from './fairShoulders.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { actorAt, expression, eyes, plant } from './acting.js'
@@ -147,7 +148,7 @@ export function shellUpturned(w, o) {
   })
 
   // Turn the humerus as the elbow lifts past the chest.
-  const twist = armRoll(raised, -0.78)
+  const twist = shoulderTurn(raised)
   const restWrist = new Vector3(...raised.wrist)
   const restAlong = restWrist
     .clone()
@@ -292,7 +293,7 @@ export function shellUpturned(w, o) {
     const hand = b[raised.id + 2]
     frame(hand, p, handAlong, handOutward).multiply(handInverse)
     plant(b, raised.id, raised.shoulder, raised.elbow, raised.wrist, b[2], hand, raisedPole)
-    b[raised.id].multiply(twist)
+    b[raised.id].multiply(twist(-0.78 + 0.164 * attend))
     pivot(b[raised.finger], hand, raised.knuckle, -0.043 * attend + 0.085 * ease, 0.032 * answer, 0)
 
     p.copy(freeWorld).applyMatrix4(inverse)

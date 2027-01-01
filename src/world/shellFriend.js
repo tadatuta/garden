@@ -1,6 +1,7 @@
 import { casting } from './cast.js'
 import { nativePalm } from './nativeHand.js'
-import { fairShoulders, armRoll } from './fairShoulders.js'
+import { shoulderTurn } from './shoulderTurn.js'
+import { fairShoulders } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -199,7 +200,8 @@ export function shellFriend(w, o, peer) {
   const headInverse = new Matrix4()
   // Roll the upper arm clear of the ribs as she leans in. The elbow
   // and the fingers resting on her companion stay on their targets.
-  const roll = armRoll(touch, o.geometry.sitter?.nativeSkin ? 0.63 : 0.34)
+  const turnShoulder = shoulderTurn(touch)
+  const roll = new Matrix4()
   const contactPole = [1, -0.15, -0.73]
   a.focusTarget = (out = target) => {
     const otherFace = peer.body.face
@@ -230,6 +232,7 @@ export function shellFriend(w, o, peer) {
   function pose(actor, t, visitor) {
     const frame = t % period
     const listen = pulse(frame, 2.5, 3.8, 6.1, 7.9)
+    roll.copy(turnShoulder(o.geometry.sitter?.nativeSkin ? 0.63 - 0.193 * listen : 0.34))
     const answer = pulse(frame, 9.69, 10.62, 11.45, 12.31)
     const breath = 0.39 * Math.sin((3 * TAU * frame) / period) - 0.27 * answer
     b[31].elements[7] = breath

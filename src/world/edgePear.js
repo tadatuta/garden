@@ -1,3 +1,4 @@
+import { shoulderTurn } from './shoulderTurn.js'
 import { casting } from './cast.js'
 import { nativePalm } from './nativeHand.js'
 import { BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three'
@@ -384,6 +385,7 @@ export function edgePear(w, o) {
     arms: source.actor.body.arms.map((arm) => ({ ...arm })),
   }
   const [upper, lower] = body.arms
+  const turnShoulder = shoulderTurn(lower)
   // Keep the continuous shoulders and wrist transitions of the standing mesh.
   source.geometry = portraitBody(source.geometry, lower)
   const { origin } = body.face
@@ -616,6 +618,9 @@ export function edgePear(w, o) {
       plant(b, arm.id, arm.shoulder, arm.elbow, arm.wrist, b[2], wrist, pole)
       b[arm.finger].copy(wrist)
     }
+    // Let the humerus rotate as the load shifts, with the elbow and
+    // the hand still anchored to the lower contour of the pear.
+    b[lower.id].multiply(turnShoulder(-0.094 * balance))
   }
   a.update = pose
   pose(a, 0)

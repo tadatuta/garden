@@ -2,11 +2,13 @@ import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { TAU, clamp, color } from '../paint.js'
 import { expression, plant } from './acting.js'
 import { Model } from './art.js'
+import { casting } from './cast.js'
 import { digit } from './extremities.js'
 import { armRoll, fairShoulders } from './fairShoulders.js'
 import { terrainY } from './grove.js'
 import { palmTarget } from './lawnSupports.js'
 import { height } from './map.js'
+import { nativeDigitT, nativePalm } from './nativeHand.js'
 import { person } from './people.js'
 import { portrait } from './portrait.js'
 import { replacePortrait } from './portraitBody.js'
@@ -53,6 +55,7 @@ function gripHand(model, bindFromWorld, arm) {
     18,
     back
   )
+  nativePalm(pad, casting(model), 18, arm.d)
   bind(pad, id + 2)
   const thenar = [
     [0.009, -0.141, 0.043, 0.017],
@@ -78,7 +81,10 @@ function gripHand(model, bindFromWorld, arm) {
       at(0.003 + 0.023 * Math.sin(Math.PI * t) - 0.008 * t, -0.077 + 0.091 * t, 0.055 - 0.032 * t ** 2),
     0.015 / scale,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   bind(thumb, id + 2)
   const fingers = [thumb]
@@ -93,12 +99,13 @@ function gripHand(model, bindFromWorld, arm) {
       (t) => at(x + spread * t + 0.014 * t ** 2, y + length * t, z - 0.024 * Math.sin(t * 2.15)),
       (0.0126 - 0.00075 * j) / scale,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
     fingers.push(g)
-    bind(g, id + 2, finger, (_x, _y, _z, i) =>
-      MathUtils.smoothstep(i / g.attributes.position.count, 0.25, 0.91)
-    )
+    bind(g, id + 2, finger, (_x, _y, _z, i) => MathUtils.smoothstep(nativeDigitT(g, i), 0.25, 0.91))
   }
   const parts = model.shapes.slice(handStart)
   const count = (g) => g.attributes.position.count

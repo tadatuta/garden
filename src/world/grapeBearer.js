@@ -231,7 +231,7 @@ function cluster(w, a, hold) {
       stemAt(0.066, 0.105, 0.035),
       stemAt(0.033, 0.107, 0.035),
       stemAt(0, 0.107, 0.035),
-      stemAt(-0.033, 0.107, 0.035),
+      stemAt(-0.033, w.cpu ? 0.107 : 0.105, w.cpu ? 0.035 : 0.034),
       stemAt(-0.067, 0.107, 0.035),
     ],
     [0.002, 0.005, 0.006, 0.0065, 0.0065, 0.0075],
@@ -471,7 +471,7 @@ export function grapeBearer(w, o) {
       [0, 0.104, 0.033],
       0.037 * steady,
       -0.048 * steady,
-      0.067 * steady,
+      0.095 * steady,
       -0.004 * steady,
       0.012 * steady + 0.004 * breath
     )

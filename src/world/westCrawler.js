@@ -1,11 +1,14 @@
-import { BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three'
+import { BufferAttribute, MathUtils, Matrix4, Ray, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression } from './acting.js'
 import { Model } from './art.js'
+import { casting } from './cast.js'
 import { foot } from './extremities.js'
 import { terrainY } from './grove.js'
 import { individuality } from './individuality.js'
 import { height } from './map.js'
+import { nativeDigit } from './nativeHand.js'
+import { nativeSpan } from './nativeSpan.js'
 import { person } from './people.js'
 import { portrait } from './portrait.js'
 import { assign, bind, pivot, pulse } from './rig.js'
@@ -85,15 +88,25 @@ function hindLeg(m, d, hip, knee, ankle, terrain) {
     n,
     [0, 0, 1]
   )
+  bind(leg, id, id + 1, (_, y, z, i) => MathUtils.smoothstep(i / n, 6.3, 8.8))
+  nativeSpan(leg, casting(m), 2, n, 0, 15, 7)
+
+  // Find the load-bearing point on the resampled knee. Its lowest
+  // vertex need not be on the lowest ring of the control surface.
   const p = leg.attributes.position
-  const move = 0.0032 - clearance(p, 5 * n, 11 * n, terrain)
+  const centre = new Vector3(...knee)
+  const vertex = new Vector3()
+  const radius = (i) => vertex.fromBufferAttribute(p, i).distanceTo(centre)
+  let gap = Infinity
   for (let i = 0; i < p.count; i++) {
-    const row = Math.floor(i / n)
-    p.setY(i, p.getY(i) + move * Math.max(0, 1 - Math.abs(row - 7) / 4) ** 2)
+    if (radius(i) > 0.123) continue
+    gap = Math.min(gap, vertex.y - terrain(vertex.x, vertex.z))
   }
+  const move = 0.0032 - gap
+  for (let i = 0; i < p.count; i++)
+    p.setY(i, p.getY(i) + move * (1 - MathUtils.smoothstep(radius(i), 0.123, 0.248)))
   knee[1] += move
   leg.computeVertexNormals()
-  bind(leg, id, id + 1, (_, y, z, i) => MathUtils.smoothstep(i / n, 6.3, 8.8))
 
   const start = m.shapes.length
   foot(m, [0, 0, 0], true, d, skin, false)
@@ -124,7 +137,7 @@ function hindLeg(m, d, hip, knee, ankle, terrain) {
   return { d, thigh: id, hip: into(hip), knee: into(knee), ankle: into(ankle) }
 }
 
-function digit(m, palm, dx, dz, length, size, ground, id) {
+function digit(m, palm, dx, dz, length, size, ground, id, index) {
   const n = m.world.cpu ? 12 : 17
   const start = [palm[0] + dx * 0.019, palm[1], palm[2] + dz * 0.019]
   const rows = [
@@ -141,30 +154,35 @@ function digit(m, palm, dx, dz, length, size, ground, id) {
     [0.95, 0.3],
     [1, 0.04],
   ]
-  bind(
-    sweep(
-      m,
-      rows.map(([t, width]) => {
-        const bend = 0.018 * Math.sin(Math.PI * t) * t
-        const x = start[0] + dx * length * t - dz * bend
-        const z = start[2] + dz * length * t + dx * bend
-        const h = width * size * 0.82
-        const y = MathUtils.lerp(palm[1], ground(x, z) + h + 0.004, MathUtils.smoothstep(t, 0, 0.57))
-        return [x, y + 0.014 * Math.sin(Math.PI * t), z, width * size, h]
-      }),
-      (x, y, z, i) => {
-        const t = Math.floor(i / n) / (rows.length - 1)
-        const ridge = (Math.cos((TAU * (i % n)) / n) + 1) / 2
-        return hide
-          .clone()
-          .lerp(rust, 0.23 + 0.31 * (1 - ridge))
-          .lerp(nail, MathUtils.smoothstep(t, 0.77, 1) * 0.9)
-      },
-      n,
-      [0, 1, 0]
-    ),
-    id
+  const claw = sweep(
+    m,
+    rows.map(([t, width]) => {
+      const bend = 0.018 * Math.sin(Math.PI * t) * t
+      const x = start[0] + dx * length * t - dz * bend
+      const z = start[2] + dz * length * t + dx * bend
+      const h = width * size * 0.82
+      const y = MathUtils.lerp(palm[1], ground(x, z) + h + 0.004, MathUtils.smoothstep(t, 0, 0.57))
+      return [x, y + 0.014 * Math.sin(Math.PI * t), z, width * size, h]
+    }),
+    (x, y, z, i) => {
+      const t = Math.floor(i / n) / (rows.length - 1)
+      const ridge = (Math.cos((TAU * (i % n)) / n) + 1) / 2
+      return hide
+        .clone()
+        .lerp(rust, 0.23 + 0.31 * (1 - ridge))
+        .lerp(nail, MathUtils.smoothstep(t, 0.77, 1) * 0.9)
+    },
+    n,
+    [0, 1, 0]
   )
+  nativeDigit(
+    claw,
+    casting(m),
+    n,
+    index,
+    rows.map(([t]) => t)
+  )
+  bind(claw, id)
 }
 
 function foreleg(m, d, shoulder, elbow, wrist, spread, ground) {
@@ -210,11 +228,24 @@ function foreleg(m, d, shoulder, elbow, wrist, spread, ground) {
     [0, 0, 1]
   )
   bind(arm, id, id + 1, (_, y, z, i) => MathUtils.smoothstep(i / n, 6.3, 8.4))
+  // Cut at the wrist so nativeSpan joins the SOMA palm directly to the
+  // arm. The three long claws and the opposing one retain their spread.
+  nativeSpan(arm, casting(m), 0, n, 0, 13, 7)
   const angle = Math.atan2(spread[1], spread[0])
   for (const [i, delta] of [-0.54, 0.06, 0.59, 2.12].entries()) {
     const a = angle + delta * d
     const l = [0.153, 0.208, 0.177, 0.098][i]
-    digit(m, palm, Math.cos(a), Math.sin(a), l, [0.019, 0.0208, 0.018, 0.0135][i], ground, id + 2)
+    digit(
+      m,
+      palm,
+      Math.cos(a),
+      Math.sin(a),
+      l,
+      [0.019, 0.0208, 0.018, 0.0135][i],
+      ground,
+      id + 2,
+      [1, 2, 3, 0][i]
+    )
   }
   return {
     id,
@@ -278,7 +309,32 @@ function shoulders(m, hip, chest, neck) {
   g.computeVertexNormals()
   // The two pad centres sit over the loaded shoulder blades.
   const pad = [-1, 1].map((d) => new Vector3().fromBufferAttribute(p, 9 * n + (d < 0 ? n - 3 : 3)))
-  bind(g, 0, 26, (_, y, z, i) => Math.max(0, 1 - Math.abs(i / n - 8.3) / 5.3) ** 2)
+  nativeSpan(g, casting(m), 4, n, 0, rows.length - 1, null, Math.PI)
+  // The moving rib cage carries both supports. Bind the final skin by
+  // distance along the spine, keeping the pelvis and nape stationary.
+  const axis = new Vector3(...chest).sub(new Vector3(...hip)).normalize()
+  const centre = new Vector3(...blend(hip, chest, 0.85))
+  const v = new Vector3()
+  bind(g, 0, 26, (x, y, z) => {
+    const along = v.set(x, y, z).sub(centre).dot(axis)
+    return 1 - MathUtils.smoothstep(Math.abs(along), 0.015, 0.305)
+  })
+  // Fit the lining to the actual dorsal surface between the ridges.
+  const ray = new Ray(new Vector3(), new Vector3(0, -1, 0))
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  const vertices = g.attributes.position
+  const index = g.index.array
+  for (const seat of pad) {
+    ray.origin.copy(seat).setY(1)
+    let top = -Infinity
+    for (let i = 0; i < index.length; i += 3) {
+      a.fromBufferAttribute(vertices, index[i])
+      b.fromBufferAttribute(vertices, index[i + 1])
+      c.fromBufferAttribute(vertices, index[i + 2])
+      if (ray.intersectTriangle(a, b, c, false, v)) top = Math.max(top, v.y)
+    }
+    seat.y = top
+  }
   return pad
 }
 

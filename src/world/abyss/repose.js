@@ -1,6 +1,6 @@
 import { supporting } from '../cast.js'
 import { nativePalm } from '../nativeHand.js'
-import { deferSpan } from '../nativeSpan.js'
+import { deferSpan, nativeSpan } from '../nativeSpan.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
 import { Model } from '../art.js'
@@ -315,7 +315,7 @@ function prop(m, face) {
   const start = m.shapes.length
   // The thickest curl lies outside the sampled temple band. Leave room
   // for its outer ridge on each topology when the palm turns inward.
-  support += m.world.cpu ? 0.0012 : -0.0013
+  support += m.world.cpu ? 0.0067 : 0.0042
   const x = support - 0.018
   const wrist = at(x + 0.014, -0.068, -0.003)
   const arm = sweep(
@@ -336,7 +336,8 @@ function prop(m, face) {
     skin,
     24
   )
-  deferSpan(arm, supporting(true), 0, 24, 0, 10, 5)
+  // Seat the actual elbow against the sheet, including the ulnar ridge.
+  nativeSpan(arm, supporting(true), 0, 24, 0, 10, 5)
   const elbow = arm.attributes.position
   arm.computeBoundingBox()
   const dy = 0.6333 - arm.boundingBox.min.y

@@ -1,3 +1,6 @@
+import { nativeSpan } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
+import { bridgeLeg, bridgeArm, bendArm, bridgeHand } from './limbs.js'
 import { fitProfile } from '../cast.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -50,7 +53,7 @@ function contour(form, rows, dye, sides, pivot) {
 function torso(form, sides) {
   // The pushed-up shoulder cuts across the lit chest. The opposite side
   // continues into the back with a narrow groove between the shoulder blades.
-  contour(
+  const body = contour(
     form,
     [
       [0.56, 0.056, 0.058, 0.001, 0.015],
@@ -79,6 +82,7 @@ function torso(form, sides) {
     sides,
     waist
   )
+  nativeSpan(body, supporting(), 4, sides, 0, undefined, null, Math.PI)
 }
 
 function headForm(form, sides) {
@@ -194,6 +198,7 @@ function leg(form, near, sides) {
     },
     sides
   )
+  bridgeLeg(form.shapes.at(-1), sides, 7, 14)
 }
 
 function arm(form, side, sides) {
@@ -245,50 +250,8 @@ function arm(form, side, sides) {
   )
 }
 
-function fingers(form, near, sides) {
-  const flip = near ? 1 : -1
-  sweep(
-    form,
-    [
-      [0.011, -0.014, 0, 0.011, 0.011],
-      [0, 0, 0, 0.017, 0.015],
-      [-0.016, 0.015, 0.002 * flip, 0.026, 0.017],
-      [-0.035, 0.027, 0.001 * flip, 0.024, 0.016],
-      [-0.051, 0.035, 0, 0.016, 0.011],
-    ],
-    glazeSkin,
-    sides
-  )
-  for (let i = 0; i < 4; i++) {
-    const y = 0.017 + i * 0.0115
-    const tip = [0.076, 0.087, 0.089, 0.08][i] * (near ? 1 : 0.86)
-    const bend = near ? 0.008 : -0.006
-    const r = 0.0063 + 0.0004 * i
-    form.curl(
-      [
-        [-0.034, y, 0.005 * flip],
-        [-0.054, y + 0.011, 0.007 * flip],
-        [-tip + 0.012, y + 0.013, 0.004 * flip],
-        [-tip, y + 0.004 + 0.003 * i + bend, -0.003 * flip],
-      ],
-      [r, r, r * 0.82, 0.002],
-      glazeSkin,
-      13,
-      8
-    )
-  }
-  form.curl(
-    [
-      [-0.007, 0.003, 0.003 * flip],
-      [-0.016, 0.025, 0.015 * flip],
-      [-0.026, 0.046, 0.015 * flip],
-      [-0.046, 0.053, 0.008 * flip],
-    ],
-    [0.01, 0.0092, 0.0071, 0.002],
-    glazeSkin,
-    13,
-    9
-  )
+function fingers(form, near) {
+  bridgeHand(form, glazeSkin, near, -0.83, 0.55, near ? 0.103 : 0.089, near ? 0.07 : 0.17)
 }
 
 function anchor(parent, name, point) {
@@ -314,15 +277,17 @@ export function silverBrow(w, root) {
   mount(legForm, attendant, [0, 0, 0])
   const nearArm = part('Ближняя рука с серебряным бликом')
   arm(nearArm, 1, sides)
+  const weights = bridgeArm(nearArm, sides, 8, 3)
   const continuousArm = mount(nearArm, body, [0, 0, 0])
   const farArm = part('Дальняя рука')
   arm(farArm, -1, sides)
+  bridgeArm(farArm, sides, 4)
   mount(farArm, body, [0, 0, 0])
   const nearHand = part('Приподнятая кисть')
-  fingers(nearHand, true, sides)
+  fingers(nearHand, true)
   const nearWrist = mount(nearHand, body, relative(wrist, waist))
   const farHand = part('Пальцы дальней руки')
-  fingers(farHand, false, sides)
+  fingers(farHand, false)
   const farWrist = mount(farHand, body, relative(hiddenWrist, waist))
   farWrist.rotation.z = 0.25
 
@@ -375,18 +340,7 @@ export function silverBrow(w, root) {
       pivot[1] + Math.sin(lift) * end[0] + Math.cos(lift) * end[1],
       pivot[2] + end[2]
     )
-    for (let i = 8 * sides; i < positions.count; i++) {
-      const row = Math.floor(i / sides)
-      const angle = lift * clamp((row - 8) / 3)
-      const x = rest[i * 3] - pivot[0]
-      const y = rest[i * 3 + 1] - pivot[1]
-      positions.setXY(
-        i,
-        pivot[0] + x * Math.cos(angle) - y * Math.sin(angle),
-        pivot[1] + x * Math.sin(angle) + y * Math.cos(angle)
-      )
-    }
-    positions.needsUpdate = true
+    bendArm(positions, rest, weights, pivot, lift)
     continuousArm.geometry.computeVertexNormals()
   }
   move(0)

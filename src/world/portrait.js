@@ -101,7 +101,7 @@ function edenGlaze(m, start, k, slot) {
   const tint = new T.Color()
   const eye = color(0x332811)
   const lip = color(eve ? 0x955f3e : 0xae7141)
-  const brow = color(eve ? 0xd3bf88 : 0xb39751)
+  const brow = color(eve ? 0xe4d7ad : 0xbd9c56)
   for (const g of m.shapes.slice(start)) {
     const { position: p, color: c, joints } = g.attributes
     const role = joints?.getY(0) - slot
@@ -126,15 +126,15 @@ function edenGlaze(m, start, k, slot) {
           y = p.getY(i)
         const cheek = bump((u - 0.39) / 0.235, (y + 0.226) / 0.165)
         const neck = bump((y + 0.64) / 0.35, 0)
-        const light = eve ? 0.46 + 0.32 * cheek : 0.19 + 0.19 * neck
-        tint.lerp(glaze, lid ? (eve ? 0.86 : 0.68) : light)
+        const light = eve ? 0.57 + 0.16 * cheek : 0.28 + 0.24 * neck
+        tint.lerp(glaze, lid ? (eve ? 0.46 : 0.17) : light)
         tint.r *= eve ? 0.979 : 1.048
-        tint.g *= eve ? 1.052 : 1.126
-        tint.b *= eve ? 1.067 : 1.092
+        tint.g *= eve ? 1.052 : 1.1
+        tint.b *= eve ? 1.08 : 1.03
       } else if (role === 2 || role === 3) {
         if (!eve && tint.r < 0.72) tint.lerp(eye, 0.59)
       } else if (role === 6) {
-        tint.lerp(brow, eve ? 0.78 : 0.54)
+        tint.lerp(brow, eve ? 0.88 : 0.69)
       } else if (mouth) {
         if (tint.r < 0.55) tint.lerp(lip, 0.68)
         else tint.lerp(glaze, eve ? 0.64 : 0.48)
@@ -146,7 +146,7 @@ function edenGlaze(m, start, k, slot) {
   }
 }
 
-// Refit the soft orbital normals after HumanForge has moved the vertices
+// Refit the soft orbital normals after the sitter has moved the vertices
 // and recomputed the strip normals. Keep the eyelash edge in relief.
 export function softenLid(g, face) {
   const { position, normal, joints } = g.attributes
@@ -410,7 +410,27 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
           ((model.feminine ? 0.034 : 0.014) * pad - 0.026 * bump(x / 0.132, (y + 0.23) / 0.204))
       }
       z = T.MathUtils.lerp(z, facialDepth(model, x, y, z), free)
-      return [x * jaw + asymmetry, y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x, z]
+      if (eden && !m.classic) {
+        const chin = T.MathUtils.smoothstep(-y, 0.29, 0.93)
+        const nose = bump(x / 0.154, (y + 0.26) / 0.133)
+        const lip = bump(x / 0.193, (y + 0.48) / 0.101)
+        const plane = bump((u - 0.39) / 0.185, (y + 0.22) / 0.125)
+        z +=
+          front *
+          ([0.019, 0.037, -0.016][k] * nose +
+            [0.062, 0.009, 0.029][k] * lip -
+            [0.041, 0.017, 0.009][k] * plane)
+        if (k === 2) {
+          z += 0.059 * front * chin
+          jaw -= 0.168 * chin
+        }
+      }
+      const taper = eden && !m.classic && k === 2 ? T.MathUtils.smoothstep(-y, 0.61, 0.96) : 0
+      return [
+        x * jaw + asymmetry - 0.066 * taper,
+        y + Math.min(0, y + 0.535) * (length - 1) + 0.013 * x + 0.091 * taper,
+        z,
+      ]
     },
     complexion
   )
@@ -549,16 +569,24 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
   const span = m.berry
     ? 0.165
     : eden
-      ? [0.167, 0.185, 0.155][k]
+      ? [0.163, 0.173, 0.155][k]
       : [0.175, 0.206, 0.168, 0.215, 0.194, 0.179][k]
   const split = (t) => {
     const x = span * t
     const y = m.berry
       ? -0.505 + 0.006 * Math.cos(t * 6) - 0.022 * t * t - 0.006 * t
       : eden
-        ? -0.505 + 0.004 * Math.cos(t * 6) - [0.004, 0.017, 0.016][k] * t * t + 0.009 * t
+        ? -0.505 +
+          0.004 * Math.cos(t * 6) -
+          [0.004, 0.017, 0.016][k] * t * t +
+          0.009 * t +
+          (k === 2 ? 0.023 : 0)
         : -0.5 + cornerHeight * t * t + 0.007 * t * Math.sin(k * 8) + 0.006 * Math.cos(t * 6)
-    return [x, y, muzzle(x, y, 0.68) + 0.005 + (eden ? 0.011 : 0.013 * fullness) * (1 - t * t)]
+    return [
+      x,
+      y,
+      muzzle(x, y, 0.68) + 0.005 + (eden ? (k === 1 ? 0.001 : 0.006) : 0.013 * fullness) * (1 - t * t),
+    ]
   }
   const smile = (x) => T.MathUtils.smoothstep(Math.abs(x), 0.02, span)
   if (sitter) {
@@ -595,14 +623,18 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
         const [x, y, z] = split(t)
         const shape = (1 - t * t) ** 0.69
         const bow = bump((Math.abs(t) - 0.33) / 0.237, 0)
-        const b = y + shape * v * (eden ? 0.79 : fullness) * (upper ? 0.038 + 0.019 * bow : -0.058)
-        const depth = muzzle(x, b, z - 0.03) - 0.004
+        const b =
+          y +
+          shape * v * (eden ? [1.34, 1.02, 1.28][k] : fullness) * (upper ? 0.038 + 0.019 * bow : -0.058)
+        const depth = muzzle(x, b, z - 0.03) - (eden ? 0.013 : 0.004)
         return [
           x,
           b,
           z +
             (depth - z) * v +
-            shape * (eden ? 0.009 : (upper ? 0.012 : 0.017) * fullness) * Math.sin(Math.PI * v),
+            shape *
+              (eden ? (k === 1 ? 0.006 : 0.007) : (upper ? 0.012 : 0.017) * fullness) *
+              Math.sin(Math.PI * v),
         ]
       },
       (x, y, z, i) => {
@@ -623,7 +655,7 @@ function features(m, k, c, wig, hero, slot, longHair, sitter, eden, model, form)
     .map(([x, y, z]) => [
       x,
       y - (eden ? 0.023 : 0.022 * fullness),
-      z + (couple ? 0.002 : eden ? 0.013 : 0.009 * fullness),
+      z + (couple ? -0.003 : eden ? 0.004 : 0.009 * fullness),
     ])
   bind(m.curl(sheen, [0.0002, 0.003, 0.004, 0.0002], tone(c, 1.03), 15, 5), slot + 8, slot + 7, smile)
   if (eden && k && !m.classic) edenGlaze(m, first, k, slot)
@@ -663,7 +695,8 @@ export function portrait(m, origin, k, angles, options = {}) {
   // Only the standard crowd opts in. Custom portraits and the painted
   // Eden faces depend on their own pigments, attachments or view angle.
   const templates = options.templates
-  const key = templates && form.family + Number(form.feminine) + '/' + k + '/' + length
+  const key =
+    templates && form.family + Number(form.hero) + Number(form.feminine) + '/' + k + '/' + length
   const parts = templates?.get(key)
   if (parts) {
     for (const g of parts) m.shapes.push(copyPart(g))
@@ -685,7 +718,7 @@ function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
     length > 1.05,
     options.sitter,
     options.eden,
-    m.classic || options.preFitted ? null : form,
+    m.classic ? null : form,
     form
   )
   const locks = m.shapes.length
@@ -702,6 +735,13 @@ function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
         const turn = Math.atan2(p.getX(i), p.getZ(i) + 0.057) / (2 * Math.PI)
         dye.setXYZ(i, turn, y, -0.22)
         if (k && !m.classic) {
+          if (k === 1) {
+            // A shorter fall at the nape clears the shoulder on the turn.
+            const end = T.MathUtils.smoothstep(-y, 0.48, 1.43)
+            const z = p.getZ(i)
+            p.setZ(i, z - end * (0.19 + 0.22 * T.MathUtils.smoothstep(z, -0.37, 0.54)))
+            p.setY(i, y + 0.08 * end)
+          }
           // A few broken yellow highlights on Eve's long flaxen locks.
           // Adam's curls have a darker and less coppery ground.
           const c = g.attributes.color
@@ -744,4 +784,52 @@ function buildHead(m, start, k, c, wig, hero, slot, length, options, form) {
       )
   }
   assign(m, start, slot)
+}
+
+// Transfer the final socket and muzzle pigment onto the moving lids
+// and lips after each sitter's custom skull and jaw corrections. Leave
+// the wet edge and the lashes distinct from the skin.
+export function settleRims(parts, { slot, inverse, h }) {
+  const skull = parts.find((g) => g.userData.nativeHead && g.attributes.joints.getX(0) === slot)
+  const { normal, color, position } = skull.attributes
+  const local = position.clone().applyMatrix4(inverse)
+  const sample = surfaceSampler(
+    { attributes: { position: local }, index: skull.index },
+    -0.72 * h,
+    0.41 * h
+  )
+  const skin = new T.Vector3(),
+    point = new T.Vector3(),
+    tmp = new T.Vector3()
+  const hit = {}
+  const read = (attribute) =>
+    skin
+      .fromBufferAttribute(attribute, hit.a)
+      .multiplyScalar(1 - hit.l - hit.k)
+      .addScaledVector(tmp.fromBufferAttribute(attribute, hit.b), hit.l)
+      .addScaledVector(tmp.fromBufferAttribute(attribute, hit.c), hit.k)
+  for (const g of parts) {
+    if (g.type !== 'PlaneGeometry' || g.name === 'Mouth lining') continue
+    const { position: p, color: c, normal: n, joints } = g.attributes
+    const role = joints?.getY(0) - slot
+    if (role !== 4 && role !== 5 && role !== 7) continue
+    for (let i = 0; i < p.count; i++) {
+      const row = Math.floor(i / (g.parameters.widthSegments + 1)) / g.parameters.heightSegments
+      if (row === 0) continue
+      point.fromBufferAttribute(p, i).applyMatrix4(inverse)
+      if (sample(point.x, point.y, null, hit) === null) continue
+      const blend = role === 7 ? Math.sqrt(row) : Math.min(1, row * 2.2)
+      point
+        .fromBufferAttribute(c, i)
+        .lerp(read(color), blend)
+        .toArray(c.array, 3 * i)
+      read(normal).normalize()
+      point.fromBufferAttribute(n, i)
+      if (point.dot(skin) < 0) point.negate()
+      point
+        .lerp(skin, blend)
+        .normalize()
+        .toArray(n.array, 3 * i)
+    }
+  }
 }

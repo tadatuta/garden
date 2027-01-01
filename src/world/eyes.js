@@ -16,20 +16,21 @@ export function ribbon(m, n, rows, at, dye) {
 }
 const arch = (t) => Math.max(0, 1 - t * t)
 export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
+  const study = eden && !m.classic
   const n = m.world?.cpu ? 18 : 26
   const x = d * 0.259,
     y = k % 2 ? 0.039 : 0.054
   const width = m.berry
     ? 0.113
     : eden
-      ? [0.118, 0.128, 0.109][k]
+      ? (study ? [0.1, 0.106, 0.093] : [0.118, 0.128, 0.109])[k]
       : [0.133, 0.142, 0.125, 0.138, 0.148, 0.126][k]
   const tip = [0.009, -0.001, 0.013, 0.014, -0.005, -0.009][k]
   const height = m.berry ? 0.036 : [0.044, 0.04, 0.046, 0.041, 0.036, 0.033][k] + (sitter ? 0.005 : 0)
   const line = (t) => y - 0.008 + tip * t + (eden && k === 2 ? 0.032 * t * t - 0.014 : 0)
   // The bulge continues beneath both rims. This keeps the moving iris
   // behind the upper lid even when the eye turns sideways.
-  const surface = (t, v) => 0.648 - 0.064 * t - 0.04 * t * t - 0.018 * v * v
+  const surface = (t, v) => 0.648 - (study ? 0.054 : 0.064) * t - 0.04 * t * t - 0.018 * v * v
   const rim = (t, up) => {
     const bow = arch(t) ** 0.8
     const a = d * (0.259 + width * t),
@@ -53,7 +54,15 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
   const iris = color([0x708254, 0x946233, 0x577575, 0x68402e, 0x7c5832, 0x776047][k])
   if (m.berry) iris.copy(color(0x445249))
   else if (sitter) iris.multiplyScalar(0.75)
-  const radius = m.berry ? 0.047 : eden ? [0.059, 0.052, 0.048][k] : sitter ? 0.05 : 0.046
+  const radius = m.berry
+    ? 0.047
+    : study
+      ? [0.062, 0.054, 0.044][k]
+      : eden
+        ? [0.059, 0.052, 0.048][k]
+        : sitter
+          ? 0.05
+          : 0.046
   const z = 0.655 - 0.45 * d * (pupil - x)
   rings(
     m,
@@ -98,7 +107,7 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
         const [a, b, z] = rim(t, up),
           extent = arch(t) ** 0.38
         const py = b + extent * (up ? 0.087 : -0.089) * v
-        const pz = sample(a, py, z - 0.04) - 0.006
+        const pz = sample(a, py, z - 0.04) - (study ? 0.022 : 0.006)
         return [a, py, z + (pz - z) * v + extent * 0.007 * Math.sin(Math.PI * v)]
       },
       (a, b, z, i) => {
@@ -145,10 +154,11 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
     if (up) {
       const fold = path.map(([a, b, z]) => {
         const py = b + 0.062 * weight(a)
+        if (study) return [a, py, sample(a, py, z) - 0.016 + 0.006 * weight(a)]
         return [a, py, 0.29 * z + 0.71 * sample(a, py, z) + 0.012 * weight(a)]
       })
       bind(
-        m.curl(fold, [0.0002, 0.003, 0.004, 0.003, 0.0004], tone(c, 0.68), n, 5),
+        m.curl(fold, [0.0002, 0.003, 0.004, 0.003, 0.0004], tone(c, study ? 0.79 : 0.68), n, 5),
         slot,
         joint,
         (a) => 0.31 * weight(a)
@@ -168,7 +178,7 @@ export function eye(m, k, c, wig, slot, d, sample, complexion, sitter, eden) {
         )
         bind(lash, slot, joint, weight)
       }
-    } else {
+    } else if (!study) {
       const glint = path.slice(3, Math.floor(n * 0.53)).map(([a, b, z]) => [a, b - 0.003, z + 0.003])
       bind(m.curl(glint, [0.0005, 0.0028, 0.001], ivory, 13, 4), slot, joint, weight)
     }

@@ -1,3 +1,5 @@
+import { supporting } from '../cast.js'
+import { nativeSpan } from '../nativeSpan.js'
 import { Vector3 } from 'three'
 import { actorAt } from '../acting.js'
 import { fitPorters } from '../porters.js'
@@ -66,6 +68,7 @@ export default function spiral(w) {
       },
       skinSides
     )
+    nativeSpan(thigh, supporting(), 9, skinSides)
     join(thigh, [x, y, z], [0.12, 0.13, 0.12])
     const clothProfile = [
       [-2.77, top + 0.03, z, 0.11],
@@ -135,6 +138,7 @@ export default function spiral(w) {
       },
       skinSides
     )
+    nativeSpan(shin, supporting(), 10, skinSides, 0, 9)
     join(shin, [0, 0, 0], [0.12, 0.13, 0.12])
     for (let j = 0; j < 5; j++) {
       const r = 0.015 - j * 0.0016

@@ -1,3 +1,4 @@
+import { bridgeLeg, bridgeArm, bendArm, bridgeHand } from './limbs.js'
 import { fitSkull } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
@@ -238,6 +239,7 @@ function legs(form, sides) {
       dye,
       sides
     )
+    bridgeLeg(skin, sides, 4, 7)
     join(skin, haunches[side > 0 ? 0 : 1], haunchRadius, 0.8)
   }
 }
@@ -278,47 +280,9 @@ function arms(form, near, sides) {
   join(skin, shoulders[near ? 1 : 0], shoulderRadius, 0.86)
 }
 
-function guardingHand(form, sides) {
+function guardingHand(form) {
   const skin = (x, y, z) => shadow(x, y, z, 0.29 * clamp(z * 24 + 0.33))
-  sweep(
-    form,
-    [
-      [0.001, -0.008, 0, 0.013, 0.013],
-      [-0.006, 0.009, 0.002, 0.018, 0.013],
-      [-0.014, 0.026, 0.004, 0.024, 0.014],
-      [-0.026, 0.039, 0.004, 0.019, 0.012],
-      [-0.033, 0.044, 0.002, 0.008, 0.006],
-    ],
-    skin,
-    sides
-  )
-  for (let i = 0; i < 4; i++) {
-    const x = -0.04 + i * 0.011
-    const length = [0.024, 0.031, 0.03, 0.021][i]
-    const base = 0.045 - i * 0.004
-    sweep(
-      form,
-      [
-        [x, base - 0.009, 0.005, 0.0047, 0.005],
-        [x - 0.008, base + length * 0.39, 0.009, 0.0043, 0.0044],
-        [x - 0.013, base + length * 0.77, 0.005, 0.0033, 0.0038],
-        [x - 0.016, base + length, 0.001, 0.001, 0.001],
-      ],
-      skin,
-      sides
-    )
-  }
-  sweep(
-    form,
-    [
-      [0.005, 0.013, 0.005, 0.007, 0.007],
-      [0.008, 0.029, 0.01, 0.006, 0.006],
-      [0.002, 0.045, 0.013, 0.0045, 0.0045],
-      [-0.003, 0.05, 0.012, 0.001, 0.001],
-    ],
-    skin,
-    sides
-  )
+  bridgeHand(form, skin, true, -0.51, 0.86, 0.087, 0.12)
 }
 
 function anchor(parent, name, point) {
@@ -348,12 +312,14 @@ export function halfMoon(w, parent) {
   const body = mount(trunk, root, hip)
   const far = part('Рука вдоль бока')
   arms(far, false, sides)
+  bridgeArm(far, sides, 4)
   mount(far, body, [0, 0, 0])
   const near = part('Рука у груди')
   arms(near, true, sides)
+  const weights = bridgeArm(near, sides, 6, 3)
   const arm = mount(near, body, [0, 0, 0])
   const palm = part('Кисть у груди')
-  guardingHand(palm, w.cpu ? 6 : 10)
+  guardingHand(palm)
   const grip = mount(palm, body, from(wrist, hip))
   const hand = anchor(grip, 'Шорох пальцев', [-0.028, 0.045, 0.012])
 
@@ -382,7 +348,6 @@ export function halfMoon(w, parent) {
   const pos = arm.geometry.attributes.position
   pos.setUsage(DynamicDrawUsage)
   const rest = pos.array.slice()
-  const shoulderNormals = arm.geometry.attributes.normal.array.slice(0, 5 * sides * 3)
   const pivot = from(elbow, hip)
   const end = from(wrist, elbow)
   let previous
@@ -406,19 +371,9 @@ export function halfMoon(w, parent) {
       pivot[1] + end[0] * s + end[1] * c,
       pivot[2] + end[2]
     )
-    for (let i = 6 * sides; i < pos.count; i++) {
-      const a = bend * clamp((Math.floor(i / sides) - 6) / 3)
-      const x = rest[i * 3] - pivot[0]
-      const y = rest[i * 3 + 1] - pivot[1]
-      pos.setXY(
-        i,
-        pivot[0] + x * Math.cos(a) - y * Math.sin(a),
-        pivot[1] + x * Math.sin(a) + y * Math.cos(a)
-      )
-    }
-    pos.needsUpdate = true
+    bendArm(pos, rest, weights, pivot, bend)
     arm.geometry.computeVertexNormals()
-    arm.geometry.attributes.normal.array.set(shoulderNormals)
+    join(arm.geometry, shoulders[1], shoulderRadius, 0.86)
   }
   move(0)
   w.animate.push(move)

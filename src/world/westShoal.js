@@ -1,3 +1,6 @@
+import { supporting } from './cast.js'
+import { nativeSpan } from './nativeSpan.js'
+import { articulated, relaxed } from './somaHand.js'
 // Silver procession passing under the rose palace. Atlas 496–714, 278–328.
 // The two open tails, slit mouths and outstretched hands are readable in
 // the panel. Fold the other tails below the clear water behind their owners.
@@ -165,7 +168,9 @@ function trunk(m, dye, crest, breadth) {
       c.setXYZ(index, oil.r, oil.g, oil.b)
       p.setZ(index, p.getZ(index) + 0.002 * flake * cos(halfTurn))
     }
-  skin.computeVertexNormals()
+  // Stop short of the scales. The dorsal and pelvic fins still follow
+  // the fish spine, while a human rib cage carries the shoulder sockets.
+  nativeSpan(skin, supporting(), 4, n, 10 * steps, end - 2, null, Math.PI / 2)
 }
 
 // The low horizontal white cut in the heads is the upper lip. The
@@ -282,56 +287,30 @@ function arm(m, dye, d, breadth, role, index) {
     dye,
     n
   )
-  join(g, shoulder, [0.075, 0.087, 0.072])
   chain(g, n, [1, j, j + 1], [0.16, 0.48, 0.68])
+  nativeSpan(g, supporting(), 0, n, 0, 14, 8)
+  join(g, shoulder, [0.075, 0.087, 0.072])
   const start = m.shapes.length
-  const finger = (u, v, a) => [hand[0] + (lifted ? -v : u), hand[1] + (lifted ? u : v), hand[2] + d * a]
-  const axis = lifted ? [1, 0, 0] : [0, 1, 0]
-  const h = chaser ? 0.019 : lifted ? 0.008 : -0.022
-  sweep(
-    m,
-    [
-      [...finger(-0.013, 0, 0), 0.018, 0.014],
-      [...finger(0.023, h * 0.5, 0), 0.031, 0.02],
-      [...finger(0.056, h, 0), 0.048, 0.016],
-      [...finger(0.082, h, 0), 0.043, 0.013],
-      [...finger(0.092, h, 0), 0.018, 0.004],
-    ],
-    dye,
-    n,
-    axis
+  // The palms turn upwards under a fruit. The other swimmers show
+  // the backs of their hands in the water and fan their fingertips.
+  const along = lifted ? [-0.1, 1, 0] : [1, chaser ? 0.22 : -0.17, 0]
+  const radial = lifted ? [0, 0, -d] : [0, 0, chaser ? d : -d]
+  const pose = relaxed(chaser ? 0.18 : 0, lifted ? 1.45 : 1)
+  const scale = (chaser ? 0.181 : 0.16) / 185
+  m.ink(
+    articulated({
+      origin: hand,
+      along,
+      radial,
+      side: d,
+      pose,
+      scale,
+      high: !m.world.cpu,
+      tint: dye(...hand),
+    }),
+    dye
   )
-  for (let i = 0; i < 4; i++) {
-    const v = (i - 1.5) * 0.02
-    const length = [0.148, 0.159, 0.151, 0.133][i]
-    const path = chaser
-      ? [
-          finger(0.076, h, v),
-          finger(0.113, h + 0.017, v * 1.25),
-          finger(0.146, h + 0.03, v * 1.52),
-          finger(0.166, h + 0.061, v * 1.48),
-        ]
-      : [
-          finger(0.076, h, v),
-          finger(0.106, h + 0.002, v * 1.12),
-          finger(length - 0.014, h + 0.009, v * 1.41),
-          finger(length, h + 0.017, v * 1.48),
-        ]
-    m.curl(path, [0.012, 0.01, 0.008, 0.003], dye, 8, 6)
-  }
-  m.curl(
-    [
-      finger(0.022, h * 0.5, -0.017),
-      finger(0.041, h + 0.014, -0.043),
-      finger(0.067, h + 0.03, -0.064),
-      finger(0.092, h + (chaser ? 0.051 : 0.033), -0.078),
-    ],
-    [0.014, 0.015, 0.01, 0.004],
-    dye,
-    8,
-    7
-  )
-  if (chaser) fruit(m, finger(0.081, 0.1645, 0), 0.119)
+  if (chaser) fruit(m, [hand[0] + 0.081, hand[1] + 0.1645, hand[2]], 0.119)
   assign(m, start, j + 1)
   return { j, shoulder, elbow, chaser, lifted }
 }
@@ -345,7 +324,8 @@ function carry(m, dye, breadth) {
     const elbow = [0.095, side === 1 ? 0.277 : 0.238, side * 0.241]
     const wrist = [cx - 0.067, y - 0.016, side * 0.061]
     const section = (a, b, f, r) => [...blend(a, b, f), r]
-    sweep(
+    const n = m.world.cpu ? 10 : 16
+    const arm = sweep(
       m,
       [
         section(shoulder, elbow, -0.151, 0.026),
@@ -356,40 +336,25 @@ function carry(m, dye, breadth) {
         section(elbow, wrist, 0.29, 0.045),
         section(elbow, wrist, 0.73, 0.033),
         [...wrist, 0.026],
-        [cx - 0.016, y, side * 0.048, 0.04, 0.019],
-        [cx + 0.018, y, side * 0.046, 0.033, 0.008],
+        section(elbow, wrist, 1.072, 0.019),
       ],
       dye,
-      m.world.cpu ? 10 : 16,
+      n,
       [0, 1, 0]
     )
-    for (let j = -1.5; j <= 1.5; j++) {
-      const h = y + 0.018 * j,
-        x = cx + j * 0.0024
-      m.curl(
-        [
-          [x - 0.01, h, side * 0.047],
-          [x + 0.024, h, side * 0.033],
-          [x + 0.042, h, side * 0.002],
-          [x + 0.031, h - 0.002, -side * 0.028],
-        ],
-        [0.01, 0.011, 0.009, 0.005],
-        dye,
-        9,
-        7
-      )
-    }
-    m.curl(
-      [
-        [cx - 0.045, y, side * 0.049],
-        [cx - 0.04, y + 0.026, side * 0.02],
-        [cx - 0.024, y + 0.043, -side * 0.03],
-        [cx - 0.003, y + 0.044, -side * 0.038],
-      ],
-      [0.016, 0.014, 0.011, 0.004],
-      dye,
-      9,
-      6
+    nativeSpan(arm, supporting(), 0, n, 0, 8, 4)
+    m.ink(
+      articulated({
+        origin: wrist,
+        along: [1, 0.18, -0.22 * side],
+        radial: [0, 1, 0],
+        side,
+        pose: relaxed(0.64, 0.47),
+        scale: 0.141 / 185,
+        high: !m.world.cpu,
+        tint: dye(...wrist),
+      }),
+      dye
     )
   }
   assign(m, start, 1)

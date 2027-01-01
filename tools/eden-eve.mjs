@@ -56,9 +56,14 @@ for (const cpu of [true, false]) {
           second = j?.getY(i) ?? 0
         clasp.push({ vertex: point.clone(), w, first, second })
       }
-      if (!j && point.x + f.ox > 320 && f.oy - point.y > 812)
-        toes[Number(point.z > -4)].expandByPoint(point)
     }
+  }
+  // The toes are welded to the ankle, so select the original distal
+  // toe vertices explicitly. Include all five toes on both feet.
+  const foot = f.shapes[0]
+  for (const [side, ids] of foot.userData.somaBody.toes.entries()) {
+    assert(ids.length > 50)
+    for (const i of ids) toes[side].expandByPoint(point.fromBufferAttribute(foot.attributes.position, i))
   }
   assert(clasp.length > 50, 'the carpus and adjacent forearm are sampled')
   assert(!toes.some((box) => box.isEmpty()))

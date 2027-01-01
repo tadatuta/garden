@@ -1,3 +1,5 @@
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
 import { nativeHead } from '../nativeHead.js'
 import { supporting } from '../cast.js'
 import { Group, MathUtils, Object3D } from 'three'
@@ -77,6 +79,7 @@ function armor(m, sides) {
       return steel(x, y, z, clamp(glint * (z > 0 ? 1 : 0.56)))
     }
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 4, sides, 0, undefined, null, Math.PI)
   for (const side of [-1, 1]) {
     const p = (x, y, z) => [x, y, side * z]
     for (let i = 0; i < 3; i++) {
@@ -247,6 +250,7 @@ function ridingLegs(m, sides) {
       legDye,
       sides
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 2, sides, 0, 11, 7)
     m.curl(
       [
         p(-0.001, 0.765, 0.251),
@@ -312,6 +316,7 @@ function shoulderGuard(m, shoulder, elbow, sides, near) {
     },
     sides
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 7, sides)
 }
 
 function forearm(m, wrist, sides, near) {
@@ -335,12 +340,14 @@ function forearm(m, wrist, sides, near) {
     },
     sides
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 8, sides)
 }
 
 function glove(m, side) {
   const p = (x, y, z) => [x, y, side * z]
   const dye = (x, y, z) => steel(x, y, z, 0.15 + 0.44 * bell((y - 0.017) / 0.022))
   m.oval(p(-0.027, 0, 0), [0.04, 0.027, 0.021], dye, [0, 0, -0.14], 18)
+  nativePad(m.shapes.at(-1), supporting())
   for (let i = 0; i < 4; i++) {
     const y = 0.017 - i * 0.012
     const x = -0.062 + i * 0.003
@@ -356,6 +363,7 @@ function glove(m, side) {
       11,
       7
     )
+    tubeDigit(m.shapes.at(-1), supporting(), i + 1)
   }
   m.curl(
     [
@@ -369,6 +377,7 @@ function glove(m, side) {
     12,
     7
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 function bentPiece(m, sides) {

@@ -4,8 +4,8 @@ import { Vector3 } from 'three'
 import { detail } from '../../src/forms.js'
 import { Model } from '../../src/world/art.js'
 import { principal, supporting } from '../../src/world/cast.js'
-import { forgeM, forgeF, rocketM, rocketF } from '../../src/world/nativeHeadData.js'
-import { portrait } from '../../src/world/portrait.js'
+import { head as high, headLow as low } from '../../src/world/nativeHeadData.js'
+import { portrait, settleRims } from '../../src/world/portrait.js'
 import { surfaceSampler } from '../../src/world/sculpt.js'
 
 function shell(g, data) {
@@ -52,28 +52,74 @@ function shell(g, data) {
   ])
     assert(z(x, y, 0) > 0.35)
   assert(z(0, -0.24, 0) > z(0, -0.5, 0))
+  // The eye and lip strips are anchored by a barycentric hit on the
+  // outer face. A triangle on the back of the skull must never win.
+  return [
+    [0, -0.27],
+    [0, -0.51],
+    [-0.26, 0.04],
+    [0.26, 0.04],
+    [-0.38, -0.19],
+    [0.38, -0.19],
+  ].map(([x, y]) => {
+    const hit = {}
+    const depth = z(x, y, null, hit)
+    assert(depth > 0.35)
+    const { a, b, c, l, k } = hit
+    for (const [axis, expected] of [
+      [0, x],
+      [1, y],
+      [2, depth],
+    ]) {
+      const value =
+        (1 - l - k) * position.getComponent(a, axis) +
+        l * position.getComponent(b, axis) +
+        k * position.getComponent(c, axis)
+      assert(Math.abs(value - expected) < 1e-6)
+    }
+    return depth
+  })
+}
+
+for (const [data, vertices, triangles] of [
+  [high, 4237, 8284],
+  [low, 1058, 2016],
+]) {
+  assert.equal(data.original, triangles)
+  assert.equal(Buffer.from(data.vertices, 'base64').length, 6 * (vertices + 4))
 }
 
 let count = 0
 for (const cpu of [true, false]) {
   detail(cpu)
+  const reference = []
   for (const [form, data, kinds, eden] of [
-    [principal(), forgeM, [1, 3, 4, 5]],
-    [principal(true), forgeF, [0, 2]],
-    [supporting(), rocketM, [1, 3, 4, 5]],
-    [supporting(true), rocketF, [0, 2]],
-    [principal(), forgeM, [0, 1], true],
-    [principal(true), forgeF, [2], true],
+    [principal(), high, [1, 3, 4, 5]],
+    [principal(true), high, [0, 2]],
+    [supporting(), low, [1, 3, 4, 5]],
+    [supporting(true), low, [0, 2]],
+    [principal(), high, [0, 1], true],
+    [principal(true), high, [2], true],
   ]) {
     for (const k of kinds) {
       const m = new Model({ cpu }, 1057, 772, 'portrait')
-      portrait(m, [0, 0, 0], k, [0, 0, 0], { size: 1, form, eden, hero: eden, preFitted: eden && k > 0 })
+      portrait(m, [0, 0, 0], k, [0, 0, 0], { size: 1, form, eden, hero: eden })
       const head = m.shapes[0]
-      shell(head, data)
-      if (eden) assert(head.attributes.art)
+      const depths = shell(head, data)
+      if (eden) {
+        assert(head.attributes.art)
+        settleRims(m.shapes, m.faces[0])
+      } else if (form.hero) {
+        reference[k] = depths
+      } else {
+        for (const [i, d] of depths.entries())
+          assert(Math.abs(d - reference[k][i]) < 0.006, 'LOD displaced landmark')
+      }
       const { slot } = m.faces[0]
       const bones = new Set()
       for (const part of m.shapes) {
+        assert(part.attributes.normal.array.every(Number.isFinite))
+        assert(part.attributes.color.array.every(Number.isFinite))
         const joints = part.attributes.joints
         assert.equal(joints.count, part.attributes.position.count)
         bones.add(joints.getX(0) - slot)

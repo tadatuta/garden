@@ -1,3 +1,6 @@
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { fitProfile } from '../cast.js'
 import { CatmullRomCurve3, DynamicDrawUsage, Group, MathUtils, Object3D, Vector3 } from 'three'
 import { TAU, clamp, color, fb } from '../../paint.js'
@@ -114,6 +117,7 @@ function coat(m, sides) {
       return wool(x, y, z).lerp(iron(x, y, z, 0.28 * crest + 0.17 * seam), brocade)
     }
   )
+  nativeSpan(g, supporting(), 4, sides, 0, undefined, null, Math.PI)
   const surface = surfaceSampler(g, 0.15, 0.54)
   const p = (x, y, lift) => [x, y, surface(x, y, 0.075) + lift]
   m.curl(
@@ -161,6 +165,8 @@ function thighs(m, sides) {
       },
       sides
     )
+    const steps = m.world.cpu ? 2 : 4
+    nativeSpan(m.shapes.at(-1), supporting(), 2, sides, 0, 11 * steps, 6 * steps)
     const thread = (x, y, z) => wool(x, y, z).lerp(oxide, 0.15)
     m.curl(
       [
@@ -323,6 +329,7 @@ function arm(m, end, sleeve, sides) {
     },
     sides
   )
+  nativeSpan(m.shapes.at(-1), supporting(), sleeve ? 7 : 8, sides)
   if (!sleeve) {
     const [x, y, z] = end
     m.oval([0.86 * x, 0.86 * y + 0.015, 0.86 * z], [0.009, 0.0045, 0.007], bronze, [0, 0, 0], 13)
@@ -334,6 +341,7 @@ function hands(part, forearm, wrist, near) {
     near ? 'Ближняя кисть тёмного всадника' : 'Дальняя кисть тёмного всадника',
     (m) => {
       m.oval([-0.02, -0.002, 0], [0.036, 0.022, 0.026], flesh, [0, 0.065, -0.15], 20)
+      nativePad(m.shapes[0], supporting())
       m.curl(
         [
           [-0.008, 0.008, 0.016],
@@ -346,6 +354,7 @@ function hands(part, forearm, wrist, near) {
         15,
         8
       )
+      tubeDigit(m.shapes.at(-1), supporting(), 0)
     },
     forearm,
     wrist
@@ -370,6 +379,7 @@ function hands(part, forearm, wrist, near) {
           13,
           7
         )
+        tubeDigit(m.shapes.at(-1), supporting(), i + 1)
         m.oval(
           [-0.93 * reach, -0.022 * bend, spread + 0.003],
           [0.0042, 0.0026, 0.0027],

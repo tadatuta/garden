@@ -7,7 +7,12 @@ import sources from './nativeSpanData.js'
 // comes from an annular strip of the source avatar, unwrapped offline.
 const decode = (s) => new Uint16Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer)
 const templates = sources.map((parts) =>
-  parts.map(([uv, index]) => ({ uv: decode(uv), index: decode(index), plans: new Map() }))
+  parts.map(([uv, index, depth]) => ({
+    uv: decode(uv),
+    index: decode(index),
+    depth: Int8Array.from(atob(depth), (c) => c.charCodeAt(0)),
+    plans: new Map(),
+  }))
 )
 const wrap = (a) => a - Math.floor(a)
 const delta = (a) => a - Math.round(a)
@@ -15,7 +20,8 @@ const delta = (a) => a - Math.round(a)
 function topology(template, sides, rows, joint, front, coarse) {
   const { uv, index } = template
   const x = [],
-    y = []
+    y = [],
+    depth = Array.from(template.depth, (v) => (0.037 * v) / 127)
   // Keep a half strip for stitching each aperture to the existing
   // contact ring. The two source seams wrap without split vertices.
   const margin = Math.min(rows / 4, 0.52)
@@ -50,13 +56,14 @@ function topology(template, sides, rows, joint, front, coarse) {
       midpoints.set(key, m)
       x.push(wrap(x[a] + delta(x[b] - x[a]) * 0.5))
       y.push((y[a] + y[b]) * 0.5)
+      depth.push((depth[a] + depth[b]) * 0.5)
     }
     refine(a, m, c)
     refine(m, b, c)
   }
   for (let i = 0; i < index.length; i += 3) refine(index[i], index[i + 1], index[i + 2])
   // Zipper the two cut rims onto the fixed end rings. Circumference
-  // counts generally differ, especially between the two asset families.
+  // counts generally differ, even on the same arm at different resolution.
   const inner = x.length
   for (const top of [false, true]) {
     const rim = []
@@ -96,14 +103,16 @@ function topology(template, sides, rows, joint, front, coarse) {
     const left = row * sides + column,
       right = row * sides + ((column + 1) % sides)
     return s + t <= 1
-      ? [left, right, left + sides, 1 - s - t, s, t]
-      : [right + sides, left + sides, right, s + t - 1, 1 - s, 1 - t]
+      ? [left, right, left + sides, 1 - s - t, s, t, depth[i]]
+      : [right + sides, left + sides, right, s + t - 1, 1 - s, 1 - t, depth[i]]
   })
   return { inner, samples, triangles }
 }
 
+// The first six part numbers also index the pigment fields in cast.js.
+// 7–10 are single segments for rigs with a separate elbow or knee.
 const strip = (model, part) =>
-  templates[(model.family === 'HumanForge' ? 2 : 0) + Number(model.feminine)][part === 5 ? 4 : part >> 1]
+  templates[Number(!!model.hero)][part >= 7 ? part - 2 : part === 5 ? 4 : part >> 1]
 
 export function spanPlan(model, part, sides, rows, joint = null, front = 0, coarse = false) {
   const template = strip(model, part)
@@ -113,6 +122,38 @@ export function spanPlan(model, part, sides, rows, joint = null, front = 0, coar
   return template.plans.get(key)
 }
 
+// Walk adjacent faces from the proximal rim. This keeps triangles
+// from one continuous leg and sole together when toe and nail meshes
+// are appended. The original SOMA indices interleave remote regions.
+function joinedFaces(faces, n) {
+  const head = new Int32Array(n).fill(-1)
+  const next = new Int32Array(faces.length)
+  for (let i = 0; i < faces.length; i++) {
+    next[i] = head[faces[i]]
+    head[faces[i]] = i
+  }
+  const seen = new Uint8Array(faces.length / 3)
+  const queue = [0],
+    out = []
+  seen[0] = 1
+  for (let k = 0; k < queue.length; k++) {
+    for (let j = 0; j < 3; j++) {
+      const v = faces[queue[k] * 3 + j]
+      out.push(v)
+      for (let i = head[v]; i >= 0; i = next[i]) {
+        const tri = Math.floor(i / 3)
+        if (!seen[tri]) {
+          seen[tri] = 1
+          queue.push(tri)
+        }
+      }
+      head[v] = -1
+    }
+  }
+  if (out.length !== faces.length) throw new Error('Disconnected limb')
+  return out
+}
+
 // A continuous wrist or ankle is a single ring of shared indices. Both
 // donor strips meet there and carry identical colour and bone weights.
 function connect(a, b, offset, n) {
@@ -120,15 +161,15 @@ function connect(a, b, offset, n) {
     inner = seam + n
   const samples = a.samples.slice(0, a.inner)
   for (let i = 0; i < b.inner; i++) {
-    const [x, y, z, u, v, w] = b.samples[i]
-    samples.push([offset + x, offset + y, offset + z, u, v, w])
+    const [x, y, z, u, v, w, depth] = b.samples[i]
+    samples.push([offset + x, offset + y, offset + z, u, v, w, depth])
   }
-  for (let i = 0; i < n; i++) samples.push([offset + i, offset + i, offset + i, 1, 0, 0])
+  for (let i = 0; i < n; i++) samples.push([offset + i, offset + i, offset + i, 1, 0, 0, 0])
   const triangles = a.triangles.map((i) =>
     i < a.inner ? i : i < a.inner + n ? inner + i - a.inner : seam + i - a.inner - n
   )
   for (const i of b.triangles) triangles.push(i < b.inner + n ? i + a.inner : i - b.inner + inner)
-  return { samples, inner, triangles }
+  return { samples, inner, triangles: joinedFaces(triangles, inner + 2 * n) }
 }
 
 // Keep at most two influences, as in skinCage. Joint numbers themselves
@@ -144,6 +185,41 @@ function blendBones(attr, out, i, ids, weights) {
   }
   const [[a, w], [b, r] = [a, 0]] = [...gains].sort((a, b) => b[1] - a[1])
   out.setXYZ(i, a, b, Math.round((255 * r) / (w + r)))
+}
+
+// The cut carries its own relief, measured against its local ellipse.
+// Retain the ulna, shin and back ridges in the bent frame. The station's
+// centre is blended with the same weights as the contact guide, so even
+// an oblique or folded joint has no displacement along the limb.
+export function spanPositions(
+  attr,
+  plan,
+  sides,
+  first,
+  stride = sides,
+  out = new Float32Array(plan.inner * 3)
+) {
+  const rows = attr.count / stride - first
+  const centres = new Float64Array(rows * 3)
+  for (let row = 0; row < centres.length / 3; row++) {
+    for (let j = 0; j < sides; j++) {
+      const k = ((first + row) * stride + j) * 3
+      for (let c = 0; c < 3; c++) centres[3 * row + c] += attr.array[k + c] / sides
+    }
+  }
+  out.fill(0, 0, plan.inner * 3)
+  for (let i = 0; i < plan.inner; i++) {
+    const sample = plan.samples[i]
+    for (let k = 0; k < 3; k++) {
+      const row = Math.floor(sample[k] / sides)
+      const from = ((first + row) * stride + (sample[k] % sides)) * 3
+      for (let c = 0; c < 3; c++) {
+        const p = attr.array[from + c]
+        out[i * 3 + c] += sample[k + 3] * (p + (p - centres[3 * row + c]) * sample[6])
+      }
+    }
+  }
+  return out
 }
 
 export function nativeSpan(
@@ -164,7 +240,7 @@ export function nativeSpan(
   if (joint != null && (joint <= first || joint >= last)) joint = null
   let plan = spanPlan(model, part, sides, last - first, joint == null ? null : joint - first, front)
   let sourceTriangles = strip(model, part).index.length / 3
-  if (last < length - 1 && (part === 0 || part === 2)) {
+  if (last < length - 1 && (part === 0 || part === 2 || part === 10)) {
     const distal = part === 0 ? 5 : 6
     const next = spanPlan(model, distal, sides, length - 1 - last)
     plan = connect(plan, next, (last - first) * sides, sides)
@@ -192,19 +268,21 @@ export function nativeSpan(
   for (const [name, attr] of Object.entries(g.attributes)) {
     const size = attr.itemSize
     const out = new BufferAttribute(new attr.array.constructor(count * size), size, attr.normalized)
-    for (let i = 0; i < inner; i++) {
-      const [a, b, c, u, v, w] = samples[i]
-      const p = from(a),
-        q = from(b),
-        r = from(c)
-      if (name === 'joints') {
-        blendBones(attr, out, i, [p, q, r], [u, v, w])
-        continue
+    if (name === 'position') spanPositions(attr, plan, sides, first, stride, out.array)
+    else
+      for (let i = 0; i < inner; i++) {
+        const [a, b, c, u, v, w] = samples[i]
+        const p = from(a),
+          q = from(b),
+          r = from(c)
+        if (name === 'joints') {
+          blendBones(attr, out, i, [p, q, r], [u, v, w])
+          continue
+        }
+        for (let k = 0; k < size; k++)
+          out.array[i * size + k] =
+            u * attr.array[p * size + k] + v * attr.array[q * size + k] + w * attr.array[r * size + k]
       }
-      for (let k = 0; k < size; k++)
-        out.array[i * size + k] =
-          u * attr.array[p * size + k] + v * attr.array[q * size + k] + w * attr.array[r * size + k]
-    }
     for (let j = 0; j < length; j++)
       if (j <= first || j >= last)
         out.array.set(
@@ -285,11 +363,11 @@ export function tubeFoot(g, model) {
 
 // For displacements driven by a moving grip, sample the station's
 // influence along with the surface. The render mesh has no row stride.
-export function movingArm(g, model, sides, influence) {
+export function movingArm(g, model, sides, influence, joint = null) {
   const weights = new Float32Array(g.attributes.position.count)
   for (let i = 0; i < weights.length; i++) weights[i] = influence(Math.floor(i / sides))
   g.setAttribute('grip', new BufferAttribute(weights, 1))
-  nativeSpan(g, model, 0, sides)
+  nativeSpan(g, model, 0, sides, 0, undefined, joint)
   const blend = g.attributes.grip.array
   g.deleteAttribute('grip')
   return blend

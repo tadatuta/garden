@@ -1,4 +1,4 @@
-import { MathUtils } from 'three'
+import { MathUtils, Vector3 } from 'three'
 import { X, Z, base } from './map.js'
 import { terrainY } from './grove.js'
 
@@ -28,7 +28,11 @@ export function seat(f, start, s, kneeling) {
     if (y < 756 || g.attributes.joints?.getX(i) === hairRoot) return
     // Eve's far toes turn back under the shin in the panel. The lower
     // part of that fold belongs to the foot even past its heel in X.
-    const along = kneeling ? Math.max(ease(x, 324, 340), ease(y, 813, 822)) : ease(x, 173, 207)
+    const along = kneeling
+      ? g.userData.somaBody || g.userData.nativeHand?.seam
+        ? Math.max(ease(x, 311, 345), ease(y, 816, 826))
+        : Math.max(ease(x, 324, 340), ease(y, 813, 822))
+      : ease(x, 173, 207)
     const near = kneeling ? ease(z, -6, -2) : ease(z, 0, 4)
     const heel = kneeling ? ease(z, -6, -2) : ease(z, 1, 6)
     const palm = kneeling ? 0 : 1 - ease(x, 124, 140)
@@ -62,7 +66,7 @@ export function seat(f, start, s, kneeling) {
       for (let j = 0; j < 5; j++) if (Number.isFinite(corrections[j])) dy += weights[j] * corrections[j]
       // At a crease the two supports interpolate across a ridge on
       // different terrain triangles. Keep the underside on that ridge.
-      if ((kneeling || g.userData.humanforge) && p.getY(i) + dy < 56) {
+      if ((kneeling || g.userData.somaBody || g.userData.nativeHand?.seam) && p.getY(i) + dy < 56) {
         const floor = terrainY(ground, x0 + p.getX(i) * s, z0 + p.getZ(i) * s)
         dy = Math.max(dy, (floor - level - 0.001) / s - p.getY(i))
       }
@@ -72,6 +76,22 @@ export function seat(f, start, s, kneeling) {
       }
     }
     if (moved) g.computeVertexNormals()
+  }
+  // Projection on the bank changes the normals on both sides of a
+  // wrist. Keep its shared edge smooth after the last terrain sample.
+  const skin = parts[0].attributes
+  for (const g of parts.slice(1)) {
+    const seam = g.userData.nativeHand?.seam
+    if (!seam) continue
+    const { normal, position } = g.attributes
+    const v = new Vector3(),
+      q = new Vector3()
+    for (const [i, j] of seam.entries()) {
+      position.copyAt(i, skin.position, j)
+      v.fromBufferAttribute(normal, i).add(q.fromBufferAttribute(skin.normal, j)).normalize()
+      v.toArray(normal.array, i * 3)
+      v.toArray(skin.normal.array, j * 3)
+    }
   }
 }
 

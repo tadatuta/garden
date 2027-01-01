@@ -1,7 +1,7 @@
 // Put the source skull into the painted silhouette. The reference skin
 // only acts as a cage. Its vertices and index never reach the renderer.
 import { BufferAttribute, Vector3 } from 'three'
-import { forgeF, forgeM, rocketF, rocketM } from './nativeHeadData.js'
+import { head, headLow } from './nativeHeadData.js'
 
 const cache = new Map()
 const bytes = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0)).buffer
@@ -9,18 +9,11 @@ const side = 32
 const cell = (v) => Math.min(side - 1, Math.max(0, Math.floor(((v + 1) * side) / 2)))
 
 // Bin rays on a cube, once per source. The vertex order is the welded
-// source order. The only extra vertex closes the neck cut under the jaw.
+// source order. Four new vertices seal the jaw, mouth and both orbits.
 function skull(model, profile) {
-  const key = model.family + Number(model.feminine) + Number(profile)
+  const key = Number(model.hero) * 3 + profile
   if (!cache.has(key)) {
-    const data =
-      model.family === 'HumanForge'
-        ? model.feminine
-          ? forgeF
-          : forgeM
-        : model.feminine
-          ? rocketF
-          : rocketM
+    const data = model.hero ? head : headLow
     const raw = new Int16Array(bytes(data.vertices))
     const index = new Uint16Array(bytes(data.faces))
     const cells = Array.from({ length: 6 * side * side }, () => [])

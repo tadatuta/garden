@@ -1,3 +1,5 @@
+import { principal } from '../cast.js'
+import { nativeSpan } from '../nativeSpan.js'
 import { BufferAttribute, MathUtils } from 'three'
 import { color, fb } from '../../paint.js'
 import { bind, pivot, pulse } from '../rig.js'
@@ -191,6 +193,19 @@ export function feetInClay(m, glaze) {
       const w = smoothstep(p.getX(i), -1.43, -0.68) * smoothstep(p.getY(i), 8.486, 9.103)
       if (w) joints.setXYZ(i, 0, 12, Math.round(255 * w))
     }
+    const n = m.world.cpu ? 22 : 42
+    nativeSpan(calf, principal(), 2, n, 0, path.length - 1, 12)
+    // As on the mantle, keep the proximal rim first for the seat contact rays.
+    // Native spans normally store both joint rings after the interior.
+    const count = calf.attributes.position.count
+    for (const attr of Object.values(calf.attributes)) {
+      const start = (count - 2 * n) * attr.itemSize
+      const rim = attr.array.slice(start)
+      attr.array.copyWithin(rim.length, 0, start)
+      attr.array.set(rim)
+    }
+    const ids = calf.index.array
+    for (let i = 0; i < ids.length; i++) ids[i] = (ids[i] + 2 * n) % count
     ewer(m, side)
   }
 }

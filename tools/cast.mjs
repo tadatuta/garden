@@ -10,9 +10,14 @@ import { createScene } from './lib/scene.js'
 // Inspect the actual combined draw buffer. The first component must
 // use every triangle of the fitted donor, including both welded feet.
 function checkSkin(g, form) {
-  const { index, anchor, feet } = donorBody(form)
+  const { index, anchor, feet, wrists } = donorBody(form)
   const n = anchor.length / 5 + feet.length / 3
-  assert.deepEqual(g.sitter.nativeSkin, { family: form.family, vertices: n, triangles: index.length / 3 })
+  assert.deepEqual(g.sitter.nativeSkin, {
+    family: form.family,
+    vertices: n,
+    triangles: index.length / 3,
+    wrists,
+  })
   const edges = new Map(),
     rim = new Map()
   for (let i = 0; i < index.length; i++) {
@@ -55,8 +60,8 @@ for (const cpu of [true, false]) {
   for (const feminine of [false, true]) {
     const geometry = []
     for (const [u, y, family] of [
-      [940, 529, 'Rocketbox'],
-      [995, 930, 'HumanForge'],
+      [940, 529, 'SOMA'],
+      [995, 930, 'SOMA'],
     ]) {
       const m = casting({ u, v: y }, feminine)
       assert.equal(m.surface.length, 29 * 65 + 6 * 32 * 13)
@@ -110,7 +115,7 @@ for (const cpu of [true, false]) {
   const scene = createScene('strawberry', { cpu })
   const sitter = scene.cast.find((a) => a.u === 1020 && a.v === 950)
   const { body, b } = sitter
-  assert.equal(body.family, 'HumanForge')
+  assert.equal(body.family, 'SOMA')
   for (const actor of scene.cast)
     if (actor.body?.family) assert.equal(actor.body.family, actor.body.face.family, actor.o.name)
   const eye = new Vector3(9.4, 2.5, 46)
@@ -130,6 +135,6 @@ for (const cpu of [true, false]) {
   }
   console.log(
     cpu ? 'lite' : 'full',
-    'four source meshes, isolated caches, nine hand poses at the strawberry'
+    'four SOMA profiles, isolated caches, nine hand poses at the strawberry'
   )
 }

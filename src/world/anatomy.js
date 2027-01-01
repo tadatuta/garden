@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cageSpan } from './nativeSpan.js'
+import { cageSpan, spanPositions } from './nativeSpan.js'
 
 // A single subdivision surface for the trunk and limbs. The input cages
 // use circumferential rows. Keep the same joints on both sides of a seam,
@@ -77,12 +77,14 @@ export function skinCage(m, source, columns, first, last, openings, limbs, finis
       // Reuse the rim vertices for the socket and saddle stitches. Only
       // the interpolated source vertex survives each three-point sample.
       const { samples, triangles, inner } = plan
+      const fitted = spanPositions(g.attributes.position, plan, n, low)
       const mapped = samples.map(([a, b, c, u, v, w], i) => {
         if (i >= inner) return get(i < inner + n ? low : high, i - inner)
         const id = vertices.length
         const offset = low * n
         const k = mix([copy(g, offset + a), copy(g, offset + b), copy(g, offset + c)], [u, v, w])
         vertices[id] = vertices[k]
+        vertices[id].p.fromArray(fitted, 3 * i)
         vertices.length = id + 1
         return id
       })

@@ -1,3 +1,4 @@
+import { closeWrist } from './somaHand.js'
 import { refine } from './anatomy.js'
 import * as T from 'three'
 import { color, fb } from '../paint.js'
@@ -327,7 +328,7 @@ function bindBody(f, g, face) {
 // rests nearly edge-on against the leg. Preserve both wrist pivots.
 function extremity(f, g) {
   const { position: p, color: c } = g.attributes
-  const forged = f.shapes[0].userData.humanforge
+  const forged = f.shapes[0].userData.somaBody
   const start = f.ox + p.getX(0),
     foot = start > 200,
     support = start < 137,
@@ -416,26 +417,7 @@ function extremity(f, g) {
       c.getZ(i) * (1.151 + light - 0.064 * flush - 0.115 * earth)
     )
   }
-  if (support && g.userData.nativeHand?.lengths) {
-    // The planted thumb carries weight at the base, then narrows
-    // towards the grass. Flare the pad without pulling the wrist rim.
-    for (let i = 0; i < p.count; i++) {
-      const dx = p.getX(i) - wrist[0],
-        down = wrist[1] - p.getY(i),
-        pad = bell((dx + 1.34) / 1.82, (down - 3.87) / 1.89),
-        tip = ramp(down, 4.4, 9.5) * ramp(dx, -3.65, -2.6),
-        fan = ramp(-dx, 3.1, 8.6),
-        gap = down + 0.67 * dx - 0.86
-      p.setXY(
-        i,
-        p.getX(i) +
-          (0.63 + 0.44 * Math.tanh((dx + 1.45) / 0.51)) * pad +
-          tip * (0.98 - 0.27 * (dx + 1.46)) -
-          0.34 * fan,
-        p.getY(i) - 0.07 * tip + fan * (0.17 * gap - 0.52)
-      )
-    }
-  } else if (support) {
+  if (support) {
     const indices = g.index.array
     for (let i = 0; i < indices.length; i += 3) {
       const b = indices[i + 1]
@@ -608,11 +590,14 @@ function temples(f, face) {
 export function adam(f, start, face) {
   // skinCage prepends the joined skin. The hands, feet and portrait follow
   // the shapes that were present when sitter was called.
-  if (!f.shapes[0].userData.humanforge) model(f, f.shapes[0], face)
+  if (!f.shapes[0].userData.somaBody) model(f, f.shapes[0], face)
   bindBody(f, f.shapes[0], face)
   for (const g of f.shapes.slice(start + 1)) {
     if (g.attributes.joints) portrait(g, face, !f.classic)
-    else extremity(f, g)
+    else if (g.userData.nativeHand?.lengths) {
+      const wrists = f.shapes[0].userData.somaBody?.wrists
+      if (wrists) closeWrist(g, f.shapes[0], wrists[Number(g.userData.nativeHand.side < 0)])
+    } else extremity(f, g)
   }
   if (!f.classic) face.eyeline = 0.215
   temples(f, face)

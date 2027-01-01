@@ -1,6 +1,7 @@
 import { deferSpan } from './nativeSpan.js'
-import { nativeDigit, nativePalm } from './nativeHand.js'
-import { casting, phalanx, section } from './cast.js'
+import { articulated, relaxed } from './somaHand.js'
+import { nativeDigit } from './nativeHand.js'
+import { casting, phalanx } from './cast.js'
 import * as T from 'three'
 import { color, clamp } from '../paint.js'
 import { sweep } from './sculpt.js'
@@ -65,102 +66,29 @@ export function hand(m, elbow, wrist, sign, skin, bent, spread = 1, roll = 0, po
     .normalize()
     .applyAxisAngle(dir, roll * sign)
   const across = new T.Vector3().crossVectors(inward, dir).multiplyScalar(-sign)
-  const back = inward.clone().negate().toArray()
-  const v = (l, d, t) =>
-    p.clone().addScaledVector(dir, l).addScaledVector(across, d).addScaledVector(inward, t).toArray()
-  const warm = color(skin).lerp(color(rose), 0.145)
-  const rows = [
-    // With the palm flat, the wrist bends almost at a right angle. Turn
-    // the open end up inside the forearm instead of out through the heel.
-    planted ? [-0.01, 0, -0.011, 0.014, 0.011] : [-0.021, 0, 0, 0.021, 0.019],
-    [0, 0, 0, 0.026, 0.022],
-    [0.018, -0.001, 0.002, 0.03, 0.021],
-    [0.038, -0.003, 0.003, 0.036, 0.021],
-    [0.057, -0.002, 0.002, 0.039, 0.018],
-    [0.076, 0, 0.002, 0.041, 0.016],
-    [0.087, -0.002, 0.002, 0.038, 0.012],
-    [0.094, -0.003, 0.002, 0.029, 0.009],
-    [0.098, -0.004, 0.002, 0.015, 0.002],
-  ]
-  const stations = rows.map(([l, d, t, r, w]) => [...v(l, d, t), r, w])
-  const palmMesh = sweep(
-    m,
-    stations,
-    (x, y, z, i) => {
-      const row = Math.floor(i / 14)
-      const angle = (i * Math.PI) / 7
-      const palm = Math.cos(angle)
-      // Sweep projects the first radius along dir × inward. Match its
-      // sign to the finger fan on both hands, even after forearm roll.
-      const side = sign * Math.sin(angle)
-      const hollow = clamp(palm) * bell((row - 3) / 1.2) * bell((side - 0.12) / 0.48)
-      const knuckles = clamp(-palm) * bell((row - 5.6 + 0.7 * side) / 0.81)
-      return color(skin)
-        .lerp(warm, 0.65 + 0.35 * palm)
-        .multiplyScalar(1 - 0.09 * hollow + 0.075 * knuckles)
-    },
-    14,
-    inward.toArray()
-  )
-  const pos = palmMesh.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const row = Math.floor(i / 14)
-    const [x, y, z] = stations[row]
-    const r = section(form, 5, rows[row][0] / 0.087, (sign * i * Math.PI) / 7)
-    pos.setXYZ(i, x + (pos.getX(i) - x) * r, y + (pos.getY(i) - y) * r, z + (pos.getZ(i) - z) * r)
+  // X points towards the thumb. Along the negative X arm the palm
+  // faces inwards and the thumb leads as the arm swings forwards.
+  const pose = relaxed(bent ? 1 : point ? 0.65 : 0, Math.max(0.23, Math.min(1.9, spread)), point)
+  if (planted) {
+    pose[0] = [
+      [38, 3],
+      [33, 2],
+      [35, 0],
+    ]
+    for (let i = 1; i <= 4; i++) pose[i].splice(1, 3, -3, 7, 4)
   }
-  nativePalm(palmMesh, form, 14, sign)
-  for (let j = 0; j < 4; j++) {
-    const [pip, dip] = phalanx(form, j + 1)
-    const a = (j - 1.5) * 0.0184
-    const h = [0.084, 0.091, 0.085, 0.071][j]
-    // Curl the last three fingers in their own planes, leaving the index extended.
-    const folded = bent || (point && j > 0)
-    const curl = (folded ? 1.56 : point ? 0.07 : planted ? 0.19 : 0.31) + j * (folded ? 0.071 : 0.081)
-    const origin = 0.082 - 0.003 * Math.abs(j - 1.24) ** 2
-    const path = (t) => {
-      const u = Math.max(0, t - pip),
-        w = Math.max(0, t - dip)
-      const length = t - u * (1 - Math.cos(curl * 0.63)) - w * (Math.cos(curl * 0.63) - Math.cos(curl))
-      const flex = u * Math.sin(curl * 0.63) + w * (Math.sin(curl) - Math.sin(curl * 0.63))
-      return v(
-        origin + h * length,
-        a * (1 + 0.034 * t + spread * 0.31 * t) + 0.002 * Math.sin(t * 3 + j),
-        0.001 + 0.004 * (a / 0.029) ** 2 + h * flex
-      )
-    }
-    digit(m, path, 0.0109 - 0.00057 * j, skin, back, 0.86, 1, j + 1)
-  }
-  // The thumb opposes the first two fingers. Its base is embedded in the
-  // thenar eminence and its tip crosses the palm in a closed hand.
-  const root = v(0.016, -0.014, 0.003)
-  sweep(
-    m,
-    [
-      [...root, 0.013, 0.012],
-      [...v(0.033, -0.022, 0.006), 0.02, 0.018],
-      [...v(0.051, -0.03, 0.009), 0.017, 0.015],
-      [...v(0.069, -0.039, 0.012), 0.012, 0.01],
-    ],
-    () => warm,
-    12,
-    back
-  )
-  nativePalm(m.shapes.at(-1), form, 12, sign)
-  digit(
-    m,
-    (t) =>
-      v(
-        0.052 + 0.061 * t,
-        -0.032 - 0.025 * t + (bent ? 0.032 : 0.005) * t * t,
-        0.009 + 0.018 * t + (bent ? 0.027 : 0.01) * t * t
-      ),
-    0.0144,
-    skin,
-    across.clone().negate().toArray(),
-    0.86,
-    1,
-    0
+  m.shapes.push(
+    articulated({
+      high: !!form.hero && !m.world?.cpu,
+      pose,
+      origin: wrist,
+      along: dir.toArray(),
+      radial: across.negate().toArray(),
+      side: -sign,
+      scale: 0.00091,
+      tint: color(skin),
+      feminine: form.feminine,
+    })
   )
 }
 

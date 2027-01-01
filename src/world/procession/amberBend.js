@@ -1,3 +1,4 @@
+import { bridgeLeg, bridgeArm, bendArm, bridgeHand } from './limbs.js'
 import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
@@ -208,6 +209,7 @@ function lowerBody(form, sides) {
       skin,
       sides
     )
+    bridgeLeg(thigh, sides, stations.length - 6, stations.length - 1)
     join(thigh, [0.176, 0.501, 0.006], [0.166, 0.141, 0.17], 1)
   }
 }
@@ -255,48 +257,9 @@ function arms(form, sides, near) {
   )
 }
 
-function fingers(form, sides, near) {
+function fingers(form, near) {
   const skin = (x, y, z) => earth(x, y, z, near ? 0.27 : 0.1)
-  sweep(
-    form,
-    [
-      [0.008, -0.012, 0, 0.012, 0.011],
-      [0, 0, 0, 0.015, 0.013],
-      [-0.013, 0.018, 0.001, 0.021, 0.014],
-      [-0.024, 0.036, 0.002, 0.022, 0.013],
-      [-0.029, 0.049, 0.001, 0.016, 0.01],
-    ],
-    skin,
-    sides
-  )
-  for (const [i, length] of [0.032, 0.036, 0.031, 0.024].entries()) {
-    const x = -0.043 + i * 0.008
-    const y = 0.037 + i * 0.0045
-    form.curl(
-      [
-        [x, y, 0.004],
-        [x - 0.004, y + 0.014, 0.006],
-        [x - 0.005, y + length - 0.004, 0.004],
-        [x - 0.001, y + length, -0.003 - i * 0.001],
-      ],
-      [0.0052, 0.005, 0.0039, 0.0019],
-      skin,
-      near ? 11 : 8,
-      7
-    )
-  }
-  form.curl(
-    [
-      [-0.005, 0.01, 0.008],
-      [0.006, 0.026, 0.01],
-      [0.005, 0.04, 0.008],
-      [-0.003, 0.051, 0.002],
-    ],
-    [0.008, 0.0068, 0.0052, 0.002],
-    skin,
-    10,
-    7
-  )
+  bridgeHand(form, skin, near, -0.5, 0.86, 0.093, 0.085)
 }
 
 function anchor(parent, name, point) {
@@ -331,16 +294,18 @@ export function amberBend(w, parent) {
 
   const reach = part('Плечо и согнутая ближняя рука')
   arms(reach, sides, true)
+  const weights = bridgeArm(reach, sides, 7, 4)
   const arm = mount(reach, body, [0, 0, 0])
   const other = part('Дальняя рука у бедра')
   arms(other, sides, false)
+  bridgeArm(other, sides, 5)
   mount(other, body, [0, 0, 0])
   const palm = part('Собирающиеся пальцы')
-  fingers(palm, sides, true)
+  fingers(palm, true)
   const palmJoint = mount(palm, body, relative(wrist, hip))
   const hand = anchor(palmJoint, 'Середина ближней кисти', [-0.022, 0.033, 0.006])
   const otherPalm = part('Дальняя кисть')
-  fingers(otherPalm, sides, false)
+  fingers(otherPalm, false)
   const otherJoint = mount(otherPalm, body, relative(rearWrist, hip))
   otherJoint.rotation.set(0.12, 0.44, -2.3)
   const farHand = anchor(otherJoint, 'Середина дальней кисти', [-0.022, 0.032, 0])
@@ -375,17 +340,7 @@ export function amberBend(w, parent) {
       pivot[2] + lever[2]
     )
     // Keep the elbow continuous while the tendons and wrist turn together.
-    for (let i = 7 * sides; i < positions.count; i++) {
-      const angle = fold * clamp((Math.floor(i / sides) - 7) / 4)
-      const x = rest[i * 3] - pivot[0]
-      const y = rest[i * 3 + 1] - pivot[1]
-      positions.setXY(
-        i,
-        pivot[0] + Math.cos(angle) * x - Math.sin(angle) * y,
-        pivot[1] + Math.sin(angle) * x + Math.cos(angle) * y
-      )
-    }
-    positions.needsUpdate = true
+    bendArm(positions, rest, weights, pivot, fold)
     arm.geometry.computeVertexNormals()
     join(arm.geometry, relative(shoulder, hip), shoulderBlend, 1)
   }

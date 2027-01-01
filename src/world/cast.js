@@ -2,20 +2,19 @@
 // source mesh in the space between those constraints, before skinning.
 import { nativeHead } from './nativeHead.js'
 import { MathUtils } from 'three'
-import { forgeF, forgeM, rocketF, rocketM } from './castData.js'
+import { anatomy } from './castData.js'
+import { faceDepth } from './nativeHeadData.js'
 
 const { smoothstep, lerp, clamp } = MathUtils
 const bell = (x) => Math.exp(-x * x)
-function form(data, family, feminine) {
-  const surface = Uint8Array.from(atob(data.surface), (c) => c.charCodeAt(0))
-  const digits = data.digits.map(([a, b, c]) => {
-    const length = a + b + c
-    return { proximal: a / length, distal: (a + b) / length, length }
-  })
-  return { surface, digits, family, feminine }
-}
-const forge = [form(forgeM, 'HumanForge', false), form(forgeF, 'HumanForge', true)]
-const rocket = [form(rocketM, 'Rocketbox', false), form(rocketF, 'Rocketbox', true)]
+const surface = Uint8Array.from(atob(faceDepth) + atob(anatomy.surface), (c) => c.charCodeAt(0))
+const digits = anatomy.digits.map(([a, b, c]) => {
+  const length = a + b + c
+  return { proximal: a / length, distal: (a + b) / length, length }
+})
+const profiles = [true, false].map((hero) =>
+  [false, true].map((feminine) => ({ family: 'SOMA', hero, feminine, surface, digits }))
+)
 
 // Use the atlas anchor, not runtime scale. A portrait can be assembled
 // on an isolated unit-scale copy of its body and then placed on a mount.
@@ -25,10 +24,10 @@ export function casting({ u, v }, feminine = false) {
     (u < 1376 &&
       (v >= 830 || (u >= 880 && u <= 910 && v >= 700 && v <= 716) || (u === 716 && v === 746))) ||
     (u === 1465 && v === 733)
-  return (lead ? forge : rocket)[Number(!!feminine)]
+  return profiles[Number(!lead)][Number(!!feminine)]
 }
 export function principal(feminine = false) {
-  return forge[Number(feminine)]
+  return profiles[0][Number(feminine)]
 }
 
 // Grid origin is the chin. Pin the lid margins to the blink rig and
@@ -75,7 +74,7 @@ export function phalanx(model, index) {
 
 // Small, separately rigged heads have their own units. Fit the surface
 // before sampling it for the eyes, lips and paint strokes.
-export function fitSkull(mesh, h, model = rocket[0], y0 = 0, x0 = 0, z0 = 0) {
+export function fitSkull(mesh, h, model = profiles[1][0], y0 = 0, x0 = 0, z0 = 0) {
   const p = mesh.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = (p.getX(i) - x0) / h,
@@ -111,7 +110,7 @@ export function fitSpan(mesh, model, part, sides, first, last) {
 }
 
 export function supporting(feminine = false) {
-  return rocket[Number(feminine)]
+  return profiles[1][Number(feminine)]
 }
 
 // Procession masks face down the negative X axis, with Z running from

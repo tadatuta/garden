@@ -1,5 +1,6 @@
+import { closeWrist } from './somaHand.js'
 import { nativeBody } from './nativeBody.js'
-import { berryHand } from './berryHand.js'
+import { berryHand, berryWrist } from './berryHand.js'
 import { berryPortrait } from './berryPortrait.js'
 import { casting, section } from './cast.js'
 import { attach, chain, bind, assign } from './rig.js'
@@ -202,7 +203,7 @@ function leg(m, c, hip, knee, ankle, kneel, d, guard, build) {
     build[3],
     false
   )
-  foot(m, ankle, kneel, d, c, guard || m.form.family === 'HumanForge')
+  foot(m, ankle, kneel, d, c, guard || m.form.hero)
 }
 
 function arm(m, shoulder, elbow, wrist, hide, c, d, bent, build, pose) {
@@ -285,7 +286,19 @@ function sculpt(m, pose, k, feminine) {
       h * Math.sin(theta) + b * Math.cos(theta),
     ]
   }
-  m.body = { family: m.form.family, pose, hips, pelvis, theta, yaw, dip, feminine, arms: [], legs: [] }
+  m.body = {
+    family: m.form.family,
+    hero: m.form.hero,
+    pose,
+    hips,
+    pelvis,
+    theta,
+    yaw,
+    dip,
+    feminine,
+    arms: [],
+    legs: [],
+  }
   const limbs = []
   const slim = feminine
   // Shoulder width, pelvis, arm, leg and chest depth.
@@ -509,7 +522,7 @@ function sculpt(m, pose, k, feminine) {
       wrist = [d * 0.119, y - 0.193 + d * 0.034, z + 0.39]
     } else if (m.berry) {
       elbow = d < 0 ? [-0.323, 0.367, 0.038] : [0.359, 0.44, 0.071]
-      wrist = d < 0 ? [-0.383, 0.057, 0.129] : [0.155, 0.687, 0.065]
+      wrist = d < 0 ? [-0.383, 0.057, 0.129] : berryWrist(m)
     } else if (sit) {
       elbow = d > 0 ? [0.298, 0.392, -0.217] : [-0.354, 0.547, 0.151]
       wrist = d > 0 ? [0.332, 0.058, -0.236] : [-0.227, 0.567, 0.381]
@@ -525,6 +538,13 @@ function sculpt(m, pose, k, feminine) {
     } else if (stoop) {
       elbow = [x + d * 0.067, y - 0.305, z + 0.134]
       wrist = [x - d * 0.036, y - 0.566, z + 0.212]
+    }
+    // When the pelvis shifts under the bearing leg, the relaxed arm
+    // hangs outside that hip. Carry the hand and all its props with it.
+    if (!m.berry && (pose === 'stand' || (guard && d < 0))) {
+      const move = Math.max(0, 0.226 + d * (hips - wrist[0]))
+      elbow[0] += 0.58 * d * move
+      wrist[0] += d * move
     }
     const root = m.shapes.length
     arm(m, shoulder, elbow, wrist, suit, c, d, guard || ride, build, pose)
@@ -691,6 +711,11 @@ function sculpt(m, pose, k, feminine) {
   const skin = nativeBody(torso, m.body, m.form, limbs, m.world.portraitSource)
   m.shapes[0] = skin
   study?.finish(skin)
+  for (const g of m.shapes) {
+    const palm = g.userData.nativeHand
+    if (palm?.lengths && m.body.nativeSkin?.wrists)
+      closeWrist(g, skin, m.body.nativeSkin.wrists[Number(palm.side < 0)])
+  }
   if (guard) {
     m.rod([0.3, 0, 0.325], [0.3, 2.044, 0.325], 0.019, 0.016, brown)
     m.rod([0.3, 2, 0.325], [0.3, 2.29, 0.325], 0.062, 0.001, ivory)
@@ -723,7 +748,7 @@ export function person(
       ? 'mussel'
       : berry
         ? 'strawberry'
-        : (form.family === 'HumanForge' ? 'forge/' : '') + pose + k + (feminine ? 'f' : 'm')
+        : (form.hero ? 'hero/' : '') + pose + k + (feminine ? 'f' : 'm')
   let o
   if (cache.has(key)) {
     o = cache.get(key).clone(false)
@@ -741,7 +766,7 @@ export function person(
     o.material = w.flesh
     // A portrait may replace its own geometry and joint frames. Cache an
     // independent mesh before the first rider is fitted to the animal.
-    cache.set(key, pose === 'ride' || form.family === 'HumanForge' ? o.clone(false) : o)
+    cache.set(key, pose === 'ride' || form.hero ? o.clone(false) : o)
   }
   const actor = attach(w, o, act, { body: o.geometry.sitter, pose, u, v, k, additional, key: actorKey })
   individuality(actor)

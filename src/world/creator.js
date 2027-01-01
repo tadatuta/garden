@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { softenLid } from './portrait.js'
-import { nativeJoined } from './nativeHand.js'
+import { gesture } from './gestures.js'
+import { closeWrist } from './somaHand.js'
 import { clamp, color, mix, TAU } from '../paint.js'
 import { bind, blink, pivot, pulse } from './rig.js'
 import { expression } from './acting.js'
@@ -396,29 +397,37 @@ function clasp(f) {
 // Each metacarpal ends in its own knuckle. Adjacent finger roots share
 // the side of the same cross-section down to the web of the fingers.
 function hand(f, rows, fingers, thumb, raised) {
-  if (!f.classic && raised) {
-    // In the panel the two folded fingers reach well below the web.
-    // Bring their knuckles out towards us before curling into the palm.
-    fingers[0][4] = [
-      [219.68, 698.1, 33.01],
-      [220.77, 699.66, 34.23],
-      [220.72, 702.87, 34.23],
-    ]
-    fingers[1][4] = [
-      [221.49, 697.49, 32.75],
-      [222.58, 698.96, 34.67],
-      [222.53, 702.2, 34.57],
-    ]
-    fingers[2][4] = [
-      [223.34, 695.28, 31.47],
-      [224.68, 692.68, 32.1],
-      [224.89, 690.53, 32.31],
-    ]
-    fingers[3][4] = [
-      [224.86, 695.65, 30.39],
-      [225.69, 693.83, 30.54],
-      [226.03, 691.87, 30.65],
-    ]
+  if (!f.classic) {
+    const g = gesture(f, raised ? 'bless' : 'support', skin)
+    const { rim, base, lengths } = g.userData.nativeHand
+    // The exposed end of the forearm runs from the sleeve to the
+    // actual wrist loop. The ring order reverses at the distal cut.
+    const arm = sweep(
+      f,
+      rows.slice(0, 3).map(([x, y, z, r, w]) => [...f.p(x, y, z), r, w]),
+      skin,
+      rim
+    )
+    closeWrist(
+      g,
+      arm,
+      Array.from({ length: rim }, (_, i) => 3 * rim - 1 - i)
+    )
+    if (raised) {
+      bind(g, 0, 31, (_, y) => smooth(y, f.oy - 718, f.oy - 705))
+      let start = base + lengths[0]
+      for (const d of [1, 2]) {
+        for (let i = Math.ceil(0.09 * lengths[d]); i < lengths[d]; i++)
+          g.attributes.joints.setXYZ(
+            start + i,
+            31,
+            34,
+            Math.round(255 * smooth(i / lengths[d], 0.09, 0.76))
+          )
+        start += lengths[d]
+      }
+    }
+    return
   }
   const n = f.world.cpu ? 12 : 20
   const quarter = n / 4
@@ -691,10 +700,7 @@ function hand(f, rows, fingers, thumb, raised) {
     true
   )
 
-  const mesh = f.classic
-    ? { vertices, pigment, flex, index }
-    : nativeJoined(vertices, pigment, flex, [...palm, rim], rimAngles, guides, raised)
-  if (!f.classic) shapeGesture(f, mesh, raised)
+  const mesh = { vertices, pigment, flex, index }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(mesh.vertices, 3))
   g.setIndex(mesh.index)
@@ -707,71 +713,6 @@ function hand(f, rows, fingers, thumb, raised) {
   }
 }
 
-// Shape both gestures on the joined skin, retaining the native webs.
-// The open palm bulges below the thumb. The other hand arches over
-// Eve's wrist, its fingers drawing together as they wrap away.
-function shapeGesture(f, { vertices: p, pigment: c, base, lengths, digitT }, raised) {
-  const sienna = color(0x774323)
-  const light = color(0xffdfae)
-  const dye = new T.Color()
-  let digit = -1,
-    start = 0,
-    end = base
-  for (let i = 0; i < p.length; i += 3) {
-    if (i === 3 * end) {
-      start = end
-      end += lengths[++digit]
-    }
-    const x = p[i] + f.ox,
-      y = f.oy - p[i + 1],
-      z = p[i + 2]
-    const t = digit < 0 ? 0 : digitT(digit, i / 3 - start)
-    let shade = 0,
-      glint = 0
-    if (raised) {
-      const heel = bell((y - 702.7) / 4.62)
-      const u = x - 222.38
-      p[i] += heel * (0.39 * u - 0.47) - 0.79 * smooth(702 - y, 1, 4) * (1 - smooth(u, 0, 4))
-      if (digit <= 0) p[i] += heel * 1.81 * smooth(u, 0, 3.4) * smooth(y, 699.1, 705)
-      p[i + 2] += 0.41 * heel * bell((u - 1.88) / 1.29) * smooth(z, 29, 32)
-      const shadow = bell((x - 221.57) / 1.88) * bell((y - 701.48) / 2.64)
-      shade = smooth(x, 218, 226) * 0.28 + 0.21 * bell((z - 32) / 1.15) * heel
-      if (digit < 0) shade += 0.45 * shadow
-      glint = 0.57 * bell((x - 223.86 + 0.32 * (y - 703)) / 0.53) * heel
-    } else {
-      const arch = bell((x - 268) / 5.75) * smooth(z, 20.5, 24)
-      p[i + 1] += arch * (1.15 + 0.94 * smooth(736 - y, 0, 5)) * smooth(x, 261.5, 267.8)
-      const roll = 0.64 * smooth(x, 270.78, 276.7)
-      const across = y - (734.34 + 0.45 * (x - 272))
-      const height = z - 24.08
-      p[i + 1] += across * (1 - cos(roll)) + height * sin(roll)
-      p[i + 2] += across * sin(roll) - height * (1 - cos(roll)) + 1.28 * roll
-      if (digit === 0) p[i + 2] += 0.052 * smooth(t, 0.17, 0.66)
-      if (digit > 0) {
-        const turn = 0.37 * smooth(t, 0.47, 0.95)
-        p[i + 1] += [0, -0.81, -0.19, 0.59, 1.12][digit] * turn
-        p[i] += [0, 0.17, 0.18, 0.61, 0.08][digit] * turn
-        p[i + 2] += [0, -1.21, -0.13, 0.78, 1.91][digit] * turn
-      }
-      shade = 0.38 * smooth(737 - y, 1.3, 5) + 0.21 * smooth(x, 272, 277)
-      glint = 0.85 * smooth(z, 26.09, 26.49) * bell((x - 272) / 4.9)
-    }
-    // The light breaks along the dorsal tendons and the two folds of
-    // the bent fingers. Keep the touches of lead white off the palm.
-    if (digit > 0) {
-      const front = smooth(z, raised ? 31.4 : 25.4, raised ? 33 : 26)
-      const fold = bell((t - 0.415) / 0.052) + 0.88 * bell((t - 0.71) / 0.056)
-      const catchLight = bell((t - 0.36) / 0.051) + 0.87 * bell((t - 0.91) / 0.059)
-      shade += 0.21 * fold + 0.14 * (1 - front)
-      glint += (raised ? 0.29 : 0.58) * front * catchLight
-      if (!raised) glint += 0.64 * bell((t - 0.87) / 0.061)
-    }
-    dye.fromArray(c, i).lerp(sienna, clamp(shade)).lerp(light, clamp(glint)).toArray(c, i)
-  }
-}
-
-// Index and middle finger incline together. The other fingers fold in
-// sequence into the palm, with the thumb standing clear of the index.
 function blessing(f) {
   hand(
     f,
@@ -844,13 +785,13 @@ function blessing(f) {
 
 // The dorsum lies over Eve's carpus. The thumb opposes the fingers on
 // the far side and the distal phalanges turn down past the wrist.
-function support(f) {
+export function supportEve(f) {
   hand(
     f,
     [
-      [266, 725, 11, 4.45, 4.07],
-      [264, 728, 17, 3.66, 3.31],
-      [263.81, 730.51, 21.61, 2.78, 2.45],
+      [268, 724, 11, 4.03, 3.88],
+      [261.74, 730, 21.46, 3.45, 3.17],
+      [260.927, 731.563, 27.702, 2.57, 2.12],
       [264.9, 732.43, 23.68, 2.66, 1.95],
       [266.54, 733.65, 24.45, 3.09, 1.52],
       [268.12, 733.94, 24.96, 3.24, 1.41],
@@ -1136,7 +1077,7 @@ export function creator(f, start, face) {
     else
       bind(g, 0, s, (x, y, z) => 0.18 * smooth(y, f.oy - 711, f.oy - 678) * (1 - smooth(abs(x), 15, 30)))
   }
-  support(f)
+  supportEve(f)
   likeness(f, portrait, face)
   f.shapes.push(...portrait)
   const knuckle = f.p(224, 697, 30.6)

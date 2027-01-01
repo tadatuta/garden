@@ -1,3 +1,5 @@
+import { nativeSpan, tubeDigit, spanPlan, spanPositions } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
 import { nativeHead } from '../nativeHead.js'
 import { supporting } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
@@ -128,6 +130,7 @@ function legs(m, sides) {
       },
       sides
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 2, sides, 0, 13, 7)
   }
 }
 
@@ -234,6 +237,7 @@ function fingers(m, side, pointing) {
   const p = (x, y, z) => [x, y, z * side]
   const nails = (x, y, z) => hide(x, y, z).lerp(ochre, 0.32)
   m.oval(p(-0.031, -0.001, 0.002), [0.046, 0.028, 0.02], hide, [-0.13 * side, 0.11 * side, -0.03], 22)
+  nativePad(m.shapes.at(-1), supporting())
   for (let i = 0; i < 4; i++) {
     const y = 0.018 - 0.013 * i
     const ext = pointing && i === 0
@@ -252,6 +256,7 @@ function fingers(m, side, pointing) {
       14,
       8
     )
+    tubeDigit(m.shapes.at(-1), supporting(), i + 1)
     m.oval(
       [last[0] + 0.004, last[1] + 0.002, last[2] + side * r * 0.37],
       [0.01 - 0.001 * i, r * 0.52, 0.0035],
@@ -272,6 +277,7 @@ function fingers(m, side, pointing) {
     15,
     8
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   for (const y of [0.013, -0.003]) {
     m.curl(
       [p(-0.011, y * 0.6, 0.016), p(-0.038, y, 0.021), p(-0.057, y + 0.003, 0.02)],
@@ -364,6 +370,10 @@ function arm(part, body, hand, sides, shoulder, elbow, pointing) {
       return glaze(hide(x, y, z), shoulderGlint * MathUtils.smoothstep(z, 0.105, 0.155), x, y, z)
     }
   )
+  const arm = curve.shapes[0]
+  const guide = arm.attributes.position
+  const plan = spanPlan(supporting(), 0, sides, path.length - 1, 8)
+  nativeSpan(arm, supporting(), 0, sides, 0, path.length - 1, 8)
   const mesh = mount(curve, body, [0, 0, 0])
   if (!pointing) return
   const geometry = mesh.geometry
@@ -381,9 +391,12 @@ function arm(part, body, hand, sides, shoulder, elbow, pointing) {
           .copy(centers[j])
           .addScaledVector(cross, path[j][1] * Math.sin(a))
           .addScaledVector(depth, path[j][2] * Math.cos(a))
-        positions.setXYZ(j * sides + i, point.x, point.y, point.z)
+        guide.setXYZ(j * sides + i, point.x, point.y, point.z)
       }
     }
+    spanPositions(guide, plan, sides, 0, sides, positions.array)
+    positions.array.set(guide.array.subarray(0, 3 * sides), 3 * plan.inner)
+    positions.array.set(guide.array.subarray(-3 * sides), 3 * (plan.inner + sides))
     positions.needsUpdate = true
     geometry.computeVertexNormals()
   }

@@ -1,3 +1,4 @@
+import { closeWrist } from './somaHand.js'
 import { BufferAttribute, Color, MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, mix, TAU } from '../paint.js'
 import { nativeDigitT } from './nativeHand.js'
@@ -759,12 +760,18 @@ function tresses(f, g, face) {
 
 export function eve(f, start, face) {
   // skinCage unshifts the joined surface; the old parts shift by one.
-  if (!f.shapes[0].userData.humanforge) figure(f, f.shapes[0], face)
+  if (!f.shapes[0].userData.somaBody) figure(f, f.shapes[0], face)
   bindBody(f, f.shapes[0], face)
   if (!f.classic) face.eyeline = 0.026
   const parts = f.shapes.slice(start + 1)
   const first = parts.findIndex((g) => g.hasAttribute('joints'))
-  handsAndFeet(f, f.shapes[0], parts.slice(0, first))
+  if (f.classic) handsAndFeet(f, f.shapes[0], parts.slice(0, first))
+  else
+    for (const g of parts.slice(0, first)) {
+      const wrists = f.shapes[0].userData.somaBody?.wrists
+      if (wrists && g.userData.nativeHand?.lengths)
+        closeWrist(g, f.shapes[0], wrists[Number(g.userData.nativeHand.side < 0)])
+    }
   for (const g of parts.slice(first)) {
     if (g.attributes.joints.getY(0) === 0) tresses(f, g, face)
     else complexion(g, face, g === parts[first], !f.classic)

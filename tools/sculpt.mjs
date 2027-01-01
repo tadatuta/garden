@@ -15,7 +15,7 @@ function surface(mesh, open) {
   } = mesh.geometry
   // The connected trunk comes first, before the separate facial details.
   const native = mesh.geometry.sitter?.nativeSkin
-  const forged = mesh.geometry.userData.humanforge
+  const fitted = mesh.geometry.userData.somaBody
   const ids = native ? index.array.subarray(0, 3 * native.triangles) : index.array
   const edges = new Map(),
     vertexCount = position.count
@@ -31,7 +31,7 @@ function surface(mesh, open) {
     const a = ids[i],
       b = ids[i + 1],
       c = ids[i + 2]
-    if (!native && !forged && i > 3 && Math.min(a, b, c) > high) break
+    if (!native && !fitted && i > 3 && Math.min(a, b, c) > high) break
     high = Math.max(high, a, b, c)
     for (let j = 0; j < 3; j++) {
       const p = ids[i + j],
@@ -57,7 +57,7 @@ function surface(mesh, open) {
   assert.equal(seen.size, graph.size, mesh.name + ' detached limb')
   // The avatar faces are not sorted by component. Check every triangle
   // and walk each boundary instead of stopping at the first new row.
-  if (native || forged) assert.equal(graph.size, native?.vertices ?? vertexCount, mesh.name + ' vertices')
+  if (native || fitted) assert.equal(graph.size, native?.vertices ?? vertexCount, mesh.name + ' vertices')
   const rims = new Map()
   for (const [edge, from] of edges) {
     if (from === -1) continue
@@ -83,9 +83,9 @@ function surface(mesh, open) {
     open,
     mesh.name + ' open edges'
   )
-  // The HumanForge rest shape receives its joints during the individual
+  // The SOMA-X rest shape receives its joints during the individual
   // Adam and Eve passes. The cage and all crowd models arrive bound.
-  if (!forged || joints) assert.ok(joints.array.every((n, i) => i % 3 === 2 || n < 32))
+  if (!fitted || joints) assert.ok(joints.array.every((n, i) => i % 3 === 2 || n < 32))
   for (const name of ['position', 'normal', 'color'])
     assert.ok(mesh.geometry.attributes[name].array.every(Number.isFinite), mesh.name + ' ' + name)
 }
@@ -106,8 +106,8 @@ for (const [index, pose] of [
   'balance',
 ].entries()) {
   const o = person(w, 900, 590, 1, 0, pose, pose === 'balance' ? 3 : index % 6, 0)
-  const body = o.geometry.sitter
-  surface(o, body.family === 'HumanForge' ? [20, 20, 48] : body.feminine ? [20, 20, 56] : [26, 26, 44])
+
+  surface(o, [24, 24, 82])
 }
 // Test the two supports separately. A seated figure can be floating
 // on one side even with perfectly closed, consistently wound geometry.
@@ -167,7 +167,7 @@ for (const classic of [true, false])
     sitter(study, eve, 0xe3c996)
     surface(
       { name: study.name, geometry: study.shapes[0] },
-      classic ? [36, 36, 36, 36, 48] : [40, 40, 40, 40, 96]
+      classic ? [36, 36, 36, 36, 48] : [24, 24, 82]
     )
   }
 console.log(

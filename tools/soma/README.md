@@ -21,6 +21,9 @@
 python3 tools/soma/fetch.py research/atlasrig
 python3 tools/soma/cast.py research/atlasrig src/world/castData.js
 python3 tools/soma/hand.py research/atlasrig src/world/nativeHandData.js
+python3 tools/soma/body.py research/atlasrig src/world
+OPENBLAS_NUM_THREADS=1 python3 tools/soma/head.py research/atlasrig src/world/nativeHeadData.js
+python3 tools/soma/span.py research/atlasrig src/world/nativeSpanData.js
 ```
 
 В USD 110 узлов с учётом вспомогательных костей. Скелет читается в позе привязки в сантиметрах. Вершины из нейтрального статистического среднего отличаются от этой позы. Индексы из SOMAHand сопоставляются именно с поверхностью в USD. В системе кисти ось Y направлена по третьей пястной кости, X — к большому пальцу, Z — из ладони правой руки. На кисть приходится 25 узлов вместе с запястьем и окончаниями пальцев. Для левой руки отражается уже поставленная форма с изменением порядка обхода треугольников.

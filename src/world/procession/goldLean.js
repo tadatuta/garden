@@ -1,3 +1,6 @@
+import { bridgeLeg, bridgeArm, bendArm } from './limbs.js'
+import { nativeDigit, nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
@@ -306,6 +309,7 @@ function support(form, sides, stations, near) {
     painted,
     sides
   )
+  bridgeLeg(leg, sides, 12, 2 * (stations.length - 5))
   const p = leg.attributes.position
   for (let i = 0; i < p.count; i++) {
     const under = clamp((0.044 - p.getY(i)) * 19)
@@ -406,6 +410,7 @@ function handRig(part, body, near, sides) {
     painted,
     sides
   )
+  nativePalm(form.shapes[0], supporting(), sides, near ? -1 : 1)
   const palm = mount(form, body, relative(near ? wrist : farWrist, hip))
   const digits = [0.051, 0.056, 0.051, 0.038].map((length, i) => {
     const f = part(which + 'ий палец ' + (i + 2))
@@ -426,6 +431,7 @@ function handRig(part, body, near, sides) {
       painted,
       sides
     )
+    nativeDigit(f.shapes[0], supporting(), sides, i + 1)
     f.oval(
       [-0.89 * length, -0.001, -0.87 * curl + 0.53 * r],
       [0.098 * length, r * 0.55, 0.0012],
@@ -450,6 +456,7 @@ function handRig(part, body, near, sides) {
     painted,
     sides
   )
+  nativeDigit(digit.shapes[0], supporting(), sides, 0)
   digit.oval(
     [-0.037, 0.01, -0.007],
     [0.0052, 0.004, 0.0014],
@@ -514,7 +521,9 @@ export function goldLean(w, parent) {
   const close = part('протянутая рука')
   const far = part('дальняя рука')
   arm(close, sides, true)
+  const weights = bridgeArm(close, sides, 16, 9)
   arm(far, sides, false)
+  bridgeArm(far, sides, 14)
   const nearArm = mount(close, body, [0, 0, 0])
   mount(far, body, [0, 0, 0])
   const nearHand = handRig(part, body, true, sides)
@@ -578,18 +587,7 @@ export function goldLean(w, parent) {
     const c = Math.cos(fold)
     const s = Math.sin(fold)
     nearHand.palm.position.set(ex + (wx - ex) * c - (wy - ey) * s, ey + (wx - ex) * s + (wy - ey) * c, wz)
-    for (let row = 16; row < reaching.length; row++) {
-      const amount = fold * clamp((row - 16) / 9)
-      const c = Math.cos(amount)
-      const s = Math.sin(amount)
-      for (let j = 0; j < sides; j++) {
-        const i = row * sides + j
-        const x = rest[3 * i] - ex
-        const y = rest[3 * i + 1] - ey
-        p.setXY(i, ex + x * c - y * s, ey + x * s + y * c)
-      }
-    }
-    p.needsUpdate = true
+    bendArm(p, rest, weights, [ex, ey], fold)
     armGeometry.computeVertexNormals()
     join(armGeometry, relative(nearShoulder, hip), [0.087, 0.086, 0.079], 0.82)
     armGeometry.attributes.normal.needsUpdate = true

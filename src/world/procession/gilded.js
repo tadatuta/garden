@@ -1,3 +1,4 @@
+import { bridgeLeg, bridgeArm, bendArm, bridgeHand } from './limbs.js'
 import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
@@ -221,53 +222,13 @@ function arms(form, sides, near) {
   join(surface, relative(shoulder, hips), [0.1, 0.088, 0.094], 0.82)
 }
 
-function fingers(form, sides, near) {
+function fingers(form, near) {
   const dye = (x, y, z) => {
     const ridge = spot(y - 0.66 * x, 0.002, 0.008) * spot(x, -0.047, 0.032)
     const ragged = 0.72 + 0.28 * Math.sin(123 * y - 74 * x + 66 * z)
     return pigment(x, y, z, near ? 0.17 + 1.04 * ridge * clamp((z + 0.01) * 56) * ragged : 0.05)
   }
-  sweep(
-    form,
-    [
-      [0.011, 0.007, 0, 0.011, 0.012],
-      [0, 0, 0, 0.014, 0.015],
-      [-0.018, -0.01, 0.001, 0.018, 0.015],
-      [-0.035, -0.02, 0.002, 0.018, 0.013],
-      [-0.049, -0.027, 0.002, 0.014, 0.01],
-    ],
-    dye,
-    sides
-  )
-  for (let i = 0; i < 4; i++) {
-    const x = -0.046 + 0.0045 * i
-    const y = -0.018 - 0.0065 * i
-    const reach = [0.024, 0.027, 0.024, 0.017][i]
-    form.curl(
-      [
-        [x, y, 0.006],
-        [x - reach * 0.57, y - 0.008, 0.009],
-        [x - reach, y - 0.016, 0.004],
-        [x - reach + 0.006, y - 0.021, -0.003],
-      ],
-      [0.006, 0.0056, 0.0042, 0.0014],
-      dye,
-      12,
-      8
-    )
-  }
-  form.curl(
-    [
-      [-0.014, -0.006, 0.01],
-      [-0.023, 0.004, 0.015],
-      [-0.039, 0, 0.017],
-      [-0.048, -0.008, 0.013],
-    ],
-    [0.008, 0.0067, 0.0054, 0.0018],
-    dye,
-    12,
-    8
-  )
+  bridgeHand(form, dye, near, -0.87, -0.51, 0.087, near ? 0.24 : 0.16)
 }
 
 const nearLeg = [
@@ -321,6 +282,7 @@ function legs(form, sides) {
         .lerp(gold, clamp(fire * fleck * 0.89))
     }
     const surface = sweep(form, rows, skin, sides)
+    bridgeLeg(surface, sides, 6, rows.length - 6)
     const p = surface.attributes.position
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.001) p.setY(i, 0)
     surface.computeVertexNormals()
@@ -375,17 +337,19 @@ export function gilded(w, parent) {
 
   const near = part('Ближнее плечо и предплечье')
   arms(near, sides, true)
+  const weights = bridgeArm(near, sides, 8, 2)
   const reach = mount(near, body, [0, 0, 0])
   const clasp = anchor(body, 'Точка крепления на плече', relative(fastening, hips))
   const far = part('Дальняя рука')
   arms(far, sides, false)
+  bridgeArm(far, sides, 5)
   mount(far, body, [0, 0, 0])
   const fist = part('Ближняя кисть')
-  fingers(fist, sides, true)
+  fingers(fist, true)
   const palm = mount(fist, body, relative(wrist, hips))
   const hand = anchor(palm, 'Шорох пальцев', [-0.045, -0.021, 0.01])
   const other = part('Дальняя кисть')
-  fingers(other, sides, false)
+  fingers(other, false)
   mount(other, body, relative(farWrist, hips))
 
   const geometry = reach.geometry
@@ -419,17 +383,7 @@ export function gilded(w, parent) {
       joint[1] + Math.sin(angle) * lever[0] + Math.cos(angle) * lever[1],
       joint[2] + lever[2]
     )
-    for (let i = 8 * sides; i < positions.count; i++) {
-      const fold = angle * clamp((Math.floor(i / sides) - 8) / 2)
-      const x = rest[i * 3] - joint[0]
-      const y = rest[i * 3 + 1] - joint[1]
-      positions.setXY(
-        i,
-        joint[0] + Math.cos(fold) * x - Math.sin(fold) * y,
-        joint[1] + Math.sin(fold) * x + Math.cos(fold) * y
-      )
-    }
-    positions.needsUpdate = true
+    bendArm(positions, rest, weights, joint, angle)
     geometry.computeVertexNormals()
     join(geometry, relative(shoulder, hips), [0.1, 0.088, 0.094], 0.82)
   }

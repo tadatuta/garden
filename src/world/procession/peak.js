@@ -1,3 +1,4 @@
+import { bridgeLeg, bridgeArm, bendArm, bridgeHand } from './limbs.js'
 import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D } from 'three'
@@ -212,6 +213,7 @@ function legs(form, sides) {
       },
       sides
     )
+    bridgeLeg(leg, sides, 6, 11)
     // Flatten the underside without changing the visible arch of the foot.
     const position = leg.attributes.position
     for (let i = 0; i < position.count; i++) {
@@ -267,54 +269,15 @@ function arms(form, far, sides) {
   if (!far) join(arm, local(deltoid, pelvis), [0.085, 0.104, 0.105])
 }
 
-function hand(form, s, sides, far = false) {
-  sweep(
+function hand(form, far = false) {
+  bridgeHand(
     form,
-    [
-      [0, 0.017, 0, 0.012, 0.012],
-      [0, 0, 0, 0.017, 0.015],
-      [-0.006, -0.021, s * 0.001, 0.022, 0.016],
-      [-0.013, -0.043, s * 0.002, 0.021, 0.014],
-      [-0.016, -0.054, 0, 0.018, 0.011],
-    ],
-    (x, y, z) =>
-      glaze(
-        x,
-        y,
-        z,
-        far
-          ? 0.08
-          : patch(x + 0.29 * (y + 0.022), -0.014, 0.017) * patch(y, -0.035, 0.033) * clamp(z * 135) * 1.47
-      ),
-    sides
-  )
-  for (let i = 0; i < 4; i++) {
-    const x = -0.03 + i * 0.0107
-    const length = [0.021, 0.03, 0.027, 0.019][i]
-    form.curl(
-      [
-        [x, -0.041, s * 0.005],
-        [x - 0.004, -0.052, s * 0.006],
-        [x - 0.009, -0.049 - length * 0.73, -s * 0.001],
-        [x - 0.005, -0.044 - length, -s * 0.009],
-      ],
-      [0.0058, 0.0064, 0.0048, 0.0012],
-      (x, y, z) => glaze(x, y, z, far ? 0.04 : 0.5 * patch(x, -0.024, 0.012) * clamp(z * 135)),
-      10,
-      7
-    )
-  }
-  form.curl(
-    [
-      [0.013, -0.012, 0],
-      [0.02, -0.026, s * 0.01],
-      [0.01, -0.049, s * 0.009],
-      [0.002, -0.052, s * 0.005],
-    ],
-    [0.0083, 0.009, 0.0065, 0.0017],
-    dark,
-    11,
-    8
+    (x, y, z) => glaze(x, y, z, far ? 0.04 : 0.5 * patch(x, -0.024, 0.012) * clamp(z * 135)),
+    !far,
+    -0.25,
+    -0.97,
+    0.083,
+    0.16
   )
 }
 
@@ -365,15 +328,17 @@ export function peak(w, parent) {
 
   const nearArmForm = part('Рука с серебряным бликом')
   arms(nearArmForm, false, sides)
+  const weights = bridgeArm(nearArmForm, sides, 7, 3)
   const nearArm = mount(nearArmForm, body, [0, 0, 0])
   const farArmForm = part('Дальняя рука')
   arms(farArmForm, true, sides)
+  bridgeArm(farArmForm, sides, 5)
   mount(farArmForm, body, [0, 0, 0])
   const wristForm = part('Кисть и сухожилия')
-  hand(wristForm, 1, sides)
+  hand(wristForm)
   const nearHand = mount(wristForm, body, local(wrist, pelvis))
   const farHandForm = part('Кисть в тени')
-  hand(farHandForm, -1, sides, true)
+  hand(farHandForm, true)
   const farHand = mount(farHandForm, body, local(farWrist, pelvis))
 
   // The warm dot is a convex reflection on a dark surface behind the arm.
@@ -427,19 +392,7 @@ export function peak(w, parent) {
       pivot[1] + Math.sin(lift) * end[0] + Math.cos(lift) * end[1],
       pivot[2] + end[2]
     )
-    for (let i = 7 * sides; i < positions.count; i++) {
-      const angle = lift * clamp((Math.floor(i / sides) - 7) / 3)
-      const c = Math.cos(angle)
-      const s = Math.sin(angle)
-      const x = rest[3 * i] - pivot[0]
-      const y = rest[3 * i + 1] - pivot[1]
-      const nx = baseNormals[3 * i]
-      const ny = baseNormals[3 * i + 1]
-      positions.setXY(i, pivot[0] + c * x - s * y, pivot[1] + s * x + c * y)
-      normals.setXY(i, c * nx - s * ny, s * nx + c * ny)
-    }
-    positions.needsUpdate = true
-    normals.needsUpdate = true
+    bendArm(positions, rest, weights, pivot, lift, normals, baseNormals)
   }
   move(0)
   w.animate.push(move)

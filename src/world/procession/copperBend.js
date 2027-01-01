@@ -1,3 +1,7 @@
+import { bridgeLeg, bridgeArm, bendArm } from './limbs.js'
+import { tubeDigit } from '../nativeSpan.js'
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { fitProfile } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { DynamicDrawUsage, Group, Object3D, Vector3 } from 'three'
@@ -305,6 +309,7 @@ function footing(form, sides, stations, side) {
     skin,
     sides
   )
+  bridgeLeg(leg, sides, 10, 20)
   // Keep the heel and ball against the deck with distinct toe pads.
   const position = leg.attributes.position
   for (let i = 0; i < position.count; i++) {
@@ -474,6 +479,7 @@ function handRig(part, body, point, near, sides) {
     skin,
     sides
   )
+  nativePalm(model.shapes[0], supporting(), sides, near ? -1 : 1)
   for (const [start, tip] of [
     [-0.015, -0.012],
     [-0.004, -0.002],
@@ -514,6 +520,7 @@ function handRig(part, body, point, near, sides) {
       15,
       9
     )
+    tubeDigit(digit.shapes[0], supporting(), i + 1)
     digit.oval(
       [widen, length * 0.88, -0.0014],
       [width * 0.59, 0.0063 - 0.0006 * i, 0.00135],
@@ -539,6 +546,7 @@ function handRig(part, body, point, near, sides) {
     16,
     9
   )
+  tubeDigit(thumbModel.shapes[0], supporting(), 0)
   thumbModel.oval(
     [0.024, 0.026, -0.0017],
     [0.005, 0.0065, 0.00145],
@@ -605,10 +613,12 @@ export function copperBend(w, parent) {
 
   const upper = part('Медный отблеск · согнутая рука')
   armSurface(upper, sides, true)
+  const weights = bridgeArm(upper, sides, 16, 12)
   const arm = mount(upper, body, [0, 0, 0])
   blendDeltoid(body, arm)
   const behind = part('Медный отблеск · дальняя рука')
   armSurface(behind, sides, false)
+  bridgeArm(behind, sides, 14)
   mount(behind, body, [0, 0, 0])
   const near = handRig(part, body, wrist, true, sides)
   const far = handRig(part, body, farWrist, false, sides)
@@ -620,8 +630,6 @@ export function copperBend(w, parent) {
   const vertices = arm.geometry.attributes.position
   vertices.setUsage(DynamicDrawUsage)
   const rest = vertices.array.slice()
-  const weights = new Float32Array(closeArm.length)
-  for (let row = 17; row < closeArm.length; row++) weights[row] = clamp((row - 16) / 12)
   const [ex, ey] = from(elbow, pelvis)
   const [wx, wy, wz] = from(wrist, pelvis)
   const target = new Vector3()
@@ -672,17 +680,7 @@ export function copperBend(w, parent) {
     const c = Math.cos(fold)
     const s = Math.sin(fold)
     near.palm.position.set(ex + (wx - ex) * c - (wy - ey) * s, ey + (wx - ex) * s + (wy - ey) * c, wz)
-    for (let row = 17; row < closeArm.length; row++) {
-      const c = Math.cos(fold * weights[row])
-      const s = Math.sin(fold * weights[row])
-      for (let j = 0; j < sides; j++) {
-        const i = row * sides + j
-        const x = rest[i * 3] - ex
-        const y = rest[i * 3 + 1] - ey
-        vertices.setXY(i, ex + x * c - y * s, ey + x * s + y * c)
-      }
-    }
-    vertices.needsUpdate = true
+    bendArm(vertices, rest, weights, [ex, ey], fold)
     arm.geometry.computeVertexNormals()
     join(arm.geometry, from(shoulder, pelvis), [0.112, 0.127, 0.113], 0.43)
   }

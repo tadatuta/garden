@@ -1,3 +1,7 @@
+import { nativeHead } from '../nativeHead.js'
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { modelTrunk } from '../figurePlanes.js'
 import { Group, Object3D, Quaternion, Vector3 } from 'three'
 import { TAU, clamp, color } from '../../paint.js'
@@ -103,6 +107,7 @@ function legs(m, sides) {
       hide,
       sides
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 2, sides, 0, 9, 5)
   }
 }
 
@@ -125,6 +130,7 @@ function likeness(m, sides) {
     hide,
     sides
   )
+  nativeHead(m.shapes.at(-1), supporting(), [0, 0, 0], -1)
   for (const d of [-1, 1]) {
     m.oval([-0.066, -0.015, d * 0.049], [0.026, 0.017, 0.012], 0x151614, [0, d * 0.37, -0.21], 16)
     m.oval([-0.069, -0.018, d * 0.057], [0.012, 0.006, 0.005], 0x5f5445, [0, d * 0.44, -0.28], 14)
@@ -186,6 +192,7 @@ function likeness(m, sides) {
 function grip(m, side, wrist) {
   const p = (x, y, z) => [x, y, z * side]
   m.oval(p(0.008, 0, 0.031), [0.027, 0.042, 0.016], hide, [0, 0.18 * side, -0.23], 19)
+  nativePad(m.shapes.at(-1), supporting())
   m.curl([wrist, p(0.033, 0.004, 0.04), p(0.011, -0.003, 0.032)], [0.018, 0.02, 0.022], hide, 12, 9)
   for (let i = 0; i < 4; i++) {
     const y = 0.024 - i * 0.018
@@ -204,6 +211,7 @@ function grip(m, side, wrist) {
       17,
       8
     )
+    tubeDigit(m.shapes.at(-1), supporting(), i + 1)
   }
   m.curl(
     [
@@ -218,6 +226,7 @@ function grip(m, side, wrist) {
     16,
     9
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 function brace(part, root, trunk, hand, shoulder, elbow, wrist, side, sides) {
@@ -236,6 +245,7 @@ function brace(part, root, trunk, hand, shoulder, elbow, wrist, side, sides) {
       hide,
       sides
     )
+    nativeSpan(m.shapes[0], supporting(), parent === root ? 7 : 8, sides)
     return mount(m, parent, [0, 0, 0])
   }
   const upper = bone(

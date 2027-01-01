@@ -47,7 +47,7 @@ function verify(g, sides, height) {
 
 let tested = 0
 for (const form of [supporting(), supporting(true), principal(), principal(true)]) {
-  for (const part of [0, 2, 4, 5, 6]) {
+  for (const part of [0, 2, 4, 5, 6, 7, 8, 9, 10]) {
     for (const [n, h] of [
       [8, 6],
       [18, 16],
@@ -60,7 +60,7 @@ for (const form of [supporting(), supporting(true), principal(), principal(true)
       for (let i = 0; i < attr.count; i++)
         attr.setXYZ(i, 3, 27, Math.round((255 * Math.floor(i / n)) / h))
       g.setAttribute('joints', attr)
-      if (h === 23 && part < 4) {
+      if (h === 23 && (part < 4 || part === 10)) {
         deferSpan(g, form, part, n, 0, 18, 10)
         assert.equal(g.attributes.position.count, n * (h + 1))
         verify(m.mesh().geometry, n, h)
@@ -70,6 +70,11 @@ for (const form of [supporting(), supporting(true), principal(), principal(true)
       }
       assert.equal(g.userData.nativeSpan.family, form.family)
       assert(g.userData.nativeSpan.sourceTriangles > 0)
+      // Source relief survives the fit even on a perfectly round guide.
+      const p = g.attributes.position
+      let crest = 0
+      for (let i = 0; i < p.count; i++) crest = Math.max(crest, Math.hypot(p.getX(i), p.getZ(i)) - 1)
+      assert(crest > 0.001, 'lost the radial relief of a SOMA strip')
       tested++
     }
   }

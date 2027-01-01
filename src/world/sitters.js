@@ -1,7 +1,7 @@
 import { deferSpan } from './nativeSpan.js'
 import { principal } from './cast.js'
-import { forgedBody } from './humanforge.js'
-import { nativePalm, nativePad, sitterHand } from './nativeHand.js'
+import { somaBody } from './somaBody.js'
+import { gesture as studyHand } from './gestures.js'
 import { digit } from './extremities.js'
 import { color } from '../paint.js'
 import { skinCage } from './anatomy.js'
@@ -12,26 +12,22 @@ import { MathUtils, Vector3 } from 'three'
 // Coordinates follow the painted study. The depth of the palm and the
 // foreshortening of the thumb are independent of the direction in the panel.
 export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
+  if (!f.classic) {
+    return studyHand(f, gesture === 'rest' ? (d < 0 ? 'brace' : 'far') : d < 0 ? 'held' : 'free', tint)
+  }
   const ax = Math.cos(angle),
     ay = Math.sin(angle)
   const point = (u, v, h) => f.p(x + ax * u - ay * d * v, y + ay * u + ax * d * v, z + h)
   // Roll the carpus into the heel of the hand, including bent wrists.
   f.oval(point(0.14, 0, 0.04), [2.31, 2.48, 2.19], tint, [], 24)
-  if (!f.classic) nativePad(f.shapes.at(-1), f.form)
-  const adam = !f.classic && gesture === 'rest'
-  const joined = !f.classic && (f.form.feminine || adam)
-  const warm = color(tint).lerp(color(0xc17252), adam ? 0.085 : 0.19)
+  const warm = color(tint).lerp(color(0xc17252), 0.19)
   const knuckle = () => warm
   sweep(
     f,
     [
       [-2, 0, 0, 1.96, 1.72],
-      adam ? [0.06, 0, 0, 1.38, 1.19] : [0.6, 0, 0, 2.46, 1.82],
-      adam
-        ? [2.85, 0.05, 0.16, 3.29, 1.65]
-        : joined
-          ? [2.35, 0.1, 0.19, 2.71, 1.49]
-          : [3.4, 0.1, 0.21, 3.48, 1.58],
+      [0.6, 0, 0, 2.46, 1.82],
+      [3.4, 0.1, 0.21, 3.48, 1.58],
       [5, 0.1, 0.31, 3.37, 1.27],
       [6.1, 0, 0.38, 2.7, 0.96],
       [6.8, 0, 0.41, 0.61, 0.27],
@@ -39,55 +35,24 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     18
   )
-  const hand = f.shapes.at(-1)
-  const start = f.shapes.length
-  if (!f.classic && !joined) nativePalm(hand, f.form, 18, d)
   for (let j = 0; j < 4; j++) {
     const k = j - 1.5,
       long = [6.67, 7.24, 6.39, 5.04][j]
     const fold = gesture === 'bless' && j >= 2 ? 1 : gesture === 'hold' ? 0.84 : 0
-    // Follow the arc of Adam’s metacarpals. Only the little finger
-    // lifts away from the pair in the middle of the planted hand.
     const path = (t) =>
-      adam
-        ? point(
-            4.91 + (long + 0.84) * t,
-            k * (1.61 + 0.06 * t) + (d < 0 && j === 3 ? 0.49 : -0.18) * t * t,
-            0.24 + 0.38 * Math.sin(t * Math.PI) + (d < 0 ? 0.32 : 0.86) * t * t
-          )
-        : point(
-            5.34 + long * t * (1 - 0.747 * fold * t),
-            k * (1.61 + t * (gesture === 'rest' ? 0.92 : 0.46)),
-            0.26 + (fold ? fold * 4.09 : 1.04) * t * t + 0.34 * Math.sin(t * 4 + j * 0.36)
-          )
-    digit(f, path, (adam ? 1.04 : 0.941) - j * 0.044, tint, [0, 0, 1], 0.86, 1, joined ? null : j + 1)
+      point(
+        5.34 + long * t * (1 - 0.747 * fold * t),
+        k * (1.61 + t * (gesture === 'rest' ? 0.92 : 0.46)),
+        0.26 + (fold ? fold * 4.09 : 1.04) * t * t + 0.34 * Math.sin(t * 4 + j * 0.36)
+      )
+    digit(f, path, 0.941 - j * 0.044, tint, [0, 0, 1], 0.86, 1, j + 1)
   }
   const thumb = (t) =>
-    adam
-      ? point(
-          1.08 + (d < 0 ? 6.03 : 6.45) * t,
-          -1.06 - (d < 0 ? 6.92 : 6.06) * t + 0.64 * t * t,
-          0.27 + (d < 0 ? 0.26 : 1.56) * t * t
-        )
-      : point(
-          0.71 + 5.45 * t + (gesture === 'hold' ? 1.51 * t * t : 0),
-          -1.07 - 5.57 * t + 1.72 * t * t,
-          1.96 * t * t
-        )
-  if (joined) {
-    digit(
-      f,
-      (t) => thumb(adam ? 0.31 + 0.69 * t : 0.39 + 0.61 * t),
-      adam ? 1.31 : 1.29,
-      tint,
-      [0, 0, 1],
-      0.86,
-      1,
-      null
+    point(
+      0.71 + 5.45 * t + (gesture === 'hold' ? 1.51 * t * t : 0),
+      -1.07 - 5.57 * t + 1.72 * t * t,
+      1.96 * t * t
     )
-    sitterHand(hand, f.shapes.splice(start), d, f.form.feminine)
-    return
-  }
   sweep(
     f,
     [
@@ -99,7 +64,6 @@ export function palm(f, [x, y, z], angle, d, tint, gesture = 'relax') {
     knuckle,
     14
   )
-  if (!f.classic) nativePalm(f.shapes.at(-1), f.form, 14, d)
   digit(f, (t) => thumb(0.36 + 0.64 * t), 1.13, tint, [0, 0, 1], 0.86, 1, 0)
 }
 function foot(f, eve, d, tint) {
@@ -155,9 +119,8 @@ const bell = (x) => Math.exp(-x * x)
 export function sitter(f, eve, tint) {
   if (!f.classic) {
     f.form ??= principal(eve)
-    forgedBody(f, eve)
+    somaBody(f, eve)
     for (const d of [-1, 1]) {
-      foot(f, eve, d, tint)
       const wrist = eve
         ? d < 0
           ? [272, 736, 22]

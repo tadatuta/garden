@@ -1,3 +1,5 @@
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { nativePad } from '../nativeHand.js'
 import { nativeHead } from '../nativeHead.js'
 import { supporting } from '../cast.js'
 // The small crouching silhouette at the west bridge approach. The visible
@@ -50,6 +52,7 @@ function hindlegs(m, n) {
       skin,
       n
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 2, n, 0, 5, 3)
     m.oval([x + 0.022, 0.026, z - 0.011], [0.062, 0.024, 0.031], skin, [0, side * 0.18, 0], n)
     for (let i = 0; i < 3; i++) {
       const tip = x - 0.064 + 0.006 * (i - 1) ** 2
@@ -89,6 +92,7 @@ function back(m, n) {
     skin,
     n
   )
+  nativeSpan(m.shapes[0], supporting(), 4, n)
   for (const side of [-1, 1]) {
     m.oval([-0.119, 0.161, side * 0.076], [0.082, 0.042, 0.037], fur, [0, side * 0.22, -0.46], n)
     m.oval([-0.189, 0.153, side * 0.087], [0.049, 0.043, 0.048], skin, [0, 0, -0.41], n)
@@ -195,10 +199,12 @@ function forelimb(m, length, upper, n) {
     skin,
     n
   )
+  nativeSpan(m.shapes[0], supporting(), upper ? 7 : 8, n)
 }
 
 function clenchedHand(m, n) {
   m.oval([-0.028, 0.002, 0], [0.046, 0.028, 0.037], skin, [0, 0, 0.03], n)
+  nativePad(m.shapes[0], supporting())
   for (let i = 0; i < 4; i++) {
     const z = -0.029 + 0.018 * i
     const tip = -0.073 - 0.004 * Math.sin((i * Math.PI) / 3)
@@ -215,6 +221,7 @@ function clenchedHand(m, n) {
       14,
       8
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
     m.oval([tip + 0.01, -0.018, z], [0.01, 0.005, 0.006], nail, [0, 0, -0.25], 8)
   }
   m.curl(
@@ -229,6 +236,7 @@ function clenchedHand(m, n) {
     14,
     8
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
 export function puller(w, root) {
@@ -263,7 +271,9 @@ export function puller(w, root) {
       skin,
       n
     )
+    nativeSpan(m.shapes[0], supporting(), 0, n, 0, 7, 4)
     m.oval([0.233, -0.063, -0.066], [0.022, 0.018, 0.017], skin, [0, 0, -0.4], n)
+    nativePad(m.shapes.at(-1), supporting())
     for (let i = 0; i < 3; i++) {
       const z = -0.079 + i * 0.01
       m.curl(
@@ -277,6 +287,7 @@ export function puller(w, root) {
         8,
         6
       )
+      tubeDigit(m.shapes.at(-1), supporting(), i + 1)
     }
   })
   const head = part('Остроухая голова', torso, [-0.228, 0.281, 0.011], (m) => skull(m, n))

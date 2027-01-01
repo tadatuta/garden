@@ -65,7 +65,7 @@ function slickHair(m, skull) {
   const p = skull.attributes.position
   const sides = m.world.cpu ? 64 : 82
   const rows = m.world.cpu ? 24 : 36
-  // The Rocketbox vertices have no ring order. Intersect the comb lines
+  // The SOMA vertices have no ring order. Intersect the comb lines
   // with the fitted triangles, moving the axis towards the actual crown.
   const vertices = Array.from({ length: p.count }, (_, i) => new T.Vector3().fromBufferAttribute(p, i))
   const top = vertices.reduce((a, b) => (a.y > b.y ? a : b))

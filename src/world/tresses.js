@@ -19,7 +19,7 @@ export function hair(m, h, k, length, hero, eden) {
     [0.24, 0.69, 0.22, 0.02, 0.06],
   ][k]
   const hairline = eden
-    ? [0.921, m.classic ? 0.743 : 0.953, m.classic ? 0.916 : 1.004][k]
+    ? [m.classic ? 0.921 : 0.984, m.classic ? 0.743 : 1.003, m.classic ? 0.916 : 1.014][k]
     : m.berry
       ? 1.011
       : high
@@ -39,7 +39,8 @@ export function hair(m, h, k, length, hero, eden) {
       (eden ? 0.016 : 0.042) * bell((a - part) / 0.16) -
       (eden ? fringe * 0.29 : fringe) * sin(4 * a + 0.66) * front +
       (eden ? 0.005 : 0.018) * sin(11 * a + 0.3)
-    const arc = Math.acos(clamp((line - 0.14) / 0.94, -1, 1)) * f
+    const rise = eden && !m.classic ? [0.132, 0.211, 0.083][k] * front * (1 - front) * 4 : 0
+    const arc = Math.acos(clamp((line + rise - 0.14) / 0.94, -1, 1)) * f
     const b =
       a + wave * (sin(f * 4.4 + 2 * a) + 0.32 * sin(7 * f - a)) * (1 - f) * 1.58 + (1 - f) * part * 0.47
     const crest = sin(PI * f)
@@ -82,6 +83,10 @@ export function hair(m, h, k, length, hero, eden) {
       return pigment
         .clone()
         .lerp(color(warm), root)
+        .lerp(
+          color(eden && k === 0 ? 0xd89e7a : 0xefe0bc),
+          eden && !m.classic ? [0.83, 0.14, 0.58][k] * clamp(cos(a)) * f ** 3 : 0
+        )
         .multiplyScalar(
           0.92 +
             0.13 * y +
@@ -125,7 +130,7 @@ export function hair(m, h, k, length, hero, eden) {
         const t = i / 11
         const f = 0.76 + t * (0.246 + 0.041 * sin(j * 6.74))
         const bend = curl * sin(5 * t - j * 0.31) * t
-        return scalp(f, a + bend, 0.011 + 0.014 * sin(PI * t))
+        return scalp(f, a + bend, 0.011 + 0.014 * sin(PI * t) - (m.classic ? 0 : 0.067 * t ** 3))
       })
       const dye = pigment
         .clone()

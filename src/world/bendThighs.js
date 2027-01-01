@@ -3,7 +3,7 @@ import { MathUtils } from 'three'
 const { smoothstep } = MathUtils
 const bell = (x) => Math.exp(-x * x)
 
-// The dense rows of the Rocketbox shorts double back over one another
+// The dense rows of the flexed hips double back over one another
 // between the saddle and the loaded knee. Fair those rows along the
 // thigh, restoring their transverse radius after each relaxation step.
 export function bendThighs(p, index, joints, { pelvis, legs, theta }) {

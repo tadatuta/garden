@@ -1,3 +1,5 @@
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
+import { supportEve } from '../src/world/creator.js'
 import assert from 'node:assert/strict'
 import { detail } from '../src/forms.js'
 import { Study } from '../src/world/art.js'
@@ -11,6 +13,50 @@ import { meetingScale, meetingU } from '../src/world/map.js'
 import { terrain } from './lib/terrain.mjs'
 import { foldCheck } from './lib/folds.mjs'
 
+// The clasp is stationary. Inspect the posed, skinned surfaces before
+// batching. The palm and the opposing thumb must both meet Eve's wrist.
+function clasp(f, body, held) {
+  const other = new Study(f.world, f.u, f.v, 'Благословение', f.ox, f.oy)
+  supportEve(other)
+  const grip = other.shapes.find((g) => g.userData.nativeHand)
+  const { base, lengths } = grip.userData.nativeHand
+  const wrist = new Vector3(...f.p(272, 736, 22))
+  const v = new Vector3(),
+    q = new Vector3()
+  const vertices = [],
+    faces = []
+  for (const g of [body, held, grip]) {
+    const offset = vertices.length / 3
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) vertices.push(p.getX(i), p.getY(i), p.getZ(i))
+    for (const j of g.index.array) faces.push(j + offset)
+  }
+  const joined = new BufferGeometry()
+    .setAttribute('position', new Float32BufferAttribute(vertices, 3))
+    .setIndex(faces)
+  foldCheck(joined, (i) => v.fromArray(vertices, i * 3).distanceToSquared(wrist) < 225)(
+    null,
+    'Eve and the Creator'
+  )
+  const distances = [Infinity, Infinity]
+  for (const g of [body, held]) {
+    const p = g.attributes.position
+    for (let j = 0; j < p.count; j++) {
+      v.fromBufferAttribute(p, j)
+      if (v.distanceToSquared(wrist) > 49) continue
+      for (let i = 0; i < base + lengths[0]; i++) {
+        const k = Number(i >= base)
+        distances[k] = Math.min(
+          distances[k],
+          q.fromBufferAttribute(grip.attributes.position, i).distanceToSquared(v)
+        )
+      }
+    }
+  }
+  console.log('Palm and thumb clearance in study units', distances.map(Math.sqrt))
+  assert(distances.every((d) => d < 0.45 ** 2))
+}
+
 const ground = terrain()
 for (const cpu of [true, false]) {
   detail(cpu)
@@ -18,7 +64,7 @@ for (const cpu of [true, false]) {
     const f = new Study({ cpu, ground }, meetingU, 830, 'Сотворение', 232, 835)
     sitter(f, kneel, 0xe3c996)
     const body = f.shapes[0]
-    assert.equal(body.userData.humanforge, true)
+    assert.equal(body.userData.somaBody.wrists.length, 2)
     const count = body.attributes.position.count
     portrait(
       f,
@@ -36,7 +82,8 @@ for (const cpu of [true, false]) {
       }
     )
     const animate = (kneel ? eve : adam)(f, 0, f.faces[0])
-    if (!kneel) {
+    seat(f, 0, meetingScale, kneel)
+    {
       // The planted and resting hands have different rotations. Inspect
       // the actual welded webbing and nail caps before merging the study.
       const hands = f.shapes.filter((g) => g.userData.nativeHand?.lengths)
@@ -44,16 +91,21 @@ for (const cpu of [true, false]) {
       for (const hand of hands) {
         const { side, lengths, rim } = hand.userData.nativeHand
         assert.equal(lengths.length, 5)
-        const wrist = side < 0 ? f.p(122, 809, 13) : f.p(171.98, 780.34, -3.8)
-        const p = hand.attributes.position
+        if (kneel && side > 0) clasp(f, body, hand)
+        const loop = body.userData.somaBody.wrists[Number(side < 0)]
+        assert.equal(loop.length, rim)
+        const p = hand.attributes.position,
+          q = body.attributes.position
+        const remaining = new Set(loop)
         for (let i = 0; i < rim; i++) {
-          const distance = Math.hypot(p.getX(i) - wrist[0], p.getY(i) - wrist[1], p.getZ(i) - wrist[2])
-          assert(distance < 1.6, 'Exposed hand rim at ' + side + ' / ' + i)
+          const neighbor = loop.find(
+            (j) => Math.hypot(p.getX(i) - q.getX(j), p.getY(i) - q.getY(j), p.getZ(i) - q.getZ(j)) < 1e-5
+          )
+          assert(remaining.delete(neighbor), 'Exposed hand rim ' + side + ' / ' + i)
         }
-        foldCheck(hand, () => true)(null, 'Adam hand ' + hand.userData.nativeHand.side)
+        foldCheck(hand, () => true)(null, (kneel ? 'Eve' : 'Adam') + ' hand ' + side)
       }
     }
-    seat(f, 0, meetingScale, kneel)
     const check = foldCheck(body, (i) => i < count)
     const b = palette(35)
     for (const t of [0, 2.21, 4.12, 5.84, 7.29, 10.26, 12.99]) {

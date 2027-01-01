@@ -144,7 +144,9 @@ export function surfaceSampler(g, low, high, axis = 2) {
     for (let i = y0; i <= y1; i++) for (let j = x0; j <= x1; j++) cells[i * columns + j].push(tri)
   }
   if (!triangles.length) return (_x, _y, fallback) => fallback
-  return (px, y, fallback) => {
+  // A caller attaching a movable feature can also sample the colour and
+  // normal at the exact same triangle, including on a fold.
+  return (px, y, fallback, hit = null) => {
     let best = -Infinity
     for (const { a, b, c, s, t, u, v, det } of cells[row(y) * columns + column(px)]) {
       const dx = px - p[a + x],
@@ -153,7 +155,16 @@ export function surfaceSampler(g, low, high, axis = 2) {
       if (l < 0 || l > 1) continue
       const k = (s * dy - u * dx) / det
       if (k < 0 || l + k > 1) continue
-      best = Math.max(best, (1 - l - k) * p[a + axis] + l * p[b + axis] + k * p[c + axis])
+      const depth = (1 - l - k) * p[a + axis] + l * p[b + axis] + k * p[c + axis]
+      if (depth <= best) continue
+      best = depth
+      if (hit) {
+        hit.a = a / 3
+        hit.b = b / 3
+        hit.c = c / 3
+        hit.l = l
+        hit.k = k
+      }
     }
     return best === -Infinity ? fallback : best
   }

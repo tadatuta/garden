@@ -81,7 +81,7 @@ export function cherry(w, u, v, radius, at) {
     const stem = grip
       .sub(pin)
       .divideScalar(radius)
-      .multiplyScalar(u < 1268 ? 0.768 : 0.765)
+      .multiplyScalar(u < 1268 ? 0.737 : 0.817)
     const mid = stem.clone().multiplyScalar(0.57)
     mid.y += 0.006
     m.curl(

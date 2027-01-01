@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -65,6 +67,7 @@ function appleHand(m, arm) {
     (x, y, z) => palm.clone().lerp(warm, 0.13 + 3 * z + 0.12 * bell((y - 0.047) / 0.012)),
     16
   )
+  nativePalm(m.shapes[start], casting(m), 16, arm.d)
   for (let i = 0; i < 4; i++) {
     const x = 0.028 - i * 0.0187
     const size = [0.0107, 0.011, 0.0102, 0.009][i]
@@ -78,7 +81,10 @@ function appleHand(m, arm) {
       },
       size,
       skin,
-      [0, 0, -1]
+      [0, 0, -1],
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -93,7 +99,10 @@ function appleHand(m, arm) {
     },
     0.0145,
     skin,
-    [1, 0, 0]
+    [1, 0, 0],
+    0.86,
+    1,
+    0
   )
   const [x, y, z] = arm.wrist
   for (const g of m.shapes.slice(start)) g.translate(x, y, z)

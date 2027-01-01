@@ -154,7 +154,7 @@ export function offerCherry(w, o) {
     .normalize()
     .applyAxisAngle(handAlong, 0.56 * hand.d)
   const palm = vector(hand.wrist).addScaledVector(handAlong, 0.064).addScaledVector(handIn, 0.021)
-  const cherry = vector(hand.wrist).addScaledVector(handAlong, 0.093).addScaledVector(handIn, 0.079)
+  const cherry = vector(hand.wrist).addScaledVector(handAlong, 0.093).addScaledVector(handIn, 0.087)
   const lifted = body.legs[1]
   const ankle = vector(lifted.ankle)
   // On the painting the dark bird meets the top of the raised foot.
@@ -189,7 +189,7 @@ export function offerCherry(w, o) {
     pivot(fixed[2], fixed[1], root.toArray(), 0.29, 0.013, 0.015)
     o.updateMatrixWorld(true)
     // The folded thigh extends below the rigid sacrum.
-    o.position.y += 0.032 - gap(back)
+    o.position.y += 0.044 - gap(back)
     o.updateMatrixWorld(true)
     inverse.copy(o.matrixWorld).invert()
     const nearLeg = body.legs[0]

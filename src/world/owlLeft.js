@@ -149,7 +149,7 @@ export function owlLeft(w, o) {
   const handRay = new Vector3()
   const faceRay = new Vector3()
   const gripPoint = new Vector3()
-  const cherryOffset = new Vector3(0.217, 0.137, 0.009)
+  const cherryOffset = new Vector3(0.226, 0.1427, 0.0094)
   const fingers = arms[1]
   const bindAxis = vec(fingers.wrist).sub(vec(fingers.elbow)).normalize()
   const bindPalm = new Vector3(-fingers.d, 0, 0.18)

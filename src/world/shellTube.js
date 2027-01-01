@@ -83,8 +83,8 @@ export function shellTube(w, o) {
 
   // Each ankle is fitted to a different slope of the concave shell.
   const kneeling = [
-    [-0.025, 0.147, -0.28, 0.047, -0.024, -0.001, -0.092, -0.28],
-    [0.007, -0.004, -0.121, 0.008, -0.006, 0.001, 0.05, -0.363],
+    [-0.025, 0.181, -0.28, 0.047, -0.024, -0.001, -0.092, -0.28],
+    [0.007, 0.022, -0.121, 0.008, -0.006, 0.001, 0.05, -0.363],
   ]
   const feet = body.legs.map(({ thigh, ankle }, i) => {
     const [x, y, z, pitch, yaw, roll] = kneeling[i]

@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { Matrix4, Ray, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -272,6 +274,7 @@ function holdingHand(m, arm) {
     16,
     [0, 0, -1]
   )
+  nativePalm(m.shapes[first], casting(m), 16, arm.d)
   const fingers = [
     [
       [-0.027, 0.078, 0.01],
@@ -319,7 +322,10 @@ function holdingHand(m, arm) {
         }),
       [0.0108, 0.011, 0.0103, 0.0093, 0.014][i],
       skin,
-      i === 4 ? [-1, 0, 0] : [0, 0, -1]
+      i === 4 ? [-1, 0, 0] : [0, 0, -1],
+      0.86,
+      1,
+      i === 4 ? 0 : i + 1
     )
   }
   for (const g of m.shapes.slice(first)) g.applyMatrix4(frame)

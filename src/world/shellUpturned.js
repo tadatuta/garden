@@ -1,4 +1,6 @@
-import { fairShoulders } from './fairShoulders.js'
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
+import { fairShoulders, armRoll } from './fairShoulders.js'
 import { Euler, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { actorAt, expression, eyes, plant } from './acting.js'
@@ -48,6 +50,7 @@ function liftedHand(model, arm, handFrame) {
     model.world.cpu ? 12 : 18,
     back
   )
+  nativePalm(model.shapes[first], casting(model), model.world.cpu ? 12 : 18, arm.d)
 
   for (const [i, length] of [0.057, 0.081, 0.092, 0.08].entries()) {
     const x = (i - 1.54) * 0.0187,
@@ -59,7 +62,10 @@ function liftedHand(model, arm, handFrame) {
       (t) => [x + spread * t, y + length * (t - 0.064 * t ** 3), 0.002 - bend * t ** 2],
       0.0087 + i * 0.00055,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      4 - i
     )
   }
   digit(
@@ -67,7 +73,10 @@ function liftedHand(model, arm, handFrame) {
     (t) => [0.023 + 0.041 * Math.sin(1.6 * t), 0.025 + 0.112 * t, 0.008 - 0.032 * t ** 2],
     0.013,
     skin,
-    [0.6, 0, 0.8]
+    [0.6, 0, 0.8],
+    0.86,
+    1,
+    0
   )
   arm.knuckle = new Vector3(-0.003, 0.085, -0.005).applyMatrix4(handFrame).toArray()
   for (const shape of model.shapes.slice(first)) {
@@ -137,6 +146,8 @@ export function shellUpturned(w, o) {
     breathAt,
   })
 
+  // Turn the humerus as the elbow lifts past the chest.
+  const twist = armRoll(raised, -0.78)
   const restWrist = new Vector3(...raised.wrist)
   const restAlong = restWrist
     .clone()
@@ -281,6 +292,7 @@ export function shellUpturned(w, o) {
     const hand = b[raised.id + 2]
     frame(hand, p, handAlong, handOutward).multiply(handInverse)
     plant(b, raised.id, raised.shoulder, raised.elbow, raised.wrist, b[2], hand, raisedPole)
+    b[raised.id].multiply(twist)
     pivot(b[raised.finger], hand, raised.knuckle, -0.043 * attend + 0.085 * ease, 0.032 * answer, 0)
 
     p.copy(freeWorld).applyMatrix4(inverse)
@@ -307,6 +319,6 @@ export function shellUpturned(w, o) {
   pose(a, 0)
   fairShoulders(o, 40, null, 'axilla')
   supportedPose(w, a, () => {})
-  lining(w, body.nativeSkin ? 0.026 : 0)
+  lining(w, body.nativeSkin ? 0.088 : 0)
   return o
 }

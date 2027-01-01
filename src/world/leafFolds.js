@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './shoulders.js'
 import { Float32BufferAttribute, MathUtils, Matrix3, Matrix4, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -74,6 +76,7 @@ function palm(m, { d, elbow, wrist, id }) {
     pigment,
     m.world.cpu ? 11 : 18
   )
+  nativePalm(m.shapes[start], casting(m), m.world.cpu ? 11 : 18, d)
   for (let j = 0; j < 4; j++) {
     const root = thumb * (0.027 - 0.0185 * j)
     const fan = thumb * [0.027, 0.009, -0.008, -0.025][j]
@@ -88,7 +91,10 @@ function palm(m, { d, elbow, wrist, id }) {
       ],
       0.0111 - 0.0006 * j,
       ochre,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      j + 1
     )
   }
   m.oval([0.023 * thumb, 0.035, -0.009], [0.022, 0.028, 0.015], pigment, [0, 0, -0.38 * thumb], 16)
@@ -97,7 +103,10 @@ function palm(m, { d, elbow, wrist, id }) {
     (t) => [thumb * (0.024 + 0.06 * t - 0.008 * t ** 3), 0.037 + 0.072 * t, -0.002 - 0.022 * t * t],
     0.014,
     ochre,
-    [0.57 * thumb, 0, 1]
+    [0.57 * thumb, 0, 1],
+    0.86,
+    1,
+    0
   )
   assign(m, start, id + 2)
   for (const g of m.shapes.slice(start)) g.applyMatrix4(rest)

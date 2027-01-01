@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './shoulders.js'
 import { Float32BufferAttribute, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -76,12 +78,13 @@ function pointingHand(w, o, arm) {
     dye,
     w.cpu ? 12 : 19
   )
+  nativePalm(m.shapes[0], casting(m), w.cpu ? 12 : 19, arm.d)
   const index = (t) => [
     0.022 + 0.012 * t + 0.004 * t * t,
     0.083 + 0.087 * t,
     0.004 - 0.02 * t - 0.01 * t ** 3,
   ]
-  const finger = digit(m, index, 0.0115, complexion, [0, 0, 1])
+  const finger = digit(m, index, 0.0115, complexion, [0, 0, 1], 0.86, 1, 1)
   bind(finger, 18, 26, (_, y) => smoothstep(y, 0.086, 0.117))
   for (let j = 0; j < 3; j++) {
     const length = [0.087, 0.081, 0.067][j]
@@ -99,7 +102,10 @@ function pointingHand(w, o, arm) {
       },
       width,
       complexion,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      j + 2
     )
   }
   m.oval([0.021, 0.036, -0.014], [0.017, 0.028, 0.012], dye, [0.18, 0, -0.32], 16)
@@ -112,7 +118,10 @@ function pointingHand(w, o, arm) {
     ],
     0.0132,
     complexion,
-    [1, 0, 0.62]
+    [1, 0, 0.62],
+    0.86,
+    1,
+    0
   )
   assign(m, 0, 18)
   for (const g of m.shapes) {

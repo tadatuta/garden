@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { BufferGeometry, MathUtils, Matrix4, Vector3 } from 'three'
 import { color } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -79,6 +81,7 @@ function grasp(m, arm) {
     m.world.cpu ? 14 : 20,
     back
   )
+  nativePalm(m.shapes[start], casting(m), m.world.cpu ? 14 : 20, arm.d)
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.0188
     const length = [0.083, 0.088, 0.081, 0.071][j]
@@ -92,7 +95,10 @@ function grasp(m, arm) {
       },
       0.0105 - 0.0005 * j,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
   }
   sweep(
@@ -115,7 +121,10 @@ function grasp(m, arm) {
     },
     0.013,
     skin,
-    [-1, -0.3, 0]
+    [-1, -0.3, 0],
+    0.86,
+    1,
+    0
   )
   const up = new Vector3(...arm.wrist).sub(new Vector3(...arm.elbow)).normalize()
   const across = new Vector3().crossVectors(up, new Vector3(-1, 0, -0.18)).normalize()

@@ -101,7 +101,7 @@ export function jarLeft(w, o) {
   const { hips, pelvis, face, legs, arms } = body
   o.rotation.set(0, 1.306, 0, 'YXZ')
   o.scale.setScalar(1.311)
-  o.position.set(18.36, 0, 18.677)
+  o.position.set(18.308, 0, 18.69)
   const waist = [hips, pelvis, 0]
   const [x, y, z] = face.origin
   const neck = [x, y - 0.117, z - 0.033]

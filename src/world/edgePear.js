@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -291,6 +293,7 @@ function hold(m, arm, wristPose, digits, normal) {
     18,
     [0, 0, -1]
   )
+  nativePalm(m.shapes[start], casting(m), 18, arm.d)
   for (const [i, [p, q, r, s]] of digits.entries()) {
     digit(
       m,
@@ -301,7 +304,10 @@ function hold(m, arm, wristPose, digits, normal) {
         }),
       [0.011, 0.0107, 0.0102, 0.0089, 0.0145][i],
       skin,
-      i === 4 ? [0.9, 0, -0.3] : [0, 0, -1]
+      i === 4 ? [0.9, 0, -0.3] : [0, 0, -1],
+      0.86,
+      1,
+      i === 4 ? 0 : i + 1
     )
   }
   for (const g of m.shapes.slice(start)) g.applyMatrix4(wrist)
@@ -399,7 +405,7 @@ export function edgePear(w, o) {
   const top = hold(
     m,
     upper,
-    frame([-0.566, 1.526, 0.226], [0.15, 0.98, 0.04], [1, 0, 0.22]),
+    frame([-0.5671, 1.526, 0.22576], [0.15, 0.98, 0.04], [1, 0, 0.22]),
     [
       [
         [-0.027, 0.079, 0.004],

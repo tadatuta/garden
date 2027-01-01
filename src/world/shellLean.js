@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './fairShoulders.js'
 import { Euler, Matrix4, Raycaster, Vector3 } from 'three'
 import { clamp, TAU } from '../paint.js'
@@ -76,6 +78,7 @@ function bracingHand(w, model, arm, shell) {
     [0.002, 0.107, saddle + 0.021, 0.017, 0.007],
   ]
   sweep(model, palm, skin, w.cpu ? 14 : 18, [0, 0, 1])
+  nativePalm(model.shapes[first], casting(model), w.cpu ? 14 : 18, arm.d)
   const lengths = [0.078, 0.085, 0.08, 0.063]
   for (let i = 0; i < lengths.length; i++) {
     const x = (i - 1.57) * 0.0187
@@ -93,7 +96,10 @@ function bracingHand(w, model, arm, shell) {
       ],
       0.0108 - 0.00068 * i,
       skin,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      i + 1
     )
   }
   const thumb = (t) => [-0.023 - 0.043 * Math.sin(1.12 * t), 0.037 + 0.073 * t]
@@ -113,7 +119,7 @@ function bracingHand(w, model, arm, shell) {
     12,
     [0, 0, 1]
   )
-  digit(model, (t) => thumbPoint(0.31 + 0.69 * t), 0.013, skin, [0, 0, 1])
+  digit(model, (t) => thumbPoint(0.31 + 0.69 * t), 0.013, skin, [0, 0, 1], 0.86, 1, 0)
   arm.knuckle = new Vector3(0, 0.089, saddle + 0.02).applyMatrix4(rest).toArray()
   for (const g of model.shapes.slice(first)) {
     g.applyMatrix4(rest)

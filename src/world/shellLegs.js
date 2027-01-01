@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './fairShoulders.js'
 import { Matrix4, MathUtils, Quaternion, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
@@ -50,6 +52,7 @@ function hangingHand(m, arm) {
     m.world.cpu ? 13 : 19,
     dorsal
   )
+  nativePalm(m.shapes[first], casting(m), m.world.cpu ? 13 : 19, arm.d)
   const lengths = [0.06, 0.079, 0.088, 0.075]
   for (const [i, length] of lengths.entries()) {
     const x = (i - 1.38) * 0.018
@@ -61,7 +64,10 @@ function hangingHand(m, arm) {
       (t) => [x + spread * t, y + length * (t - 0.047 * t ** 3), 0.002 - bend * t ** 2],
       0.008 + i * 0.00057,
       skin,
-      dorsal
+      dorsal,
+      0.86,
+      1,
+      4 - i
     )
   }
   digit(
@@ -69,7 +75,10 @@ function hangingHand(m, arm) {
     (t) => [0.027 + 0.032 * Math.sin(t * 1.37), 0.032 + 0.085 * t, -0.003 - 0.016 * t ** 2],
     0.0118,
     skin,
-    dorsal
+    dorsal,
+    0.86,
+    1,
+    0
   )
   arm.knuckle = new Vector3(0.003, 0.087, 0).applyMatrix4(rest).toArray()
   for (const g of m.shapes.slice(first)) {
@@ -167,8 +176,8 @@ export function shellLegs(w, o) {
   }
   pivot(b[1], identity, pelvis, 0.43, -0.24, -0.034)
   const ankles = [
-    [-20.07, 42.37, -0.041, -0.62, 0.054],
-    [-20.053, 42.72, 0.052, -0.09, -0.028],
+    [-20.12, 42.32, -0.041, -0.62, 0.054],
+    [-20.101, 42.72, 0.052, -0.09, -0.028],
   ]
   for (const [i, { thigh, hip, knee, ankle }] of body.legs.entries()) {
     const [x, z, pitch, turn, roll] = ankles[i]

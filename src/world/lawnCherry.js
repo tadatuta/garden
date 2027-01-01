@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { Matrix4, Sphere, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, eyes, plant } from './acting.js'
@@ -46,6 +48,7 @@ function raisedHand(m, arm, bind) {
     m.world.cpu ? 12 : 18,
     back
   )
+  nativePalm(m.shapes[first], casting(m), m.world.cpu ? 12 : 18, arm.d)
   // The index and thumb meet the skin of the cherry. The other three
   // fingers are open and follow the rise of the wrist.
   const fingers = [
@@ -95,7 +98,10 @@ function raisedHand(m, arm, bind) {
         }),
       [0.0107, 0.0105, 0.0098, 0.009, 0.0151][i],
       skin,
-      i === 4 ? [-1, 0, 0] : back
+      i === 4 ? [-1, 0, 0] : back,
+      0.86,
+      1,
+      i === 4 ? 0 : i + 1
     )
   }
   for (const g of m.shapes.slice(first)) g.applyMatrix4(bind)
@@ -266,7 +272,7 @@ export function lawnCherry(w, o, listener) {
   // The left fingertips stay on the lip of the opened fruit.
   const leftPose = handFrame(
     new Matrix4(),
-    new Vector3(0.142, 0.3574, 0.3),
+    new Vector3(0.142, 0.3513, 0.3),
     new Vector3(-0.29, -0.2, 0.94),
     new Vector3(0.15, -1, -0.04)
   ).multiply(leftInverse)

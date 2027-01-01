@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders, armRoll } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
@@ -46,6 +48,7 @@ function grippingHand(m, arm, wristFrame) {
     14,
     back
   )
+  nativePalm(m.shapes[first], casting(m), 14, arm.d)
   for (let i = 0; i < 4; i++) {
     const x = 0.026 - 0.019 * i,
       top = 0.107 - 0.004 * i
@@ -56,7 +59,7 @@ function grippingHand(m, arm, wristFrame) {
       vector(x + 0.004, top - 0.006, 0.058),
       vector(x + 0.006, top - 0.023 + 0.003 * i, 0.048),
     ])
-    digit(m, (t) => inBind(joints.getPoint(t)), 0.0102 - 0.00065 * i, skin, back)
+    digit(m, (t) => inBind(joints.getPoint(t)), 0.0102 - 0.00065 * i, skin, back, 0.86, 1, i + 1)
   }
   const thumb = new CatmullRomCurve3([
     vector(0.018, 0.023, 0.006),
@@ -70,7 +73,10 @@ function grippingHand(m, arm, wristFrame) {
     (t) => inBind(thumb.getPoint(t)),
     0.0125,
     skin,
-    vector(1, 0, -0.35).transformDirection(wristFrame).toArray()
+    vector(1, 0, -0.35).transformDirection(wristFrame).toArray(),
+    0.86,
+    1,
+    0
   )
   assign(m, first, arm.id + 2)
 }
@@ -232,7 +238,7 @@ export function shellFlower(w, o) {
   const floor = (x, z) => (w.ground ? terrainY(w.ground, x, z) : height(x, z))
   const feet = body.legs.map(() => new Matrix4())
   const farHand = new Matrix4()
-  const farWrist = vector(-22.443, 3.121, 38.516)
+  const farWrist = vector(-22.443, 3.121, 38.529)
   const farAlong = vector(0.49, -0.56, 0.67)
   const farPalm = vector(0.37, -0.59, -0.72)
   const { position, joints } = o.geometry.attributes

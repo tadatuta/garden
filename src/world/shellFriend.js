@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders, armRoll } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
@@ -88,6 +90,7 @@ function restingHand(m, frame, arm) {
     m.world.cpu ? 12 : 18,
     back
   )
+  nativePalm(m.shapes[first], casting(m), m.world.cpu ? 12 : 18, arm.d)
   // The fingertips turn over the shoulder. The thumb stays on the near side.
   for (const [i, length] of [0.077, 0.085, 0.077, 0.063].entries()) {
     const x = (i - 1.42) * 0.0195
@@ -98,7 +101,7 @@ function restingHand(m, frame, arm) {
       point(x + 0.009 * (i - 1.1), y + length * 0.78, 0.012 + (0.016 * i) / 3),
       point(x + 0.011 * (i - 1.1), y + length, 0.019 + (0.017 * i) / 3),
     ])
-    digit(m, (t) => path.getPoint(t).toArray(), 0.0104 - 0.00052 * i, skin, back)
+    digit(m, (t) => path.getPoint(t).toArray(), 0.0104 - 0.00052 * i, skin, back, 0.86, 1, i + 1)
   }
   const thumb = new CatmullRomCurve3([
     point(0.021, 0.021, 0.008),
@@ -106,7 +109,7 @@ function restingHand(m, frame, arm) {
     point(0.061, 0.068, 0.021),
     point(0.064, 0.091, 0.024),
   ])
-  digit(m, (t) => thumb.getPoint(t).toArray(), 0.0133, skin, [0.55, 0, -0.83])
+  digit(m, (t) => thumb.getPoint(t).toArray(), 0.0133, skin, [0.55, 0, -0.83], 0.86, 1, 0)
   for (const shape of m.shapes.slice(first)) shape.applyMatrix4(frame)
   assign(m, first, arm.id + 2)
 }
@@ -213,7 +216,7 @@ export function shellFriend(w, o, peer) {
     along.addScaledVector(normal, -along.dot(normal)).normalize()
     at.copy(surface)
       .addScaledVector(along, -0.125 * scale)
-      .addScaledVector(normal, 0.028 * scale)
+      .addScaledVector(normal, 0.045 * scale)
     at.applyMatrix4(inverse)
     along.transformDirection(inverse)
     normal.negate().transformDirection(inverse)

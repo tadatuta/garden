@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
@@ -92,6 +94,7 @@ function fingers(m, arm, frame, gripping) {
     m.world.cpu ? 12 : 16,
     [0, 0, -1]
   )
+  nativePalm(m.shapes[start], casting(m), m.world.cpu ? 12 : 16, arm.d)
   for (let j = 0; j < 4; j++) {
     const x = arm.d * (j - 1.47) * 0.0189
     const y = 0.079 - 0.003 * (j - 1.2) ** 2

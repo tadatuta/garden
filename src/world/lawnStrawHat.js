@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './fairShoulders.js'
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { clamp, color, TAU } from '../paint.js'
@@ -45,6 +47,7 @@ function grippingHand(m, frame, arm) {
     16,
     vec(0, 0, -1).transformDirection(frame).toArray()
   )
+  nativePalm(m.shapes[first], casting(m), 16, arm.d)
   // The four fingers wrap around the stem from the forward side.
   for (let i = 0; i < 4; i++) {
     const u = (i - 1.5) * 0.019,
@@ -61,7 +64,10 @@ function grippingHand(m, frame, arm) {
       (t) => path.getPoint(t).applyMatrix4(frame).toArray(),
       0.0098 - 0.00065 * i,
       skin,
-      vec(0, 0, -1).transformDirection(frame).toArray()
+      vec(0, 0, -1).transformDirection(frame).toArray(),
+      0.86,
+      1,
+      i + 1
     )
   }
   const thumb = new CatmullRomCurve3([
@@ -76,7 +82,10 @@ function grippingHand(m, frame, arm) {
     (t) => thumb.getPoint(t).applyMatrix4(frame).toArray(),
     0.014,
     skin,
-    vec(-1, 0, 0).transformDirection(frame).toArray()
+    vec(-1, 0, 0).transformDirection(frame).toArray(),
+    0.86,
+    1,
+    0
   )
   assign(m, first, arm.id + 2)
 }

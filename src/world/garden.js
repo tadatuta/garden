@@ -339,7 +339,7 @@ export function lawnPair(w, listener, sitter) {
   lawnListener(w, listener)
   const { cherry } = lawnCherry(w, sitter, listener.actor)
   listener.actor.focusTarget = cherry
-  const mottled = mottledFruit(w, -10.36, 37.7, 0.46, 2.035)
+  const mottled = mottledFruit(w, -10.36, 37.7, 0.46, 2.05)
   const shell = tornFruit(w, -11.865, 39.415, 0.33, 1.771)
   return { mottled, ...shell }
 }

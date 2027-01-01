@@ -147,9 +147,9 @@ function shelter(m) {
     (a, h, b) => {
       const x = -1.06 + 0.888 * round(a, 0.49)
       const z = 1.548 + 1.01 * round(b, 0.67)
-      // The feet behind the kneeling figure are above the knees.
-      // Let the shelf fall away towards the mouth of the grotto.
-      return [x, h - 0.016 - 0.024 * clamp((z - 1.31) / 0.19), z]
+      // The extended feet rest lower than the knees. Leave room for
+      // the toes at the back, then raise the ledge under both shins.
+      return [x, h - 0.076 + 0.04 * clamp((z - 1.31) / 0.19), z]
     },
     (x, y, z) =>
       color(0x44331f).lerp(color(0x93804c), clamp(0.47 + y * 0.6 + 0.29 * fb(x * 1.87, z * 2.7)))

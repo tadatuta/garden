@@ -1,5 +1,7 @@
 import { color, clamp, TAU } from '../paint.js'
 import { Model } from './art.js'
+import { casting } from './cast.js'
+import { nativeSpan, tubeDigit } from './nativeSpan.js'
 import { terrainY } from './grove.js'
 import { X, Z } from './map.js'
 import { miniatureTorso } from './miniatures.js'
@@ -71,6 +73,7 @@ function sleeper(w, ground, y) {
       11,
       [0, 1, 0]
     )
+    nativeSpan(arm, casting(m), 0, 11, 0, 9, 5)
     join(arm, s, [0.129, 0.124, 0.102])
     for (let j = 0; j < 5; j++) {
       const z = wrist[2] + d * (j - 2.25) * 0.017
@@ -86,6 +89,7 @@ function sleeper(w, ground, y) {
         6,
         6
       )
+      tubeDigit(m.shapes.at(-1), casting(m), j)
     }
     const hip = [0.055, 0.119, d * 0.068],
       knee = [0.363, 0.056, d * (near ? 0.082 : 0.114)],
@@ -112,6 +116,7 @@ function sleeper(w, ground, y) {
       12,
       [0, 1, 0]
     )
+    nativeSpan(thigh, casting(m), 2, 12, 0, 10, 5)
     join(thigh, hip, [0.147, 0.115, 0.102])
     for (let j = 0; j < 5; j++)
       m.oval(
@@ -125,6 +130,7 @@ function sleeper(w, ground, y) {
   // Lay the body along the local slope. Only soft tissue at supports
   // flattens. The arch above the lower back remains clear of the grass.
   for (const g of m.shapes) {
+    g.finishSkin?.()
     const p = g.attributes.position
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k),

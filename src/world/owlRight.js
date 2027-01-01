@@ -1,3 +1,4 @@
+import { thumbRange } from './handRegion.js'
 import { MathUtils, Matrix4, Sphere, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
 import { terrainY } from './grove.js'
@@ -23,15 +24,7 @@ function pigment(w, o, open, lifted) {
   const palm = new Vector3(1, 0, 0.18)
   palm.addScaledVector(along, -palm.dot(along)).normalize().applyAxisAngle(along, -0.56)
   const across = new Vector3().crossVectors(palm, along)
-  // In extremities.hand the last twelve rings form the whole thumb.
-  // Turn it at its base without dragging the neighbouring index finger.
-  let thumbStart = position.count
-  for (let i = position.count - 1; i >= 0; i--) {
-    if (joints.getX(i) === open.id + 2 && joints.getY(i) === open.finger) {
-      thumbStart = i + 1 - 12 * (w.cpu ? 9 : 12)
-      break
-    }
-  }
+  const isThumb = thumbRange(joints, open.finger)
   const base = along
     .clone()
     .multiplyScalar(0.052)
@@ -49,14 +42,15 @@ function pigment(w, o, open, lifted) {
       const length = p.dot(along)
       const side = p.dot(across)
       const tips = smoothstep(length, 0.086, 0.157)
-      if (i >= thumbStart) {
-        p.sub(base).applyAxisAngle(palm, -0.49).add(base)
-        n.fromBufferAttribute(normal, i).applyAxisAngle(palm, -0.49)
+      if (isThumb(i)) {
+        const angle = -0.49 * smoothstep(length, 0.05, 0.09)
+        p.sub(base).applyAxisAngle(palm, angle).add(base)
+        n.fromBufferAttribute(normal, i).applyAxisAngle(palm, angle)
         normal.setXYZ(i, n.x, n.y, n.z)
       } else p.addScaledVector(across, -0.19 * side * tips)
       p.add(wrist)
       position.setXYZ(i, p.x, p.y, p.z)
-      light = i >= thumbStart ? 1.06 : 0.91 + 0.13 * tips
+      light = isThumb(i) ? 1.06 : 0.91 + 0.13 * tips
     } else if (bone === lifted.thigh || bone === lifted.thigh + 1) {
       p.sub(knee)
       const joint = Math.exp(-p.lengthSq() / 0.018)

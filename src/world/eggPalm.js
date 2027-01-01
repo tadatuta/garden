@@ -1,3 +1,4 @@
+import { thumbRange } from './handRegion.js'
 import { sitterPigment } from './people.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
@@ -99,12 +100,9 @@ export function fitEggPalm(w, o, shell) {
   const [raised] = hands
   const fromPalm = raised.bind.clone().invert()
   const { smoothstep, lerp } = MathUtils
-  // In extremities.hand the thumb is the last sweep. Turn the whole digit
-  // at its base, including its nail and the underside next to the index.
-  let end = joints.count
-  while (end && joints.getY(end - 1) !== raised.finger) end--
-  const thumbStart = end - 12 * (w.cpu ? 9 : 12)
-  const turn = pivot(new Matrix4(), identity, [0.049, 0.009, 0.032], 0, -0.45, -0.20)
+  const isThumb = thumbRange(joints, raised.finger)
+  const turned = new Vector3()
+  const turn = pivot(new Matrix4(), identity, [0.049, 0.009, 0.032], 0, -0.45, -0.2)
   // Tile 167. The short thumb opens to the right. The four fingers are
   // almost straight, with a warm crease across the palm below their roots.
   for (let i = 0; i < tint.count; i++) {
@@ -129,7 +127,7 @@ export function fitEggPalm(w, o, shell) {
         const tip = smoothstep(x, 0.099, 0.161)
         const front = smoothstep(y, 0.002, 0.015)
         const fold = front * (1 - smoothstep(Math.abs(x - 0.076), 0.001, 0.01))
-        if (i >= thumbStart) sample.applyMatrix4(turn)
+        if (isThumb(i)) sample.lerp(turned.copy(sample).applyMatrix4(turn), smoothstep(x, 0.05, 0.09))
         else {
           sample.z -= 0.105 * z * tip
           sample.y -= 0.011 * tip + 0.002 * fold

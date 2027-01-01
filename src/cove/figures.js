@@ -65,9 +65,9 @@ function articulate(w, s, parts, anchor, phase, support) {
           o.rotation.z *= 0.26
         }
         if (hushed) {
-          o.rotation.x *= 0.22
-          o.rotation.y *= 0.15
-          o.rotation.z *= 0.17
+          o.rotation.x *= 0.055
+          o.rotation.y *= 0.0375
+          o.rotation.z *= 0.0425
         }
         continue
       }
@@ -107,7 +107,7 @@ function articulate(w, s, parts, anchor, phase, support) {
       }
       const tilt = 0.088 * drift(t, id, 55, 3.21) + turn * 0.059 * engaged
       // The listener's temples stay between the palms, even during a glance.
-      if (hushed) o.rotation.set(0.33 + 0.16 * pitch, 0.18 * yaw, 0.22 * tilt, 'YXZ')
+      if (hushed) o.rotation.set(0.33 + 0.04 * pitch, 0.045 * yaw, 0.055 * tilt, 'YXZ')
       else o.rotation.set(pitch, yaw, tilt, 'YXZ')
     }
   })
@@ -648,7 +648,7 @@ function hushed(w) {
     [859, 744, 11, -0.066],
     [860, 729, 13, -0.127],
     [868, 707, 12, -0.161],
-    [876, 673, 6.5, -0.248],
+    [877.7, 673, 6.5, -0.248],
   ])
   f.path([
     [950, 660, 16, 0.011],
@@ -656,10 +656,10 @@ function hushed(w) {
     [936, 740, 11, -0.161],
     [930, 734, 12, -0.225],
     [931, 703, 11, -0.265],
-    [931, 666, 6.5, -0.364],
+    [932.1, 666, 6.5, -0.364],
   ])
-  f.hand(931, 666, 930, 637, -0.364, 0.91, 0.75)
-  f.hand(876, 673, 869.35, 643, -0.248, 0.88, 0.52)
+  f.hand(931, 666, 931.1, 637, -0.364, 0.91, 0.75)
+  f.hand(876, 673, 871.05, 643, -0.248, 0.88, 0.52)
   f.finish([935, 755], 3, w.perches.finchWing)
 }
 function berryGroup(w) {

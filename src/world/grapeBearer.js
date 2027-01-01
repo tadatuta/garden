@@ -387,7 +387,7 @@ export function grapeBearer(w, o) {
     painting(0, 0, -1)
   )
   const release = painting(0.011, -0.014, 0.028)
-  const gripPole = painting(0.21, 0.07, -1).toArray()
+  const gripPole = painting(0.09, 0.07, -1).toArray()
   const bracePole = painting(-0.08, -0.9, 0.64).toArray()
   const undoGrip = bindGrip.clone().invert()
   const undoBrace = bindBrace.clone().invert()

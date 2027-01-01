@@ -295,7 +295,7 @@ export function tent(w) {
     const { x, z } = o.position
     // The outer guest in the back row turns to leave in roam mode.
     // Leave a stride between his swinging foot and the raised-arm neighbour.
-    const dx = [-1.52, -1.07, -1.01, -0.08, 0.53, -1.34, -1.2, -1.01, 0.14, 0.57, -1.01][i]
+    const dx = [-1.52, -1.07, -1.01, -0.08, 0.53, -1.34, -1.2, -1.01, 0.178, 0.57, -1.01][i]
     const dz = i === 0 ? -0.37 : i === 10 ? -1.57 : i > 7 ? -1.24 : -0.94
     o.position.set(x + dx, height(x + dx, z + dz), z + dz)
     o.actor.bank = w.ground

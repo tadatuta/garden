@@ -46,7 +46,7 @@ export function plum(w, o) {
   // Keep the cheek behind the fruit as the nearer head turns. The
   // other face in tile 170 belongs to the companion just behind it.
   const rest = new Matrix4().multiplyMatrices(o.matrixWorld, o.actor.b[3]).invert()
-  const offset = new Vector3(-0.08, w.cpu ? 0.189 : 0.191, 0.36)
+  const offset = new Vector3(-0.08, w.cpu ? 0.185 : 0.191, 0.36)
   const center = o.actor.owlBerryPoint().add(offset).applyMatrix4(rest)
   const head = new Matrix4()
   const turn = new Matrix4()
@@ -82,6 +82,8 @@ export function cherry(w, u, v, radius, at) {
       .sub(pin)
       .divideScalar(radius)
       .multiplyScalar(u < 1268 ? 0.737 : 0.817)
+    // The far stalk leans into the pad between the thumb and index.
+    if (u > 1268) stem.z += 0.012 / radius
     const mid = stem.clone().multiplyScalar(0.57)
     mid.y += 0.006
     m.curl(

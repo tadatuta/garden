@@ -199,7 +199,7 @@ export function shellFriend(w, o, peer) {
   const headInverse = new Matrix4()
   // Roll the upper arm clear of the ribs as she leans in. The elbow
   // and the fingers resting on her companion stay on their targets.
-  const roll = armRoll(touch, o.geometry.sitter?.nativeSkin ? 0.68 : 0.34)
+  const roll = armRoll(touch, o.geometry.sitter?.nativeSkin ? 0.63 : 0.34)
   const contactPole = [1, -0.15, -0.73]
   a.focusTarget = (out = target) => {
     const otherFace = peer.body.face

@@ -65,7 +65,7 @@ export function shellTube(w, o) {
   const gaze = new Vector3()
   const local = new Vector3()
   const target = new Vector3()
-  const anchor = new Vector3(-22.498, 1.179, 41.832).applyMatrix4(inverse)
+  const anchor = new Vector3(-22.4954, 1.194, 41.8159).applyMatrix4(inverse)
   const hand = new Matrix4()
   const along = new Vector3(...support.wrist).sub(new Vector3(...support.elbow)).normalize()
   const palm = new Vector3(-1, 0, 0.18)

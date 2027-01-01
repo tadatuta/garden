@@ -213,7 +213,17 @@ function stance(f, s) {
     foot(f, [0, 0.079, 0], false, side, 0xc68e5c, false)
     // The inside of the ankle continues into the shadow of the robe.
     f.oval([0, 0.117, -0.004], [0.037, 0.094, 0.041], 0xa5704d, [], 18)
-    for (const g of f.shapes.slice(start)) {
+    // Finish the instep before projecting the sole. The arch changes
+    // when the guide rings are replaced with the final skin.
+    const parts = f.shapes.slice(start)
+    let sole = Infinity
+    for (const g of parts) {
+      g.finishSkin?.()
+      const { position } = g.attributes
+      for (let i = 0; i < position.count; i++) sole = Math.min(sole, position.getY(i))
+    }
+    for (const g of parts) {
+      g.translate(0, -sole, 0)
       g.rotateY(forward ? 1.015 : 1.09)
       g.translate(forward ? 0.082 : -0.006, 0, forward ? 0.036 : -0.143)
       g.scale(footScale, footScale, footScale)

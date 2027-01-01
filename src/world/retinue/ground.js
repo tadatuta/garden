@@ -19,7 +19,9 @@ export function seatOnBank(a, ground, settle = false) {
   o.updateMatrix()
   const { position, joints } = o.geometry.attributes
   const pad = new Vector3()
-  const palm = new Vector3(a.choir ? 0.091 : 0.042, 0, 0.023)
+  // Leave room beside the compressed thigh as the spinner and widow
+  // turn towards the pit, so their outer palms stay on the bank.
+  const palm = new Vector3(a.choir ? 0.091 : settle ? 0.066 : 0.042, 0, 0.023)
   const gaps = new Map()
   let pelvis = Infinity
   for (let i = 0; i < position.count; i++) {

@@ -422,7 +422,7 @@ function musselGrip(a, { shoulder, elbow, wrist, id, finger, knuckle, d }) {
   handIn.set(far ? 1.13 : 0.27, 0, -d).transformDirection(armFrame)
   handSide.crossVectors(handIn, handAlong).normalize()
   handIn.crossVectors(handAlong, handSide)
-  handAt.set(far ? 0.224 : -2.9, far ? -0.206 : 2.55, far ? -0.555 : 0.708).applyMatrix4(armFrame)
+  handAt.set(far ? 0.224 : -2.9, far ? -0.206 : 2.55, far ? -0.576 : 0.714).applyMatrix4(armFrame)
   hand.makeBasis(handIn, handAlong, handSide).setPosition(handAt).multiply(handRest)
   plant(b, id, shoulder, elbow, wrist, b[2], hand, [d * 1.02, -1, 0.08])
   if (far) {

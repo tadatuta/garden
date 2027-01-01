@@ -89,10 +89,10 @@ export function fitPassenger(w, o) {
     }
     if (lid) {
       frame.multiplyMatrices(inverse, lid.matrixWorld)
-      anchor.set(0.046, -0.165, 0.118).add(lip)
+      anchor.set(0.046, -0.165, 0.13).add(lip)
     } else {
       frame.copy(local)
-      anchor.set(-1.0621, 2.9329, 1.4419)
+      anchor.set(-1.0621, 2.9329, 1.4539)
     }
     anchor.applyMatrix4(frame)
     forward.set(-0.24, 0.96, -0.18).transformDirection(frame)

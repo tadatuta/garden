@@ -188,7 +188,7 @@ export function fitEggRim(w, o, shell, lining) {
   const atLip = brace.point.applyMatrix4(shellToBody)
   const lipInside = brace.normal.applyMatrix3(new T.Matrix3().getNormalMatrix(shellToBody)).normalize()
   const grip = up.clone().addScaledVector(lipInside, -up.dot(lipInside)).normalize()
-  const wristAtLip = atLip.clone().addScaledVector(grip, -0.073).addScaledVector(lipInside, 0.045)
+  const wristAtLip = atLip.clone().addScaledVector(grip, -0.073).addScaledVector(lipInside, 0.056)
   const palmToward = lipInside.clone().negate()
   const elbowPole = new T.Vector3(-0.72, -1, -1).transformDirection(shellToBody)
 

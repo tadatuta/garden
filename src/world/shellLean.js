@@ -1,3 +1,4 @@
+import { shoulderTurn } from './shoulderTurn.js'
 import { casting } from './cast.js'
 import { nativePalm } from './nativeHand.js'
 import { fairShoulders } from './fairShoulders.js'
@@ -136,6 +137,7 @@ export function shellLean(w, o, shell) {
     arms: reference.actor.body.arms.map((arm) => ({ ...arm })),
   }
   const [brace, far] = body.arms
+  const turnShoulder = shoulderTurn(brace)
   const b = a.b
   const { origin } = body.face
   const pelvis = [body.hips, body.pelvis, 0]
@@ -339,6 +341,7 @@ export function shellLean(w, o, shell) {
       .multiply(support.rest)
     bracePole[0] = -0.593 - 0.042 * load
     plant(b, brace.id, brace.shoulder, brace.elbow, brace.wrist, b[2], b[brace.id + 2], bracePole)
+    b[brace.id].multiply(turnShoulder(-0.038 * load))
     b[brace.finger].copy(b[brace.id + 2])
 
     // The partly hidden hand lifts a little on the exhale.

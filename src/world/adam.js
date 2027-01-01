@@ -587,6 +587,40 @@ function temples(f, face) {
   }
 }
 
+// The index finger rests on the far thigh. Turn the whole forearm
+// around the elbow, keeping the palm and fingers rigid. Follow the skin
+// from the wrist so the nearby thigh cannot be dragged along with it.
+function restOnThigh(f, body, hand, rim) {
+  const elbow = new T.Vector3(...f.p(155, 768, -17))
+  const point = new T.Vector3()
+  const angle = -0.085
+  const axis = new T.Vector3(0, 0, 1)
+  const p = body.attributes.position
+  const faces = body.index.array
+  const neighbors = new Map()
+  for (let i = 0; i < faces.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const k = faces[i + j]
+      if (p.getX(k) <= elbow.x + 2) continue
+      if (!neighbors.has(k)) neighbors.set(k, [])
+      neighbors.get(k).push(faces[i + ((j + 1) % 3)], faces[i + ((j + 2) % 3)])
+    }
+  }
+  const arm = new Set(rim)
+  for (const k of arm) {
+    if (!neighbors.has(k)) continue
+    for (const next of neighbors.get(k)) arm.add(next)
+    point.fromBufferAttribute(p, k).sub(elbow)
+    point.applyAxisAngle(axis, angle * ramp(point.x, 2, 9)).add(elbow)
+    p.setXYZ(k, point.x, point.y, point.z)
+  }
+  body.computeVertexNormals()
+  hand
+    .translate(-elbow.x, -elbow.y, -elbow.z)
+    .rotateZ(angle)
+    .translate(...elbow)
+}
+
 export function adam(f, start, face) {
   // skinCage prepends the joined skin. The hands, feet and portrait follow
   // the shapes that were present when sitter was called.
@@ -596,7 +630,12 @@ export function adam(f, start, face) {
     if (g.attributes.joints) portrait(g, face, !f.classic)
     else if (g.userData.nativeHand?.lengths) {
       const wrists = f.shapes[0].userData.somaBody?.wrists
-      if (wrists) closeWrist(g, f.shapes[0], wrists[Number(g.userData.nativeHand.side < 0)])
+      if (wrists) {
+        const far = g.userData.nativeHand.side < 0
+        const rim = wrists[Number(far)]
+        if (far) restOnThigh(f, f.shapes[0], g, rim)
+        closeWrist(g, f.shapes[0], rim)
+      }
     } else extremity(f, g)
   }
   if (!f.classic) face.eyeline = 0.215

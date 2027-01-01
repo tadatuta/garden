@@ -19,32 +19,11 @@ function clasp(f, body, held) {
   const other = new Study(f.world, f.u, f.v, 'Благословение', f.ox, f.oy)
   supportEve(other)
   const grip = other.shapes.find((g) => g.userData.nativeHand)
-  const { base, lengths, rim } = grip.userData.nativeHand
+  const { base, lengths } = grip.userData.nativeHand
   // The wrist turns out of the sleeve. A closed seam can still fold
   // back through the palm. Weld the coincident vertices before checking.
   const forearm = other.shapes[other.shapes.indexOf(grip) + 1]
-  const points = [],
-    indices = [],
-    ids = new Map()
-  const point = new Vector3()
-  for (const part of [grip, forearm]) {
-    const local = []
-    const p = part.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const key = point.fromBufferAttribute(p, i).toArray().join('/')
-      if (!ids.has(key)) {
-        ids.set(key, points.length / 3)
-        points.push(...point)
-      }
-      local.push(ids.get(key))
-    }
-    for (const i of part.index.array) indices.push(local[i])
-  }
-  assert.equal(ids.size, grip.attributes.position.count + forearm.attributes.position.count - rim)
-  const support = new BufferGeometry()
-    .setAttribute('position', new Float32BufferAttribute(points, 3))
-    .setIndex(indices)
-  foldCheck(support, () => true)(null, 'Creator supporting wrist')
+  checkWrist(grip, forearm, 'Creator supporting wrist')
   const wrist = new Vector3(...f.p(272, 736, 22))
   const v = new Vector3(),
     q = new Vector3()
@@ -117,6 +96,7 @@ for (const cpu of [true, false]) {
         const { side, lengths, rim } = hand.userData.nativeHand
         assert.equal(lengths.length, 5)
         if (kneel && side > 0) clasp(f, body, hand)
+        if (!kneel && side < 0) restingFinger(body, hand)
         const loop = body.userData.somaBody.wrists[Number(side < 0)]
         assert.equal(loop.length, rim)
         const p = hand.attributes.position,
@@ -139,4 +119,52 @@ for (const cpu of [true, false]) {
     }
     console.log(cpu ? 'lite' : 'full', kneel ? 'Eve' : 'Adam', count, 'vertices, seven poses')
   }
+}
+
+// Weld the rim before testing, so only actual crossings are reported.
+function checkWrist(grip, forearm, label) {
+  const { rim } = grip.userData.nativeHand
+  const points = [],
+    indices = [],
+    ids = new Map()
+  const point = new Vector3()
+  for (const part of [grip, forearm]) {
+    const local = []
+    const p = part.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const key = point.fromBufferAttribute(p, i).toArray().join('/')
+      if (!ids.has(key)) {
+        ids.set(key, points.length / 3)
+        points.push(...point)
+      }
+      local.push(ids.get(key))
+    }
+    for (const i of part.index.array) indices.push(local[i])
+  }
+  assert.equal(ids.size, grip.attributes.position.count + forearm.attributes.position.count - rim)
+  const support = new BufferGeometry()
+    .setAttribute('position', new Float32BufferAttribute(points, 3))
+    .setIndex(indices)
+  foldCheck(support, () => true)(null, label)
+}
+
+// The far hand is stationary while the chest rises. Measure its index
+// finger against the thigh after fitting both surfaces to the slope.
+function restingFinger(body, hand) {
+  checkWrist(hand, body, 'Adam resting hand and thigh')
+  const { base, lengths } = hand.userData.nativeHand
+  const first = base + lengths[0]
+  const p = body.attributes.position
+  const q = hand.attributes.position
+  const a = new Vector3(),
+    b = new Vector3()
+  let closest = Infinity
+  for (let j = 0; j < p.count; j++) {
+    a.fromBufferAttribute(p, j)
+    if (a.z >= 0) continue
+    for (let i = first; i < first + lengths[1]; i++)
+      closest = Math.min(closest, a.distanceToSquared(b.fromBufferAttribute(q, i)))
+  }
+  console.log('Index finger to thigh in study units', Math.sqrt(closest))
+  assert(closest < 0.35 ** 2, 'Finger hovering over thigh')
 }

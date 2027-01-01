@@ -438,7 +438,7 @@ export function blueHandstand(w, o) {
     for (const [i, leg] of legs.entries()) {
       const ankle = local(
         i ? -0.023 : 0.4,
-        4.92 + groundOffset + (i ? 0.016 : -0.019) + 0.022 * balance,
+        4.92 + groundOffset + (i ? 0.0105 : -0.0135) + 0.022 * balance,
         (i ? -0.27 : -0.56) + 0.019 * breath
       )
       const foot = frame(ankle, v(i ? -0.15 : 0.13, -0.97, -0.36), v(-1, i ? 0.15 : -0.18, 0))
@@ -454,7 +454,7 @@ export function blueHandstand(w, o) {
     // Balance the lower rind on the two unequal heel pads. The foot
     // frames are rigid, so one offset in world units follows both heels
     // throughout the sway, including the small roll of the fruit.
-    o.localToWorld(fruit.position).add(v(0.061, 0.6572, -0.04))
+    o.localToWorld(fruit.position).add(v(0.061, 0.6687, -0.04))
     fruit.rotation.z = 0.009 * Math.sin((TAU * t) / period)
     upperBell.position.copy(fruit.position).add(v(0.41, -0.253, 0.036))
     upperBell.rotation.z = 0.069 * Math.sin((TAU * t) / period - 0.28)

@@ -1,3 +1,4 @@
+import { nativePalm } from './nativeHand.js'
 import { principal } from './cast.js'
 import { BufferAttribute, Group, Matrix4, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -121,6 +122,7 @@ function grasp(m, wrist, id) {
     cpu ? 12 : 18,
     [0, 0, -1]
   )
+  nativePalm(m.shapes[first], m.form, cpu ? 12 : 18, -1)
   const paths = [
     [
       [-0.028, 0.069, 0.008],
@@ -165,7 +167,16 @@ function grasp(m, wrist, id) {
         .addScaledVector(d, t ** 3)
         .toArray()
     }
-    digit(m, at, [0.0113, 0.0107, 0.0101, 0.0092, 0.0147][i], skin, i === 4 ? [-1, 0, 0] : [0, 0, -1])
+    digit(
+      m,
+      at,
+      [0.0113, 0.0107, 0.0101, 0.0092, 0.0147][i],
+      skin,
+      i === 4 ? [-1, 0, 0] : [0, 0, -1],
+      0.86,
+      1,
+      (i + 1) % 5
+    )
   }
   for (const g of m.shapes.slice(first)) g.translate(...wrist.toArray())
   assign(m, first, id)
@@ -287,7 +298,7 @@ export function blueCherry(w, o) {
   o.scale.setScalar(scale)
   o.rotation.set(0.24, 0.58, -0.15, 'YXZ')
   o.position
-    .set(-3.94, w.cpu ? 6.805 : 6.81, 32.91)
+    .set(-3.94, w.cpu ? 6.8115 : 6.8165, 32.91)
     .sub(hip.clone().multiplyScalar(scale).applyQuaternion(o.quaternion))
   o.updateWorldMatrix(true, false)
   const inverse = new Matrix4().copy(o.matrixWorld).invert()
@@ -309,7 +320,7 @@ export function blueCherry(w, o) {
       .multiply(frame(chain.end, front.clone().negate(), new Vector3(1, 0, 0)).invert())
   }
   const elbow = at(-3.568, w.cpu ? 6.977 : 6.982, 33.66)
-  const palm = at(-3.25, w.cpu ? 7.03 : 7.034, 33.36)
+  const palm = at(-3.25, w.cpu ? 7.048 : 7.052, 33.36)
   const supportAxis = direction(0.1, -0.035, 0.95)
   const braceAhead = brace.end.clone().sub(vector(far.elbow)).normalize()
   const braceIn = new Vector3(-far.d, 0, 0.18)

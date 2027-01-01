@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { Matrix4, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, TAU } from '../paint.js'
@@ -37,6 +39,7 @@ function grippingHand(model, arm) {
     [0, 0.015, 0.016, 0.017, 0.004],
   ]
   sweep(model, palm, skin, 16, [0, 0, 1])
+  nativePalm(model.shapes[first], casting(model), 16, arm.d)
   const lengths = [0.069, 0.086, 0.09, 0.075]
   for (let j = 0; j < 4; j++) {
     const x = (j - 1.5) * 0.0185
@@ -49,7 +52,10 @@ function grippingHand(model, arm) {
       ],
       0.0097 + 0.00041 * j,
       skin,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      4 - j
     )
   }
   const thumb = (t) => [
@@ -68,7 +74,7 @@ function grippingHand(model, arm) {
     12,
     [0, 0, 1]
   )
-  digit(model, (t) => thumb(0.31 + 0.69 * t), 0.013, skin, [0, 0, 1])
+  digit(model, (t) => thumb(0.31 + 0.69 * t), 0.013, skin, [0, 0, 1], 0.86, 1, 0)
   const bind = origin.clone().sub(wrist)
   for (const g of model.shapes.slice(first)) {
     const { position } = g.attributes

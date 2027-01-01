@@ -2,11 +2,9 @@ import { Matrix4, Vector3 } from 'three'
 import { clamp, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
 import { Model } from './art.js'
-import { digit } from './extremities.js'
 import { perchPortrait, portraitRig } from './portraitBody.js'
 import { portrait } from './portrait.js'
-import { assign, pivot, pulse } from './rig.js'
-import { sweep } from './sculpt.js'
+import { pivot, pulse } from './rig.js'
 import { supportedPose } from './supportedPose.js'
 
 export const blueCheekPeriod = 15.6
@@ -22,67 +20,6 @@ function handFrame(at, axis, back) {
   const x = new Vector3().crossVectors(y, back).normalize()
   const z = new Vector3().crossVectors(x, y)
   return new Matrix4().makeBasis(x, y, z).setPosition(at)
-}
-
-function cheekHand(model, arm, bind) {
-  const start = model.shapes.length
-  const back = [0, 0, 1]
-  sweep(
-    model,
-    [
-      [0, -0.024, 0, 0.015, 0.014],
-      [0, 0, 0, 0.022, 0.021],
-      [-0.003, 0.019, -0.005, 0.03, 0.018],
-      [-0.003, 0.038, -0.009, 0.035, 0.017],
-      [0, 0.056, -0.008, 0.037, 0.016],
-      [0.001, 0.072, -0.004, 0.036, 0.015],
-      [0.002, 0.081, -0.003, 0.031, 0.011],
-      [0.001, 0.088, -0.003, 0.024, 0.004],
-    ],
-    skin,
-    model.world.cpu ? 14 : 20,
-    back
-  )
-  for (const [x, length, radius, curve] of [
-    [-0.024, 0.071, 0.0101, 0.02],
-    [-0.007, 0.079, 0.0103, 0.018],
-    [0.011, 0.074, 0.0097, 0.015],
-    [0.027, 0.057, 0.0087, 0.011],
-  ]) {
-    digit(
-      model,
-      (t) => [
-        x + t * (0.006 + 0.13 * x),
-        0.079 + length * t - (0.004 * Math.abs(x)) / 0.025,
-        -0.003 - curve * t * t,
-      ],
-      radius,
-      skin,
-      back
-    )
-  }
-  sweep(
-    model,
-    [
-      [-0.012, 0.015, -0.006, 0.016, 0.014],
-      [-0.027, 0.029, -0.008, 0.017, 0.014],
-      [-0.035, 0.045, -0.009, 0.014, 0.012],
-      [-0.036, 0.057, -0.011, 0.011, 0.009],
-    ],
-    skin,
-    12,
-    back
-  )
-  digit(
-    model,
-    (t) => [-0.036 - 0.013 * t + 0.013 * t * t, 0.05 + 0.032 * t, -0.01 - 0.016 * t],
-    0.0115,
-    skin,
-    back
-  )
-  for (const shape of model.shapes.slice(start)) shape.applyMatrix4(bind)
-  assign(model, start, arm.id + 2)
-  arm.knuckle = new Vector3(0, 0.077, -0.004).applyMatrix4(bind).toArray()
 }
 
 function shapeFace(model, face) {
@@ -153,17 +90,23 @@ export function blueCheek(w, o) {
 
   const bindAxis = (arm) => vec(arm.wrist).sub(vec(arm.elbow)).normalize()
   const supportAxis = bindAxis(support)
-  const bind = handFrame(vec(support.wrist), supportAxis, new Vector3(1, 0, -0.18))
-  cheekHand(model, support, bind)
+  const bind = handFrame(
+    vec(support.wrist),
+    supportAxis,
+    new Vector3(1, 0, -0.18).applyAxisAngle(supportAxis, 0.23)
+  )
+  // At the temple the simplified hair shell sits 4 mm farther out in
+  // head coordinates. Carry the contact in the head frame during blinks.
+  const temple = w.cpu ? 0.166 : 0.162
   const contact = handFrame(
-    centre.clone().add(new Vector3(0.145, -0.107, 0.063)),
+    centre.clone().add(new Vector3(temple, -0.107, 0.063)),
     new Vector3(-0.29, 0.952, -0.095),
     new Vector3(1, 0.23, 0.048)
   ).multiply(bind.invert())
   const freeAxis = bindAxis(free)
   const freeBack = new Vector3(-1, 0, -0.18).applyAxisAngle(freeAxis, -0.23)
   const freeBind = handFrame(vec(free.wrist), freeAxis, freeBack).invert()
-  perchPortrait(w, o, reference, model, body, { arm: support, skin, margin: 0.21 })
+  perchPortrait(w, o, reference, model, body, { skin, margin: 0.21 })
 
   o.scale.setScalar(scale)
   o.rotation.set(0, 0.11, 0, 'YXZ')

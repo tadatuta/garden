@@ -3,7 +3,7 @@ import { BufferGeometry, MathUtils, Vector3 } from 'three'
 // Heights of the flat returns under the four seated portraits.
 export const paleSeat = 4.764
 export const closedSeat = 5.636
-export const profileSeat = 4.828
+export const profileSeat = 4.836
 export const fairSeat = 6.351
 
 // The seat passes under the crease where the thigh rotates out of the

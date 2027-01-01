@@ -1,13 +1,13 @@
+import { casting } from './cast.js'
 import { BufferAttribute, Matrix4, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color, TAU } from '../paint.js'
 import { expression, plant } from './acting.js'
 import { Model } from './art.js'
-import { digit } from './extremities.js'
 import { portraitBody, portraitRig } from './portraitBody.js'
 import { portrait, skins } from './portrait.js'
-import { assign, blink, pivot, pulse } from './rig.js'
-import { sweep } from './sculpt.js'
+import { blink, pivot, pulse } from './rig.js'
+import { articulated, closeWrist } from './somaHand.js'
 import { supportedPose } from './supportedPose.js'
 
 export const bluePointerPeriod = 12.8
@@ -27,8 +27,8 @@ function frame(at, along, back) {
   return new Matrix4().makeBasis(x, y, z).setPosition(at)
 }
 
-function figure(source, arm) {
-  const g = portraitBody(source, arm)
+function figure(source) {
+  const g = portraitBody(source)
   const glaze = g.attributes.color
   for (let i = 0; i < glaze.count; i++) {
     glaze.setXYZ(
@@ -41,64 +41,42 @@ function figure(source, arm) {
   return g
 }
 
-function pointingHand(m, arm, along, back) {
-  const start = m.shapes.length
+function pointingHand(m, source, arm, along, back) {
   const wrist = vector(arm.wrist)
   const bind = frame(wrist, along, back)
-  const dorsal = [0, 0, 1]
-  const palm = [
-    [0, -0.017, 0, 0.02, 0.02],
-    [0, 0.002, 0, 0.024, 0.023],
-    [-0.002, 0.023, 0.001, 0.031, 0.021],
-    [-0.003, 0.045, 0.001, 0.038, 0.018],
-    [-0.002, 0.067, 0, 0.04, 0.017],
-    [0.001, 0.084, -0.002, 0.039, 0.014],
-    [0.001, 0.092, -0.005, 0.035, 0.009],
-    [0.001, 0.096, -0.006, 0.023, 0.003],
-  ]
-  sweep(m, palm, skin, m.world.cpu ? 14 : 20, dorsal)
-  // Index points farther to the left; the middle finger stays separately
-  // visible. The lower two fingers curl into the palm in their own planes.
-  digit(m, (t) => [-0.027 - 0.018 * t, 0.085 + 0.088 * t, -0.001 - 0.008 * t * t], 0.0107, skin, dorsal)
-  digit(m, (t) => [-0.008 + 0.009 * t, 0.089 + 0.074 * t, -0.003 - 0.016 * t * t], 0.0112, skin, dorsal)
-  for (const [x, height, width] of [
-    [0.012, 0.026, 0.0104],
-    [0.032, 0.017, 0.0094],
-  ]) {
-    digit(
-      m,
-      (t) => [
-        x + 0.007 * t,
-        0.085 + height * Math.sin(t * Math.PI * 1.16),
-        -0.002 - 0.037 * (1 - Math.cos(t * Math.PI)) * 0.5,
+  // Atlas 199. The first two fingers point past the neighbour's cheek.
+  // The thumb crosses the curled ring and little fingers.
+  const hand = articulated({
+    high: casting(m).hero && !m.world.cpu,
+    origin: arm.wrist,
+    along: along.toArray(),
+    radial: new Vector3().crossVectors(along, back).toArray(),
+    side: -arm.d,
+    scale: 0.00091,
+    tint: sourceSkin,
+    pose: [
+      [
+        [15, 16],
+        [9, 13],
+        [10, 8],
       ],
-      width,
-      skin,
-      dorsal
-    )
-  }
-  sweep(
-    m,
-    [
-      [-0.012, 0.018, -0.006, 0.016, 0.013],
-      [-0.028, 0.035, -0.014, 0.018, 0.016],
-      [-0.037, 0.051, -0.02, 0.015, 0.013],
-      [-0.039, 0.063, -0.024, 0.012, 0.011],
+      [-4, 2, 11, 5],
+      [-3, 5, 11, 5],
+      [-13, 68, 76, 40],
+      [-18, 66, 77, 38],
     ],
-    skin,
-    12,
-    dorsal
-  )
-  digit(
-    m,
-    (t) => [-0.041 + 0.048 * t * t, 0.049 + 0.039 * t, -0.022 - 0.032 * t + 0.012 * t * t],
-    0.013,
-    skin,
-    [-0.8, 0, -0.6]
-  )
-  for (const g of m.shapes.slice(start)) g.applyMatrix4(bind)
-  assign(m, start, arm.id + 2)
-  arm.knuckle = new Vector3(0, 0.082, 0).applyMatrix4(bind).toArray()
+  })
+  // Repose the private donor in its original vertex order. Keep the
+  // weights on both sides of the cuff and the continuous nail beds.
+  const { nativeSkin } = source.actor.body
+  const { joints, position, normal } = source.geometry.attributes
+  closeWrist(hand, source.geometry, nativeSkin.wrists[1])
+  let j = 0
+  for (let i = nativeSkin.vertices; i < position.count; i++) {
+    if (joints.getX(i) !== arm.id + 2) continue
+    position.copyAt(i, hand.attributes.position, j)
+    normal.copyAt(i, hand.attributes.normal, j++)
+  }
   return bind.invert()
 }
 
@@ -135,12 +113,12 @@ export function bluePointer(w, o) {
   const gestureAxis = direction([-0.59, 0.806, -0.022])
   const gestureBack = direction([0.23, 0.178, 0.957])
   const cuffAxis = vector(gesture.wrist).sub(vector(gesture.elbow)).normalize()
-  const cuffBack = new Vector3(gesture.d, 0, -0.18)
-  const fingerBind = pointingHand(model, gesture, cuffAxis, cuffBack)
+  const cuffBack = new Vector3(gesture.d, 0, -0.18).applyAxisAngle(cuffAxis, 0.23)
+  const fingerBind = pointingHand(model, source, gesture, cuffAxis, cuffBack)
   for (const g of model.shapes)
     g.setAttribute('art', new BufferAttribute(new Float32Array(3 * g.attributes.position.count), 3))
   for (const [key, cached] of w.poses) if (cached === o) w.poses.set(key, o.clone(false))
-  o.geometry = mergeGeometries([figure(source.geometry, gesture), model.mesh(w.flesh).geometry])
+  o.geometry = mergeGeometries([figure(source.geometry), model.mesh(w.flesh).geometry])
   o.geometry.sitter = body
   o.geometry.computeBoundingSphere()
   o.boundingSphere = new Sphere(new Vector3(0, 0.65, 0), 1)

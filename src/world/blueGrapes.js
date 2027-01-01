@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { BufferAttribute, Group, MathUtils, Matrix4, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color } from '../paint.js'
@@ -297,11 +299,12 @@ function raisedHand(m, wrist, grapeSurface) {
     m.world.cpu ? 14 : 22,
     nearPalm.toArray()
   )
-  for (const [x, y, tipX, tipY, bulge, radius] of [
-    [377, 501, 431, 430, -1.6, 0.019],
-    [394, 505, 447, 422, 0.6, 0.02],
-    [408, 513, 455, 437, 2.3, 0.018],
-    [420, 521, 448, 464, 3.4, 0.016],
+  nativePalm(m.shapes[start], casting(m), m.world.cpu ? 14 : 22, -1)
+  for (const [finger, x, y, tipX, tipY, bulge, radius] of [
+    [1, 377, 501, 431, 430, -1.6, 0.019],
+    [2, 394, 505, 447, 422, 0.6, 0.02],
+    [3, 408, 513, 455, 437, 2.3, 0.018],
+    [4, 420, 521, 448, 464, 3.4, 0.016],
   ]) {
     const tip = painted(tipX, tipY)
     const tipZ = grapeSurface(tip.x, tip.y, 0.012)
@@ -320,7 +323,9 @@ function raisedHand(m, wrist, grapeSurface) {
       radius,
       skin,
       nearPalm.toArray(),
-      0.91
+      0.91,
+      1,
+      finger
     )
   }
   digit(
@@ -329,7 +334,9 @@ function raisedHand(m, wrist, grapeSurface) {
     0.024,
     skin,
     nearPalm.toArray(),
-    0.88
+    0.88,
+    1,
+    0
   )
   const pieces = m.shapes.slice(start)
   for (const g of pieces) {
@@ -355,32 +362,22 @@ function raisedHand(m, wrist, grapeSurface) {
 function fitKneel(cpu, local, bones, leg) {
   const { hip, knee, ankle, thigh, d } = leg
   const fold = chain(hip, knee, ankle)
-  const joint =
+  // Each row gives the knee pole, ankle and instep pitch. Pin the
+  // underside of the foot as well as the kneecap, allowing room for
+  // the taller gold bosses between the two contact patches.
+  const [joint, ankleTarget, pitch] =
     d < 0
       ? cpu
-        ? [-1.264412, 6.420758, 34.21608]
-        : [-1.265654, 6.422848, 34.222049]
+        ? [[-1.282038, 6.420758, 34.21608], [-1.82705, 7.080989, 34.16], -0.24216]
+        : [[-1.303255, 6.422848, 34.222049], [-1.803106, 7.073966, 34.16], -0.232497]
       : cpu
-        ? [-1.192895, 6.386402, 33.410572]
-        : [-1.194929, 6.387634, 33.405551]
-  // The near shin passes between two raised bosses. Keep its ankle
-  // high and turn the toes down onto the slope beyond the studs.
-  // The far instep rests on the shallower side of the crown.
-  const ankleTarget =
-    d < 0
-      ? cpu
-        ? [-1.846, 6.972993, 34.16]
-        : [-1.848, 6.975715, 34.16]
-      : cpu
-        ? [-1.851196, 6.730178, 33.43]
-        : [-1.854053, 6.736272, 33.43]
+        ? [[-1.197707, 6.386402, 33.410572], [-1.862108, 6.752505, 33.43], 0.274158]
+        : [[-1.198293, 6.387634, 33.405551], [-1.864386, 6.761621, 33.43], 0.265519]
   const end = local(point(ankleTarget))
   const from = point(hip)
   const pole = local(point(joint)).sub(from)
   fold.set(bones, thigh, from, fold.bend(from, end, pole), end)
-  const toe = point(d < 0 ? [-0.96, -0.312, -0.28] : [-0.89, 0.21, -0.46]).normalize()
-  const pitch = Math.asin(toe.y)
-  const turn = Math.atan2(-toe.x, -toe.z) - yaw
+  const turn = (d < 0 ? Math.atan2(0.96, 0.28) : Math.atan2(0.89, 0.46)) - yaw
   pivot(
     bones[thigh + 2],
     identity,

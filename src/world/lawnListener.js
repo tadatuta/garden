@@ -134,7 +134,18 @@ export function lawnListener(w, o) {
     b[31].elements[7] = breath
     b[1].identity()
     for (let i = 19; i <= 24; i++) b[i].copy(fixed[i])
-    pivot(b[2], b[1], pelvis, -0.052 + 0.028 * attend - 0.006 * breath, -0.018, 0.013, 0, 0.004 * breath)
+    // Breathe above the crossed arms. The right elbow stays on the
+    // mottled shell while the head follows the offered cherry.
+    pivot(
+      b[2],
+      b[1],
+      pelvis,
+      -0.052 + 0.008 * attend - 0.006 * breath,
+      -0.018,
+      0.013,
+      0,
+      0.0018 + 0.001 * breath
+    )
 
     const noticed = visitor && actor.noticedAt != null ? t - actor.noticedAt : -1
     const eyes = pulse(noticed, 0.03, 0.24, 1.28, 1.93)

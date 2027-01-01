@@ -1,3 +1,5 @@
+import { casting } from './cast.js'
+import { nativePalm } from './nativeHand.js'
 import { BufferAttribute, BufferGeometry, Group, MathUtils, Matrix4, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, color, TAU } from '../paint.js'
@@ -412,6 +414,7 @@ function shapedHand(m, arm) {
     18,
     back.toArray()
   )
+  nativePalm(m.shapes[start], casting(m), 18, arm.d)
   for (let j = 0; j < 4; j++) {
     const lateral = (j - 1.5) * 0.019
     const length = (near ? [0.064, 0.084, 0.09, 0.079] : [0.076, 0.088, 0.082, 0.064])[j]
@@ -422,7 +425,7 @@ function shapedHand(m, arm) {
         lateral * (1 + (near ? 0.32 : 0.22) * t) + (near ? 0.008 : -0.002) * t,
         radius + 0.009 + 0.003 * Math.sin(t * 8.6) - 0.004 * t
       ).toArray()
-    digit(m, finger, radius, skins[0], back.toArray())
+    digit(m, finger, radius, skins[0], back.toArray(), 0.86, 1, near ? 4 - j : 1 + j)
   }
   const sign = near ? -1 : 1
   const thumb = (t) =>
@@ -443,7 +446,7 @@ function shapedHand(m, arm) {
     13,
     back.toArray()
   )
-  digit(m, (t) => thumb(0.22 + 0.78 * t).toArray(), 0.014, skins[0], back.toArray())
+  digit(m, (t) => thumb(0.22 + 0.78 * t).toArray(), 0.014, skins[0], back.toArray(), 0.86, 1, 0)
   const bind = new Matrix4().makeTranslation(...vec(arm.wrist).sub(root))
   for (const g of m.shapes.slice(start)) g.applyMatrix4(bind)
   assign(m, start, arm.finger)
@@ -554,8 +557,22 @@ export function blueDrinker(w, o) {
     for (let i = 19; i <= 24; i++) fixed[i].identity()
     o.position.y = floor(x, z)
     o.updateWorldMatrix(true, false)
-    o.position.y += 0.001 - gap(hips, fixed)
-    o.updateWorldMatrix(true, false)
+    // The thigh weights lift the seat as the knees fold. Measure again
+    // in the loaded pose and plant both feet at the corrected height.
+    for (let pass = 0; pass < 2; pass++) {
+      o.position.y += 0.002 - gap(hips, fixed)
+      o.updateWorldMatrix(true, false)
+      plantFeet()
+    }
+    if (w.blocks?.[a.collider]) {
+      w.blocks[a.collider][0] = x + 0.21
+      w.blocks[a.collider][1] = z
+      w.blocks[a.collider][2] = 0.4
+    }
+    o.boundingSphere = new Sphere(new Vector3(0, 0.48, 0.18), 1.11)
+  }
+
+  function plantFeet() {
     for (const [i, leg] of body.legs.entries()) {
       const near = leg.d < 0
       const chain = limb(leg.hip, leg.knee, leg.ankle, leg.thigh)
@@ -578,12 +595,6 @@ export function blueDrinker(w, o) {
       }
       chain.pose(fixed, chain.begin, ankle, pole)
     }
-    if (w.blocks?.[a.collider]) {
-      w.blocks[a.collider][0] = x + 0.21
-      w.blocks[a.collider][1] = z
-      w.blocks[a.collider][2] = 0.4
-    }
-    o.boundingSphere = new Sphere(new Vector3(0, 0.48, 0.18), 1.11)
   }
 
   function fit(t, visitor) {

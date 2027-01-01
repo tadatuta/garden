@@ -1,14 +1,12 @@
-import { Matrix4, Quaternion, Sphere, Vector3 } from 'three'
+import { Matrix4, Sphere, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clamp, TAU } from '../paint.js'
 import { expression, eyes, plant } from './acting.js'
 import { Model } from './art.js'
-import { digit } from './extremities.js'
 import { individuality } from './individuality.js'
 import { portraitBody, portraitRig } from './portraitBody.js'
 import { portrait, skins } from './portrait.js'
-import { assign, blink, pivot, pulse } from './rig.js'
-import { sweep } from './sculpt.js'
+import { blink, pivot, pulse } from './rig.js'
 import { supportedPose } from './supportedPose.js'
 
 const blueRimPeriod = 15.2
@@ -17,73 +15,13 @@ const yaw = -0.57
 const name = 'Собеседник у верхнего края синей кожуры'
 const identity = new Matrix4()
 const tint = skins[0]
-const wristOnRim = [-5.37, 5.187, 36.285]
+const wristOnRim = [-5.37, 5.187, 36.379]
 
-function rimHand(m, arm, handTurn) {
-  // The wrist stays outside the skin. The heel of the hand rolls over
-  // the return of the peel and the fingers drop into the opening.
-  const first = m.shapes.length
-  const bind = handTurn
-    .clone()
-    .invert()
-    .multiply(new Matrix4().makeRotationY(-yaw))
-    .scale(new Vector3().setScalar(1 / scale))
-  const wrist = new Vector3(...arm.wrist)
-  const back = new Vector3(0, 0, 1).transformDirection(bind).toArray()
-  const handPoint = (x, y, z) =>
-    new Vector3(x - wristOnRim[0], y - wristOnRim[1], z - wristOnRim[2])
-      .applyMatrix4(bind)
-      .add(wrist)
-      .toArray()
-
-  const palm = [
-    [-5.385, 5.215, 36.28, 0.041, 0.04],
-    [...wristOnRim, 0.048, 0.041],
-    [-5.343, 5.158, 36.299, 0.057, 0.043],
-    [-5.307, 5.126, 36.315, 0.074, 0.042],
-    [-5.266, 5.092, 36.333, 0.083, 0.041],
-    [-5.225, 5.067, 36.346, 0.081, 0.037],
-    [-5.187, 5.04, 36.35, 0.07, 0.031],
-    [-5.158, 5.023, 36.346, 0.052, 0.019],
-    [-5.144, 5.015, 36.343, 0.027, 0.011],
-  ]
-  sweep(
-    m,
-    palm.map(([x, y, z, r, d]) => [...handPoint(x, y, z), r / scale, d / scale]),
-    tint,
-    m.world.cpu ? 13 : 20,
-    back
-  )
-
-  for (const [j, length] of [0.123, 0.181, 0.167, 0.126].entries()) {
-    const spread = (j - 1.5) * 0.038
-    digit(
-      m,
-      (t) =>
-        handPoint(
-          -5.18 + 0.53 * spread + (0.083 + 0.008 * j) * t - 0.015 * t * t,
-          5.032 + 0.83 * spread - length * (0.65 * t + 0.35 * t * t),
-          36.359 + 0.012 * t - 0.049 * t * t + 0.006 * j
-        ),
-      (0.0211 - 0.00115 * j) / scale,
-      tint,
-      back
-    )
-  }
-  digit(
-    m,
-    (t) =>
-      handPoint(
-        -5.287 - 0.022 * t + 0.118 * t * t,
-        5.059 - 0.125 * t + 0.028 * t * t,
-        36.372 + 0.026 * Math.sin(Math.PI * t)
-      ),
-    0.0275 / scale,
-    tint,
-    back
-  )
-  assign(m, first, arm.id + 2)
-  return handPoint(-5.184, 5.031, 36.348)
+// Match the relaxed palm's bind frame, keeping the joined wrist and
+// all five digits when the heel of the hand rolls onto the peel.
+function palmFrame(along, dorsal) {
+  const side = new Vector3().crossVectors(along, dorsal).normalize()
+  return new Matrix4().makeBasis(side, along, new Vector3().crossVectors(side, along))
 }
 
 export function blueRim(w, o) {
@@ -102,14 +40,14 @@ export function blueRim(w, o) {
   })
   m.wash(m.shapes[0], [823, 799, 14, 21], 0.11)
   const handAxis = new Vector3(...hold.wrist).sub(new Vector3(...hold.elbow)).normalize()
-  const palmAxis = new Vector3(0.79, -0.57, 0.16).applyAxisAngle(new Vector3(0, 1, 0), -yaw).normalize()
-  const handTurn = new Matrix4().makeRotationFromQuaternion(
-    new Quaternion().setFromUnitVectors(handAxis, palmAxis)
-  )
-  hold.knuckle = rimHand(m, hold, handTurn)
+  const bindBack = new Vector3(1, 0, -0.18).applyAxisAngle(handAxis, -0.07)
+  const handTurn = new Matrix4()
+    .makeRotationY(-yaw)
+    .multiply(palmFrame(new Vector3(0.79, -0.57, 0.16).normalize(), new Vector3(0, 0, 1)))
+    .multiply(palmFrame(handAxis, bindBack).invert())
   const sculpture = m.place()
   for (const [key, cached] of w.poses) if (cached === o) w.poses.set(key, o.clone(false))
-  o.geometry = mergeGeometries([portraitBody(reference.geometry, hold), sculpture.geometry])
+  o.geometry = mergeGeometries([portraitBody(reference.geometry), sculpture.geometry])
   sculpture.removeFromParent()
   body.face = m.faces[0]
   Object.assign(body.face, {
@@ -251,6 +189,7 @@ export function blueRim(w, o) {
     wrist.copy(handTurn).setPosition(p)
     plant(b, hold.id, hold.shoulder, hold.elbow, hold.wrist, b[2], wrist, leftElbow)
     b[hold.id + 2].copy(wrist)
+    b[hold.finger].copy(wrist)
     p.set(-0.483 + 0.015 * reply, 1.078 + 0.028 * reply, -0.295 - 0.015 * lean)
       .applyMatrix4(b[2])
       .sub(bindWrist.fromArray(free.wrist))

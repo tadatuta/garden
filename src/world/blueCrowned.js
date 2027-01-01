@@ -180,7 +180,7 @@ export function blueCrowned(w, o) {
   const freeHand = new Matrix4()
   const player = new Vector3()
   const surface = new Vector3(-5.77, 2.62, 35.15)
-  const wristAt = new Vector3(-5.978, 2.77, 35.125)
+  const wristAt = new Vector3(-5.987, 2.766, 35.127)
   const across = new Vector3(0.67, -0.73, 0.135).normalize()
   const normal = new Vector3(-0.87, -0.43, 0.25).normalize()
 

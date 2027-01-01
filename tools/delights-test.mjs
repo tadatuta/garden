@@ -34,6 +34,11 @@ for (const k of [
   'droplet',
   'fieldberry',
   'witness',
+  'pointer',
+  'carrier',
+  'swimmers',
+  'ivoryboat',
+  'reachwater',
 ]) {
   const { x, y, z, yaw, pitch } = views[k]
   assert.ok([x, y, z, yaw, pitch].every(Number.isFinite), k)
@@ -97,12 +102,45 @@ const transform = new T.Matrix4()
 const intersections = new Set()
 const contact = { intersectsTriangles: (a, b) => a.intersectsTriangle(b) }
 const eye = new T.Vector3(0, 6, 1)
+// Check the actual deforming surface against the carried object, in
+// body coordinates. A missed intersection alone could mean a floating prop.
+const tests = [
+  ['Купальщица · 1', 'Вишня над прудом', 0.021],
+  ['Купальщица · 1', 'Павлин над вишней', 0.018],
+  ['Несущий землянику', 'Земляника у дерева', 0.035],
+  ['С синей сливой', 'Слива', 0.033],
+  ['В голубой чаше', 'Синий плод в заводи'],
+  ['Сидящий с вишней', 'Сорванная вишня', 0.026],
+  ['Дотянувшийся до ветки', 'Сорванная вишня', 0.022],
+]
+const props = tests.map(([name, item, distance]) => {
+  const p = people.find((p) => p.a.spec.name === name)
+  const o = p.a.g.getObjectByName(item) ?? w.scene.getObjectByName(item)
+  assert.ok(o?.isMesh, item)
+  return { p, o, distance, tree: new MeshBVH(o.geometry, { indirect: true }) }
+})
+const vertex = new T.Vector3()
+function supported(p, o, limit) {
+  const position = o.geometry.attributes.position
+  const max = limit / p.a.body.matrixWorld.getMaxScaleOnAxis()
+  for (let i = 0; i < position.count; i++) {
+    vertex.fromBufferAttribute(position, i).applyMatrix4(transform)
+    if (p.tree().closestPointToPoint(vertex, {}, max, max)) return true
+  }
+  return false
+}
 const duration = 1 / 0.0107
 for (const time of [0, 0.08, duration * 0.13, duration * 0.34, duration * 0.63, duration * 0.87]) {
   for (const f of w.animate) f(time, eye)
   w.perform(time, eye)
   w.followHerd()
   w.scene.updateMatrixWorld(true)
+  for (const { p, o, distance, tree } of props) {
+    transform.copy(p.a.body.matrixWorld).invert().multiply(o.matrixWorld)
+    const key = p.a.spec.name + ' / ' + o.name + ' at ' + time
+    if (p.tree().bvhcast(tree, transform, contact)) intersections.add(key)
+    if (distance) assert.ok(supported(p, o, distance), 'lost support ' + key)
+  }
   for (const p of people) p.place()
   for (const [i, p] of people.entries()) {
     const body = p.a.body

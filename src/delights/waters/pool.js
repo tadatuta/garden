@@ -98,17 +98,22 @@ function barque({ fig, root, w }) {
     9
   )
   finish(ship, 'Чёлн с изогнутым носом', aboard)
-  for (const [i, x] of [-0.853, 0.273].entries()) {
+  for (const [i, x] of [-0.853, 0.036].entries()) {
     const person = fig({
       name: i ? 'Наклонённый над раковиной' : 'Светловолосая в раковине',
       size: 1.382,
-      xyz: at(1008 + x / 0.08, 300, i ? 0.227 : 0.355),
+      xyz: at(1008 + x / 0.08, 300, i ? 0.21 : 0.195),
       female: !i,
-      yaw: i ? -51 : 69,
+      yaw: i ? -72 : 66,
       skin: i ? 0x432e2a : 0xf6e6c3,
       pose: i ? 'kneel' : 'ground',
       look: [i ? -18 : 24, i ? 12 : -11],
-      lean: i ? 17 : 3,
+      lean: i ? 49 : 3,
+      portrait: i ? 'turn' : 'glance',
+      armL: i ? [50, 25, 7, -12] : [-11, 8, 36, 34],
+      armR: i ? [62, 8, 28, 7] : [-16, 20, 8, 6],
+      legL: i ? [11, 10, 101, 5, 45] : [109, 4, 48, -1, 7],
+      legR: i ? [10, 9, 97, 5, 34] : [115, 3, 75, 2, 13],
       hair: i ? 'black' : 'gold',
       motion: 0.44,
       block: false,
@@ -170,8 +175,18 @@ function barque({ fig, root, w }) {
     }
   }
   bud.oval([0.5, 0.64, 0], [0.85, 0.34, 0.875], rose)
-  bud.oval([0.5, 3.04, 0], [0.36, 0.36, 0.36], red, [], 22)
-  // The bill of the black wader touches the red ball.
+  // The ball stays beyond the fingertips. Only the wader's bill touches
+  // its underside, just to the left of the highlight.
+  bud.oval(
+    [0.5, 3.135, 0],
+    [0.36, 0.36, 0.36],
+    (x, y, z) =>
+      color(0x7b2018).lerp(color(0xca4a26), 0.44 + 0.69 * (y - 3.13) + 0.41 * z - 0.3 * (x - 0.5)),
+    [],
+    22
+  )
+  bud.oval([0.362, 3.332, 0.263], [0.046, 0.063, 0.011], 0xffc078, [0, -0.34, -0.38], 9)
+
   bud.oval([-1.16, 1.28, 0.36], [0.46, 0.39, 0.39], 0x334041)
   bud.curl(
     [
@@ -188,7 +203,36 @@ function barque({ fig, root, w }) {
     bud.oval([-1.313, 2.16, 0.19 + d * 0.161], [0.031, 0.034, 0.024], night)
     bud.rod([-1.2 + d * 0.143, 1.08, 0.32], [-1.07 + d * 0.15, 0.38, 0.46], 0.024, 0.014, night)
   }
-  bud.rod([-1.23, 2.18, 0.19], [0.189, 2.85, 0], 0.099, 0.009, night)
+  bud.rod([-1.23, 2.18, 0.19], [0.189, 2.962, 0], 0.099, 0.009, night)
+  // The pale front of the throat trails over the round dark wing.
+  for (let j = 0; j < 8; ++j) {
+    const t = j / 7
+    bud.curl(
+      [
+        [-1.348 + 0.023 * j, 2.04, 0.32 - 0.014 * j],
+        [-1.51 + 0.166 * t, 1.86, 0.38 - 0.065 * t],
+        [-1.1 + 0.113 * t, 1.58, 0.682 - 0.146 * t],
+        [-0.9 + 0.032 * j, 1.27, 0.683 - 0.193 * t],
+        [-0.96 + 0.045 * j, 0.89 + 0.065 * cos(j), 0.621 - 0.123 * t],
+      ],
+      [0.012, 0.02, 0.018, 0.011, 0.001],
+      j % 2 ? 0xada787 : 0xf2e4bf,
+      17,
+      5
+    )
+  }
+  for (const d of [-1, 1]) {
+    const ankle = [-1.07 + d * 0.15, 0.38, 0.46]
+    for (const shift of [-0.1, 0, 0.1]) {
+      bud.curl(
+        [ankle, [ankle[0] + shift, 0.36, 0.55], [ankle[0] + shift * 1.2, 0.33, 0.67]],
+        [0.016, 0.012, 0.001],
+        night,
+        8,
+        5
+      )
+    }
+  }
   finish(bud, 'Изогнутая раковина с розовым бутоном', right)
   for (let i = 0; i < 4; i++) {
     const a = (PI * i) / 2 + 0.5
@@ -196,14 +240,33 @@ function barque({ fig, root, w }) {
       z = 0.412 * cos(a)
     const person = fig({
       name: 'В чаше под вишней · ' + (i + 1),
-      size: 1.495,
-      xyz: at(1082 + x / 0.08, 309 + z / 0.12, 0.971),
+      size: [1.47, 1.544, 1.523, 1.446][i],
+      xyz: at(1082 + x / 0.08, 309 + z / 0.12, 0.97),
       yaw: (a * 180) / PI + 180,
       pose: 'plead',
-      look: [7, -31],
+      look: [
+        [17, -42],
+        [-8, -37],
+        [-13, -46],
+        [10, -35],
+      ][i],
+      portrait: ['follow', 'glance', 'sun', 'turn'][i],
+      hair: ['dark', 'gold', 'auburn', 'gold'][i],
+      twist: [9, -5, 8, -11][i],
+      lean: [-3, 0, 1, -4][i],
       female: i % 2 === 1,
-      armL: [155, 6, 13, 39],
-      armR: [158, 8, 9, 31],
+      armL: [
+        [162, 11, 9, 35],
+        [151, 7, 18, 33],
+        [168, 6, 12, 28],
+        [143, 11, 18, 23],
+      ][i],
+      armR: [
+        [138, 5, 19, 31],
+        [162, 8, 13, 33],
+        [157, 9, 16, 38],
+        [164, 5, 8, 19],
+      ][i],
       motion: 0.28,
       block: false,
     })
@@ -285,7 +348,7 @@ function floats({ fig, root }) {
     block: false,
   })
   const globe = new Forms()
-  globe.oval([0, 0.341, 0], [0.288, 0.297, 0.288], 0x1a4e63, [], 21)
+  globe.oval([0, 0.295, 0], [0.288, 0.297, 0.288], 0x1a4e63, [], 21)
   carry(
     ball,
     'RightHand',
@@ -378,5 +441,6 @@ export function pool(ctx) {
       0x61685f,
       i + 5
     )
+  view('ivoryboat', 'Двое в белом чёлне', at(1007, 321, 1.39), at(1002, 300, 0.843))
   view('coracle', 'Под вишней в раковине', at(1065, 346, 3.2), at(1087, 309, 1.48))
 }

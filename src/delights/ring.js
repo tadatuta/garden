@@ -1,21 +1,70 @@
 import * as T from 'three'
-import { crown, shape, fish, cherry } from './tokens.js'
+import { crown } from './tokens.js'
+import { burden, loop, corolla } from './carriers.js'
 import { X, Z } from '../world/map.js'
 
 // The rider has no independent clock. The moving frame follows the
 // animal's actual rib cage, including roll, breath and stops in a queue.
 export function riders({ w, fig, root, view }) {
   const frames = []
+  // From the white egg and raised globe on the near bank, round the
+  // right-hand bend and back. The outer lane carries the fish, the
+  // pendant flower and the long loop at u ≈ 906, 862 and 783.
+  const inner = [1, 7, 6, 3, 2, 12, 6, 8, 10, 1, 8, 6, 11, 2, 1, 8, 6, 4, 2, 0, 7, 6, 0, 12]
+  const outer = [
+    6, 7, 12, 3, 2, 0, 8, 1, 3, 10, 8, 4, 5, 3, 12, 8, 6, 4, 3, 1, 8, 6, 4, 2, 0, 8, 6, 9, 2, 0, 5,
+  ]
+  const order = [...inner, ...outer]
   const poses = [
-    { armR: [28, 31, 43, 15], armL: [44, 22, 46, 22], look: [9, -7] },
-    { armR: [-7, 38, 103, 37], armL: [14, 19, 111, 21], look: [-36, -19] },
-    { armR: [65, 45, 15, -11], armL: [18, 53, 71, -12], look: [47, -12, 5] },
-    { armR: [101, 51, 23, -9], armL: [60, 36, 12, -9], look: [-17, -32] },
-    { armR: [23, 29, 67, 24], armL: [-22, 31, 98, 35], look: [12, -9] },
-    { armR: [14, 38, 77, 7], armL: [11, 34, 63, 8], look: [-42, -4, -6] },
-    { armL: [54, 37, 48, 12], armR: [-31, 30, 105, 16], look: [-11, -23] },
-    { armR: [135, 21, 25, 3], armL: [135, 18, 28, 3], look: [2, -46] },
-    { armL: [32, 33, 33, 10], armR: [20, 36, 64, 12], look: [25, 3] },
+    { lean: 6, twist: 0, armR: [28, 31, 43, 15], armL: [44, 22, 46, 22], look: [9, -7] },
+    { lean: 11, twist: 7, armR: [-7, 38, 103, 37], armL: [14, 19, 111, 21], look: [-36, -19] },
+    { lean: 18, twist: -9, armR: [65, 45, 15, -11], armL: [18, 53, 71, -12], look: [47, -12, 5] },
+    { lean: 8, twist: 3, armR: [101, 51, 23, -9], armL: [60, 36, 12, -9], look: [-17, -32] },
+    { lean: 3, twist: -6, armR: [23, 29, 67, 24], armL: [-22, 31, 98, 35], look: [12, -9] },
+    (hip) => {
+      // The left hand bears the heavier front of the fish, the right
+      // cups its tail. Keep the palm normals facing the belly.
+      const arm = (x, y, z, d) => ({
+        target: [x, hip + y, z],
+        pole: [0.15, hip - 0.32, d * 0.68],
+        curl: 0.22,
+      })
+      return {
+        armL: arm(0.438, 0.352, -0.358, -1),
+        armR: arm(0.172, 0.329, 0.385, 1),
+        look: [14, -3],
+        twist: -8,
+        lean: 16,
+        pronationR: 64,
+        pronationL: -64,
+        motion: 0.18,
+        portrait: 'profile',
+        hair: 'gold',
+        skin: 0xf6d9b3,
+      }
+    },
+    { lean: 15, twist: -3, armL: [54, 37, 48, 12], armR: [-31, 30, 105, 16], look: [-11, -23] },
+    { lean: 5, twist: 0, armR: [133, 8, 23, 13, 0.2], armL: [133, 8, 23, 13, 0.2], look: [2, -46] },
+    { lean: 9, twist: 11, armL: [32, 33, 33, 10], armR: [20, 36, 64, 12], look: [25, 3] },
+    {
+      armR: [-79, 44, 9, -6, 0.56],
+      armL: [92, 55, 96, 22],
+      look: [18, 17, 11],
+      twist: -14,
+      lean: 19,
+      portrait: 'berry',
+      hair: 'gold',
+    },
+    { armR: [87, 21, 26, 13], armL: [73, 39, 18, 11], look: [-2, -31], lean: -19 },
+    {
+      armR: [45, 51, 17, 11],
+      armL: [59, 60, 27, -14],
+      look: [-39, 4, -15],
+      lean: 35,
+      tilt: 14,
+      twist: -21,
+    },
+    { armR: [-22, 25, 93, 12], armL: [98, 52, 36, 29], look: [61, -18, -9], lean: -11, twist: 32 },
   ]
   const drop = { stag: 0.685, goat: 0.726, boar: 0.772, unicorn: 0.771 }
   for (const [i, mount] of w.herd.entries()) {
@@ -25,69 +74,33 @@ export function riders({ w, fig, root, view }) {
     frame.matrixAutoUpdate = false
     root.add(frame)
     frames.push({ mount, animal, frame })
-    const pattern = (i * 7 + Math.floor(i / 7)) % poses.length
+    const pattern = order[i]
+    const hip = h + (drop[kind] ?? 0.762) + 0.006
+    const action = poses[pattern]
+    const pose = typeof action === 'function' ? action(hip) : action
     // Stay aft of the sweep of the antlers as the stag turns its head.
     const width = kind === 'stag' ? 0.68 : kind === 'goat' ? 0.76 : 0.863
     const r = fig({
       name: 'Всадник · ' + (i + 1),
-      xyz: [kind === 'stag' ? -0.255 : -0.15, h + (drop[kind] ?? 0.762) + 0.006, 0],
+      xyz: [kind === 'stag' ? -0.255 : -0.15, hip, 0],
       pelvis: true,
       size: 2.14,
       block: false,
       yaw: 90,
-      lean: kind === 'stag' ? -14 : [6, 11, 18, 8, 3, 12, 15, 5, 9][pattern],
-      twist: [0, 7, -9, 3, -6, 0, -3, 0, 11][pattern],
       motion: 0.55,
       saddle: [width, 0.49, 0.34],
       legL: [0, 0, 0, 0, 17],
       legR: [0, 0, 0, 0, 17],
-      ...poses[pattern],
+      ...pose,
+      lean: kind === 'stag' ? -14 : pose.lean,
     })
     frame.add(r)
     if (pattern === 1) crown(r, 'egg')
     if (pattern === 6) crown(r, 'bird')
     if (pattern === 4) crown(r, 'fruit')
-    if (pattern === 7 || pattern === 5) {
-      const upper = pattern === 7
-      const token = shape(upper ? 'Шар над всадником' : 'Рыба в руках', (m) => {
-        if (upper) cherry(m, 0, -0.34, 0, 0.34, i % 2 ? 0xa63921 : 0xbbb184)
-        else fish(m, 0.86)
-      })
-      const at = () => r.userData.joint('LeftHandMiddle2').lerp(r.userData.joint('RightHandMiddle2'), 0.5)
-      token.position.copy(frame.worldToLocal(at()))
-      token.position.y += upper ? 0.226 : 0.137
-      token.rotation.y = upper ? 0 : -0.35
-      frame.add(token)
-      const hand = r.userData.attach('RightHand', new T.Group())
-      hand.attach(token)
-    }
-    if (pattern === 0 && i % 2) {
-      const calyx = shape('Красный венчик всадника', (m) => {
-        for (let j = 0; j < 8; j++) {
-          const a = (j * Math.PI) / 4
-          m.oval(
-            [0.227 * Math.sin(a), 0, 0.227 * Math.cos(a)],
-            [0.178, 0.397, 0.156],
-            j % 2 ? 0x992416 : 0xb8321c,
-            [0.52 * Math.cos(a), 0, -0.52 * Math.sin(a)],
-            17
-          )
-        }
-        m.curl(
-          [
-            [0, 0.28, 0],
-            [0.08, 0.54, 0],
-            [0.3, 0.61, 0],
-          ],
-          [0.074, 0.044, 0.004],
-          0x887731,
-          13,
-          6
-        )
-      })
-      calyx.position.y = 0.075
-      r.userData.attach('Head', calyx)
-    }
+    if (pattern === 5 || pattern === 7) burden(r, frame, hip, pattern === 7)
+    if (pattern === 9) loop(r, frame)
+    if (i === 22) corolla(r)
   }
   w.followHerd = () => {
     for (const { mount, animal, frame } of frames) {
@@ -98,6 +111,6 @@ export function riders({ w, fig, root, view }) {
   root.updateMatrixWorld()
   w.scene.updateMatrixWorld()
   w.followHerd()
-  view('cavalcade', 'Кавалькада', [X(917), 3.82, Z(561)], [X(912), 2.38, Z(527)])
+  view('cavalcade', 'Кавалькада', [X(942), 3.86, Z(558)], [X(912), 3.1, Z(535)])
   view('bend', 'На повороте', [X(1226), 4.74, Z(480)], [X(1149), 2.42, Z(451)])
 }

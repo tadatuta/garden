@@ -256,24 +256,30 @@ export function stance(actor, spec, local, beat) {
     const radial = across.clone().applyQuaternion(q[lower]).projectOnPlane(ulna).normalize()
     const pronation = spec['pronation' + key]
     if (pronation) radial.applyAxisAngle(ulna, pronation * D)
-    q[hand] = orient(along, across, ulna, radial)
-    const palm = ulna.clone().cross(radial).multiplyScalar(s)
-    const knuckle = ulna.clone().cross(palm)
+    // Transport the forearm's radial axis through a bent wrist without
+    // introducing a second twist when the palm bears weight.
+    const direction = spec['palm' + key]
+    const handDir = direction ? unit(direction) : ulna
+    if (direction) radial.applyQuaternion(new Quaternion().setFromUnitVectors(ulna, handDir))
+    q[hand] = orient(along, across, handDir, radial)
+    const palm = handDir.clone().cross(radial).multiplyScalar(s)
+    const knuckle = handDir.clone().cross(palm)
     for (const [i, name] of ['Index', 'Middle', 'Ring', 'Pinky'].entries()) {
       const digit = hand + name
+      const flex = arm.fingers?.[i] ?? (i === 0 ? arm.indexCurl : undefined) ?? curl
       for (let k = 2; k <= 4; k++) {
         const n = digit + k
         const dir = delta(n, digit + (k === 4 ? 'End' : k + 1))
           .applyQuaternion(q[hand])
           .normalize()
-        const to = ulna
+        const to = handDir
           .clone()
-          .applyQuaternion(axis(knuckle, [0, 0, 59, 142, 196][k] * (curl + 0.019 * i)))
-        to.addScaledVector(radial, (1.5 - i) * 0.049 * (1 - curl)).normalize()
+          .applyQuaternion(axis(knuckle, [0, 0, 59, 142, 196][k] * (flex + 0.019 * i)))
+        to.addScaledVector(radial, (1.5 - i) * 0.049 * (1 - flex)).normalize()
         q[n] = new Quaternion().setFromUnitVectors(dir, to).multiply(q[hand])
       }
     }
-    q[hand + 'Thumb1'] = axis(ulna, s * curl * 37).multiply(q[hand])
+    q[hand + 'Thumb1'] = axis(handDir, s * curl * 37).multiply(q[hand])
   }
   actor.pose(q)
 }

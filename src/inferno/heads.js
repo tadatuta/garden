@@ -107,9 +107,11 @@ const crown = new T.CatmullRomCurve3(
     [6.52, -4.2, 6.96],
   ].map((p) => new T.Vector3(...p))
 )
-function locks(m, tone, style, long, portrait) {
+function locks(m, tone, style, long, portrait, daylight) {
   const debtor = portrait === 'debtor',
-    cropped = portrait === 'blind'
+    cropped = portrait === 'blind' || portrait === 'lover',
+    curly = daylight && tone === hair.black,
+    witness = portrait === 'witness'
   const stain = (x, y, z) =>
     color(tone).multiplyScalar(
       0.94 + 0.14 * cos(x * 3.1 + z * 2.7 + y * 0.46) + 0.092 * sin(5.81 * x - 4 * z)
@@ -121,7 +123,8 @@ function locks(m, tone, style, long, portrait) {
       0.32 * f ** 0.4 -
       (long ? 0.4 : cropped ? 0.32 : 0.308) * f ** 2 +
       0.013 * cos(9 * a + style) +
-      0.008 * sin(16 * a)
+      0.008 * sin(16 * a) +
+      (witness ? 0.085 * cos(5 * a) * f ** 4 : daylight && long ? 0.035 * f ** 4 : 0)
     const { x, y, z } = crown.getPoint(end * t)
     const b = a + 0.041 * sin(7 * t + style) + 0.019 * cos(13 * t + a * 3)
     return [(x + rise) * sin(b), y + rise * 0.36, 0.69 + (z + rise) * cos(b)]
@@ -134,19 +137,53 @@ function locks(m, tone, style, long, portrait) {
       geo.attributes.position.setXYZ(j * (n + 1) + i, ...section((2 * PI * i) / n, j / k))
   geo.computeVertexNormals()
   m.ink(geo, stain)
+  if (witness) {
+    // The witness in the grotto has a widow's peak and dark curls
+    // falling beside both cheeks. Fan out from behind each ear.
+    for (const d of [-1, 1])
+      for (let j = 0; j < 8; j++) {
+        const theta = d * (1.19 + j * 0.194)
+        const anchor = section(theta, 0.7, 0.08)
+        const tress = Array.from({ length: 24 }, (_, i) => {
+          const t = i / 23,
+            wave = 2 * PI * t * (2.75 + 0.033 * j) + j * 1.44
+          const r = 0.13 + 0.92 * t
+          return [
+            anchor[0] + d * (1.32 * sin(t * PI * 0.86) + r * cos(wave)),
+            anchor[1] - t * (25 + 4 * sin(j * 1.59)) + 0.49 * sin(wave),
+            anchor[2] - 0.63 * t + r * sin(wave),
+          ]
+        })
+        const hue = color(tone).multiplyScalar(0.64 + 0.21 * sin(j * 1.41))
+        m.curl(tress, [0.45, 0.89, 1.02, 0.98, 0.71, 0.01], () => hue, 36, 7)
+        const edge = tress.map(([x, y, z], k) => [x + d * 0.25, y, z + 0.81 * sin((PI * k) / 23) ** 0.6])
+        m.curl(edge, [0.01, 0.067, 0.049, 0.005], 0x71472b, 36, 4)
+      }
+  }
   for (let i = 0; i < 48; i++) {
     const a = (2 * PI * i) / 48
     const path = Array.from({ length: 12 }, (_, j) => section(a, j / 11, 0.048))
     const back = T.MathUtils.smoothstep(-cos(a), -0.56, 0.26)
-    const length = back * (long ? 17 : cropped ? 1 : 2 + style * 1.7) * (1 + 0.13 * sin(17 * i))
+    const length =
+      back *
+      (curly ? 0 : witness ? 21 : cropped ? 1 : long ? (daylight ? 11 : 17) : 2 + style * 1.7) *
+      (1 + 0.13 * sin(17 * i))
     const tip = path.at(-1)
+    if (curly) {
+      for (let j = 1; j <= 4; j++) {
+        const [x, y, z] = section(a + 0.04 * sin(i * 7 + j), 0.24 * j + 0.02 * sin(i + j * 3), 0.32)
+        const r = 0.82 + 0.19 * sin(i * 4.85 + j)
+        m.oval([x, y, z], [r, 1.16 * r, r], stain, [], 7)
+      }
+      continue
+    }
     if (length > 1) {
       for (let j = 1; j <= 6; j++) {
         const t = j / 6
         path.push([
-          tip[0] + t * (0.94 * sin(a) + 0.66 * sin(i + t * 6)),
+          tip[0] + t * (0.94 * sin(a) + (witness ? 1.14 : 0.66) * sin(i + t * (witness ? 14 : 6))),
           tip[1] - length * t,
-          tip[2] - t * length * 0.16 + 0.52 * sin(i + 11 * t) * t,
+          tip[2] - t * length * 0.16 + (witness ? 1.27 : 0.52) * sin(i + 11 * t) * t,
         ])
       }
     } else if (debtor && cos(a) > 0.68) {
@@ -162,6 +199,13 @@ function locks(m, tone, style, long, portrait) {
       m.curl(tendril, [0.096, 0.078, 0.055, 0.003], stain, 22, 6)
     }
     if (length > 1 && i % 2 === 0) m.curl(path, [0.02, 0.33, 1.17, 0.91, 0.035], stain, 21, 7)
+    if (daylight && long && i % 3 !== 0) {
+      const grain = Array.from({ length: 17 }, (_, j) =>
+        section(a + 0.052 + 0.026 * sin(j * 0.35 + i), j / 16, 0.076)
+      )
+      const umber = color(tone).multiplyScalar(0.49 + 0.16 * cos(i * 0.74))
+      m.curl(grain, [0.012, 0.071, 0.098, 0.02], () => umber, 18, 4)
+    }
     const light = color(tone).multiplyScalar(i % 3 === 0 ? 1.55 : 1.24)
     m.curl(path, [0.009, 0.089, 0.13, debtor ? 0.088 : 0.026, 0.002], () => light, path.length + 2, 4)
   }
@@ -185,7 +229,14 @@ export function headdress(o, id, daylight = false) {
   const m = new Forms()
   if (o.demon) mask(m, o.demon, o.skin)
   else if (shade !== 'bald' && !['hood', 'helmet'].includes(hat))
-    locks(m, hair[shade] ?? hair.dark, id % 3, o.female, o.portrait)
+    locks(
+      m,
+      daylight && shade === 'gold' ? 0xc49746 : (hair[shade] ?? hair.dark),
+      id % 3,
+      o.female,
+      o.portrait,
+      daylight
+    )
   // The native lip rings separate with Jaw. Stop light passing through
   // the hollow mesh at the back of the mouth, behind both rims.
   if (o.jaw) m.oval([0, -2.79, 7.02], [2.46, 1.96, 1.02], 0x210f0c, [], 18)
@@ -265,4 +316,60 @@ export function headdress(o, id, daylight = false) {
   }
   cache.set(key, mesh)
   return mesh.clone()
+}
+
+// The long golden falls in the pool pass behind the shoulder blades.
+// The first section follows Head, the ends follow the spine. Build both
+// poses in bind centimetres to use the same breath as the body.
+export function mantle(spec, unit, start, joints, origin) {
+  const tone = spec.hair === 'auburn' ? 0xa76632 : 0xc49746
+  function fall(end) {
+    const m = new Forms()
+    const at = (bone, x, y, z) => {
+      const from = start[bone],
+        to = joints[bone]
+      return new T.Vector3(x, y, z)
+        .applyQuaternion(end ? to.delta : from.q)
+        .add(end ? to.point.clone().sub(origin) : from.p.clone().divideScalar(unit))
+        .toArray()
+    }
+    for (let i = 0; i < 23; i++) {
+      const f = (i - 11) / 11,
+        wave = sin(i * 7.3)
+      const angle = 1.23 * f
+      const spread = f * (10.6 + 0.56 * wave)
+      const path = [
+        at('Head', 7.4 * sin(angle), 5, 0.3 - 8.7 * cos(angle)),
+        at('Head', 8.6 * sin(angle), 0, 0.3 - 9.6 * cos(angle)),
+        at('Neck1', spread * 0.92, 1, -8.2 - 2.6 * cos(angle)),
+        at('Chest', spread + 0.66 * wave, 1, -12.7 + 0.38 * wave),
+        at('Spine2', spread - 0.47 * wave, -3, -14 + 0.87 * wave),
+        at('Spine1', spread + wave, -4, -13.6 + 0.46 * wave),
+        at('Hips', spread + wave * 1.3, 4 + 7 * f * f + 4 * wave, -15.2),
+      ]
+      const strand = color(tone).multiplyScalar(0.88 + 0.14 * wave)
+      m.curl(path, [0.53, 1.26, 1.42, 1.27, 1.13, 0.84, 0.012], () => strand, 27, 6)
+      const light = color(i % 3 ? 0xe1b665 : 0xf9df94)
+      m.curl(
+        path.map(([x, y, z], k) => [x, y, z - [0.4, 1, 1.32, 1.13, 1, 0.68, 0][k]]),
+        [0.02, 0.094, 0.148, 0.087, 0.022, 0.003],
+        () => light,
+        29,
+        4
+      )
+    }
+    return m.mesh(gardenHair).geometry
+  }
+  const geo = fall(false)
+  geo.morphAttributes.position = [fall(true).attributes.position]
+  const c = geo.attributes.color,
+    ink = new T.Color()
+  for (let i = 0; i < c.count; i++) {
+    ink.fromBufferAttribute(c, i).convertSRGBToLinear()
+    c.setXYZ(i, ink.r, ink.g, ink.b)
+  }
+  const mesh = new T.Mesh(geo, gardenHair)
+  mesh.name = 'Пряди за плечами'
+  mesh.scale.setScalar(unit)
+  return mesh
 }

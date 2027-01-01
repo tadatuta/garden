@@ -151,30 +151,33 @@ function veils({ person: p }) {
 }
 
 function berries({ person: p, view }) {
-  p('Обнявший землянику', 8.92, 38.31, 5.04, 16, 'stand', {
-    lean: 61,
-    look: [-12, -25, 11],
-    hair: 'gold',
-    armL: { target: [10.67, 3.72, 38.64], pole: [10.95, 4.43, 38.24], curl: 0.16 },
-    armR: { target: [7.82, 3.32, 40.26], pole: [7.51, 4.01, 39.67], curl: 0.13 },
+  p('Обнявший землянику', 8.23, 38.96, 5.04, 18, 'stand', {
+    portrait: 'berry',
+    lean: 65,
+    tilt: 14,
+    look: [-16, -51, 23],
+    hair: 'gray',
+    armL: { target: [8.64, 4.33, 41.22], pole: [10.01, 5.22, 42.19], curl: 0.13 },
+    armR: { target: [7.61, 3.34, 40.95], pole: [6.61, 3.94, 40.22], curl: 0.13 },
     motion: 0.097,
     legR: [9, 11, 16, 4, 17],
-    legL: [13, 8, 19, 4, 7],
+    legL: [7, 3, 15, 4, 7],
   })
-  const girl = p('Девушка на лугу', 13.11, 40.86, 5.58, 48, 'ground', {
+  const girl = p('Девушка на лугу', 13.11, 40.86, 5.58, 66, 'ground', {
     female: true,
     hair: 'gold',
-    armR: [-19, 19, 9, -7],
-    armL: [-4, 16, 52, -9],
+    portrait: 'meadow',
+    armR: { target: [12.41, 1.937, 41.92], pole: [11.94, 2.37, 42.39], curl: 0.13 },
+    armL: { target: [13.3, 3.56, 41.28], pole: [13.96, 2.49, 41.6], curl: 0.5 },
     tilt: 15,
-    look: [15, -9, -11],
-    twist: -19,
-    legR: [99, 7, 71, 7, 21],
-    legL: [97, 17, 82, 12, 11],
+    look: [-28, 16, -21],
+    twist: -37,
+    legR: [99, 5, 26, 7, 21],
+    legL: [97, 17, 28, 12, 11],
   })
   const pip = new Forms()
-  pip.oval([0, -0.095, 0.342], [0.091, 0.098, 0.096], 0xb6321b)
-  pip.oval([-0.038, -0.062, 0.428], [0.013, 0.016, 0.013], 0xffcf91)
+  pip.oval([0.09, -0.145, 0.397], [0.091, 0.098, 0.096], 0xb6321b)
+  pip.oval([0.052, -0.112, 0.483], [0.013, 0.016, 0.013], 0xffcf91)
   attach(girl, 'Head', 'Вишня у губ девушки', pip, girl.userData.joint('Head'))
   p('У длинных тычинок', 16.54, 43.86, 5.24, -65, 'kneel', {
     lean: 57,
@@ -184,7 +187,7 @@ function berries({ person: p, view }) {
     hair: 'auburn',
     motion: 0.146,
   })
-  view('fieldberry', 'Объятие земляники', [11.72, 4.64, 50.26], [10.73, 3.36, 40.22])
+  view('fieldberry', 'Объятие земляники', [10.79, 7.41, 48.54], [12.64, 3.98, 41.04])
 }
 
 function circle({ person: p }) {
@@ -240,13 +243,15 @@ function circle({ person: p }) {
 
 function witness({ person: p, view }) {
   p('Указывающий в гроте', 31.92, 42.47, 3.46, 26, 'kneel', {
-    xyz: [31.92, 1.457, 42.47],
+    portrait: 'witness',
+    xyz: [31.92, 1.428, 42.47],
     hair: 'dark',
     cloth: 0x63422c,
     skirt: 0x39261a,
-    look: [-14, -5, 4],
-    armR: [32, 12, 27, 31, 0.49],
-    armL: [-5, 11, 28, 6],
+    look: [-14, -3, -6],
+    armR: { target: [32.16, 2.8, 43.57], pole: [30.64, 3.01, 43.73], curl: 0.81, indexCurl: 0.015 },
+    pronationR: 24,
+    armL: [-16, 27, 30, 6],
     lean: 22,
     tilt: -12,
     motion: 0.13,
@@ -259,21 +264,43 @@ function witness({ person: p, view }) {
     armR: [3, 7, 12, 14],
     armL: [5, 9, 35, 19],
   })
-  const woman = p('У входа в грот', 33.41, 43.74, 3.48, -9, 'prone', {
-    xyz: [33.01, 1.432, 43.56],
+  const woman = p('У входа в грот', 32.94, 43.02, 3.48, -9, 'prone', {
+    portrait: 'cave',
+    xyz: [32.94, 1.432, 43.02],
     female: true,
     hair: 'gold',
-    pitch: 57,
-    lean: 13,
-    look: [-24, -53, -2],
-    armL: [77, 11, 87, 15, 0.32],
-    armR: [73, 33, 34, 37, 0.35],
-    legL: [61, 9, 94, 8, 21],
-    legR: [51, 12, 84, 6, 24],
+    pitch: 79,
+    lean: -10,
+    look: [-27, -79, -10],
+    armL: { target: [33.247, 2.43, 44.038], pole: [33.87, 1.6, 44.25], curl: 0.46 },
+    armR: { target: [32.82, 1.67, 44.22], pole: [31.54, 1.37, 44.53], curl: 0.26 },
+    legL: [25, 9, 90, 8, 21],
+    legR: [22, 9, 88, 6, 24],
     motion: 0.11,
   })
-  cherry(woman, 'Right', 0.174, 0xb97159)
-  view('witness', 'Жест у входа в грот', [32.34, 2.71, 48.34], [32.63, 2.67, 43.19])
+  const fruit = new Forms()
+  fruit.oval([0, 0, 0], [0.193, 0.198, 0.18], 0xba8772, [], 24)
+  fruit.curl(
+    [
+      [-0.106, 0.163, 0.015],
+      [-0.052, 0.171, 0.067],
+      [0.023, 0.153, 0.103],
+      [0.092, 0.159, 0.064],
+    ],
+    [0.005, 0.011, 0.003],
+    0x6e4324,
+    11,
+    5
+  )
+  attach(
+    woman,
+    'RightHand',
+    'Розовый плод у стеклянной трубки',
+    fruit,
+    palm(woman, 'Right').add(new T.Vector3(0.056, 0.15, -0.285))
+  )
+  view('pointer', 'Указывающий в гроте', [31.54, 3.38, 46.51], [32.34, 3.665, 42.8])
+  view('witness', 'Жест у входа в грот', [32.19, 3.15, 47.55], [32.58, 2.79, 43.68])
 }
 export function east(ctx) {
   veils(ctx)

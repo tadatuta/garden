@@ -73,7 +73,7 @@ function cove({ w, root, person, view }) {
     m.lathe(
       [0, 0, 0],
       [
-        [0.15, -0.37],
+        [0.28, -0.56],
         [0.51, -0.04],
         [0.57, 0.29],
         [0.48, 0.69],
@@ -81,13 +81,16 @@ function cove({ w, root, person, view }) {
         [0.33, 0.83],
         [0.41, 0.61],
         [0.445, 0.2],
-        [0.1, 0],
+        [0.41, -0.37],
       ],
       0x295677,
       38
     )
     m.ring([0, 0.83, 0], 0.362, 0.034, 0x76a8b1, undefined, 41)
   })
+  // The hollow stem surrounds the feet under water. Simplifying the
+  // inner wall can bridge the opening on the intermediate mesh.
+  jar.geometry.userData.keepProfile = true
   jar.position.set(-18.56, 0, 4.34)
   root.add(jar)
   person('В голубой чаше', -18.56, 4.34, 1.73, 0, 'stand', {
@@ -207,10 +210,17 @@ function orchard({ w, person, root, view }) {
       look: [-22, 17],
     })
   const g = person('Несущий землянику', 24.02, 4.93, 3.09, 65, 'walk', {
-    lean: 28,
-    armL: [36, 26, 46, 13],
-    armR: [31, 33, 45, 17],
-    look: [27, -11],
+    lean: 36,
+    twist: 0,
+    motion: 0.11,
+    portrait: 'berry',
+    hair: 'gold',
+    skin: 0xeacfae,
+    armL: [24, 13, 59, 34, 0.33],
+    armR: [24, 13, 59, 34, 0.33],
+    pronationL: -27,
+    pronationR: 27,
+    look: [-14, -13, -8],
   })
   const berry = shape('Земляника у дерева', (m) => {
     m.oval(
@@ -220,6 +230,16 @@ function orchard({ w, person, root, view }) {
       [],
       23
     )
+    for (let i = 0; i < 7; i++) {
+      const angle = (i * 2 * Math.PI) / 7
+      m.oval(
+        [0.089 * Math.cos(angle), 0.453, 0.089 * Math.sin(angle)],
+        [0.048, 0.017, 0.13],
+        0x8e993e,
+        [0.18, Math.PI / 2 - angle, 0],
+        13
+      )
+    }
     for (let j = 0; j < 82; j++) {
       const a = j * 2.39996,
         y = 0.98 - j * 0.024,
@@ -234,13 +254,20 @@ function orchard({ w, person, root, view }) {
     }
   })
   berry.position.copy(g.userData.joint('LeftHandMiddle2').lerp(g.userData.joint('RightHandMiddle2'), 0.5))
-  berry.position.y += 0.245
+  // Lift the fruit from the pads of both hands along the carrier’s
+  // forward axis. The stem sits below the chin.
+  berry.position.add(new T.Vector3(0, 0.456, 0.272).applyQuaternion(g.quaternion))
+  berry.geometry.userData.keepProfile = true
   root.add(berry)
   g.userData.attach('LeftHand', new T.Group()).attach(berry)
   person('На траве под деревьями', 26, 5.1, 3.16, 76, 'ground', {
     female: true,
     hair: 'gold',
-    look: [-47, -9],
+    look: [-70, -17, 9],
+    skin: 0xffebc9,
+    tresses: true,
+    twist: -36,
+    portrait: 'cave',
     armR: [16, 15, 54, 15],
   })
   const seated = person('Сидящий с вишней', 27.69, 3.66, 2.95, 61, 'ground', {
@@ -264,7 +291,22 @@ function orchard({ w, person, root, view }) {
     [seated, 'RightHandIndex3'],
     [picker, 'LeftHandMiddle2'],
   ]) {
-    const o = shape('Сорванная вишня', (m) => cherry(m, 0.052, -0.506, 0, 0.137))
+    const d = hand === seated ? -1 : 1
+    const o = shape('Сорванная вишня', (m) => {
+      m.oval([0.335 * d, -0.163, 0.135], [0.138, 0.137, 0.133], 0xae3521, [], 21)
+      m.oval([0.302 * d, -0.114, 0.253], [0.016, 0.022, 0.006], 0xffd7a6, [], 9)
+      m.curl(
+        [
+          [0.014 * d, 0, 0.018],
+          [0.156 * d, 0.044, 0.079],
+          [0.298 * d, -0.049, 0.124],
+        ],
+        [0.008, 0.009, 0.014],
+        0x53602b,
+        16,
+        6
+      )
+    })
     o.position.copy(hand.userData.joint(joint))
     root.add(o)
     hand.userData.attach(joint, new T.Group()).attach(o)
@@ -273,13 +315,42 @@ function orchard({ w, person, root, view }) {
     female: true,
     legL: [-2, 13, 96, 9, 16],
     legR: [7, 7, 11, 8, 13],
-    look: [-72, -31],
+    look: [-65, -42, 7],
+    motion: 0.12,
+    portrait: 'cave',
     hair: 'gold',
   })
-  const plum = shape('Слива', (m) => m.oval([0, 0, 0], [0.49, 0.53, 0.442], 0x2c5678, [], 19))
-  plum.position.set(23.68, terrainY(w.ground, 23.68, 10.08) + 0.525, 10.08)
+  const plum = shape('Слива', (m) => {
+    m.oval(
+      [0, 0, 0],
+      [0.49, 0.53, 0.442],
+      (x, y, z) =>
+        color(0x164574).lerp(
+          color(0x4e93b4),
+          Math.max(0, 1 - 3 * (x * x + y * y)) * Math.max(0, z * 2.2)
+        ),
+      [],
+      29
+    )
+    m.curl(
+      [
+        [0, 0.5, 0],
+        [0.04, 0.7, -0.03],
+        [0.19, 0.88, -0.04],
+      ],
+      [0.027, 0.018, 0.004],
+      0x404f1d,
+      16,
+      6
+    )
+    for (const d of [-1, 1])
+      m.oval([d * 0.17, 0.478, 0.111], [0.195, 0.023, 0.08], 0x19372a, [0.21, 0, -0.27 * d], 16)
+  })
+  plum.geometry.userData.keepProfile = true
+  plum.position.set(23.34, terrainY(w.ground, 23.34, 10.532) + 0.525, 10.532)
   root.add(plum)
   view('dome', 'Под стеклянным колпаком', [19.43, 2.81, 8.02], [19.18, 2.23, 2.53])
+  view('carrier', 'Земляника у дерева', [23.48, 3.38, 12.24], [24.78, 3.28, 5.25])
   view('orchard', 'Сбор плодов', [30.69, 4.64, 12.12], [27.92, 2.11, 4.44])
 }
 

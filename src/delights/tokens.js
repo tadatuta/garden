@@ -74,12 +74,14 @@ export function bird(m, x, y, z, s, white = false, side = 1, long = false) {
   m.oval(p(0.33, h, 0), [0.175 * s, 0.149 * s, 0.142 * s], plumage, [], 14)
   m.rod(
     p(0.425, h, 0),
-    p(white ? 1 : 0.73, h - 0.07, 0),
+    p(white ? 1.19 : 0.73, h - (white ? 0.17 : 0.07), 0),
     0.065 * s,
     0.004 * s,
-    white ? 0x755937 : 0x9d7633,
+    white ? 0x3c3630 : 0x9d7633,
     9
   )
+  if (white)
+    m.oval(p(1.15, h - 0.16, 0), [0.091 * s, 0.023 * s, 0.038 * s], 0x372f24, [0, 0, -0.19 * side], 12)
   for (const d of [-1, 1]) {
     m.oval(p(0.394, h + 0.038, 0.123 * d), [s * 0.035, s * 0.032, s * 0.017], 0xcd892c)
     m.oval(p(0.398, h + 0.038, 0.14 * d), [s * 0.023, s * 0.021, s * 0.013], 0x141012)
@@ -91,7 +93,7 @@ export function crown(person, type, side = 1) {
     (m) => {
       if (type === 'fruit') cherry(m, 0, 0, 0, 0.103)
       else if (type === 'egg') m.oval([0, 0.131, 0], [0.23, 0.14, 0.19], 0xfff5cc, [], 22)
-      else bird(m, 0, 0, 0, type === 'egret' ? 0.47 : 0.37, type === 'egret', side, type === 'egret')
+      else bird(m, 0, 0, 0, type === 'egret' ? 0.36 : 0.37, type === 'egret', side, type === 'egret')
     }
   )
   o.position.set(0, 0.211, 0)

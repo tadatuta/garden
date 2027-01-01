@@ -99,12 +99,14 @@ try {
     await frame('inferno-near')
     if (standalone) {
       for (const key of quality === 'lite'
-        ? ['bathers', 'droplet', 'cavalcade']
-        : ['acrobat', 'dome', 'fieldberry']) {
+        ? ['bathers', 'peacock', 'droplet', 'cavalcade']
+        : ['acrobat', 'reachwater', 'dome', 'fieldberry']) {
         await page.selectOption('#destinations', key)
         await frame(key)
       }
-      for (const key of quality === 'lite' ? ['bill', 'bathers'] : ['bill', 'witness']) {
+      for (const key of quality === 'lite'
+        ? ['bill', 'bathers', 'droplet']
+        : ['bill', 'witness', 'pointer']) {
         await page.selectOption('#destinations', key)
         await page.evaluate(() => {
           for (let i = 0; i < 6; i++) document.querySelector('#zoomIn').click()

@@ -8,7 +8,7 @@ import { likeness } from '../genesis/likeness.js'
 import { varnish } from '../genesis/incarnate.js'
 import { stance, turn, poses } from './stance.js'
 import { study } from './portraits.js'
-import { headdress } from './heads.js'
+import { headdress, mantle } from './heads.js'
 
 export const ready = MeshoptSimplifier.ready
 const vec = (...a) => new T.Vector3(...a)
@@ -180,7 +180,7 @@ export function ensemble(w, root, data, { garden = false } = {}) {
       : !garden && !spec.demon && id % 5 === 2 && !spec.headOnly
         ? 'creator'
         : 'adam'
-    const profile = template(type, j, study(spec, id))
+    const profile = template(type, j, study(spec, id, garden))
     const mask = spec.headOnly ? 'bust' : spec.customHead || spec.demon ? 'neck' : 'full'
     const inv = g.quaternion.clone().invert()
     const local = (a) =>
@@ -237,6 +237,8 @@ export function ensemble(w, root, data, { garden = false } = {}) {
     face.scale.setScalar(unit)
     if (mask !== 'neck') attach('Head', face)
     const end = sample(1)
+    const hair = spec.tresses ? mantle(spec, unit, start, j, origin) : null
+    if (hair) g.add(hair)
     function build(low, a, b) {
       const key = mask + low
       if (!meshes.has(key)) meshes.set(key, topology(data, low, mask))
@@ -276,6 +278,7 @@ export function ensemble(w, root, data, { garden = false } = {}) {
     g.add(body)
     const high = () => build(false, sample(0), sample(1))
     const rank = {
+      hair,
       indices: reduced,
       actor,
       spec,
@@ -343,6 +346,7 @@ export function ensemble(w, root, data, { garden = false } = {}) {
       if (range > 19 && !spec.headOnly) continue
       const b = 0.5 - 0.5 * Math.cos(t * (1.16 + 0.26 * Math.sin(4.3 * id)) + 2.4 * id)
       body.morphTargetInfluences[0] = b
+      if (a.hair) a.hair.morphTargetInfluences[0] = b
       for (const { from, to, node } of sockets) {
         node.position.lerpVectors(from.p, p.copy(to.point).sub(origin).multiplyScalar(unit), b)
         node.quaternion.slerpQuaternions(from.q, to.delta, b)

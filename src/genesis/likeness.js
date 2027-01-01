@@ -294,6 +294,8 @@ function eye(role, points, side, { surface, stroke }, portrait) {
   }
   const high = rim(upper),
     low = rim(lower)
+  // The dark eyes on the centre panel have a narrow ring of white.
+  const scale = portrait?.daylight ? (portrait.name === 'witness' ? 1.21 : 1.08) : 1
   const irisX = 3.11 * side + (portrait?.gaze?.[0] ?? (adam ? -0.5 : -0.375))
   const irisY = portrait?.gaze?.[1] ?? (adam ? 164.958 : 164.79)
   surface(
@@ -306,13 +308,15 @@ function eye(role, points, side, { surface, stroke }, portrait) {
       paint.multiplyScalar((0.23 + 0.76 * taper(u)) * (0.42 + 0.48 * sin(PI * v)))
       // A positive first coordinate tags the eye aperture. The iris can
       // move behind the lids without pulling on the rims of the skin.
-      return [p, paint, [3 + p.x - irisX, p.y - irisY]]
+      return [p, paint, [3 + (p.x - irisX) * scale, (p.y - irisY) * scale]]
     },
     false,
     side === -1,
     true
   )
-  const umber = new Color(eve ? 0x6f5032 : adam ? 0x543c20 : 0x402919)
+  const umber = new Color(
+    portrait?.daylight && eve ? 0x80543b : eve ? 0x6f5032 : adam ? 0x543c20 : 0x402919
+  )
   stroke(
     (t) => {
       const p = high(t)
@@ -358,7 +362,7 @@ function eyebrows(role, skin, side, { stroke }, portrait) {
       side * (1.34 + 3.9 * t),
       166.58 +
         (portrait ? lerp(...portrait.brow, t) : adam ? -0.02 : eve ? 1.13 : -0.48 + side * 0.24) +
-        0.48 * sin(PI * t) -
+        (portrait?.name === 'witness' ? 0.68 + side * 0.17 : 0.48) * sin(PI * t) -
         0.14 * t +
         d,
       0.012
@@ -366,7 +370,18 @@ function eyebrows(role, skin, side, { stroke }, portrait) {
   const color = new Color(portrait?.ink ?? (eve ? 0xdac496 : adam ? 0xb39453 : 0x8b6946))
   stroke(
     (t) => mark(t, 0),
-    (t) => (portrait ? 0.103 : eve ? 0.043 : adam ? 0.066 : 0.06) * taper(t) * (1.3 - 0.8 * t),
+    (t) =>
+      (portrait?.daylight && portrait.female
+        ? 0.059
+        : portrait
+          ? 0.103
+          : eve
+            ? 0.043
+            : adam
+              ? 0.066
+              : 0.06) *
+      taper(t) *
+      (1.3 - 0.8 * t),
     () => color,
     26,
     6,

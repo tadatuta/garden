@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { BufferAttribute, CubicBezierCurve3, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { cuts } from '../../foley.js'
@@ -230,6 +232,7 @@ function pinchingHand(w, a, frame) {
     w.cpu ? 12 : 16,
     palm.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 16)
   // The index and thumb oppose each other across the shard. The other
   // three fingers have a relaxed, staggered curl.
   const curve = (start, first, second, end) =>
@@ -240,7 +243,7 @@ function pinchingHand(w, a, frame) {
     [0.147, -0.041, 0.018],
     [0.1336, -0.0458, 0.0432]
   )
-  digit(m, (t) => tip.getPoint(t).toArray(), 0.0106, stain.getHex(), back)
+  digit(m, (t) => tip.getPoint(t).toArray(), 0.0106, stain.getHex(), back, 0.86, 1, 1)
   for (let i = 0; i < 3; i++) {
     const x = -0.01 + 0.019 * i
     const l = [0.159, 0.147, 0.131][i]
@@ -250,7 +253,7 @@ function pinchingHand(w, a, frame) {
       [l + 0.006, x + 0.008, 0.035],
       [l - 0.025, x + 0.007, 0.05]
     )
-    digit(m, (t) => finger.getPoint(t).toArray(), 0.011 - 0.001 * i, ochre.getHex(), back)
+    digit(m, (t) => finger.getPoint(t).toArray(), 0.011 - 0.001 * i, ochre.getHex(), back, 0.86, 1, i + 2)
   }
   const thumb = curve(
     [0.032, -0.025, 0.007],
@@ -258,7 +261,16 @@ function pinchingHand(w, a, frame) {
     [0.108, -0.065, 0.0616],
     [0.129, -0.049, 0.0527]
   )
-  digit(m, (t) => thumb.getPoint(t).toArray(), 0.015, stain.getHex(), across.clone().negate().toArray())
+  digit(
+    m,
+    (t) => thumb.getPoint(t).toArray(),
+    0.015,
+    stain.getHex(),
+    across.clone().negate().toArray(),
+    0.86,
+    1,
+    0
+  )
   for (const g of m.shapes) {
     bind(g, hand)
     g.setAttribute('art', new BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3))

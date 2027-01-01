@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -122,6 +124,7 @@ function grasp(a, centre, axis) {
     14,
     side.toArray()
   )
+  nativePalm(form.shapes.at(-1), supporting(), 14)
   for (let i = 0; i < 4; i++) {
     const path = (t) => {
       const theta = 0.57 + [2.94, 3.08, 2.85, 2.46][i] * t
@@ -132,7 +135,7 @@ function grasp(a, centre, axis) {
         radius * Math.sin(theta)
       )
     }
-    digit(form, path, 0.0119 - 0.00065 * i, pigment, front.toArray())
+    digit(form, path, 0.0119 - 0.00065 * i, pigment, front.toArray(), 0.86, 1, i + 1)
   }
   digit(
     form,
@@ -141,7 +144,8 @@ function grasp(a, centre, axis) {
     pigment,
     [0, 0, -1],
     0.93,
-    1.23
+    1.23,
+    0
   )
   const g = form.mesh().geometry
   bind(g, id + 2)

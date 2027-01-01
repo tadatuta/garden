@@ -1,3 +1,6 @@
+import { nativePad } from './nativeHand.js'
+import { nativeSpan, tubeDigit } from './nativeSpan.js'
+import { supporting } from './cast.js'
 import { modelJoint } from './figurePlanes.js'
 import * as T from 'three'
 import { Model } from './art.js'
@@ -110,6 +113,7 @@ function armour(m) {
       19,
       [0, 1, 0]
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 7, 19)
     m.oval(elbow, [0.079, 0.079, 0.085], black, [], 17)
     for (let i = 0; i < 3; i++) {
       const q = i * 0.029
@@ -158,8 +162,10 @@ function armour(m) {
       19,
       [0, 1, 0]
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 8, 19)
     const palm = d < 0 ? [-0.556, 0.073, 1.044] : [-0.097, 0.053, 0.999]
     m.oval(palm, [0.057, 0.04, 0.092], black, [0.081, -0.61, 0.02], 17)
+    nativePad(m.shapes.at(-1), supporting())
     for (let j = 0; j < 4; j++) {
       const x = palm[0] + (j - 1.5) * 0.018
       m.curl(
@@ -182,6 +188,7 @@ function armour(m) {
         12,
         7
       )
+      tubeDigit(m.shapes.at(-1), supporting(), 4 - j)
     }
     m.curl(
       [
@@ -194,6 +201,7 @@ function armour(m) {
       11,
       7
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 0)
   }
 }
 

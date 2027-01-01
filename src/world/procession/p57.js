@@ -1,3 +1,5 @@
+import { nativeDigitT, nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -290,13 +292,13 @@ function grippingHand(w, a, { centre, axis }) {
     w.cpu ? 12 : 18,
     out.toArray()
   )
+  nativePalm(form.shapes.at(-1), supporting(), w.cpu ? 12 : 18)
   bind(palm, id + 2)
   // Bury each root inside the metacarpals. The first joint projects
   // beyond the palm and the two smaller pads turn in against the wood.
   // Allow for the guard's narrower horizontal scale and the two
   // polygonal profiles of the shaft. The pads graze the facets.
   const contactRadius = w.cpu ? 0.0204 : 0.0207
-  const sides = w.cpu ? 9 : 12
   for (let i = 0; i < 4; i++) {
     const height = 0.03 - 0.0195 * i
     const size = 0.0116 - 0.00055 * i
@@ -307,8 +309,8 @@ function grippingHand(w, a, { centre, axis }) {
       const radius = contactRadius + size * (0.72 - 0.13 * t) + 0.011 * (1 - t) ** 4 + 0.011 * knuckle
       return at(radius * Math.cos(arc), height - 0.007 * t, radius * Math.sin(arc))
     }
-    const phalanx = digit(form, path, size, digitShade, out.toArray(), 0.89, 0.52)
-    bind(phalanx, id + 2, finger, (x, y, z, j) => smooth(Math.floor(j / sides), 1, 8))
+    const phalanx = digit(form, path, size, digitShade, out.toArray(), 0.89, 0.52, i + 1)
+    bind(phalanx, id + 2, finger, (x, y, z, j) => smooth(nativeDigitT(phalanx, j), 0.17, 0.9))
   }
   const thumb = digit(
     form,
@@ -321,7 +323,8 @@ function grippingHand(w, a, { centre, axis }) {
     digitShade,
     [0, 1, 0],
     0.87,
-    0.8
+    0.8,
+    0
   )
   bind(thumb, id + 2)
   for (const g of form.shapes) painted(g, 0)

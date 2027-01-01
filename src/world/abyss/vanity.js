@@ -1,3 +1,4 @@
+import { nativePalm } from '../nativeHand.js'
 import { nativeTrunk } from '../nativeSpan.js'
 import { supporting } from '../cast.js'
 import { toad, croak } from './toad.js'
@@ -332,6 +333,7 @@ function palm(m, { wrist: [x, y, z], id, d }, thigh) {
     18,
     [0, 1, 0]
   )
+  nativePalm(m.shapes.at(-1), supporting(true), 18, d)
   for (let j = 0; j < 4; j++) {
     const r = 0.011 - 0.0007 * j
     const length = [0.078, 0.088, 0.081, 0.063][j]
@@ -345,7 +347,10 @@ function palm(m, { wrist: [x, y, z], id, d }, thigh) {
         ),
       r,
       skin,
-      [0, 1, 0]
+      [0, 1, 0],
+      0.86,
+      1,
+      j + 1
     )
   }
   digit(
@@ -353,7 +358,10 @@ function palm(m, { wrist: [x, y, z], id, d }, thigh) {
     (t) => point(0.021 + 0.087 * t, -0.014 - 0.045 * t + 0.01 * t * t, 0.022 - 0.013 * t),
     0.015,
     skin,
-    [0, 1, 0]
+    [0, 1, 0],
+    0.86,
+    1,
+    0
   )
   assign(m, start, id + 2)
 }

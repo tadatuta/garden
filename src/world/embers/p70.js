@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Forms } from '../../forms.js'
@@ -328,7 +330,7 @@ function fist(w, a, { point, inside, across, joint }) {
     dye.fromBufferAttribute(colors, i).multiplyScalar(0.92 + 39 * rise)
     colors.setXYZ(i, dye.r, dye.g, dye.b)
   }
-  palm.computeVertexNormals()
+  nativePalm(palm, supporting(), sides)
   const back = inside.clone().negate().toArray()
   // The inside pads follow the taper at the grip. The little finger
   // reaches less far around the wood than the two middle fingers.
@@ -351,7 +353,10 @@ function fist(w, a, { point, inside, across, joint }) {
       },
       width,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   sweep(
@@ -381,7 +386,9 @@ function fist(w, a, { point, inside, across, joint }) {
     0.0153,
     skin,
     across.toArray(),
-    0.86
+    0.86,
+    1,
+    0
   )
   for (const piece of m.shapes) {
     piece.setAttribute(

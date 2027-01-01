@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -128,6 +130,7 @@ function grasp(w, a, { centre, axis }) {
     w.cpu ? 14 : 22,
     outer.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 14 : 22)
   for (let f = 0; f < 4; f++) {
     const height = 0.033 - 0.0196 * f
     const r = 0.0116 - 0.00064 * f
@@ -146,7 +149,8 @@ function grasp(w, a, { centre, axis }) {
       0x715140,
       outer.toArray(),
       0.9,
-      0.58
+      0.58,
+      f + 1
     )
   }
   // The thumb crosses behind the shaft and comes to rest above the index.
@@ -155,7 +159,10 @@ function grasp(w, a, { centre, axis }) {
     (t) => local(0.023 - 0.051 * t, 0.003 + 0.083 * t - 0.051 * t ** 3, -0.047 + 0.039 * t * t),
     0.015,
     0x785843,
-    [0, 0, -1]
+    [0, 0, -1],
+    0.86,
+    1,
+    0
   )
   const offset = new T.Vector3()
   for (const part of m.shapes) {

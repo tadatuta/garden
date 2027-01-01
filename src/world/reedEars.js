@@ -206,7 +206,8 @@ export function reedEars(w, parent) {
     const kneeX = near ? 3.62 : 3.98
     const kneeZ = z + (near ? 0.038 : -0.036)
     const joint = local([kneeX, ground(kneeX, kneeZ) + (near ? 0.77 : 0.73), kneeZ])
-    const heel = scale * 0.079 + (near ? 0.02 : 0.015)
+    // Match each sole to the cross-slope at the metatarsal pads.
+    const heel = scale * 0.079 + (near ? 0.014 : 0.018)
     const end = local([x, y + heel, z])
     const start = point(hip)
     const upper = segment(start, point(knee), front)

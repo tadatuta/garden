@@ -4,7 +4,7 @@ import { fitSpan, supporting } from '../cast.js'
 import { MathUtils, Vector3 } from 'three'
 import { color, fb } from '../../paint.js'
 import { Model } from '../art.js'
-import { rings, sweep } from '../sculpt.js'
+import { rings, sweep, surfaceSampler } from '../sculpt.js'
 import { assign, attach, bind, blink, pivot, pulse } from '../rig.js'
 import { heaveAt, period } from '../cycle.js'
 import { expression } from '../acting.js'
@@ -202,7 +202,7 @@ function browHand(m, skin) {
   tubeDigit(m.shapes.at(-1), supporting(), 0)
 }
 
-function shoulderHand(m, skin) {
+function shoulderHand(m, skin, right) {
   const start = m.shapes.length
   sweep(
     m,
@@ -257,7 +257,7 @@ function shoulderHand(m, skin) {
   for (const g of m.shapes.slice(start)) {
     const p = g.attributes.position
     for (let i = 0; i < p.count; i++) {
-      const lift = 0.0036 + 0.0064 * smoothstep(p.getZ(i), -0.214, -0.058)
+      const lift = 0.002 + 0.005 * smoothstep(p.getZ(i), -0.214, -0.058)
       p.setY(i, p.getY(i) + lift)
     }
     g.computeVertexNormals()
@@ -267,6 +267,20 @@ function shoulderHand(m, skin) {
   nativePalm(m.shapes[start], supporting(), 18, -1)
   for (let j = 0; j < 4; j++) tubeDigit(m.shapes[start + 1 + 2 * j], supporting(), j + 1)
   tubeDigit(m.shapes.at(-1), supporting(), 0)
+
+  // Both actors share the same motion here. Fit the undersides of the
+  // finished pads to the actual shoulder, including the scapular ridge.
+  const back = surfaceSampler(right.geometry.clone().rotateX(Math.PI / 2), 0, 0.32)
+  for (const g of m.shapes.slice(start)) {
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i)
+      const lift = back(p.getX(i), -p.getZ(i), 0) + 0.0015 - y
+      if (lift < -0.001) continue
+      p.setY(i, y + (lift > 0.001 ? lift : (lift + 0.001) ** 2 / 0.004))
+    }
+    g.computeVertexNormals()
+  }
 }
 
 function hoodFace(m, cowl) {
@@ -345,7 +359,7 @@ function hoodFace(m, cowl) {
   return face
 }
 
-export function hooded(w, u, v, { limb, cowl, skin }) {
+export function hooded(w, u, v, { limb, cowl, skin, right: witness }) {
   const m = new Model(w, u, v, 'Капюшон · рука на лбу')
   habit(m)
   const near = [0.813, 1.273, -0.189],
@@ -387,7 +401,7 @@ export function hooded(w, u, v, { limb, cowl, skin }) {
   skinWash(right, true)
   deferSpan(right,supporting(),0,21)
   bind(right, 16, 14, (x, y, z) => smoothstep(z - x, -2.54, -2.19))
-  shoulderHand(m, skin)
+  shoulderHand(m, skin, witness)
   const captor = hoodFace(m, cowl)
   captor.voice = ['sigh', 8.1, 0.106, period, 0.713, 'silk']
   captor.breathAt = 18.54

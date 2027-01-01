@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { Euler, MathUtils, Matrix4, Ray, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
@@ -236,6 +238,7 @@ function palm(m, { wrist, side, bone }) {
     16,
     back
   )
+  nativePalm(m.shapes.at(-1), supporting(), 16, side)
   for (let j = 0; j < 4; j++) {
     const l = [0.121, 0.139, 0.13, 0.102][j]
     const w = (1.5 - j) * 0.034
@@ -249,7 +252,10 @@ function palm(m, { wrist, side, bone }) {
         ),
       0.0193 - 0.0012 * j,
       dye,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
   }
   digit(
@@ -258,7 +264,10 @@ function palm(m, { wrist, side, bone }) {
       point(0.046 + 0.132 * t, 0.042 + 0.094 * t - 0.024 * t * t, 0.009 + 0.023 * Math.sin(2.97 * t)),
     0.025,
     dye,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   for (const g of m.shapes.slice(start))
     bind(g, bone + 2, bone + 12, (x) => smoothstep(wrist[0] - x, 0.143, 0.248))

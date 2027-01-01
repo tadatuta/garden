@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueCycle, cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -135,6 +137,7 @@ function fist(w, a, frame) {
     w.cpu ? 11 : 19,
     inner.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 11 : 19)
   const back = inner.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const height = (1.5 - i) * 0.0181
@@ -152,7 +155,10 @@ function fist(w, a, frame) {
       },
       radius,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -167,7 +173,8 @@ function fist(w, a, frame) {
     skin,
     frame.axis.toArray(),
     0.93,
-    1.22
+    1.22,
+    0
   )
   // Only compress the skin pressing into the wood. The shadow fades
   // from the contact patch towards the knuckles and the thumbnail.

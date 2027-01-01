@@ -200,7 +200,7 @@ export function reedFold(w, parent) {
     const joint = local(near ? [1.34, 3.03, 0.69] : [2.29, 2.94, -1.01])
     // Turn the near palm around the wooden shaft so its inside edge
     // can rest alongside the raised rims of the finger holes.
-    const wristOnShawm = point([0.634, 2.61, 0.524])
+    const wristOnShawm = point([0.634, 2.61, 0.557])
       .sub(point([-1.31, 0, 0.31]))
       .applyAxisAngle(shawmAxis, handTurn)
       .add(point([-1.31, 0, 0.31]))
@@ -243,7 +243,7 @@ export function reedFold(w, parent) {
     const stock = local(near ? [2.64, 1.35, 0.24] : [2.43, 1.48, -0.43])
     const sway = direction(near ? [0.1, 0, 1] : [-0.03, 0.05, -1])
     const footing = w.resonators.trumpetBow.parent.userData.footing
-    const end = point(near ? [2.01, 0.288, 0.27] : [1.93, 0.288, -0.31])
+    const end = point(near ? [2.01, 0.288, 0.27] : [1.93, 0.285, -0.31])
       .applyMatrix4(footing)
       .applyMatrix4(inverse)
     const toe = direction(near ? [1, 0, -0.12] : [1, 0, 0.13])

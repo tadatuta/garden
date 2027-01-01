@@ -47,7 +47,7 @@ function redShell(w) {
       const window = bell((side + 0.25) / 0.44) * rear ** 3
       const leftExit = bell((side + 0.96) / 0.2) * bell((front - 0.19) / 0.82)
       const rightExit = bell((side - 0.87) / 0.25) * bell((front - 0.01) / 0.74)
-      const lower = 0.051 + 0.43 * rear + 0.14 * window + 0.66 * leftExit + 0.66 * rightExit
+      const lower = 0.051 + 0.43 * rear + 0.14 * window + 0.74 * leftExit + 0.66 * rightExit
       const gripCut = bell((side - 0.68) / 0.23) * Math.max(0, front)
       const point = bell((side - 0.94) / 0.13) * bell((front - 0.36) / 0.34)
       const upper = 1.169 + 0.047 * rear - 0.048 * side + 0.21 * point + 0.019 * Math.sin(5 * a)
@@ -92,9 +92,9 @@ function redShell(w) {
     [0.9, 0.095, 0, 0.029],
     [0.79, 0.154, -0.014, 0.03],
     [0.62, 0.236, -0.031, 0.029],
-    [0.43, 0.324, -0.052, 0.025],
-    [0.27, 0.403, -0.092, 0.013],
-    [0.004, 0.428, -0.107, 0.015],
+    [0.43, 0.314, -0.052, 0.025],
+    [0.27, 0.392, -0.092, 0.013],
+    [0.004, 0.417, -0.107, 0.015],
   ]
   rings(
     m,
@@ -225,14 +225,14 @@ export function westRed(w) {
     palmTarget(
       body.arms[0],
       0.26,
-      local([-0.3217, -0.3238, 0.3885]).toArray(),
-      [-0.3614, -0.82, w.cpu ? -0.3505 : -0.291],
+      local([w.cpu ? -0.3217 : -0.328, -0.3238, 0.4085]).toArray(),
+      [-0.3614, -0.82, -0.3505],
       [0.63, 0.18, -0.76]
     ),
     palmTarget(
       body.arms[1],
       0.51,
-      local([0.318, 0.294, 0.361]).toArray(),
+      local([0.331, 0.294, 0.361]).toArray(),
       [-0.31, 0.94, -0.18],
       [-0.61, 0.04, -0.79]
     ),
@@ -240,7 +240,7 @@ export function westRed(w) {
   // The cheek-side forearm passes in front of the crest. The socket
   // and humerus are inside the opening, while the palm stays on the cheek.
   const cheekElbow = local([-0.475, 0.27, 0.39])
-  const farElbowPole = vec([0.5371, -1, 0.4067])
+  const farElbowPole = vec([0.553, -1, 0.4067])
   const ankle = [local([-0.151, 2.244, -0.261]), local([-0.078, 2.268, 0.204])]
   const toe = [vec([0.78, 0.61, -0.11]), vec([0.79, 0.6, 0.12])]
   const instep = [vec([-0.6, 0.76, -0.23]), vec([-0.59, 0.77, 0.23])]

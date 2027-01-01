@@ -379,7 +379,7 @@ function staticHeads(m) {
 function penitents(w, u, v) {
   const left = avarice(w, u, v, { limb, skin })
   const { right, face } = gluttony(w, u, v, { limb, skin })
-  const hood = hooded(w, u, v, { limb, cowl, skin })
+  const hood = hooded(w, u, v, { limb, cowl, skin, right })
   for (const [x, z, r] of [
     [-1.95, -0.252, 0.623],
     [1.733, -0.564, 0.737],

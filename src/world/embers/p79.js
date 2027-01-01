@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueCycle, cueOffset, cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -172,6 +174,7 @@ function closedHand(w, a, { inward, up, joint, at }) {
     w.cpu ? 12 : 20,
     inward.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
   const back = inward.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const level = (1.5 - i) * 0.0185
@@ -188,7 +191,10 @@ function closedHand(w, a, { inward, up, joint, at }) {
       },
       0.0107 - i * 0.00053,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -201,7 +207,10 @@ function closedHand(w, a, { inward, up, joint, at }) {
       ).toArray(),
     0.0158,
     skin,
-    up.toArray()
+    up.toArray(),
+    0.86,
+    1,
+    0
   )
 
   // Flatten the pads against the round shaft in the upright hand frame.

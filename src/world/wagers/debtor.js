@@ -1,3 +1,4 @@
+import { nativePalm } from '../nativeHand.js'
 import { nativeTrunk } from '../nativeSpan.js'
 import { supporting } from '../cast.js'
 import { Euler, MathUtils, Vector3 } from 'three'
@@ -288,6 +289,7 @@ function protest(m) {
     20,
     back
   )
+  nativePalm(m.shapes.at(-1), supporting(), 20)
   for (let j = 0; j < 4; j++) {
     const length = [0.181, 0.197, 0.183, 0.146][j]
     const start = 0.167 - 0.005 * (j - 1) ** 2
@@ -302,7 +304,10 @@ function protest(m) {
         ),
       0.024 - 0.0012 * j,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
   }
   digit(
@@ -310,7 +315,10 @@ function protest(m) {
     (t) => point(0.034 + 0.143 * t, 0.032 + 0.118 * t - 0.033 * t * t, -0.007 - 0.032 * t * t),
     0.0324,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   for (const part of m.shapes.slice(start))
     bind(part, 15, 25, (x, y) =>
@@ -338,6 +346,7 @@ function fist(m) {
     16,
     back
   )
+  nativePalm(m.shapes.at(-1), supporting(), 16)
   for (let j = 0; j < 4; j++) {
     digit(
       m,
@@ -349,7 +358,10 @@ function fist(m) {
         ),
       0.024 - 0.0012 * j,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
   }
   digit(
@@ -357,7 +369,10 @@ function fist(m) {
     (t) => point(0.043 + 0.111 * t, 0.041 + 0.092 * t - 0.11 * t * t, 0.016 + 0.123 * t),
     0.032,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   for (const part of m.shapes.slice(start)) bind(part, 18, 26, (x) => smoothstep(-x, 1.589, 1.721))
 }

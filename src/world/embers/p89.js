@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { BufferAttribute, MathUtils, Object3D, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { color, fb } from '../../paint.js'
@@ -252,6 +254,7 @@ function hands(w, a, grasp) {
     w.cpu ? 12 : 20,
     palm.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
   const back = palm.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     digit(
@@ -267,7 +270,10 @@ function hands(w, a, grasp) {
       },
       0.0093 - 0.00058 * i,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -275,7 +281,10 @@ function hands(w, a, grasp) {
     (t) => at(0.031 + 0.086 * t, 0.024 + 0.024 * Math.sin(2.5 * t), 0.003 + 0.052 * t).toArray(),
     0.015,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   const shapes = m.shapes.splice(0).map((g) => bind(surface(g, 0), grasp.joint))
   const { elbow, wrist, d, id, finger } = a.body.arms[0]

@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Matrix4, Object3D, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -156,6 +158,7 @@ function hand(w, a, grip) {
     w.cpu ? 12 : 20,
     inward.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
   const back = inward.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     digit(
@@ -171,7 +174,10 @@ function hand(w, a, grip) {
       },
       0.0106 - 0.00055 * i,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -184,7 +190,10 @@ function hand(w, a, grip) {
       ).toArray(),
     0.015,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   return m.shapes.map((g) => finish(g, joint))
 }
@@ -615,8 +624,7 @@ export function owl(w, o) {
     } else {
       // Slide the high grip up before the arm straightens across the chest.
       point.addScaledVector(direction, upperHeight)
-      if (direction.y > 0.6)
-        point.addScaledVector(direction, Math.max(0, 1.27 - point.y) / direction.y)
+      if (direction.y > 0.6) point.addScaledVector(direction, Math.max(0, 1.27 - point.y) / direction.y)
       closeHand(grip, direction, point, target)
     }
     b[grip.joint].copy(target)

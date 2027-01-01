@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -248,6 +250,7 @@ function hands(w, a, grips) {
       w.cpu ? 12 : 20,
       palm.toArray()
     )
+    nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
     for (let i = 0; i < 4; i++) {
       const r = 0.0106 - 0.00059 * i
       const path = (t) => {
@@ -267,7 +270,7 @@ function hands(w, a, grips) {
           0.002 + (0.029 - i * 0.003) * (1 - Math.cos(2.38 * t))
         )
       }
-      digit(m, (t) => path(t).toArray(), r, skin, back)
+      digit(m, (t) => path(t).toArray(), r, skin, back, 0.86, 1, i + 1)
     }
     const sign = right ? 1 : -1
     digit(
@@ -280,7 +283,10 @@ function hands(w, a, grips) {
         ).toArray(),
       0.0148,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      0
     )
     for (const g of m.shapes.slice(first)) bind(material(g), joint)
   }

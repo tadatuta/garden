@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueCycle, cueOffset, cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -141,6 +143,7 @@ function hand(w, a, { point, inner, joint }) {
     w.cpu ? 12 : 20,
     inner.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
   const back = inner.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const row = (1.5 - i) * 0.0186
@@ -159,7 +162,10 @@ function hand(w, a, { point, inner, joint }) {
       },
       0.0105 - 0.00062 * i,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -172,7 +178,10 @@ function hand(w, a, { point, inner, joint }) {
       ).toArray(),
     0.015,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
   // Cool half-light on the palm. Leave a fine highlight along the
   // tendons and knuckles where the warm light reaches over the wood.

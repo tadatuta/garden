@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { modelJoint, modelTrunk } from '../figurePlanes.js'
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { color, fb, TAU } from '../../paint.js'
@@ -252,6 +254,7 @@ function palm(m) {
         .multiplyScalar(0.91 + 0.08 * face - 0.27 * crease + 0.056 * fb(w * 39, l * 16))
     }
   )
+  nativePalm(m.shapes.at(-1), supporting(), sides)
   for (let j = 0; j < 4; j++) {
     const length = [0.309, 0.354, 0.322, 0.248][j]
     const spread = [0.118, 0.034, -0.026, -0.092][j]
@@ -265,7 +268,10 @@ function palm(m) {
         ),
       0.044 - 0.002 * j,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      j + 1
     )
   }
   digit(
@@ -273,7 +279,10 @@ function palm(m) {
     (t) => point(0.068 + 0.202 * t, 0.074 + 0.318 * t - 0.052 * t * t, 0.241 - 0.048 * t),
     0.063,
     skin,
-    back
+    back,
+    0.86,
+    1,
+    0
   )
 }
 

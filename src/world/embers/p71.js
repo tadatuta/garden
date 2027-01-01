@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { cueSpeed } from '../events.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -138,6 +140,7 @@ function fist(w, a, { point, inner, axis, joint }) {
     w.cpu ? 12 : 19,
     inner.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 19)
   const back = inner.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const level = (1.5 - i) * 0.0183
@@ -154,7 +157,10 @@ function fist(w, a, { point, inner, axis, joint }) {
       },
       0.0112 - 0.00067 * i,
       skin,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -167,7 +173,10 @@ function fist(w, a, { point, inner, axis, joint }) {
       ).toArray(),
     0.015,
     skin,
-    axis.toArray()
+    axis.toArray(),
+    0.86,
+    1,
+    0
   )
   // Flatten only the pads that press on the tapered wood. Keep the
   // nails and the knuckles round on the outside of the closed hand.

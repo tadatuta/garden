@@ -201,7 +201,7 @@ function arm(m, near, n) {
     },
     n
   )
-  modelJoint(g, n, 6)
+  modelJoint(g, n, 6, false, undefined, near ? 14 : undefined)
   bind(g, 1)
   if (!near) {
     const start = m.shapes.length
@@ -221,7 +221,9 @@ function knuckle(w, parent, points, finger) {
     [0.071, 0.073, 0.061, 0.053, 0.091][finger],
     finger === 0 || finger === 4 ? 0xd7a882 : 0xc8916b,
     [0, 0, 1],
-    0.78
+    0.78,
+    1,
+    finger === 4 ? 0 : finger + 1
   )
   const pivot = facePoint(a)
   placeParts(

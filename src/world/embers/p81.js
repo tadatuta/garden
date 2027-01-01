@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 import { BufferAttribute, MathUtils, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { cuts } from '../../foley.js'
@@ -185,6 +187,7 @@ function hands(w, a, frames) {
       w.cpu ? 10 : 16,
       inward.toArray()
     )
+    nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 10 : 16)
     const back = inward.clone().negate().toArray()
     for (let i = 0; i < 4; i++) {
       const flex = d < 0 ? 1.5 + 0.23 * i : 0.51 + 0.36 * i
@@ -201,7 +204,10 @@ function hands(w, a, frames) {
         },
         0.0098 - 0.00065 * i,
         flesh,
-        back
+        back,
+        0.86,
+        1,
+        i + 1
       )
     }
     digit(
@@ -209,7 +215,10 @@ function hands(w, a, frames) {
       (t) => point(0.043 + 0.082 * t, -0.022 - 0.05 * t + 0.058 * t * t, 0.004 + 0.036 * t).toArray(),
       0.013,
       flesh,
-      across.clone().negate().toArray()
+      across.clone().negate().toArray(),
+      0.86,
+      1,
+      0
     )
     for (const g of m.shapes.slice(first)) {
       bind(g, joint)

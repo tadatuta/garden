@@ -1,3 +1,5 @@
+import { nativePalm } from '../nativeHand.js'
+import { supporting } from '../cast.js'
 // The bank supplies the dark cap, sliver of reflected fire and slender pike.
 // The snub profile, hand on the shaft and response to the salter belong
 // to the guard placed behind the fire in the walk (1699.43, 283.56).
@@ -143,6 +145,7 @@ function fist(w, a, { axis, inward, joint, at }) {
     w.cpu ? 12 : 20,
     inward.toArray()
   )
+  nativePalm(m.shapes.at(-1), supporting(), w.cpu ? 12 : 20)
   const back = inward.clone().negate().toArray()
   for (let i = 0; i < 4; i++) {
     const level = (1.5 - i) * 0.0187
@@ -159,7 +162,10 @@ function fist(w, a, { axis, inward, joint, at }) {
       },
       0.0114 - i * 0.0007,
       flesh,
-      back
+      back,
+      0.86,
+      1,
+      i + 1
     )
   }
   digit(
@@ -172,7 +178,10 @@ function fist(w, a, { axis, inward, joint, at }) {
       ).toArray(),
     0.0156,
     flesh,
-    axis.toArray()
+    axis.toArray(),
+    0.86,
+    1,
+    0
   )
   // Press the pads flat against the wood. Leave the backs of the
   // knuckles and the pale crescent at the tip of each nail intact.

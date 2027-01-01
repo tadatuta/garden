@@ -1,4 +1,5 @@
-import { nativeTrunk } from './nativeSpan.js'
+import { nativePad, nativePalm } from './nativeHand.js'
+import { nativeSpan, nativeTrunk } from './nativeSpan.js'
 import { supporting } from './cast.js'
 // The blue figures below the skull, atlas 1379–1497 by 478–564.
 // The three planes occupy the same slope and local frame as the skull.
@@ -38,8 +39,8 @@ const patina =
     color(hex).multiplyScalar(
       gain * (0.94 + 0.075 * sin(33 * x + 25 * y - 16 * z) + 0.04 * sin(133 * y + 122 * z))
     )
-const band = (m, rows, tone, axis, n = 16) =>
-  sweep(m, rows, tone, m.world.cpu ? Math.max(9, Math.round(0.64 * n)) : n, axis)
+const sides = (m, n) => (m.world.cpu ? Math.max(9, Math.round(0.64 * n)) : n)
+const band = (m, rows, tone, axis, n = 16) => sweep(m, rows, tone, sides(m, n), axis)
 function animate(m, voice, rate, gain, event, point, joint, pose) {
   assign(m, 0, 0)
   const o = m.place(1, 0, 0, origin)
@@ -51,8 +52,7 @@ function animate(m, voice, rate, gain, event, point, joint, pose) {
 }
 // The hem follows actual terrain triangles, while the highlights and the
 // small line at the edge follow the pleats rather than the camera.
-function mantle(m, rows, shade, floor) {
-  const n = m.world.cpu ? 32 : 64
+function mantle(m, rows, shade, floor, n = m.world.cpu ? 32 : 64) {
   const silk = color(shade)
   return rings(
     m,
@@ -81,7 +81,7 @@ function mantle(m, rows, shade, floor) {
     }
   )
 }
-function arm(m, a, b, c, r, dye) {
+function limb(m, a, b, c, r, dye, part = 0) {
   const row = (p, q, t, k = 1) => [...p.map((v, i) => lerp(v, q[i], t)), r * k, r * k * 0.91]
   // Turn a round elbow even for the acute bend of the carrying arm.
   const bend = (t) => {
@@ -90,7 +90,7 @@ function arm(m, a, b, c, r, dye) {
     const pt = b.map((x, i) => x + (1 - t) ** 2 * (near[i] - x) + t * t * (far[i] - x))
     return pt.concat(r * 0.783, r * 0.781)
   }
-  return band(
+  const guide = band(
     m,
     [
       row(a, b, -0.064, 0.36),
@@ -114,6 +114,7 @@ function arm(m, a, b, c, r, dye) {
     [0, 0, 1],
     18
   )
+  return nativeSpan(guide, supporting(), part, sides(m, 18), 0, 15, 8)
 }
 function spoonbill(w) {
   const m = model(w, 'Колпица над книгой')
@@ -147,7 +148,7 @@ function spoonbill(w) {
   )
   for (const d of [-1, 1]) {
     const z = 0.88 + d * 0.139
-    arm(m, [-2.3, 1.74, z], [-2.271, 1.447, z + d * 0.096], [-2.021, 1.665, z + d * 0.053], 0.112, cloak)
+    limb(m, [-2.3, 1.74, z], [-2.271, 1.447, z + d * 0.096], [-2.021, 1.665, z + d * 0.053], 0.112, cloak)
     const cuff = [-2.091, 1.604, z + d * 0.076]
     band(
       m,
@@ -163,6 +164,7 @@ function spoonbill(w) {
     m.rod(cuff, [-2.075, 1.623, z + d * 0.065], 0.099, 0.079, 0x234d5b)
     m.rod([-2.075, 1.623, z + d * 0.065], [-2.067, 1.633, z + d * 0.062], 0.083, 0.082, 0x719294)
     m.oval([-2.016, 1.666, z + d * 0.053], [0.053, 0.049, 0.044], 0x39667a)
+    nativePad(m.shapes.at(-1), supporting())
     const start = m.shapes.length
     if (d === 1) {
       for (let i = 0; i < 4; i++) {
@@ -176,7 +178,10 @@ function spoonbill(w) {
           ],
           0.0118,
           0x538498,
-          [0, 1, 0]
+          [0, 1, 0],
+          0.86,
+          1,
+          i + 1
         )
       }
       digit(
@@ -184,7 +189,10 @@ function spoonbill(w) {
         (t) => [-2.038 + 0.095 * t, 1.662 - 0.034 * sin(3 * t), z + 0.018],
         0.015,
         0x6595a9,
-        [0, 0, -1]
+        [0, 0, -1],
+        0.86,
+        1,
+        0
       )
     } else {
       hand(m, [-2.27, 1.447, z - 0.096], [-2.021, 1.665, z - 0.053], -1, 0x51849b, true)
@@ -331,19 +339,22 @@ function captive(w) {
       [1, 0, 0],
       16
     )
+    nativeSpan(thigh, supporting(), 2, sides(m, 16), 0, 9, 5)
     for (const shell of [trunk, thigh]) join(shell, [x, 0.694, 1.066], [0.118, 0.166, 0.184])
     m.oval([x, y + 0.066, 1.092], [0.054, 0.064, 0.056], skin)
     for (let i = 0; i < 5; i++)
       m.oval([x + 0.013 * d * (i - 2), y + 0.034 + i * 0.004, 0.568], [0.01, 0.019, 0.014], skin, [], 9)
   }
   const right = [-1.935, ground(w, -1.935, 1.826) + 0.0185, 1.826]
-  const nearArm = arm(m, [-1.815, 0.662, 1.581], right, [-1.947, 0.66, 1.956], 0.064, c)
+  const nearArm = limb(m, [-1.815, 0.662, 1.581], right, [-1.947, 0.66, 1.956], 0.064, c)
   for (const g of [nearArm, trunk]) join(g, [-1.814, 0.66, 1.587], [0.148, 0.147, 0.167])
   const left = [-1.385, 0.414, 1.813],
     palm = [-1.519, ground(w, -1.519, 2.022) + 0.0257, 2.022]
-  const flatArm = arm(m, [-1.501, 0.662, 1.572], left, palm, 0.065, c)
+  const flatArm = limb(m, [-1.501, 0.662, 1.572], left, palm, 0.065, c)
   for (const g of [flatArm, trunk]) join(g, [-1.505, 0.668, 1.565], [0.148, 0.147, 0.167])
+  nativeSpan(trunk, supporting(), 4, sides(m, 26))
   m.oval([-1.557, palm[1], 2.053], [0.062, 0.025, 0.046], skin, [0, -0.67, 0])
+  nativePad(m.shapes.at(-1), supporting())
   for (let i = 0; i < 4; i++)
     digit(
       m,
@@ -354,9 +365,21 @@ function captive(w) {
       },
       0.011,
       skin,
-      [0, 1, 0]
+      [0, 1, 0],
+      0.86,
+      1,
+      i + 1
     )
-  digit(m, (t) => [-1.565 - 0.078 * t, palm[1] + 0.012, 2.029 - 0.022 * t], 0.013, skin, [0, 1, 0])
+  digit(
+    m,
+    (t) => [-1.565 - 0.078 * t, palm[1] + 0.012, 2.029 - 0.022 * t],
+    0.013,
+    skin,
+    [0, 1, 0],
+    0.86,
+    1,
+    0
+  )
   const head = [-1.834, 0.771, 1.934]
   portrait(m, head, 3, [-0.27, 0.42, 0.34], { skin, wig: 0x291e15, length: 0.43, sitter: true })
   band(
@@ -370,6 +393,7 @@ function captive(w) {
     ],
     c
   )
+  nativePalm(m.shapes.at(-1), supporting(), sides(m, 16))
   for (let i = 0; i < 4; i++)
     digit(
       m,
@@ -380,9 +404,21 @@ function captive(w) {
       ],
       0.011,
       skin,
-      [-1, 0, 0]
+      [-1, 0, 0],
+      0.86,
+      1,
+      i + 1
     )
-  digit(m, (t) => [-1.95 + 0.039 * t, 0.698 + 0.061 * t, 1.981 + 0.049 * t], 0.014, skin, [0, 0, 1])
+  digit(
+    m,
+    (t) => [-1.95 + 0.039 * t, 0.698 + 0.061 * t, 1.981 + 0.049 * t],
+    0.014,
+    skin,
+    [0, 0, 1],
+    0.86,
+    1,
+    0
+  )
   return animate(m, 'groan', 0.864, 0.092, 4.027, [-1.789, 0.715, 2.027], 3, (b, t) => {
     const turn = pulse(t, 3, 4, 4.82, 6.95)
     pivot(b[3], b[0], head, -0.065 * turn, 0.039 * turn)
@@ -458,14 +494,14 @@ function codex(m) {
   }
   m.rod(point(-0.02, 0, 1, -0.014), point(1.02, 0, 1, -0.014), 0.015, 0.015, 0x704522)
 }
-function reader(w) {
+function reader(w, carrier) {
   const m = model(w, 'Чтец с открытой книгой')
   const x = -1.602,
     z = 1.355,
     sleeve = patina(0x8bb1c6)
   // The saddle bridges the back, with separate knees and hanging skirts
   // on the two sides. The knee on the far side is further forward.
-  mantle(
+  const seat = mantle(
     m,
     [
       [x, 0.822, z, 0.11, 0.052],
@@ -478,8 +514,17 @@ function reader(w) {
       [x + 0.068, 1.442, z, 0.081, 0.078],
     ],
     0x457995,
-    false
+    false,
+    64
   )
+  // The coarse dorsal mesh has a narrow ridge between the pleats. Keep
+  // the complete contact rim and lower it onto the actual back surface.
+  const back = surfaceSampler(carrier.o.geometry.clone().rotateX(PI / 2), -1.45, -1.25)
+  const rim = seat.attributes.position
+  let height = -Infinity
+  for (let j = 0; j < 64; j++) height = Math.max(height, back(rim.getX(j), -rim.getZ(j), 0))
+  for (let j = 0; j < 64; j++) rim.setY(j, height + 0.001)
+  seat.computeVertexNormals()
   for (const d of [-1, 1]) {
     const k = z + d * 0.246,
       dx = d < 0 ? 0.07 : 0
@@ -514,11 +559,12 @@ function reader(w) {
       [0, 1, 0],
       24
     )
+    nativeSpan(knee, supporting(), 9, sides(m, 24))
     for (const g of [robe, knee]) join(g, [-1.253 + dx, 0.829, k], [0.241, 0.226, 0.22])
     const a = [-1.577, 1.351, z + 0.137 * d],
       b = [-1.503, 1.055, z + 0.231 * d],
       c = [-1.244, 1.123, z + 0.15 * d]
-    arm(m, a, b, c, 0.098, sleeve)
+    limb(m, a, b, c, 0.098, sleeve)
     // The full blue sleeve hangs from the elbow almost to the knee.
     band(
       m,
@@ -533,6 +579,7 @@ function reader(w) {
       [0, 1, 0]
     )
     m.oval([-1.209, 1.137, z + d * 0.138], [0.061, 0.022, 0.043], flesh, [0, 0, 0.26], 15)
+    nativePad(m.shapes.at(-1), supporting())
     for (let i = 0; i < 4; i++) {
       const span = 0.151 - 0.018 * i
       const end = pagePoint(0.16 + 0.068 * sin(i * 1.28), span / 0.161, d, -0.0285)
@@ -545,7 +592,10 @@ function reader(w) {
         ],
         0.01,
         flesh,
-        [0, -1, 0]
+        [0, -1, 0],
+        0.86,
+        1,
+        i + 1
       )
     }
     digit(
@@ -553,7 +603,10 @@ function reader(w) {
       (t) => [-1.229 + 0.062 * t, 1.145 + 0.078 * t, z + d * (0.151 + 0.022 * sin(2.9 * t))],
       0.013,
       flesh,
-      [0, 0.21, d]
+      [0, 0.21, d],
+      0.86,
+      1,
+      0
     )
   }
   // A short cowl laid over the shoulders and a lined throat. The mouth
@@ -711,8 +764,9 @@ function marionette(w, readerBody) {
     m.rod(fork, wrist, 0.008, 0.006, 0xbe9656, 11)
     for (let i = 0; i < 3; i++)
       m.ring([wrist[0] - d * 0.007 * i, 1.701 + 0.016 * i, z], 0.014, 0.005, brass, [0, 0, d * 0.38], 13)
-    arm(m, [x + 0.126 * d, 1.277, z], [x + 0.391 * d, 1.363, z - 0.026], wrist, 0.054, dye)
+    limb(m, [x + 0.126 * d, 1.277, z], [x + 0.391 * d, 1.363, z - 0.026], wrist, 0.054, dye)
     m.oval(wrist, [0.043, 0.051, 0.034], 0x60472b)
+    nativePad(m.shapes.at(-1), supporting())
     for (let i = 0; i < 4; i++)
       digit(
         m,
@@ -723,18 +777,24 @@ function marionette(w, readerBody) {
         ],
         0.009,
         0x86683d,
-        [0, 1, 0]
+        [0, 1, 0],
+        0.86,
+        1,
+        4 - i
       )
     digit(
       m,
       (t) => [wrist[0] - 0.024 * d + 0.034 * d * t, 1.655 + 0.047 * t, z + 0.019 + 0.015 * sin(PI * t)],
       0.011,
       0x997e4b,
-      [0, 0, 1]
+      [0, 0, 1],
+      0.86,
+      1,
+      0
     )
     const k = [x + d * 0.327, 1.114 + 0.047 * d, z + 0.138],
       ankle = [x + d * (d > 0 ? 0.295 : 0.179), d > 0 ? 0.799 : 0.853, z + 0.127]
-    arm(m, [x + 0.079 * d, 1.011, z - 0.002], k, ankle, 0.077, dye)
+    limb(m, [x + 0.079 * d, 1.011, z - 0.002], k, ankle, 0.077, dye, 2)
     m.oval(ankle, [0.044, 0.042, 0.051], 0x806146)
     for (let i = 0; i < 4; i++) {
       const t = i * 0.016
@@ -931,7 +991,7 @@ function officiant(w) {
   m.rod(hub, [1.107, 1.86, 0.895], 0.039, 0.044, patina(0x857654), 15)
   const silk = patina(0x322329),
     handY = 2.296
-  arm(m, [x, 1.504, z - 0.121], [1.236, 1.863, 0.636], [1.281, 2.178, 0.683], 0.081, silk)
+  limb(m, [x, 1.504, z - 0.121], [1.236, 1.863, 0.636], [1.281, 2.178, 0.683], 0.081, silk)
   // Four fingers follow the circumference of the handle and close on
   // its near side. Keep the palm below the grip, opposite the thumb.
   band(
@@ -948,6 +1008,7 @@ function officiant(w) {
     [0, 0, 1],
     18
   )
+  nativePalm(m.shapes.at(-1), supporting(), sides(m, 18))
   m.rod([1.261, 2.126, 0.679], [1.267, 2.165, 0.682], 0.065, 0.064, chalk)
   for (let i = 0; i < 4; i++)
     digit(
@@ -963,14 +1024,20 @@ function officiant(w) {
       },
       0.0106,
       0xb7a583,
-      [0, 0, -1]
+      [0, 0, -1],
+      0.86,
+      1,
+      4 - i
     )
   digit(
     m,
     (t) => [1.318 + 0.004 * sin(t * PI) - 0.032 * t * t, 2.234 + 0.038 * t, 0.648 + 0.046 * t],
     0.013,
     0xc0ad85,
-    [1, 0, 0]
+    [1, 0, 0],
+    0.86,
+    1,
+    0
   )
   m.rod([1.189, handY, 0.678], [1.383, handY, 0.678], 0.018, 0.02, ink, 15)
   m.rod([1.179, handY, 0.678], [1.206, handY, 0.678], 0.022, 0.023, iron, 14)
@@ -1155,6 +1222,7 @@ function penitent(w) {
     limbs.push({ g: arm, n: arm.attributes.position.count / 8, cut: 0, port: d < 0 ? 0 : 1 })
     const fingers = m.shapes.length
     m.oval([0.026 * d, wrist[1], 0.374], [0.048, 0.029, 0.041], flesh)
+    nativePad(m.shapes.at(-1), supporting())
     for (let i = 0; i < 4; i++)
       digit(
         m,
@@ -1165,14 +1233,20 @@ function penitent(w) {
         ],
         0.0095,
         flesh,
-        [0, 0, 1]
+        [0, 0, 1],
+        0.86,
+        1,
+        4 - i
       )
     digit(
       m,
       (t) => [d * (0.05 - 0.063 * t), wrist[1] + 0.021 + 0.011 * sin(2 * t), 0.373 - 0.028 * t],
       0.011,
       flesh,
-      [0, 1, 0]
+      [0, 1, 0],
+      0.86,
+      1,
+      0
     )
     assign(m, fingers, 1)
   }
@@ -1508,7 +1582,7 @@ function moth(w, man) {
 }
 export function blueMass(w) {
   const readerMount = captive(w),
-    readerBody = reader(w)
+    readerBody = reader(w, readerMount)
   const spoon = spoonbill(w),
     animal = marionette(w, readerBody),
     robe = officiant(w)

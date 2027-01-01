@@ -1,3 +1,5 @@
+import { nativeSpan } from '../nativeSpan.js'
+import { nativePalm } from '../nativeHand.js'
 import { nativeHead } from '../nativeHead.js'
 import { supporting } from '../cast.js'
 import { modelTrunk, modelJoint } from '../figurePlanes.js'
@@ -191,6 +193,7 @@ function arms(m, support) {
   const arm = sweep(m, joints, flesh, sides, [0, 1, 0])
   join(arm, support ? [0.776, 2.036, -0.678] : [0.263, 2.031, -0.696], [0.157, 0.142, 0.163])
   if (!support) bind(arm, 0, 1, (_x, _y, _z, i) => MathUtils.smoothstep(Math.floor(i / sides), 7, 13))
+  nativeSpan(arm, supporting(true), 0, sides, 0, 13, 7)
 }
 
 // The supporting palm rests on the top bevel. The fingertips fold around
@@ -243,6 +246,7 @@ function hands(m, support) {
         [0.034, -0.079, 0.095, 0.041, 0.019],
       ]
   sweep(m, stations, flesh, m.world.cpu ? 15 : 22, [0, 1, 0.4])
+  nativePalm(m.shapes.at(-1), supporting(true), m.world.cpu ? 15 : 22, support ? 1 : -1)
   for (let j = 0; j < 4; j++) {
     const a = (j - 1.5) * 0.029
     const points = support
@@ -259,7 +263,16 @@ function hands(m, support) {
           [0.064 + a, -0.093 + 0.46 * a, 0.043],
         ]
     const path = curve(points)
-    digit(m, (t) => path.getPoint(t).toArray(), 0.016 - 0.0008 * j, skin, support ? [0, 1, 0] : [0, 0, 1])
+    digit(
+      m,
+      (t) => path.getPoint(t).toArray(),
+      0.016 - 0.0008 * j,
+      skin,
+      support ? [0, 1, 0] : [0, 0, 1],
+      0.86,
+      1,
+      j + 1
+    )
   }
   const thumb = curve(
     support
@@ -276,7 +289,7 @@ function hands(m, support) {
           [0.091, -0.069, 0.061],
         ]
   )
-  digit(m, (t) => thumb.getPoint(t).toArray(), 0.021, skin, [0, 0.8, 0.6])
+  digit(m, (t) => thumb.getPoint(t).toArray(), 0.021, skin, [0, 0.8, 0.6], 0.86, 1, 0)
 }
 
 function portrait(m) {

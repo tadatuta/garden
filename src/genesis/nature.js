@@ -51,6 +51,7 @@ export async function nature() {
   }
   const garden = play('garden', 0, 0, 1, true)
   const water = play('spring', 0, 0, 1, true)
+  const oval = play('spring', 0, 0, 0.81, true, 1.18)
   const flame = play('fire', 0, 0, 1, true)
   const point = new Vector3()
   const voices = strikes.map(([anchor, key, period, at, volume, rate, radius]) => ({
@@ -62,6 +63,30 @@ export async function nature() {
     rate,
     radius,
   }))
+  function procession(camera, w) {
+    const eye = camera.position
+    // Use the nearest point along the long axis of the bathing pool.
+    point.set(Math.max(-8, Math.min(10, eye.x)), 0, -16.92)
+    const distance = point.distanceTo(eye)
+    camera.worldToLocal(point)
+    oval.gain.setTargetAtTime(0.95 * Math.max(0, 1 - distance / 14) ** 2, ctx.currentTime, 0.25)
+    oval.pan.setTargetAtTime(point.x / Math.max(1, distance), ctx.currentTime, 0.17)
+    // Tie the breath to each mount's own clock. Queuing behind a
+    // stationary visitor must not trigger the same cue repeatedly.
+    for (const [i, mount] of w.herd.entries()) {
+      const a = mount.children[0].actor
+      const cycle = crossedCue(a.lastAudibleStep, a.pathTime, 17.3, (i * 7.71) % 17.3)
+      a.lastAudibleStep = a.pathTime
+      if (cycle === null || !(a.gaitWeight > 0.3)) continue
+      point.setFromMatrixPosition(mount.matrixWorld)
+      const d = point.distanceTo(eye)
+      if (d > 7) continue
+      camera.worldToLocal(point)
+      const { kind } = a.beast
+      const key = kind === 'boar' ? 'grunt' : kind === 'horse' && i % 3 === 0 ? 'whinny' : 'huff'
+      play(key, 0.38 * (1 - d / 7) ** 2, point.normalize().x, cueSpeed(i, cycle))
+    }
+  }
   function inferno(t, camera, w) {
     const eye = camera.position
     const proximity = Math.max(0, Math.min(1, (eye.x - 29) / 14))
@@ -129,6 +154,7 @@ export async function nature() {
       const shore = Math.hypot(x + 54.72, z + 5.28)
       const west = Math.min(1, Math.max(0, (44 - x) / 30))
       soundscape(t, camera)
+      if (w?.delights) procession(camera, w)
       if (w?.inferno) inferno(t, camera, w)
       const near = 1 / (1 + (camera.position.distanceTo(cues[0].origin) / 21) ** 3)
       garden.gain.setTargetAtTime(14 * west * (1 - 0.38 * near * blessing(t)), ctx.currentTime, 0.28)

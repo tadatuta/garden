@@ -23,7 +23,7 @@ await mkdir('research/checks', { recursive: true })
 try {
   for (const quality of ['lite', 'full']) {
     const page = await browser.newPage({ viewport: { width: 880, height: 620 } })
-    page.setDefaultTimeout(160000)
+    page.setDefaultTimeout(standalone ? 240000 : 160000)
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text().slice(0, 500))
@@ -78,7 +78,13 @@ try {
     }
     // Exercise the standalone world entry, including direct travel without
     // any of the Eden camera controls in the document.
-    const first = quality === 'lite' ? 'hell' : 'treeman'
+    const first = standalone
+      ? quality === 'lite'
+        ? 'garden'
+        : 'oval'
+      : quality === 'lite'
+        ? 'hell'
+        : 'treeman'
     await page.goto(
       new URL((standalone ? 'index.html' : 'world.html') + '?quality=' + quality + '&start=' + first, url)
         .href
@@ -92,7 +98,13 @@ try {
     await click('#zoomIn')
     await frame('inferno-near')
     if (standalone) {
-      for (const key of quality === 'lite' ? ['key', 'pact'] : ['bridge', 'treeman']) {
+      for (const key of quality === 'lite'
+        ? ['bathers', 'droplet', 'cavalcade']
+        : ['acrobat', 'dome', 'fieldberry']) {
+        await page.selectOption('#destinations', key)
+        await frame(key)
+      }
+      for (const key of quality === 'lite' ? ['bill', 'bathers'] : ['bill', 'witness']) {
         await page.selectOption('#destinations', key)
         await page.evaluate(() => {
           for (let i = 0; i < 6; i++) document.querySelector('#zoomIn').click()

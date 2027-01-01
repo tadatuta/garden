@@ -12,6 +12,7 @@ function eligible(w, object) {
     object.isMesh &&
     !g.morphAttributes.position &&
     !g.hasAttribute('ocular') &&
+    !g.userData.keepProfile &&
     g.index &&
     g !== w.ground &&
     g.index.count >= 1152 &&

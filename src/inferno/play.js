@@ -35,10 +35,16 @@ async function play() {
   w.scene.add(group)
   const menu = $('destinations')
   w.inferno.camera = camera
+  w.delights.camera = camera
+  const garden = w.delights.views
   const east = w.inferno.views
   for (const [label, list] of [
+    ['Сад земных наслаждений', garden],
     ['Ад', east],
-    ['Остальные сцены', Object.fromEntries(Object.entries(views).filter(([key]) => !east[key]))],
+    [
+      'Остальные сцены',
+      Object.fromEntries(Object.entries(views).filter(([key]) => !east[key] && !garden[key])),
+    ],
   ]) {
     const section = document.createElement('optgroup')
     section.label = label
@@ -50,11 +56,11 @@ async function play() {
     paused = false,
     audio
   function travel(key) {
-    if (!Object.hasOwn(views, key)) key = 'hell'
+    if (!Object.hasOwn(views, key)) key = 'garden'
     const dest = views[key]
     menu.value = key
     document.querySelector('small').textContent =
-      'Иероним Босх  /  ' + (east[key] ? 'Ад' : dest.x < -36 ? 'Рай' : 'Триптих')
+      'Иероним Босх  /  ' + (east[key] ? 'Ад' : garden[key] ? 'Сад' : dest.x < -36 ? 'Рай' : 'Триптих')
     document.querySelector('h1').textContent = dest.name
     document.title = dest.name + ' · Иероним Босх'
     canvas.setAttribute('aria-label', dest.name + ', объёмная сцена')
@@ -69,7 +75,7 @@ async function play() {
     canvas.focus()
   }
   menu.onchange = () => travel(menu.value)
-  travel(params.get('start') ?? 'hell')
+  travel(params.get('start') ?? 'garden')
   $('nature').onclick = async () => {
     const button = $('nature')
     const on = button.getAttribute('aria-pressed') !== 'true'
@@ -90,6 +96,7 @@ async function play() {
   $('pause').onclick = () => {
     paused = !paused
     w.inferno.paused = paused
+    w.delights.paused = paused
     pressed('pause', paused)
     $('pause').textContent = paused ? '▷' : 'Ⅱ'
     if ($('nature').getAttribute('aria-pressed') === 'true') audio.enable(!paused)
@@ -137,7 +144,7 @@ async function play() {
   addEventListener('keydown', (e) => {
     if (e.target === menu || (e.target.tagName === 'BUTTON' && e.code === 'Space')) return
     if (!e.repeat && e.code === 'KeyF') person.toggleFlight()
-    if (e.code === 'Escape') travel('hell')
+    if (e.code === 'Escape') travel(east[menu.value] ? 'hell' : 'garden')
     person.keys.add(e.code)
   })
   addEventListener('keyup', (e) => person.keys.delete(e.code))
@@ -163,6 +170,7 @@ async function play() {
       w.uniforms.time.value = clock
       for (const animate of w.animate) animate(clock, eye)
       w.perform(clock, eye)
+      w.followHerd()
       w.detailAt(eye, clock)
       w.draw(renderer, camera)
       audio?.update(clock, camera, w)

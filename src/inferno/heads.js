@@ -9,6 +9,7 @@ const brass = 0xc2954d,
   milk = 0xf3d99e
 const cache = new Map()
 const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide })
+const gardenHair = material.clone()
 function mask(m, kind, fur) {
   const bird = kind === 'bird',
     frog = kind === 'frog',
@@ -165,12 +166,13 @@ function locks(m, tone, style, long, portrait) {
     m.curl(path, [0.009, 0.089, 0.13, debtor ? 0.088 : 0.026, 0.002], () => light, path.length + 2, 4)
   }
 }
-export function headdress(o, id) {
+export function headdress(o, id, daylight = false) {
   const shade = ['debtor', 'blind'].includes(o.portrait)
     ? 'dark'
     : (o.hair ?? ['dark', 'black', 'auburn', 'gold', 'dark', 'bald'][id % 6])
   const hat = o.hat
   const key = [
+    daylight,
     o.demon,
     hat,
     shade,
@@ -254,7 +256,7 @@ export function headdress(o, id) {
       )
   }
   if (!m.shapes.length) return new T.Group()
-  const mesh = m.mesh(material)
+  const mesh = m.mesh(daylight ? gardenHair : material)
   const c = mesh.geometry.attributes.color,
     p = new T.Color()
   for (let i = 0; i < c.count; i++) {

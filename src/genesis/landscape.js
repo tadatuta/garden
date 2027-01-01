@@ -1,3 +1,4 @@
+import { delights } from '../delights/index.js'
 import { populate } from '../inferno/index.js'
 import { install } from './placement.js'
 import { assemble } from '../world/index.js'
@@ -27,15 +28,19 @@ export async function landscape(renderer, lite, soma, at, notify) {
     if (step.done) {
       const w = step.value
       w.inferno = await populate(w, soma, async (f) => {
-        notify(Math.round(76 + 23 * f))
+        notify(Math.round(66 + 15 * f))
+        await new Promise(requestAnimationFrame)
+      })
+      w.delights = await delights(w, soma, async (f) => {
+        notify(Math.round(81 + 18 * f))
         await new Promise(requestAnimationFrame)
       })
       install(w, at)
       notify(100)
       const creation = { name: 'Рай · Сотворение Евы', x: -55.35, z: 37.2, yaw: -0.205, pitch: 0.3 }
-      return { w, views: { creation, ...views, ...w.inferno.views } }
+      return { w, views: { creation, ...views, ...w.delights.views, ...w.inferno.views } }
     }
-    notify(Math.round((step.value * 76) / 18))
+    notify(Math.round((step.value * 66) / 18))
     await new Promise((resolve) => requestAnimationFrame(resolve))
   }
 }

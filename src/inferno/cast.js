@@ -15,17 +15,23 @@ const vec = (...a) => new T.Vector3(...a)
 const paint = new T.Color()
 const tones = [0xe4ba91, 0xdbc2a8, 0xbe8967, 0xce9d79, 0xe6cdaf, 0xc19474, 0xb47d55]
 const compiled = new WeakSet()
-export function night(material) {
+export function night(material, daylight = false) {
   if (compiled.has(material) || material.isShaderMaterial) return
   compiled.add(material)
   const fn = material.onBeforeCompile.bind(material)
   const key = material.customProgramCacheKey()
-  material.customProgramCacheKey = () => key + '-ember'
+  material.customProgramCacheKey = () => key + (daylight ? '-orchard' : '-ember')
   material.onBeforeCompile = (shader, renderer) => {
     fn(shader, renderer)
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <colorspace_fragment>',
-      `
+      daylight
+        ? `
+     gl_FragColor = sRGBTransferOETF(gl_FragColor);
+     float mist=1.-exp(-0.010*max(gl_FragCoord.z/gl_FragCoord.w-10.,0.));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb*vec3(.99,.985,.96),vec3(.55,.61,.60),mist);
+   `
+        : `
      gl_FragColor = sRGBTransferOETF(gl_FragColor);
      float mist=1.-exp(-0.014*max(gl_FragCoord.z/gl_FragCoord.w-7.,0.));
      float smoke=smoothstep(8.,30.,-cameraPosition.z);
@@ -100,13 +106,13 @@ function dye(profile, list, spec) {
   return out
 }
 
-export function ensemble(w, root, data) {
+export function ensemble(w, root, data, { garden = false } = {}) {
   const actors = [],
     templates = new Map(),
     meshes = new Map()
   const ground = w.ground ? (x, z) => terrainY(w.ground, x, z) : height
   const small = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.89 })
-  night(small)
+  night(small, garden)
   const map = {}
   function view(key, name, at, to) {
     const [x, y, z] = at
@@ -131,8 +137,8 @@ export function ensemble(w, root, data) {
       const face = likeness(role, points, colors, data.index, false, portrait).children[0]
       const skin = new T.BufferGeometry()
       const mat = varnish(skin, points, joints)
-      night(mat)
-      night(face.material)
+      night(mat, garden)
+      night(face.material, garden)
       templates.set(key, {
         points,
         colors,
@@ -148,6 +154,15 @@ export function ensemble(w, root, data) {
     if (input.pose && !poses[input.pose]) throw Error('Unknown pose ' + input.pose)
     const id = actors.length
     const spec = { size: 2.45, ...poses[input.pose], ...input }
+    if (garden) {
+      spec.skin ??= [0xefcfaa, 0xf7e4c0, 0xc68d5f, 0xe6c29a, 0xf1d6b0, 0xf9eccf, 0xd4a47d][(id * 3) % 7]
+      spec.hair ??= (
+        spec.female ? ['gold', 'gold', 'auburn', 'dark'] : ['dark', 'auburn', 'gold', 'black', 'dark']
+      )[id % (spec.female ? 4 : 5)]
+      spec.portrait ??= spec.female
+        ? ['sun', 'rest', 'sun', 'glance'][id % 4]
+        : ['glance', 'turn', 'sun', 'rest', 'follow'][id % 5]
+    }
     spec.skin ??= tones[(id * 11 + (spec.female ? 1 : 2)) % tones.length]
     const g = new T.Group()
     root.add(g)
@@ -160,7 +175,11 @@ export function ensemble(w, root, data) {
     const j = actor.table,
       unit = spec.size / 175
     const origin = j[spec.headOnly ? 'Head' : 'Hips'].rest
-    const type = spec.female ? 'eve' : !spec.demon && id % 5 === 2 && !spec.headOnly ? 'creator' : 'adam'
+    const type = spec.female
+      ? 'eve'
+      : !garden && !spec.demon && id % 5 === 2 && !spec.headOnly
+        ? 'creator'
+        : 'adam'
     const profile = template(type, j, study(spec, id))
     const mask = spec.headOnly ? 'bust' : spec.customHead || spec.demon ? 'neck' : 'full'
     const inv = g.quaternion.clone().invert()
@@ -209,7 +228,7 @@ export function ensemble(w, root, data) {
     g.userData.attach = attach
     g.userData.joint = (bone) => g.localToWorld(start[bone].p.clone())
     if (!spec.customHead) {
-      const hood = headdress(spec, id)
+      const hood = headdress(spec, id, garden)
       hood.scale.setScalar(unit)
       attach('Head', hood)
     }
@@ -235,13 +254,42 @@ export function ensemble(w, root, data) {
       return geo
     }
     const low = build(true, still, end)
+    // Distant processions use the same vertices, colours and animated
+    // endpoints. Share one coarser index across all the distant figures.
+    const reduced = meshes.get(mask + true)
+    if (garden && !reduced.far) {
+      reduced.far = new T.BufferAttribute(
+        MeshoptSimplifier.simplify(
+          low.index.array,
+          subset(reduced.ids, data.points).array,
+          3,
+          540 * 3,
+          0.08
+        )[0],
+        1
+      )
+    }
     still = null
     const body = new T.Mesh(low, small)
     body.position.copy(origin).multiplyScalar(-unit)
     body.scale.setScalar(unit)
     g.add(body)
     const high = () => build(false, sample(0), sample(1))
-    const rank = { actor, spec, g, face, body, low, profile, high, origin, unit, sockets, id }
+    const rank = {
+      indices: reduced,
+      actor,
+      spec,
+      g,
+      face,
+      body,
+      low,
+      profile,
+      high,
+      origin,
+      unit,
+      sockets,
+      id,
+    }
     actors.push(rank)
     return g
   }
@@ -256,7 +304,7 @@ export function ensemble(w, root, data) {
       camera && camera.fov < 64
         ? Math.tan((camera.fov * Math.PI) / 360) / Math.tan((32 * Math.PI) / 180)
         : 1
-    if (zoom < 1) {
+    if (camera && (garden || zoom < 1)) {
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(
         projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -270,7 +318,8 @@ export function ensemble(w, root, data) {
       a.g.getWorldPosition(volume.center)
       volume.radius = size * (a.spec.headOnly ? 0.1 : 0.64)
       const range = volume.center.distanceTo(eye) / size
-      return { a, range: zoom < 1 && frustum.intersectsSphere(volume) ? range * zoom : range }
+      const onScreen = camera && (garden || zoom < 1) && frustum.intersectsSphere(volume)
+      return { a, range: onScreen ? range * zoom : garden && camera ? Math.max(7, range) : range }
     })
     nearest.sort((a, b) => a.range - b.range)
     for (const { a, range } of nearest) {
@@ -286,6 +335,9 @@ export function ensemble(w, root, data) {
         body.geometry = low
         body.material = small
         body.updateMorphTargets()
+      }
+      if (garden && body.geometry === low) {
+        low.setIndex(range > 17 ? a.indices.far : a.indices.index)
       }
       face.visible = body.geometry !== low
       if (range > 19 && !spec.headOnly) continue

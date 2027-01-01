@@ -6,6 +6,45 @@ const bell = (x, w) => Math.exp(-((x / w) ** 2))
 // Iris offset from the midline of each socket (cm), brow rise at the
 // inner and outer corners, and native mandible travel at each breath.
 const studies = {
+  sun: {
+    gaze: [0.18, 164.85],
+    lid: 0.74,
+    brow: [0.2, 0.07],
+    ink: 0x9e7541,
+    nose: 0.28,
+    jawline: 0.09,
+    lip: 0.16,
+  },
+  rest: { closed: true, brow: [0.36, 0.23], ink: 0xb48851, nose: 0.12, jawline: 0.06, lip: 0.08 },
+  glance: {
+    gaze: [-0.48, 164.94],
+    lid: 0.77,
+    brow: [-0.24, 0.02],
+    ink: 0x765033,
+    nose: 0.45,
+    jawline: 0.04,
+    lip: 0.1,
+  },
+  turn: {
+    gaze: [0.55, 164.97],
+    lid: 0.84,
+    brow: [0.11, 0.02],
+    ink: 0x5b4028,
+    nose: 0.34,
+    jawline: 0.06,
+    lip: 0.03,
+    jaw: [1, 2],
+  },
+  follow: {
+    gaze: [-0.12, 165.16],
+    lid: 0.85,
+    brow: [0.49, 0.18],
+    ink: 0x815736,
+    nose: 0.5,
+    jawline: 0.1,
+    lip: 0.06,
+    jaw: [2.4, 4.8],
+  },
   tree: {
     gaze: [-0.58, 164.8],
     lid: 0.45,

@@ -175,8 +175,18 @@ export function stance(actor, spec, local, beat) {
       shin = side + 'Shin',
       ankle = side + 'Foot'
     const [lift = 4, spread = 4, bend = 7, out = 6, toe = 0] = spec['leg' + key] ?? foot
-    const femur = turn(s * out, -lift, s * spread)
-    const calf = compose(femur, turn(0, bend))
+    let femur = turn(s * out, -lift, s * spread)
+    let calf = compose(femur, turn(0, bend))
+    if (spec.saddle) {
+      // Abduct both thighs around the barrel. The knee hinge is normal
+      // to the plane through hip, knee and ankle, even on a narrow deer.
+      const [width, reach, sweep] = spec.saddle
+      const knee = unit([s * width, -0.38, reach]),
+        shinDir = unit([s * 0.045, -1, -sweep])
+      const hinge = knee.clone().cross(shinDir).normalize()
+      femur = orient(down, v(-1, 0, 0), knee, hinge)
+      calf = orient(down, v(-1, 0, 0), shinDir, hinge)
+    }
     // Both segments share a lateral axis, including under deep flexion.
     for (const [a, b, rot] of [
       [thigh, shin, femur],

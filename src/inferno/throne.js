@@ -72,6 +72,7 @@ function seat({ w, root }) {
       const x = i === -1 && j === 1 ? -1.04 : i * 1.61,
         z = j === -1 ? -1.98 : i === -1 ? 1.921 : 1.52
       const bottom = height(cx + x, cz + z) - 0.22
+      const start = m.shapes.length
       m.box([x, (8.96 + bottom) / 2, z], [0.265, 8.96 - bottom, 0.26], amber)
       m.box([x - 0.109, (8.96 + bottom) / 2, z + 0.131], [0.027, 8.96 - bottom, 0.011], straw)
       for (const y of [1.96, 3.68, 6.03, 8.72]) {
@@ -92,12 +93,19 @@ function seat({ w, root }) {
         straw,
         26
       )
-      w.block(cx + x, cz + z, 0.22)
+      // Splay the near upright gently below the palm so the rocking
+      // pitcher can pass it without the handle cutting into the post.
+      const lean = i === -1 && j === 1 ? 0.077 : 0
+      if (lean) {
+        const shear = new T.Matrix4().set(1, -lean, 0, 8.91 * lean, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+        for (const shape of m.shapes.slice(start)) shape.applyMatrix4(shear)
+      }
+      w.block(cx + x + (8.91 - bottom) * lean, cz + z, 0.22)
     }
   const profile = [
-    [1.65, 6.12],
-    [1.77, 6.12],
-    [1.79, 6.16],
+    [1.65, 6.593],
+    [1.77, 6.593],
+    [1.79, 6.616],
     [1.8, 6.62],
     [1.8, 6.66],
     [1.8, 6.71],
@@ -111,10 +119,11 @@ function seat({ w, root }) {
     [1.79, 8.974],
     [1.757, 8.89],
     [1.7, 8.04],
-    [1.59, 6.19],
-    [1.65, 6.12],
+    [1.59, 6.63],
+    [1.65, 6.593],
   ]
   const n = w.cpu ? 72 : 120
+  const recess = (a) => 0.364 * T.MathUtils.smoothstep(cos(a + 0.843), 0.895, 0.971)
   rings(
     m,
     profile.length,
@@ -122,7 +131,13 @@ function seat({ w, root }) {
     (j, a) => {
       const [r, h] = profile[j]
       const drop = T.MathUtils.smoothstep(cos(a + 1.17), 0.63, 0.87)
-      return [sin(a) * r, h - 1.56 * drop * T.MathUtils.smoothstep(h, 6.75, 8.88), cos(a) * r]
+      // Shallow recess inside the gold rim, behind the left calf.
+      const seatRadius = r - recess(a)
+      return [
+        sin(a) * seatRadius,
+        h - 1.56 * drop * T.MathUtils.smoothstep(h, 6.75, 8.88),
+        cos(a) * seatRadius,
+      ]
     },
     (x, y, z, i) => {
       const k = Math.floor(i / n)
@@ -132,8 +147,32 @@ function seat({ w, root }) {
   )
   for (let i = 0; i < 12; i++) {
     const a = (i * TAU) / 12
-    m.oval([sin(a) * 1.82, 6.38, cos(a) * 1.82], [0.032, 0.034, 0.032], brown, [], 7)
+    const radius = 1.82 - recess(a)
+    m.oval([sin(a) * radius, 6.72, cos(a) * radius], [0.032, 0.034, 0.032], brown, [], 7)
   }
+  // A recessed annular seat supports the hips just inside the golden
+  // barrel. Its open centre continues into the well below.
+  const ledge = [
+    [0.39, 7.587],
+    [0.362, 7.619],
+    [0.354, 7.679],
+    [0.383, 7.704],
+    [1.31, 7.704],
+    [1.724, 7.67],
+    [1.72, 7.586],
+    [0.39, 7.587],
+  ]
+  rings(
+    m,
+    ledge.length,
+    n,
+    (j, a) => {
+      const [radius, y] = ledge[j]
+      const r = radius - recess(a) * T.MathUtils.smoothstep(radius, 1.25, 1.69)
+      return [r * sin(a), y, r * cos(a)]
+    },
+    stain(0x976123)
+  )
   // Lining flowing down the left side of the chair.
   const veil = (u, v) => {
     const edge = u - 0.5
@@ -142,8 +181,14 @@ function seat({ w, root }) {
     const trail = T.MathUtils.smoothstep(v, 0.72, 1)
     return [
       -1.447 - 1.49 * knee - 1.474 * v - 0.868 * trail + 0.708 * edge + ripple,
-      9.355 - 6.672 * v + 0.064 * cos(u * 5) + 0.288 * sin(4.8 * v) - 0.069 * edge + 0.837 * trail,
-      0.716 + edge * (2.001 - 0.038 * v) + ripple + 1.01 * v - 0.411 * trail,
+      9.003 -
+        6.32 * v +
+        0.387 * sin(PI * T.MathUtils.smoothstep(v, 0, 0.185)) +
+        0.064 * cos(u * 5) +
+        0.288 * sin(4.8 * v) -
+        0.069 * edge +
+        0.837 * trail,
+      0.651 + edge * (1.79 - 0.038 * v) + ripple + 1.01 * v - 0.411 * trail,
     ]
   }
   textile(m, veil, stain(0xf2c6a2), 42, 36)
@@ -153,20 +198,20 @@ function seat({ w, root }) {
       const [x, y, z] = veil(u, 1)
       const t = T.MathUtils.smoothstep(v, 0, 0.42)
       return [
-        x - 0.611 * v - 1.401 * t - 0.11 * sin(11 * v + 19 * u),
+        x - 0.611 * v - 1.401 * t - 0.11 * sin(11 * v + 19 * u) * T.MathUtils.smoothstep(v, 0, 0.14),
         y - 0.57 * v - 1.779 * v * v + 0.2 * sin(v * PI),
         z + 0.62 * v + 0.125 * v * cos(34 * u),
       ]
     },
     stain(0xf2c6a2),
     24,
-    32
+    36
   )
   textile(
     m,
     (u, v) => {
       const [x, y, z] = veil(u, 0)
-      return [x + v * 1.17, y + 0.111 * sin(v * PI) - v * 0.117, z - 0.461 * v]
+      return [x + v * 0.624, y + 0.016 * sin(v * PI), z - 0.139 * v]
     },
     stain(0xf2c6a2),
     9,
@@ -184,36 +229,109 @@ function seat({ w, root }) {
 
 function kettle() {
   const m = new Forms()
-  // The hollow beak has two separate mandibles. The lower one is visible beneath the captive.
-  m.oval([0, 0.24, 0.02], [0.88, 0.85, 1.05], stain(0xdab878), [], 30)
-  sweep(
+  // Sections run from the nape to the lip, then return down the inside
+  // of the throat. A continuous hollow lets the captive extend his arms
+  // beyond the face without clipping the cheeks, palate or blue neck.
+  const skull = [
+    // depth, half breadth, underside, crown, roundness
+    [-1.01, 0.003, 0.31, 0.32, 1],
+    [-0.93, 0.37, 0.015, 0.67, 1],
+    [-0.76, 0.59, -0.227, 0.87, 1],
+    [-0.47, 0.79, -0.399, 1.02, 0.88],
+    [-0.16, 0.868, -0.418, 1.08, 0.81],
+    [0.18, 0.886, -0.418, 1.06, 0.78],
+    [0.35, 0.862, -0.445, 1.008, 0.78],
+    [0.6, 0.786, -0.512, 0.877, 0.71],
+    [0.811, 0.68, -0.525, 0.682, 0.63],
+    [0.97, 0.609, -0.446, 0.476, 0.59],
+    [1.014, 0.57, -0.394, 0.329, 0.56],
+    [0.981, 0.537, -0.377, 0.26, 0.51],
+    [0.803, 0.515, -0.383, 0.253, 0.52],
+    [0.603, 0.494, -0.367, 0.258, 0.47],
+    [0.26, 0.486, -0.361, 0.212, 0.46],
+    [-0.126, 0.478, -0.376, 0.131, 0.43],
+    [-0.312, 0.395, -0.346, 0.013, 0.48],
+    [-0.406, 0.223, -0.311, -0.077, 0.62],
+    [-0.443, 0.006, -0.186, -0.178, 1],
+  ]
+  const curve = (v, k) => Math.sign(v) * Math.pow(Math.abs(v), k)
+  const wheat = stain(0xdab878)
+  // A skirt of short feathers covers the seam between SOMA's neck and
+  // the skull without putting the neck inside the roof of the mouth.
+  rings(
     m,
-    [
-      [0, 0.31, 0.48, 0.44, 0.57],
-      [0, 0.329, 0.82, 0.391, 0.542],
-      [0, 0.287, 1.23, 0.262, 0.43],
-      [0, 0.304, 1.498, 0.193, 0.34],
-      [0, 0.168, 1.715, 0.083, 0.21],
-      [0, 0.032, 1.768, 0.008, 0.032],
-    ],
-    stain(0xd2ad6f),
-    26,
-    [1, 0, 0]
+    6,
+    88,
+    (j, a) => {
+      const t = j / 5
+      const fray = t * t * (0.018 * sin(18 * a) + 0.012 * cos(22 * a))
+      return [
+        (0.462 + 0.227 * t) * sin(a) - 0.029,
+        -0.335 - 0.239 * t + fray,
+        -0.108 + (0.419 + 0.15 * t) * cos(a),
+      ]
+    },
+    (x, y, z, i) =>
+      color(0x375e7e).multiplyScalar(
+        0.78 + 0.074 * (1 + sin((i * TAU) / 4)) + 0.06 * sin(81 * x + 12 * y)
+      )
   )
-  sweep(
+  rings(
     m,
-    [
-      [0, -0.06, 0.48, 0.69, 0.35],
-      [0, -0.28, 0.92, 0.57, 0.22],
-      [0, -0.445, 1.25, 0.169, 0.378],
-      [0, -0.517, 1.535, 0.081, 0.228],
-      [0, -0.672, 1.657, 0.014, 0.029],
-    ],
-    (x, y, z) => color(0x354651).lerp(color(0xb79d74), 0.379 + 1.16 * (y + 0.627)),
-    24,
-    [1, 0, 0]
+    skull.length,
+    56,
+    (i, a) => {
+      const [z, r, bottom, top, k] = skull[i]
+      return [r * curve(sin(a), k), (bottom + top + (top - bottom) * curve(cos(a), k)) * 0.5, z]
+    },
+    (x, y, z, i) => (i < 11 * 56 ? wheat(x, y, z) : color(0x391f16).multiplyScalar(0.74 + 0.22 * z))
   )
-  m.oval([0, 0.018, 0.92], [0.473, 0.243, 0.29], 0x351e17, [], 20)
+  // Cross sections in the head frame keep the thin cutting edges clear
+  // even at the extremes of the swallow. The lower lip cradles the chest.
+  function bill(rows, upper) {
+    rings(
+      m,
+      rows.length,
+      36,
+      (i, a) => {
+        const [z, w, inner, outer] = rows[i]
+        const t = upper ? cos(a) : -cos(a)
+        return [w * sin(a), inner + (outer - inner) * 0.5 * (1 + t), z]
+      },
+      (x, y, z) =>
+        upper
+          ? color(0xd7b16c).lerp(color(0xf4d495), 0.34 + 0.16 * sin(x * 30))
+          : color(0x354651).lerp(color(0xb79d74), 0.379 + 1.16 * (y + 0.627))
+    )
+  }
+  bill(
+    [
+      [0.459, 0.55, 0.253, 0.924],
+      [0.749, 0.511, 0.238, 0.782],
+      [0.989, 0.447, 0.257, 0.701],
+      [1.19, 0.396, 0.286, 0.635],
+      [1.419, 0.319, 0.278, 0.558],
+      [1.596, 0.239, 0.242, 0.475],
+      [1.731, 0.151, 0.193, 0.371],
+      [1.806, 0.067, 0.168, 0.286],
+      [1.834, 0.004, 0.166, 0.194],
+    ],
+    true
+  )
+  bill(
+    [
+      [0.48, 0.523, -0.372, -0.513],
+      [0.77, 0.536, -0.393, -0.594],
+      [0.974, 0.466, -0.361, -0.611],
+      [1.132, 0.42, -0.284, -0.579],
+      [1.245, 0.36, -0.272, -0.541],
+      [1.412, 0.307, -0.303, -0.523],
+      [1.543, 0.192, -0.341, -0.529],
+      [1.638, 0.1, -0.438, -0.589],
+      [1.672, 0.004, -0.624, -0.644],
+    ],
+    false
+  )
   for (const side of sides) {
     m.oval([side * 0.747, 0.36, 0.477], [0.14, 0.35, 0.35], brown, [0.11, 0.26 * side, 0], 25)
     m.oval([side * 0.824, 0.365, 0.495], [0.157, 0.298, 0.308], 0x14151a, [0.11, 0.26 * side, 0], 26)
@@ -305,6 +423,9 @@ function kettle() {
     9
   )
   const head = paint(m, 'Князь · совиный глаз и чёрный котёл', { roughness: 0.49 })
+  // The distant simplifier would bridge the mandibles and seal the
+  // openings of the two pitchers. Preserve their hollow cross sections.
+  head.geometry.userData.keepProfile = true
   const arc = put(head, paint(bail, 'Дужка котла'), [0, 0.936, -0.356])
   return { head, arc }
 }
@@ -397,13 +518,14 @@ function ruler({ w, root, fig }) {
     block: false,
     legL: [91, 4, 92, 3, 45],
     legR: [94, 6, 93, 4, 45],
-    armL: { target: at(-0.54, 9.482, 1.916), pole: at(1.97, 8.31, 2.177), curl: 0.109 },
-    armR: { target: at(-2.757, 10.872, 0.982), pole: at(-1.16, 8.27, -0.43), curl: 0.27 },
+    armL: { target: at(-0.54, 9.475, 1.879), pole: at(1.97, 8.31, 2.177), curl: 0.109 },
+    armR: { target: at(-2.757, 10.894, 0.982), pole: at(-1.16, 8.27, -0.43), curl: 0.27 },
   })
   const { head, arc } = kettle()
   king.userData.attach('Head', head)
   const pitchers = sides.map((s) => {
     const jug = pitcher()
+    jug.geometry.userData.keepProfile = true
     const group = new T.Group()
     group.add(jug)
     jug.position.set(0.094 * s, -0.035, -0.016)
@@ -413,11 +535,15 @@ function ruler({ w, root, fig }) {
     return jug
   })
   const sash = new Forms()
-  const band = (t, a) => [
-    (0.879 + 0.028 * t) * sin(a),
-    0.184 + 0.069 * sin(a) + 0.193 * t,
-    0.076 + 0.69 * cos(a),
-  ]
+  // Radii at 15° intervals along half the ribcage. The braid follows
+  // the hollow at the spine, flaring out over both shoulder blades.
+  const chest = [0.613, 0.646, 0.671, 0.69, 0.696, 0.704, 0.727, 0.751, 0.748, 0.708, 0.632, 0.559, 0.5]
+  const band = (t, a) => {
+    const k = (Math.acos(cos(a)) * 12) / PI
+    const i = Math.min(11, Math.floor(k))
+    const r = T.MathUtils.lerp(chest[i], chest[i + 1], k - i) + 0.065 + 0.036 * t
+    return [r * sin(a), 0.184 + 0.069 * sin(a) + 0.193 * t, 0.048 + r * cos(a)]
+  }
   rings(sash, 4, 48, (j, a) => band(j / 3, a), stain(0x742d25))
   for (let j = 0; j < 38; j++) {
     const a = (j * TAU) / 38
@@ -425,7 +551,9 @@ function ruler({ w, root, fig }) {
     sash.rod(band(0, a), knot, 0.013, 0.043, linen, 6)
     sash.rod(band(1, a), knot, 0.014, 0.043, linen, 6)
   }
-  king.userData.attach('Chest', paint(sash, 'Плетёная перевязь'))
+  const braid = paint(sash, 'Плетёная перевязь')
+  braid.geometry.userData.keepProfile = true
+  king.userData.attach('Chest', braid)
   const beak = king.userData.joint('Head').add(new T.Vector3(-0.755, -0.223, 0.203))
   const victim = fig({
     name: 'Узник в клюве',
@@ -440,8 +568,8 @@ function ruler({ w, root, fig }) {
     block: false,
     legL: [7, 2, 29, 5, 5],
     legR: [6, 4, 32, 0, 3],
-    armL: [162, 1, 9, 12, 0.3],
-    armR: [157, 1, 14, 24, 0.5],
+    armL: [168, 1, 9, 12, 0.3],
+    armR: [163, 1, 14, 24, 0.5],
     motion: 0.28,
   })
   victim.position.add(beak.clone().sub(victim.userData.joint('Head')))
@@ -581,7 +709,7 @@ function well({ w, root, fig }) {
       const leaving = d < 13
       g.position.y = leaving
         ? 4.02 - 0.073 * d - 5.03 * falling ** 2
-        : 4.02 + 0.57 * (1 - entry) ** 2 + 0.073 * (32 - d)
+        : 4.02 + 0.205 * (1 - entry) ** 2 + 0.073 * (32 - d)
       g.position.x = cx + 0.698 * cos((TAU * d) / 32)
       g.position.z = cz + 0.799 * sin((TAU * (d + 1)) / 32)
       g.rotation.y = (i ? -0.96 : 0.48) + 0.34 * sin(t * 0.392699 + i)

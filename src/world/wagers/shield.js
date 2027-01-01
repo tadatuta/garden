@@ -1,4 +1,7 @@
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
+import { nativeDigit, nativePad, nativePalm } from '../nativeHand.js'
+import { nativeSpan, tubeDigit, tubeSpan } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
+import { BufferAttribute, BufferGeometry, Triangle, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU, color, clamp } from '../../paint.js'
@@ -22,7 +25,8 @@ const black = (x, y, z) =>
     .multiplyScalar(0.95 + 0.096 * Math.sin(43 * x + 31 * z - 16 * y))
 
 // The reversed ermine pattern follows the surface of each bent limb.
-function ermine(m, points, radii, pale = false) {
+function ermine(m, points, radii, part) {
+  const pale = part == null
   const dye = pale ? fleece : black
   const g = m.curl(points, radii, dye, pale ? 62 : 32, 20)
   const { path, tubularSegments: n, radialSegments: s } = g.parameters
@@ -97,6 +101,34 @@ function ermine(m, points, radii, pale = false) {
   stroke.setAttribute('position', new BufferAttribute(new Float32Array(vertices), 3))
   stroke.setIndex(indices)
   stroke.computeVertexNormals()
+  if (!pale) {
+    tubeSpan(g, supporting(), part, part === 0 ? Math.round(0.53 * n) : null)
+    // Each small spot belongs to the new curved surface. Reproject from the
+    // original cloth so a relief ridge cannot hide the ermine markings.
+    const v = g.attributes.position,
+      ids = g.index.array
+    const point = new Vector3(),
+      closest = new Vector3(),
+      tri = new Triangle()
+    const marks = stroke.attributes.position
+    for (let i = 0; i < marks.count; i++) {
+      point.fromBufferAttribute(marks, i)
+      let distance = Infinity
+      for (let j = 0; j < ids.length; j += 3) {
+        tri.a.fromBufferAttribute(v, ids[j])
+        tri.b.fromBufferAttribute(v, ids[j + 1])
+        tri.c.fromBufferAttribute(v, ids[j + 2])
+        tri.closestPointToPoint(point, closest)
+        const d = point.distanceToSquared(closest)
+        if (d < distance) {
+          distance = d
+          tip.copy(closest).addScaledVector(tri.getNormal(offset), 0.0033)
+        }
+      }
+      marks.setXYZ(i, tip.x, tip.y, tip.z)
+    }
+    stroke.computeVertexNormals()
+  }
   m.ink(stroke, pale ? soot : cream)
 }
 
@@ -183,7 +215,8 @@ function leg(m, near) {
           [1.885, 0.917, z],
           [knee, h, z],
         ],
-    near ? [0.29, 0.394, 0.381, 0.332, 0.269, 0.2] : [0.24, 0.27, 0.224, 0.197, 0.17, 0.148]
+    near ? [0.29, 0.394, 0.381, 0.332, 0.269, 0.2] : [0.24, 0.27, 0.224, 0.197, 0.17, 0.148],
+    9
   )
   m.rod([knee, h + 0.04, z], [knee, h - 0.052, z], near ? 0.227 : 0.165, near ? 0.184 : 0.147, steel, 18)
   m.rod([knee, h + 0.047, z], [knee, h + 0.015, z], near ? 0.231 : 0.17, near ? 0.227 : 0.168, cream, 18)
@@ -200,6 +233,7 @@ function leg(m, near) {
     black,
     16
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 10, 16)
   const leather = 0x40241f
   sweep(
     m,
@@ -214,6 +248,7 @@ function leg(m, near) {
     leather,
     18
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 6, 18)
   for (const dx of [-0.175, 0.035])
     m.curl(
       [
@@ -275,7 +310,8 @@ function arms(m) {
       [-0.173, 2.219, 1.151],
       [-0.361, 2.274, 1.026],
     ],
-    [0.174, 0.293, 0.251, 0.18, 0.113]
+    [0.174, 0.293, 0.251, 0.18, 0.113],
+    0
   )
   sweep(
     m,
@@ -289,6 +325,7 @@ function arms(m) {
     black,
     16
   )
+  nativePalm(m.shapes.at(-1), supporting(), 16)
   ermine(
     m,
     [
@@ -297,7 +334,8 @@ function arms(m) {
       [2.398, 2.691, 1.359],
       [2.608, 2.657, 1.582],
     ],
-    [0.21, 0.272, 0.218, 0.115]
+    [0.21, 0.272, 0.218, 0.115],
+    0
   )
   const first = m.shapes.length
   const bevel = (x, y, z) =>
@@ -331,6 +369,7 @@ function arms(m) {
     20
   )
   m.oval([-0.062, -0.02, -0.044], [0.128, 0.183, 0.107], soot)
+  nativePad(m.shapes.at(-1), supporting())
   for (let i = 0; i < 4; i++) {
     const y = -0.141 + 0.073 * i
     m.curl(
@@ -346,6 +385,7 @@ function arms(m) {
       12,
       7
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
   }
   m.curl(
     [
@@ -358,6 +398,7 @@ function arms(m) {
     soot,
     10
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   placeParts(m, first, [2.731, 2.639, 1.634], [0.062, 0.08, -0.974])
 }
 
@@ -628,6 +669,7 @@ function badge(w, body) {
     pewter,
     22
   )
+  nativePalm(relief.shapes.at(-1), supporting(), 22)
   // The two long fingers share the underside of the die.
   for (const d of [-1, 1]) {
     const x = -0.19 + d * 0.045
@@ -646,6 +688,7 @@ function badge(w, body) {
       pewter,
       14
     )
+    nativeDigit(relief.shapes.at(-1), supporting(), 14, d > 0 ? 1 : 2)
   }
   sweep(
     relief,
@@ -660,6 +703,7 @@ function badge(w, body) {
     pewter,
     16
   )
+  nativeDigit(relief.shapes.at(-1), supporting(), 16, 0)
   for (let i = 0; i < 2; i++) {
     const x = -0.177 + 0.016 * i,
       y = 0.133 - 0.117 * i
@@ -677,6 +721,7 @@ function badge(w, body) {
       pewter,
       14
     )
+    nativeDigit(relief.shapes.at(-1), supporting(), 14, 3 + i)
     relief.oval([x + 0.02, y + 0.033, 0.369], [0.027, 0.015, 0.007], 0xa4998b, [0, 0, -0.46], 10)
   }
   relief.oval([0.172, -0.248, 0.222], [0.072, 0.025, 0.041], 0x765d52, [0, 0, 0.76], 16)
@@ -834,8 +879,7 @@ export function shield(w) {
       [2.084, -1.805, 1.978],
       [2.113, -1.981, 2.168],
     ],
-    [0.085, 0.223, 0.287, 0.257, 0.188, 0.115, 0.071, 0.056, 0.041, 0.027, 0.019, 0.011, 0.002],
-    true
+    [0.085, 0.223, 0.287, 0.257, 0.188, 0.115, 0.071, 0.056, 0.041, 0.027, 0.019, 0.011, 0.002]
   )
   const tail = part(body, plume, [2.071, 1.694, 1.559])
   const move = (t) => {

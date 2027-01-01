@@ -1,3 +1,6 @@
+import { nativePad, nativePalm } from '../nativeHand.js'
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { MathUtils } from 'three'
 import { color } from '../../paint.js'
 import { assign, bind, blink, drift, pivot, random } from '../rig.js'
@@ -71,7 +74,7 @@ function boot(m, d) {
   ]
   const hose = sweep(
     m,
-    shaft,
+    shaft.reverse(),
     (x, y, z, i) => {
       const a = ((2 * Math.PI) / sides) * (i % sides),
         crease = cos(118 * y + 2 * sin(a) + 0.9 * cos(3 * a))
@@ -83,6 +86,7 @@ function boot(m, d) {
     sides
   )
   bind(hose, foot, 2, (x, y) => smooth(y, 0.13, 0.46))
+  nativeSpan(hose, supporting(), 10, sides)
 }
 
 function dress(m) {
@@ -164,8 +168,7 @@ function pleat(m, rows, shade) {
       p.getZ(i) + (p.getZ(i) - z) * f
     )
   }
-  g.computeVertexNormals()
-  return g
+  return nativeSpan(g, supporting(), 0, n, 0, rows.length - 1, 5)
 }
 
 function brand(m) {
@@ -246,6 +249,7 @@ function brand(m) {
   }
   // Each finger passes in front of the pole and hooks back against the palm.
   m.oval([-0.337, 1.043, 0.355], [0.044, 0.076, 0.052], 0x302825, [], 11)
+  nativePad(m.shapes.at(-1), supporting())
   for (let k = 0; k < 4; k++) {
     const y = 0.99 + 0.03 * k,
       [x, , z] = shaft(y)
@@ -262,6 +266,7 @@ function brand(m) {
       8,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - k)
   }
   m.curl(
     [
@@ -274,6 +279,7 @@ function brand(m) {
     7,
     7
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   for (let k = 0; k < 3; k++) {
     const a = k * 2.3999,
       h = [0.264, 0.172, 0.112][k],
@@ -337,6 +343,7 @@ function sleeve(m) {
     13,
     [0, 1, 0]
   )
+  nativePalm(m.shapes.at(-1), supporting(), 13)
   for (let k = 0; k < 4; k++) {
     const x = 0.232 + 0.021 * k,
       f = [0.004, 0.018, 0.022, 0.009][k]
@@ -352,6 +359,7 @@ function sleeve(m) {
       9,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), k + 1)
   }
   m.curl(
     [
@@ -364,6 +372,7 @@ function sleeve(m) {
     8,
     6
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   assign(m, start, 10)
 }
 

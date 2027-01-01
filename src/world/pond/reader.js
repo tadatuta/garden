@@ -1,3 +1,6 @@
+import { nativeDigit } from '../nativeHand.js'
+import { nativeSpan } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { cueSpeed } from '../events.js'
 import * as T from 'three'
 import { cuts } from '../../foley.js'
@@ -494,6 +497,7 @@ function arm(m, d) {
   const joints = limb.attributes.joints
   for (let i = 6 * n; i < joints.count; i++)
     joints.setXYZ(i, elbow, 4, Math.round(255 * smooth(Math.floor(i / n), 6, 10)))
+  nativeSpan(limb, supporting(), 0, n, 0, path.length - 1, 6)
   // The four fingers support the underside of the board at h = -0.074.
   const digits = m.shapes.length
   for (let i = 0; i < 4; i++) {
@@ -514,6 +518,7 @@ function arm(m, d) {
       skin,
       10
     )
+    nativeDigit(m.shapes.at(-1), supporting(), 10, 4 - i)
   }
   sweep(
     m,
@@ -533,6 +538,7 @@ function arm(m, d) {
     12,
     [1, 0, 0]
   )
+  nativeDigit(m.shapes.at(-1), supporting(), 12, 0)
   for (const g of m.shapes.slice(digits)) shapeToBook(g)
 }
 

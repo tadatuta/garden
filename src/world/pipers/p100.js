@@ -1,4 +1,5 @@
-import { fitSkull } from '../cast.js'
+import { nativeSpan } from '../nativeSpan.js'
+import { fitSkull, supporting } from '../cast.js'
 import { MathUtils } from 'three'
 import { color, clamp } from '../../paint.js'
 import { rings, sweep, surfaceSampler } from '../sculpt.js'
@@ -227,13 +228,15 @@ export default function sculpt(m) {
     bind(
       sweep(
         m,
-        leg.map(([y, r]) => [
-          x + d * 0.018 * smoothstep(y, 0.15, 0.37),
-          y,
-          -0.02 - 0.033 * bell((y - 0.28) / 0.14),
-          r,
-          r * 0.88,
-        ]),
+        leg
+          .reverse()
+          .map(([y, r]) => [
+            x + d * 0.018 * smoothstep(y, 0.15, 0.37),
+            y,
+            -0.02 - 0.033 * bell((y - 0.28) / 0.14),
+            r,
+            r * 0.88,
+          ]),
         (x, y, z) =>
           color(0x252326)
             .lerp(color(0x493836), 0.75 * bell((y - 0.18) / 0.016))
@@ -244,6 +247,7 @@ export default function sculpt(m) {
       2,
       (_, y) => smoothstep(y, 0.13, 0.46)
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 10, 12)
     const last = [
       [-0.112, 0, 0.045, 0.04],
       [-0.09, 0.064, 0.135, 0.0],

@@ -1,3 +1,6 @@
+import { nativePalm } from '../nativeHand.js'
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { CatmullRomCurve3, Object3D, Vector3 } from 'three'
 import { clamp, color, fb, mix } from '../../paint.js'
 import { Model } from '../art.js'
@@ -79,6 +82,8 @@ function body(m) {
     sides
   )
   join(arm, [-0.144, 0.377, 0.148], [0.118, 0.116, 0.094], 0.44)
+  const step = m.world.cpu ? 3 : 5
+  nativeSpan(arm, supporting(), 0, sides, 0, 15 * step, 8 * step)
   join(torso, [-0.16, 0.327, 0.133], [0.12, 0.106, 0.11], 0.33)
   anatomy(
     m,
@@ -93,6 +98,7 @@ function body(m) {
     (x, y, z) => coat(x, y, z).lerp(skin(x, y, z), 0.48),
     sides
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 0, sides, 0, 3 * step, 2 * step)
   for (const d of [-1, 1]) {
     const z = 0.105 * d - 0.024
     anatomy(
@@ -136,6 +142,7 @@ function body(m) {
     sides,
     [0.23, 0.81, -0.55]
   )
+  nativePalm(m.shapes.at(-1), supporting(), sides)
   const fingers = [
     [
       [-0.423, 0.048, 0.243],
@@ -170,6 +177,7 @@ function body(m) {
   ]
   for (const [i, points] of fingers.entries()) {
     m.curl(points, [0.014, 0.012, 0.009, 0.0023], skin, 15, 10)
+    tubeDigit(m.shapes.at(-1), supporting(), 4 - i)
     const p = new Vector3(...points[2]),
       tip = new Vector3(...points[3]),
       base = p

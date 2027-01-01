@@ -357,8 +357,12 @@ function weldTube(g) {
 export function tubeDigit(g, model, index) {
   return nativeDigit(g, model, weldTube(g), index)
 }
+export function tubeSpan(g, model, part, hinge = null) {
+  const sides = weldTube(g)
+  return nativeSpan(g, model, part, sides, 0, undefined, hinge)
+}
 export function tubeFoot(g, model) {
-  return nativeSpan(g, model, 6, weldTube(g))
+  return tubeSpan(g, model, 6)
 }
 
 // For displacements driven by a moving grip, sample the station's

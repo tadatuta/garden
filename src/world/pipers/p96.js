@@ -1,4 +1,6 @@
-import { fitSkull } from '../cast.js'
+import { nativeDigit, nativePalm } from '../nativeHand.js'
+import { nativeSpan } from '../nativeSpan.js'
+import { fitSkull, supporting } from '../cast.js'
 import { CatmullRomCurve3, MathUtils, Vector3 } from 'three'
 import { color } from '../../paint.js'
 import { ribbon } from '../eyes.js'
@@ -130,6 +132,7 @@ function sleeve(m, d) {
         .multiplyScalar(0.89 + 0.12 * cos(i * 2.62) + 0.085 * sin(y * 71)),
     12
   )
+  nativeSpan(m.shapes.at(-1), supporting(true), 0, 12, 0, rows.length - 1, raised ? 7 : 5)
   // The foremost hand lifts two fingers. The other palm opens behind the hip.
   const hand = ([x, y, z, r, h]) => [
     wrist[0] + d * x,
@@ -153,6 +156,7 @@ function sleeve(m, d) {
     flesh,
     10
   )
+  nativePalm(palm, supporting(true), 10, d)
   for (let i = 0; i < 4; i++) {
     const z = 0.043 - 0.016 * i,
       f = raised ? [0.91, 1, 0.65, 0.46][i] : [0.54, 0.66, 0.57, 0.41][i],
@@ -169,6 +173,7 @@ function sleeve(m, d) {
       flesh,
       6
     )
+    nativeDigit(m.shapes.at(-1), supporting(true), 6, 4 - i)
   }
   sweep(
     m,
@@ -181,14 +186,15 @@ function sleeve(m, d) {
     flesh,
     7
   )
+  nativeDigit(m.shapes.at(-1), supporting(true), 7, 0)
   for (const g of m.shapes.slice(start))
     bind(g, 2, raised ? 10 : 11, (_, y, z) =>
       raised ? smoothstep(z, 0.2, 0.343) : smoothstep(1.4 - y, 0.035, 0.183)
     )
   if (!raised) {
     const p = palm.attributes.position
-    let back = 20
-    for (let i = 21; i < 30; i++) if (p.getZ(i) < p.getZ(back)) back = i
+    let back = 0
+    for (let i = 1; i < p.count; i++) if (p.getZ(i) < p.getZ(back)) back = i
     return { slot: 11, point: new Vector3().fromBufferAttribute(p, back).toArray() }
   }
 }

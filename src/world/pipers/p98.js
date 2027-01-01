@@ -1,3 +1,6 @@
+import { nativeDigit, nativePalm } from '../nativeHand.js'
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { MathUtils } from 'three'
 import { TAU, color } from '../../paint.js'
 import { assign, bind, blink, drift, pivot } from '../rig.js'
@@ -68,7 +71,7 @@ function habit(m) {
           [x, 0.322, 0, 0.084],
           [x, 0.39, 0.027, 0.088],
           [x, 0.508, 0, 0.098],
-        ],
+        ].reverse(),
         (_, y) => color(y < 0.144 ? 0x782c21 : y < 0.159 ? brass : 0x453e2d),
         12
       ),
@@ -76,6 +79,7 @@ function habit(m) {
       2,
       (_, y) => MathUtils.smoothstep(y, 0.13, 0.46)
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 10, 12)
   }
   // Rows of gilt lozenges run around the fluted hem and the shorter mantle.
   const skirt = [
@@ -339,6 +343,7 @@ function lantern(m) {
     6,
     (x, y, z, i) => MathUtils.smoothstep(Math.floor(i / 16), 0, 3)
   )
+  nativeSpan(m.shapes.at(-1), supporting(), 0, 16, 0, 7, 3)
   sweep(
     m,
     [
@@ -352,6 +357,7 @@ function lantern(m) {
     12,
     [0, 1, 0]
   )
+  nativePalm(m.shapes.at(-1), supporting(), 12)
   for (const k of [-1, 0, 1]) {
     const u = x + 0.03 * k
     sweep(
@@ -367,6 +373,7 @@ function lantern(m) {
       (_, y, z, i) => color(i < 24 ? 0xb77c42 : soot),
       8
     )
+    nativeDigit(m.shapes.at(-1), supporting(), 8, k + 2)
   }
   m.curl(
     [
@@ -380,6 +387,7 @@ function lantern(m) {
     10,
     7
   )
+  tubeDigit(m.shapes.at(-1), supporting(), 0)
   assign(m, start, 6)
   const lamp = m.shapes.length
   m.ring([x, y - 0.062, z], 0.062, 0.008, brass, [0, 0, 0], 20)

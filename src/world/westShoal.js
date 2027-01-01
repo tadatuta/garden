@@ -293,7 +293,7 @@ function arm(m, dye, d, breadth, role, index) {
   const start = m.shapes.length
   // The palms turn upwards under a fruit. The other swimmers show
   // the backs of their hands in the water and fan their fingertips.
-  const along = lifted ? [-0.1, 1, 0] : [1, chaser ? 0.22 : -0.17, 0]
+  const along = lifted ? [-0.1, 1, 0] : [1, chaser ? -0.09 : -0.17, 0]
   const radial = lifted ? [0, 0, -d] : [0, 0, chaser ? d : -d]
   const pose = relaxed(chaser ? 0.18 : 0, lifted ? 1.45 : 1)
   const scale = (chaser ? 0.181 : 0.16) / 185

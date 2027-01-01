@@ -126,14 +126,21 @@ function arm(m, skin, shoulder, elbow, wrist, reach, thumb, side, curl = 0) {
     skin,
     sides(m)
   )
-  nativeSpan(m.shapes.at(-1),supporting(skin===fair),0,sides(m),0,11,6)
+  nativeSpan(m.shapes.at(-1), supporting(skin === fair), 0, sides(m), 0, 11, 6)
   const palm = articulated({
-    origin:wrist,along:reach,radial:thumb,side,scale:57/185,tint:color(skin),
-    pose:relaxed(curl,1.16),high:!m.world.cpu,feminine:skin===fair,
+    origin: wrist,
+    along: reach,
+    radial: thumb,
+    side,
+    scale: 57 / 185,
+    tint: color(skin),
+    pose: relaxed(curl, 1.16),
+    high: !m.world.cpu,
+    feminine: skin === fair,
   })
   m.shapes.push(palm)
 }
-function leg(m, skin, hip, knee, ankle, toe) {
+function leg(m, skin, hip, knee, ankle, toe, planted = false) {
   const seg = (a, b, t, r, d = r) => [...blend(a, b, t), r, d]
   sweep(
     m,
@@ -158,16 +165,17 @@ function leg(m, skin, hip, knee, ankle, toe) {
     skin,
     sides(m)
   )
-  const limb = nativeSpan(m.shapes.at(-1),supporting(skin===fair),2,sides(m),0,11,6)
-  if (skin===dark && knee[1]>0) {
+  const limb = nativeSpan(m.shapes.at(-1), supporting(skin === fair), 2, sides(m), 0, 11, 6)
+  if (planted) {
     // Recover the planted contact after fitting the oblique shin.
     // The deck under both knees is flat in this local frame.
-    const p=limb.attributes.position
-    let low=Infinity
-    for(let i=0;i<p.count;i++) if(Math.abs(p.getX(i)-knee[0])<52) low=Math.min(low,p.getY(i))
-    for(let i=0;i<p.count;i++){
-      const w=clamp((121-p.getY(i))/29)*clamp((69-Math.abs(p.getX(i)-knee[0]))/19)
-      p.setY(i,Math.max(84.46,p.getY(i)+(84.46-low)*w))
+    const p = limb.attributes.position
+    let low = Infinity
+    for (let i = 0; i < p.count; i++)
+      if (Math.abs(p.getX(i) - knee[0]) < 52) low = Math.min(low, p.getY(i))
+    for (let i = 0; i < p.count; i++) {
+      const w = clamp((121 - p.getY(i)) / 29) * clamp((69 - Math.abs(p.getX(i) - knee[0])) / 19)
+      p.setY(i, Math.max(84.46, p.getY(i) + (84.46 - low) * w))
     }
     limb.computeVertexNormals()
   }
@@ -197,15 +205,15 @@ function woman(m) {
     sides(m) + 6,
     [0.32, 0, 1]
   )
-  nativeSpan(m.shapes.at(-1),supporting(true),4,sides(m)+6)
+  nativeSpan(m.shapes.at(-1), supporting(true), 4, sides(m) + 6)
   for (const d of [-1, 1]) {
     m.oval([367 + d * 24, 271, 3 - d * 8], [23, 21, 19], fair, [], 13)
     m.oval([373 + d * 24, 270, 21 - d * 8], [3.45, 2.75, 1.65], 0xc68b6d, [], 8)
   }
   leg(m, fair, [347, 121, 1], [477, 136, 11], [581, 99, -18], [632, 96, -28])
   leg(m, fair, [364, 121, -58], [492, 148, -69], [578, 99, -97], [633, 95, -93])
-  arm(m, fair, [310, 315, -8], [264, 232, 49], [286, 158.02, 109], [1, 0.017, 0.3], [0.2, 0, -1],1)
-  arm(m, fair, [407, 315, -40], [452, 232, -96], [469, 173, -27], [0.88, -0.3, -0.2], [0, 0, 1],-1,0.12)
+  arm(m, fair, [310, 315, -8], [264, 232, 49], [286, 158.02, 109], [1, 0.017, 0.3], [0.2, 0, -1], 1)
+  arm(m, fair, [407, 315, -40], [452, 232, -96], [469, 173, -27], [0.88, -0.3, -0.2], [0, 0, 1], -1, 0.12)
   // Long hair hangs behind the shoulders. Keep the loose ends clear of
   // the hands and let the crown move separately with her glance.
   for (let i = -4; i <= 4; i++) {
@@ -257,11 +265,11 @@ function kneeling(m) {
     sides(m) + 6,
     [-1, 0, -0.1]
   )
-  nativeSpan(m.shapes.at(-1),supporting(),4,sides(m)+6)
-  leg(m, dark, [612, 210, 83], [490, 105.3, 99], [624, 99, 86], [681, 96, 81])
-  leg(m, dark, [612, 207, 25], [642, 105.3, 17], [734, 99, 12], [772, 96, 13])
-  arm(m, dark, [498, 351, 105], [455, 253, 122], [402, 161.67, 151], [-1, 0.171, 0.33], [0, 0, -1],-1)
-  arm(m, dark, [505, 349, 3], [480, 296, -83], [432, 350.1, -41], [-0.84, 0.13, 0.55], [0, 0, 1],1)
+  nativeSpan(m.shapes.at(-1), supporting(), 4, sides(m) + 6)
+  leg(m, dark, [612, 210, 83], [490, 105.3, 99], [624, 99, 86], [681, 96, 81], true)
+  leg(m, dark, [612, 207, 25], [642, 105.3, 17], [734, 99, 12], [772, 96, 13], true)
+  arm(m, dark, [498, 351, 105], [455, 253, 122], [402, 161.67, 151], [-1, 0.171, 0.33], [0, 0, -1], -1)
+  arm(m, dark, [505, 349, 3], [480, 296, -83], [432, 350.1, -41], [-0.84, 0.13, 0.55], [0, 0, 1], 1)
 }
 
 // Narrow jaw, high forehead and a short sloping bridge. Use the same
@@ -305,7 +313,7 @@ function portrait(m, pale = false, swimming = false) {
         .multiplyScalar(0.84 + 0.18 * clamp((y + 40) / 36))
     }
   )
-  nativeHead(m.shapes.at(-1),supporting(pale))
+  nativeHead(m.shapes.at(-1), supporting(pale))
   const spot = (p, r, c, n = 10) => m.oval(p, r, c, [], n)
   for (const d of [-1, 1]) {
     spot([33 * d, -7, -2], [5, 10, 7], skin)
@@ -423,7 +431,7 @@ function float(m) {
     sides(m),
     [0, 1, 0]
   )
-  nativeSpan(m.shapes.at(-1),supporting(),4,sides(m))
+  nativeSpan(m.shapes.at(-1), supporting(), 4, sides(m))
   leg(m, dark, [1000, -55, 45], [1019, -58, -82], [984, -48, -206], [972, -44, -267])
   leg(m, dark, [1053, -54, 55], [1103, -54, -69], [1097, -69, -197], [1102, -68, -256])
 }
@@ -463,8 +471,13 @@ export function riverCrescent(w) {
   swimmer.position.copy(base)
   const body = figure('Плывущий за ладьёй', float, swimmer)
   const swimmerHead = figure('Взгляд с воды', (m) => portrait(m, false, true), swimmer, [893, 43, 243])
-  const gesture = (name, pivot, elbow, wrist, reach, thumb) => {
-    const part = figure(name, (m) => arm(m, dark, pivot, elbow, wrist, reach, thumb,reach[0]<0?1:-1,0.08), swimmer, pivot)
+  const gesture = (name, pivot, elbow, wrist, reach, thumb, side) => {
+    const part = figure(
+      name,
+      (m) => arm(m, dark, pivot, elbow, wrist, reach, thumb, side, 0.08),
+      swimmer,
+      pivot
+    )
     part.geometry.translate(-pivot[0], -pivot[1], -pivot[2])
     return part
   }
@@ -474,7 +487,8 @@ export function riverCrescent(w) {
     [778, 51, 246],
     [699, 107, 219],
     [-1, 0.35, -0.3],
-    [0, 1, 0]
+    [0, 1, 0],
+    1
   )
   const far = gesture(
     'Поднятая рука',
@@ -482,7 +496,8 @@ export function riverCrescent(w) {
     [974, 89, 182],
     [929, 189, 185],
     [0.1, 1, 0],
-    [-1, 0, 0]
+    [-1, 0, 0],
+    -1
   )
   const cycle = 16
   w.animate.push((t) => {

@@ -1,3 +1,6 @@
+import { nativePad } from '../nativeHand.js'
+import { nativeSpan, tubeDigit } from '../nativeSpan.js'
+import { supporting } from '../cast.js'
 import { MathUtils, Object3D } from 'three'
 import { cuts } from '../../foley.js'
 import { color } from '../../paint.js'
@@ -116,7 +119,7 @@ function doublet(m) {
           [x, 0.397, 0.081, 0.114],
           [x, 0.49, 0.049, 0.113],
           [x, 0.6, 0, 0.098],
-        ],
+        ].reverse(),
         (x, y, z, i) => (y < 0.18 ? moss(x, y, z, i) : color(y < 0.23 ? brass : 0x224343)),
         12
       ),
@@ -124,6 +127,7 @@ function doublet(m) {
       2,
       (_, y) => smooth(y, 0.13, 0.46)
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 10, 12)
     assign(m, start, id)
     // Puffed sleeves drawn in at the wrist, fingers curled about the bell.
     sweep(
@@ -145,7 +149,9 @@ function doublet(m) {
       16,
       [1, 0, 0]
     )
+    nativeSpan(m.shapes.at(-1), supporting(), 0, 16, 0, 10, 5)
     m.oval([d * 0.19, 0.901, 0.339], [0.065, 0.07, 0.077], moss, [], 10)
+    nativePad(m.shapes.at(-1), supporting())
     const fingers = m.shapes.length
     for (let k = -1; k <= 1; k++) {
       const y = 0.906 + 0.041 * k,
@@ -162,6 +168,7 @@ function doublet(m) {
         8,
         6
       )
+      tubeDigit(m.shapes.at(-1), supporting(), k + 2)
     }
     m.curl(
       [
@@ -174,6 +181,7 @@ function doublet(m) {
       8,
       6
     )
+    tubeDigit(m.shapes.at(-1), supporting(), 0)
     for (const g of m.shapes.slice(fingers))
       bind(g, 2, d < 0 ? 9 : 10, (_, y, z) => smooth(z, 0.358, 0.425))
   }

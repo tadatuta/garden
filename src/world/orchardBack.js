@@ -2,7 +2,7 @@ import { MathUtils, Matrix4, Vector3 } from 'three'
 import { expression, plant } from './acting.js'
 import { Model } from './art.js'
 import { fitEggShoulders } from './eggShoulders.js'
-import { armRoll } from './fairShoulders.js'
+import { armRoll, fairShoulders } from './fairShoulders.js'
 import { terrainY } from './grove.js'
 import { palmTarget } from './lawnSupports.js'
 import { X, Z, height } from './map.js'
@@ -202,7 +202,8 @@ export function orchardBack(w, o) {
       -0.073
     )
     b[15].copy(right)
-    b[15].elements[13] += 0.015 * lift
+    b[15].elements[12] -= 0.011 * lift
+    b[15].elements[13] += 0.011 * lift
     b[15].elements[14] -= 0.009 * lift
     b[18].copy(left)
     b[18].elements[13] -= 0.019 * nod
@@ -244,7 +245,8 @@ export function orchardBack(w, o) {
     )
   }
   supportedPose(w, a, pose, [1, 0.23])
-  pose(a, 0)
+  // Fit the armpit around the same elbow swivel used during playback.
+  a.update(a, 0)
   // Keep the hand-painted eyelid normals when re-lighting the bent shoulders.
   const { joints, normal } = o.geometry.attributes
   const lids = []
@@ -252,7 +254,8 @@ export function orchardBack(w, o) {
     const joint = joints.getY(i)
     if (joint >= 4 && joint <= 8) lids.push([i, normal.getX(i), normal.getY(i), normal.getZ(i)])
   }
-  fitEggShoulders(o, w.cpu ? 19 : 26, arms[0])
+  if (o.geometry.sitter?.nativeSkin) fairShoulders(o, 19, arms[0], 'axilla')
+  else fitEggShoulders(o, w.cpu ? 19 : 26, arms[0])
   for (const [i, x, y, z] of lids) normal.setXYZ(i, x, y, z)
   return o
 }

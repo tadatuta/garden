@@ -2,6 +2,9 @@
 // red tail. The open left hand and the planted right hand face opposite ways.
 import { Group } from 'three'
 import { color, clamp, TAU } from '../paint.js'
+import { supporting } from './cast.js'
+import { nativePad } from './nativeHand.js'
+import { tubeDigit } from './nativeSpan.js'
 import { sweep, rings } from './sculpt.js'
 import { cueOffset } from './events.js'
 import { pulse } from './rig.js'
@@ -317,6 +320,7 @@ export function eastKnight(w, parent, { model, add, source, turn, arm }) {
   breastplate(body)
   arm(body, [0.058, 0.97, 0.093], [0.248, 0.738, 0.15], [0.264, 0.422, 0.201], steel)
   body.oval([0.272, 0.393, 0.208], [0.042, 0.06, 0.025], steel, [0, 0, 0.08])
+  nativePad(body.shapes.at(-1), supporting())
   const skin = (x, z) => ridge(x) - 0.33 + 0.33 * Math.sqrt(1 - (z / 0.295) ** 2)
   for (let i = -2; i <= 2; i++) {
     const x = 0.284 + i * 0.048,
@@ -332,11 +336,13 @@ export function eastKnight(w, parent, { model, add, source, turn, arm }) {
       10,
       6
     )
+    tubeDigit(body.shapes.at(-1), supporting(), i + 2)
   }
   const tailcoat = add(body, rider)
   const armament = model(w, 'Рыцарь · протянутая рука')
-  arm(armament, [0, 0, 0], [-0.199, -0.217, -0.054], [-0.453, -0.322, -0.023], steel)
+  arm(armament, [0, 0, 0], [-0.21, -0.209, -0.062], [-0.453, -0.322, -0.023], steel)
   armament.oval([-0.491, -0.313, -0.023], [0.055, 0.033, 0.025], steel, [0, 0, -0.195])
+  nativePad(armament.shapes.at(-1), supporting())
   for (let j = 0; j < 4; j++) {
     const y = -0.29 - j * 0.014
     armament.curl(
@@ -351,6 +357,7 @@ export function eastKnight(w, parent, { model, add, source, turn, arm }) {
       10,
       6
     )
+    tubeDigit(armament.shapes.at(-1), supporting(), 4 - j)
   }
   armament.curl(
     [
@@ -363,7 +370,9 @@ export function eastKnight(w, parent, { model, add, source, turn, arm }) {
     7,
     6
   )
-  const glove = add(armament, rider, [-0.16, 0.945, -0.091])
+  tubeDigit(armament.shapes.at(-1), supporting(), 0)
+  // Seat the far pauldron on the outside of the fluted breastplate.
+  const glove = add(armament, rider, [-0.173, 0.945, -0.109])
   const hat = model(w, 'Поднятое забрало')
   sallet(hat)
   const helm = add(hat, rider, [-0.033, 1.215, 0])

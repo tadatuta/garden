@@ -135,7 +135,10 @@ export default function (w) {
         if (d < 0) hand.identity()
         else hand.copy(b[3])
         b[finger].copy(hand)
-        plant(b, id, shoulder, elbow, wrist, b[2], hand, d < 0 ? [-0.6, 0, -1] : [0.85, -1, -0.21], true)
+        // Swing the raised elbow out past the rib cage as the head
+        // turns, keeping the thumb, index and berry fixed at the lips.
+        const pole = d < 0 ? [-0.6, 0, -1] : [2, -1, -0.21]
+        plant(b, id, shoulder, elbow, wrist, b[2], hand, pole, true)
       }
     })
   }

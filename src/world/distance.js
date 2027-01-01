@@ -9,7 +9,12 @@ await MeshoptSimplifier.ready
 function eligible(w, object) {
   const g = object.geometry
   return (
-    object.isMesh && g.index && g !== w.ground && g.index.count >= 1152 && !object.material.transparent
+    object.isMesh &&
+    !g.morphAttributes.position &&
+    g.index &&
+    g !== w.ground &&
+    g.index.count >= 1152 &&
+    !object.material.transparent
   )
 }
 

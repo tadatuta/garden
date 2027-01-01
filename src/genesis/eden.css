@@ -272,3 +272,32 @@ aside button {
     padding: 7px;
   }
 }
+
+body:is([data-entry='world'], [data-mode='walk']) :is(#focus, header nav, #back, #bones),
+body[data-entry='world']:not([data-mode='walk']) :is(footer, aside, canvas) {
+  display: none;
+}
+body[data-entry='world'] #stage {
+  background: radial-gradient(ellipse at 53% 28%, #562813, #180f0d 68%, #0c0a0a);
+}
+body[data-entry='world'] #notice {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+body:is([data-entry='world'], [data-mode='walk']) footer {
+  justify-content: center;
+}
+body:is([data-entry='world'], [data-mode='walk']) select {
+  max-width: min(60vw, 290px);
+}
+body[data-entry='world'] {
+  --ink: #1a130feb;
+  --gold: #e8bc84;
+}
+body[data-entry='world'] :is(option, optgroup) {
+  background: #211914;
+}
+body[data-entry='world'] select {
+  max-width: min(47vw, 280px);
+}

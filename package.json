@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
-    "test": "node tools/genesis-test.mjs",
+    "test": "node tools/genesis-test.mjs && node tools/inferno-test.mjs",
     "test:browser": "node tools/browser.mjs",
     "preview": "vite preview",
     "bake": "node tools/bake.mjs",
     "levels": "node tools/levels.mjs lite && node tools/levels.mjs full",
-    "test:environment": "node tools/taper.mjs && node tools/compact.mjs && node tools/strokes.mjs && node tools/descent.mjs && node tools/eden-flow.mjs && node tools/eden-inlet.mjs && node tools/eden-sky.mjs && node tools/bake-test.mjs"
+    "test:environment": "node tools/taper.mjs && node tools/compact.mjs && node tools/strokes.mjs && node tools/descent.mjs && node tools/eden-flow.mjs && node tools/eden-inlet.mjs && node tools/eden-sky.mjs && node tools/bake-test.mjs",
+    "build:world": "vite build --base=./ --mode world"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

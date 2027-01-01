@@ -445,7 +445,7 @@ function gaze(mesh, adam) {
   }
 }
 
-export function likeness(role, points, colors, index) {
+export function likeness(role, points, colors, index, hair = true) {
   const shop = workshop()
   sculpt(role, points, colors)
   const skin = cheekSurface(points, index)
@@ -456,7 +456,7 @@ export function likeness(role, points, colors, index) {
     if (role === 'creator') beard(skin, side, shop)
   }
   const group = shop.finish()
-  group.add(coiffure(role))
+  if (hair) group.add(coiffure(role))
   group.userData.update = role === 'eve' ? () => {} : gaze(group.children[0], role === 'adam')
   return group
 }

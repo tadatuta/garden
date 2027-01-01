@@ -1,3 +1,4 @@
+import { strikes } from '../inferno/events.js'
 import { Vector3 } from 'three'
 import { blessing, period, sleeveCue, birdsCue } from './gesture.js'
 import { crossedCue, cueSpeed, cueCycle } from '../world/events.js'
@@ -26,7 +27,9 @@ export async function nature() {
   bus.connect(master).connect(ctx.destination)
   const clips = new Map()
   await Promise.all(
-    ['garden', 'spring', 'sleeve', 'canopy', ...samples].map(async (key) => {
+    Array.from(
+      new Set(['garden', 'spring', 'fire', 'sleeve', 'canopy', ...samples, ...strikes.map((c) => c[1])])
+    ).map(async (key) => {
       const response = await fetch('./nature/' + key + '.mp3')
       if (!response.ok) throw new Error(key)
       clips.set(key, await ctx.decodeAudioData(await response.arrayBuffer()))
@@ -48,7 +51,43 @@ export async function nature() {
   }
   const garden = play('garden', 0, 0, 1, true)
   const water = play('spring', 0, 0, 1, true)
+  const flame = play('fire', 0, 0, 1, true)
   const point = new Vector3()
+  const voices = strikes.map(([anchor, key, period, at, volume, rate, radius]) => ({
+    origin: typeof anchor === 'string' ? anchor : new Vector3(...anchor),
+    key,
+    period,
+    at,
+    volume,
+    rate,
+    radius,
+  }))
+  function inferno(t, camera, w) {
+    const eye = camera.position
+    const proximity = Math.max(0, Math.min(1, (eye.x - 29) / 14))
+    const roar = proximity * (0.22 + 1.61 / (1 + Math.hypot(eye.x - 51, eye.z + 46) / 19))
+    flame.gain.setTargetAtTime(roar, ctx.currentTime, 0.39)
+    for (const voice of voices) {
+      const { origin, key, period, at, volume, rate, radius } = voice
+      const cycle = crossedCue(previous, t, period, at)
+      if (!voice.track && cycle === null) continue
+      if (typeof origin === 'string') point.setFromMatrixPosition(w.resonators[origin].matrixWorld)
+      else point.copy(origin)
+      camera.worldToLocal(point)
+      const distance = point.length()
+      const pan = point.x / Math.max(2, distance)
+      const level = volume * proximity * Math.max(0, 1 - distance / radius) ** 2
+      if (cycle !== null && level > 0.0005) {
+        const channel = play(key, level, pan, rate * cueSpeed(voices.indexOf(voice), cycle))
+        voice.track = channel
+        channel.source.onended = () => {
+          if (channel === voice.track) voice.track = null
+        }
+      }
+      voice.track?.gain.setTargetAtTime(level, ctx.currentTime, 0.05)
+      voice.track?.pan.setTargetAtTime(pan, ctx.currentTime, 0.07)
+    }
+  }
   // Follow the sleeve and the tree canopy from every viewing angle. Entering
   // the scene mid-gesture should play just the remainder of that sound.
   const cues = [
@@ -76,7 +115,7 @@ export async function nature() {
   return {
     enable(on, muted = false) {
       if (muted) {
-        for (const cue of cues) {
+        for (const cue of [...cues, ...voices]) {
           cue.track?.source.stop()
           cue.cycle = undefined
           cue.track = undefined
@@ -90,6 +129,7 @@ export async function nature() {
       const shore = Math.hypot(x + 54.72, z + 5.28)
       const west = Math.min(1, Math.max(0, (44 - x) / 30))
       soundscape(t, camera)
+      if (w?.inferno) inferno(t, camera, w)
       const near = 1 / (1 + (camera.position.distanceTo(cues[0].origin) / 21) ** 3)
       garden.gain.setTargetAtTime(14 * west * (1 - 0.38 * near * blessing(t)), ctx.currentTime, 0.28)
       water.gain.setTargetAtTime(west * Math.min(2, 32 / (shore + 5)), ctx.currentTime, 0.28)

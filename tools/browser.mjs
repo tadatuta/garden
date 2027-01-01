@@ -67,6 +67,24 @@ try {
     await page.goto(new URL('atlas.html', url).href)
     await page.waitForFunction(() => document.querySelector('#tiles img')?.naturalWidth)
     assert.deepEqual(errors, [])
+    // Exercise the standalone world entry, including direct travel without
+    // any of the Eden camera controls in the document.
+    const first = quality === 'lite' ? 'hell' : 'treeman'
+    await page.goto(new URL('world.html?quality=' + quality + '&start=' + first, url).href)
+    await page.waitForSelector('body[data-mode=walk]', { state: 'attached' })
+    await click('#pause')
+    assert.equal(await page.locator('#compare,#studio,#bones').count(), 0)
+    assert.equal(await page.locator('#destinations').inputValue(), first)
+    await frame(first)
+    await page.selectOption('#destinations', quality === 'lite' ? 'throne' : 'choir')
+    await click('#zoomIn')
+    await frame('inferno-near')
+    await click('#nature')
+    await page.waitForSelector('#nature[aria-pressed=true]')
+    await click('#pause')
+    await page.waitForTimeout(400)
+    await click('#nature')
+    assert.deepEqual(errors, [])
     await page.close()
   }
 } finally {

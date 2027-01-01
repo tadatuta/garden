@@ -5,7 +5,7 @@ import { likeness } from './likeness.js'
 import { varnish } from './incarnate.js'
 import { vestment } from './vestment.js'
 
-function pigment(role, points, joints) {
+export function pigment(role, points, joints) {
   const colors = new Float32Array(points.length)
   const tint = new T.Color(role === 'creator' ? 0xc99a7b : role === 'eve' ? 0xfff8e7 : 0xf3e7c7)
   const wash = new T.Color(),

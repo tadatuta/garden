@@ -1,3 +1,5 @@
+import { populate } from '../inferno/index.js'
+import { install } from './placement.js'
 import { assemble } from '../world/index.js'
 import { startPanels } from '../world/paint.js'
 import { readLevels } from '../world/reductions.js'
@@ -12,7 +14,7 @@ async function indices(lite) {
   return readLevels(new Uint8Array(await raw.arrayBuffer()))
 }
 
-export async function landscape(renderer, lite, notify) {
+export async function landscape(renderer, lite, soma, at, notify) {
   const phone = matchMedia('(pointer:coarse)').matches
   const { panels, ready } = startPanels(phone)
   const [cache, baked] = await Promise.all([
@@ -22,8 +24,18 @@ export async function landscape(renderer, lite, notify) {
   ])
   const phases = assemble(renderer, lite, panels, cache, 'near', { handheld: phone, baked })
   for (let step = phases.next(); ; step = phases.next()) {
-    if (step.done) return { w: step.value, views }
-    notify(step.value)
+    if (step.done) {
+      const w = step.value
+      w.inferno = await populate(w, soma, async (f) => {
+        notify(Math.round(76 + 23 * f))
+        await new Promise(requestAnimationFrame)
+      })
+      install(w, at)
+      notify(100)
+      const creation = { name: 'Рай · Сотворение Евы', x: -55.35, z: 37.2, yaw: -0.205, pitch: 0.3 }
+      return { w, views: { creation, ...views, ...w.inferno.views } }
+    }
+    notify(Math.round((step.value * 76) / 18))
     await new Promise((resolve) => requestAnimationFrame(resolve))
   }
 }

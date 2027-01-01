@@ -4,8 +4,8 @@ import '@fontsource/manrope/latin-500.css'
 import './eden.css'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { createGroup, lights } from './group.js'
-import { unpack } from './soma.js'
+import { lights } from './group.js'
+import { genesis } from './placement.js'
 
 const $ = (id) => document.getElementById(id)
 const status = (msg) => {
@@ -43,12 +43,7 @@ const controls = new OrbitControls(camera, canvas)
 controls.minDistance = 0.45
 controls.maxDistance = 65
 controls.zoomSpeed = 1.1
-const s = 8.4 / 635
-const origin = new T.Vector3(-53.6 - 512 * s, 1 + 667 * s, 28.8)
-const at = (x, y, z) => new T.Vector3(x, -y, z).multiplyScalar(s).add(origin)
-const group = createGroup(unpack(await (await fetch('./genesis/soma.bin')).arrayBuffer()), lite)
-group.scale.setScalar(s)
-group.position.copy(origin)
+const { soma, group, at, s } = await genesis(lite)
 studio.add(group)
 const actors = group.userData.actors
 let modelOnly = params.has('studio'),
@@ -263,7 +258,11 @@ async function travel(key) {
   select()
   const spawn = views[key] ?? views.creation
   $('destinations').value = key
-  camera.fov = 64
+  document.querySelector('h1').textContent = spawn.name
+  document.querySelector('small').textContent = world.inferno.views[key]
+    ? 'Иероним Босх / Ад'
+    : 'Иероним Босх'
+  camera.fov = spawn.fov ?? 64
   camera.updateProjectionMatrix()
   if (!person) {
     const { walker, ready } = await import('../walker.js')
@@ -273,6 +272,8 @@ async function travel(key) {
   canvas.focus()
 }
 function returnHome() {
+  document.querySelector('h1').textContent = 'Сотворение Евы'
+  document.querySelector('small').textContent = 'Иероним Босх / Рай'
   walking = false
   camera.fov = 28
   camera.updateProjectionMatrix()
@@ -337,28 +338,13 @@ select()
 requestAnimationFrame(draw)
 async function load() {
   const { landscape } = await import('./landscape.js')
-  const result = await landscape(renderer, lite, (step) => {
-    loading = 'Загружаем Рай · ' + Math.round((step * 100) / 18) + '%'
+  const result = await landscape(renderer, lite, soma, at, (percent) => {
+    loading = 'Загружаем мир · ' + percent + '%'
     if (!modelOnly && !compare) status(loading)
   })
   world = result.w
-  views = {
-    creation: { name: 'Рай · Сотворение Евы', x: -55.35, z: 37.2, yaw: -0.205, pitch: 0.3 },
-    ...result.views,
-  }
+  views = result.views
   for (const [key, item] of Object.entries(views)) $('destinations').add(new Option(item.name, key))
-  lights(world.scene)
-  for (const [x, z, r] of [
-    [210, 108, 0.87],
-    [335, 128, 0.58],
-    [456, 70, 0.55],
-    [538, 0, 1.45],
-    [797, 40, 0.89],
-    [867, 0, 0.6],
-  ]) {
-    const point = at(x, 0, z)
-    world.block(point.x, point.z, r)
-  }
   $('walk').disabled = false
   loading = ''
   if (!modelOnly && !compare) select()

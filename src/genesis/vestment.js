@@ -1,3 +1,4 @@
+import { blessing } from './gesture.js'
 import * as THREE from 'three'
 
 // Drawing coordinates in the 1024 × 685 Creation detail. The fourth number on
@@ -182,18 +183,24 @@ function cloth(lite) {
       normals.setXYZ(a, n.x, n.y, n.z)
       normals.setXYZ(b, n.x, n.y, n.z)
     }
-    const wind = []
+    const wind = [],
+      cuff = []
     for (let i = 0; i < xyz.length; i += 3) {
       const x = xyz[i],
         y = -xyz[i + 1],
         z = xyz[i + 2]
-      // Keep both hands, the clasp and the hem at Adam's toes still.
+      // Carry the near sleeve with the blessing, fading into the hanging folds.
+      const lift = bell((x - 482) / 43) * bell((y - 236) / 60) * ease(60, 110, z)
+      cuff.push(1.8 * lift, 4.7 * lift, 1.4 * lift)
       const drift =
         ease(312, 450, y) * (1 - ease(555, 633, y)) * (0.75 + 0.45 * cos(x * 0.06 - z * 0.023))
       wind.push(drift, drift * 0.28, drift * sin(x * 0.043 + y * 0.015))
     }
     g.morphTargetsRelative = true
-    g.morphAttributes.position = [new THREE.Float32BufferAttribute(wind, 3)]
+    g.morphAttributes.position = [
+      new THREE.Float32BufferAttribute(wind, 3),
+      new THREE.Float32BufferAttribute(cuff, 3),
+    ]
     const material = new THREE.MeshStandardMaterial({
       side: THREE.DoubleSide,
       vertexColors: true,
@@ -553,7 +560,16 @@ function sleeves({ grid, piping }) {
         2.55 * ease(8, 9.4, t) -
         0.85 * bell((t - 7.63) / 0.25)
       const cuff = blessing ? 0 : ease(5, 8, t) * (1 - ease(8, 10, t)) * ease(-0.58, 0.22, b)
-      return [xx, yy + cuff * (8 - 3 * a), zz + cuff * 10, tone + 1.04 * ease(8.4, 9.1, t)]
+      // Sweep the loose lining back behind the opposed thumb.
+      const fold = blessing
+        ? 0
+        : ease(5.8, 7.8, t) * (1 - ease(8.1, 10, t)) * ease(0.15, 0.77, a) * (1 - ease(-0.55, 0.15, b))
+      return [
+        xx + fold * 2,
+        yy + cuff * (8 - 3 * a) + fold * 3,
+        zz + cuff * 10 - fold * 23,
+        tone + 1.04 * ease(8.4, 9.1, t),
+      ]
     }
     grid((u, v) => section(u, v * 11), 147, 220, 32, 50, true)
     piping((t) => section(t, 8), 0.8, 48, false)
@@ -719,6 +735,7 @@ export function vestment(lite = false) {
   robe.name = 'Tunic and mantle'
   group.add(robe, clasp())
   group.userData.update = (t) => {
+    robe.morphTargetInfluences[1] = blessing(t)
     robe.morphTargetInfluences[0] = 0.79 * sin(1.18 * t) + 0.21 * sin(0.74 * t)
   }
   return group

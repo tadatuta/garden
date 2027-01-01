@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { Matrix4, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { rig, unpack } from '../src/genesis/soma.js'
+import { tableau } from '../src/genesis/poses.js'
+import { blessing, period } from '../src/genesis/gesture.js'
 import { createGroup } from '../src/genesis/group.js'
 import { height } from '../src/world/map.js'
 const file = await readFile('public/genesis/soma.bin')
@@ -25,7 +27,69 @@ for (let i = 0; i < data.weights.length; i += data.slots) {
   }
   assert.ok(Math.abs(1 - sum) < 0.00001)
 }
+// A fixed segment length alone cannot detect a sideways knee or a twisted
+// wrist. Inspect both planes throughout the movement, including the return.
+assert.equal(blessing(0), 0)
+assert.equal(blessing(5), 1)
+assert.equal(blessing(period), 0)
+for (const role of ['adam', 'creator', 'eve']) {
+  const actor = rig(data)
+  const j = actor.table
+  const line = (a, b) => j[b].point.clone().sub(j[a].point).normalize()
+  let initialHand, initialHead
+  for (let frame = 0; frame <= period * 10; frame++) {
+    const t = frame / 10
+    tableau(role, actor, t)
+    if (!frame) {
+      initialHand = j.RightHand.point.clone()
+      initialHead = j.Head.delta.clone()
+    }
+    if (t === 5 && role === 'creator') assert.ok(j.RightHand.point.y - initialHand.y > 1)
+    if (t === 6 && role !== 'creator') assert.ok(initialHead.angleTo(j.Head.delta) > 0.04)
+    for (const side of ['Left', 'Right']) {
+      const hand = side + 'Hand'
+      const forearm = line(side + 'ForeArm', hand)
+      const fingers = line(hand, hand + 'Middle2')
+      const radial = line(hand + 'Pinky2', hand + 'Index2')
+        .projectOnPlane(fingers)
+        .normalize()
+      const lateral = Math.abs(Math.asin(forearm.dot(radial)))
+      const holding = role === 'creator' && side === 'Left'
+      assert.ok(lateral < (holding ? 0.23 : 0.52), role + ' ' + hand + ' deviation at ' + t)
+      assert.ok(forearm.angleTo(fingers) < 1.18, role + ' ' + hand + ' bend at ' + t)
+      if (role === 'creator') continue
+      const thigh = line(side + 'Leg', side + 'Shin')
+      const calf = line(side + 'Shin', side + 'Foot')
+      const front = new Vector3(0, 0, 1)
+        .applyQuaternion(j[side + 'Leg'].delta)
+        .projectOnPlane(thigh)
+        .normalize()
+      assert.ok(Math.abs(calf.dot(thigh.clone().cross(front))) < 1e-5, role + ' lateral knee bend')
+      assert.ok(calf.dot(front) < 0 && calf.angleTo(thigh) < 1.3, role + ' knee flexion')
+    }
+  }
+}
 const identity = new Matrix4()
+// In the frontal projection the left thumb can appear to touch the thigh
+// while floating well in front of it. Isolate both surfaces by bind region.
+const thigh = [],
+  fingers = []
+for (let i = 0; i < data.index.length; i += 3) {
+  const k = data.index[i] * 3
+  const [x, y] = [data.points[k], data.points[k + 1]]
+  const region = x > 50 ? fingers : x > 0 && x < 24 && y > 48 && y < 93 ? thigh : null
+  region?.push(data.index[i], data.index[i + 1], data.index[i + 2])
+}
+function checkRestingHand(geometry) {
+  const part = (index) => {
+    const surface = geometry.clone().setIndex(index)
+    surface.boundsTree = new MeshBVH(surface, { indirect: true })
+    return surface
+  }
+  const gap = {}
+  part(thigh).boundsTree.closestPointToGeometry(part(fingers), identity, gap, {}, 0, 1)
+  assert.ok(gap.distance > 0 && gap.distance < 1, 'Adam’s resting hand')
+}
 const scale = 8.4 / 635
 const supports = [
   [110, 185],
@@ -48,7 +112,7 @@ for (const lite of [true, false]) {
   group.scale.setScalar(scale)
   group.position.set(-53.6 - 512 * scale, 1 + 667 * scale, 28.8)
   group.updateMatrixWorld(true)
-  for (const t of [0, 1.25, 3.8, 6.1, 8.3]) {
+  for (const t of [0, 1.25, 3.8, 5, 6.1, 8.3, 16.5]) {
     group.userData.update(t)
     group.updateMatrixWorld(true)
     const gaps = supports.map(() => Infinity)
@@ -79,6 +143,7 @@ for (const lite of [true, false]) {
         for (const [index, [a, b]] of supports.entries())
           if (x >= a && x <= b) gaps[index] = Math.min(gaps[index], gap)
       }
+      if (!lite && id === 0) checkRestingHand(g)
       g.boundsTree = new MeshBVH(g, { indirect: true })
       return g
     })
@@ -103,7 +168,7 @@ for (const lite of [true, false]) {
           const near = {}
           a.boundsTree.closestPointToGeometry(b, identity, near, {})
           assert.ok(near.distance > 0.001, 'collision ' + [i, j, t])
-          if (i === 1 && j === 2) assert.ok(near.distance < 2, 'wrist gap ' + near.distance)
+          if (i === 1 && j === 2) assert.ok(near.distance < 0.6, 'wrist gap ' + near.distance)
         }
       }
     console.log(lite ? 'lite' : 'full', 't=' + t, 'OK')

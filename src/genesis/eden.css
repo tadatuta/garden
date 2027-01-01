@@ -130,6 +130,9 @@ nav {
   overflow: auto;
   scrollbar-width: none;
 }
+footer nav:last-child {
+  flex-shrink: 0;
+}
 button,
 a,
 select {

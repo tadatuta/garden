@@ -25,6 +25,8 @@ function workshop(hairMap) {
       for (let j = 0; j < n; j++) {
         const [p, c, st] = point(i / rows, j / columns)
         if (hairMap) uv.push(...(st || [j / columns, i / rows]))
+        else if (pointed) uv.push(...st)
+        else uv.push(0, 0)
         positions.push(p.x, p.y, p.z)
         pigments.push(c.r, c.g, c.b)
       }
@@ -74,7 +76,7 @@ function workshop(hairMap) {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     geo.setAttribute('color', new THREE.Float32BufferAttribute(pigments, 3))
-    if (hairMap) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    geo.setAttribute(hairMap ? 'uv' : 'ocular', new THREE.Float32BufferAttribute(uv, 2))
     geo.setIndex(triangles)
     geo.computeVertexNormals()
     const group = new THREE.Group()
@@ -115,27 +117,38 @@ function sculpt(role, points, colors) {
       x *
       (1 -
         h *
-          ((eve ? 0.092 : adam ? 0.032 : 0.021) * jaw +
-            (eve ? 0.235 : adam ? 0.13 : 0.12) * nose +
-            (eve ? 0.215 : adam ? 0.115 : 0.18) * mouth +
+          ((eve ? 0.065 : adam ? 0.019 : 0.084) * jaw +
+            (eve ? 0.255 : adam ? 0.11 : 0.15) * nose +
+            (eve ? 0.253 : adam ? 0.063 : 0.246) * mouth +
             (eve ? 0.04 : 0)))
     points[n] -= Math.sign(x) * 0.69 * smoothstep(a, 7.5, 9.5)
     points[n + 1] =
       y +
       h *
-        (jaw * (eve ? 0.97 : adam ? 0.23 : -0.36) -
-          (creator ? 0.77 : 0) * chin +
-          (adam ? 0.03 : eve ? 0.16 : -0.15) * nose +
+        (jaw * (eve ? 0.99 : adam ? 0.39 : -0.23) -
+          (creator ? 0.94 : 0) * chin +
+          (adam ? 0.28 : eve ? 0.08 : -0.35) * nose +
           0.18 * cheek)
     points[n + 2] =
       z +
       h *
-        ((adam ? 0.55 : eve ? -0.68 : 0.52) * nose +
-          (eve ? -0.48 : adam ? -0.2 : -0.12) * mouth +
-          (adam ? 0.52 : eve ? -0.24 : 0.26) * chin +
-          0.24 * cheek -
+        ((adam ? 0.37 : eve ? -0.79 : 0.68) * nose +
+          (eve ? -0.61 : adam ? 0.04 : -0.21) * mouth +
+          (adam ? 0.91 : eve ? -0.29 : 0.21) * chin +
+          (adam ? 0.12 : eve ? 0.32 : 0.02) * cheek -
           (eve ? 0.45 : adam ? 0.29 : 0.08) * brow +
-          0.36 * eye)
+          (adam ? 0.47 : 0.41) * eye)
+    // The panel shows Adam in strict profile, Eve in three-quarter view.
+    // Draw back his brow and round her temples and lower cheeks.
+    if (adam) {
+      points[n + 2] -= 0.42 * bell(y - 168.22, 3.7) * front
+    } else if (eve) {
+      points[n] += Math.sign(x) * front * (0.24 * eye + 0.31 * bell(y - 159, 2.4) * bell(a - 5.6, 2))
+    } else {
+      // Long, almost straight bridge, slightly asymmetric brow and lip.
+      points[n + 2] += 0.45 * bell(y - 164.25, 1.72) * bell(a, 1.18) * front
+      points[n + 1] += 0.048 * x * (brow + mouth)
+    }
     // The bowed head has nearly shut eyes. Bring the two native rims together
     // and lower the outer arc instead of covering the eye with a painted disk.
     const arc = bell(a - 3.1, eve ? 1.4 : 1.04) * bell(y - 164.78, 1.22) * front
@@ -143,22 +156,43 @@ function sculpt(role, points, colors) {
       // The vertical map must remain monotone through the folded inner rings.
       const lid = MathUtils.clamp(y - 164.28, 0, 0.98)
       points[n + 1] -=
-        (0.14 + 0.824 * lid) *
+        (0.21 + 0.824 * lid) *
         bell(a - 3.1, 1.72) *
         front *
         bell(Math.max(abs(y - 164.77) - 0.53, 0), 1.12)
-      points[n + 2] += arc * 0.27
-    } else if (adam) {
-      points[n + 1] += arc * (smoothstep(y, 164.39, 165.14) * 0.29 - 0.025)
-      points[n + 2] += arc * 0.11
+      points[n + 2] += arc * 0.44
+      points[n + 1] -= arc * 0.21
+    } else {
+      points[n + 1] += arc * (smoothstep(y, 164.39, 165.14) * (adam ? 0.39 : 0.18) - 0.127)
+      if (adam) points[n + 2] += arc * 0.038 + 0.16 * eye * (a - 3.08)
     }
     const glaze = (hex, amount) => wash.lerp(tint.setHex(hex), amount)
     wash.fromArray(colors, n)
     glaze(0xb66f4a, 0.27 * smoothstep(a, 5.6, 8.1) * h)
-    glaze(0xbb6443, cheek * (adam ? 0.43 + 0.15 * sin(6.1 * y - 1.8 * a) : eve ? 0.15 : 0.22))
-    glaze(0xc99060, 0.18 * nose)
+    const temple = smoothstep(y, 169, 175) * smoothstep(z, 0, 4)
+    glaze(eve ? 0xc99c45 : 0x916331, temple * (creator ? 0.63 : 0.37))
+    glaze(0x9f7339, 0.16 * brow)
+    glaze(0xb95b42, cheek * (adam ? 0.24 : eve ? 0.09 : 0.21))
+    if (adam) {
+      const flush = bell(a - 4.39, 1.54) * bell(y - 159.12, 1.87) * front
+      glaze(0xc05e45, flush * (0.43 + 0.21 * sin(6.1 * y - 1.8 * a)))
+    }
+    // Cool shadows in the sockets, broken half-tones on the cheek, a narrow
+    // highlight down the bridge. Keep these in bind space with the skin.
+    const glabella = bell(y - 165, 1.87) * bell(a - 1.26, 0.73) * front
+    const malar = bell(y - 162.42, 0.81) * bell(a - 4.5, 1.82) * front
+    glaze(0x725a37, (creator ? 0.47 : 0.29) * glabella)
+    glaze(0xffeed6, malar * (creator ? 0.17 : 0.36))
+    glaze(0xb68455, 0.23 * nose)
+    glaze(0xffecc9, bell(a, 0.64) * front * bell(y - 162.82, 2.39) * (creator ? 0.32 : 0.47))
+    glaze(0x765032, 0.52 * bell(a - 1.38, 0.62) * front * bell(y - 161.65, 2.26))
+    glaze(0x63472b, 0.55 * bell(a - 1.17, 0.53) * front * bell(y - 160.51, 0.53))
     glaze(0x996143, 0.3 * bell(y - 157.84, 0.46) * bell(a - 2.18, 0.45) * front)
-    glaze(0x9e6c44, eye * 0.63 + brow * 0.17)
+    glaze(0x87643a, eye * (eve ? 0.36 : 0.56) + brow * 0.18)
+    const fold = bell(y - 165.53 + 0.27 * (a - 3.2) ** 2, 0.17) * eye
+    const underEye = bell(y - 163.72 - 0.22 * (a - 3.2) ** 2, 0.32) * eye
+    glaze(0x704b2c, 0.61 * fold + 0.44 * underEye)
+    glaze(0xfde7bd, bell(y - 165.22, 0.24) * eye * 0.27)
     glaze(
       0x663e28,
       0.97 *
@@ -168,26 +202,28 @@ function sculpt(role, points, colors) {
         (1 - smoothstep(z, 9.65, 10.33))
     )
     const nostril =
-      smoothstep(y, 160.62, 160.94) *
+      smoothstep(y, 160.13, 160.36) *
       (1 - smoothstep(y, 161.42, 161.81)) *
       smoothstep(z, 8.24, 8.82) *
-      (1 - smoothstep(z, 9.75, 10.2)) *
-      (1 - smoothstep(a, 0.85, 1.2))
-    glaze(0x452d19, 0.94 * nostril)
-    glaze(0x8a5637, 0.33 * bell(y - 156.38, 0.43) * bell(a, 1.56) * front)
+      (1 - smoothstep(z, 9.98, 10.24)) *
+      (smoothstep(a, 0.06, 0.27) * (1 - smoothstep(a, 0.92, 1.29)))
+    glaze(0x452d19, 0.97 * nostril)
+    glaze(0x8a5637, 0.47 * bell(y - 156.38, 0.43) * bell(a, 1.56) * front)
     const lipY = y - 157.91 + 0.13 * (a / 2) ** 2
     const edge = smoothstep(z, 7.5, 8.12) * (1 - smoothstep(a, 1.49, 2.47))
     const lip = edge * (1 - smoothstep(abs(lipY), 0.4, 0.95))
-    glaze(lipY > 0 ? 0x9f4f33 : 0xd7835f, lip * (eve ? 0.53 : creator ? 0.67 : 0.59))
-    glaze(0x502717, edge * bell(lipY, 0.17) * 0.89)
+    glaze(lipY > 0 ? 0x93452e : 0xd58062, lip * (eve ? 0.54 : creator ? 0.77 : 0.76))
+    glaze(0xffead0, 0.37 * edge * bell(lipY + 0.47, 0.18) * bell(a, 1.36))
+    glaze(0x502717, edge * bell(lipY, 0.18) * 0.93)
+    glaze(0x64391e, 0.82 * edge * bell(a - 1.87, 0.56) * bell(lipY, 0.45))
     if (creator) {
       const beard =
-        (1 - smoothstep(y, 155.87 + 0.101 * a * a, 157.27 + 0.12 * a * a)) * smoothstep(z, -1, 3) * h
-      glaze(0x484948, beard * 0.66)
-      glaze(0x424038, 0.39 * bell(y - 153.6, 1.94) * front)
+        (1 - smoothstep(y, 155.44 + 0.117 * a * a, 157.19 + 0.182 * a * a)) * smoothstep(z, -1, 3) * h
+      glaze(0x676968, beard * (0.85 + 0.12 * sin(4.9 * x + y)))
+      glaze(0x424038, 0.53 * bell(y - 153.6, 1.94) * front)
       const moustache =
         bell(y - 159.22 + 0.21 * a * a, 0.59) * smoothstep(z, 7.2, 8.54) * bell(a - 1.02, 1.31)
-      glaze(0x725034, 0.87 * moustache)
+      glaze(0x725034, 0.76 * moustache)
     }
     wash.toArray(colors, n)
   }
@@ -202,7 +238,7 @@ function cheekSurface(points, index) {
     const a = 3 * index[i],
       b = 3 * index[i + 1],
       c = 3 * index[i + 2]
-    if (points[a + 1] < 152 || points[a + 1] > 172 || points[a + 2] < 1) continue
+    if (points[a + 1] < 152 || points[a + 1] > 176 || points[a + 2] < 1) continue
     const x = points[a],
       y = points[a + 1],
       z = points[a + 2]
@@ -232,48 +268,45 @@ function cheekSurface(points, index) {
 }
 
 // Ordered SOMA-X lid loops from the lacrimal corner to the temple.
-const upper = [221, 4726, 618, 4798, 219, 4869, 232, 4945, 234, 5034, 236, 5132, 231]
-const lower = [221, 4682, 619, 4733, 223, 4805, 225, 4876, 227, 4952, 229, 5040, 231]
+// Sample each side independently. The two arches are asymmetric.
+const upper = [
+  [2425, 9191, 2822, 9263, 2423, 9334, 2436, 9410, 2438, 9499, 2440, 9597, 2435],
+  [221, 4726, 618, 4798, 219, 4869, 232, 4945, 234, 5034, 236, 5132, 231],
+]
+const lower = [
+  [2425, 9147, 2823, 9198, 2427, 9270, 2429, 9341, 2431, 9417, 2433, 9505, 2435],
+  [221, 4682, 619, 4733, 223, 4805, 225, 4876, 227, 4952, 229, 5040, 231],
+]
 function eye(role, points, side, { surface, stroke }) {
   const eve = role === 'eve',
     adam = role === 'adam'
   const rim = (ids) => {
-    const row = ids.map((i) => new Vector3().fromArray(points, 3 * i))
+    const row = ids[side < 0 ? 0 : 1].map((i) => new Vector3().fromArray(points, 3 * i))
     return (t) => {
       const x = lerp(row[0].x, row.at(-1).x, t)
       let j = 1
-      while (j < row.length - 1 && x > row[j].x) j++
+      while (j < row.length - 1 && side * x > side * row[j].x) j++
       const a = row[j - 1],
         b = row[j],
         p = a.clone().lerp(b, (x - a.x) / (b.x - a.x))
-      p.x *= side
       return p
     }
   }
   const high = rim(upper),
     low = rim(lower)
-  const irisX = (eve ? 2.98 : 3.11) * side + (adam ? -0.44 : -0.39)
-  const irisY = adam ? 164.975 : 164.79
+  const irisX = 3.11 * side - (adam ? 0.5 : 0.375)
+  const irisY = adam ? 164.958 : 164.79
   surface(
     52,
     20,
     (u, v) => {
       const p = low(u).lerp(high(u), v)
-      p.z += 0.01 + 0.102 * sin(PI * u) * sin(PI * v)
-      const dx = p.x - irisX,
-        dy = p.y - irisY
-      const r = Math.hypot(dx * 1.05, dy)
-      const rays = 0.56 + 0.11 * cos(19 * Math.atan2(dy, dx))
-      const iris = new Color(0x191711).lerp(
-        new Color(0x735432),
-        bell(r - 0.44, 0.116) * (rays - 0.43 * dy)
-      )
-      iris.lerp(new Color(0x090906), 1 - smoothstep(r, 0.26, 0.4))
-      const paint = new Color(0xe2d6bb).lerp(iris, 1 - smoothstep(r, 0.555, 0.63))
-      paint.multiplyScalar((0.32 + 0.59 * taper(u)) * (0.45 + 0.49 * sin(PI * v)))
-      paint.lerp(new Color(0xe9e1c2), bell(dx + 0.135, 0.07) * bell(dy - 0.16, 0.07))
-      if (eve) paint.setHex(0x705333)
-      return [p, paint]
+      p.z += 0.008 + (adam ? 0.18 : 0.118) * sin(PI * u) * sin(PI * v)
+      const paint = new Color(eve ? 0x72532e : 0xc9d5cd)
+      paint.multiplyScalar((0.23 + 0.76 * taper(u)) * (0.42 + 0.48 * sin(PI * v)))
+      // A positive first coordinate tags the eye aperture. The iris can
+      // move behind the lids without pulling on the rims of the skin.
+      return [p, paint, [3 + p.x - irisX, p.y - irisY]]
     },
     false,
     side === -1,
@@ -286,7 +319,7 @@ function eye(role, points, side, { surface, stroke }) {
       p.z += 0.035
       return p
     },
-    (t) => (eve ? 0.073 : 0.065) * taper(t),
+    (t) => (eve ? 0.095 : 0.071) * taper(t),
     () => umber,
     34
   )
@@ -296,16 +329,21 @@ function eye(role, points, side, { surface, stroke }) {
       p.z += 0.01
       return p
     },
-    (t) => 0.032 * taper(t),
+    (t) => 0.042 * taper(t),
     () => new Color(0xa77550),
     30
   )
   for (let i = 0; i < 14; i++) {
-    const u = 0.28 + i * 0.049
+    const u = 0.28 + i * 0.049 + 0.014 * sin(i * 5)
     const p = high(u)
     stroke(
-      (t) => p.clone().add(new Vector3(side * 0.11 * t * u, (eve ? -0.155 : 0.115) * t * t, 0.24 * t)),
-      (t) => 0.018 * (1 - t),
+      (t) =>
+        p
+          .clone()
+          .add(
+            new Vector3(side * 0.17 * t * u, (eve ? -0.169 : 0.089) * t * t, (0.15 + 0.04 * cos(i)) * t)
+          ),
+      (t) => 0.022 * (1 - t),
       () => umber,
       4,
       4
@@ -318,29 +356,95 @@ function eyebrows(role, skin, side, { stroke }) {
   const mark = (t, d) =>
     skin(
       side * (1.34 + 3.9 * t),
-      166.58 + (adam ? -0.06 : eve ? 0.65 : -0.7) + 0.59 * sin(PI * t) - 0.14 * t + d,
-      0.025
+      166.58 + (adam ? -0.02 : eve ? 1.13 : -0.48 + side * 0.24) + 0.48 * sin(PI * t) - 0.14 * t + d,
+      0.012
     )
-  const color = new Color(eve ? 0xbaa16b : adam ? 0xac8c55 : 0x89613e)
+  const color = new Color(eve ? 0xdac496 : adam ? 0xb39453 : 0x8b6946)
   stroke(
     (t) => mark(t, 0),
-    (t) => (eve ? 0.1 : adam ? 0.14 : 0.15) * taper(t) * (1.3 - 0.8 * t),
+    (t) => (eve ? 0.043 : adam ? 0.066 : 0.06) * taper(t) * (1.3 - 0.8 * t),
     () => color,
     26,
-    8,
-    0.45
+    6,
+    0.31
   )
-  for (let j = 0; j < 22; j++) {
-    const s = (0.92 * j) / 22
+  for (let j = 0; j < 31; j++) {
+    const s = (0.86 * j) / 31
     stroke(
-      (t) => mark(s + 0.08 * t, (-0.106 + 0.21 * t + 0.076 * sin(j * 1.8)) * taper(s)),
-      (t) => 0.021 * taper(t),
-      () => color.clone().multiplyScalar(0.65 + 0.2 * sin(j * 4)),
+      (t) => mark(s + 0.14 * t, (-0.041 + 0.07 * t + 0.08 * sin(j * 1.8)) * taper(s)),
+      (t) => 0.023 * taper(t),
+      () => color.clone().multiplyScalar(0.89 + 0.26 * sin(j * 4)),
       4,
       4
     )
   }
 }
+
+// The fine hairs leading into the centre parting lie flat against the scalp.
+// Their roots follow the actual crown contour instead of the outer locks.
+function parting(role, skin, side, { stroke }) {
+  const eve = role === 'eve'
+  const root = new Color(eve ? 0xeac985 : 0xbf915b)
+  for (let i = 0; i < 19; i++) {
+    const fraction = i / 18
+    const phase = 4.77 * i + side
+    const shade = root.clone().multiplyScalar(0.95 + 0.23 * sin(phase * 2))
+    const length = (eve ? 0.91 : 1.34) + 0.46 * cos(phase)
+    stroke(
+      (t) => {
+        const spread = 0.05 + 0.82 * fraction + (2.13 + 1.19 * fraction) * t
+        const x = side * (spread + 0.19 * sin(phase + 3 * t))
+        const y = 174.94 - 0.21 * fraction - length * t - 0.58 * t ** 2
+        const p = skin(x, y, 0.023)
+        const lift = 1 - smoothstep(t, 0, 0.21)
+        p.y += 0.76 * lift
+        p.z -= 0.66 * lift
+        return p
+      },
+      (t) => (0.019 + 0.011 * cos(phase)) * taper(t),
+      () => shade,
+      14,
+      4
+    )
+  }
+}
+
+// Paint the iris in centimetres on the curved sclera. The pupil, limbus
+// and catchlight stay sharp up close and filter down at panel distance.
+function gaze(mesh, adam) {
+  const shift = new THREE.Vector2()
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.gaze = { value: shift }
+    shader.vertexShader =
+      'attribute vec2 ocular; varying vec2 vOcular;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOcular=ocular;')
+    shader.fragmentShader =
+      'uniform vec2 gaze; varying vec2 vOcular;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        vec2 uvEye = vOcular - vec2(3.,0.) - gaze;
+        float radius=length(uvEye);
+        float blur=clamp(fwidth(radius)*.6,.023,.9);
+        if(vOcular.x>0.){
+          float ring=smoothstep(.25-blur,.37+blur,radius)*(1.-smoothstep(.46-blur,.59+blur,radius));
+          float rays=cos(23.*atan(uvEye.y,uvEye.x+1.e-5));
+          vec3 iris=vec3(.002,.003,.003)+ring*vec3(.059,.066,.058)*(.63+.14*rays-.64*uvEye.y);
+          vec2 gleam=uvEye+vec2(.18,-.16);
+          iris+=vec3(.6,.76,.72)*exp(-dot(gleam,gleam)/.0021);
+          diffuseColor.rgb=mix(iris,diffuseColor.rgb,smoothstep(.61-blur,.67+blur,radius));
+        }
+      `
+      )
+  }
+  // Adam follows the raised hand. The Creator briefly lowers his gaze.
+  return (t, beat = 0) => {
+    const attention = smoothstep(beat, 0.1, 0.59)
+    shift.set((adam ? 0.082 : -0.102) * attention, (adam ? 0.069 : -0.084) * attention)
+  }
+}
+
 export function likeness(role, points, colors, index) {
   const shop = workshop()
   sculpt(role, points, colors)
@@ -348,10 +452,12 @@ export function likeness(role, points, colors, index) {
   for (const side of [-1, 1]) {
     eye(role, points, side, shop)
     eyebrows(role, skin, side, shop)
+    if (role !== 'adam') parting(role, skin, side, shop)
     if (role === 'creator') beard(skin, side, shop)
   }
   const group = shop.finish()
   group.add(coiffure(role))
+  group.userData.update = role === 'eve' ? () => {} : gaze(group.children[0], role === 'adam')
   return group
 }
 
@@ -368,8 +474,8 @@ function comb() {
         u = (x / size + 0.006 * sin(v) + 0.003 * sin(v * 3)) * 2 * PI
       const fine = sin(31 * u + 1.7 * sin(v + 2 * u)) + cos(19 * u + cos(3 * v - 3 * u))
       const ribbon = sin(7 * u + sin(v)) + cos(11 * u + 2.5 * cos(v - 3 * u))
-      const glint = bell(sin(v + cos(u * 3)), 0.51) * Math.max(0, fine)
-      const k = MathUtils.clamp(0.65 + 0.142 * fine + 0.075 * ribbon + 0.26 * glint, 0.19, 1)
+      const glint = bell(sin(v + cos(u * 3) * 0.65), 0.38) * Math.max(0, fine + 0.42 * ribbon)
+      const k = MathUtils.clamp(0.5 + 0.177 * fine + 0.114 * ribbon + 0.56 * glint, 0.085, 1)
       const n = 4 * (y * size + x)
       data[n] = 255 * k
       data[n + 1] = 255 * k * (0.96 + 0.04 * k)
@@ -389,7 +495,9 @@ function guide(role, side, u) {
   const eve = role === 'eve',
     adam = role === 'adam'
   const angle = (start) => lerp(start, PI, u)
-  const root = lerp(adam ? 0.745 : 0.65, -1.21, u)
+  // High parting at the crown, away from the forehead. The Creator's
+  // temples recede further than the broad arc around Eve's face.
+  const root = lerp(adam ? 0.62 : eve ? 0.476 : 0.329, -1.21, u)
   const ring = (y, a, w, d) => new Vector3(side * w * sin(angle(a)), y, -1 + d * cos(angle(a)))
   const knots = [
     new Vector3(-0.14 * side, 166 + 10.18 * cos(root), -0.79 + 9.96 * sin(root)),
@@ -398,10 +506,15 @@ function guide(role, side, u) {
       166 + 9.94 * cos(root - 0.043),
       -0.79 + 9.93 * sin(root - 0.043)
     ),
-    ring(173.1 - 3.16 * u ** 2, 0.71, 5.95, 7.56),
-    ring(169.6 - 2.58 * u, adam ? 1.08 : 0.97, 7.99, 9.94),
-    ring(165.8 - 2.16 * u, adam ? 1.21 : eve ? 1.105 : 0.98, 8.69, 10.34),
-    ring(161.2 - 1.01 * u, adam ? 1.31 : eve ? 1.135 : 1, 8.69, 10.47),
+    ring(
+      (adam ? 173.68 : eve ? 173.88 : 174.35) - 3.76 * u ** 2,
+      adam ? 0.91 : eve ? 0.87 : 1.07,
+      5.95,
+      7.56
+    ),
+    ring(169.6 - 2.58 * u, adam ? 1.21 : eve ? 1.06 : 1.24, 7.99, 9.94),
+    ring(165.8 - 2.16 * u, adam ? 1.38 : eve ? 1.148 : 1.18, 8.69, 10.34),
+    ring(161.2 - 1.01 * u, adam ? 1.4 : eve ? 1.16 : 1.12, 8.69, 10.47),
   ]
   const phase = side * 0.7 + u * 13
   if (adam) {
@@ -413,7 +526,7 @@ function guide(role, side, u) {
   } else if (!eve) {
     // The red mantle sits higher on the side turned toward Eve.
     const crown =
-      side < 0 ? 2.03 * bell(u - 0.21, 0.105) : 1.94 * bell(u - 0.52, 0.17) + 0.68 * bell(u - 0.21, 0.15)
+      side < 0 ? 2.32 * bell(u - 0.21, 0.105) : 1.94 * bell(u - 0.52, 0.17) + 0.68 * bell(u - 0.21, 0.15)
     const shoulder = ring(
       149.51 + 1.4 * bell(u - 0.42, 0.225) + 2.1 * bell(u - 0.74, 0.25) + 0.3 * crown,
       0.82,
@@ -467,6 +580,10 @@ function guide(role, side, u) {
   const spline = new THREE.CatmullRomCurve3(knots)
   return (t) => {
     const p = spline.getPoint(t)
+    // The lock on the bowed side clears Eve’s raised shoulder through the breath.
+    if (eve && side < 0) {
+      p.x -= 8.59 * bell(u, 0.31) * bell(p.y - 148.6, 5.64)
+    }
     const r = Math.hypot(p.x / 7.83, (p.y - 166) / 9.75, (p.z + 0.8) / 9.72)
     const rear = smoothstep(-p.z, -3, 3)
     const minimum = 1.051 + 0.096 * rear * bell(p.y - 172, 4.0) * smoothstep(abs(p.x), 0.4, 4)
@@ -479,11 +596,11 @@ function coiffure(role) {
   const eve = role === 'eve',
     adam = role === 'adam'
   const { stroke, surface, finish } = workshop(comb())
-  const base = new Color(eve ? 0xac812b : adam ? 0x74491a : 0x82562a)
-  const shade = new Color(eve ? 0x77531e : adam ? 0x492c16 : 0x513320)
-  const shine = new Color(eve ? 0xffdf6f : adam ? 0xc99344 : 0xc59559)
+  const base = new Color(eve ? 0xa27316 : adam ? 0x694518 : 0x855826)
+  const shade = new Color(eve ? 0x6b4916 : adam ? 0x3d2913 : 0x443015)
+  const shine = new Color(eve ? 0xffed8d : adam ? 0xc8a44e : 0xd7ae64)
   const count = eve ? 12 : 14
-  const steps = eve ? 83 : adam ? 68 : 56
+  const steps = eve ? 83 : adam ? 86 : 60
   for (const side of [-1, 1]) {
     hairline(role, side, stroke, base, shine)
     const support = Array.from({ length: count + 1 }, (_, i) => guide(role, side, i / count))
@@ -528,15 +645,47 @@ function coiffure(role) {
         (0.5 + 0.5 * smoothstep(t, 0, eve ? 0.18 : 0.37)) *
         (1 - smoothstep(t, eve ? 0.84 + 0.042 * cos(phase) : adam ? 0.82 : 0.866, 1))
       const dye = (t, k) => {
-        const t0 = 1 - (eve ? 0.36 : adam ? 0.74 : 0.55) * smoothstep(t, 0.33, 1)
+        const t0 = 1 - (eve ? 0.36 : adam ? 0.72 : 0.64) * smoothstep(t, 0.33, 1)
+        const temple = !adam && !eve ? bell(t - 0.28, 0.22) * bell(u, 0.28) : 0
         const glint =
-          bell(cos(t * (eve ? 28 : adam ? 15 : 10) + 0.32 * phase), 0.45) * (0.58 + 0.42 * sin(phase * 4))
+          bell(cos(t * (eve ? 34 : adam ? 25 : 17) + 0.26 * phase), 0.34) * (0.58 + 0.42 * sin(phase * 4))
         return base
           .clone()
-          .lerp(shine, glint * (eve ? 0.78 : adam ? 0.46 : 0.39))
+          .lerp(shine, glint * (eve ? 0.86 : adam ? 0.42 : 0.31) + 0.71 * temple)
           .multiplyScalar(t0 * (1.08 + 0.27 * cos(k * 4 * PI) + 0.22 * cos(phase * 1.85)))
       }
       stroke(path, radius, dye, steps, 9, 1, phase)
+      // Fine, broken ribbons catch the light separately along the hair.
+      // Stop above shoulder height so they move on the rigid head.
+      const last = eve ? 0.36 : adam ? 0.7 : 0.65
+      for (let strand = 0; strand < 3; strand++) {
+        const seed = strand * 2.61 + phase
+        const accent = (t) => {
+          const r = lerp(0.012, last, t)
+          const p = path(r)
+          const a = lerp(1, PI, u) + 0.83 * (strand - 1) + 0.39 * sin(12 * t + seed)
+          const lift = radius(r) * (1 + 0.19 * sin(18 * t + seed))
+          const tilt = smoothstep(p.y, 168, 176) * 1.19
+          p.x += side * lift * sin(a) * cos(tilt)
+          p.y += lift * sin(tilt)
+          p.z += lift * cos(a) * cos(tilt)
+          return p
+        }
+        const crest = (t) => bell(sin(11 * t + 0.67 * seed), 0.45)
+        stroke(
+          accent,
+          (t) => (0.029 + 0.036 * crest(t)) * taper(t),
+          (t) =>
+            base
+              .clone()
+              .lerp(shine, 0.24 + 0.69 * crest(t))
+              .multiplyScalar(eve ? 2.39 : 1.31),
+          eve ? 36 : 30,
+          4,
+          1,
+          seed
+        )
+      }
       // A bright filament along the crest of each lock, irregular in length
       // and tone. The ends separate into finer, less orderly curls.
       const fine = (t) => {
@@ -568,13 +717,13 @@ function coiffure(role) {
 // A dilute grey wash on the jaw is already in the base colour. A few
 // individual ochre and umber marks pick up the light around the chin.
 function beard(skin, side, { stroke }) {
-  const brown = new Color(0x6d4a2e),
-    light = new Color(0xb18c62),
-    slate = new Color(0x554e41)
+  const brown = new Color(0x694d33),
+    light = new Color(0xa99775),
+    slate = new Color(0x4d4d47)
   for (let j = 0; j < 19; j++) {
     const u = j / 18
     const root = 0.041 + 0.91 * u + 0.12 * sin(7.39 * j)
-    const shade = brown.clone().lerp(light, 0.49 + 0.15 * sin(5 * j))
+    const shade = brown.clone().lerp(light, 0.49 + 0.29 * sin(5 * j))
     const line = (t) => {
       const x = side * (root + 1.69 * t + 0.15 * sin(3 * t + j * 0.17))
       const y = 159.08 + 0.46 * u - 0.42 * t * t - 0.96 * t * t * t + 0.14 * sin(t * 4 + u + 2.44 * j)
@@ -582,46 +731,46 @@ function beard(skin, side, { stroke }) {
     }
     stroke(
       line,
-      (t) => 0.026 * taper(t),
+      (t) => 0.021 * taper(t),
       () => shade,
       9,
       4
     )
   }
-  for (let j = 0; j < 48; j++) {
-    const s = (j + 0.5) / 48
+  for (let j = 0; j < 86; j++) {
+    const s = (j + 0.5) / 86
     const root = 0.12 + s * 5.36
-    const start = 155.55 + 0.123 * root * root + 0.39 * sin(4.16 * j)
-    const shade = slate.clone().lerp(light, 0.41 + 0.14 * sin(4.88 * j))
+    const start = 155.98 + 0.137 * root * root + 0.49 * sin(4.16 * j)
+    const shade = slate.clone().lerp(light, 0.45 + 0.22 * sin(4.88 * j))
     const line = (t) => {
-      const x = side * (root - 0.71 * s * t + 0.097 * sin(4 * t + j))
-      const y = start - (1.58 + 0.38 * sin(3 * j)) * t
+      const x = side * (root - 0.91 * s * t + 0.142 * sin(5 * t + j))
+      const y = start - (1.89 + 0.36 * sin(3 * j)) * t
       return skin(x, y, 0.017)
     }
     stroke(
       line,
-      (t) => 0.027 * taper(t),
+      (t) => 0.032 * taper(t),
       () => shade,
       6,
       4
     )
   }
-  for (let j = 0; j < 31; j++) {
-    const u = j / 30
+  for (let j = 0; j < 46; j++) {
+    const u = j / 45
     const x = side * (0.04 + u * 3.18)
-    const shade = slate.clone().lerp(light, 0.36 + 0.12 * sin(j * 4.1))
+    const shade = slate.clone().lerp(light, 0.32 + 0.12 * sin(j * 4.1))
     const first = skin(x, 154.76 + 0.44 * u + 0.33 * sin(3 * j), -0.05)
     const last = skin(x * 0.83, 153.83 + 0.39 * u, 0.21)
-    last.y = 152.32 + 1.21 * u + 0.29 * cos(j * 4.32)
+    last.y = 151.66 + 1.84 * u + 0.37 * cos(j * 4.32)
     const line = (t) => {
       const p = first.clone().lerp(last, t)
-      p.x += 0.19 * sin(7 * t + 3.92 * j) * t
+      p.x += 0.21 * sin(8 * t + 3.92 * j) * t
       p.z += 0.16 * sin(t * PI) + 0.18 * t * sin(j)
       return p
     }
     stroke(
       line,
-      (t) => (0.047 + 0.036 * cos(j * 4.39) ** 2) * taper(t),
+      (t) => (0.041 + 0.031 * cos(j * 4.39) ** 2) * taper(t),
       () => shade,
       7,
       5
@@ -635,7 +784,7 @@ function hairline(role, side, stroke, base, shine) {
   const adam = role === 'adam',
     eve = role === 'eve'
   const rim = guide(role, side, 0)
-  const end = eve ? 0.433 : adam ? 0.72 : 0.69
+  const end = eve ? 0.36 : adam ? 0.72 : 0.69
   for (let i = 0; i < 17; i++) {
     const seed = i * 3.66 + side
     const extent = 0.64 + 0.36 * cos(seed * 1.43)
@@ -645,13 +794,13 @@ function hairline(role, side, stroke, base, shine) {
       const q = sin(13 * t + seed)
       p.x += side * (0.5 * cos(seed) + 0.31 * sin(8 * t + seed)) * (1 - t * 0.22)
       p.y += 0.36 * sin(7 * t + seed)
-      p.z += 0.09 + (0.36 + 0.3 * sin(seed)) * (1 + q * 0.42)
+      p.z += 0.09 + (0.46 + 0.36 * sin(seed)) * (1 + q * 0.42)
       return p
     }
-    const shade = base.clone().lerp(shine, 0.38 + 0.32 * sin(7 * seed))
+    const shade = base.clone().lerp(shine, 0.56 + 0.39 * sin(7 * seed))
     stroke(
       path,
-      (t) => taper(t) * (0.041 + 0.034 * sin(seed) ** 2),
+      (t) => taper(t) * (0.032 + 0.027 * sin(seed) ** 2),
       () => shade,
       24,
       4,
@@ -660,63 +809,63 @@ function hairline(role, side, stroke, base, shine) {
     )
   }
   if (adam) {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 13; i++) {
       const phase = 3.412 * i + 1.42 * side
       const curve = new THREE.CatmullRomCurve3(
         [
-          [5.75, 170.9, 4.8],
-          [7.08, 167.75, 3.34],
-          [7.52, 165.27, 2.21],
-          [7.9, 162.65, 3.12],
-          [7.8, 161.3, 2.66],
-          [7.61, 159.91, 3.08],
-          [7.84, 160.32, 4.27],
-          [7.87, 161.32, 3.82],
-          [7.63, 160.93, 3.12],
+          [5.75, 170.9, 3.78],
+          [7.08, 167.75, 2.66],
+          [7.52, 165.27, 2.06],
+          [7.9, 162.65, 2.76],
+          [7.8, 161.3, 1.73],
+          [7.61, 159.91, 2.41],
+          [7.84, 160.32, 3.56],
+          [7.87, 161.32, 3.21],
+          [7.63, 160.93, 2.68],
         ].map(
           ([x, y, z], k) =>
             new Vector3(
-              side * (x + 0.41 * sin(phase)),
-              y + 0.28 * sin(k * 0.76 + phase),
-              z + 0.24 * cos(phase + k * 0.77)
+              side * (x + 0.47 * sin(phase)),
+              y + 0.4 * sin(k * 0.84 + phase),
+              z + 0.48 * cos(phase + k * 0.85) - 0.49
             )
         )
       )
-      const shade = base.clone().lerp(shine, 0.14 + 0.11 * cos(phase))
+      const shade = base.clone().lerp(shine, 0.19 + 0.19 * cos(phase))
       stroke(
         (t) => curve.getPoint(t),
-        (t) => (0.073 + 0.037 * cos(phase)) * taper(t),
+        (t) => (0.047 + 0.029 * cos(phase)) * taper(t),
         () => shade,
-        28,
+        39,
         5,
         1,
         phase
       )
     }
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       const curve = new THREE.CatmullRomCurve3(
         [
-          [-1.35, 174.27, 5.54],
-          [-0.41, 174.94, 5.52],
-          [0.31, 175.16, 6.06],
-          [1.22, 174.32, 6.94],
-          [1.01, 173.03, 7.24],
-          [0.29, 173.05, 6.6],
-          [-0.14, 173.74, 6.67],
+          [-1.35, 174.27, 4.21],
+          [-0.41, 174.94, 4.32],
+          [0.31, 175.66, 4.87],
+          [1.22, 174.72, 5.94],
+          [1.01, 173.48, 6.54],
+          [0.29, 173.18, 5.81],
+          [-0.14, 173.94, 5.36],
         ].map(
           ([x, y, z], k) =>
             new Vector3(
-              x * side + 0.24 * sin(i * 2.1),
-              y + 0.21 * cos(i * 2 + k),
-              z + 0.2 * cos(i + k * 0.3)
+              x * side + 0.29 * sin(i * 2.1),
+              y + 0.17 * cos(i * 2 + k),
+              z + 0.26 * cos(i + k * 0.3) - 0.45
             )
         )
       )
       stroke(
         (t) => curve.getPoint(t),
-        (t) => 0.054 * taper(t),
-        () => base,
-        21,
+        (t) => 0.063 * taper(t),
+        () => base.clone().lerp(shine, 0.33 + 0.24 * sin(i * 4)),
+        34,
         5
       )
     }

@@ -21,7 +21,9 @@ const frames = {
   eve: [799, 181, 50, 4.4],
   blessing: [490, 221, 125, 5],
   hands: [655, 328, 90, 5.8],
-  feet: [500, 626, 65, 2.85],
+  feet: [500, 626, 65, 3.8],
+  knees: [359, 547, 110, 2.8],
+  ankles: [889, 609, 8, 3.9],
 }
 const canvas = document.querySelector('canvas')
 const renderer = new T.WebGLRenderer({
@@ -63,6 +65,7 @@ let audio,
   last = 0,
   then = 0
 let view = Object.hasOwn(frames, params.get('view')) ? params.get('view') : 'all'
+const pan = new T.Vector2()
 let split = 0.5,
   mag = 1
 const pressed = (id, on) => $(id).setAttribute('aria-pressed', String(on))
@@ -78,7 +81,9 @@ $('split').onpointermove = (e) => {
 }
 const ratio = () => Math.min(innerWidth / 1140, innerHeight / (innerWidth < 760 ? 900 : 855))
 function aim() {
-  const [x, y, z, zoom] = frames[view]
+  const [cx, cy, z, zoom] = frames[view]
+  const x = cx + pan.x
+  const y = cy + pan.y
   const pixels = ratio() * zoom * mag
   const ref = $('original').firstElementChild
   // Locate the full-resolution conservation detail in the painting crop.
@@ -144,6 +149,7 @@ function select() {
   if (!modelOnly && !compare && !started) startWorld()
   status(walking ? 'WASD · F — полёт · Esc — к группе' : compare ? '' : modelOnly ? '' : loading)
   mag = 1
+  pan.set(0, 0)
   split = 0.5
   cut()
   if (!walking) aim()
@@ -181,7 +187,7 @@ $('nature').onclick = async () => {
   button.disabled = true
   try {
     if (!audio) audio = await (await import('./nature.js')).nature()
-    await audio.enable(on && !paused)
+    await audio.enable(on && !paused, !on)
     pressed('nature', on)
   } catch (e) {
     status('Звуки природы недоступны.')
@@ -209,6 +215,23 @@ $('pause').onclick = () => {
   if ($('nature').getAttribute('aria-pressed') === 'true') audio.enable(!paused)
   changed = true
 }
+// Move the painting and the orthographic camera together, leaving the
+// comparison divider fixed. Deltas are measured in panel coordinates.
+const pointer = new T.Vector2()
+canvas.addEventListener('pointerdown', (event) => {
+  if (!compare || !event.isPrimary || event.button !== 0) return
+  canvas.setPointerCapture(event.pointerId)
+  pointer.set(event.clientX, event.clientY)
+})
+canvas.addEventListener('pointermove', (event) => {
+  if (!compare || !event.isPrimary || !canvas.hasPointerCapture(event.pointerId)) return
+  const [x, y, , zoom] = frames[view]
+  const pixels = ratio() * zoom * mag
+  pan.x = T.MathUtils.clamp(pan.x + (pointer.x - event.clientX) / pixels, -x, 1024 - x)
+  pan.y = T.MathUtils.clamp(pan.y + (pointer.y - event.clientY) / pixels, -y, 685 - y)
+  pointer.set(event.clientX, event.clientY)
+  aim()
+})
 function zoom(factor) {
   if (compare) {
     mag = T.MathUtils.clamp(mag * factor, 0.5, 9)

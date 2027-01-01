@@ -2,11 +2,12 @@ import * as T from 'three'
 import { rig } from './soma.js'
 import { tableau, layout } from './poses.js'
 import { likeness } from './likeness.js'
-import { vestment, weave } from './vestment.js'
+import { varnish } from './incarnate.js'
+import { vestment } from './vestment.js'
 
 function pigment(role, points, joints) {
   const colors = new Float32Array(points.length)
-  const tint = new T.Color(role === 'creator' ? 0xc3967f : role === 'eve' ? 0xfbf6e3 : 0xefe5cb)
+  const tint = new T.Color(role === 'creator' ? 0xc99a7b : role === 'eve' ? 0xfff8e7 : 0xf3e7c7)
   const wash = new T.Color(),
     rose = new T.Color(0xb86541)
   const bell = (n, r) => Math.exp((-n * n) / (r * r))
@@ -26,27 +27,48 @@ function pigment(role, points, joints) {
       a = Math.abs(x),
       y = points[i + 1],
       z = points[i + 2]
+    const fingers = T.MathUtils.smoothstep(a, 51, 59)
+    const heel = 1 - T.MathUtils.smoothstep(y, 2, 6)
+    const toes = heel * T.MathUtils.smoothstep(z, 3, 9)
+    const jointsWarmth = bell(y - 96, 1.6) * fingers + bell(y - 5, 2.5) * bell(a - 16, 4)
     const flex = bell(y - 48, 5) + bell(y - 8, 5) + (a > 29 ? bell(y - 118, 4) + bell(y - 100, 6) : 0)
+    const front = T.MathUtils.smoothstep(z, -1, 4)
+    const fold = bell(y - 82 - a * 0.78, 1.95) * bell(a - 4, 7) * front
+    const hollow = bell(a, 1.85) * bell(y - 103, 1.45) * front
     const shadow = bell(y - 148, 5) + bell(y - 90, 7) * bell(a, 6) + bell(y - 129, 9) * bell(a - 15, 4)
     wash
       .copy(tint)
-      .lerp(rose, 0.18 * flex + 0.19 * shadow)
-      .multiplyScalar(0.98 + 0.019 * Math.sin(x * 6 + z * 2) * Math.sin(y * 5))
+      .lerp(
+        rose,
+        0.095 * fingers +
+          0.09 * jointsWarmth +
+          0.13 * toes +
+          0.05 * heel +
+          0.24 * flex +
+          0.15 * shadow +
+          0.24 * fold +
+          0.25 * hollow
+      )
+      .multiplyScalar(1 - 0.2 * fold - 0.16 * hollow - 0.07 * heel - 0.08 * jointsWarmth)
       .toArray(colors, i)
     if (role === 'creator' || y > 151) continue
     const line = lines[x < 0 ? 'Right' : 'Left']
-    const limb = y < 92 ? (y < 48 ? 4 : 3) : a > 14 ? (y < 118 ? 1 : 0) : -1
+    const limb = y < 92 ? (y < 48 ? 4 : 3) : a > 14 && y > 96 ? (y < 118 ? 1 : 0) : -1
     if (limb >= 0) {
       point.fromArray(points, i)
       line[limb].closestPointToPoint(point, true, closest)
       const strength =
         limb < 2
-          ? T.MathUtils.smoothstep(a, 14, 21) * (1 - T.MathUtils.smoothstep(a, 46, 53))
-          : (1 - T.MathUtils.smoothstep(y, 74, 92)) * T.MathUtils.smoothstep(y, 8, 18)
+          ? T.MathUtils.smoothstep(a, 14, 21) *
+            T.MathUtils.smoothstep(y, 96, 102) *
+            (1 - T.MathUtils.smoothstep(a, 46, 53))
+          : (1 - T.MathUtils.smoothstep(y, 74, 92)) *
+            T.MathUtils.smoothstep(y, 8, 18) *
+            T.MathUtils.smoothstep(a, 0, 5)
       point.lerp(closest, strength * (role === 'eve' ? 0.14 : 0.115)).toArray(points, i)
     }
-    if (a > 18) continue
-    const center = bell(a, 16)
+    if (a > 22) continue
+    const center = bell(a, 16) * (1 - T.MathUtils.smoothstep(a, 14, 22))
     const waist = bell(y - 111, 13) * center
     const hip = bell(y - 94, 11) * center
     points[i] *=
@@ -54,7 +76,13 @@ function pigment(role, points, joints) {
       0.085 * bell(y - 128, 13) * center -
       (role === 'eve' ? 0.17 : 0.085) * waist +
       (role === 'eve' ? 0.07 : -0.06) * hip
-    points[i + 2] -= waist * 0.78
+    // A continuous transition from the lower abdomen to the adductors.
+    // The contour turns into the thigh on either side of the pubic arch.
+    const belly = bell(y - 94, 8) * bell(a, 8) * front
+    const arch = bell(y - 85, 4.6) * bell(a, 4.6) * front
+    points[i + 2] +=
+      (role === 'eve' ? 1.65 : 1.15) * belly + 0.96 * arch - 0.5 * fold - 0.58 * hollow - waist * 0.55
+    points[i + 1] -= 0.56 * arch
     if (role === 'eve' && z > 0) {
       const chest = bell(a - 7.6, 5.7) * bell(y - 128, 5.4) * T.MathUtils.smoothstep(z, 0, 4)
       points[i + 2] += chest * 4.1
@@ -117,35 +145,36 @@ function portraits(group, table) {
   }
 }
 
-// Keep the canvas grain attached to the original surface through every pose.
-function varnish(geometry, points) {
-  geometry.setAttribute('groundcoat', new T.BufferAttribute(points, 3))
-  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.87 })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.grain = { value: weave() }
-    shader.vertexShader =
-      'attribute vec3 groundcoat; varying vec3 pigmentCoord;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      pigmentCoord=groundcoat/26.;
-    `
-      )
-    shader.fragmentShader =
-      'uniform sampler2D grain; varying vec3 pigmentCoord;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec3 plane=abs(cross(dFdx(pigmentCoord),dFdy(pigmentCoord)));
-      plane=plane/max(dot(plane,vec3(1.)),1e-10);
-      float patina=dot(plane,vec3(texture2D(grain,pigmentCoord.yz).r,texture2D(grain,pigmentCoord.zx).r,texture2D(grain,pigmentCoord.xy).r));
-      diffuseColor.rgb*=.05+patina;
-    `
-      )
+// Relax compression folds after dual-quaternion skinning. Restrict the
+// stencil to the hip crease in bind space, excluding the hands and abdomen.
+function hipCrease(points, index) {
+  const neighbours = new Map()
+  for (let i = 0; i < points.length; i += 3) {
+    const weight =
+      T.MathUtils.smoothstep(points[i + 1], 74, 81) * (1 - T.MathUtils.smoothstep(points[i + 1], 90, 98))
+    if (weight) neighbours.set(i, { i, weight, ring: new Set() })
   }
-  return material
+  for (let k = 0; k < index.length; k += 3) {
+    for (let j = 0; j < 3; j++)
+      neighbours
+        .get(3 * index[k + j])
+        ?.ring.add(3 * index[k + ((j + 1) % 3)])
+        .add(3 * index[k + ((j + 2) % 3)])
+  }
+  const rows = Array.from(neighbours.values(), ({ i, weight, ring }) => ({ i, weight, ring: [...ring] }))
+  const tmp = new Float32Array(points.length)
+  return (out) => {
+    for (let step = 0; step < 4; step++) {
+      for (const { i, weight, ring } of rows) {
+        for (let k = i; k < i + 3; k++) {
+          let sum = 0
+          for (const n of ring) sum += out[n + k - i]
+          tmp[k] = out[k] + 0.48 * weight * (sum / ring.length - out[k])
+        }
+      }
+      for (const { i } of rows) for (let k = i; k < i + 3; k++) out[k] = tmp[k]
+    }
+  }
 }
 
 export function createGroup(data, lite = false) {
@@ -158,6 +187,7 @@ export function createGroup(data, lite = false) {
     const skeleton = rig(data)
     const points = data.points.slice(),
       colors = pigment(role, points, skeleton.table)
+    const soften = role === 'creator' ? null : hipCrease(points, data.index)
     const hair = likeness(role, points, colors, data.index)
     const follow = portraits(hair, skeleton.table)
     const geometry = new T.BufferGeometry()
@@ -165,7 +195,7 @@ export function createGroup(data, lite = false) {
     geometry.setAttribute('position', attr)
     geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
     geometry.setIndex(new T.BufferAttribute(role === 'creator' ? exposed(data) : data.index, 1))
-    const skin = new T.Mesh(geometry, varnish(geometry, points))
+    const skin = new T.Mesh(geometry, varnish(geometry, points, skeleton.table))
     skin.frustumCulled = false
     const root = skeleton.skeleton.bones[0]
     const helper = new T.SkeletonHelper(root)
@@ -177,11 +207,13 @@ export function createGroup(data, lite = false) {
     body.position.set(x, -y, z).addScaledVector(skeleton.table.Hips.rest, -scale)
     body.scale.setScalar(scale)
     const pose = (t) => {
-      tableau(role, skeleton, t)
+      const beat = tableau(role, skeleton, t)
       skeleton.deform(points, attr.array)
+      soften?.(attr.array)
       attr.needsUpdate = true
       geometry.computeVertexNormals()
       follow()
+      hair.userData.update(t, beat)
     }
     pose(0)
     return { pose, body, skin, helper, skeleton }

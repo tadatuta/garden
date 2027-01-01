@@ -1,3 +1,5 @@
+import { blessing } from './gesture.js'
+import { grasp } from './grasp.js'
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 
 const v = (...a) => new Vector3(...a)
@@ -33,23 +35,29 @@ export function tableau(role, rig, t = 0) {
   const point = (n) => j[n].point
   const adam = role === 'adam',
     eve = role === 'eve'
+  const beat = blessing(t)
   const inhale = Math.sin(1.24 * t + (adam ? 0 : eve ? 1.4 : 3.7))
   const angles = adam
     ? [1.03, -0.23, 0.12, 0.76, -0.13, 0.19, 1.34, -0.25, -0.035]
     : eve
-      ? [-0.48, 0.01, -0.06, -0.39, 0.045, -0.085, -0.4, 0.27, 0.045]
+      ? [-0.48, 0.01, -0.06, -0.39, 0.045, -0.085, -0.4, 0.27, 0.178]
       : [0.04, -0.105, 0.05, 0.12, -0.08, 0.05, 0.29, 0.02, 0.01]
   const [hy, hx, hz, cy, cx, cz, fy, fx, fz] = angles
   const hips = turn(hy, hx, hz),
     chest = turn(cy, cx + 0.006 * inhale, cz)
-  const head = turn(fy + 0.017 * Math.sin(0.65 * t), fx + 0.012 * inhale, fz)
+  const answer = blessing(t - (adam ? 0.85 : eve ? 1.52 : 0))
+  const head = turn(
+    fy + 0.011 * Math.sin(0.65 * t) + (adam ? 0.042 : -0.024) * answer,
+    fx + 0.012 * inhale + (eve ? 0.074 : adam ? -0.061 : 0.025) * answer,
+    fz
+  )
   const q = {
     Hips: hips,
     Spine1: hips.clone().slerp(chest, 0.42),
     Spine2: hips.clone().slerp(chest, 0.77),
     Chest: chest,
-    Neck1: chest.clone().slerp(head, 0.4),
-    Neck2: chest.clone().slerp(head, 0.73),
+    Neck1: eve ? turn(-0.4, -0.22, -0.12) : chest.clone().slerp(head, 0.4),
+    Neck2: eve ? turn(-0.4, -0.04, -0.1).slerp(head, 0.49) : chest.clone().slerp(head, 0.73),
     Head: head,
   }
   for (const side of ['Left', 'Right'])
@@ -97,17 +105,13 @@ export function tableau(role, rig, t = 0) {
     // Preserve the metacarpal fan. Direct individual phalanges around the palm.
     for (const [i, f] of ['Index', 'Middle', 'Ring', 'Pinky'].entries()) {
       const knuckle = hand + f
-      const fan = (1.4 - i) * (gesture === 'floor' ? 0.067 : 0.025)
+      const fan = (1.4 - i) * (gesture === 'floor' ? 0.016 : gesture === 'bless' ? 0.035 : 0.006)
       const curl =
         gesture === 'bless'
-          ? [0.05, 0.14, 1.42, 1.65][i]
-          : gesture === 'hold'
-            ? 0.23
-            : gesture === 'floor'
-              ? 0.06
-              : gesture === 'offer'
-                ? 0.31
-                : 0.23
+          ? [0.1 - 0.09 * beat, 0.19 - 0.11 * beat, 1.42, 1.65][i]
+          : gesture === 'floor'
+            ? 0.06
+            : 0.23
       for (let k = 2; k <= 4; k++) {
         const key = knuckle + k
         const along = span(key, knuckle + (k === 4 ? 'End' : k + 1))
@@ -123,20 +127,32 @@ export function tableau(role, rig, t = 0) {
         q[key] = new Quaternion().setFromUnitVectors(along, to).multiply(q[hand])
       }
     }
-    if (gesture === 'hold' || gesture === 'bless')
+    if (gesture === 'bless')
       q[hand + 'Thumb1'] = axis(direction, (side === 'Left' ? 1 : -1) * 0.54).multiply(q[hand])
   }
-  function leg(side, knee, ankle, forward, outward, bend) {
+  function leg(side, knee, flex, forward, outward, bend, anchor) {
     const thigh = side + 'Leg',
       shin = side + 'Shin',
       foot = side + 'Foot'
     const a = span(thigh, shin),
       b = span(shin, foot)
     const femur = sub(target(...knee), point(thigh)).setLength(a.length())
-    const tibia = sub(target(...ankle), point(thigh))
-      .sub(femur)
-      .setLength(b.length())
+    // A single sagittal plane for both segments. The ankle follows the
+    // flexion of the knee, even when viewed from above or behind.
     const front = v(...forward)
+      .projectOnPlane(femur.clone().normalize())
+      .normalize()
+    // Only the standing figure has fixed ankle anchors beneath the robe.
+    const tibia = anchor
+      ? sub(target(...anchor), point(thigh))
+          .sub(femur)
+          .setLength(b.length())
+      : femur
+          .clone()
+          .normalize()
+          .multiplyScalar(Math.cos(flex))
+          .addScaledVector(front, -Math.sin(flex))
+          .multiplyScalar(b.length())
     q[thigh] = orient(a, v(0, 0, 1), femur, front)
     q[shin] = orient(b, v(0, 0, 1), tibia, front)
     // Plantar flexion is relative to the shin, with a small independent toe curl.
@@ -144,20 +160,27 @@ export function tableau(role, rig, t = 0) {
     q[side + 'ToeBase'] = q[foot].clone().multiply(turn(0, eve ? 0.32 : -0.05))
   }
   if (adam) {
-    arm('Right', [168, 557, 183], [150, 459, 163], [-0.72, -0.48, 0.56], [0.62, -0.64, 0.72], 'floor')
-    arm('Left', [320, 491, 103], [284, 448, 37], [0.5, -0.82, 0.24], [-0.7, -0.3, 0.6])
-    leg('Right', [355, 584, 162], [461, 647, 113], [0.64, 0.84, 0.12], 0.08, 0.91)
-    leg('Left', [360, 550, -10], [460, 634, 49], [0.65, 0.8, 0.18], -0.08, 0.91)
+    arm('Right', [168, 557, 183], [150, 459, 163], [-0.72, -0.48, 0.56], [0.62, -0.3, 0.78], 'floor')
+    arm('Left', [321, 475, 97.65], [284, 448, 37], [0.66, -0.67, 0.34], [-0.7, -0.3, 0.6])
+    leg('Right', [355, 568, 153], 0.23, [0.64, 0.84, 0.17], 0.06, 0.8)
+    leg('Left', [399, 542, 82.1], 0.5, [0.65, 0.8, 0.04], 0.12, 0.74)
   } else if (eve) {
-    arm('Right', [658, 327, 90], [700, 312, 42], [-0.36, -0.89, 0.3], [-0.62, 0.32, -0.5], 'offer')
-    arm('Left', [862, 418, 35], [887, 326, 46], [0.18, -0.98, 0.03], [-0.98, -0.18, 0.1])
-    leg('Right', [778, 528, 9], [888, 593, -57], [-0.72, 0.26, 0.59], -0.48, 0.69)
-    leg('Left', [818, 540, 83], [916, 612, 25], [-0.81, 0.48, 0.45], -0.31, 0.68)
+    arm('Left', [862, 417, 49], [899, 326, 28], [0.12, -0.98, 0.14], [-0.98, -0.18, 0.1])
+    leg('Right', [788, 532, 20], 0.86, [-0.84, 0.26, 0.46], 0.05, 0.17)
+    leg('Left', [812, 540, 74], 1.1, [-0.87, 0.48, 0.48], -0.04, 0.45)
   } else {
-    arm('Right', [491, 233, 125], [446, 251, 41], [0.29, 0.94, -0.09], [0.93, -0.32, -0.05], 'bless')
-    arm('Left', [644, 307, 116], [641, 251, -4], [0.91, -0.42, -0.04], [0.2, -0.5, 0.9], 'hold')
-    leg('Right', [508, 468, -12], [505, 625, -30], [-0.21, 0, 1], -0.19, 0.04)
-    leg('Left', [583, 470, -23], [585, 625, -46], [0.16, 0, 1], 0.01, 0.04)
+    arm(
+      'Right',
+      [491 + 2 * beat, 233 - 5 * beat, 125 + 1.6 * beat],
+      [446, 251, 41],
+      [0.29 - 0.065 * beat, 0.94, 0.27 - 0.08 * beat],
+      [0.93, -0.32, -0.21],
+      'bless'
+    )
+    leg('Right', [508, 468, -12], null, [-0.21, 0, 1], -0.19, 0.04, [505, 625, -30])
+    leg('Left', [583, 470, -23], null, [0.16, 0, 1], 0.01, 0.04, [585, 625, -46])
   }
+  grasp({ q, arm, t, role, span, axis, v })
   rig.pose(q)
+  return beat
 }

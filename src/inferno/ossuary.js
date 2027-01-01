@@ -205,7 +205,8 @@ function key(w, root) {
     m.box([x, y, 0], [a, b, 0.109], brass)
     m.box([x - 0.5 * a + 0.009, y, 0.058], [0.012, b, 0.005], 0xc1b994)
   }
-  for (const d of [-1, 1]) m.rod([d * 0.178, 1.447, -0.08], [0.03 * d, 0.436, 0], 0.012, 0.013, iron, 7)
+  m.ring([0, 0.48, 0], 0.136, 0.021, iron, [0, Math.PI / 2, 0], 28)
+  m.rod([0.102, 1.447, -0.095], [0, 0.599, 0], 0.018, 0.017, iron, 10)
   const o = m.place()
   root.add(o)
   o.position.set(2.524, 8.684, 0.062)
@@ -235,7 +236,6 @@ function drape(m) {
     m.rod(a, d < 0 ? [-1.452, 5.913, -0.094] : [1.52, 5.441, -0.138], 0.013, 0.009, iron)
   }
   m.rod([-0.41, 6.059, 0.061], [-0.16, 2.22, 1.16], 0.012, 0.006, 0xcfa765)
-  m.rod([-0.683, 6.055, -0.286], [2.52, 10.131, -0.078], 0.029, 0.014, iron)
   m.rod([2.316, 10.125, -0.077], [2.729, 10.134, -0.077], 0.017, 0.013, iron)
   // A tattered maroon cloth falls in a deep catenary under the teeth.
   rings(
@@ -267,42 +267,65 @@ export function ossuary({ w, fig, view }) {
       .clone()
       .add(new Vector3(x, y, z))
       .toArray()
+  // The body passes through the bow from back to front. Hang the
+  // waist on its inner lip, then swing both about the same suspension.
+  const angle = -0.82
+  ring.rotation.y = angle
   const prisoner = fig({
     name: 'Перегнувшийся через ключ',
-    xyz: at(2.53, 8.54, -0.06),
+    xyz: at(2.524 - 0.13 * sin(angle), 8.401, 0.062 - 0.13 * cos(angle)),
+    yaw: (angle * 180) / Math.PI,
+    pitch: 12,
+    portrait: 'bent',
+    motion: 0.09,
     pelvis: true,
     size: 1.47,
-    lean: 94,
-    look: [18, 13],
-    hair: 'gray',
+    lean: 102,
+    look: [12, 22],
+    hair: 'black',
     skin: 0x9c9074,
     block: false,
-    armL: [78, 8, 26],
-    armR: [112, 14, 16],
-    legR: [-7, 12, 29, 18, 32],
+    armL: [106, 6, 9, 4, 0.16],
+    armR: [114, 9, 13, 6, 0.13],
+    legL: [10, 5, 44, 6, 29],
+    legR: [5, 5, 38, 7, 34],
   })
-  const p = prisoner.position.clone()
+  ring.attach(prisoner)
   w.animate.push((t) => {
     const a = 0.039 * sin(0.95 * t)
-    ring.rotation.z = a
+    ring.rotation.set(0, angle, a, 'ZYX')
     ring.position.x = 2.524 + 1.447 * sin(a)
-    prisoner.position.x = p.x + 1.59 * sin(a)
-    prisoner.rotation.z = a
+    ring.position.y = 8.684 + 1.447 * (1 - cos(a))
   })
-  fig({
+  const keeper = fig({
     name: 'Синий привратник',
-    xyz: at(-0.63, 8.25, 0),
+    xyz: at(-0.63, 8.46, 0),
     pelvis: true,
     size: 1.6,
     lean: 51,
     pose: 'crouch',
-    yaw: 68,
+    yaw: 77,
+    look: [9, -32],
+    motion: 0.055,
+    armR: { target: at(-0.198, 8.676, 0.403), pole: at(-0.35, 8.48, 0.57), curl: 0.88 },
+    armL: { target: at(0.003, 8.779, 0.346), pole: at(-0.28, 8.63, -0.32), curl: 0.85 },
+    demon: 'bird',
     hat: 'hood',
     cloth: 0x214d68,
     skirt: 0x1b3449,
-    skin: 0x29323a,
+    skin: 0x103249,
     block: false,
   })
+  // Continue the loaded end of the pole through the two curled hands.
+  const grip = arch.worldToLocal(
+    keeper.userData.joint('RightHandMiddle2').lerp(keeper.userData.joint('RightHandMiddleEnd'), 0.5)
+  )
+  const lever = new Model(w, 1417, 405, 'Шест привратника')
+  const pivot = new Vector3(2.524, 10.131, -0.077)
+  lever.rod(grip.clone().lerp(pivot, -0.52).toArray(), pivot.toArray(), 0.025, 0.014, iron, 14)
+  const pole = lever.place()
+  arch.add(pole)
+  pole.position.set(0, 0, 0)
   fig({
     name: 'Под зубами',
     xyz: at(-0.14, 2.27, 1.12),
@@ -334,5 +357,5 @@ export function ossuary({ w, fig, view }) {
     skin: 0x998460,
     hair: 'bald',
   })
-  view('key', 'Череп и ключ', at(2.8, 8.47, 6), at(0.6, 6.89, 0))
+  view('key', 'Череп и ключ', at(3.3, 8.91, 5.38), at(2.45, 8.22, 0.06))
 }

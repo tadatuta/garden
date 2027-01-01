@@ -7,6 +7,7 @@ import { pigment } from '../genesis/group.js'
 import { likeness } from '../genesis/likeness.js'
 import { varnish } from '../genesis/incarnate.js'
 import { stance, turn, poses } from './stance.js'
+import { study } from './portraits.js'
 import { headdress } from './heads.js'
 
 export const ready = MeshoptSimplifier.ready
@@ -121,16 +122,18 @@ export function ensemble(w, root, data) {
       flight: true,
     }
   }
-  function template(type, joints) {
-    if (!templates.has(type)) {
+  function template(type, joints, portrait) {
+    const key = type + '/' + (portrait?.name ?? '')
+    if (!templates.has(key)) {
       const points = data.points.slice(),
         colors = pigment(type, points, joints)
-      const face = likeness(type, points, colors, data.index, false).children[0]
+      const role = portrait ? (portrait.closed ? 'eve' : 'adam') : type
+      const face = likeness(role, points, colors, data.index, false, portrait).children[0]
       const skin = new T.BufferGeometry()
       const mat = varnish(skin, points, joints)
       night(mat)
       night(face.material)
-      templates.set(type, {
+      templates.set(key, {
         points,
         colors,
         face,
@@ -139,7 +142,7 @@ export function ensemble(w, root, data) {
         base: new T.Color(type === 'eve' ? 0xfff8e7 : type === 'creator' ? 0xc99a7b : 0xf3e7c7),
       })
     }
-    return templates.get(type)
+    return templates.get(key)
   }
   function fig(input) {
     if (input.pose && !poses[input.pose]) throw Error('Unknown pose ' + input.pose)
@@ -158,7 +161,7 @@ export function ensemble(w, root, data) {
       unit = spec.size / 175
     const origin = j[spec.headOnly ? 'Head' : 'Hips'].rest
     const type = spec.female ? 'eve' : !spec.demon && id % 5 === 2 && !spec.headOnly ? 'creator' : 'adam'
-    const profile = template(type, j)
+    const profile = template(type, j, study(spec, id))
     const mask = spec.headOnly ? 'bust' : spec.customHead || spec.demon ? 'neck' : 'full'
     const inv = g.quaternion.clone().invert()
     const local = (a) =>
@@ -243,10 +246,32 @@ export function ensemble(w, root, data) {
     return g
   }
   const p = vec()
-  function update(t, eye) {
+  const projection = new T.Matrix4(),
+    frustum = new T.Frustum(),
+    volume = new T.Sphere()
+  function update(t, eye, camera, paused = false) {
+    // A 12-degree crop can fill the screen with an otherwise distant head.
+    // Promote only subjects in the zoomed frustum, including on pause.
+    const zoom =
+      camera && camera.fov < 64
+        ? Math.tan((camera.fov * Math.PI) / 360) / Math.tan((32 * Math.PI) / 180)
+        : 1
+    if (zoom < 1) {
+      camera.updateMatrixWorld()
+      frustum.setFromProjectionMatrix(
+        projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      )
+    }
     // Spend the first upload on the largest subject in the new view.
-    let budget = w.cpu ? 1 : 2
-    const nearest = actors.map((a) => ({ a, range: a.g.position.distanceTo(eye) / a.spec.size }))
+    // Paused views get one draw, so finish all visible upgrades together.
+    let budget = paused ? Infinity : w.cpu ? 1 : 2
+    const nearest = actors.map((a) => {
+      const size = a.spec.size
+      a.g.getWorldPosition(volume.center)
+      volume.radius = size * (a.spec.headOnly ? 0.1 : 0.64)
+      const range = volume.center.distanceTo(eye) / size
+      return { a, range: zoom < 1 && frustum.intersectsSphere(volume) ? range * zoom : range }
+    })
     nearest.sort((a, b) => a.range - b.range)
     for (const { a, range } of nearest) {
       const { spec, body, face, profile, low, origin, sockets, unit, id } = a
@@ -262,7 +287,7 @@ export function ensemble(w, root, data) {
         body.material = small
         body.updateMorphTargets()
       }
-      face.visible = near || range < 5
+      face.visible = body.geometry !== low
       if (range > 19 && !spec.headOnly) continue
       const b = 0.5 - 0.5 * Math.cos(t * (1.16 + 0.26 * Math.sin(4.3 * id)) + 2.4 * id)
       body.morphTargetInfluences[0] = b

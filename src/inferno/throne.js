@@ -48,6 +48,12 @@ function put(root, o, p) {
   o.position.set(...p)
   return o
 }
+// Convert the fitted world pose to a joint socket, preserving its orientation.
+function fasten(actor, bone, prop) {
+  const anchor = new T.Group()
+  actor.userData.attach(bone, anchor)
+  anchor.attach(prop)
+}
 function textile(m, f, shade, rows = 22, cols = 21) {
   const g = new T.PlaneGeometry(1, 1, cols, rows)
   const a = g.attributes.position
@@ -130,23 +136,39 @@ function seat({ w, root }) {
   }
   // Lining flowing down the left side of the chair.
   const veil = (u, v) => {
-    const a = -0.14 + 1.41 * u
-    const fold = 0.115 * sin(28 * u + 1.4 * sin(v * 9)) + 0.06 * sin(61 * u + v * 8)
-    const r = 1.24 + 0.47 * T.MathUtils.smoothstep(v, 0, 0.16) + v * 0.93 + fold + 0.91 * Math.pow(v, 6)
+    const edge = u - 0.5
+    const ripple = 0.056 * sin(27 * u + 0.83 * sin(9 * v)) + 0.029 * sin(58 * u + 8 * v)
+    const knee = T.MathUtils.smoothstep(v, 0.01, 0.21)
+    const trail = T.MathUtils.smoothstep(v, 0.72, 1)
     return [
-      -r * 1.07 - 1.32 * v + 0.49 * (u - 0.5),
-      9.39 - 7.42 * v + 0.13 * cos(u * 5) + 0.45 * Math.pow(v, 7),
-      a + fold + 1.22 * v,
+      -1.447 - 1.49 * knee - 1.474 * v - 0.868 * trail + 0.708 * edge + ripple,
+      9.355 - 6.672 * v + 0.064 * cos(u * 5) + 0.288 * sin(4.8 * v) - 0.069 * edge + 0.837 * trail,
+      0.716 + edge * (2.001 - 0.038 * v) + ripple + 1.01 * v - 0.411 * trail,
     ]
   }
-  textile(m, veil, stain(0xe2ad88), 30, 36)
+  textile(m, veil, stain(0xf2c6a2), 42, 36)
+  textile(
+    m,
+    (u, v) => {
+      const [x, y, z] = veil(u, 1)
+      const t = T.MathUtils.smoothstep(v, 0, 0.42)
+      return [
+        x - 0.611 * v - 1.401 * t - 0.11 * sin(11 * v + 19 * u),
+        y - 0.57 * v - 1.779 * v * v + 0.2 * sin(v * PI),
+        z + 0.62 * v + 0.125 * v * cos(34 * u),
+      ]
+    },
+    stain(0xf2c6a2),
+    24,
+    32
+  )
   textile(
     m,
     (u, v) => {
       const [x, y, z] = veil(u, 0)
-      return [x + v * 1.31, y + 0.132 * sin(v * PI) - v * 0.16, z - 0.43 * v]
+      return [x + v * 1.17, y + 0.111 * sin(v * PI) - v * 0.117, z - 0.461 * v]
     },
-    stain(0xe2ad88),
+    stain(0xf2c6a2),
     9,
     36
   )
@@ -167,13 +189,14 @@ function kettle() {
   sweep(
     m,
     [
-      [0, 0.31, 0.48, 0.73, 0.54],
-      [0, 0.39, 0.82, 0.67, 0.44],
-      [0, 0.42, 1.23, 0.45, 0.25],
-      [0, 0.31, 1.48, 0.3, 0.165],
-      [0, 0.14, 1.63, 0.06, 0.026],
+      [0, 0.31, 0.48, 0.44, 0.57],
+      [0, 0.329, 0.82, 0.391, 0.542],
+      [0, 0.287, 1.23, 0.262, 0.43],
+      [0, 0.304, 1.498, 0.193, 0.34],
+      [0, 0.168, 1.715, 0.083, 0.21],
+      [0, 0.032, 1.768, 0.008, 0.032],
     ],
-    stain(0xf6d482),
+    stain(0xd2ad6f),
     26,
     [1, 0, 0]
   )
@@ -182,50 +205,39 @@ function kettle() {
     [
       [0, -0.06, 0.48, 0.69, 0.35],
       [0, -0.28, 0.92, 0.57, 0.22],
-      [0, -0.31, 1.25, 0.35, 0.117],
-      [0, -0.26, 1.47, 0.025, 0.025],
+      [0, -0.445, 1.25, 0.169, 0.378],
+      [0, -0.517, 1.535, 0.081, 0.228],
+      [0, -0.672, 1.657, 0.014, 0.029],
     ],
-    stain(0x9d713f),
+    (x, y, z) => color(0x354651).lerp(color(0xb79d74), 0.379 + 1.16 * (y + 0.627)),
     24,
     [1, 0, 0]
   )
-  m.oval([0, 0.018, 0.92], [0.54, 0.32, 0.36], 0x441f1b, [], 20)
+  m.oval([0, 0.018, 0.92], [0.473, 0.243, 0.29], 0x351e17, [], 20)
   for (const side of sides) {
     m.oval([side * 0.747, 0.36, 0.477], [0.14, 0.35, 0.35], brown, [0.11, 0.26 * side, 0], 25)
-    m.oval([side * 0.802, 0.365, 0.495], [0.135, 0.295, 0.29], 0x14151a, [0.11, 0.26 * side, 0], 26)
-    m.oval([side * 0.927, 0.447, 0.538], [0.031, 0.047, 0.042], linen, [], 12)
-    for (let i = 0; i < 23; i++) {
-      const u = i / 22
-      m.curl(
+    m.oval([side * 0.824, 0.365, 0.495], [0.157, 0.298, 0.308], 0x14151a, [0.11, 0.26 * side, 0], 26)
+    m.oval([side * 0.977, 0.45, 0.467], [0.031, 0.041, 0.032], linen, [], 12)
+    m.oval([side * 0.961, 0.386, 0.633], [0.018, 0.019, 0.017], linen, [], 8)
+    // Fine, radially swept filaments around each eye.
+    for (let i = 0; i < 58; i++) {
+      const u = i / 57,
+        a = -1.28 + u * 2.71
+      const fray = 0.21 * sin(i * 11.147)
+      const rise = sin(a),
+        forward = cos(a)
+      const strand = [
+        [side * 0.846, 0.381 + 0.265 * rise, 0.491 + 0.257 * forward],
+        [side * 0.85, 0.414 + 0.463 * rise, 0.549 + 0.413 * forward],
         [
-          [side * (0.87 - u * 0.26), 0.5 + u * 0.35, 0.19],
-          [side * (0.92 - u * 0.36), 0.78 + u * 0.1, 0.75],
-          [side * (0.95 - u * 0.42), 0.73 - u * 0.31, 1.06 + 0.26 * sin(i * 41)],
+          side * (0.825 - 0.16 * forward),
+          0.467 + (0.668 + fray) * rise,
+          0.613 + (0.721 + fray) * forward,
         ],
-        [0.054, 0.029, 0.004],
-        i % 4 === 0 ? linen : i % 3 === 0 ? 0x4c3728 : 0x897459,
-        10,
-        5
-      )
+      ]
+      m.curl(strand, [0.022, 0.019, 0.001], i % 5 === 0 ? linen : i % 3 === 0 ? 0xd4cbb2 : 0x706454, 8, 5)
     }
   }
-  // The pale bristles spread from the dark sockets to the beak.
-  for (const side of sides)
-    for (let j = 0; j < 32; j++) {
-      const u = j / 31
-      const strand = [side * 0.817, 0.419 - 0.39 * u, 0.612]
-      m.curl(
-        [
-          strand,
-          [side * (0.852 - 0.063 * u), 0.54 - 0.49 * u, 0.874],
-          [side * (0.738 - 0.146 * u), 0.66 - 0.87 * u, 1.013 + 0.15 * sin(11 * j)],
-        ],
-        [0.019, 0.035, 0.002],
-        j % 7 === 0 ? brown : j % 2 === 0 ? linen : 0xb9a77b,
-        9,
-        4
-      )
-    }
   const start = m.shapes.length
   m.lathe(
     [0, 0, 0],
@@ -244,7 +256,18 @@ function kettle() {
       [0.2, 1.46],
       [0.01, 1.47],
     ],
-    darksteel,
+    (x, y, z) => {
+      // Diffuse window, with a broken gold reflection across its mullions.
+      const a = x - 0.829,
+        b = y - 0.84,
+        c = z - 0.51
+      const pool = exp(-6.4 * (a * a + b * b + c * c))
+      const glint = exp(-47 * (a * a + b * b + c * c))
+      const light = Math.abs(c + b * 0.279) < 0.017 || Math.abs(b - 0.62 * c) < 0.018
+      return color(0x18181c)
+        .lerp(color(0x908361), 0.87 * pool + 0.057 * fb(21 * y, 16 * z))
+        .lerp(color(straw), glint * (light ? 0.097 : 1))
+    },
     64
   )
   m.ring([0, 0.105, 0], 1.129, 0.036, 0x827858)
@@ -268,21 +291,21 @@ function kettle() {
     m.oval([1.09 * sign, 0.236, 0], [0.081, 0.084, 0.082], silver)
     m.rod([sign * 0.84, 0.67, 0.27], [sign * 1.33, 0.83, 0.39], 0.081, 0.059, iron)
   }
-  placeParts(m, start, [0, 0.61, -0.36], [0.38, -0.05, -0.05])
+  placeParts(m, start, [0, 0.819, -0.609], [0.482, 0.07, -0.045])
   const bail = new Forms()
   bail.curl(
     Array.from({ length: 17 }, (_, j) => [
       1.165 * cos((j * PI) / 16),
       -1.41 * sin((j * PI) / 16),
-      1.18 * sin((j * PI) / 16),
+      1.519 * sin((j * PI) / 16),
     ]),
     [0.044, 0.037, 0.039],
     iron,
     40,
     9
   )
-  const head = paint(m, 'Князь · совиный глаз и чёрный котёл')
-  const arc = put(head, paint(bail, 'Дужка котла'), [0, 0.815, -0.29])
+  const head = paint(m, 'Князь · совиный глаз и чёрный котёл', { roughness: 0.49 })
+  const arc = put(head, paint(bail, 'Дужка котла'), [0, 0.936, -0.356])
   return { head, arc }
 }
 function pitcher() {
@@ -298,24 +321,30 @@ function pitcher() {
       [0.375, -0.712],
       [0.407, -0.54],
       [0.39, -0.33],
-      [0.322, -0.164],
-      [0.277, -0.065],
-      [0.263, 0.16],
-      [0.306, 0.185],
-      [0.31, 0.237],
-      [0.232, 0.257],
-      [0.218, 0.207],
-      [0.218, 0.023],
-      [0, -0.037],
+      [0.372, -0.164],
+      [0.368, -0.056],
+      [0.348, 0.073],
+      [0.32, 0.163],
+      [0.351, 0.185],
+      [0.354, 0.234],
+      [0.291, 0.257],
+      [0.276, 0.203],
+      [0.317, 0.119],
+      [0.362, 0.023],
+      [0.365, -0.16],
+      [0.354, -0.29],
+      [0.355, -0.539],
+      [0.292, -0.727],
+      [0, -0.823],
     ],
     stain(green, 0.12),
     29
   )
-  for (let j = 0; j < 7; j++) m.ring([0, -0.139 - 0.041 * j, 0], 0.306 + 0.014 * j, 0.0086, edge)
-  m.ring([0, 0.23, 0], 0.297, 0.016, edge)
+  for (let j = 0; j < 7; j++) m.ring([0, -0.139 - 0.041 * j, 0], 0.374 + 0.0031 * j, 0.0086, edge)
+  m.ring([0, 0.23, 0], 0.348, 0.016, edge)
   m.curl(
     [
-      [0, 0.157, -0.242],
+      [0, 0.157, -0.299],
       [0, 0.132, -0.47],
       [0, -0.108, -0.57],
       [0, -0.41, -0.367],
@@ -358,17 +387,18 @@ function ruler({ w, root, fig }) {
     pelvis: true,
     size: 9.58,
     customHead: true,
-    skin: 0x3a7796,
+    skin: 0x4d8ec3,
     pose: 'sit',
     yaw: -67,
-    lean: 8,
-    look: [-2, 1, 0],
-    motion: 0.45,
+    lean: 14,
+    twist: 16,
+    look: [-22, -1, 0],
+    motion: 0.29,
     block: false,
-    legL: [91, 6, 97, 5, 22],
-    legR: [94, 8, 93, 5, 22],
-    armL: { target: at(-0.58, 9.57, 1.918), pole: at(1.75, 8.76, 2.77), curl: 0.31 },
-    armR: { target: at(-3.1, 11.137, 1.16), pole: at(-1.16, 8.85, -0.22), curl: 0.46 },
+    legL: [91, 4, 92, 3, 45],
+    legR: [94, 6, 93, 4, 45],
+    armL: { target: at(-0.54, 9.482, 1.916), pole: at(1.97, 8.31, 2.177), curl: 0.109 },
+    armR: { target: at(-2.757, 10.872, 0.982), pole: at(-1.16, 8.27, -0.43), curl: 0.27 },
   })
   const { head, arc } = kettle()
   king.userData.attach('Head', head)
@@ -376,41 +406,47 @@ function ruler({ w, root, fig }) {
     const jug = pitcher()
     const group = new T.Group()
     group.add(jug)
-    jug.position.set(0, -0.038, 0.394)
-    jug.scale.setScalar(1.48)
-    jug.rotation.x = -0.37
+    jug.position.set(0.094 * s, -0.035, -0.016)
+    jug.scale.set(1.486, 1.532, 1.511)
+    jug.rotation.x = -1.014
     king.userData.attach(s === 1 ? 'LeftFoot' : 'RightFoot', group)
     return jug
   })
   const sash = new Forms()
-  const band = (t, a) => [1.13 * sin(a), 0.296 + 0.09 * sin(a) + 0.193 * t, 0.846 * cos(a)]
+  const band = (t, a) => [
+    (0.879 + 0.028 * t) * sin(a),
+    0.184 + 0.069 * sin(a) + 0.193 * t,
+    0.076 + 0.69 * cos(a),
+  ]
   rings(sash, 4, 48, (j, a) => band(j / 3, a), stain(0x742d25))
   for (let j = 0; j < 38; j++) {
     const a = (j * TAU) / 38
-    sash.rod(band(0, a), band(1, a + 0.087), 0.021, 0.013, linen, 5)
+    const knot = band(0.5, a + 0.119)
+    sash.rod(band(0, a), knot, 0.013, 0.043, linen, 6)
+    sash.rod(band(1, a), knot, 0.014, 0.043, linen, 6)
   }
   king.userData.attach('Chest', paint(sash, 'Плетёная перевязь'))
-  const beak = king.userData.joint('Head').add(new T.Vector3(-1.01, -0.142, 0.426))
+  const beak = king.userData.joint('Head').add(new T.Vector3(-0.755, -0.223, 0.203))
   const victim = fig({
     name: 'Узник в клюве',
     size: 3.69,
     xyz: at(-3.1, 12.26, 1.1),
     pelvis: true,
     pose: 'stand',
-    yaw: 113,
+    yaw: 103,
     pitch: 76,
     hair: 'dark',
     skin: 0xead0a2,
     block: false,
-    legL: [11, 3, 18, 8, 32],
-    legR: [3, 8, 21, 0, 29],
-    armL: [142, 12, 39, 21, 0.3],
-    armR: [143, 7, 29, 26, 0.5],
+    legL: [7, 2, 29, 5, 5],
+    legR: [6, 4, 32, 0, 3],
+    armL: [162, 1, 9, 12, 0.3],
+    armR: [157, 1, 14, 24, 0.5],
     motion: 0.28,
   })
   victim.position.add(beak.clone().sub(victim.userData.joint('Head')))
   const base = victim.position.clone()
-  const swallow = new T.Vector3(0.085, 0.019, -0.044)
+  const swallow = new T.Vector3(0.029, 0.004, -0.014)
   const flock = Array.from({ length: 5 }, () => put(root, raven(), base.toArray()))
   w.animate.push((t) => {
     const beat = sin(0.3927 * t)
@@ -583,6 +619,7 @@ function well({ w, root, fig }) {
   })
   fig({
     name: 'Чревоугодие',
+    portrait: 'cry',
     at: [1757.2, 832.8],
     size: 3.16,
     pose: 'crawl',
@@ -717,50 +754,109 @@ function court({ w, root, fig }) {
   })
   // A convex black mirror and reflected, foreshortened face.
   const glass = new Forms()
-  glass.oval([0, 0, 0], [0.741, 0.858, 0.321], 0x1e2123, [], 34)
-  const rim = glass.ring([0, 0, 0.08], 0.744, 0.064, gold, [0, 0, 0], 48)
-  rim.scale(1, 1.153, 1)
-  glass.oval([0.32, 0.3, 0.282], [0.112, 0.188, 0.034], 0xb4a68b, [0, 0.41, -0.41])
-  glass.oval([0.19, 0.48, 0.243], [0.066, 0.051, 0.038], straw)
-  const mirror = put(root, paint(glass, 'Выпуклое зеркало', { roughness: 0.32 }), at(-4.92, 2.09, 2.39))
-  mirror.rotation.y = 0.41
+  const glassSurface = (x, y, z) =>
+    color(0x12151b).lerp(
+      color(0xebe1ce),
+      0.69 * exp(-19 * (x + 0.362) ** 2 - 23 * (y - 0.432) ** 2) + 0.024 * fb(38 * x, 28 * y)
+    )
+  glass.oval([0, 0, 0], [0.589, 0.693, 0.252], glassSurface, [], 38)
+  for (const [radius, thick, z, tone] of [
+    [0.617, 0.061, 0, brown],
+    [0.611, 0.052, 0.05, gold],
+    [0.572, 0.014, 0.078, straw],
+    [0.655, 0.021, 0.037, straw],
+  ]) {
+    glass.ring([0, 0, z], radius, thick, tone, [0, 0, 0], 60).scale(1, 1.168, 1)
+  }
+  for (let k = 0; k < 54; k++) {
+    const a = (k * TAU) / 54
+    glass.oval(
+      [0.567 * sin(a), 0.659 * cos(a), 0.077],
+      [0.032, 0.034, 0.018],
+      k % 3 === 0 ? straw : gold,
+      [0, 0, -a],
+      7
+    )
+  }
+  glass.oval([0.279, 0.204, 0.216], [0.022, 0.028, 0.022], straw, [], 9)
+  glass.curl(
+    [
+      [0.361, -0.041, 0.195],
+      [0.412, -0.078, 0.177],
+      [0.497, -0.076, 0.124],
+      [0.559, -0.054, 0.078],
+    ],
+    [0.003, 0.008, 0.013, 0.004],
+    silver,
+    15,
+    5
+  )
+  const mirror = put(
+    root,
+    paint(glass, 'Выпуклое зеркало', { roughness: 0.22 }),
+    at(-5.049, 2.292, 2.624)
+  )
+  mirror.rotation.y = 0.62
   const reflection = fig({
     name: 'Отражение в зеркале',
+    portrait: 'vanity',
     xyz: at(-4.821, 2.026, 2.621),
     headOnly: true,
     size: 3.68,
     hair: 'gold',
     female: true,
-    skin: 0x976a55,
-    yaw: 23,
-    look: [-9, 12, 14],
+    skin: 0x7a493a,
+    yaw: 0,
+    look: [8, 13, 6],
     motion: 0.33,
     block: false,
   })
-  reflection.scale.set(1.52, 1.47, 0.44)
-  w.animate.push((t) => (mirror.rotation.y = 0.41 + 0.047 * sin(0.79 * t)))
-  fig({
-    name: 'Демон с зеркалом',
-    at: [1657, 841],
-    pose: 'bent',
-    yaw: -39,
-    size: 3.49,
-    skin: 0x69712e,
-    demon: 'frog',
-    look: [3, -35],
+  // A compressed SOMA portrait sits under the curved specular glaze.
+  mirror.add(reflection)
+  reflection.position.set(-0.092, -0.099, 0.247)
+  reflection.scale.set(1.197, 1.112, 0.193)
+  const glaze = new Forms()
+  glaze.oval([0, 0, 0.018], [0.569, 0.657, 0.304], glassSurface, [], 35)
+  const surface = paint(glaze, 'Блик на воронёном стекле', {
+    transparent: true,
+    opacity: 0.518,
+    depthWrite: false,
+    roughness: 0.183,
   })
+  mirror.add(surface)
+  const bearer = fig({
+    name: 'Демон с зеркалом',
+    at: [1655.7, 843.5],
+    pose: 'bent',
+    yaw: -142,
+    lean: 112,
+    size: 3.056,
+    skin: 0x707729,
+    demon: 'frog',
+    look: [3, 8],
+    legL: [15, 13, 22, 6, 3],
+    legR: [21, 11, 28, 11, 6],
+    armL: [112, 17, 20, 16],
+    armR: [96, 12, 20, 15],
+  })
+  mirror.position.copy(bearer.userData.joint('Hips')).add(new T.Vector3(0.226, -0.152, 0.341))
+  fasten(bearer, 'Hips', mirror)
   const seated = fig({
     name: 'Тщеславие',
+    portrait: 'vanity',
     at: [1682, 851],
     size: 3.86,
     pose: 'ground',
-    yaw: -53,
-    lean: -6,
+    yaw: -64,
+    lean: -14,
+    twist: 22,
     hair: 'gold',
     female: true,
-    look: [-9, 12, 14],
-    armR: [25, 7, 16, 22],
-    armL: [-23, 19, 16],
+    look: [13, 21, 24],
+    armR: { target: at(-3.798, 1.553, 3.069), pole: at(-3.573, 1.783, 2.773), curl: 0.05 },
+    armL: [-17, 22, 8, 9, 0.042],
+    legR: [87, 1, 11, 1, 34],
+    legL: [88, 1, 10, 2, 34],
   })
   const toad = new Forms()
   toad.oval([0, 0.139, 0.283], [0.133, 0.109, 0.091], 0x28231f)
@@ -780,32 +876,61 @@ function court({ w, root, fig }) {
       )
     }
   }
+  for (let i = 0; i < 14; i++) {
+    const a = 2.4 * i
+    toad.oval(
+      [0.089 * cos(a), 0.139 + 0.084 * sin(a), 0.346],
+      [0.017, 0.015, 0.018],
+      i % 2 === 0 ? 0x49382a : 0x735136,
+      [],
+      7
+    )
+  }
   seated.userData.attach('Chest', paint(toad, 'Жаба'))
   const watcher = fig({
     name: 'За спиной у зеркала',
-    at: [1677, 834],
+    at: [1677, 841.5],
     size: 3.22,
     pose: 'kneel',
     demon: 'hound',
     skin: 0x242223,
-    yaw: -12,
-    lean: 11,
+    yaw: -19,
+    lean: 17,
+    armL: { target: at(-2.677, 1.632, 2.571), pole: at(-2.578, 2.053, 2.413), curl: 0.21 },
+    armR: { target: at(-3.865, 1.661, 2.693), pole: at(-4.23, 1.843, 2.62), curl: 0.21 },
   })
-  const branch = new Forms()
-  for (const i of sides) {
+  // Follow the two wrists independently through the breathing cycle.
+  for (const left of [false, true]) {
+    const bone = left ? 'LeftHand' : 'RightHand'
+    const start = watcher.userData.joint(bone + 'Middle2')
+    const palm = vec(left ? at(-3.117, 1.404, 3.483) : at(-3.361, 1.776, 3.322))
+    const branch = new Forms()
     branch.curl(
       [
-        [i * 0.023, 0, 0.07],
-        [i * 0.095, 0.067, 0.225],
-        [i * 0.133, 0.098, 0.502],
+        start.toArray(),
+        left ? at(-2.718, 1.633, 2.982) : at(-3.773, 1.77, 2.994),
+        left ? at(-2.772, 1.46, 3.337) : at(-3.552, 1.791, 3.222),
+        palm.toArray(),
       ],
-      [0.047, 0.033, 0.007],
-      black
+      [0.079, 0.055, 0.041],
+      black,
+      11,
+      8
     )
-    for (let k = 1; k < 4; k++)
-      branch.rod([i * 0.105, 0.06, 0.09 * k], [i * 0.191, 0.117, 0.09 * k + 0.094], 0.022, 0.005, black)
+    for (let k = -1; k <= 2; k++) {
+      const end = palm.clone().add(new T.Vector3(left ? -0.193 : 0.251, 0.103 * k - 0.055, 0.132))
+      const mid = palm
+        .clone()
+        .lerp(end, 0.59)
+        .add(new T.Vector3(0, -0.031, 0.037))
+      branch.curl([palm.toArray(), mid.toArray(), end.toArray()], [0.026, 0.014, 0.002], black, 9, 6)
+      if (k === 1)
+        branch
+          .curl([palm.toArray(), mid.toArray(), end.toArray()], [0.011, 0.009, 0.003], gold, 8, 4)
+          .translate(0, 0.012, 0.011)
+    }
+    fasten(watcher, bone, put(root, paint(branch, 'Колючие пальцы'), [0, 0, 0]))
   }
-  watcher.userData.attach('LeftHand', paint(branch, 'Колючие пальцы'))
   const pilgrim = fig({
     name: 'Под кувшином',
     at: [1770, 663],
@@ -936,6 +1061,7 @@ function hound(cream) {
 function chase({ w, root, fig }) {
   const fallen = fig({
     name: 'Растянутый на склоне',
+    portrait: 'cry',
     at: [1664, 890],
     size: 3.55,
     yaw: -97,
@@ -968,26 +1094,54 @@ function pigHead() {
       [0, 0.121, 0.207, 0.23, 0.216],
       [0, 0.035, 0.35, 0.188, 0.136],
       [0, 0.028, 0.494, 0.125, 0.082],
-      [0, 0.006, 0.6, 0.109, 0.083],
+      [0, 0.035, 0.664, 0.079, 0.115],
+      [0, 0.062, 0.704, 0.074, 0.108],
     ],
     hide,
     22,
     [1, 0, 0]
   )
-  m.oval([0, 0.014, 0.609], [0.119, 0.084, 0.037], 0xc18657, [0.096, 0, 0])
+  m.oval([0, 0.067, 0.709], [0.116, 0.093, 0.032], 0xc09558, [-0.215, 0, 0])
   for (const s of sides) {
-    m.oval([0.052 * s, 0.024, 0.639], [0.016, 0.026, 0.009], brown)
-    m.oval([0.187 * s, 0.155, 0.337], [0.045, 0.028, 0.024], black, [0, s * 0.71, s * 0.19])
-    m.oval([0.19 * s, 0.165, 0.354], [0.012, 0.009, 0.008], linen)
+    m.oval([0.051 * s, 0.084, 0.738], [0.016, 0.026, 0.009], brown)
+    m.oval([0.183 * s, 0.136, 0.339], [0.054, 0.016, 0.029], black, [0, s * 0.71, s * 0.19])
+    m.oval([0.182 * s, 0.139, 0.368], [0.007, 0.006, 0.005], linen)
     m.curl(
       [
         [s * 0.137, -0.041, 0.352],
         [s * 0.143, -0.072, 0.376],
-        [s * 0.086, -0.073, 0.511],
+        [s * 0.094, -0.029, 0.65],
       ],
       [0.012, 0.01, 0.005],
       brown
     )
+  }
+  for (const side of sides) {
+    m.curl(
+      [
+        [side * 0.226, 0.172, 0.284],
+        [side * 0.186, 0.193, 0.342],
+        [side * 0.139, 0.169, 0.374],
+      ],
+      [0.006, 0.014, 0.002],
+      brown,
+      9,
+      6
+    )
+    for (let j = 0; j < 8; j++) {
+      const u = j / 7
+      m.curl(
+        [
+          [side * (0.157 + u * 0.041), 0.132, 0.349],
+          [side * (0.166 + 0.042 * u), 0.128, 0.371],
+          [side * (0.184 + u * 0.054), 0.107, 0.372],
+        ],
+        [0.006, 0.004, 0.001],
+        brown,
+        6,
+        4
+      )
+    }
   }
   // Single continuous drapery with side lappets.
   for (const [outside, dy, dz, shade] of [
@@ -997,11 +1151,11 @@ function pigHead() {
     const surface = (u, v) => {
       const a = (0.33 + 1.34 * u) * PI
       const fold = 0.032 * sin(u * 53 + v * 3) * v
-      const r = 0.309 + dy + 0.19 * v + fold
+      const r = 0.309 + dy + 0.378 * v + fold
       return [
         sin(a) * r,
         0.39 + dy - v * (outside ? 1.162 : 1.473) + 0.039 * sin(27 * u) * v,
-        0.071 + dz + r * cos(a) - 0.16 * v,
+        0.071 + dz + r * cos(a) - 0.367 * v,
       ]
     }
     textile(m, surface, stain(shade, 0.035), 16, 32)
@@ -1029,7 +1183,7 @@ function letter(width, length, seals = 1, curved = false) {
   const page = (u, v) => [
     width * (u - 0.5),
     -length * (v - 0.1) + 0.035 * sin(6 * u),
-    curved ? 0.344 * sin(v * 2.4) - 0.032 * cos(u * PI) : 0.024 * cos(u * TAU),
+    curved ? 0.409 * sin(v * 2.78) - 0.109 * cos(u * PI + 0.69) : 0.023 * cos(u * TAU),
   ]
   textile(m, page, stain(linen), 17, 24)
   if (curved) {
@@ -1038,15 +1192,15 @@ function letter(width, length, seals = 1, curved = false) {
         if (sin(j * 5.27 + row) < -0.61) continue
         const u = 0.073 + j * 0.058
         const points = [u, u + 0.017, u + 0.039, u + 0.062].map((x, i) => {
-          const [a, b, c] = page(x, 0.11 + 0.049 * row + 0.011 * cos(j * 11 + row * 7 + i * 3))
+          const [a, b, c] = page(0.13 + 0.059 * row + 0.012 * cos(j * 11 + row * 7 + i * 3), x)
           return [a, b, c + 0.009]
         })
         m.curl(points, [0.003, 0.007, 0.005, 0.004], 0x5d4539, 5, 4)
       }
   }
   for (let i = 0; i < seals; i++) {
-    const a = vec(page(0.83 - i * 0.253, 0.79)),
-      b = a.clone().add(new T.Vector3(0.064, -0.184, 0.061))
+    const a = vec(curved ? page(0.964, 0.134 + i * 0.237) : page(0.765, 0.29)),
+      b = a.clone().add(curved ? new T.Vector3(0.163, -0.089, 0.08) : new T.Vector3(0, 0.017, 0.016))
     m.rod(a.toArray(), b.toArray(), 0.008, 0.006, gold)
     m.rod(
       b.toArray(),
@@ -1255,39 +1409,72 @@ function pact({ w, root, fig }) {
 
   const debtor = fig({
     name: 'Должник',
+    portrait: 'debtor',
     at: [1718, 964],
     size: 4.82,
     pose: 'ground',
-    hair: 'auburn',
-    skin: 0xd4ae81,
+    hair: 'dark',
+    skin: 0xdec094,
     yaw: -42,
-    lean: -7,
-    tilt: 13,
-    look: [30, 8, 27],
-    legR: [91, 9, 9, 3, 26],
-    legL: [119, 17, 88, 8, 21],
-    armL: [-14, 23, 63, -9, 0.34],
-    armR: { target: at(-0.081, 3.132, 16.93), pole: at(-1.52, 2.35, 17.25), curl: 0.24 },
+    lean: -6,
+    tilt: 17,
+    twist: 14,
+    look: [27, 16, 14],
+    motion: 0.46,
+    legR: [84, 8, 12, 2, 26],
+    legL: [115, 11, 88, 4, 18],
+    armL: { target: at(0.366, 1.567, 16.22), pole: at(0.033, 2.227, 16.013), curl: 0.21 },
+    armR: { target: at(-0.067, 2.986, 16.889), pole: at(-0.867, 2.181, 18.88), curl: 0.059 },
   })
 
   const sow = fig({
     name: 'Искусительница в белом плате',
-    at: [1732.6, 960.85],
-    size: 3.54,
+    at: [1733.8, 961.4],
+    size: 3.631,
     pose: 'kneel',
     skin: 0xc9995f,
     customHead: true,
-    lean: 33,
-    yaw: -87,
-    look: [6, -28, -6],
-    armL: { target: at(-0.29, 2.654, 17.621), pole: at(0.572, 2.33, 17.87), curl: 0.8 },
-    armR: [16, 17, 22, 10, 0.48],
+    lean: 39,
+    yaw: -83,
+    twist: -6,
+    motion: 0.45,
+    look: [9, -38, 1],
+    armL: { target: at(-0.093, 2.731, 17.206), pole: at(0.372, 2.228, 17.286), curl: 0.81 },
+    armR: [29, 32, 48, -9, 0.44],
+    legL: [21, 13, 111, 12, 39],
+    legR: [21, 17, 112, 19, 40],
   })
   const animal = pigHead()
   sow.userData.attach('Head', animal)
+  // The habit opens on a rounded, bristled ochre body.
+  const hide = new Forms()
+  const tawny = (x, y, z) =>
+    color(0xb78043).lerp(color(0xffdf96), 0.42 + 0.38 * sin(2.72 * z) - 0.055 * fb(39 * x, 23 * y))
+  hide.oval([0, -0.029, 0.029], [0.49, 0.69, 0.54], tawny, [-0.348, 0, 0], 26)
+  for (let j = 0; j < 38; j++) {
+    const a = j * 2.52
+    hide.curl(
+      [
+        [0.458 * sin(a), -0.133, 0.449 * cos(a)],
+        [0.496 * sin(a), -0.242, 0.466 * cos(a)],
+        [0.476 * sin(a), -0.337, 0.48 * cos(a)],
+      ],
+      [0.006, 0.004, 0.001],
+      brown,
+      7,
+      4
+    )
+  }
+  sow.userData.attach('Hips', paint(hide, 'Охристая щетина'))
+  for (const side of ['Left', 'Right']) {
+    const haunch = new Forms()
+    haunch.oval([0, -0.31, 0.053], [0.289, 0.511, 0.327], tawny, [0.04, 0, 0], 22)
+    sow.userData.attach(side + 'Leg', paint(haunch, 'Окорок'))
+  }
   // Split the nib and taper the two barbs of the goose feather.
   const pen = new Forms()
-  pen.rod([-0.61, -0.34, 0.184], [0.231, 0.143, -0.056], 0.004, 0.012, brown, 7)
+  pen.rod([-1.37, -0.648, 0.192], [0.331, 0.201, -0.094], 0.005, 0.015, linen, 8)
+  pen.rod([-1.369, -0.647, 0.192], [-1.447, -0.693, 0.197], 0.009, 0.002, black, 7)
   for (const side of sides) {
     pen.curl(
       [
@@ -1307,45 +1494,50 @@ function pact({ w, root, fig }) {
     paint(pen, 'Перо'),
     sow.userData
       .joint('LeftHandMiddle2')
-      .add(new T.Vector3(-0.07, 0.075, 0.011))
+      .add(new T.Vector3(-0.007, -0.027, -0.01))
       .toArray()
   )
-  // Convert from the fitted world pose to a joint socket, preserving orientation.
-  const fasten = (actor, bone, prop) => {
-    const anchor = new T.Group()
-    actor.userData.attach(bone, anchor)
-    anchor.attach(prop)
-  }
   fasten(sow, 'LeftHand', quill)
+  // Dark split nail tips at the pinch of the nib.
+  const trotter = new Forms()
+  for (const digit of ['Middle', 'Index']) {
+    const tip = sow.userData.joint('LeftHand' + digit + 'End')
+    const knuckle = sow.userData.joint('LeftHand' + digit + '3')
+    const end = tip.clone().addScaledVector(tip.clone().sub(knuckle), 0.135)
+    trotter.rod(knuckle.toArray(), end.toArray(), 0.031, 0.014, brown, 7)
+  }
+  fasten(sow, 'LeftHand', put(root, paint(trotter, 'Копытце с пером'), [0, 0, 0]))
   const initial = quill.rotation.z
   w.animate.push((t) => (quill.rotation.z = initial + 0.037 * sin(2.37 * t)))
   const thigh = debtor.userData.joint('LeftLeg').lerp(debtor.userData.joint('LeftShin'), 0.68)
   const paper = put(
     root,
-    letter(0.821, 1.092, 2, true),
-    thigh.add(new T.Vector3(0.089, 0.316, 0.46)).toArray()
+    letter(0.698, 0.997, 2, true),
+    thigh.add(new T.Vector3(0.198, 0.323, 0.328)).toArray()
   )
-  paper.rotation.set(-0.25, -0.28, 0.102)
-  w.animate.push((t) => (paper.rotation.z = 0.102 + 0.018 * sin(t * 2.37)))
+  paper.rotation.set(-0.241, -0.147, 0.109)
+  fasten(debtor, 'LeftLeg', paper)
   const attendant = fig({
     name: 'Посланник с письмами',
-    at: [1753, 949],
-    size: 4.72,
+    portrait: 'letter',
+    at: [1745, 950],
+    size: 4.32,
     pose: 'stand',
     hair: 'dark',
     cloth: 0xcf7263,
     skirt: 0xbb5349,
-    yaw: -36,
-    look: [-16, 9],
+    yaw: -33,
+    look: [-28, 12],
+    motion: 0.49,
     armL: [17, 14, 88, 54, 0.42],
-    armR: [74, 31, 126, 13, 0.44],
+    armR: [77, 27, 112, 23, 0.17],
   })
   const head = attendant.userData.joint('Head')
-  const tray = put(root, letter(1.47, 1.134), head.add(new T.Vector3(-0.209, 0.305, 0.356)).toArray())
+  const tray = put(root, letter(1.47, 1.134), head.add(new T.Vector3(-0.173, 0.343, 0.41)).toArray())
   tray.rotation.set(-1.403, -0.09, 0.089)
   const hand = attendant.userData.joint('LeftHand')
-  const note = put(root, letter(0.447, 0.303), hand.add(new T.Vector3(-0.186, 0.053, 0.039)).toArray())
-  note.rotation.set(-0.971, 0.45, 0.328)
+  const note = put(root, letter(0.447, 0.303), hand.add(new T.Vector3(-0.19, 0.082, 0.048)).toArray())
+  note.rotation.set(-1.123, 0.26, 0.264)
   fasten(attendant, 'LeftHand', note)
   fasten(attendant, 'Head', tray)
   const bee = new Forms()
@@ -1386,14 +1578,37 @@ function pact({ w, root, fig }) {
       const v = j / 24
       const f = 0.096 * sin(13 * a + 0.456 * cos(j / 4)) + 0.052 * sin(7 * a)
       return [
-        (1.01 - v * 0.49 + f) * sin(a),
-        0.088 + v * 2.989 + 0.099 * (1 - v) * sin(3 * a),
-        (0.938 - v * 0.403 + f) * cos(a),
+        (0.943 - v * 0.414 + f) * sin(a),
+        0.017 + v * 2.729 + 0.099 * (1 - v) * sin(3 * a),
+        (0.794 - v * 0.286 + f) * cos(a),
       ]
     },
     stain(0xbe6556, 0.117)
   )
-  const garment = put(root, paint(hem, 'Розовая риза'), [X(1753), height(X(1753), Z(949)), Z(949)])
+  // Long, open sleeve with a turned-back cuff, suspended from the forearm.
+  const sleeve = new Forms()
+  textile(
+    sleeve,
+    (u, v) => {
+      const a = TAU * u
+      const fold = 0.041 * sin(7 * a + 2 * v) + 0.02 * cos(11 * a)
+      return [
+        (0.206 + 0.053 * v + fold) * sin(a) + 0.291 * v,
+        0.172 - 1.921 * v + 0.075 * sin(3 * a),
+        (0.245 + fold) * cos(a) - 0.119 * v,
+      ]
+    },
+    (x, y, z) =>
+      color(y > 0.065 ? 0xe09080 : 0xc0574e).multiplyScalar(0.92 + 0.105 * sin(27 * x + 2 * y)),
+    20,
+    42
+  )
+  fasten(
+    attendant,
+    'LeftForeArm',
+    put(root, paint(sleeve, 'Складки рукава'), attendant.userData.joint('LeftForeArm').toArray())
+  )
+  const garment = put(root, paint(hem, 'Розовая риза'), [X(1745), height(X(1745), Z(950)), Z(950)])
   garment.rotation.y = -0.62
   scribe({ w, root }, a - 3.272, b + 0.952)
 }
@@ -1406,8 +1621,8 @@ export function throne(ctx) {
   chase(ctx)
   pact(ctx)
   ctx.view('throne', 'Птицеголовый князь', at(-2.19, 8.76, 13.52), at(-0.742, 7.23, 0))
-  ctx.view('bill', 'Котёл и пленник', at(-5.12, 12.65, 6.42), at(-2.1, 11.989, 0.46))
+  ctx.view('bill', 'Котёл и пленник', at(-2.93, 12.425, 5.868), at(-2.074, 11.593, 0.46))
   ctx.view('pit', 'У края ямы', at(-0.7, 2.49, 6.83), at(-0.25, 3.26, 0))
-  ctx.view('mirror', 'Зеркало тщеславия', at(-3.54, 2.86, 6.42), at(-4.197, 2.039, 2.58))
-  ctx.view('pact', 'Сделка и грамота', [X(1698), 4.72, Z(1017)], [X(1712), 2.89, Z(965)])
+  ctx.view('mirror', 'Зеркало тщеславия', at(-3.938, 2.539, 5.549), at(-4.082, 1.901, 2.965))
+  ctx.view('pact', 'Сделка и грамота', [X(1698), 4.412, Z(1014)], [X(1714), 3.07, Z(965)])
 }

@@ -1,3 +1,4 @@
+import { cantor, cat, coif } from './masques.js'
 import { Vector3, Raycaster } from 'three'
 import { Model, blue, brown, cream, gold, ink, ivory } from '../world/art.js'
 import { placeParts, rings } from '../world/sculpt.js'
@@ -66,71 +67,122 @@ function strings({ w, fig }) {
   const m = carving(w, 'Узлы на струнах и натянутые ремни')
   const prisoner = fig({
     name: 'Узник арфы',
-    xyz: harp(-0.41, 3.85, 0.831),
+    xyz: harp(-0.47, 4.24, 0.85),
     pelvis: true,
     block: false,
     size: 4.26,
     pose: 'hang',
-    yaw: 200,
-    roll: 22,
-    lean: 3,
-    tilt: -2,
-    look: [-43, 21, -19],
+    yaw: 171,
+    roll: 24,
+    lean: 7,
+    tilt: -7,
+    twist: -14,
+    look: [-24, 32, -26],
     skin: 0xc58a63,
-    hair: 'auburn',
-    armL: reach(harp(-0.56, 6.16, 0.273), harp(-0.7, 5.54, 0.35), 0.3),
-    armR: reach(harp(1.45, 5.29, 0.53), harp(1.03, 4.86, 0.4), 0.2),
-    legL: [4, 4, 6, 11, 39],
-    legR: [1, 5, 8, 3, 31],
+    hair: 'dark',
+    armL: reach(harp(-0.546, 6.47, 0.285), harp(-0.57, 5.94, 0.54), 0.025),
+    armR: reach(harp(1.22, 5.94, 0.194), harp(0.88, 5.22, 0.32), 0.08),
+    legL: [-4, -2, 7, 2, 38],
+    legR: [-3, 2, 9, 2, 39],
     motion: 0.6,
   })
-  binding(m, harp(-0.51, 6.27, 0), point(prisoner, 'LeftHand'), 0.062)
-  binding(m, harp(1.49, 5.4, 0), point(prisoner, 'RightHand'), 0.065)
+  // Several strings pass over the right arm, the others behind the
+  // figure. Their X coordinate still vibrates with the soundboard.
+  const strings = w.resonators.harp.parent.children.find((o) => o.isMesh)
+  const course = strings.geometry.attributes.position
+  for (let i = 0; i < course.count; i++) {
+    const x = -1.127 + 0.154 * Math.round((course.getX(i) + 1.127) / 0.154),
+      y = course.getY(i)
+    if (x < 0.34 || x > 0.795) continue
+    const bottom =
+      0.62 + 1.19 * (x + 2.18) + 0.059 * (x + 2.18) ** 2 - 0.195 * Math.exp(-(((x - 2.03) / 0.7) ** 2))
+    const top = 7.81 + 0.135 * (x - 0.71) ** 2 - 0.14 * cos(x * 1.79) + 0.16 * Math.exp(-((x / 0.7) ** 2))
+    const h = Math.max(0, Math.min(1, (y - bottom) / (top - bottom)))
+    if (h > 0.01 && h < 0.99) course.setZ(i, course.getZ(i) + (1.506 - 0.56 * x) * sin(PI * h) ** 0.389)
+  }
+  course.needsUpdate = true
+  strings.geometry.computeVertexNormals()
+  strings.geometry.computeBoundingSphere()
+  binding(m, harp(-0.511, 6.38, 0), point(prisoner, 'LeftHand'), 0.062)
+  binding(m, harp(1.49, 5.4, 0.26), point(prisoner, 'RightHand'), 0.065)
   const captive = fig({
     name: 'Привязанный к грифу',
-    xyz: lute(0.67, 6.35, 1.03),
+    xyz: lute(0.802, 6.36, 1.087),
     pelvis: true,
     block: false,
     size: 3.65,
     pose: 'sit',
-    yaw: -61,
-    lean: 21,
-    look: [-7, 21, -18],
+    yaw: -79,
+    lean: 16,
+    portrait: 'bent',
+    look: [-4, 29, -16],
     skin: 0xb87e57,
     hair: 'auburn',
-    armR: reach(lute(1.71, 6.1, 0.68), lute(1.19, 6.3, 0.04)),
-    armL: reach(lute(1.9, 6.34, 1.85), lute(1.11, 6.35, 2.33)),
-    legR: [77, 4, 122, 12, 27],
-    legL: [97, 8, 98, 11, 40],
+    armR: reach(lute(1.94, 6.46, 0.51), lute(1.23, 6.77, 0.25), 0.11),
+    armL: reach(lute(1.96, 6.48, 1.95), lute(1.27, 6.78, 2.12), 0.11),
+    legR: [111, 3, 129, 8, 48],
+    legL: [96, 2, 112, 6, 43],
   })
-  for (const side of ['Right', 'Left'])
-    binding(m, lute(1.72, 6.22, 1.28), point(captive, side + 'Hand'), 0.055)
-  // Black strap below the captive, turned up round the back of the neck.
-  cable(
-    m,
-    [
-      lute(1.4, 6.6, 0.69),
-      lute(0.46, 6.14, 0.6),
-      lute(0.46, 6.09, 1.2),
-      lute(1.71, 6.58, 1.54),
-      lute(1.96, 6.7, 1.14),
-    ],
-    0.062,
-    0x241815
-  )
+  // Two dark scythe hooks curl back from the neck. A pair of iron
+  // pincers closes below the shin, with a narrow warm edge on each jaw.
+  for (const [side, z] of [
+    ['Left', 1.61],
+    ['Right', 0.61],
+  ]) {
+    const wrist = point(captive, side + 'Hand')
+    const stem = lute(1.31, 6.51, z)
+    const path = [
+      stem,
+      displace(wrist, 0.06, -0.23, 0),
+      displace(wrist, 0.125, -0.11, 0.146),
+      displace(wrist, 0.062, 0.077, 0.121),
+      displace(wrist, -0.057, 0.15, 0.036),
+    ]
+    m.curl(path, [0.025, 0.047, 0.056, 0.033, 0.003], 0x19130e, 21, 10)
+    cable(
+      m,
+      path.map((p) => displace(p, -0.014, 0, 0.025)),
+      0.008,
+      0xc1743a
+    )
+    binding(m, stem, wrist, 0.062)
+  }
+  const ankle = point(captive, 'LeftFoot'),
+    knee = point(captive, 'LeftShin')
+  const grasp = vec(ankle).lerp(vec(knee), 0.298).toArray()
+  const hinge = lute(-1.338, 3.62, 1.18)
+  for (const s of [-1, 1]) {
+    const path = [
+      lute(-1.47, 2.78, 0.96),
+      hinge,
+      displace(grasp, -0.18 + s * 0.09, -0.36, -0.04),
+      displace(grasp, 0.021, 0, s * 0.163),
+      displace(grasp, -0.134, 0.182, s * 0.044),
+    ]
+    m.curl(path, [0.022, 0.121, 0.088, 0.053, 0.003], 0x17100e, 24, 11)
+    cable(
+      m,
+      path.map((q) => displace(q, -0.033, 0.021, 0.038)),
+      0.01,
+      0xb46a32
+    )
+  }
+  m.oval(hinge, [0.103, 0.132, 0.123], 0x523427)
+  m.oval(displace(hinge, 0, 0, 0.117), [0.049, 0.053, 0.022], gold)
   const reader = fig({
     name: 'У нижнего края фолианта',
-    at: [1434, 778],
+    at: [1439, 778],
     size: 4.12,
     pose: 'prone',
-    yaw: -83,
+    yaw: -75,
     lean: -8,
     motion: 0.09,
     legL: [6, 7, 14, 7, 24],
     legR: [3, 8, 11, 10, 16],
     hair: 'black',
     look: [-55, -15, -8],
-    armL: reach(book(-0.26, 0.6, 1.3), book(-0.13, 1.24, 1.81)),
+    armL: reach(book(-0.24, 0.65, 1.34), book(-0.14, 1.15, 2.13)),
+    armR: [149, 24, 26, 12, 0.09],
     skin: 0xe5bf97,
   })
   // Bend the inked stave over the captive's back. Sample the actual low
@@ -144,19 +196,24 @@ function strings({ w, fig }) {
     const hit = ray.intersectObject(skin, false)[0]
     return hit && hit.point.addScaledVector(ray.ray.direction, -0.014).toArray()
   }
-  for (let i = -2; i <= 2; i++) {
-    const path = Array.from({ length: 21 }, (_, k) =>
-      mark(-0.31 + 0.03 * k, i * 0.061 - 0.003 * k)
-    ).filter(Boolean)
-    if (path.length > 2) cable(m, path, 0.007, 0x573728)
-  }
-  for (let i = 0; i < 7; i++) {
-    const p = mark(0.083 * (i - 3), 0.06 * Math.round(1.5 * cos(3.17 * i + 0.77)) - 0.037)
-    if (p) m.box(p, [0.037, 0.017, 0.04], ink, [0, 0.6, 0])
+  // Two short bands run across the hips, following the page ruling.
+  // The lozenges are decorative marks, independent of the audio.
+  for (const s of [-1, 1]) {
+    const dot = (i, k) => mark(s * 0.152 + i * 0.046 + 0.029 * k, k - 0.021 * s)
+    for (let i = -2; i <= 2; i++) {
+      const path = Array.from({ length: 25 }, (_, j) => dot(i, -0.25 + 0.021 * j)).filter(Boolean)
+      if (path.length > 2) cable(m, path, 0.005, 0x402419)
+    }
+    for (let i = 0; i < 12; i++) {
+      const p = dot(1.76 * sin(i * 2.76 + s * 4), i * 0.038 - 0.215)
+      if (!p) continue
+      m.box(p, [0.034, 0.014, 0.039], ink, [0, 0.86, 0])
+      if (i % 3) cable(m, [p, displace(p, -0.042, 0.001, -0.011)], 0.005, ink)
+    }
   }
   const gaoler = fig({
     name: 'Страж переплёта',
-    at: [1380, 773],
+    at: [1398, 778],
     size: 2.63,
     demon: 'hound',
     hair: 'black',
@@ -168,7 +225,7 @@ function strings({ w, fig }) {
   })
   binding(m, point(gaoler, 'RightHand'), point(reader, 'LeftHand'), 0.063)
   // The spotted creature on the belly of the lute.
-  const spot = lute(0.65, 3.58, 1.59)
+  const spot = lute(-1.28, 2.4, 1.56)
   m.oval(spot, [0.17, 0.27, 0.15], 0x2b2019, [0, 0, -0.36])
   for (let i = 0; i < 13; i++) {
     const a = 2.4 * i
@@ -206,21 +263,22 @@ function hurdy({ w, fig }) {
   const peg = p(-0.48, 12.38, 0.84)
   const beggar = fig({
     name: 'Слепец на лире',
+    portrait: 'blind',
     xyz: p(0.18, 10.81, 0.33),
     pelvis: true,
     block: false,
     size: 3.28,
     pose: 'ground',
     yaw: -68,
-    lean: -37,
+    lean: -41,
     twist: 44,
-    look: [32, 12, -9],
+    look: [9, 49, -12],
     hair: 'bald',
     skin: 0xdfae85,
     legR: [94, 9, 24, 6, 21],
     legL: [105, 8, 39, 8, 31],
     armR: reach(peg, p(-0.09, 11.75, 1.01), 0.8),
-    armL: reach(p(1.174, 11.22, 0.54), p(0.76, 10.76, 0.13), 0.73),
+    armL: reach(p(1.347, 11.021, 0.404), p(0.947, 10.76, 0.33), 0.73),
   })
   const hand = point(beggar, 'RightHand'),
     bowl = point(beggar, 'LeftHand')
@@ -444,21 +502,21 @@ function choir({ w, fig }) {
   const ranks = [
     [1443, 692, 3.91, 'cover', 44],
     [1459, 684, 4.02, 'sing', 9],
-    [1479, 682, 4.06, 'plead', -19],
-    [1496, 689, 4.21, 'sing', 15],
-    [1511, 692, 4.04, 'guard', 35],
-    [1528, 693, 3.74, 'despair', -29],
-    [1468, 704, 3.65, 'reach', 29],
-    [1485, 705, 3.38, 'sing', 18],
-    [1502, 709, 3.64, 'cover', -32],
-    [1519, 709, 3.55, 'sing', -25],
-    [1484, 723, 3.17, 'sing', 1],
-    [1498, 728, 3.15, 'guard', 28],
-    [1515, 727, 3.18, 'sing', -42],
-    [1482, 740, 3.36, 'sing', 18],
-    [1500, 741, 3.22, 'sing', -25],
-    [1462, 748, 3.03, 'kneel', -17],
-    [1481, 756, 3.1, 'lunge', 5],
+    [1479, 689, 4.75, 'sing', -19],
+    [1496, 689, 4.82, 'sing', 15],
+    [1512, 692, 4.85, 'guard', 35],
+    [1534, 681, 4.34, 'despair', -29],
+    [1461, 711, 4.37, 'sing', 29],
+    [1481, 710, 4.17, 'sing', 6],
+    [1499, 712, 4.28, 'cover', -32],
+    [1515, 714, 4.59, 'sing', -25],
+    [1475, 732, 4.07, 'sing', 18],
+    [1492, 731, 4.03, 'guard', 6],
+    [1507, 733, 3.94, 'sing', -38],
+    [1479, 747, 3.36, 'sing', -5],
+    [1493, 746, 3.43, 'sing', -41],
+    [1460, 751, 3.32, 'kneel', 32],
+    [1476, 762, 3.21, 'lunge', -9],
     [1379, 734, 3.16, 'sing', 35],
     [1395, 729, 3.36, 'despair', 27],
     [1388, 749, 2.68, 'guard', 52],
@@ -472,19 +530,28 @@ function choir({ w, fig }) {
   for (const [i, [u, v, size, pose, yaw]] of ranks.entries()) {
     const shade = i % paints.length
     const singer = fig({
+      portrait: 'chorus',
+      ...(i === 13 ? { customHead: true, cloth: 0x211915, skirt: 0x191212 } : {}),
+      ...(i === 13
+        ? {
+            armR: reach([45.73, 3.19, 20.03], [45.54, 3.26, 19.38]),
+            armL: reach([46.39, 3.16, 19.97], [46.7, 3.43, 19.41]),
+          }
+        : {}),
       name: 'Хор осуждённых · ' + (i + 1),
       at: [u, v],
       pose,
       yaw,
       size,
       hair: ['auburn', 'dark', 'black', 'bald', 'gold'][i % 5],
-      skin: paints[shade],
-      look: [28 * sin(i * 2), -8 - 20 * cos(3 * i), 7 * sin(i)],
+      skin: i === 13 ? 0x211b17 : paints[shade],
+      look: i === 13 ? [0, 8, 1] : [24 * sin(i * 2), 6 - 18 * cos(3 * i), 12 * sin(i)],
       motion: 0.55 + (i % 4) * 0.21,
       female: [2, 5, 9, 11, 14, 17, 22].includes(i),
     })
     if (i === 13) {
       const book = carving(w, 'Замкнутый переплёт')
+      cat(book)
       book.box([0, 0.318, 0], [0.956, 0.091, 0.59], 0xb79862)
       for (const y of [0.261, 0.375]) book.box([0, y, 0], [1.05, 0.035, 0.66], wine)
       for (const s of [-1, 1]) {
@@ -494,21 +561,22 @@ function choir({ w, fig }) {
       pin(book, singer, 'Head')
     }
   }
-  const [x, z] = V(1501, 779)
+  const [x, z] = V(1499, 768)
   const singer = fig({
     name: 'Розовый запевала',
-    at: [1501, 779],
+    at: [1499, 768],
     yaw: -32,
     size: 3.54,
     demon: 'frog',
     skin: 0xdf9483,
     pose: 'stand',
-    look: [3, 8],
+    customHead: true,
+    look: [-11, -10, -9],
     motion: 1.13,
     cloth: 0xca7973,
     skirt: 0xaf4044,
-    armR: [25, 17, 66, 36, 0.53],
-    armL: [26, 35, 12, 24],
+    armR: [14, 21, 81, 46, 0.31],
+    armL: [-4, 17, 79, 33, 0.55],
   })
   const gown = carving(w, 'Карминная мантия запевалы')
   rings(
@@ -529,7 +597,10 @@ function choir({ w, fig }) {
     (x, y, z) =>
       color(0xac3b3d).lerp(
         color(0xfbe8d3),
-        Math.max(0, Math.min(0.96, 0.26 * y + 0.24 * sin(7 * x - y) + 0.046 * cos(99 * z)))
+        Math.max(
+          0,
+          Math.min(0.96, 0.18 * y + 0.22 + 0.33 * x + 0.126 * sin(7 * x - y) + 0.046 * cos(99 * z))
+        )
       )
   )
   for (const sign of [-1, 1]) {
@@ -562,28 +633,12 @@ function choir({ w, fig }) {
     )
     gown.ring([s * 0.65, 2.13, 0.22], 0.231, 0.018, cream, [0.48, 0, s * 0.23])
   }
+  // A short mantle bridges both upper arms without covering the hands.
+  gown.oval([0, 2.697, -0.066], [0.712, 0.491, 0.466], 0xd0857e, [0.07, 0, 0.03], 26)
   const cape = put(gown, [x, height(x, z), z], -0.56)
   const hat = carving(w, 'Колпак с жемчужиной')
-  hat.oval([0, 0.307, 0], [0.404, 0.124, 0.367], 0xd6c9ac, [0, 0, -0.21])
-  hat.ring([0, 0.29, 0], 0.392, 0.037, 0x6c776e, [PI / 2, 0, -0.2])
-  hat.rod([0, 0.402, 0], [0, 0.532, 0], 0.021, 0.029, gold)
-  hat.oval([0, 0.55, 0], [0.059, 0.06, 0.059], 0xc6d7cb)
-  // The choirmaster points the singers to the score with his tongue.
-  hat.curl(
-    [
-      [0, 0.03, 0.21],
-      [0, -0.11, 0.48],
-      [-0.15, -0.32, 0.93],
-      [-0.43, -0.63, 1.29],
-      [-0.73, -0.84, 1.64],
-      [-1, -0.78, 1.88],
-    ],
-    [0.046, 0.039, 0.034, 0.02, 0.009, 0.004],
-    0x762023,
-    28,
-    8
-  )
-  hat.oval([0, -0.09, 0.172], [0.104, 0.058, 0.084], 0x952c29)
+  cantor(hat)
+  for (const g of hat.shapes) g.translate(0, 0.134, 0.09)
   pin(hat, singer, 'Head')
   const src = resonator(w, 'cantor', cape, [0, 3.19, 0.3])
   w.animate.push((t) => {
@@ -668,11 +723,12 @@ function gamblers({ w, fig }) {
     [1399, 904, 3.35, 'sing', 25],
     [1417, 905, 3.44, 'plead', -36],
     [1385, 916, 3.13, 'lunge', 22],
-    [1408, 921, 3.66, 'reach', -25],
+    [1408, 921, 4.01, 'reach', -17],
   ]
   for (const [i, [u, v, size, pose, yaw]] of observers.entries()) {
     const a = fig({
       name: 'У края стола · ' + (i + 1),
+      portrait: i === 14 ? 'cry' : undefined,
       at: [u, v],
       pose,
       yaw,
@@ -683,7 +739,9 @@ function gamblers({ w, fig }) {
       hair: ['black', 'dark', 'auburn', 'gold'][i % 4],
       female: i === 11 || i === 14,
       ...(i === 5 ? { armR: [34, 19, 70, 28, 0.5] } : {}),
-      ...(i === 14 ? { armR: [114, 35, 47, 28] } : {}),
+      ...(i === 14
+        ? { armR: [83, 42, 72, 16, 0.07], armL: [112, 23, 32, 7, 0.06], look: [35, -39, 18] }
+        : {}),
     })
     if (i === 5 || i === 0) {
       const grip = point(a, i === 5 ? 'LeftHand' : 'RightHand')
@@ -707,15 +765,16 @@ function gamblers({ w, fig }) {
   }
   const hood = fig({
     name: 'Ослеплённый игрок',
-    at: [1420, 936],
+    at: [1420, 938],
     size: 3.98,
     pose: 'lunge',
-    yaw: -77,
+    yaw: -66,
+    lean: 60,
     hat: 'blindfold',
     hair: 'dark',
-    look: [21, 25, 4],
-    armL: [24, 13, 114, 28],
-    armR: [24, 5, 76, 21],
+    look: [11, -10, 16],
+    armL: [57, 17, 17, 34],
+    armR: [66, 14, 16, 16],
   })
   const sword = point(hood, 'RightArm')
   m.rod(displace(sword, -0.82, 0.29, 0.38), displace(sword, 0.73, -0.08, 0.38), 0.006, 0.075, silver)
@@ -724,9 +783,10 @@ function gamblers({ w, fig }) {
   // The board is raised high over the spectators' hands.
   const dealer = fig({
     name: 'Поднявший доску',
-    at: [1456, 895],
+    motion: 0.39,
+    at: [1451, 911],
     pose: 'hang',
-    size: 4.67,
+    size: 4.64,
     demon: 'bird',
     yaw: 12,
     look: [-21, 12, -4],
@@ -737,7 +797,7 @@ function gamblers({ w, fig }) {
   const lp = point(dealer, 'LeftHand'),
     rp = point(dealer, 'RightHand')
   const panel = vec(lp).lerp(vec(rp), 0.5).toArray()
-  panel[1] = Math.max(lp[1], rp[1]) + 0.212
+  panel[1] = Math.max(lp[1], rp[1]) + 0.448
   const board = m.shapes.length
   m.box(panel, [2.21, 0.128, 1.23], 0x986338)
   for (const s of [-1, 1]) {
@@ -758,46 +818,70 @@ function gamblers({ w, fig }) {
     g.translate(-panel[0], -panel[1], -panel[2])
       .rotateX(0.32)
       .translate(...panel)
-  fig({
+  // Hands close round the dowels on the underside, clear of the playing surface.
+  for (const side of ['Left', 'Right']) {
+    const fist = point(dealer, side + 'HandMiddle2')
+    const a = displace(fist, 0, 0.025, 0.015)
+    const b = [a[0], panel[1] - (a[2] - panel[2]) * Math.tan(0.32) - 0.048, a[2]]
+    m.rod(a, b, 0.046, 0.066, brown, 11)
+    m.rod(displace(a, -0.123, 0, 0), displace(a, 0.123, 0, 0), 0.041, 0.038, ink, 11)
+  }
+  const player = fig({
     name: 'Всматривающийся в карты',
-    at: [1487, 886],
+    armL: { elbow: [0.461, 0.12, 0.87], fore: [-0.604, 0.57, -0.42], curl: 0.18 },
+    armR: { elbow: [-0.415, 0.18, 0.86], fore: [0.57, 0.47, -0.45], curl: 0.19 },
+    at: [1480, 905],
     pose: 'cover',
     yaw: -30,
-    lean: 27,
-    size: 4.31,
+    lean: 38,
+    size: 4.33,
+    look: [23, -23, -10],
     hair: 'auburn',
   })
-  fig({
+  const mouse = fig({
     name: 'Пятнистый капюшон',
-    at: [1488, 867],
-    pose: 'guard',
-    size: 4.41,
-    yaw: 20,
+    at: [1487, 898],
+    pose: 'stand',
+    size: 5.07,
+    yaw: -16,
+    lean: 24,
+    look: [14, -4, 21],
+    armL: reach(
+      displace(point(player, 'Head'), 0.285, 0.62, -0.116),
+      displace(point(player, 'Head'), 1.1, 0.438, 0.01),
+      0.29
+    ),
+    armR: [23, 23, 18, 32, 0.28],
     demon: 'rat',
-    hat: 'hood',
-    cloth: 0xd1bf99,
-    skin: 0x7f694e,
+    skin: 0xc98c6e,
+    motion: 0.21,
   })
+  const ears = carving(w, 'Жемчужный чепец')
+  coif(ears)
+  pin(ears, mouse, 'Head')
   const girl = fig({
     name: 'Свеча и белый кувшин',
-    at: [1517, 896],
-    size: 5.29,
+    portrait: 'cry',
+    motion: 0.56,
+    at: [1505, 921],
+    size: 5.98,
     pose: 'stand',
-    yaw: -16,
+    yaw: -9,
+    lean: 19,
     hair: 'gold',
     female: true,
     skin: 0xe8ba82,
-    tilt: 9,
-    look: [7, 21, 9],
-    armR: [44, 14, 76, 56, 0.8],
-    armL: [32, 13, 21, 63],
+    tilt: 7,
+    look: [7, -15, 11],
+    armR: [78, 17, 54, 49, 0.8],
+    armL: reach([49.01, 5.619, 41.642], [49.64, 5.85, 40.11], 0.07),
   })
   const cube = carving(w, 'Кость на золотых волосах')
   die(cube, [0, 0.778, 0], 0.503)
   pin(cube, girl, 'Head')
-  const h = point(girl, 'RightHand')
-  const flame = displace(h, 0.297, 0.565, -0.006)
-  m.rod(displace(h, -0.115, -0.187, 0), flame, 0.041, 0.045, ivory)
+  const h = displace(point(girl, 'RightHandMiddle2'), 0.022, -0.076, -0.04)
+  const flame = displace(h, 0.494, 0.402, 0.021)
+  m.rod(displace(h, -0.271, -0.222, 0), flame, 0.041, 0.045, ivory)
   for (const d of [-1, 1]) {
     const g = m.oval(
       displace(flame, d * 0.016, 0.07, 0),
@@ -807,7 +891,7 @@ function gamblers({ w, fig }) {
     )
     m.luminous(g)
   }
-  pitcher(m, h[0] - 0.218, h[1] - 0.537, h[2], 1.31, ivory)
+  pitcher(m, h[0] - 0.31, h[1] - 0.449, h[2] + 0.066, 1.23, ivory)
   put(m)
 }
 
@@ -914,34 +998,43 @@ function hunt({ w, fig }) {
 function shield({ w, fig }) {
   const fallen = fig({
     name: 'Под опрокинутым столом',
+    portrait: 'cry',
     at: [1512, 960],
     pose: 'lie',
     yaw: 96,
     size: 5.12,
     skin: 0xdfa16b,
     hair: 'auburn',
-    look: [-23, 6, 13],
-    legL: [57, 7, 98, 8, 27],
-    legR: [46, 7, 85, 5, 27],
-    armL: [118, 28, 21, 31, 0.33],
+    look: [-68, 13, -14],
+    legL: [55, 4, 101, 6, 27],
+    legR: [49, 3, 83, 6, 24],
+    armL: { elbow: [0.499, 0.41, 0.73], fore: [-0.75, 0.443, -0.485], curl: 0.21 },
     armR: [158, 38, 14, 20, 0.65],
   })
   const beast = fig({
     name: 'Мышь в горностаевой мантии',
-    at: [1507, 960],
+    at: [1504, 960],
     pose: 'stand',
     yaw: -77,
-    lean: 43,
-    legR: [11, 31, 18, 9],
-    legL: [15, 29, 20, 14],
-    size: 3.61,
+    lean: 66,
+    legR: [21, 34, 37, 9],
+    legL: [26, 31, 43, 14],
+    size: 3.56,
     demon: 'rat',
     cloth: 0xede2c4,
     skirt: 0x41332a,
     skin: 0x382724,
     hat: 'hood',
-    armL: [36, 37, 37, 21, 0.8],
-    armR: [4, 28, 26, 17, 0.5],
+    armL: reach(
+      displace(point(fallen, 'Chest'), -0.15, 0.31, 0.204),
+      displace(point(fallen, 'Chest'), 0.14, 0.8, 0.91),
+      0.75
+    ),
+    armR: reach(
+      displace(point(fallen, 'Head'), 0.144, 0.338, -0.12),
+      displace(point(fallen, 'Head'), 0.416, 0.64, -0.7),
+      0.51
+    ),
   })
   const m = carving(w, 'Синий щит, кинжал и кость')
   const cloak = carving(w, 'Охотничья накидка')
@@ -958,6 +1051,13 @@ function shield({ w, fig }) {
     )
   }
   pin(cloak, beast, 'Chest')
+  const coronet = carving(w, 'Латунный обруч')
+  coronet.ring([0, 0.213, -0.044], 0.203, 0.022, brass, [1.54, 0, 0.04], 29)
+  for (const s of [-1, 1]) {
+    coronet.rod([0.168 * s, 0.212, 0.002], [0.21 * s, 0.398, -0.039], 0.05, 0.021, gold, 9)
+    coronet.oval([s * 0.21, 0.402, -0.039], [0.03, 0.034, 0.03], brass, [], 9)
+  }
+  pin(coronet, beast, 'Head')
   const guard = point(beast, 'Chest')
   const boss = displace(guard, 0.347, 0, 0.637)
   const start = m.shapes.length
@@ -1077,9 +1177,9 @@ export function music(scene) {
   hunt(scene)
   shield(scene)
   stakes(scene)
-  view('music', 'Музыкальный ад', [48.58, 7.34, 35.38], [48.42, 6.34, 18.79])
-  view('choir', 'Хор осуждённых', [47.08, 5.26, 28.56], [46.94, 3.04, 19.79])
-  view('wheel', 'На колёсной лире', [54.54, 13.11, 25.13], [51.37, 11.39, 20.11])
+  view('music', 'Музыкальный ад', [48.58, 7.34, 35.38], [45.19, 6.52, 17.63])
+  view('choir', 'Хор осуждённых', [47.08, 5.26, 28.56], [46.12, 3.05, 20.91])
+  view('wheel', 'На колёсной лире', [54.54, 13.11, 25.13], [51.53, 12.4, 20.14])
   view('dice', 'Игральные кости', [45.11, 9.06, 53.39], [46.24, 3.07, 40.78])
   view('hunt', 'Рог зайца', [55.33, 4.79, 40.56], [53.08, 4.21, 32.17])
 }

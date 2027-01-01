@@ -166,6 +166,7 @@ export function stance(actor, spec, local, beat) {
     Neck2: chest.clone().slerp(head, 0.7),
     Head: head,
   }
+  if (spec.jaw) q.Jaw = compose(head, turn(0, MathUtils.lerp(...spec.jaw, beat)))
   actor.pose(q)
   for (const s of [1, -1]) {
     const side = s > 0 ? 'Left' : 'Right',
@@ -243,6 +244,8 @@ export function stance(actor, spec, local, beat) {
     const across = delta(hand + 'Pinky2', hand + 'Index2')
     const along = delta(hand, hand + 'Middle2')
     const radial = across.clone().applyQuaternion(q[lower]).projectOnPlane(ulna).normalize()
+    const pronation = spec['pronation' + key]
+    if (pronation) radial.applyAxisAngle(ulna, pronation * D)
     q[hand] = orient(along, across, ulna, radial)
     const palm = ulna.clone().cross(radial).multiplyScalar(s)
     const knuckle = ulna.clone().cross(palm)

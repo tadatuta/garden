@@ -25,7 +25,7 @@ for (const cpu of [true, false]) {
     uniforms: { time: { value: 0 } },
   }
   hell(w)
-  const { actors, views } = await populate(w, data)
+  const { actors, views, update } = await populate(w, data)
   console.log(cpu ? 'lite' : 'full', actors.length, 'actors', Object.keys(views).length, 'views')
   assert.equal(actors.length, 214)
   assert.equal(Object.keys(views).length, 21)
@@ -64,6 +64,59 @@ for (const cpu of [true, false]) {
       assert.ok(a.array.every(Number.isFinite), spec.name)
     assert.ok(g.userData.joint('Head').toArray().every(Number.isFinite), spec.name)
   }
+  // Verify the actual high-resolution skin relative to its support
+  // at both ends of the animation, before camera-dependent decimation.
+  const captive = actors.find((a) => a.spec.name === 'Перегнувшийся через ключ')
+  const tree = actors.find((a) => a.spec.portrait === 'tree')
+  for (const a of [captive, tree]) {
+    const mesh = new T.Mesh(a.high())
+    mesh.applyMatrix4(a.body.matrix)
+    a.g.add(mesh)
+    w.scene.updateMatrixWorld()
+    const p = new T.Vector3()
+    for (const phase of [0, 1]) {
+      mesh.morphTargetInfluences[0] = phase
+      let clearance = Infinity
+      const inverse = a.g.parent.matrixWorld.clone().invert()
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld)
+        if (a === tree) clearance = Math.min(clearance, 11.133 - p.y)
+        else {
+          p.applyMatrix4(inverse)
+          clearance = Math.min(clearance, Math.hypot(Math.hypot(p.x, p.y) - 0.414, p.z) - 0.065)
+        }
+      }
+      assert.ok(
+        clearance >= -0.001 && clearance < (a === tree ? 0.15 : 0.003),
+        a.spec.name + ' clearance ' + clearance
+      )
+    }
+    mesh.removeFromParent()
+    mesh.geometry.dispose()
+  }
+  const spears = actors.filter((a) => a.g.getObjectByName('Копьё'))
+  assert.equal(spears.length, 17)
+  for (const { g, spec } of spears) {
+    const grip = g.userData.joint('RightHandMiddle2').lerp(g.userData.joint('RightHandMiddleEnd'), 0.5)
+    const staff = g.getObjectByName('Копьё')
+    assert.ok(staff.getWorldPosition(new T.Vector3()).distanceTo(grip) < 0.0001, spec.name)
+  }
+  for (const { actor, spec } of actors.filter((a) => a.spec.jaw)) {
+    const { Head, Jaw } = actor.table
+    const angle = T.MathUtils.radToDeg(Head.delta.angleTo(Jaw.delta))
+    assert.ok(Math.abs(angle - spec.jaw[1]) < 0.001, spec.name + ' jaw ' + angle)
+  }
+  const singer = actors.find((a) => a.spec.portrait === 'chorus')
+  const camera = new T.PerspectiveCamera(64, 1, 0.025, 400)
+  const centre = singer.g.getWorldPosition(new T.Vector3())
+  camera.position.copy(centre).add(new T.Vector3(0, 0, singer.spec.size * 8))
+  camera.lookAt(centre)
+  update(0, camera.position, camera)
+  assert.equal(singer.body.geometry, singer.low)
+  camera.fov = 12
+  camera.updateProjectionMatrix()
+  update(0, camera.position, camera, true)
+  assert.ok(singer.face.visible && singer.body.geometry !== singer.low)
   for (const [i, { x, y, z }] of Object.values(views).entries()) {
     const eye = new T.Vector3(x, y, z)
     assert.ok(eye.toArray().every(Number.isFinite))

@@ -5,6 +5,7 @@ import { boats } from './tree/boats.js'
 import band from './tree/band.js'
 import { frozenLake } from './tree/ice.js'
 import { procession } from './tree/procession.js'
+import { pilgrim, server, observer } from './tree/garb.js'
 import { judgment } from './tree/judgment.js'
 
 const to = (x, y, z) => [X(1551) + 0.95 * x, 0.95 * y, Z(524) + 0.95 * z]
@@ -18,24 +19,24 @@ const ice = (u, v, y = 0) => [X(u), y, Z(v)]
 function tresses(w, head) {
   const m = new Model(w, 1551, 524, 'Пряди под блюдом')
   for (let i = 0; i < 41; i++) {
-    const a = 1.006 + i * 0.1065
+    const a = 0.96 + i * 0.109
     const reach = 0.96 + 0.236 * Math.sin(i * 13.07)
     const wave = 0.047 * Math.cos(17 * i)
     const line = Array.from({ length: 12 }, (_, j) => {
       const t = j / 11
       const r =
-        0.65 + 0.385 * Math.sin(Math.min(1, t * 2.88) * 1.57) + wave + 0.037 * Math.sin(10 * t + i)
+        0.77 + 0.179 * Math.sin(Math.min(1, t * 2.88) * 1.57) + wave + 0.037 * Math.sin(10 * t + i)
       return [
         r * Math.sin(a) + t * 0.068 * Math.cos(8 * t + i),
-        1.44 - (1.46 + reach) * t,
-        0.957 * r * Math.cos(a) - 0.102 - t * t * 0.29,
+        0.93 - (0.95 + reach) * t,
+        1.039 * r * Math.cos(a) + 0.105 - t * t * 0.29,
       ]
     })
-    m.curl(line, [0.019, 0.122, 0.138, 0.062, 0.001], i % 4 === 0 ? 0x4c3726 : 0x35261c, 18, 7)
+    m.curl(line, [0.019, 0.122, 0.138, 0.062, 0.001], i % 4 === 0 ? 0x38281a : 0x221911, 18, 7)
     m.curl(
       line.map(([x, y, z]) => [x + 0.108 * Math.sin(a), y, z + 0.11 * Math.cos(a)]),
       [0.003, 0.018, 0.012, 0.002],
-      i % 3 ? 0x73593b : 0x967655,
+      i % 3 ? 0x4c3728 : 0x664c30,
       12,
       4
     )
@@ -47,32 +48,39 @@ function tresses(w, head) {
 function highTable(w, fig) {
   const head = fig({
     name: 'Человек-дерево',
-    xyz: to(3.75, 9.58, 3.36),
+    xyz: to(3.48, 10.43, 2.86),
     size: 19.1,
-    yaw: -18,
+    portrait: 'tree',
+    yaw: 9,
     roll: 3,
     pitch: 3,
     headOnly: true,
-    hair: 'dark',
-    skin: 0xe6d3ab,
+    hair: 'bald',
+    skin: 0xfff9df,
     motion: 0.075,
   })
   tresses(w, head)
   for (const [i, detail] of [
-    { hair: 'auburn', lean: 15, look: [28, -8, 2] },
-    { hair: 'dark', look: [-30, -13, 2], lean: 11 },
-    { female: true, hair: 'gold', lean: 22, look: [19, 7, -11] },
+    { hair: 'dark', lean: 8, yaw: 38, look: [14, -8, 2], skin: 0xc48b68 },
+    { hair: 'black', look: [19, -11, 2], lean: 11, skin: 0xba8b69 },
+    { female: true, hair: 'black', lean: 19, yaw: 9, look: [17, -8, -8], skin: 0xe5af81 },
     { demon: 'bird', cloth: 0x4a231e, skin: 0x724626, lean: 18, look: [-23, -7, 6] },
   ].entries()) {
     const x = -1.88 + i * 0.843
     const hand = (d) => ({
-      target: to(x + 0.179 * d, 7.246, 4.767),
+      target: to(
+        x + 0.179 * d + (i === 0 ? 0.125 : 0),
+        7.237 + (i === 1 && d === 1 ? 0.145 : 0),
+        i === 0 && d === 1 ? 4.674 : 4.766
+      ),
       pole: to(x + 0.42 * d, 7, 4.46),
       curl: 0.24,
     })
     fig({
       name: 'За столом в скорлупе ' + (i + 1),
-      xyz: to(x, 6.911, 4.241),
+      xyz: to(x, 6.926, 4.241),
+      legL: [99.5, 9, 100, 7, -1],
+      legR: [99.3, 8, 100, 8, -1],
       pose: 'sit',
       size: 1.67,
       pelvis: true,
@@ -82,7 +90,7 @@ function highTable(w, fig) {
       ...detail,
     })
   }
-  fig({
+  const pouring = fig({
     name: 'У бочки с вином',
     xyz: to(-4.779, 6.698, 3.78),
     yaw: 90,
@@ -90,44 +98,56 @@ function highTable(w, fig) {
     pose: 'kneel',
     ...wool(0x8c805a),
     lean: 69,
-    look: [-7, 1],
+    look: [-7, -35],
+    armL: { target: to(-4.12, 7.531, 3.498), pole: to(-4.61, 7.328, 3.271), curl: 0.27 },
     armR: { target: to(-4.302, 7.035, 3.818), pole: to(-4.94, 6.907, 4.16), curl: 0.55 },
     block: false,
   })
-  fig({
+  server(w, pouring)
+  const onlooker = fig({
     name: 'Выглянувший из скорлупы',
-    xyz: to(-0.274, 6.584, 5.72),
+    xyz: to(-0.097, 6.534, 5.624),
     pelvis: true,
-    size: 1.38,
+    size: 1.52,
     pose: 'prone',
-    yaw: -74,
-    look: [61, -39],
-    armL: [127, 33, 47, 41],
-    armR: [154, 19, 22, 19],
-    hat: 'hood',
-    cloth: 0x57513f,
+    pitch: 61,
+    yaw: -68,
+    look: [57, -57, -11],
+    armL: { target: to(-0.551, 6.307, 6.047), pole: to(-0.239, 6.521, 6.183), curl: 0.1 },
+    armR: { target: to(-0.656, 6.806, 5.772), pole: to(-0.657, 6.431, 5.637), curl: 0.29 },
+    legL: [-25, 6, 18.38, 4, 11],
+    legR: [-25, 6, 19.32, 4, 7],
+    hair: 'black',
+    skin: 0xb87c52,
+    cloth: 0x655d4a,
+    skirt: 0x493927,
     block: false,
   })
+  observer(w, onlooker)
   // The ladder and both grips use the same rise. The climb pauses just
   // below the broken shell, with one foot two rungs higher than the other.
   const rail = (n, d) =>
-    to(-3.8 + (0.79 * n) / 17 + 0.37 * d, (6.55 * n) / 17, 5.9 - (1.69 * n) / 17 + 0.04)
-  fig({
+    to(-3.8 + (0.79 * n) / 17 + 0.37 * d, (6.55 * n) / 17, 5.9 - (1.69 * n) / 17 + 0.112)
+  const climber = fig({
     name: 'Поднимающийся в таверну',
     size: 2.66,
-    xyz: to(-3.45, 3.533, 5.59),
+    xyz: to(-3.526, 3.519, 5.778),
     pelvis: true,
-    yaw: 173,
+    yaw: 179,
     pose: 'walk',
     ...wool(gray),
-    lean: 12,
+    skin: 0x575544,
+    hat: undefined,
+    hair: 'black',
+    lean: 24,
     look: [4, -20],
     armL: { target: rail(12, -1), pole: to(-4.31, 3.84, 5.67), curl: 0.74 },
     armR: { target: rail(11, 1), pole: to(-2.67, 3.84, 5.77), curl: 0.8 },
-    legL: [64, 8, 84, 0, 15],
-    legR: [20, 5, 26, 0, 9],
+    legR: [98, 6, 123, 0, -24],
+    legL: [26, 3, 35, 0, -8],
     block: false,
   })
+  pilgrim(w, climber)
 }
 
 function shipwreck(w, fig) {
@@ -226,9 +246,9 @@ export function tree({ w, fig, view }) {
   shipwreck(w, fig)
   frozenLake(w, fig)
   judgment(w, fig)
-  view('treeman', 'Человек-дерево', to(2.8, 9.85, 19.58), to(0.72, 8.05, 1.83))
-  view('tavern', 'Таверна в скорлупе', to(-1.92, 8.38, 8.84), to(-1.35, 7.61, 4.36))
-  view('pipes', 'Хоровод вокруг волынки', to(1.53, 16.54, 13.52), to(0.78, 13.42, 1.26))
+  view('treeman', 'Человек-дерево', to(3.3, 10.3, 16.85), to(3.48, 10.63, 3.64))
+  view('tavern', 'Таверна в скорлупе', to(-1.666, 8.173, 9.33), to(-1.579, 7.4, 4.058))
+  view('pipes', 'Хоровод вокруг волынки', to(1.04, 15.25, 12.34), to(0.85, 13.64, 1.81))
   view('ice', 'На тонком льду', ice(1651, 691, 5.32), ice(1648, 583, 1.29))
   view('wafer', 'Рыцарь на розовом диске', ice(1709, 527, 6.86), ice(1706, 456, 4.38))
 }

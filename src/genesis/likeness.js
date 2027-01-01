@@ -277,7 +277,7 @@ const lower = [
   [2425, 9147, 2823, 9198, 2427, 9270, 2429, 9341, 2431, 9417, 2433, 9505, 2435],
   [221, 4682, 619, 4733, 223, 4805, 225, 4876, 227, 4952, 229, 5040, 231],
 ]
-function eye(role, points, side, { surface, stroke }) {
+function eye(role, points, side, { surface, stroke }, portrait) {
   const eve = role === 'eve',
     adam = role === 'adam'
   const rim = (ids) => {
@@ -294,15 +294,15 @@ function eye(role, points, side, { surface, stroke }) {
   }
   const high = rim(upper),
     low = rim(lower)
-  const irisX = 3.11 * side - (adam ? 0.5 : 0.375)
-  const irisY = adam ? 164.958 : 164.79
+  const irisX = 3.11 * side + (portrait?.gaze?.[0] ?? (adam ? -0.5 : -0.375))
+  const irisY = portrait?.gaze?.[1] ?? (adam ? 164.958 : 164.79)
   surface(
     52,
     20,
     (u, v) => {
       const p = low(u).lerp(high(u), v)
       p.z += 0.008 + (adam ? 0.18 : 0.118) * sin(PI * u) * sin(PI * v)
-      const paint = new Color(eve ? 0x72532e : 0xc9d5cd)
+      const paint = new Color(portrait?.blind ? 0x080706 : eve ? 0x72532e : 0xc9d5cd)
       paint.multiplyScalar((0.23 + 0.76 * taper(u)) * (0.42 + 0.48 * sin(PI * v)))
       // A positive first coordinate tags the eye aperture. The iris can
       // move behind the lids without pulling on the rims of the skin.
@@ -350,19 +350,23 @@ function eye(role, points, side, { surface, stroke }) {
     )
   }
 }
-function eyebrows(role, skin, side, { stroke }) {
+function eyebrows(role, skin, side, { stroke }, portrait) {
   const eve = role === 'eve',
     adam = role === 'adam'
   const mark = (t, d) =>
     skin(
       side * (1.34 + 3.9 * t),
-      166.58 + (adam ? -0.02 : eve ? 1.13 : -0.48 + side * 0.24) + 0.48 * sin(PI * t) - 0.14 * t + d,
+      166.58 +
+        (portrait ? lerp(...portrait.brow, t) : adam ? -0.02 : eve ? 1.13 : -0.48 + side * 0.24) +
+        0.48 * sin(PI * t) -
+        0.14 * t +
+        d,
       0.012
     )
-  const color = new Color(eve ? 0xdac496 : adam ? 0xb39453 : 0x8b6946)
+  const color = new Color(portrait?.ink ?? (eve ? 0xdac496 : adam ? 0xb39453 : 0x8b6946))
   stroke(
     (t) => mark(t, 0),
-    (t) => (eve ? 0.043 : adam ? 0.066 : 0.06) * taper(t) * (1.3 - 0.8 * t),
+    (t) => (portrait ? 0.103 : eve ? 0.043 : adam ? 0.066 : 0.06) * taper(t) * (1.3 - 0.8 * t),
     () => color,
     26,
     6,
@@ -445,19 +449,21 @@ function gaze(mesh, adam) {
   }
 }
 
-export function likeness(role, points, colors, index, hair = true) {
+export function likeness(role, points, colors, index, hair = true, portrait) {
   const shop = workshop()
   sculpt(role, points, colors)
+  portrait?.reshape(portrait, points, colors)
   const skin = cheekSurface(points, index)
   for (const side of [-1, 1]) {
-    eye(role, points, side, shop)
-    eyebrows(role, skin, side, shop)
-    if (role !== 'adam') parting(role, skin, side, shop)
+    eye(role, points, side, shop, portrait)
+    eyebrows(role, skin, side, shop, portrait)
+    if (hair && role !== 'adam') parting(role, skin, side, shop)
     if (role === 'creator') beard(skin, side, shop)
   }
   const group = shop.finish()
   if (hair) group.add(coiffure(role))
-  group.userData.update = role === 'eve' ? () => {} : gaze(group.children[0], role === 'adam')
+  group.userData.update =
+    role === 'eve' || portrait?.blind ? () => {} : gaze(group.children[0], role === 'adam')
   return group
 }
 

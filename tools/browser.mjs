@@ -4,8 +4,15 @@ import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
 
-const server = process.argv[2] ? null : await preview({ preview: { port: 4173, host: '127.0.0.1' } })
-const url = process.argv[2] ?? server.resolvedUrls.local[0]
+const standalone = process.argv.includes('--world')
+const remote = process.argv.slice(2).find((arg) => arg !== '--world')
+const server = remote
+  ? null
+  : await preview({
+      mode: standalone ? 'world' : 'production',
+      preview: { port: 4173, host: '127.0.0.1' },
+    })
+const url = remote ?? server.resolvedUrls.local[0]
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
@@ -36,41 +43,46 @@ try {
       assert.deepEqual(errors, [])
       console.log(quality, name)
     }
-    await page.goto(url + '?quality=' + quality)
-    await page.waitForSelector('body[data-ready]', { state: 'attached' })
-    await click('#pause')
-    await page.waitForSelector('body[data-ready=eden]', { state: 'attached' })
-    await frame('eden')
-    await click('#compare')
-    await click('[data-view=hands]')
-    await page.waitForFunction(() => document.querySelector('#detail')?.naturalWidth === 6400)
-    await frame('hands')
-    await click('#studio')
-    await click('[data-view=knees]')
-    await frame('knees')
-    await click('[data-view=ankles]')
-    await frame('ankles')
-    await click('#bones')
-    await click('[data-view=feet]')
-    await click('#back')
-    await frame('bones')
-    await click('#bones')
-    await click('#nature')
-    await page.waitForSelector('#nature[aria-pressed=true]')
-    await click('#nature')
-    if (quality === 'lite') {
-      await click('#walk')
-      await page.waitForFunction(() => document.activeElement?.tagName === 'CANVAS')
-      await frame('walk')
-      await page.keyboard.press('Escape')
+    if (!standalone) {
+      await page.goto(url + '?quality=' + quality)
+      await page.waitForSelector('body[data-ready]', { state: 'attached' })
+      await click('#pause')
+      await page.waitForSelector('body[data-ready=eden]', { state: 'attached' })
+      await frame('eden')
+      await click('#compare')
+      await click('[data-view=hands]')
+      await page.waitForFunction(() => document.querySelector('#detail')?.naturalWidth === 6400)
+      await frame('hands')
+      await click('#studio')
+      await click('[data-view=knees]')
+      await frame('knees')
+      await click('[data-view=ankles]')
+      await frame('ankles')
+      await click('#bones')
+      await click('[data-view=feet]')
+      await click('#back')
+      await frame('bones')
+      await click('#bones')
+      await click('#nature')
+      await page.waitForSelector('#nature[aria-pressed=true]')
+      await click('#nature')
+      if (quality === 'lite') {
+        await click('#walk')
+        await page.waitForFunction(() => document.activeElement?.tagName === 'CANVAS')
+        await frame('walk')
+        await page.keyboard.press('Escape')
+      }
+      await page.goto(new URL('atlas.html', url).href)
+      await page.waitForFunction(() => document.querySelector('#tiles img')?.naturalWidth)
+      assert.deepEqual(errors, [])
     }
-    await page.goto(new URL('atlas.html', url).href)
-    await page.waitForFunction(() => document.querySelector('#tiles img')?.naturalWidth)
-    assert.deepEqual(errors, [])
     // Exercise the standalone world entry, including direct travel without
     // any of the Eden camera controls in the document.
     const first = quality === 'lite' ? 'hell' : 'treeman'
-    await page.goto(new URL('world.html?quality=' + quality + '&start=' + first, url).href)
+    await page.goto(
+      new URL((standalone ? 'index.html' : 'world.html') + '?quality=' + quality + '&start=' + first, url)
+        .href
+    )
     await page.waitForSelector('body[data-mode=walk]', { state: 'attached' })
     await click('#pause')
     assert.equal(await page.locator('#compare,#studio,#bones').count(), 0)
@@ -79,6 +91,15 @@ try {
     await page.selectOption('#destinations', quality === 'lite' ? 'throne' : 'choir')
     await click('#zoomIn')
     await frame('inferno-near')
+    if (standalone) {
+      for (const key of quality === 'lite' ? ['key', 'pact'] : ['bridge', 'treeman']) {
+        await page.selectOption('#destinations', key)
+        await page.evaluate(() => {
+          for (let i = 0; i < 6; i++) document.querySelector('#zoomIn').click()
+        })
+        await frame(key + '-zoom')
+      }
+    }
     await click('#nature')
     await page.waitForSelector('#nature[aria-pressed=true]')
     await click('#pause')

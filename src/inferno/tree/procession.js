@@ -1,3 +1,4 @@
+import { leader } from './garb.js'
 import { Model, ivory, gold, brown, ink } from '../../world/art.js'
 import { X, Z } from '../../world/map.js'
 import { rings } from '../../world/sculpt.js'
@@ -7,41 +8,48 @@ import { color } from '../../paint.js'
 // of a single point on the circumference, with the elbows turned out.
 function rim(w, fig, to) {
   const couples = [
-    [0.04, 'bird', 0xdbc9a5, 0x1e3e53, 1.97, 1.73],
+    [0.002, null, 0xdbc9a5, 0x172e53, 2.18, 1.94],
     [1.34, 'horns', 0x717237, 0x4b4125, 2.08, 1.89],
     [2.49, 'hound', 0x562d27, 0x332415, 1.83, 1.72],
     [-2.61, 'rat', 0x958034, 0x83802c, 1.87, 1.78],
-    [-1.44, 'pig', 0x1c4052, 0xdbceb4, 1.79, 1.7],
+    [-1.24, null, 0x1c4052, 0xdbceb4, 1.79, 1.7],
   ]
   const staff = new Model(w, 1551, 524, 'Жезл предводителя хоровода')
   for (const [i, [a, mask, cloth, skirt, size, mate]] of couples.entries()) {
     const polar = (angle, r, h) => to(1 + r * Math.sin(angle), 11.72 + h, r * Math.cos(angle))
     const yaw = 90 + (a * 180) / Math.PI
     const near = (s, h, r = 5.89) => polar(a + s * 0.083, r, h)
+    const torch = polar(a + 0.161, 5.51, 1.377)
     const join = (s) => ({
-      target: polar(a + s * 0.017, 5.798, 1.285),
+      target: polar(a + s * 0.017, 5.798, i === 0 ? 1.265 : 1.285),
       pole: near(s, 0.96, s === 1 ? 6.39 : 5.23),
       curl: 0.59,
     })
     const armL =
-      i === 0
-        ? { target: near(1, 1.26, 5.32), pole: near(1, 1, 4.74), curl: 0.89 }
-        : [26 + 8 * i, 11, 35 + 7 * i, 8]
-    fig({
+      i === 0 ? { target: torch, pole: near(1, 1, 4.74), curl: 0.89 } : [26 + 8 * i, 11, 35 + 7 * i, 8]
+    const guide = fig({
       name: 'На блюде с волынкой · поводырь ' + (i + 1),
       xyz: near(1, 0, 5.75),
       pose: 'walk',
       demon: mask,
+      customHead: i === 0,
+      hat: i === 4 ? 'hood' : undefined,
       cloth,
       skirt,
-      skin: skirt,
+      skin: i === 4 ? 0x996141 : skirt,
       size,
       yaw: yaw + 4,
       look: [22, 3, 4],
+      ...(i === 0
+        ? { legL: [61, 8, 75, 3, -14], legR: [-5, 7, 27, 2, 2], lean: -6, twist: -12, look: [-4, -11] }
+        : i === 4
+          ? { legL: [8, 6, 16, 4], legR: [2, 7, 4, 3], lean: 2, look: [11, 0] }
+          : {}),
       armR: join(1),
       armL,
       block: false,
     })
+    leader(w, guide, i)
     fig({
       name: 'На блюде с волынкой · ведомый ' + (i + 1),
       xyz: near(-1, 0),
@@ -52,17 +60,40 @@ function rim(w, fig, to) {
       armL: join(-1),
       armR: [-5, 19, 26, 21],
       lean: 14 + i * 3,
+      ...(i === 0
+        ? {
+            lean: 29,
+            twist: 8,
+            look: [2, -15],
+            armR: [-4, 8, 8, 11],
+            legL: [24, 6, 11, 2, 12],
+            legR: [19, 5, 43, 2, 3],
+          }
+        : {}),
       hair: i % 2 ? 'dark' : 'auburn',
       female: i % 3 === 1,
       block: false,
     })
     if (i === 0) {
-      const [x, , z] = near(1, 1.26, 5.32)
-      const p = (h) => [x - X(1551) + 0.041 * (h - 1.26), h, z - Z(524) - 0.061 * (h - 1.26)]
-      staff.rod(p(0), p(3.12), 0.032, 0.021, brown)
+      const [x, , z] = guide.userData.joint('LeftHandMiddle2').toArray()
+      const p = (h) => [x - X(1551) + 0.041 * (h - 1.308), h, z - Z(524) - 0.061 * (h - 1.308)]
+      staff.rod(p(0.618), p(3.06), 0.035, 0.024, 0xeac068)
       staff.rod(p(2.22), p(2.275), 0.067, 0.053, gold)
       staff.oval(p(2.72), [0.119, 0.155, 0.111], ink)
       for (const d of [-1, 1]) staff.rod(p(2.77), [p(3)[0] + d * 0.2, 3.04, p(3)[2]], 0.037, 0.003, gold)
+      for (let k = 0; k < 12; k++) {
+        const a = k * 2.399
+        const q = p(2.844)
+        staff.luminous(
+          staff.rod(
+            [q[0] + 0.093 * Math.cos(a), q[1], q[2] + 0.091 * Math.sin(a)],
+            p(3.159 + 0.153 * Math.sin(13 * k)),
+            0.044,
+            0.003,
+            k % 2 ? 0xea8633 : 0xfcc75b
+          )
+        )
+      }
       staff.place(1, 0, 0, 11.72 * 0.95)
     }
   }

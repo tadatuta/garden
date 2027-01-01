@@ -34,7 +34,7 @@ export async function populate(w, data, notify = () => {}) {
   w.animate.push((t, eye) => {
     root.visible = eye.x > 6 || eye.z > 60
     if (root.visible) {
-      cast.update(t, eye)
+      cast.update(t, eye, cast.camera, cast.paused)
       props.detailAt(eye, t)
     }
   })

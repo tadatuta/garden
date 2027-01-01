@@ -27,11 +27,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:environment
+      - run: npm run build:world
+        if: github.ref == 'refs/heads/eden/soma-native'
       - run: npm run build
+        if: github.ref != 'refs/heads/eden/soma-native'
       - run: npx playwright-core install --with-deps chromium
+      - run: npm run test:browser -- --world
+        if: github.ref == 'refs/heads/eden/soma-native'
       - run: npm run test:browser
+        if: github.ref != 'refs/heads/eden/soma-native'
 
   build:
+    if: github.ref != 'refs/heads/eden/soma-native'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

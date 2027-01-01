@@ -1,3 +1,4 @@
+import { tailor } from './garb.js'
 import {
   Vector3,
   InstancedMesh,
@@ -87,10 +88,10 @@ export function frozenLake(w, fig) {
         m.oval([x, y, z], [0.041, 0.041, 0.034], ink, [], 9)
         m.oval([x - 0.008, y + 0.007, z + 0.026 * d], [0.023, 0.023, 0.013], gold, [], 9)
       }
-      const h = [0.069, 1.124, 0.338 * d]
+      const h = [0.069, 1.029, 0.092 * d]
       m.rod([1.895, 0.866, 0.451 * d], h, 0.011, 0.015, 0x867660, 9)
-      m.rod(h, [0.071, 0.298, 0.354 * d], 0.009, 0.007, 0x524938, 8)
-      m.rod([0.069, 1.124, 0.263 * d], [0.069, 1.124, 0.419 * d], 0.019, 0.018, brown, 10)
+      m.rod(h, [0.071, 0.298, 0.107 * d], 0.009, 0.007, 0x524938, 8)
+      m.rod([0.069, 1.029, 0.025 * d], [0.069, 1.029, 0.161 * d], 0.019, 0.018, brown, 10)
       m.ring(h, 0.035, 0.009, gold, [0, 0, 0], 12)
     }
     for (const d of [-1, 1]) {
@@ -113,22 +114,23 @@ export function frozenLake(w, fig) {
 
     const local = (x, y, z) => sled.localToWorld(new Vector3(x, y, z)).toArray()
     const hand = (d) => ({
-      target: local(0.105, 1.178, 0.338 * d),
-      pole: local(0.54, 1.08, 0.718 * d),
+      target: local(-0.017, 1.018, 0.081 * d),
+      pole: local(-0.54, 1.054, 0.192 * d),
       curl: 0.77,
     })
     const rider = fig({
       name: 'На гигантском коньке',
-      xyz: local(0.923, 0.376, 0),
+      xyz: local(0.088, 0.339, 0),
       size: 2.37,
       yaw: (yaw * 180) / Math.PI - 90,
       pose: 'skate',
-      lean: 72,
-      legL: [93, 9, 108, 6],
-      legR: [93, 6, 110, 4],
+      lean: 114,
+      skin: 0xe8ccb1,
+      legL: [44, 14, 67, 0, -22],
+      legR: [44, 14, 67, 0, -22],
       armL: hand(1),
       armR: hand(-1),
-      look: [0, -28],
+      look: [8, -56, 1],
       hair: 'auburn',
       block: false,
       motion: 0.26,
@@ -333,27 +335,106 @@ function chips(w, nose, at, period) {
 // Mount each blade in the foot frame. The little upturned point and
 // two straps follow the ankle as the skater leans into the turn.
 function blades(w, g, size) {
-  for (const foot of ['LeftFoot', 'RightFoot']) {
+  let contact = Infinity
+  for (const side of ['Left', 'Right']) {
     const m = new Model(w, 1603, 552, 'Костяной полоз')
     m.curl(
       [
-        [0, -0.108, -0.064],
-        [0, -0.11, 0.08],
-        [0, -0.109, 0.216],
-        [0, -0.06, 0.254],
-        [0, -0.039, 0.244],
+        [0, -0.114, -0.139],
+        [0, -0.129, -0.102],
+        [0, -0.129, 0.085],
+        [0, -0.128, 0.279],
+        [0, -0.096, 0.325],
+        [0, -0.06, 0.32],
       ],
-      [0.009, 0.015, 0.014, 0.01, 0.003],
+      [0.004, 0.014, 0.014, 0.012, 0.007, 0.002],
       ivory,
-      14,
-      6
+      28,
+      7
     )
-    m.box([0, -0.089, 0.081], [0.074, 0.023, 0.268], 0x49301e)
-    for (const z of [0.01, 0.137]) m.ring([0, -0.047, z], 0.052, 0.009, 0x9d6938, [Math.PI / 2, 0, 0], 12)
+    m.box([0, -0.097, 0.079], [0.102, 0.027, 0.362], 0xc19452)
+    m.box([0, -0.079, 0.072], [0.098, 0.017, 0.313], 0x543521)
+    for (const d of [-1, 1])
+      m.rod([0.055 * d, 0.018, -0.006], [-0.054 * d, -0.084, 0.115], 0.006, 0.005, 0x382417)
+    m.box([0, -0.116, 0.078], [0.019, 0.022, 0.334], 0x725a3e)
+    for (const z of [-0.006, 0.131]) {
+      m.curl(
+        [
+          [-0.049, -0.108, z],
+          [-0.057, -0.032, z],
+          [-0.038, z < 0 ? 0.046 : -0.027, z],
+          [0.025, z < 0 ? 0.034 : -0.032, z],
+          [0.054, -0.038, z],
+          [0.048, -0.106, z],
+        ],
+        [0.006, 0.009, 0.009, 0.009, 0.009, 0.006],
+        0x3e2919,
+        16,
+        6
+      )
+      m.rod([-0.06, -0.104, z], [0.06, -0.104, z], 0.007, 0.007, ink)
+      m.ring([0.05, -0.047, z], 0.014, 0.005, gold, [0, 0, 1.57], 9)
+    }
     const o = m.place(size / 2.05, 0, 0, 0)
-    o.position.set(0, 0, 0)
-    g.userData.attach(foot, o)
+    o.position.set(0, -0.001, 0)
+    g.userData.attach(side + 'Foot', o)
+    o.updateWorldMatrix(true, false)
+    // Find the lowest point on either runner after posing the feet,
+    // including the upturn of the toe. Translation never changes the lean.
+    const a = o.geometry.attributes.position
+    const point = new Vector3()
+    for (let i = 0; i < a.count; i++)
+      contact = Math.min(contact, point.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).y)
   }
+  g.position.y -= contact
+}
+
+function mantle(w, bird) {
+  const { m, p, wear } = tailor(w, bird, 'Крылья колпицы')
+  for (const side of ['Left', 'Right']) {
+    const d = side === 'Left' ? 1 : -1
+    const shoulder = p(side + 'Arm')
+    const wrist = p(side + 'Hand')
+    const elbow = p(side + 'ForeArm')
+    for (let k = 0; k < 14; k++) {
+      const t = k / 13
+      const x = d * (0.043 + 0.084 * Math.sin(t * Math.PI))
+      const path = [
+        shoulder.toArray(),
+        [shoulder.x + x, shoulder.y + 0.06 - t * 0.019, shoulder.z - 0.14 * t],
+        [elbow.x + x, elbow.y + 0.073 - t * 0.175, elbow.z - 0.037 * t],
+        [wrist.x + 0.04 * d, wrist.y + 0.021 - 0.133 * t, wrist.z - 0.071 * t],
+      ]
+      m.curl(path, [0.017, 0.069, 0.055, 0.011], k % 3 ? 0x513421 : 0x63442b, 17, 7)
+      if (k % 2 === 0)
+        m.curl(
+          path.map(([a, b, c]) => [a + 0.059 * d, b + 0.017, c]),
+          [0.002, 0.006, 0.004, 0.001],
+          0xaf8c64,
+          14,
+          5
+        )
+    }
+  }
+  // The dotted arch is a bow slung over the shoulders. A continuous
+  // pale string connects the two nocks behind the bird.
+  const path = Array.from({ length: 26 }, (_, j) => {
+    const t = j / 25
+    return [-0.111, 0.764 - 0.584 * t + 0.193 * Math.sin(Math.PI * t), -1.439 + 2.319 * t]
+  })
+  m.curl(
+    path,
+    path.map((_, j) => 0.004 + 0.014 * Math.sin((j * Math.PI) / 25)),
+    0xe0c38f,
+    35,
+    7
+  )
+  m.rod(path[0], path[25], 0.003, 0.003, ivory, 6)
+  for (let j = 1; j < 25; j += 2) {
+    const [x, y, z] = path[j]
+    m.oval([x, y + 0.016, z], [0.015, 0.019, 0.016], ivory, [], 9)
+  }
+  wear()
 }
 
 function glide(w, fig) {
@@ -366,14 +447,14 @@ function glide(w, fig) {
     size,
     yaw: 77,
     pose: 'skate',
-    lean: 41,
-    look: [0, -38],
+    lean: 38,
+    look: [0, -34],
     skin: 0x432c1e,
     customHead: true,
-    armL: [-48, 13, 31, 21],
-    armR: [-59, 8, 21, 18],
-    legL: [39, 5, 41, 6],
-    legR: [-25, 15, 18, 2],
+    armL: [5, 9, 7, 21],
+    armR: [7, 9, 9, 18],
+    legL: [54.43, 5, 61, 4, -5.6],
+    legR: [-8, 8, 47, 5, -51],
     block: false,
   })
   const h = new Model(w, 1698, 604, 'Зоб и клюв колпицы')
@@ -396,55 +477,50 @@ function glide(w, fig) {
     h.oval([0.114 * d, 0.092, 0.13], [0.008, 0.015, 0.018], ink)
     h.oval([0.12 * d, 0.097, 0.134], [0.004, 0.005, 0.006], ivory)
   }
+  h.oval([0, 0.019, 0.11], [0.115, 0.036, 0.159], 0xe5d6b4, [], 20)
   h.curl(
     [
-      [-0.28, -0.009, 0.29],
-      [0.04, 0, 0.25],
-      [0.416, -0.12, 0.354],
-      [0.56, -0.292, 0.474],
+      [0, 0.038, 0.134],
+      [0, 0.008, 0.425],
+      [0, 0.002, 0.655],
+      [0, -0.019, 0.838],
     ],
-    [0.004, 0.012, 0.009, 0.003],
-    gold,
-    19,
-    5
+    [0.047, 0.026, 0.039, 0.021],
+    0x191715,
+    17,
+    9
   )
-  for (let j = 0; j < 5; j++)
-    h.rod(
-      [0.32 + 0.04 * j, -0.08 - j * 0.033, 0.325 + j * 0.025],
-      [0.46 + 0.043 * j, -0.06 - j * 0.037, 0.36 + j * 0.026],
-      0.006,
-      0.001,
-      ivory,
-      5
-    )
-  const head = h.place(1, 0, 0, 0)
+  h.oval([0, -0.004, 0.804], [0.092, 0.032, 0.102], 0x171412, [], 17)
+  mantle(w, bird)
+  const head = h.place(1.156, 0, 0, 0)
   head.position.set(0, 0, 0)
   bird.userData.attach('Head', head)
-  const quiver = new Model(w, 1698, 604, 'Колчан')
-  quiver.rod([0, -0.18, -0.172], [0, 0.239, -0.256], 0.052, 0.081, ink)
+  const { m: quiver, p, wear } = tailor(w, bird, 'Стрелы у задней пятки')
+  const heel = p('RightFoot')
   for (let j = -2; j <= 2; j++) {
-    const start = [0.022 * j, 0.196, -0.246],
-      end = [j * 0.084, 0.562 - 0.029 * j, -0.436 + 0.042 * j]
-    quiver.rod(start, end, 0.007, 0.005, 0xc8af76, 5)
-    quiver.oval(end, [0.006, 0.077, 0.017], 0x809580, [-0.36, 0, -j * 0.124], 8)
+    const start = [heel.x + j * 0.009, heel.y, heel.z - 0.072]
+    const end = [heel.x + 0.034 * j, heel.y + 0.824 + 0.031 * j, heel.z - 0.198 + 0.082 * j]
+    quiver.rod(start, end, 0.006, 0.004, ivory, 5)
+    quiver.oval(end, [0.012, 0.049, 0.013], 0xcbba94, [-0.18 + j * 0.079, 0, 0], 9)
   }
-  const q = quiver.place(1, 0, 0, 0)
-  q.position.set(0, 0, 0)
-  bird.userData.attach('Chest', q)
+  wear('RightFoot')
   blades(w, bird, size)
   const man = fig({
     name: 'Бегущий по льду',
     xyz: [X(1753), 0.069, Z(586)],
     size: 2.43,
     pose: 'skate',
-    hair: 'auburn',
-    lean: 30,
-    look: [-11, -18, 4],
-    legL: [26, 8, 39, 6],
-    legR: [-14, 13, 23, 0],
-    armL: [-42, 61, 32, 61],
-    armR: [31, 67, 92, 76],
-    yaw: -42,
+    hair: 'dark',
+    skin: 0xe1c2a3,
+    lean: 27,
+    twist: 26,
+    tilt: 7,
+    look: [-14, -4, 11],
+    legL: [29, 6, 66, -5, -28],
+    legR: [43, 7, 61, 5, -11.25],
+    armL: { elbow: [0.953, -0.26, -0.29], fore: [0.36, -0.94, 0.14], curl: 0.067 },
+    armR: { elbow: [-0.89, -0.44, 0.221], fore: [0.82, -0.597, -0.21], curl: 0.08 },
+    yaw: -60,
     block: false,
   })
   blades(w, man, 2.43)

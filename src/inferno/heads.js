@@ -91,51 +91,102 @@ function mask(m, kind, fur) {
         m.rod([d * 2.3, 0.5, long - 1], [d * (9 + i), i * 1.5 - 3, long + 1], 0.135, 0.018, 0xb28e62, 4)
   }
 }
-function locks(m, tone, style, long) {
+// Cross sections of the crown in centimetres relative to SOMA's Head.
+// Keep the front edge on the scalp and draw the fine highlights along
+// the grain. The nape can fall away from it behind the ears.
+const crown = new T.CatmullRomCurve3(
+  [
+    [0, 17.28, 0],
+    [4.8, 15.9, 6.3],
+    [7.69, 13, 8.91],
+    [8.62, 10, 9.78],
+    [8.72, 7, 9.89],
+    [8.26, 3, 9.5],
+    [7.64, -1, 8.7],
+    [6.52, -4.2, 6.96],
+  ].map((p) => new T.Vector3(...p))
+)
+function locks(m, tone, style, long, portrait) {
+  const debtor = portrait === 'debtor',
+    cropped = portrait === 'blind'
   const stain = (x, y, z) =>
-    color(tone).multiplyScalar(0.96 + 0.17 * cos(4 * x + z * 0.8 + y * 0.4) + 0.13 * sin(2 * y - 3 * z))
-  // The hairline recedes towards the temples. The nape is tucked under
-  // the occiput; individual ochre strokes pick out the turn of each lock.
-  m.oval([0, 8.9, -0.28], [8.87, 8.46, 10.72], stain, [-0.31, 0, 0], 20)
-  for (let i = 0; i < 24; i++) {
-    const a = (i - 11.5) * 0.257,
-      d = sin(a),
-      z = cos(a)
-    const f = Math.max(0, z)
-    const length = long ? 15 : style === 0 ? 2 : style === 1 ? 6 : 4
-    const drop = 7.4 + (length + 10) * (1 - f ** 3) + 1.24 * sin(i * 6.9)
-    const path = []
-    for (let j = 0; j <= 10; j++) {
-      const t = j / 10,
-        phi = Math.min(1.48, t * drop * 0.123)
-      const wave = sin(11 * t + i * 0.8) * 0.42
-      path.push([
-        d * (8.81 + wave) * sin(phi) + 0.64 * cos(7 * t) * t,
-        17.45 - t * drop,
-        -0.94 + z * (10.2 + 2.76 * f + wave) * sin(phi) - Math.max(0, t * drop - 14) * 0.22,
-      ])
+    color(tone).multiplyScalar(
+      0.94 + 0.14 * cos(x * 3.1 + z * 2.7 + y * 0.46) + 0.092 * sin(5.81 * x - 4 * z)
+    )
+  const section = (a, t, rise = 0) => {
+    const f = Math.max(0, cos(a))
+    const end =
+      0.97 -
+      0.32 * f ** 0.4 -
+      (long ? 0.4 : cropped ? 0.32 : 0.308) * f ** 2 +
+      0.013 * cos(9 * a + style) +
+      0.008 * sin(16 * a)
+    const { x, y, z } = crown.getPoint(end * t)
+    const b = a + 0.041 * sin(7 * t + style) + 0.019 * cos(13 * t + a * 3)
+    return [(x + rise) * sin(b), y + rise * 0.36, 0.69 + (z + rise) * cos(b)]
+  }
+  const n = 64,
+    k = 16
+  const geo = new T.PlaneGeometry(1, 1, n, k)
+  for (let j = 0; j <= k; j++)
+    for (let i = 0; i <= n; i++)
+      geo.attributes.position.setXYZ(j * (n + 1) + i, ...section((2 * PI * i) / n, j / k))
+  geo.computeVertexNormals()
+  m.ink(geo, stain)
+  for (let i = 0; i < 48; i++) {
+    const a = (2 * PI * i) / 48
+    const path = Array.from({ length: 12 }, (_, j) => section(a, j / 11, 0.048))
+    const back = T.MathUtils.smoothstep(-cos(a), -0.56, 0.26)
+    const length = back * (long ? 17 : cropped ? 1 : 2 + style * 1.7) * (1 + 0.13 * sin(17 * i))
+    const tip = path.at(-1)
+    if (length > 1) {
+      for (let j = 1; j <= 6; j++) {
+        const t = j / 6
+        path.push([
+          tip[0] + t * (0.94 * sin(a) + 0.66 * sin(i + t * 6)),
+          tip[1] - length * t,
+          tip[2] - t * length * 0.16 + 0.52 * sin(i + 11 * t) * t,
+        ])
+      }
+    } else if (debtor && cos(a) > 0.68) {
+      // Keep a separate sampling budget for the short, curved fringe.
+      const tendril = Array.from({ length: 9 }, (_, j) => {
+        const t = j / 8
+        return [
+          tip[0] - 0.64 * t + 0.39 * sin(5.6 * t),
+          tip[1] - t * (1.35 + 0.64 * sin(23 * i)),
+          tip[2] + 0.23 * sin(t * PI) + 0.78 * t,
+        ]
+      })
+      m.curl(tendril, [0.096, 0.078, 0.055, 0.003], stain, 22, 6)
     }
-    if (f > 0.75) path.splice(10)
-    m.curl(path, [0.4, 1.45, 1.55, 1.1, 0.08], stain, 14, 6)
-    if (i % 2 === 0)
-      m.curl(
-        path.map(([x, y, w]) => [x + 1.36 * d, y + 0.26, w + 1.22 * z]),
-        [0.04, 0.21, 0.135, 0.02],
-        color(tone).multiplyScalar(1.91).getHex(T.LinearSRGBColorSpace),
-        12,
-        4
-      )
+    if (length > 1 && i % 2 === 0) m.curl(path, [0.02, 0.33, 1.17, 0.91, 0.035], stain, 21, 7)
+    const light = color(tone).multiplyScalar(i % 3 === 0 ? 1.55 : 1.24)
+    m.curl(path, [0.009, 0.089, 0.13, debtor ? 0.088 : 0.026, 0.002], () => light, path.length + 2, 4)
   }
 }
 export function headdress(o, id) {
-  const shade = o.hair ?? ['dark', 'black', 'auburn', 'gold', 'dark', 'bald'][id % 6]
+  const shade = ['debtor', 'blind'].includes(o.portrait)
+    ? 'dark'
+    : (o.hair ?? ['dark', 'black', 'auburn', 'gold', 'dark', 'bald'][id % 6])
   const hat = o.hat
-  const key = [o.demon, hat, shade, o.female, id % 3, o.demon ? o.skin : hat ? o.cloth : 0].join('/')
+  const key = [
+    o.demon,
+    hat,
+    shade,
+    o.portrait,
+    o.female,
+    id % 3,
+    o.demon ? o.skin : hat ? o.cloth : 0,
+  ].join('/')
   if (cache.has(key)) return cache.get(key).clone()
   const m = new Forms()
   if (o.demon) mask(m, o.demon, o.skin)
   else if (shade !== 'bald' && !['hood', 'helmet'].includes(hat))
-    locks(m, hair[shade] ?? hair.dark, id % 3, o.female)
+    locks(m, hair[shade] ?? hair.dark, id % 3, o.female, o.portrait)
+  // The native lip rings separate with Jaw. Stop light passing through
+  // the hollow mesh at the back of the mouth, behind both rims.
+  if (o.jaw) m.oval([0, -2.79, 7.02], [2.46, 1.96, 1.02], 0x210f0c, [], 18)
   if (hat === 'helmet' || hat === 'cap') {
     const metal = hat === 'helmet'
     const dye = metal ? iron : (o.cloth ?? 0x9c3828)

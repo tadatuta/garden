@@ -34,6 +34,7 @@ async function play() {
   })
   w.scene.add(group)
   const menu = $('destinations')
+  w.inferno.camera = camera
   const east = w.inferno.views
   for (const [label, list] of [
     ['Ад', east],
@@ -88,6 +89,7 @@ async function play() {
   }
   $('pause').onclick = () => {
     paused = !paused
+    w.inferno.paused = paused
     pressed('pause', paused)
     $('pause').textContent = paused ? '▷' : 'Ⅱ'
     if ($('nature').getAttribute('aria-pressed') === 'true') audio.enable(!paused)

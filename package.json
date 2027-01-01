@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
-    "test": "node tools/genesis-test.mjs && node tools/inferno-test.mjs",
+    "test": "node tools/genesis-test.mjs && node tools/inferno-test.mjs && node tools/music-contacts.mjs",
     "test:browser": "node tools/browser.mjs",
     "preview": "vite preview",
     "bake": "node tools/bake.mjs",

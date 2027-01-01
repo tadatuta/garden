@@ -24,7 +24,7 @@ export function bag(w, f) {
     const seam = Math.cos(2 * a + 0.24 * sin(5 * t))
     const flute =
       0.011 * sin(9 * a + 4 * t) + ends * (0.023 * sin(23 * a - 8 * t) + 0.011 * sin(16 * a + 2 * t))
-    const rad = z * (1 + flute + 0.012 * seam) + bump
+    const rad = z * (1.036 + 0.238 * Math.sin(Math.PI * t)) * (1 + flute + 0.012 * seam) + bump
     return [x + rad * sin(a), y, rad * Math.cos(a) * 0.96]
   }
   const sin = Math.sin
@@ -82,7 +82,8 @@ export function bag(w, f) {
     22
   )
   const from = new T.Vector3(-1.73, 15.84, 0.12),
-    to = new T.Vector3(-3.33, 11.39, 3.17)
+    to = new T.Vector3(-3.608, 13.974, 2.273)
+  f.oval(from.toArray(), [0.364, 0.367, 0.354], 0xcd7568, [], 21)
   const joint = (t) => from.clone().lerp(to, t).toArray()
   const radius = (t) => 0.171 + 0.27 * t
   f.rod(
@@ -98,6 +99,8 @@ export function bag(w, f) {
     f.rod(joint(t - 0.008), joint(t + 0.008), r + 0.03, r + 0.027, 0xc0935a, 28)
     f.rod(joint(t - 0.012), joint(t - 0.008), r + 0.035, r + 0.04, 0x45281d, 28)
   }
+  f.rod(joint(0.964), joint(1.006), 0.446, 0.479, 0xd1796d, 28)
+  f.rod(joint(1.005), joint(1.009), 0.373, 0.373, 0x651419, 28)
   const out = new T.Vector3(1, 0.36, 0).cross(to.clone().sub(from)).normalize()
   for (const t of [0.226, 0.297, 0.367, 0.439, 0.559, 0.631]) {
     const p = from
